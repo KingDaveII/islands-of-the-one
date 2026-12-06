@@ -1,3 +1,4 @@
 pnpm-lock.yaml
 dist
 apps/server/drizzle/meta
+docs/design-book
