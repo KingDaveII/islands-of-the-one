@@ -244,10 +244,15 @@ export interface CookieSpec {
   secure: boolean;
 }
 
-/** `__Secure-` where the cookie is Secure (the browser then refuses it over plain http). */
+/**
+ * The cookie's name carries the strongest prefix its attributes allow: `__Host-` on the app's own
+ * host at `/` (staging: Secure, Path=/, no Domain, so the browser never sends it to another host,
+ * the game's included, and no other host can set it); `__Secure-` under a base path; none on
+ * loopback, where it is not Secure.
+ */
 export function cookieSpec(basePath: string, secure: boolean): CookieSpec {
   return {
-    name: secure ? '__Secure-steering' : 'steering',
+    name: !secure ? 'steering' : basePath === '/' ? '__Host-steering' : '__Secure-steering',
     // `/steer`, not `/steer/`: a cookie path matches itself and what is below it, never `/steerX`.
     path: basePath === '/' ? '/' : basePath.replace(/\/$/, ''),
     secure,

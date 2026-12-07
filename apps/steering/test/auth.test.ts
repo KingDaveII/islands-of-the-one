@@ -162,6 +162,13 @@ describe('the login limits', () => {
 
 describe('the cookie', () => {
   it('is HttpOnly, SameSite=Strict, 30 days, on the base path, Secure unless loopback', () => {
+    // Staging: its own host name at `/`, so the host-only `__Host-` prefix.
+    const own = cookieSpec('/', true);
+    expect(own).toEqual({ name: '__Host-steering', path: '/', secure: true });
+    expect(sessionCookie(own, 'tok')).toBe(
+      '__Host-steering=tok; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict; Secure',
+    );
+    expect(sessionCookie(own, 'tok')).not.toMatch(/Domain=/i);
     const hosted = cookieSpec('/steer/', true);
     expect(hosted).toEqual({ name: '__Secure-steering', path: '/steer', secure: true });
     expect(sessionCookie(hosted, 'tok')).toBe(
@@ -270,7 +277,12 @@ for (const base of ['/', '/steer/']) {
           throw new Error(`the walk does not know how to send ${key}`);
         }
         const url = route.url.replace(/:n\b/g, '172').replace(/\*$/, 'some/page');
-        for (const cookie of [undefined, 'steering=nope', `__Secure-steering=${'a'.repeat(43)}`]) {
+        for (const cookie of [
+          undefined,
+          'steering=nope',
+          `__Secure-steering=${'a'.repeat(43)}`,
+          `__Host-steering=${'a'.repeat(43)}`,
+        ]) {
           const res = await send(app, route.method as 'GET' | 'HEAD' | 'POST', url, {
             ...(cookie === undefined ? {} : { cookie }),
             payload: { text: 'x', note: 'x', build: 'e4f1a9c', password: PASSWORD },
@@ -334,7 +346,7 @@ for (const base of ['/', '/steer/']) {
       const set = String(res.headers['set-cookie']);
       expect(set).toMatch(
         new RegExp(
-          `^__Secure-steering=[A-Za-z0-9_-]{43}; Path=${base === '/' ? '/' : '/steer'}; Max-Age=2592000; HttpOnly; SameSite=Strict; Secure$`,
+          `^${base === '/' ? '__Host-steering' : '__Secure-steering'}=[A-Za-z0-9_-]{43}; Path=${base === '/' ? '/' : '/steer'}; Max-Age=2592000; HttpOnly; SameSite=Strict; Secure$`,
         ),
       );
       const cookie = set.split(';')[0] ?? '';
@@ -387,7 +399,7 @@ for (const base of ['/', '/steer/']) {
       const cookie = await login(app, base);
       const out = await send(app, 'POST', `${base}api/logout`, { cookie });
       expect(out.statusCode).toBe(200);
-      expect(String(out.headers['set-cookie'])).toMatch(/^__Secure-steering=; .*Max-Age=0/);
+      expect(String(out.headers['set-cookie'])).toMatch(/^__(Host|Secure)-steering=; .*Max-Age=0/);
       expect((await send(app, 'GET', `${base}api/meta`, { cookie })).statusCode).toBe(401);
     });
 
@@ -437,10 +449,69 @@ for (const base of ['/', '/steer/']) {
         expect(res.headers['x-robots-tag'], url).toBe('noindex, nofollow');
         expect(res.headers['cache-control'], url).toBe('no-store');
         expect(res.headers['content-security-policy'], url).toContain("script-src 'self'");
+        expect(res.headers['cross-origin-resource-policy'], url).toBe('same-origin');
+        expect(res.headers['access-control-allow-origin'], url).toBeUndefined();
       }
     });
   });
 }
+
+describe('its own host name (staging: steer.<the game’s domain>, at /)', () => {
+  const GAME = 'example.test'; // the game's origin, next door
+
+  it('answers nothing on the game’s host name, not even the health route or the login', async () => {
+    const app = setup('/');
+    for (const [method, url] of [
+      ['GET', '/'],
+      ['GET', '/login'],
+      ['GET', '/api/health'],
+      ['GET', '/assets/index-abc123.js'],
+      ['POST', '/api/login'],
+    ] as const) {
+      const res = await send(app, method, url, {
+        payload: { password: PASSWORD },
+        headers: { host: GAME, origin: `https://${GAME}` },
+      });
+      expect(res.statusCode, url).toBe(421);
+      expect(res.headers['set-cookie']).toBeUndefined();
+    }
+  });
+
+  it('refuses a write from a game page even with David’s session, and opens no CORS', async () => {
+    const app = setup('/');
+    const cookie = await login(app, '/');
+    // What a script on a game page could send: its Origin is the game's.
+    for (const url of ['/api/refresh', '/api/remarks', '/api/logout', '/api/tickets/186/answer']) {
+      const res = await send(app, 'POST', url, {
+        cookie,
+        payload: { text: 'x', build: 'e4f1a9c' },
+        headers: { origin: `https://${GAME}` },
+      });
+      expect(res.statusCode, url).toBe(403);
+    }
+    // A read it could send (the browser would attach the cookie) is answered, but nothing lets
+    // the game's page read the answer or embed it.
+    const read = await send(app, 'GET', '/api/meta', {
+      cookie,
+      headers: { origin: `https://${GAME}` },
+    });
+    expect(read.headers['access-control-allow-origin']).toBeUndefined();
+    expect(read.headers['access-control-allow-credentials']).toBeUndefined();
+    expect(read.headers['cross-origin-resource-policy']).toBe('same-origin');
+    // A preflight gets no permission either.
+    const pre = await app.inject({
+      method: 'OPTIONS',
+      url: '/api/remarks',
+      headers: {
+        host: HOST,
+        origin: `https://${GAME}`,
+        'access-control-request-method': 'POST',
+        'access-control-request-headers': 'content-type',
+      },
+    });
+    expect(pre.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
 
 describe('the base path /steer/', () => {
   it('sends /steer on to /steer/ and serves nothing of the app at the root', async () => {

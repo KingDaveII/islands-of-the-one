@@ -4,6 +4,7 @@
  * picks the browser; else the usual install paths (CI's runner has Google Chrome).
  */
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,7 +46,10 @@ let browser: Browser | null = null;
 let app: ReturnType<typeof buildApp> | null = null;
 let gh: MemoryGitHub;
 let base = '';
-/** A second server: the login at /steer/, as on staging (no Secure: it is on loopback). */
+/**
+ * A second server, as on staging: its own host name (steer.localhost, which Chrome resolves to
+ * loopback and treats as a secure context) at `/`, with the login and the Secure `__Host-` cookie.
+ */
 let hosted: ReturnType<typeof buildApp> | null = null;
 let steer = '';
 const PASSWORD = 'a password long enough for the test';
@@ -66,11 +70,12 @@ beforeAll(async () => {
     demo: true,
     clientDir: outDir,
     cacheMs: 0,
-    basePath: '/steer/',
-    auth: { passwordHash: await hashPassword(PASSWORD), secureCookie: false },
+    basePath: '/',
+    allowedHosts: ['steer.localhost'],
+    auth: { passwordHash: await hashPassword(PASSWORD), secureCookie: true },
   });
   await hosted.listen({ host: '127.0.0.1', port: 0 });
-  steer = `http://localhost:${(hosted.server.address() as AddressInfo).port}/steer/`;
+  steer = `http://steer.localhost:${(hosted.server.address() as AddressInfo).port}/`;
   browser = await chromium.launch({ executablePath: chromePath(), args: ['--no-sandbox'] });
 });
 
@@ -190,10 +195,11 @@ describe('the steering page in a browser (demo mode)', () => {
   });
 });
 
-/** At the login page (a redirect keeps the fragment: `/steer/login#/board`). */
-const atLogin = (url: URL): boolean => url.pathname === '/steer/login';
+/** At the login page (a redirect keeps the fragment: `/login#/board`). */
+const atLogin = (url: URL): boolean =>
+  url.hostname === 'steer.localhost' && url.pathname === '/login';
 
-describe('the login (hosted at /steer/)', () => {
+describe('the login (hosted on its own host name, at /)', () => {
   it('refuses a wrong password, lets the right one in, guards the pages and logs out', async () => {
     const problems: string[] = [];
     // A protected page without a session: on to the login.
@@ -215,12 +221,14 @@ describe('the login (hosted at /steer/)', () => {
     const cookies = await page.context().cookies();
     expect(cookies).toHaveLength(1);
     expect(cookies[0]).toMatchObject({
-      name: 'steering',
-      path: '/steer',
+      name: '__Host-steering',
+      domain: 'steer.localhost',
+      path: '/',
       httpOnly: true,
+      secure: true,
       sameSite: 'Strict',
     });
-    // The tabs work under the base path too.
+    // The tabs work.
     await page.click('a.tab[href="#/board"]');
     await page.locator('.column h2', { hasText: 'To verify' }).first().waitFor();
 
@@ -231,13 +239,50 @@ describe('the login (hosted at /steer/)', () => {
     expect(status).toBe(401);
     await stranger.close();
 
+    // A script on a game page (another origin, as the game's is on staging), in the same
+    // browser with David's session: it can neither read the app nor write to it.
+    const game = createServer((_req, res) => {
+      res.setHeader('content-type', 'text/html');
+      res.end('<!doctype html><title>game</title>');
+    });
+    await new Promise<void>((done) => game.listen(0, '127.0.0.1', done));
+    // The same tab, so the same cookie jar: off to the game page, then back.
+    await page.goto(`http://localhost:${(game.address() as AddressInfo).port}/`);
+    const attempts = await page.evaluate(async (app) => {
+      const tryIt = async (init: RequestInit): Promise<string> => {
+        try {
+          const res = await fetch(`${app}api/${init.method === 'POST' ? 'refresh' : 'meta'}`, {
+            credentials: 'include',
+            ...init,
+          });
+          return `read ${res.status} ${await res.text()}`;
+        } catch {
+          return 'blocked';
+        }
+      };
+      return [
+        await tryIt({ method: 'GET' }),
+        await tryIt({
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: '{}',
+        }),
+      ];
+    }, steer);
+    expect(attempts).toEqual(['blocked', 'blocked']);
+    game.close();
+    await page.goto(`${steer}#/board`);
+    await page.locator('.column h2', { hasText: 'To verify' }).first().waitFor();
+
     await page.click('button:has-text("Log out")');
     await page.waitForURL(atLogin);
     expect(await page.context().cookies()).toHaveLength(0);
     await page.goto(`${steer}#/needs`);
     await page.waitForURL(atLogin);
-    // The 401 from the stranger's fetch is the one expected console error.
-    expect(problems.filter((p) => !p.includes('401'))).toEqual([]);
+    // The 401 from the stranger's fetch and the refused cross-origin fetch are the expected errors.
+    expect(
+      problems.filter((p) => !p.includes('401') && !/CORS|Failed to fetch|ERR_FAILED/.test(p)),
+    ).toEqual([]);
     await page.close();
   });
 });

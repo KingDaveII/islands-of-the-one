@@ -1,6 +1,6 @@
 /**
  * The steering server: the built client and a small JSON API under `<base>api/`, at a base path
- * (`/` on David's machine, `/steer/` on staging). It is the only thing that talks to GitHub
+ * (`/` on David's machine and on staging, where it has a host name of its own). It is the only thing that talks to GitHub
  * (through github.ts). Every request: a known Host (a DNS-rebinding page cannot reach it), and
  * for every write a JSON body and an Origin matching the Host, like the game's API. With a
  * password hash (`auth`), every route but the login page, its POST, the health route and the
@@ -217,6 +217,8 @@ const SECURITY_HEADERS: Record<string, string> = {
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
   'cross-origin-opener-policy': 'same-origin',
+  // Another site's page (the game's, on the next host name) cannot even embed an answer.
+  'cross-origin-resource-policy': 'same-origin',
   'x-robots-tag': 'noindex, nofollow',
   // Everything, the assets included: the page is small and the data is David's.
   'cache-control': 'no-store',

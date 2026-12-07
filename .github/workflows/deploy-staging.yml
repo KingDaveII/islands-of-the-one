@@ -166,7 +166,9 @@ jobs:
           # <ip> port ..."), so mask those addresses too, for the rest of the job.
           while read -r ip; do
             echo "::add-mask::$ip"
-          done < <({ getent ahosts "$STAGING_DOMAIN" "$DEPLOY_HOST" || true; } | awk 'NF { print $1 }' | sort -u)
+          # The steering app's own name (steer.<domain>) is masked with the domain
+          # it contains; with a custom domain it may resolve elsewhere, so mask that too.
+          done < <({ getent ahosts "$STAGING_DOMAIN" "$DEPLOY_HOST" "steer.$STAGING_DOMAIN" || true; } | awk 'NF { print $1 }' | sort -u)
           [[ -n "$DEPLOY_USER" ]] || { echo "::error::set the variable DEPLOY_USER on the staging environment"; exit 1; }
           # Whether the SSH host is the staging domain, without printing either.
           if [[ "$DEPLOY_HOST" == "$STAGING_DOMAIN" ]]; then same=yes; else same=no; fi
@@ -263,29 +265,50 @@ jobs:
 
       - name: Wait for the steering app on staging
         run: |
-          # Fails only if the steering container does not answer at all: the
-          # game is already up by now, and "unconfigured" (no password hash in
-          # /opt/islands/.env yet) passes. Prints the mode, never the URL.
-          url="https://${STAGING_DOMAIN}/steer/api/health"
+          # The game is up by now. This fails only if the steering container does
+          # not answer at all, asked from inside it over SSH; any mode passes,
+          # "unconfigured" (no password hash in /opt/islands/.env yet) included.
+          # Then its own host name is tried over HTTPS: a certificate or DNS
+          # problem there is a warning, never a failure (Caddy serves the game's
+          # site on its own). Prints the mode only, never the name or a URL.
+          # shellcheck source=/dev/null
+          source "$RUNNER_TEMP/ssh-retry.sh"
+          inside() {
+            # shellcheck disable=SC2029 # expanding on the runner is intended
+            ssh staging "bash '${DEPLOY_DIR}/deploy.sh' --steering-health"
+          }
+          out="$RUNNER_TEMP/steering-health"
+          rc=0
+          retry inside > "$out" || rc=$?
+          grep '^::warning::' "$out" || true
+          if [ "$rc" -ne 0 ]; then
+            echo "::error::the steering container did not answer (the game is deployed; Diagnostics shows the services)"
+            exit 1
+          fi
+          body=$(grep -v '^::' "$out" | tail -n 1)
+          mode=$(jq -er 'select(.ok == true) | .mode' <<<"${body:-null}" 2>/dev/null || true)
+          if ! [[ "$mode" =~ ^(live|demo|unconfigured)$ ]]; then
+            echo "::error::the steering container's health route answered something unexpected"
+            exit 1
+          fi
+          echo "steering container answers: mode ${mode}"
+          version=$(jq -r '.version' <<<"$body")
+          if [ "$STEERING_TAG" = "$SHA" ] && [ "$version" != "$SHA" ]; then
+            echo "::warning::the steering app reports another build than ${SHA}"
+          fi
+          if [ "$mode" = unconfigured ]; then
+            echo "::notice::the steering app is not configured yet: docs/DEPLOY.md, The steering app"
+          fi
+          # First deploy: Caddy obtains the name's certificate in the background.
+          url="https://steer.${STAGING_DOMAIN}/api/health"
           for attempt in $(seq 1 24); do
-            body=$(curl -fsS --max-time 5 "$url" 2>/dev/null || true)
-            mode=$(jq -er 'select(.ok == true) | .mode' <<<"${body:-null}" 2>/dev/null || true)
-            if [[ "$mode" =~ ^(live|demo|unconfigured)$ ]]; then
-              version=$(jq -r '.version' <<<"$body")
-              echo "steering answers after ${attempt} attempt(s): mode ${mode}"
-              if [ "$STEERING_TAG" = "$SHA" ] && [ "$version" != "$SHA" ]; then
-                echo "::warning::the steering app reports another build than ${SHA}"
-              fi
-              if [ "$mode" = unconfigured ]; then
-                echo "::notice::the steering app is not configured yet: docs/DEPLOY.md, The steering app"
-              fi
+            if curl -fsS --max-time 5 "$url" 2>/dev/null | jq -e '.ok == true' >/dev/null 2>&1; then
+              echo "its own host name answers over HTTPS after ${attempt} attempt(s)"
               exit 0
             fi
-            echo "attempt ${attempt}: no answer"
             sleep 5
           done
-          echo "::error::the steering app on staging did not answer within 2 minutes (the game is deployed; Diagnostics shows the services)"
-          exit 1
+          echo "::warning::the steering app's own host name did not answer over HTTPS within 2 minutes (certificate or DNS?). The game is unaffected; Caddy's log on the VPS says why (deploy.sh --logs)."
 
       - name: Diagnostics
         if: failure()

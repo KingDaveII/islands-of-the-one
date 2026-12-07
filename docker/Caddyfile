@@ -1,19 +1,12 @@
-# Staging reverse proxy. One origin for client and server, automatic HTTPS
-# (Let's Encrypt; sslip.io hostnames resolve to the VPS IP).
+# Staging reverse proxy, two sites with automatic HTTPS (Let's Encrypt;
+# sslip.io hostnames, subdomains included, resolve to the VPS IP):
+#   {$STAGING_DOMAIN}        the game: one origin for client and server
+#   steer.{$STAGING_DOMAIN}  David's control panel (apps/steering), on its own
+#                            origin so no script on a game page can use his session
+# Each site's certificate is obtained and renewed on its own, in the background:
+# if the steering name's certificate cannot be issued, Caddy logs it, retries,
+# and keeps serving the game.
 {$STAGING_DOMAIN} {
-	# David's control panel (apps/steering) under /steer/, its API at
-	# /steer/api/*; first, so neither the game's routes nor the client's
-	# catch-all ever see these paths. The Host header is kept (its Origin and
-	# Host checks compare against it). If the service is down, Caddy answers
-	# 502 for these paths only.
-	@steering {
-		path /steer /steer/*
-	}
-	handle @steering {
-		encode zstd gzip
-		reverse_proxy steering:5180
-	}
-
 	# Game server: the JSON API, matchmaking HTTP, health, and WebSocket
 	# upgrades (Colyseus connects to /<processId>/<roomId>?sessionId=...).
 	# Caddy keeps the Host header, which the API's Origin check compares to.
@@ -36,6 +29,19 @@
 		encode zstd gzip
 		reverse_proxy client:80
 	}
+
+	log {
+		output stdout
+		format console
+	}
+}
+
+# David's control panel at the root of its own host name. The Host header is
+# kept (the app answers only to this name and checks the Origin against it).
+# If the service is down, Caddy answers 502 here only.
+steer.{$STAGING_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy steering:5180
 
 	log {
 		output stdout

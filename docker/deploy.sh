@@ -9,6 +9,10 @@
 #   ./deploy.sh --no-pull     start with images already on the host (manual rollback)
 #   ./deploy.sh --status      show service status
 #   ./deploy.sh --logs [n]    last n lines (default 100) of the server, steering and caddy logs
+#   ./deploy.sh --steering-health
+#                             the steering container's health, asked from inside it
+#                             (not through Caddy): prints its JSON, fails if it does
+#                             not answer within a minute
 #   ./deploy.sh --restart-steering
 #                             recreate only the steering service, after a change to
 #                             its lines in .env (the token or the password hash)
@@ -24,7 +28,7 @@ compose() {
 }
 
 usage() {
-  echo "usage: $0 [--login USER|--no-pull|--status|--logs [n]|--restart-steering]" >&2
+  echo "usage: $0 [--login USER|--no-pull|--status|--logs [n]|--steering-health|--restart-steering]" >&2
   exit 2
 }
 
@@ -45,6 +49,21 @@ case "${1:-}" in
   --logs)
     compose logs --tail "${2:-100}" server steering caddy
     exit 0
+    ;;
+  --steering-health)
+    probe="const b=(process.env.STEERING_BASE_PATH||'/').replace(/\/?\$/,'/');
+fetch('http://127.0.0.1:'+process.env.STEERING_PORT+b+'api/health')
+  .then(async (r) => { process.stdout.write(await r.text()); process.exit(r.ok ? 0 : 1); },
+        () => process.exit(1));"
+    for _ in $(seq 1 30); do
+      if out=$(compose exec -T steering node -e "$probe" 2>/dev/null); then
+        printf '%s\n' "$out"
+        exit 0
+      fi
+      sleep 2
+    done
+    echo "the steering container did not answer its health route" >&2
+    exit 1
     ;;
   --restart-steering)
     lock

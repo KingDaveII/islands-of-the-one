@@ -8,7 +8,7 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 | ---------------------- | ------------------------------------------------------------------------------ |
 | `apps/client`          | Vite + Phaser 3. Renders the sim, reads input, juice/HUD. No gameplay logic.   |
 | `apps/server`          | Fastify (HTTP, `/health`) + Colyseus 0.18 (rooms, WebSocket) sharing one port. |
-| `apps/steering`        | David's control panel for the nights (Fastify + Preact; localhost, or `/steer/` on staging behind a login). Protected. |
+| `apps/steering`        | David's control panel for the nights (Fastify + Preact; localhost, or `steer.<staging>` behind a login). Protected. |
 | `packages/shared`      | Wire protocol (types/guards) and game data. No runtime deps.                   |
 | `packages/shared/data` | `tuning.json` (every balance/feel number), `rooms.json` (room templates).      |
 | `packages/sim`         | Deterministic combat sim: 60 Hz integer ticks, seeded RNG, replayable runs.    |
@@ -213,7 +213,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - `apps/steering` (`@iot/steering`) is David's control panel: remarks, his tickets, the board and
   the nights, with GitHub as the only store (no database). It runs on his machine
   (`pnpm --filter @iot/steering dev`, http://localhost:5180, no login) and on staging as the
-  `steering` service at `/steer/` behind a login (one password; the server holds only an argon2id
+  `steering` service on its own host name, `steer.<STAGING_DOMAIN>` (a second Caddy site, so no
+  game page shares its origin), behind a login (one password; the server holds only an argon2id
   hash, `STEERING_PASSWORD_HASH_B64`, from `pnpm --filter @iot/steering hash-password`). His
   fine-grained token is `STEERING_GITHUB_TOKEN`; without it, a demo against in-memory fixtures
   (what the tests use). Without a password hash it runs only on loopback; elsewhere it serves a

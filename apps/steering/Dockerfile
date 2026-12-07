@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 # Build from the repo root:  docker build -f apps/steering/Dockerfile -t iot-steering .
-# David's control panel, served behind Caddy at /steer/ on staging (docs/DEPLOY.md).
+# David's control panel, served behind Caddy on its own host name on staging (docs/DEPLOY.md).
 # The image holds no secret: the token and the password hash come from the
 # environment at run time (apps/steering/README.md).
 ARG NODE_VERSION=22

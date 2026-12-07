@@ -5,9 +5,10 @@ CI is built, pushed to GHCR and deployed automatically. Production is not set up
 
 ```
             ┌──────────────────────── VPS: /opt/islands (compose project "islands") ────────────────────────┐
- browser ──▶│ caddy :80/:443(+udp) ──▶ /steer, /steer/* ─────────────────────────────▶ steering :5180        │
-            │                     ├──▶ /api/*, /matchmake/*, /health, WebSockets ──▶ server :2567 ──▶ postgres │
+ browser ──▶│ caddy :80/:443(+udp)                                                                        │
+            │   $STAGING_DOMAIN ──┬──▶ /api/*, /matchmake/*, /health, WebSockets ──▶ server :2567 ──▶ postgres │
             │                     └──▶ everything else ──────────────────────────▶ client :80 (nginx)        │
+            │   steer.$STAGING_DOMAIN ──▶ everything ───────────────────────────────▶ steering :5180        │
             │ backup: nightly pg_dump 03:00 UTC, 7 days kept                                              │
             └──────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -28,8 +29,8 @@ Accounts need no secrets: sessions are random tokens stored hashed, passwords ar
 | File                                   | Purpose                                                                          |
 | -------------------------------------- | -------------------------------------------------------------------------------- |
 | `docker/compose.staging.yml`           | caddy, client, server, steering, postgres 16 (named volume), backup              |
-| `docker/Caddyfile`                     | `{$STAGING_DOMAIN}` with automatic HTTPS and the routing above                   |
-| `docker/deploy.sh`                     | runs on the VPS: `pull` + `up -d` (`--login`, `--no-pull`, `--status`, `--logs`, `--restart-steering`) |
+| `docker/Caddyfile`                     | two sites, `{$STAGING_DOMAIN}` and `steer.{$STAGING_DOMAIN}`, with automatic HTTPS and the routing above |
+| `docker/deploy.sh`                     | runs on the VPS: `pull` + `up -d` (`--login`, `--no-pull`, `--status`, `--logs`, `--steering-health`, `--restart-steering`) |
 | `.github/workflows/deploy-staging.yml` | build + push images, upload the files above, deploy, wait for `/health`          |
 | `.github/workflows/release.yml`        | on a published release, retag that commit's images as `vX.Y.Z` and `latest`      |
 
@@ -62,7 +63,8 @@ should show the new SHA alone, and a `server` part means the two images are out 
   of git.
 - Ports 80/tcp, 443/tcp and 443/udp free for Caddy (nothing else in this stack publishes ports;
   Postgres is only reachable on the compose network).
-- `STAGING_DOMAIN` resolves to the VPS (an `<ip>.sslip.io` name does this automatically).
+- `STAGING_DOMAIN` and `steer.$STAGING_DOMAIN` resolve to the VPS (an `<ip>.sslip.io` name does
+  this automatically for both; with a domain of your own, add a DNS record for the `steer.` name).
 
 The VPS also runs unrelated containers. This stack uses the compose project name `islands`, sets no
 `container_name`s and only touches its own volumes (`islands_pgdata`, `islands_pgbackups`,
@@ -110,9 +112,12 @@ repository.
    The server applies pending migrations on start.
 5. Poll `https://$STAGING_DOMAIN/health` for up to 5 minutes until it reports `ok` **and** the new
    SHA; otherwise the job fails and prints `compose ps`.
-6. Poll `https://$STAGING_DOMAIN/steer/api/health` for up to 2 minutes. It fails the job only if
-   the steering container does not answer at all; any mode passes, `unconfigured` included (with a
-   notice), and another build than the new SHA is a warning.
+6. Ask the steering container's health route from inside it (`deploy.sh --steering-health` over
+   SSH, up to a minute). The job fails only if it does not answer at all; any mode passes,
+   `unconfigured` included (with a notice), and another build than the new SHA is a warning. Then
+   poll `https://steer.$STAGING_DOMAIN/api/health` for up to 2 minutes; no answer there (the name's
+   certificate or DNS) is a warning, not a failure. Nothing prints the name or a URL; "Configure
+   SSH" also masks the addresses the `steer.` name resolves to.
 
 Deploys are serialized (`concurrency: deploy-staging`).
 
@@ -151,9 +156,14 @@ backup.
 ## The steering app
 
 David's control panel (`apps/steering`, [its README](../apps/steering/README.md)) runs as the
-`steering` service and Caddy sends `https://$STAGING_DOMAIN/steer` and `/steer/*` to it (its API is
-`/steer/api/…`; the game keeps `/api/`). It has a login of its own: one password, David's. What it
-needs from the VPS is two optional lines in `/opt/islands/.env`:
+`steering` service on a host name of its own, **`steer.$STAGING_DOMAIN`**, at its root (the second
+site in the Caddyfile). Its own origin is the point: a script on a game page (an XSS in the game)
+cannot use David's session there. The browser treats it as another origin, so the page cannot read
+the app's answers (no CORS headers, `Cross-Origin-Resource-Policy: same-origin`), every write needs
+the app's own `Origin`, the app answers only to its own name (the game's gets 421), and the session
+cookie is `__Host-steering`: host-only, `Secure`, `Path=/`, never sent to the game's name and not
+settable from it. It has a login of its own: one password, David's. What it needs from the VPS is
+two optional lines in `/opt/islands/.env`:
 
 | Line                           | What                                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------- |
@@ -164,13 +174,17 @@ needs from the VPS is two optional lines in `/opt/islands/.env`:
 depend on the service, and it is capped at 256 MB and half a CPU. Without the password hash it serves
 only a "Steering is not configured" page (and its health route): no demo, no token. With the hash but
 no token it serves the login and then the demo data, marked as demo. If the container is down, Caddy
-answers 502 for `/steer` only.
+answers 502 on the `steer.` name only. Caddy obtains and renews each site's certificate on its own,
+in the background: if the `steer.` name's certificate cannot be issued (DNS missing, a Let's Encrypt
+rate limit), Caddy logs it and retries while the game's site keeps serving. That was checked with a
+local ACME CA, including a Caddy restart. The deploy then only warns.
 
-The compose service sets the rest: `STEERING_BASE_PATH=/steer/`, `STEERING_HOST=0.0.0.0`,
-`STEERING_ALLOWED_HOSTS=$STAGING_DOMAIN` (any other `Host` gets 421) and
-`STEERING_TRUST_PROXY=uniquelocal` (the login limits take the visitor's address from Caddy's
+The compose service sets the rest: `STEERING_BASE_PATH=/`, `STEERING_HOST=0.0.0.0`,
+`STEERING_ALLOWED_HOSTS=steer.$STAGING_DOMAIN` (any other `Host`, the game's included, gets 421)
+and `STEERING_TRUST_PROXY=uniquelocal` (the login limits take the visitor's address from Caddy's
 `X-Forwarded-For`, trusted only from the compose network; the service publishes no port). Its logs
-carry no address, cookie, password or hash.
+carry no address, cookie, password or hash. Like the game's, the name is never printed by a
+workflow: it contains the masked domain.
 
 ### David's steps
 
@@ -201,8 +215,9 @@ carry no address, cookie, password or hash.
    chmod 600 .env
    ```
 
-3. Merge the PR; staging deploys. Open `https://<the staging address>/steer/` and log in. (If you
-   added the lines after the deploy, restart the service first, as in step 4.)
+3. Merge the PR; staging deploys. Open `https://steer.<the staging address>/` and log in. (If you
+   added the lines after the deploy, restart the service first, as in step 4. On the first deploy
+   Caddy needs a moment for the new name's certificate.)
 
 4. To change the password or the token later: edit `.env` as in step 2, then recreate only that
    service (it re-reads `.env`; the game is not touched). As the `deploy` user:
@@ -214,9 +229,10 @@ carry no address, cookie, password or hash.
    which runs `docker compose -f compose.staging.yml --env-file .env --env-file deploy.env up -d
    --no-deps --force-recreate steering`. A restart logs you out everywhere.
 
-To check it: `bash /opt/islands/deploy.sh --status` (the `steering` row) and
+To check it: `bash /opt/islands/deploy.sh --status` (the `steering` row),
+`bash /opt/islands/deploy.sh --steering-health` (its health, asked inside the container) and
 `bash /opt/islands/deploy.sh --logs` (its log says "not configured" with the reason, or "login
-required"). To take it offline without touching the game: remove the hash line and restart it.
+required"; Caddy's says whether the `steer.` certificate was obtained). To take it offline without touching the game: remove the hash line and restart it.
 
 ## Backups
 

@@ -7,8 +7,9 @@ producer reads): remarks, tickets and tasks are issues, the load dial is `steeri
 a night's work is a pull request. The app has no database: every list is read from GitHub on
 request, kept in memory for about 30 s; **Refresh** in the header reads it all again.
 
-It runs in two places: on David's machine (localhost, no login) and on staging with the game,
-at `https://<the staging address>/steer/`, behind a login (one password, David's). The start-up
+It runs in two places: on David's machine (localhost, no login) and on staging beside the game,
+on a host name of its own, `https://steer.<the staging address>/`, behind a login (one password,
+David's). The start-up
 rules below decide which.
 
 This folder is a protected path (`tools/guard-paths.mjs`): it holds David's GitHub token at
@@ -45,8 +46,8 @@ environment once read; neither reaches the page, a log line or an error message.
 | `STEERING_REPO` | `KingDaveII/islands-of-the-one` | The repo, `owner/name`. |
 | `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Without a password hash only a loopback address runs the app (the start-up rules). |
 | `STEERING_PORT` | `5180` | The port. |
-| `STEERING_BASE_PATH` | `/` | Where the app is served: `/steer/` on staging (pages, assets, and the API at `/steer/api/…`; the game owns `/api/`). The page uses relative URLs only, so one build works at any base path; only the server reads this. |
-| `STEERING_ALLOWED_HOSTS` | none | Host names the server answers to besides `localhost`, `127.0.0.1` and `[::1]`, comma-separated (staging's domain). Any other `Host` gets 421, so a web page that rebinds its own name to 127.0.0.1 cannot reach the app. |
+| `STEERING_BASE_PATH` | `/` | Where the app is served (pages, assets, and the API at `<base>api/…`). Staging uses `/` on its own host name; a path such as `/steer/` works too (tested), for sharing a host. The page uses relative URLs only, so one build works at any base path; only the server reads this. |
+| `STEERING_ALLOWED_HOSTS` | none | Host names the server answers to besides `localhost`, `127.0.0.1` and `[::1]`, comma-separated (staging: `steer.<the staging domain>` only, so the game's name gets 421). Any other `Host` gets 421, so a web page that rebinds its own name to 127.0.0.1 cannot reach the app. |
 | `STEERING_TRUST_PROXY` | none | Which peers may set `X-Forwarded-For`, the client address the login limits key on (Fastify's `trustProxy`: `true`, or addresses, CIDRs or `loopback`, `uniquelocal`, …). Staging sets `uniquelocal`: Caddy on the compose network, the service publishes no port. Unset, every login counts against the peer's address. |
 | `APP_VERSION` | `dev` | The commit the image was built from (the Dockerfile sets it); the health route reports it. |
 
@@ -69,9 +70,11 @@ So a token without a password hash on a non-loopback address cannot be used.
 - One password field at `<base>login`; no username, no sign-up, no reset. The server holds only
   the argon2id hash (the game accounts' parameters: 19 MiB, 2 passes, 1 lane).
 - A login sets a session cookie: a random 256-bit token, kept only as a SHA-256 in the server's
-  memory; `HttpOnly`, `SameSite=Strict`, `Secure` unless the server is on loopback (then it is
-  named `__Secure-steering`, else `steering`), `Path` the base path, 30 days, sliding (sent again
-  at most once a day). At most 5 live sessions; a sixth login ends the oldest. A restart logs
+  memory; `HttpOnly`, `SameSite=Strict`, `Secure` unless the server is on loopback, `Path` the
+  base path, no `Domain` (host-only), 30 days, sliding (sent again at most once a day). Its name
+  carries the strongest prefix those allow: `__Host-steering` when Secure at `/` (staging: the
+  browser sends it to this host only and no other host can set it), `__Secure-steering` when
+  Secure under a base path, `steering` on loopback. At most 5 live sessions; a sixth login ends the oldest. A restart logs
   everyone out. **Log out** in the header ends the session.
 - Every route but the login page, its POST (`<base>api/login`), the health route and the static
   assets (`<base>assets/<file>`) needs a session: the API answers 401 JSON (the page then goes to
@@ -85,8 +88,10 @@ So a token without a password hash on a non-loopback address cannot be used.
   hashed, for the window. Logs carry the method, the URL and the status, never a body, a header,
   the cookie or an address.
 - On top of slice 1's checks (JSON body and same-origin `Origin` on every write, the login
-  included; the `Host` allow-list; the strict CSP), every answer carries `X-Robots-Tag: noindex`
-  and `Cache-Control: no-store`.
+  included; the `Host` allow-list; the strict CSP), every answer carries `X-Robots-Tag: noindex`,
+  `Cache-Control: no-store` and `Cross-Origin-Resource-Policy: same-origin`, and none opens CORS.
+  On its own host name, a script on a game page can therefore neither read the app's answers nor
+  write to it, even in David's logged-in browser (tested in Chrome).
 
 ### The password: `hash-password`
 
@@ -113,8 +118,9 @@ staging deploy ask it.
 ## Hosted, on staging
 
 `apps/steering/Dockerfile` builds the image (`ghcr.io/kingdaveii/islands-of-the-one-steering`),
-the deploy runs it as the `steering` service of the compose stack, and Caddy sends `/steer` and
-`/steer/*` to it. Its token and password hash live only in `/opt/islands/.env` on the VPS.
+the deploy runs it as the `steering` service of the compose stack, and Caddy serves it as a second
+site, `steer.<the staging domain>`, with its own certificate (if that cannot be issued, the game's
+site is unaffected). Its token and password hash live only in `/opt/islands/.env` on the VPS.
 `docs/DEPLOY.md` → The steering app has the service, the route and David's steps (the CLI, the
 two lines in `.env`, changing them later).
 
@@ -202,7 +208,7 @@ of unanswered tickets on **Needs you**, **Refresh**, and with a login **Log out*
 | `src/server/fixtures.ts` | The in-memory GitHub of demo mode and the tests. |
 | `src/client/` | The page (Preact, no other runtime dependency) and the login page (`login.html`, `login.ts`). |
 | `Dockerfile` | The image staging runs (protected like the other two). |
-| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test, the login's tests (`auth.test.ts`, at `/` and `/steer/`), and browser tests (`playwright-core`, demo mode, and the login at `/steer/`; `CHROME_PATH` picks the browser). |
+| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test, the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
 
 ## Later slices
 
