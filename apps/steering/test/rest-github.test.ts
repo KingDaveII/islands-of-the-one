@@ -215,6 +215,7 @@ describe('the token never leaves the server', () => {
       host: '127.0.0.1',
       port: 5180,
       allowedHosts: [],
+      allowRemote: false,
     });
     expect(
       loadConfig({

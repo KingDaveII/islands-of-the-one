@@ -37,6 +37,7 @@ Read once, when the server starts.
 | `STEERING_GITHUB_TOKEN` | none | David's fine-grained token (below). Without it: demo mode. It is read once and removed from the process's environment; it never reaches the page, a log line or an error message. |
 | `STEERING_REPO` | `KingDaveII/islands-of-the-one` | The repo, `owner/name`. |
 | `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Keep it on localhost: slice 1 has no login. |
+| `STEERING_ALLOW_REMOTE` | unset | The server has no login and holds a write token, so **with a token it refuses to start** when `STEERING_HOST` is not a loopback address (`127.x.x.x`, `::1`, `localhost`). Set it to `1` only when something in front guards it (slice 3: WireGuard and Caddy basic auth). The demo, which holds no token, binds anywhere. |
 | `STEERING_PORT` | `5180` | The port. |
 | `STEERING_ALLOWED_HOSTS` | none | Host names the server answers to besides `localhost`, `127.0.0.1` and `[::1]`, comma-separated (for slice 3's name behind WireGuard). Any other `Host` gets 421, so a web page that rebinds its own name to 127.0.0.1 cannot reach the app. |
 
