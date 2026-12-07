@@ -1,13 +1,13 @@
 name: Guard
 
 # Agent branches (claude/…) cannot change what keeps the unattended nights safe:
-# the workflows, the deploy files, the session hooks and the steering settings.
+# the workflows, the deploy files, the session hooks, the agents and the steering settings.
 #
 # pull_request_target runs this file as it is on the base branch, so a PR cannot
 # rewrite its own guard. It must never check out, install or run the PR's code:
 # it only asks the API which files the PR changes, and runs the base branch's
-# tools/guard-paths.mjs on that list. It uses no secrets (only the automatic,
-# read-only token for the API).
+# tools/guard-paths.mjs (which holds the protected list) on that list. It uses
+# no secrets (only the automatic, read-only token for the API).
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited]
@@ -26,19 +26,8 @@ jobs:
       # Untrusted (the PR author names the branch): only ever read from the environment, never
       # pasted into a script.
       HEAD_REF: ${{ github.event.pull_request.head.ref }}
-      # The protected paths, one per line. An entry ending in / covers everything under that
-      # folder; any other entry is one file. A # starts a comment.
-      PROTECTED_PATHS: |
-        .github/                 # the workflows (CI, this guard, deploy, release) and repo config
-        .claude/settings.json    # the session hooks Claude Code runs on start and resume
-        .claude/hooks/           # hook scripts those settings may call
-        scripts/cloud-setup.sh   # what every cloud session runs as it starts
-        docker/                  # the staging compose stack, Caddy and the deploy script
-        apps/server/Dockerfile   # the server image staging runs
-        apps/client/Dockerfile   # the client image staging runs
-        steering/                # the nightly sessions' settings (to come)
-        docs/DEPLOY.md           # how staging is deployed and which secrets it uses
-        tools/guard-paths.mjs    # the path match this guard runs
+      # The protected paths live in tools/guard-paths.mjs (PROTECTED_LIST), the one copy that
+      # this guard and the nightly protect-paths hook both read.
     steps:
       - name: Other branches pass
         if: ${{ !startsWith(github.event.pull_request.head.ref, 'claude/') }}

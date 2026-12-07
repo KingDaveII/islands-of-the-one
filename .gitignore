@@ -14,3 +14,6 @@ deploy.env
 # Python caches (ART's scripts under art/)
 __pycache__/
 *.pyc
+
+# Claude Code hook state (the PixelLab budget hook: .claude/hooks/pixellab-budget.mjs)
+.claude/state/

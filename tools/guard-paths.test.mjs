@@ -3,43 +3,37 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { covers, parseProtected, protectedHits } from './guard-paths.mjs';
+import {
+  PROTECTED,
+  PROTECTED_LIST,
+  covers,
+  parseProtected,
+  protectedHits,
+} from './guard-paths.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'guard-paths.mjs');
 const WORKFLOW = join(HERE, '../.github/workflows/guard.yml');
 
-/** The protected list exactly as the guard workflow passes it (its PROTECTED_PATHS block). */
-function workflowList() {
-  const lines = readFileSync(WORKFLOW, 'utf8').split('\n');
-  const start = lines.findIndex((l) => /^\s*PROTECTED_PATHS: \|\s*$/.test(l));
-  if (start < 0) throw new Error('no PROTECTED_PATHS block in guard.yml');
-  const indent = /^(\s*)/.exec(lines[start + 1])[1].length;
-  const block = [];
-  for (const line of lines.slice(start + 1)) {
-    if (line.trim() !== '' && /^(\s*)/.exec(line)[1].length < indent) break;
-    block.push(line.slice(indent));
-  }
-  return block.join('\n');
-}
-
-/** The script as the workflow runs it: the file list on stdin, the list in the environment. */
-function run(files, list = workflowList()) {
-  const res = spawnSync(process.execPath, [SCRIPT], {
+/** The script as the workflow runs it: the file list on stdin. */
+function run(files, args = []) {
+  const res = spawnSync(process.execPath, [SCRIPT, ...args], {
     input: files.join('\n'),
-    env: { ...process.env, PROTECTED_PATHS: list },
     encoding: 'utf8',
   });
   return { code: res.status, out: res.stdout };
 }
 
-describe('the protected list in guard.yml', () => {
+describe('the protected list in guard-paths.mjs', () => {
   it('holds every path the guard protects, comments dropped', () => {
-    expect(parseProtected(workflowList())).toEqual([
+    expect(PROTECTED).toEqual([
       '.github/',
       '.claude/settings.json',
       '.claude/hooks/',
+      '.claude/agents/',
+      '.claude/prompts/',
       'scripts/cloud-setup.sh',
+      'scripts/steer-resolve.mjs',
       'docker/',
       'apps/server/Dockerfile',
       'apps/client/Dockerfile',
@@ -47,6 +41,23 @@ describe('the protected list in guard.yml', () => {
       'docs/DEPLOY.md',
       'tools/guard-paths.mjs',
     ]);
+    expect(parseProtected(PROTECTED_LIST)).toEqual(PROTECTED);
+  });
+
+  it('is the only copy: the workflow holds no list of its own', () => {
+    const workflow = readFileSync(WORKFLOW, 'utf8');
+    expect(workflow).not.toMatch(/PROTECTED_PATHS:/);
+    // No protected entry is spelled out in the workflow as a path of its own.
+    for (const entry of PROTECTED) {
+      if (entry === 'tools/guard-paths.mjs') continue; // the script it runs, named on purpose
+      expect(workflow, entry).not.toContain(entry);
+    }
+  });
+
+  it('--list prints the entries, one per line', () => {
+    const { code, out } = run([], ['--list']);
+    expect(code).toBe(0);
+    expect(out.trim().split('\n')).toEqual(PROTECTED);
   });
 });
 
@@ -83,6 +94,9 @@ describe('guard-paths.mjs', () => {
       'apps/server/Dockerfile',
       'apps/client/Dockerfile',
       'steering/nightly.json',
+      '.claude/agents/lead-dev.md',
+      '.claude/prompts/nightly-producer.md',
+      'scripts/steer-resolve.mjs',
       'docs/DEPLOY.md',
       'tools/guard-paths.mjs',
     ]) {
@@ -111,10 +125,6 @@ describe('guard-paths.mjs', () => {
   it('passes an empty list of files', () => {
     expect(run([]).code).toBe(0);
     expect(run(['', '  ']).code).toBe(0);
-  });
-
-  it('refuses to run with an empty protected list', () => {
-    expect(run(['.github/workflows/ci.yml'], '# only a comment\n\n').code).toBe(2);
   });
 
   it('lists each hit once, sorted', () => {
