@@ -28,7 +28,7 @@
     "@iot/sim": "workspace:*",
     "@node-rs/argon2": "^2.2.2",
     "drizzle-orm": "^0.45.4",
-    "fastify": "^5.12.5",
+    "fastify": "^5.12.6",
     "pg": "^8.23.1"
   },
   "devDependencies": {
