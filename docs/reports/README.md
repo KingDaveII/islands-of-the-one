@@ -8,7 +8,10 @@ spend, the decisions made and the questions for him. Screenshots go in `media/<n
 **The night's key** is the Europe/Berlin date of the session's start time minus 6 hours. The run at
 02:07 on Saturday 2026-12-12 writes `2026-12-11.md` (Friday night), and so does an extra session
 started at 04:37 the same morning; a session at 06:00 or later belongs to the next night.
-`scripts/steer-resolve.mjs` computes it (its `night` field).
+`scripts/steer-resolve.mjs` computes it (its `night` field). A further run in the same night, after
+David merged or closed the earlier PR, writes `<night>-2.md` (then `-3`, …) on
+`claude/nightly-<night>-2`.
 
 The sections, in order: Summary (three lines), Your remarks, Tasks, Not done and why, PixelLab,
-Decisions made, Questions for David, Checks, Screenshots.
+Decisions made, Questions for David (each with its ticket, an issue labelled `ask:david`), Checks,
+Screenshots.

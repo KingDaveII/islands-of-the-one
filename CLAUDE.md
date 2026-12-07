@@ -192,11 +192,13 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 
 - A scheduled Claude Code cloud session, the **nightly producer**, starts at 02:07 Europe/Berlin and
   follows `.claude/prompts/nightly-producer.md`: it triages David's playtest remarks (issues from the
-  "Playtest remark" form), hands tasks to the role agents in `.claude/agents/`, and leaves one PR
-  `claude/nightly-<night>` with a report in `docs/reports/<night>.md`. It never merges.
+  "Playtest remark" form; free text, split into points and routed to the roles), hands tasks to the
+  role agents in `.claude/agents/`, and leaves one PR `claude/nightly-<night>` with a report in
+  `docs/reports/<night>.md`. It never merges. What waits on David is a ticket (an issue labelled
+  `ask:david`); he answers in a comment on it and the next night reads that.
 - How much a night does (tasks, minutes, roles, the PixelLab cap) is the load dial
   `steering/config.json`, read from `origin/main` only and resolved by `scripts/steer-resolve.mjs`;
-  `steering/README.md` explains it, the remark body's shape and the labels.
+  `steering/README.md` explains it, the remark's and the ticket's body shape and the labels.
 - `IOT_NIGHTLY=1` is set only in the scheduled task's cloud environment. It turns on
   `.claude/hooks/protect-paths.sh` (blocks edits to protected paths, pushes to branches not starting
   with `claude/`, force-pushes, PixelLab API calls from Bash) and the night cap in

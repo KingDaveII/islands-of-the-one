@@ -1,8 +1,9 @@
 # A playtest remark for the nightly producer (.claude/prompts/nightly-producer.md). The answers land
 # in the issue body as "### <label>" sections; steering/README.md documents that shape, which the
-# producer parses. Keep the labels and the first word of every option stable.
+# producer parses. Keep the labels and the first word of every option stable. Only Build and Remark
+# are required: the producer splits the text into points and works out the rest where it says auto.
 name: Playtest remark
-description: Something you noticed while playing a build, for tonight's producer.
+description: Anything about a build, written freely. The producer splits it up and routes it.
 title: 'Remark: '
 labels: ['steer:remark', 'triage:new']
 body:
@@ -14,63 +15,61 @@ body:
       placeholder: a1b2c3d
     validations:
       required: true
-  - type: dropdown
-    id: for
+  - type: textarea
+    id: remark
     attributes:
-      label: For
+      label: Remark
+      description: >-
+        Write freely, as many things as you like. You can say who a part is for in the text
+        ("About the art, …", "lore: …"); the producer routes each part.
+    validations:
+      required: true
+  - type: dropdown
+    id: areas
+    attributes:
+      label: Areas
+      description: Optional tags. Leave empty and the producer decides from the text.
+      multiple: true
       options:
-        - producer (general)
         - dev
         - art
         - design
         - lore
         - ops
-      default: 0
-    validations:
-      required: true
   - type: dropdown
     id: kind
     attributes:
       label: Kind
       options:
+        - auto (the producer decides)
         - bug
         - feel
         - idea
         - decision
         - direction
-    validations:
-      required: true
+      default: 0
   - type: dropdown
     id: severity
     attributes:
       label: How bad
       options:
+        - auto (the producer decides)
         - p1 blocks play
         - p2 noticeable
         - p3 polish
-      default: 1
-    validations:
-      required: true
+      default: 0
   - type: dropdown
     id: scope
     attributes:
       label: Scope
       options:
+        - auto (the producer decides)
         - one-off
         - standing (a rule from now on)
       default: 0
-    validations:
-      required: true
   - type: input
     id: where
     attributes:
       label: Where
       description: Scene, island or screen.
       placeholder: holding, the field's basket
-  - type: textarea
-    id: remark
-    attributes:
-      label: Remark
-      description: What you saw, what you expected, what you want.
-    validations:
-      required: true
