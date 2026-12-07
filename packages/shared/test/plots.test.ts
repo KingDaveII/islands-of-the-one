@@ -48,7 +48,7 @@ describe('the plot-sentence filter', () => {
     expect(plotSentence(adamah, null)).toBe('אדמה');
     expect(WORDS).toHaveLength(2);
     // A Name with the same letters is still refused by the strict rule: Names keep it.
-    expect(isSafe('אדמה ישן', { strict: true })).toEqual({ ok: false, reason: 'yod-he' });
+    expect(isSafe('אדמה ישן', { strict: true })).toEqual({ ok: false, reason: 'strict-pair' });
     expect(isSafe('אדמה ישן')).toEqual({ ok: true });
   });
 

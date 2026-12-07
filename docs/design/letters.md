@@ -64,7 +64,7 @@ isSafe(text, { strict: true }); // generated or chosen Names
 isSafePositions([0, 12, 21], { strict: true }); // a run of alphabet positions (the sim)
 ```
 
-Reasons: `name-hebrew`, `name-latin`, `yod-he` (strict only), `offensive`.
+Reasons: `name-hebrew`, `name-latin`, `strict-pair` (strict only), `offensive`.
 
 It rejects any text that contains the Hebrew name of God (the four-letter name or the title read
 in its place; see the glossary's banned names), in these forms:
@@ -75,8 +75,10 @@ in its place; see the glossary's banned names), in these forms:
 - **Latin transliterations and look-alike spellings**, case-insensitive, written and reversed,
   across spaces and punctuation, after the **Choir hand** normalization: accents removed,
   lowercase, J/Y → I, V/W → U, K → C, letters only.
-- **Strict mode** also rejects the letter pair **yod-he** anywhere, in either order. Generated and
-  player-chosen Names use it.
+- **Strict mode** also rejects the **strict pairs** anywhere, across spaces too: **yod-he** in either
+  order, and **yod-yod** (two yods side by side, the scribal stand-in for the banned name; LORE
+  2026-10-15, Lore §4.5's "doors"). Generated and player-chosen Names use it. §4's hearing already
+  keeps them apart in a heard Name; the filter also catches them in a Name typed in the Old Letters.
 - **The divider, and plot sentences** (LORE 2026-10-18: "A plot sentence is not a Name, and it isn't cut
   as one"): a plot sentence ([holding.md](holding.md) §11) is two word tiles with the divider between
   them. Each tile passes the **strict** filter on its own (checked when `words.json` loads); the whole

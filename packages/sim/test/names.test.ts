@@ -19,10 +19,10 @@ describe('generateName', () => {
     expect(lettersFromPositions(names[0] as number[])).toHaveLength((names[0] as number[]).length);
   });
 
-  it('20,000 Names are 2-5 Old Letters, pass the strict filter and never contain yod-he', () => {
+  it('20,000 Names are 2-5 Old Letters, pass the strict filter and never contain yod-he or yod-yod', () => {
     const rng = new Rng(7);
     let rejected = 0;
-    let yodHe = 0;
+    let doors = 0;
     const lengths = new Set<number>();
     for (let i = 0; i < 20_000; i++) {
       const name = generateName(rng, rules);
@@ -30,13 +30,13 @@ describe('generateName', () => {
       if (!isSafePositions(name, { strict: true }).ok) rejected++;
       for (let j = 1; j < name.length; j++) {
         const [a, b] = [name[j - 1], name[j]];
-        if ((a === 9 && b === 4) || (a === 4 && b === 9)) yodHe++;
+        if ((a === 9 && b === 4) || (a === 4 && b === 9) || (a === 9 && b === 9)) doors++;
       }
       for (const p of name) expect(p).toBeGreaterThanOrEqual(0);
       for (const p of name) expect(p).toBeLessThan(LETTER_COUNT);
     }
     expect(rejected).toBe(0);
-    expect(yodHe).toBe(0);
+    expect(doors).toBe(0);
     expect([...lengths].sort()).toEqual([2, 3, 4, 5]);
   });
 

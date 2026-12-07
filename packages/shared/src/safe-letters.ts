@@ -5,11 +5,12 @@ import { positionsFromText } from './letters.js';
  * The safe-letters filter. A pure function for server and client: rejects
  * text that contains the Hebrew name of God (see docs/design/letters.md and
  * docs/design/glossary.md), in Old Letters or in Latin transliteration, and
- * (strict mode, for generated Names) the letter pair that opens it. The
+ * (strict mode, for generated and chosen Names) the letter pairs that stand
+ * in for it: yod beside he, and yod beside yod. The
  * banned runs live in data/safe-letters.json as alphabet positions, never
  * spelled out; so does the (currently empty) offensive-word list.
  */
-export type UnsafeReason = 'name-hebrew' | 'name-latin' | 'yod-he' | 'offensive';
+export type UnsafeReason = 'name-hebrew' | 'name-latin' | 'strict-pair' | 'offensive';
 
 export interface SafeResult {
   ok: boolean;
@@ -17,7 +18,7 @@ export interface SafeResult {
 }
 
 export interface SafeOptions {
-  /** Also reject the yod-he pair anywhere (generated Names). */
+  /** Also reject the strict pairs (yod-he, yod-yod) anywhere (generated and chosen Names). */
   strict?: boolean;
 }
 
@@ -74,7 +75,7 @@ export function isSafePositions(
 ): SafeResult {
   if (containsAny(positions, banned.hebrew.runs)) return { ok: false, reason: 'name-hebrew' };
   if (options.strict && containsAny(positions, banned.hebrew.strictPairs))
-    return { ok: false, reason: 'yod-he' };
+    return { ok: false, reason: 'strict-pair' };
   if (containsAny(positions, banned.offensive.hebrew)) return { ok: false, reason: 'offensive' };
   return OK;
 }
