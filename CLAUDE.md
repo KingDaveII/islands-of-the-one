@@ -29,6 +29,10 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 
 - `pnpm check` — lint + typecheck + tests. **Must pass before every commit/PR.**
 - `pnpm build` — build all packages.
+- `pnpm test:e2e:smoke` — build, then start the built server (PGlite) and client, play a seeded
+  autopilot run in headless Chrome and check its replay hash (`tools/e2e-smoke.mjs`, CI job
+  `e2e-smoke`; ~30 s). Run it after any client or server change, before declaring a task done.
+  Screenshots land in `test-results/e2e-smoke/`; `CHROME_PATH` picks the browser.
 - `pnpm dev` — server on :2567, client on :5173.
 - `pnpm --filter @iot/server db:generate` — generate a migration after editing `src/db/schema.ts`.
 - `pnpm --filter @iot/server db:migrate` — apply migrations to `DATABASE_URL` (or PGlite).
@@ -162,6 +166,11 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - Run `pnpm check` (lint + typecheck + tests) before declaring a task done. Never skip, disable or
   `.only` a test to get it green; fix the cause.
 - Small, focused commits with a message saying what changed and why.
+- A `claude/…` branch cannot change the protected paths: `.github/`, `.claude/settings.json`,
+  `.claude/hooks/`, `scripts/cloud-setup.sh`, `docker/`, the two Dockerfiles, `steering/`,
+  `docs/DEPLOY.md` and `tools/guard-paths.mjs` (the list is in `.github/workflows/guard.yml`; its
+  `guard` check fails the PR). If a task needs one of them, leave it out of the `claude/…` PR, say
+  in the PR description what should change, and David makes it on a branch with another name.
 
 ### Public repo
 
