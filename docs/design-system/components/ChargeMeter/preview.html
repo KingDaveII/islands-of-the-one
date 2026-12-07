@@ -1,0 +1,16 @@
+<!-- @dsCard group="Combat HUD" height=160 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ChargeMeter — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-lavender);} .row{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-deep);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Stage 0"; c.appendChild(p); c.appendChild(U.ChargeMeter({ stage: 0 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Stage 1"; c.appendChild(p); c.appendChild(U.ChargeMeter({ stage: 1 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Stage 2"; c.appendChild(p); c.appendChild(U.ChargeMeter({ stage: 2 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Full"; c.appendChild(p); c.appendChild(U.ChargeMeter({ stage: 3 })); root.appendChild(c); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+<!-- @dsCard group="Inventory" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>InventorySlot — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-deep);} .row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-light);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 1"; c.appendChild(p); c.appendChild(U.InventorySlot({ icon: "sparkglass", tier: 1, count: 1 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 2"; c.appendChild(p); c.appendChild(U.InventorySlot({ icon: "sparkglass", tier: 2, count: 12 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 3"; c.appendChild(p); c.appendChild(U.InventorySlot({ icon: "sparkglass", tier: 3, count: 40 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 4"; c.appendChild(p); c.appendChild(U.InventorySlot({ icon: "sparkglass", tier: 4, count: 3 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 5"; c.appendChild(p); c.appendChild(U.InventorySlot({ icon: "sparkglass", tier: 5, count: 1 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Selected"; c.appendChild(p); c.appendChild(U.InventorySlot({ icon: "tonic", tier: 2, count: 2, selected: true })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Empty"; c.appendChild(p); c.appendChild(U.InventorySlot({})); root.appendChild(c); })();
+</script>
+</body>
+</html>

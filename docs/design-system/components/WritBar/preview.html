@@ -1,0 +1,16 @@
+<!-- @dsCard group="Writ" height=380 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>WritBar — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-deep);} .row{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-light);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Charged \u00b7 1 line"; c.appendChild(p); c.appendChild(U.WritBar({ letters: 7, name: "גבעה", charge: 1 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Draining \u00b7 62%"; c.appendChild(p); c.appendChild(U.WritBar({ letters: 7, lines: 2, name: "גבעהנחלאבן", charge: 0.62 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Empty \u00b7 the seal reads met"; c.appendChild(p); c.appendChild(U.WritBar({ letters: 7, lines: 2, name: "גבעהנחלאבן", charge: 0 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 4 \u00b7 generated Name \u00b7 40%"; c.appendChild(p); c.appendChild(U.WritBar({ letters: 8, lines: 4, seed: 11, charge: 0.4 })); root.appendChild(c); })();
+</script>
+</body>
+</html>

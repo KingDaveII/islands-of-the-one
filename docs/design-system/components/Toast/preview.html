@@ -1,0 +1,19 @@
+<!-- @dsCard group="Game UI" height=420 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Toast — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-deep);} .row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-light);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Charted"; c.appendChild(p); c.appendChild(U.Toast({ kind: "chart", text: "Charted: Kesh's rock." })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "First set foot"; c.appendChild(p); c.appendChild(U.Toast({ kind: "foot", text: "First set foot." })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Trace left"; c.appendChild(p); c.appendChild(U.Toast({ kind: "scratch", text: "Trace left." })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Pressed"; c.appendChild(p); c.appendChild(U.Toast({ kind: "tablet", text: "Pressed: The Old Letters." })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Hearth-warm"; c.appendChild(p); c.appendChild(U.Toast({ kind: "ember", text: "Hearth-warm until the next lighting." })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Danger: anchor"; c.appendChild(p); c.appendChild(U.Toast({ kind: "anchor", text: "Your boat has dropped anchor." })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "The full of the tide"; c.appendChild(p); c.appendChild(U.Toast({ kind: "bell", text: "The full of the tide. The hearth is being lit in Hearth Square." })); root.appendChild(c); })();
+</script>
+</body>
+</html>

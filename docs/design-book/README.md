@@ -29,9 +29,10 @@ Nobody retyped or summarised the text. The files are not formatted by Prettier
    - `lore-and-setting.md`: lines 11, 540
    - `art-direction-and-visual-briefs.md`: lines 12, 106, 122, 132, 172, 195, 232, 251, 290, 398,
      408, 954
-2. **Pictures are not here yet.** The export replaces each picture with a line
-   `[image: <its caption>]`: 63 in the art tab and 15 in the lore tab. The pictures themselves are
-   still only in the doc and come in a follow-up.
+2. **Pictures are files in `media/`.** The doc's 78 pictures (63 in the art tab, 15 in the lore
+   tab; 64 different files, since the lore tab reuses 14 from the art tab) were downloaded from
+   the doc and each put back at its own caption. The two animated GIFs and the other files the doc
+   stores but shows on no tab are not copied.
 3. **Chips are plain text.** Status dropdowns, date chips, mentions and links to other tabs appear
    as their text.
 4. **Comment threads** on the doc are not exported.

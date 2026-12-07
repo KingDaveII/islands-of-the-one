@@ -1,0 +1,129 @@
+{
+  "v": 3,
+  "layout": "files",
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-10-08T16:39:21Z"
+  },
+  "title": "Islands of the One",
+  "namespace": "IslandsUI",
+  "libraries": [],
+  "sections": {},
+  "groups": [
+    "Script",
+    "Icons"
+  ],
+  "assetGroups": {
+    "Script": {
+      "name": "Script",
+      "tile": "l",
+      "order": [
+        "old-letters.svg",
+        "old-letters-8px.png",
+        "watcher-seals.svg",
+        "watcher-sigils.svg"
+      ],
+      "files": {
+        "old-letters.svg": {
+          "name": "old-letters.svg",
+          "blob": "ee54cf6f3f210cefc2d864bd2a294c91",
+          "size": 17931,
+          "type": "image/svg+xml"
+        },
+        "old-letters-8px.png": {
+          "name": "old-letters-8px.png",
+          "blob": "ed54753fb8583dc784f52bb98f9fd530",
+          "size": 324,
+          "type": "image/png"
+        },
+        "watcher-seals.svg": {
+          "name": "watcher-seals.svg",
+          "blob": "13b455e55f543483636e5b85ab1339f0",
+          "size": 82238,
+          "type": "image/svg+xml"
+        },
+        "watcher-sigils.svg": {
+          "name": "watcher-sigils.svg",
+          "blob": "deab034da158e1286d548e684df42e6c",
+          "size": 10464,
+          "type": "image/svg+xml"
+        }
+      }
+    },
+    "Icons": {
+      "name": "Icons",
+      "tile": "s",
+      "order": [
+        "sparkglass.svg",
+        "hookblade.svg",
+        "ration.svg",
+        "tonic.svg",
+        "bomb.svg",
+        "lunge.svg",
+        "lock.svg",
+        "reticle.svg"
+      ],
+      "files": {
+        "sparkglass.svg": {
+          "name": "sparkglass.svg",
+          "blob": "aa2355eb42167c87ef8f8f2b2f15b64f",
+          "size": 3985,
+          "type": "image/svg+xml"
+        },
+        "hookblade.svg": {
+          "name": "hookblade.svg",
+          "blob": "2fe194ef05de28d6ddb813395fd4770b",
+          "size": 3008,
+          "type": "image/svg+xml"
+        },
+        "ration.svg": {
+          "name": "ration.svg",
+          "blob": "072d7cf65f8b365ce2569904a5992dc1",
+          "size": 2329,
+          "type": "image/svg+xml"
+        },
+        "tonic.svg": {
+          "name": "tonic.svg",
+          "blob": "0666d9a1b85e387f5c7b8ffaa90943d5",
+          "size": 2949,
+          "type": "image/svg+xml"
+        },
+        "bomb.svg": {
+          "name": "bomb.svg",
+          "blob": "bb2c40433c54d68ba8b8d9f75a1238a5",
+          "size": 2399,
+          "type": "image/svg+xml"
+        },
+        "lunge.svg": {
+          "name": "lunge.svg",
+          "blob": "e28f43ab6a8fadbc5627b93a692a6a19",
+          "size": 1418,
+          "type": "image/svg+xml"
+        },
+        "lock.svg": {
+          "name": "lock.svg",
+          "blob": "94a8aeef91bcef29d4512f15e8559903",
+          "size": 2397,
+          "type": "image/svg+xml"
+        },
+        "reticle.svg": {
+          "name": "reticle.svg",
+          "blob": "41cc82057fd8b5f41c10a8197292419a",
+          "size": 2590,
+          "type": "image/svg+xml"
+        }
+      }
+    }
+  },
+  "blobs": {},
+  "docs": {
+    "readme": "project/README.md",
+    "sections": []
+  },
+  "lastChange": {
+    "by": "David",
+    "at": "2026-10-09T10:10:00Z",
+    "via": "Claude chat (ART DIRECTION)",
+    "note": "Old Letters redrawn from David's block Hebrew alphabet (proportional, 2-6 px wide); new Seal component in the manner of an alchemist's working circle"
+  }
+}

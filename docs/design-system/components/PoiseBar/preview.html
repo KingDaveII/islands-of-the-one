@@ -1,0 +1,15 @@
+<!-- @dsCard group="Combat HUD" height=180 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>PoiseBar — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-lavender);} .row{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-deep);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Damaged"; c.appendChild(p); c.appendChild(U.PoiseBar({ value: 0.7 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Cracked"; c.appendChild(p); c.appendChild(U.PoiseBar({ value: 0.2 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Broken (staggered)"; c.appendChild(p); c.appendChild(U.PoiseBar({ broken: true })); root.appendChild(c); })();
+</script>
+</body>
+</html>

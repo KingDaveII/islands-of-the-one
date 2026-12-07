@@ -1,0 +1,18 @@
+<!-- @dsCard group="Writ" height=300 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Seal — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-deep);} .row{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-light);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Azazel \u00b7 oath seal"; c.appendChild(p); c.appendChild(U.Seal({ letters: "עזאזל", label: "Azazel" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Shemyaza"; c.appendChild(p); c.appendChild(U.Seal({ letters: "שמיחזה", label: "Shemyaza" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Armaros"; c.appendChild(p); c.appendChild(U.Seal({ letters: "חרמני", label: "Armaros" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Kokabiel"; c.appendChild(p); c.appendChild(U.Seal({ letters: "כוכבאל", label: "Kokabiel" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Penemue"; c.appendChild(p); c.appendChild(U.Seal({ letters: "פנמוא", label: "Penemue" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Small, on the Deep in ember"; c.appendChild(p); c.appendChild((function(){ var s = U.Seal({ letters: "עזאזל", size: "sm" }); s.style.color = "var(--writ-dead)"; return s; })()); root.appendChild(c); })();
+</script>
+</body>
+</html>

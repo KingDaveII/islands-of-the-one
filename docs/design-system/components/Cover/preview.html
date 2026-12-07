@@ -1,0 +1,35 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Cover</title>
+<style>
+  html, body { margin: 0; }
+  body { width: 960px; height: 288px; position: relative; overflow: hidden; background: var(--hollow-light); }
+  svg { position: absolute; left: 0; top: 0; shape-rendering: crispEdges; }
+  .lav { fill: var(--hollow-lavender); } .dusk { fill: var(--hollow-dusk); } .deep { fill: var(--hollow-deep); }
+  .amber { fill: var(--spark-amber); }
+  .path { stroke: var(--hollow-below); stroke-width: 4px; }
+  .node { fill: var(--spark-glow); rx: var(--chamfer); }
+  .lit { fill: var(--spark-amber); rx: var(--chamfer); }
+  .name { position: absolute; left: 40px; bottom: 64px; width: 440px; margin: 0; font-family: var(--font-label); font-size: 56px; line-height: 56px; font-weight: 400; color: var(--hollow-deep); }
+  .tag { position: absolute; left: 40px; bottom: 32px; width: 440px; margin: 0; font-family: var(--font-text); font-size: 16px; line-height: 24px; color: var(--hollow-below); }
+</style></head>
+<body>
+<!--
+  blocks: hollow-lavender 160x96 band and hollow-dusk 160x192 below it (x 480-640), hollow-deep 320x288 slab bleeding top and bottom (x 640-960), spark-amber 64x64 block at the slab's foot; edges on the 32px (gp-8) grid, radius-none.
+  arrangement: the Hollow's light-to-Deep ramp read left to right, the Deep holding the pattern.
+  pattern: the Tree of Life, the system's literal motif (sefirot cities, the Old Letters' 22 paths): ten 24px squares cut by the chamfer token, spark-glow (Tiferet and Malkhut in spark-amber), joined by twenty-two 4px (gp-1) hollow-below paths.
+  steps and radii: gp-1 stroke, 64px (tile) column pitch, 40px row pitch, chamfer corners.
+-->
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+  <rect class="lav" x="480" y="0" width="160" height="96"/>
+  <rect class="dusk" x="480" y="96" width="160" height="192"/>
+  <rect class="deep" x="640" y="0" width="320" height="288"/>
+  <rect class="amber" x="576" y="224" width="64" height="64"/>
+  <line class="path" x1="800" y1="28" x2="864" y2="68"/><line class="path" x1="800" y1="28" x2="736" y2="68"/><line class="path" x1="800" y1="28" x2="800" y2="148"/><line class="path" x1="864" y1="68" x2="736" y2="68"/><line class="path" x1="864" y1="68" x2="864" y2="116.0"/><line class="path" x1="864" y1="68" x2="800" y2="148"/><line class="path" x1="736" y1="68" x2="736" y2="116.0"/><line class="path" x1="736" y1="68" x2="800" y2="148"/><line class="path" x1="864" y1="116.0" x2="736" y2="116.0"/><line class="path" x1="864" y1="116.0" x2="800" y2="148"/><line class="path" x1="864" y1="116.0" x2="864" y2="196.0"/><line class="path" x1="736" y1="116.0" x2="800" y2="148"/><line class="path" x1="736" y1="116.0" x2="736" y2="196.0"/><line class="path" x1="800" y1="148" x2="864" y2="196.0"/><line class="path" x1="800" y1="148" x2="736" y2="196.0"/><line class="path" x1="800" y1="148" x2="800" y2="228"/><line class="path" x1="864" y1="196.0" x2="736" y2="196.0"/><line class="path" x1="864" y1="196.0" x2="800" y2="228"/><line class="path" x1="864" y1="196.0" x2="800" y2="268"/><line class="path" x1="736" y1="196.0" x2="800" y2="228"/><line class="path" x1="736" y1="196.0" x2="800" y2="268"/><line class="path" x1="800" y1="228" x2="800" y2="268"/>
+  <rect class="node" x="788" y="16" width="24" height="24"/><rect class="node" x="852" y="56" width="24" height="24"/><rect class="node" x="724" y="56" width="24" height="24"/><rect class="node" x="852" y="104.0" width="24" height="24"/><rect class="node" x="724" y="104.0" width="24" height="24"/><rect class="lit" x="788" y="136" width="24" height="24"/><rect class="node" x="852" y="184.0" width="24" height="24"/><rect class="node" x="724" y="184.0" width="24" height="24"/><rect class="node" x="788" y="216" width="24" height="24"/><rect class="lit" x="788" y="256" width="24" height="24"/>
+</svg>
+<p class="name">Islands of the One</p>
+<p class="tag">Quiet, luminous, a little holy, a little wrong.</p>
+</body>
+</html>

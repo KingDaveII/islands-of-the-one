@@ -1,0 +1,18 @@
+<!-- @dsCard group="Game UI" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Prompt — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-lavender);} .row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-deep);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Inspect"; c.appendChild(p); c.appendChild(U.Prompt({ type: "inspect", name: "Trace", key: "E" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Talk"; c.appendChild(p); c.appendChild(U.Prompt({ type: "talk", name: "Old Kesh", key: "E" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Use"; c.appendChild(p); c.appendChild(U.Prompt({ type: "use", name: "Writ post", key: "E" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Station"; c.appendChild(p); c.appendChild(U.Prompt({ type: "station", name: "Twisted tree", key: "E" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Board"; c.appendChild(p); c.appendChild(U.Prompt({ type: "board", name: "Your skiff", key: "R1" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Sign"; c.appendChild(p); c.appendChild(U.Prompt({ type: "sign", name: "Trace spot", key: "E" })); root.appendChild(c); })();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!-- @dsCard group="Actions" height=200 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Button — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-light);} .row{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-deep);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Primary"; c.appendChild(p); c.appendChild(U.Button({ label: "Set sail" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Secondary"; c.appendChild(p); c.appendChild(U.Button({ label: "Stay", variant: "secondary" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Pressed"; c.appendChild(p); c.appendChild(U.Button({ label: "Set sail", pressed: true })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Focused"; c.appendChild(p); c.appendChild(U.Button({ label: "Set sail", focused: true })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Disabled"; c.appendChild(p); c.appendChild(U.Button({ label: "Set sail", disabled: true })); root.appendChild(c); })();
+</script>
+</body>
+</html>

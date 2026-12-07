@@ -4,7 +4,14 @@ import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
   {
-    ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**', 'apps/server/drizzle/**'],
+    ignores: [
+      '**/dist/**',
+      '**/node_modules/**',
+      '**/coverage/**',
+      'apps/server/drizzle/**',
+      // An imported copy of the design system (docs/design-system/IMPORT.md), kept as exported.
+      'docs/design-system/**',
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.strictTypeChecked,

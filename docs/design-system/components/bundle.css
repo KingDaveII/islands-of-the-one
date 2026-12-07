@@ -1,0 +1,198 @@
+/* Islands of the One: component styles. 1 game px = 4px at the 4x mockup scale.
+   Every color is a token; every length is a multiple of 4px. No blur, no gradients, no rounding. */
+
+.io-root, .io-root * { box-sizing: border-box; }
+.io-pixel, .io-pixel svg { image-rendering: pixelated; shape-rendering: crispEdges; }
+.io-label-text { font-family: var(--font-label); font-size: 32px; line-height: 40px; }
+.io-number-text { font-family: var(--font-label); font-size: 32px; line-height: 32px; }
+.io-body-text { font-family: var(--font-text); font-size: 32px; line-height: 44px; }
+
+/* ---------- Panel: a fired dark-clay tablet with a glowing inscription rim ---------- */
+.io-panel {
+  display: inline-block; position: relative;
+  padding: 4px 4px 8px;                       /* 1 game px outline, 2 game px at the bottom = outline + hard drop shadow */
+  background: var(--ui-outline);
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+  color: var(--ui-ink);
+}
+.io-panel__face {
+  position: relative; background: var(--ui-panel);
+  box-shadow: inset 4px 4px 0 0 var(--ui-bevel);          /* raised top-left edge */
+  padding: 24px 24px 24px 28px;
+}
+.io-panel__face::after {                                 /* the rim: 1 game px, cracked open at each corner */
+  content: ""; position: absolute; inset: 12px 8px 8px 12px; pointer-events: none;
+  border: 4px solid var(--io-rim, var(--ui-rim));
+  clip-path: polygon(8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, 100% 4px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) 100%, 8px 100%, 8px calc(100% - 4px), 0 calc(100% - 4px), 0 8px, 4px 8px, 4px 0);
+}
+.io-panel--plain .io-panel__face::after { display: none; }
+.io-panel__title {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 12px;
+  margin: -8px 0 16px; font-family: var(--font-label); font-size: 32px; line-height: 40px; color: var(--ui-ink);
+}
+.io-panel__title .io-inscription { flex: none; }
+.io-panel__title .io-inscription svg { width: calc(var(--gw, 5) * 4px); height: 32px; }
+
+/* ---------- Inscription: the Old Letters (proportional, 2-6 x 8 px, right to left) or Tiny5 capitals ---------- */
+.io-inscription { display: inline-flex; gap: 4px; align-items: flex-start; vertical-align: middle; line-height: 0; }
+.io-inscription--old, .io-inscription--choir { direction: rtl; }
+.io-inscription svg { display: block; width: calc(var(--gw, 5) * 4px); height: 32px; }
+.io-inscription--x2 svg { width: calc(var(--gw, 5) * 8px); height: 64px; }
+.io-inscription__space { display: block; width: 12px; }
+.io-inscription__text { font-family: var(--font-text); font-size: 32px; line-height: 32px; letter-spacing: 4px; }
+.io-inscription--x2 .io-inscription__text { font-size: 64px; line-height: 64px; letter-spacing: 8px; }
+.io-ink-lit .io-inscription__text { color: var(--writ-lit); }
+.io-ink-dark .io-inscription__text { color: var(--writ-dark); }
+.io-glyph-lit { fill: var(--writ-lit); }
+.io-glyph-draining { fill: var(--writ-draining); }
+.io-glyph-dark { fill: var(--writ-dark); }
+.io-glyph-dead { fill: var(--writ-dead); }
+.io-glyph-ink { fill: currentColor; }
+.io-glyph-static { fill: var(--hollow-dusk); }
+/* the Choir hand (Lore §14.7): each stroke appears first as a faint pale-gold line, then inks black */
+.io-glyph-trace { fill: var(--spark-glow); }
+.io-inscription--reveal .io-glyph-trace { animation: io-choir-ink 240ms steps(2, end) forwards; animation-delay: calc(var(--i, 0) * 160ms + 240ms); }
+@keyframes io-choir-ink { from { fill: var(--spark-glow); } to { fill: currentColor; } }
+
+/* ---------- Sigil: a Watcher's maker's mark, 16x16 px ---------- */
+.io-sigil { display: inline-block; width: 64px; height: 64px; line-height: 0; color: var(--ui-ink-muted); }
+.io-sigil svg { display: block; width: 100%; height: 100%; }
+.io-sigil--sm { width: 32px; height: 32px; }
+.io-sigil--lg { width: 128px; height: 128px; }
+.io-sigil-ink { fill: currentColor; }
+
+/* ---------- Seal: an alchemist's working circle, 48x48 px ---------- */
+.io-seal { display: inline-block; width: 192px; height: 192px; line-height: 0; color: var(--writ-lit); }
+.io-seal svg { display: block; width: 100%; height: 100%; }
+.io-seal--sm { width: 96px; height: 96px; }
+.io-seal-ink { fill: currentColor; }
+
+/* ---------- Tier numeral ---------- */
+.io-numeral { display: inline-block; color: var(--io-tier, var(--ui-ink)); line-height: 0; }
+
+/* ---------- Button ---------- */
+.io-btn {
+  appearance: none; border: 0; margin: 0; padding: 0; background: none; cursor: pointer;
+  display: inline-block; font: inherit; color: inherit; outline: none;
+}
+.io-btn__body {
+  display: block; padding: 4px 4px 8px; background: var(--ui-outline);
+  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px);
+}
+.io-btn__face {
+  display: block; padding: 8px 20px 4px 24px;
+  font-family: var(--font-label); font-size: 32px; line-height: 40px; white-space: nowrap;
+}
+.io-btn--primary .io-btn__face { background: var(--spark-amber); color: var(--ui-ink-on-glow); box-shadow: inset 4px 4px 0 0 var(--spark-glow); }
+.io-btn--secondary .io-btn__face { background: var(--ui-bevel); color: var(--ui-ink); box-shadow: inset 4px 4px 0 0 var(--hollow-dusk); }
+.io-btn:active .io-btn__body, .io-btn.is-pressed .io-btn__body { padding: 8px 4px 4px; }
+.io-btn:active .io-btn__face, .io-btn.is-pressed .io-btn__face { box-shadow: none; }
+.io-btn:disabled { cursor: default; }
+.io-btn:disabled .io-btn__face { background: var(--ui-panel); color: var(--writ-dark); box-shadow: none; }
+.io-btn:focus-visible, .io-btn.is-focused {
+  box-shadow: 0 0 0 4px var(--ui-outline), 0 0 0 8px var(--ui-focus), 0 0 0 12px var(--ui-outline);
+}
+
+/* ---------- Tier pips: tier as a count, so rarity never rests on color alone ---------- */
+.io-pips { display: inline-flex; gap: 4px; }
+.io-pips i { display: block; width: 8px; height: 8px; background: var(--io-tier); box-shadow: 0 0 0 4px var(--ui-outline); }
+
+/* ---------- Inventory slot: 20x20 game px ---------- */
+.io-slot {
+  position: relative; display: inline-block; width: 80px; height: 80px; padding: 4px;
+  background: var(--ui-outline);
+}
+.io-slot__frame { position: absolute; inset: 4px; border: 4px solid var(--io-tier, var(--ui-bevel)); background: var(--ui-panel); }
+.io-slot__icon { position: absolute; left: 8px; top: 8px; width: 64px; height: 64px; }
+.io-slot__icon svg { display: block; width: 64px; height: 64px; }
+.io-slot .io-pips { position: absolute; left: 12px; top: 12px; }
+.io-slot__count {
+  position: absolute; right: 4px; bottom: 4px; padding: 4px 4px 0; background: var(--ui-outline); color: var(--ui-ink);
+  font-family: var(--font-label); font-size: 32px; line-height: 32px;
+}
+.io-slot--empty .io-slot__frame { background: var(--hollow-deep); border-color: var(--ui-bevel); }
+.io-slot--selected { background: var(--ui-focus); box-shadow: 0 0 0 4px var(--ui-outline); }
+
+/* ---------- Writ bar: the seal word and the island's Name in the Old Letters ---------- */
+.io-writ { display: inline-flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.io-writ__line { display: flex; direction: rtl; gap: 4px; }
+.io-writ__line svg { display: block; width: calc(var(--gw, 5) * 4px); height: 32px; }
+.io-writ__gap { display: block; width: 12px; }
+
+/* ---------- Ability slot: 20x20 game px, cooldown sweep, locked state ---------- */
+.io-ability { position: relative; display: inline-block; width: 80px; height: 80px; padding: 4px; background: var(--ui-outline); }
+.io-ability__frame { position: absolute; inset: 4px; border: 4px solid var(--ui-bevel); background: var(--ui-panel); overflow: hidden; }
+.io-ability__icon { position: absolute; left: 0; top: 0; width: 64px; height: 64px; }
+.io-ability__icon svg { display: block; width: 64px; height: 64px; }
+.io-ability__sweep {
+  position: absolute; inset: 0; background: var(--ui-panel); opacity: .8;
+  -webkit-mask: conic-gradient(transparent var(--io-done, 0%), #000 0); mask: conic-gradient(transparent var(--io-done, 0%), #000 0);
+}
+.io-ability__secs {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 4px 4px 0; background: var(--ui-outline);
+  font-family: var(--font-label); font-size: 32px; line-height: 32px; color: var(--ui-ink);
+}
+.io-ability__key {
+  position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%);
+  padding: 0 4px; background: var(--ui-outline); color: var(--ui-ink-muted);
+  font-family: var(--font-label); font-size: 32px; line-height: 24px; height: 28px;
+}
+.io-ability--ready .io-ability__frame { border-color: var(--ui-focus); }
+.io-ability--locked .io-ability__frame { border-color: var(--ui-outline); background: var(--hollow-deep); }
+.io-ability--locked .io-ability__icon { opacity: 1; }
+.io-ability.is-cooling .io-ability__icon { opacity: .4; }
+.io-ability--sm { width: 56px; height: 56px; }
+.io-ability--sm .io-ability__icon, .io-ability--sm .io-ability__icon svg { width: 40px; height: 40px; }
+
+/* ---------- Health bar ---------- */
+.io-health { display: inline-flex; align-items: center; gap: 12px; }
+.io-health__bar { position: relative; height: 32px; padding: 4px 4px 8px; background: var(--ui-outline); }
+.io-health__track { position: relative; height: 20px; background: var(--ui-panel); box-shadow: inset 0 4px 0 0 var(--hollow-deep); overflow: hidden; }
+.io-health__loss, .io-health__fill { position: absolute; top: 0; bottom: 0; left: 0; }
+.io-health__loss { background: var(--health-loss); }
+.io-health__fill { background: var(--health-fill); box-shadow: inset 0 -4px 0 0 var(--hollow-lavender); }
+.io-health--low .io-health__fill { background: var(--health-loss); box-shadow: inset 0 -4px 0 0 var(--choir-flame-deep); }
+.io-health__ticks { position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--io-tick) - 4px), var(--ui-outline) calc(var(--io-tick) - 4px) var(--io-tick)); }
+.io-health__value { font-family: var(--font-label); font-size: 32px; line-height: 32px; color: var(--ui-ink); }
+
+/* ---------- Poise bar: 16x2 game px over a damaged enemy ---------- */
+.io-poise { position: relative; display: inline-block; width: 72px; height: 16px; padding: 4px; background: var(--ui-outline); }
+.io-poise__track { position: relative; height: 8px; background: var(--hollow-below); }
+.io-poise__fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--poise-fill); }
+.io-poise--cracked .io-poise__fill::after { content: ""; position: absolute; right: 8px; top: 0; width: 4px; height: 4px; background: var(--hollow-below); }
+.io-poise--broken { background: var(--spark-glow); box-shadow: 0 0 0 4px var(--hollow-deep); }
+.io-poise--broken .io-poise__track { background: var(--hollow-deep); }
+
+/* ---------- Charge meter: heavy-attack stages near the player ---------- */
+.io-charge { display: inline-flex; gap: 4px; padding: 4px; background: var(--ui-outline); }
+.io-charge i { display: block; width: 12px; height: 8px; background: var(--writ-dark); }
+.io-charge i.on { background: var(--spark-amber); }
+.io-charge--full i.on { background: var(--spark-glow); }
+
+/* ---------- Tooltip: a compact panel whose rim takes the item's tier color ---------- */
+.io-tooltip { max-width: 512px; }
+.io-tooltip .io-panel__face { padding: 24px 28px 24px 32px; }
+.io-tooltip__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -4px 0 8px; }
+.io-tooltip__marks { display: inline-flex; align-items: center; gap: 12px; }
+.io-tooltip__name { font-family: var(--font-label); font-size: 32px; line-height: 40px; color: var(--ui-ink); }
+.io-tooltip__kind { font-family: var(--font-label); font-size: 32px; line-height: 40px; color: var(--ui-ink-muted); }
+.io-tooltip__stats { margin: 0; padding: 0; list-style: none; font-family: var(--font-text); font-size: 32px; line-height: 44px; color: var(--ui-ink); }
+.io-tooltip__divider { display: flex; gap: 4px; margin: 12px 0; height: 4px; }
+.io-tooltip__divider i { flex: 1; background: var(--ui-bevel); }
+.io-tooltip__divider i:nth-child(2) { flex: 0 0 8px; background: transparent; }
+.io-tooltip__lore { margin: 0; font-family: var(--font-text); font-size: 32px; line-height: 44px; color: var(--ui-ink-muted); }
+
+/* ---------- Aim reticle (world space) ---------- */
+.io-reticle { display: inline-block; width: 64px; height: 64px; }
+.io-reticle svg { display: block; width: 64px; height: 64px; }
+
+/* ---------- Prompt: the interact prompt, name + verb, over the thing ---------- */
+.io-prompt { display: inline-flex; align-items: center; gap: 12px; padding: 8px 16px 8px 12px; background: var(--ui-panel); box-shadow: inset 0 0 0 4px var(--ui-outline), 0 4px 0 0 var(--ui-outline); color: var(--ui-ink); line-height: 0; }
+.io-prompt__key { font-family: var(--font-label); font-size: 24px; line-height: 32px; min-width: 32px; padding: 0 8px; text-align: center; background: var(--hollow-light); color: var(--hollow-deep); }
+.io-prompt__verb { font-family: var(--font-label); font-size: 24px; line-height: 32px; color: var(--spark-amber); letter-spacing: 2px; }
+.io-prompt__name { font-family: var(--font-text); font-size: 32px; line-height: 32px; color: var(--ui-ink); }
+/* ---------- Toast: one line, bottom left, a glyph for its kind ---------- */
+.io-toast { display: inline-flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; background: var(--ui-panel); box-shadow: inset 0 0 0 4px var(--ui-outline); color: var(--ui-ink); line-height: 0; }
+.io-toast__glyph svg { display: block; width: 32px; height: 32px; }
+.io-toast__text { font-family: var(--font-text); font-size: 32px; line-height: 32px; }
