@@ -1,4 +1,7 @@
-/** The server's JSON API (src/shared/types.ts). Writes send JSON; the browser adds the Origin. */
+/**
+ * The server's JSON API (src/shared/types.ts). Writes send JSON; the browser adds the Origin.
+ * URLs are relative to the page (`api/…`), which the server serves at its base path.
+ */
 import type {
   ApiError,
   BoardResponse,
@@ -31,9 +34,14 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   }
   let res: Response;
   try {
-    res = await fetch(`/api/${path}`, init);
+    res = await fetch(`api/${path}`, init);
   } catch {
     throw new ApiFailure(0, 'network', 'The steering server did not answer.');
+  }
+  if (res.status === 401) {
+    // The session ended (a restart, a log-out elsewhere, 30 days): to the login page.
+    location.replace('login');
+    throw new ApiFailure(401, 'login', 'Log in first.');
   }
   const data = (await res.json().catch(() => null)) as unknown;
   if (!res.ok) {
@@ -64,4 +72,5 @@ export const api = {
     post<OkResponse>(`issues/${n}/not-fixed`, build === null ? { note } : { note, build }),
   nights: () => get<NightsResponse>('nights'),
   refresh: () => post<OkResponse>('refresh'),
+  logout: () => post<OkResponse>('logout'),
 };

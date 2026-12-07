@@ -2,9 +2,10 @@
 # .github/workflows/deploy-staging.yml; see docs/DEPLOY.md.
 #
 # Variables (interpolated by `docker compose`):
-#   /opt/islands/.env        POSTGRES_PASSWORD (host-managed, never committed)
-#   /opt/islands/deploy.env  SERVER_IMAGE, CLIENT_IMAGE, IMAGE_TAG, STAGING_DOMAIN
-#                            (written by the deploy workflow)
+#   /opt/islands/.env        POSTGRES_PASSWORD; optional STEERING_GITHUB_TOKEN and
+#                            STEERING_PASSWORD_HASH_B64 (host-managed, never committed)
+#   /opt/islands/deploy.env  SERVER_IMAGE, CLIENT_IMAGE, STEERING_IMAGE, IMAGE_TAG,
+#                            STEERING_TAG, STAGING_DOMAIN (written by the deploy workflow)
 #
 # Run as:
 #   docker compose -f compose.staging.yml --env-file .env --env-file deploy.env up -d
@@ -32,6 +33,7 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    # Not steering: the game never waits on (or goes down with) the control panel.
     depends_on:
       - client
       - server
@@ -54,6 +56,28 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    logging: *logging
+
+  # David's control panel (apps/steering) on its own host name, steer.<STAGING_DOMAIN>,
+  # at its root (Caddyfile, second site). Its two secrets are optional
+  # (empty defaults, never `:?`): without the password hash it serves only a
+  # "not configured" page; with a hash and no token, the login and then the demo.
+  # Nothing depends on it; its limits keep a runaway from starving the game.
+  steering:
+    image: ${STEERING_IMAGE:?}:${STEERING_TAG:-${IMAGE_TAG:?}}
+    restart: unless-stopped
+    environment:
+      STEERING_GITHUB_TOKEN: ${STEERING_GITHUB_TOKEN:-}
+      STEERING_PASSWORD_HASH_B64: ${STEERING_PASSWORD_HASH_B64:-}
+      STEERING_BASE_PATH: /
+      STEERING_HOST: 0.0.0.0
+      # Only its own name: requests with the game's Host get 421.
+      STEERING_ALLOWED_HOSTS: steer.${STAGING_DOMAIN:?set STAGING_DOMAIN in deploy.env}
+      # Caddy's X-Forwarded-For names the visitor (for the login limits); only
+      # peers on the compose network's private range may set it (no host port).
+      STEERING_TRUST_PROXY: uniquelocal
+    mem_limit: 256m
+    cpus: 0.5
     logging: *logging
 
   postgres:

@@ -290,7 +290,12 @@ function main(argv) {
   );
 }
 
-// Run as a script, not when imported (the hook imports it from a data: URL).
-if (import.meta.url.startsWith('file:') && fileURLToPath(import.meta.url) === process.argv[1]) {
+// Run as a script, not when imported (the hook imports it from a data: URL), nor when bundled
+// into the steering server (dist/server/main.js is then both this module and argv[1]).
+if (
+  import.meta.url.startsWith('file:') &&
+  fileURLToPath(import.meta.url) === process.argv[1] &&
+  /steer-resolve\.mjs$/.test(process.argv[1])
+) {
   main(process.argv.slice(2));
 }

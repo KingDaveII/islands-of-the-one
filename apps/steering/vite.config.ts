@@ -1,17 +1,27 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-/** The steering client: a small Preact page, built into dist/client for the server to serve. */
+/**
+ * The steering client: a small Preact page and its login page, built into dist/client for the
+ * server to serve. Every URL in it is relative (`base: './'`, `fetch('api/…')`), so one build
+ * works at any base path the server is given (`/` locally, `/steer/` on staging).
+ */
 export const API_TARGET = 'http://127.0.0.1:5180';
 
 export default defineConfig({
   root: fileURLToPath(new URL('./src/client', import.meta.url)),
-  base: '/',
+  base: './',
   oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
   build: {
     outDir: fileURLToPath(new URL('./dist/client', import.meta.url)),
     emptyOutDir: true,
     target: 'es2022',
+    rollupOptions: {
+      input: {
+        index: fileURLToPath(new URL('./src/client/index.html', import.meta.url)),
+        login: fileURLToPath(new URL('./src/client/login.html', import.meta.url)),
+      },
+    },
   },
   // `pnpm dev:ui`: hot reload on :5181, the API forwarded to the server on :5180 with the
   // page's Host kept (the server's Origin and Host checks compare against it).

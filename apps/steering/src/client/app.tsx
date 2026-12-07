@@ -83,6 +83,14 @@ export function App() {
     }
   }
 
+  async function logout() {
+    try {
+      await api.logout();
+    } finally {
+      location.replace('login');
+    }
+  }
+
   const unanswered = tickets.data?.unanswered ?? 0;
   const tabs: [Tab, string][] = [
     ['comments', 'Comments'],
@@ -112,6 +120,11 @@ export function App() {
           >
             {refreshing ? 'Refreshing…' : 'Refresh'}
           </button>
+          {meta.data?.login === true && (
+            <button type="button" class="logout" onClick={() => void logout()}>
+              Log out
+            </button>
+          )}
         </div>
         {meta.data?.demo === true && (
           <p class="demo" role="status">

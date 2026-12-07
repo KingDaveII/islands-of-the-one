@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex" />
+    <title>Steering: log in</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <main class="login">
+      <h1>Steering</h1>
+      <form id="login" novalidate>
+        <label for="password">Password</label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          autofocus
+        />
+        <button type="submit" class="primary">Log in</button>
+        <p id="problem" class="error" role="alert" hidden></p>
+      </form>
+    </main>
+    <script type="module" src="./login.ts"></script>
+  </body>
+</html>

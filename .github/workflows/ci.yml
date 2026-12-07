@@ -78,7 +78,7 @@ jobs:
     needs: check
     strategy:
       matrix:
-        app: [server, client]
+        app: [server, client, steering]
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4

@@ -1,18 +1,21 @@
 /**
  * Starts the steering server: `pnpm --filter @iot/steering dev` (or `start` after a build).
- * Without STEERING_GITHUB_TOKEN it runs the read-only demo against in-memory fixtures.
+ * The start-up rules are config.ts's: no password hash on loopback runs without a login, a hash
+ * runs with one anywhere, and no (valid) hash elsewhere serves only a "not configured" page.
+ * Without STEERING_GITHUB_TOKEN the app runs the demo against in-memory fixtures.
  */
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildApp } from './app.js';
-import { loadConfig } from './config.js';
+import { buildApp, buildUnconfiguredApp, type BaseOptions } from './app.js';
+import { isLoopback, loadConfig } from './config.js';
 import { createMemoryGitHub, demoSeed } from './fixtures.js';
 import { createRestGitHub } from './github.js';
 
 const config = loadConfig(process.env);
-// Read once: the token lives on only in github.ts's closure, not in the environment.
+// Read once: the token and the hash live on only in this process's closures, not its environment.
 delete process.env.STEERING_GITHUB_TOKEN;
+delete process.env.STEERING_PASSWORD_HASH_B64;
 const token = config.token;
 
 // dist/server/main.js and src/server/main.ts both find the built client at ../../dist/client.
@@ -21,23 +24,44 @@ const clientDir = [join(here, '../client'), join(here, '../../dist/client')].fin
   existsSync(join(d, 'index.html')),
 );
 
-const github =
-  token === null
-    ? createMemoryGitHub(demoSeed(new Date(), config.repo))
-    : createRestGitHub({ repo: config.repo, token: () => Promise.resolve(token) });
-
-const app = buildApp({
-  github,
-  demo: token === null,
+const base: BaseOptions = {
+  basePath: config.basePath,
   allowedHosts: config.allowedHosts,
+  trustProxy: config.trustProxy,
+  version: config.version,
   logger: { level: 'info' },
-  ...(clientDir === undefined ? {} : { clientDir }),
-});
+};
+
+const app =
+  config.mode === 'unconfigured'
+    ? buildUnconfiguredApp(base)
+    : buildApp({
+        ...base,
+        github:
+          token === null
+            ? createMemoryGitHub(demoSeed(new Date(), config.repo))
+            : createRestGitHub({ repo: config.repo, token: () => Promise.resolve(token) }),
+        demo: token === null,
+        auth:
+          config.passwordHash === null
+            ? null
+            : { passwordHash: config.passwordHash, secureCookie: !isLoopback(config.host) },
+        ...(clientDir === undefined ? {} : { clientDir }),
+      });
 
 await app.listen({ host: config.host, port: config.port });
-app.log.info(
-  token === null
-    ? 'demo mode: no STEERING_GITHUB_TOKEN, showing fixtures; nothing reaches GitHub'
-    : `steering ${config.repo}`,
-);
-if (clientDir === undefined) app.log.warn('no built client found: run `vite build` first');
+if (process.env.STEERING_ALLOW_REMOTE !== undefined) {
+  app.log.warn('STEERING_ALLOW_REMOTE is gone and ignored: set STEERING_PASSWORD_HASH_B64 instead');
+}
+if (config.mode === 'unconfigured') {
+  app.log.error(`not configured, serving only a notice: ${config.unconfiguredReason ?? ''}`);
+} else {
+  app.log.info(
+    `${config.mode === 'login' ? 'login required' : 'no login (loopback only)'}; ` +
+      (token === null
+        ? 'demo mode: no STEERING_GITHUB_TOKEN, showing fixtures; nothing reaches GitHub'
+        : `steering ${config.repo}`) +
+      ` at ${config.basePath}`,
+  );
+  if (clientDir === undefined) app.log.warn('no built client found: run `vite build` first');
+}
