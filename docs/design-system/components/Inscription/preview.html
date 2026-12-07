@@ -1,0 +1,21 @@
+<!-- @dsCard group="Writ" height=520 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Inscription — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-deep);} .row{display:flex;flex-wrap:wrap;gap:48px;align-items:flex-end;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-light);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "The Old Letters, aleph to tav, then the five finals"; c.appendChild(p); c.appendChild(U.Inscription({ text: U.letters + " ךםןףץ", state: "lit", size: 2 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Seal word"; c.appendChild(p); c.appendChild(U.Inscription({ text: U.seal, state: "lit", size: 2 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Greek (Choirs)"; c.appendChild(p); c.appendChild(U.Inscription({ script: "greek", text: "ΑΓΙΟΣ ΑΓΙΟΣ ΑΓΙΟΣ", state: "lit" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Latin (Watcher bells)"; c.appendChild(p); c.appendChild(U.Inscription({ script: "latin", text: "Vigilate", state: "lit" })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "The Choir hand, Dee's order, then Gon with a point"; c.appendChild(p); c.appendChild((function(){ var s = U.Inscription({ script: "choir", text: "bcgdfaemihlpqnxorzust y", state: "ink", size: 2 }); s.style.color = "var(--hollow-light)"; return s; })()); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Choir hand: a Malakh's first line, inked"; c.appendChild(p); c.appendChild((function(){ var s = U.Inscription({ script: "choir", text: "guard the way", state: "ink", size: 2 }); s.style.color = "var(--hollow-light)"; return s; })()); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Choir hand: a Herald line partly resolved (resolved glyphs ink, the rest stay traced)"; c.appendChild(p); c.appendChild((function(){ var d = document.createElement("div"); d.style.cssText = "color:var(--dream-night);background:var(--hollow-lavender);padding:12px"; d.appendChild(U.Inscription({ script: "choir", text: "guard the way", state: "trace", resolved: [0, 1, 2, 5, 8], size: 2 })); return d; })()); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Choir hand: traced (pale gold), then the reveal"; c.appendChild(p); c.appendChild((function(){ var d = document.createElement("div"); d.style.cssText = "display:flex;flex-direction:column;gap:12px;color:var(--dream-night);background:var(--hollow-lavender);padding:12px"; d.appendChild(U.Inscription({ script: "choir", text: "guard the way", state: "trace", size: 2 })); d.appendChild(U.Inscription({ script: "choir", text: "guard the way", state: "reveal", size: 2 })); return d; })()); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Static (a blocked or unspeakable word)"; c.appendChild(p); c.appendChild(U.Inscription({ staticCount: 6, seed: 9, size: 2 })); root.appendChild(c); })();
+</script>
+</body>
+</html>

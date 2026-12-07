@@ -1409,7 +1409,7 @@ The quays are stone. Ships of the Fleet of the Seal (§3.1) are moored along the
 - **Narrator:** *Welcome to the Kingdom, little light. Everyone starts here. Everyone is counted here. Smile for the clerks.*
 - **Place:** Pillared City, the Harbour Ring (§17.1). **Interactables:** Board: the quay (docking; the harbour board tile is pressed in automatically) · Inspect: the water, the Wheel, the seal-ship, the Fleet ships · Sign: the harbour board (automatic; Inspect reads it) · Station: the Eel Market stalls and the Raft Pen's shell plates (trade, later) · the Lamp Stair leads up to the Weighing, the Thread Lofts and the Wet House, the Houses and Hearth Square; Kallistos's reading-boat is moored under the Wet House. Journal: the place markers for the hearth and the Wet House appear now (Kesh's and Iltani's errands).
 
-&#91;image: Concept v2 (ART), CV2-T09: the Harbour Ring as a walkable top-down space, the Lamp Stair through the brick face, quays into glass-clear water, the harbour board on the wall\]
+![Concept v2 (ART), CV2-T09: the Harbour Ring as a walkable top-down space, the Lamp Stair through the brick face, quays into glass-clear water, the harbour board on the wall](media/lore-01-concept-v2-art-cv2-t09-the-harbour-ring-as-a-wal.png)
 
 *The script continues in §14.9 with the Concord hearth*.
 
@@ -1557,7 +1557,7 @@ Hour two begins in §14.15, following GAME DESIGN's table The first two hours.
 
 **Scene.** Back along the line of the crack, the Wheel's glow astern. The island comes up out of the haze smaller than remembered, the post a pinprick of gold at its center. The holding has been busy: the field's pale shoots are taller, all leaning toward the post, and a basket of pale grain waits at the field's edge; the cut branches have budded and leafed; the Writ glows a steady gold, the outermost letter of the Name a shade dimmer than the rest.
 
-&#91;image: Concept v2 (ART), CV2-P01: the holding after a day away, the plots sharpened, the post lit, Kesh on his rock\]
+![Concept v2 (ART), CV2-P01: the holding after a day away, the plots sharpened, the post lit, Kesh on his rock](media/art-28-your-holding-after-a-day-away-the-plots-sharpene.png)
 
 Hint: While you were away your holding kept working. What it made is waiting at the stations.
 
@@ -1618,7 +1618,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Scene (the Hollow map).** The skiff pulls off the sand and the chart unrolls over the map: Malkhut at the center, the player's own rock already inked (home always is), everything else blank. As the boat passes things, lines sketch themselves in oiled-paper ink: Kesh's rock, the wreck, the cave mouth, the grey bulge of the haze-bank. Three wild rocks lie within reach; one already has a pale sail tied up at it.
 
-&#91;image: Concept v2 (ART), CV2-P02: the chart as a parchment inset over the sea, Malkhut ringed, the charted points joined\]
+![Concept v2 (ART), CV2-P02: the chart as a parchment inset over the sea, Malkhut ringed, the charted points joined](media/art-29-the-chart-as-a-parchment-inset-over-the-sea-malk.png)
 
 - Toast (each first discovery): Charted: Kesh's rock. / Charted: the wreck. (and so on)
 - Tooltip: Kallistos's chart (on the map): Fills in as you sail. Discoveries pay in leaves.
@@ -1660,7 +1660,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Room 1.** Wider than the first cave, the ridges meeting overhead in a keel. Peelings at the edges and, in the middle, a Nutshell: a round pearl-grey shell the size of a barrel that pulls itself along on hidden feet; cracked, it holds a second, smaller, darker shell with the spark pressed tight in it. Wedged between two ridges, a sailor's pack with hard bread wrapped in sailcloth and a tablet scrap.
 
-&#91;image: Concept v2 (ART), CV2-P03: the second cave, first room\]
+![Concept v2 (ART), CV2-P03: the second cave, first room](media/art-30-the-second-cave-first-room-dark-walls-the-wheel.png)
 
 - Tooltip: Nutshell: A shell with a shell inside it. Crack it twice.
 - Hint: Some shells hide a second one.
@@ -1670,13 +1670,13 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Room 2.** The glowing cracks again, wider; Rind-Eels. Set into the ridge-wall, a row of fist-sized hollows, each with a dry husk of shell in it like an empty nest (shell-reef foreshadowing, §6.0).
 
-&#91;image: Concept v2 (ART), CV2-P03: the second cave, second room, the carved eyes along the wall\]
+![Concept v2 (ART), CV2-P03: the second cave, second room, the carved eyes along the wall](media/art-31-the-second-cave-second-room-carved-eyes-along-th.png)
 
 - Tooltip: Hollows in the wall: Rows of them, each with a dead shell in it. Something grew these here on purpose.
 
 **Room 3.** A round chamber whose floor is one smooth plate of pale ridge-bone, with a dark stain at its center in the shape of a hand, far too big. In the stain's palm sits a Glowing Shell (§6.1), lit from inside like a lamp, turning slowly; it does not attack unless struck. It can be broken for its glass or lifted and carried out whole.
 
-&#91;image: Concept v2 (ART), CV2-P03: the second cave, third room, the painted Hand with the Glowing Shell unbroken at its centre\]
+![Concept v2 (ART), CV2-P03: the second cave, third room, the painted Hand with the Glowing Shell unbroken at its centre](media/art-32-the-second-cave-third-room-the-painted-hand-on-a.png)
 
 - Tooltip: Glowing Shell: A shell that is all light and no hunger. Slow to anger. The Wet House pays double for one unbroken.
 - Tooltip: The stain: A hand. Four times the size of yours.
@@ -1688,7 +1688,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **On the way back (the Hollow map).** A small Hollow Storm, scripted, between the far rock and the city: the skiff drops anchor by itself at its edge. Light floods in bright overexposed bands; for a frame at a time whole rims of the Bowls flash in them; a cluster of grey flakes curls into Peelings and drifts off. The Glowing Shell brightens with the storm and dims as it passes (no tooltip). The bands thin, the anchor comes up, the course resumes.
 
-&#91;image: Concept v2 (ART), CV2-P04: a small Hollow Storm, the bands fast and bright, the skiff heeling\]
+![Concept v2 (ART), CV2-P04: a small Hollow Storm, the bands fast and bright, the skiff heeling](media/art-33-a-small-hollow-storm-fast-bright-bands-torn-afte.png)
 
 - Hint: Danger ahead. Your boat has dropped anchor; set a new course or wait it out.
 - Tooltip: Hollow Storm: The void remembering being full. Husks are born in it.
@@ -1700,7 +1700,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Scene.** Up the Lamp Stair to the second terrace: striped awnings, grilled eel and wet clay, the cart-sized bronze balance outside the Weigh-House, a squat brick hall with a bronze grille for a window. Inside, clerks along a long counter with small balances; behind them a kiln-mouth where beads are struck and rolled with the seal. Puzur-Amurri's stall at the top of the stair: clay, thread, maps, tiles, strings of sealed beads round his neck.
 
-&#91;image: Concept v2 (ART), CV2-P05: the Weighing, the long bench, the scale-beam, Puzur's stalls\]
+![Concept v2 (ART), CV2-P05: the Weighing, the long bench, the scale-beam, Puzur's stalls](media/art-34-the-weighing-the-long-bench-the-scale-beam-puzur.png)
 
 **The counter.** Clerk: "Bead." (checks the number) "Counted. Wild glass? On the pan." The slivers go on; the balance dips a little short. "Wild weighs light. Concord weight is Concord weight." She slides across sealed gin, smooth beads with the seal band round the middle, still warm from the kiln.
 
@@ -1724,7 +1724,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Scene.** Tabita sees the shell before she sees the player and sets her tablet down, which she never does. "Unbroken." (not a question) "Put it in the far trough. Gently. On its side, so it can see the letters." The shell goes into the water; its glow spreads under the surface and the letters on the nearest tablets stop drifting and hang still. For as long as it lies there, nothing washes away.
 
-&#91;image: Concept v2 (ART), CV2-P06: the Wet House, racks of soaking Veil-strips, the shell-pool, the certifying table\]
+![Concept v2 (ART), CV2-P06: the Wet House, racks of soaking Veil-strips, the shell-pool, the certifying table](media/art-35-the-wet-house-racks-of-soaking-veil-strips-dryin.png)
 
 - Tabita (watching, quietly): "There. You see?" / (brisk again) "Double, as promised. Sealed, since you've been to the counters already." (pays in gin)
 - Topic, why unbroken: "A broken shell gives you its glass. An unbroken one gives you its light, and light that has had nothing to do with hunger is rare. We... read by it." (true, and not all of it) / If pressed: "Ask me again when you've brought me three."
@@ -1741,7 +1741,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Scene.** The Tide Bell has rung once; lamps brighten a tier at a time from the bottom up; the masons pack their tools. The footing's ring is a course higher than before, other names on the clerk's tablet. Clerk: "Last stones before the lighting. Bead." The player's stone goes in; strokes under the number. "You're on the tablet for this tide. Be in the square when the crier reads it, if you want to hear your name."
 
-&#91;image: Concept v2 (ART), CV2-P07: the breakwater at five to the full, the Tide Bell tower, the Beacon footing with the Works clerk\]
+![Concept v2 (ART), CV2-P07: the breakwater at five to the full, the Tide Bell tower, the Beacon footing with the Works clerk](media/art-36-the-breakwater-at-five-to-the-full-the-mole-to-t.png)
 
 - Tooltip: The footing: A course higher than when you left. Not all of it yours.
 - Tooltip: The clerk's tablet (this tide): Three names at the top. Yours is one of them. (when true)
@@ -1758,7 +1758,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Scene.** Hearth Square packed: Scattered down from the Houses, dockhands, clerks, other Kindled with their names over their heads. The hearth is fed until it roars; the hearth-speaker steps out under the painting and gives the Recital (§1). At the last line the whole square says it together, every player present as one, the line over every head: "A name is a vessel too, and we have seen what happens to vessels." The crier reads the Board: "The Tav Beacon rises! Given most this tide:" (three tiles pressed in; the player's among them when true; never spoken) / "First in, this tide:" (the newest tiles) / "Finds: a Shard surfaced past the shallows, first set foot by..." (tile) / "Hear the Board!" Scattered file past the tithe-bowl dropping beads; the fire leans toward the ziggurat each time.
 
-&#91;image: Concept v2 (ART), CV2-P08: the lighting in Hearth Square with players, the hearth-speaker on the step, the crier\]
+![Concept v2 (ART), CV2-P08: the lighting in Hearth Square with players, the hearth-speaker on the step, the crier](media/art-37-the-lighting-in-hearth-square-the-hearth-hall-s.png)
 
 - Toast: Hearth-warm until the next lighting. Tooltip: Hearth-warm: You stood at the lighting. The warmth stays with you till the next one.
 - Hint: Glass given at the lighting counts double for the Penance.
@@ -1774,7 +1774,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 
 **Scene (return).** No night, but the tide is ebbing: the light sits lower and more violet, the Wheel's glow dim astern. The second field has its first pale shoots; the first field's basket is full again; the Writ panel shows the lighting's faint extra warmth. The player lies down by the post (sleep is logging off; the hint says so plainly).
 
-&#91;image: Concept v2 (ART), CV2-P09: the ebb, the water drawn back off the quay stones, hulls on glass\]
+![Concept v2 (ART), CV2-P09: the ebb, the water drawn back off the quay stones, hulls on glass](media/art-38-the-ebb-water-drawn-back-off-the-quay-stones-hul.png)
 
 - Hint: Your holding keeps working while you sleep, until the Writ runs low. Come back before the edges forget.
 - Narrator: *Sleep, little light. Nothing out here sleeps but you. That's what makes you interesting.*
@@ -1821,11 +1821,11 @@ UI lines for sleep and the While you were away card (M2 Task 7, decided 2026-10-
 
 **The figure.** At the very edge of the light, a grey figure the shape of a Kindled stands with its back turned; a step toward it and it drifts off into the fog, and the light goes out (a faded self, Layer 4; no tooltip).
 
-&#91;image: Concept v2 (ART), CV2-P10: inside the haze-bank, a circle of sight, a flagged post, a half-seen figure, a lost sack\]
+![Concept v2 (ART), CV2-P10: inside the haze-bank, a circle of sight, a flagged post, a half-seen figure, a lost sack](media/art-39-inside-the-haze-bank-a-circle-of-sight-round-the.png)
 
 **Surfacing.** The skiff; Kesh in the bow; the player's arms full.
 
-&#91;image: Concept v2 (ART), CV2-P10: surfacing, the skiff into open light with Kesh in the bow, the haze-bank a grey disc behind\]
+![Concept v2 (ART), CV2-P10: surfacing, the skiff into open light with Kesh in the bow, the haze-bank a grey disc behind](media/art-40-surfacing-the-skiff-breaks-into-open-light-with.png)
 
 - Kesh: "Bell. That's one. I'll take it." (turns it over, listens to it not ring; the odd-catch trade) "Dream. Sounds right for a thing you fished out of there." (Word tile חלום, §4.5) / On the Veil-strip: "Keep that away from the clerks. Show the Scriptorium. Or don't." / If the player mentions the figure: (a long pause) "Saw someone, did you. They're not anyone yet. Leave them be." / "Go in again when your lights are back. It fills up. It always fills up."
 - Narrator: *There, little light. Nothing is ever lost out here. That should comfort you. Think about why it doesn't.*
@@ -2204,7 +2204,7 @@ Place by place: what each location looks, sounds and smells like, who is there, 
 
 **Shape.** A big round Shard, built up in five stepped terraces from the harbour to the center, each edged in dark tar-sealed brick and lined with lamps, so that from the water the whole city looks like a low ziggurat. On top stands the real one, the É-kalamma, and out of it rises the Wheel. The harbour opens toward the wash-up zone, so the city faces the newcomers. The ת stele stands at the harbour mouth, with the Waymark Herald on top and three short lines of Choir-hand small print under its letter; from there the road to Yesod swings round the island's flank and away north, marked by a line of clay lamp-buoys on the light.
 
-&#91;image: Concept v2 (ART), CV2-ENV-07: Malkhut hub plan, five concentric terraces from the harbour to Hearth Square with the eighteen services numbered, the Lamp Stair straight through\]
+![Concept v2 (ART), CV2-ENV-07: Malkhut hub plan, five concentric terraces from the harbour to Hearth Square with the eighteen services numbered, the Lamp Stair straight through](media/art-27-cv2-env-07-overhead-plan-of-malkhut-five-concent.png)
 
 #### The Harbour Ring (first terrace)
 

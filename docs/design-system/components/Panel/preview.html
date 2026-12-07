@@ -1,0 +1,14 @@
+<!-- @dsCard group="Surfaces" height=360 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Panel — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-light);} .row{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-deep);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "With title"; c.appendChild(p); c.appendChild(U.Panel({ title: "Holding", width: 448, children: [ (function(){ var p=document.createElement("p"); p.className="io-body-text"; p.style.margin="0"; p.textContent="Your Writ tethers 12 plots."; return p; })(), (function(){ var p=document.createElement("p"); p.className="io-body-text"; p.style.cssText="margin:0;color:var(--ui-ink-muted)"; p.textContent="While you were away: 12h"; return p; })() ] })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Plain (HUD clusters)"; c.appendChild(p); c.appendChild(U.Panel({ plain: true, children: (function(){ var s=document.createElement("span"); s.className="io-label-text"; s.textContent="Room 2/3"; return s; })() })); root.appendChild(c); })();
+</script>
+</body>
+</html>

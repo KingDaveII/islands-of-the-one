@@ -1,0 +1,14 @@
+<!-- @dsCard group="Surfaces" height=520 -->
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Tooltip — preview</title>
+<style>body{margin:0;padding:24px;background:var(--hollow-light);} .row{display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;} .cap{font-family:var(--font-label);font-size:32px;line-height:40px;color:var(--hollow-deep);margin:0 0 8px}</style></head>
+<body>
+<div id="root" class="row"></div>
+<script>
+  var U = window.IslandsUI, root = document.getElementById("root");
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 3 resource"; c.appendChild(p); c.appendChild(U.Tooltip({ name: "Sparkglass", kind: "Writ fuel", tier: 3, stats: ["Charge +40", "Stack 99"], lore: ["It hums a lullaby."] })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Tier 5 weapon, smithed"; c.appendChild(p); c.appendChild(U.Tooltip({ name: "Hookblade", kind: "Weapon", tier: 5, maker: "עזאזל", stats: ["Light 12 · Heavy 30", "Lunge"], lore: ["Taught to the first smiths", "by one who should not have."] })); root.appendChild(c); })();
+</script>
+</body>
+</html>

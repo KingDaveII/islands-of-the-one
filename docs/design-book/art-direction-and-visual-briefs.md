@@ -75,9 +75,9 @@ Every faction and place has its own script and marks, so a player can tell who m
 | The Unwritten | Old Letters scratched out | The screech owl of the First Who Fled (the KJV renders lilith as "screech owl", Isaiah 34:14) |
 | The Sitra Achra (deepest ring) | Old Letters mirrored and upside down | The Tree of Life inverted; mirrored runs are checked for the ban too |
 
-&#91;image: The Choir hand: each of Dee's 21 letters as the crop from his 1583 table above the 8 px pixel glyph traced from it, in Dee's order with Gon with a point beside Gon.\]
+![The Choir hand: each of Dee's 21 letters as the crop from his 1583 table above the 8 px pixel glyph traced from it, in Dee's order with Gon with a point beside Gon.](media/art-01-the-choir-hand-each-of-dee-s-21-letters-as-the-c.png)
 
-&#91;image: The 1× test: Gon, Gon with a point, Pal, Ceph and Mals on lavender and on the Deep, at 1× and 4×.\]
+![The 1× test: Gon, Gon with a point, Pal, Ceph and Mals on lavender and on the Deep, at 1× and 4×.](media/art-02-the-1-test-gon-gon-with-a-point-pal-ceph-and-mal.png)
 
 ### Combat readability
 
@@ -414,95 +414,95 @@ The first concept batch, made 2026-10-10 from the Lore tab (§7, §11–16) and 
 
 ### Characters
 
-&#91;image: Clay Kindled concept sheet: grey-ochre skin with light-freckles, ochre potter's wrap and a pale clay-stiffened apron, sleeves rolled, shown front, side and back, with the 16×24 sprite facing south, east and north.\]
+![Clay Kindled concept sheet: grey-ochre skin with light-freckles, ochre potter's wrap and a pale clay-stiffened apron, sleeves rolled, shown front, side and back, with the 16×24 sprite facing south, east and north.](media/art-03-clay-kindled-concept-sheet-grey-ochre-skin-with.png)
 
 **CV1-C01 The Kindled · Clay.** Potter's wrap and clay-stiffened apron; the first Veil strip comes from the apron's edge.
 
-&#91;image: Ash Kindled concept sheet: a soot-black hooded cloak with an ember-singed hem over a grey tunic, front, side and back, beside the hooded 16×24 sprite.\]
+![Ash Kindled concept sheet: a soot-black hooded cloak with an ember-singed hem over a grey tunic, front, side and back, beside the hooded 16×24 sprite.](media/art-04-ash-kindled-concept-sheet-a-soot-black-hooded-cl.png)
 
 **CV1-C02 The Kindled · Ash.** The hood makes Ash the strongest silhouette of the four; the singed hem becomes the first sail.
 
-&#91;image: Tide Kindled concept sheet: a salt-crusted pale sailcloth tunic with a rope belt and a small blue drop charm, front, side and back, beside the sprite.\]
+![Tide Kindled concept sheet: a salt-crusted pale sailcloth tunic with a rope belt and a small blue drop charm, front, side and back, beside the sprite.](media/art-05-tide-kindled-concept-sheet-a-salt-crusted-pale-s.png)
 
 **CV1-C03 The Kindled · Tide.** Salt-stiff sailcloth and rope belt; Tally wears the same Remembrance when the player is Ash.
 
-&#91;image: Wing Kindled concept sheet: a down-lined pale mantle with a feathered hem over a torn leather harness with a dangling strap, front, side and back, beside the sprite.\]
+![Wing Kindled concept sheet: a down-lined pale mantle with a feathered hem over a torn leather harness with a dangling strap, front, side and back, beside the sprite.](media/art-06-wing-kindled-concept-sheet-a-down-lined-pale-man.png)
 
 **CV1-C04 The Kindled · Wing.** Down-lined mantle over a torn harness; the mantle's lining is the first Veil strip.
 
-&#91;image: Four Tide Kindled in the adopted clay tones (grey-ochre, pale, red and river-dark), then six hair-and-build silhouettes shown as flat shapes beside their coloured versions at concept and sprite scale.\]
+![Four Tide Kindled in the adopted clay tones (grey-ochre, pale, red and river-dark), then six hair-and-build silhouettes shown as flat shapes beside their coloured versions at concept and sprite scale.](media/art-07-four-tide-kindled-in-the-adopted-clay-tones-grey.png)
 
 **CV1-C05 The Kindled · variants.** Clay tones adopted 2026-10-11 (Lore §7: grey-ochre most common, then pale, red, river-dark; chosen at creation); still a proposal: silhouettes (short, long, wrap, curls, shorn, hood × slim, mid, broad) that still read at 16×24.
 
-&#91;image: Twelve portrait cards: the Narrator seen from behind, Sukkal Iltani, Ensi Šu-Kalamma, Šangû Nabi-Kalam, Puzur-Amurri, Archivist Tabita, Lector Kallistos, Tally in red clay, Ret, Old Kesh in river-dark clay with a few far-apart lights, the Waymark Herald under a plain halo disc with a thin gold cord, and the Youth, each with a 48×48 portrait, a 16×24 sprite and a caption.\]
+![Twelve portrait cards: the Narrator seen from behind, Sukkal Iltani, Ensi Šu-Kalamma, Šangû Nabi-Kalam, Puzur-Amurri, Archivist Tabita, Lector Kallistos, Tally in red clay, Ret, Old Kesh in river-dark clay with a few far-apart lights, the Waymark Herald under a plain halo disc with a thin gold cord, and the Youth, each with a 48×48 portrait, a 16×24 sprite and a caption.](media/art-08-twelve-portrait-cards-the-narrator-seen-from-beh.png)
 
 **CV1-C06 The core cast.** Lore §11.2. Scattered in every skin shade; Kindled in the adopted clay tones with light-freckles: Tally red clay, Old Kesh river-dark with few, far-apart lights, the Youth grey-ochre with dense ones. The Waymark Herald now wears a plain halo disc and a thin gold cord. The Narrator gets no sprite because she is never shown.
 
-&#91;image: Five figures side by side: a Concord official in fringed iron-and-bronze robes with a cylinder seal, a Mender in the same robes with a gold suture thread, a hooded Scriptorium archivist with a dripping tablet, a ragged Unwritten raider with missing pixels, and a golden Ophan with eyes on its rims.\]
+![Five figures side by side: a Concord official in fringed iron-and-bronze robes with a cylinder seal, a Mender in the same robes with a gold suture thread, a hooded Scriptorium archivist with a dripping tablet, a ragged Unwritten raider with missing pixels, and a golden Ophan with eyes on its rims.](media/art-09-five-figures-side-by-side-a-concord-official-in.png)
 
 **CV1-C07 Faction lineup.** Concord and Menders stay Mesopotamian: no Jewish imagery, no seals or hexagrams.
 
-&#91;image: The Choirs board: a tall paper-white faceless Malakh under a plain halo disc, long linen girded with a thin gold cord, arms folded like closed wings over a folded warning, beside a roaming Malakh with a thin staff and both 16×24 sprites; the opened warning reads guard the way in the Choir hand, its right end inked black and the rest pale gold; the golden Ophan with its sprite; rough idea thumbnails of a six-winged flame Seraph and a four-faced Cherub with an orbiting flame blade.\]
+![The Choirs board: a tall paper-white faceless Malakh under a plain halo disc, long linen girded with a thin gold cord, arms folded like closed wings over a folded warning, beside a roaming Malakh with a thin staff and both 16×24 sprites; the opened warning reads guard the way in the Choir hand, its right end inked black and the rest pale gold; the golden Ophan with its sprite; rough idea thumbnails of a six-winged flame Seraph and a four-faced Cherub with an orbiting flame blade.](media/art-10-the-choirs-board-a-tall-paper-white-faceless-mal.png)
 
 **CV1-C08 The Choirs · Malakh and Ophan.** Lore §6.3. The lowest rank beside the first of the top triad, so the family look is set before the rest: paper-white bodies, gold only as fittings, eyes on rims, flame from the Seraphim up. The Seraph and Cherub are rough ideas, not concepts yet. The warning reads guard the way in the Choir hand (DS-01).
 
 ### Items
 
-&#91;image: Hookblade, Sling and Keelmaul as concept drawings with 16×16 icons, each with three ability icons in ability slots and their seal words in the Old Letters.\]
+![Hookblade, Sling and Keelmaul as concept drawings with 16×16 icons, each with three ability icons in ability slots and their seal words in the Old Letters.](media/art-11-hookblade-sling-and-keelmaul-as-concept-drawings.png)
 
 **CV1-I01 Weapons and abilities.** Hookblade: Lunge, Turning Blade (lahat), Haul (vav). Sling: Five Stones (he), Skip Shot, Clay Seal (met). Keelmaul: Ram, Jericho (teruah), Ballast (kaved).
 
-&#91;image: The Writ tablet in grey-ochre fired clay: just set, charged, dimming and dark (emet reading met), then one to four Writ lines, the blank tablet, the back with the Concord seal band, the post on the island, and the WritBar component.\]
+![The Writ tablet in grey-ochre fired clay: just set, charged, dimming and dark (emet reading met), then one to four Writ lines, the blank tablet, the back with the Concord seal band, the post on the island, and the WritBar component.](media/art-12-the-writ-tablet-in-grey-ochre-fired-clay-just-se.png)
 
 **CV1-I02 The Writ.** The tablet is the same clay as the Kindled. Example lines givah, nahal, even, sadeh.
 
-&#91;image: Six Sparkglass icons from wild sliver to sealed talent, then the blank Writ, the word tile adamah, the rubbing of tav, a tablet scrap, a Veil segment with the boat Name kokhav and tav stitched in, the plot seal ring, and Lector Kallistos's cipher page: the Choir-hand letters listed in Latin order with names and numbers, six names in red ink, a gold corrected fragment at the foot.\]
+![Six Sparkglass icons from wild sliver to sealed talent, then the blank Writ, the word tile adamah, the rubbing of tav, a tablet scrap, a Veil segment with the boat Name kokhav and tav stitched in, the plot seal ring, and Lector Kallistos's cipher page: the Choir-hand letters listed in Latin order with names and numbers, six names in red ink, a gold corrected fragment at the foot.](media/art-13-six-sparkglass-icons-from-wild-sliver-to-sealed.png)
 
 **CV1-I03 Sparkglass and lore objects.** Lore §16.1–16.2, with the card flavour lines.
 
-&#91;image: Ration, tonic and clay bomb, the Live Coal and Binding Signet rites, the first-hour materials, and the Binding Signet face: a gold disc with a four-by-four letter square inside a ring of Hebrew versicle, beside the ring itself.\]
+![Ration, tonic and clay bomb, the Live Coal and Binding Signet rites, the first-hour materials, and the Binding Signet face: a gold disc with a four-by-four letter square inside a ring of Hebrew versicle, beside the ring itself.](media/art-14-ration-tonic-and-clay-bomb-the-live-coal-and-bin.png)
 
 **CV1-I04 Consumables and materials.** Food, potion and bomb reuse the design-system icons; rites and materials are new. The Binding Signet face follows R19: the First Pentacle of Saturn from the Key of Solomon (Mathers 1889, fig. 11), its two banned Names replaced by ehad, Psalm 72:9 around the rim. Waiting for LORE's check.
 
-&#91;image: Three tooltips side by side: Hookblade, Wild glass sliver and Tablet scrap, each with stats, tier pips and numeral, and lore text below a divider.\]
+![Three tooltips side by side: Hookblade, Wild glass sliver and Tablet scrap, each with stats, tier pips and numeral, and lore text below a divider.](media/art-15-three-tooltips-side-by-side-hookblade-wild-glass.png)
 
 **CV1-I05 Item tooltips with lore.** Tooltip component with the Lore tab's card text.
 
 ### Tutorial scenes
 
-&#91;image: The Ash Kindled lying on a raft of pale shell plates in a churning sea of light, darkest beneath the raft; a small dark island far off; a Trace tooltip, four action buttons and the Narrator's line.\]
+![The Ash Kindled lying on a raft of pale shell plates in a churning sea of light, darkest beneath the raft; a small dark island far off; a Trace tooltip, four action buttons and the Narrator's line.](media/art-16-the-ash-kindled-lying-on-a-raft-of-pale-shell-pl.png)
 
 **CV1-T01 Beat 1 · Waking on the raft.** Learns: the Hollow makes things forget; you have no past; traces are messages left for whoever comes next.
 
-&#91;image: A low black island with twisted trees and a smooth rise at its center; the player cuts wood; Old Kesh, river-dark clay, fishes from a needle of rock; Woodcutting 1 counter, a hint and Kesh's dialogue.\]
+![A low black island with twisted trees and a smooth rise at its center; the player cuts wood; Old Kesh, river-dark clay, fishes from a needle of rock; Woodcutting 1 counter, a hint and Kesh's dialogue.](media/art-17-a-low-black-island-with-twisted-trees-and-a-smoo.png)
 
 **CV1-T02 Beat 2 · Claiming a Shard.** Learns: one action at a time; wood grows back, stone only goes deeper; what a Writ is.
 
-&#91;image: The Writ post glowing at the island's center, a warm crack running toward a glow on the horizon; a close-up of the tablet with emet burning in, the emet tooltip and Kesh's line.\]
+![The Writ post glowing at the island's center, a warm crack running toward a glow on the horizon; a close-up of the tablet with emet burning in, the emet tooltip and Kesh's line.](media/art-18-the-writ-post-glowing-at-the-island-s-center-a-w.png)
 
 **CV1-T03 Beat 3 · Setting the Writ.** Learns: the Writ names the island; emet opens every Writ; Sparkglass is fuel and money.
 
-&#91;image: Square plots sharpened out of the haze; one now dark tilled ground in an earth-ochre ring with pale shoots; the plot-sentence panel with adamah in the Ground slot and the plot seal.\]
+![Square plots sharpened out of the haze; one now dark tilled ground in an earth-ochre ring with pale shoots; the plot-sentence panel with adamah in the Ground slot and the plot seal.](media/art-19-square-plots-sharpened-out-of-the-haze-one-now-d.png)
 
 **CV1-T04 Beat 3b · The holding's first plot.** Learns: plots and plot sentences; Farming keeps working while you are away.
 
-&#91;image: The sailing map: the home island behind with a gold pinprick, the patch-skiff on a dotted course to a glow on the horizon; a wreck, a haze-bank, wild rocks and another sail; the Veil panel and a drift-sail tooltip.\]
+![The sailing map: the home island behind with a gold pinprick, the patch-skiff on a dotted course to a glow on the horizon; a wreck, a haze-bank, wild rocks and another sail; the Veil panel and a drift-sail tooltip.](media/art-20-the-sailing-map-the-home-island-behind-with-a-go.png)
 
 **CV1-T05 Beat 4 · Setting sail.** Learns: sailing and autopilot; the Veil sets how deep you go.
 
-&#91;image: A rib-walled cave room with Peelings, one winding up in the telegraph colour; the full combat HUD with health, Hookblade, Lunge and two locked slots, consumables, Room 1/3, and a first-time prompt.\]
+![A rib-walled cave room with Peelings, one winding up in the telegraph colour; the full combat HUD with health, Hookblade, Lunge and two locked slots, consumables, Room 1/3, and a first-time prompt.](media/art-21-a-rib-walled-cave-room-with-peelings-one-winding.png)
 
 **CV1-T06 Beat 5 · The first fight.** Learns: Husks hide their core, so break the shell first; telegraphs are fair warning.
 
-&#91;image: Two patch-skiffs nosed up below a cave mouth; Tally, red clay, sits on her rail; her dialogue offers Race you or Together, then.\]
+![Two patch-skiffs nosed up below a cave mouth; Tally, red clay, sits on her rail; her dialogue offers Race you or Together, then.](media/art-22-two-patch-skiffs-nosed-up-below-a-cave-mouth-tal.png)
 
 **CV1-T07 Beat 6 · Tally.** Learns: others wake too; their Remembrances differ; the choice sets tone only.
 
-&#91;image: A tall stone at Malkhut's harbour mouth with tav cut in its face and three lines of small Choir-hand print below it, the city's lamp-lit terraces and the brass Wheel with carved eyes behind; the paper-white Waymark Herald on top under a plain halo disc with a thin gold cord; two boats below; the Choir-hand subtitle guard the way mid-reveal, inked black at the right and still pale gold at the left; the rubbing toast.\]
+![A tall stone at Malkhut's harbour mouth with tav cut in its face and three lines of small Choir-hand print below it, the city's lamp-lit terraces and the brass Wheel with carved eyes behind; the paper-white Waymark Herald on top under a plain halo disc with a thin gold cord; two boats below; the Choir-hand subtitle guard the way mid-reveal, inked black at the right and still pale gold at the left; the rubbing toast.](media/art-23-a-tall-stone-at-malkhut-s-harbour-mouth-with-tav.png)
 
 **CV1-T08 Beat 7 · The waymark.** Learns: letters lengthen the Veil; the Choirs exist and speak true in a script nobody reads. The stele stands at Malkhut's harbour mouth, with the city and the Wheel behind it. Subtitles reveal in two steps, pale gold then black ink, in the real Choir hand; the stone's small print below the letter reads guard the way.
 
-&#91;image: Malkhut in stepped terraces of dark brick lined with lamps; at the foot of the E-kalamma, a seven-stage ziggurat glazed black through red, blue and ochre to gilt, the Concord hearth with fire in its mouth and the Fountain of Bowls painted over the door; the brass Wheel rising out of the open summit, rims crowded with carved eyes, a tiny paper-white figure on the upper rim; the breakwater with the Tide Bell's tower; Fleet ships with bronze rams and stepped sterns, the seal-ship carrying a cylinder seal as tall as its mast; dockworkers; the harbour board of clay name tiles under tide-marks; shell-flakes wheeling like gulls; location banner, tooltip, four actions and the Narrator's welcome.\]
+![Malkhut in stepped terraces of dark brick lined with lamps; at the foot of the E-kalamma, a seven-stage ziggurat glazed black through red, blue and ochre to gilt, the Concord hearth with fire in its mouth and the Fountain of Bowls painted over the door; the brass Wheel rising out of the open summit, rims crowded with carved eyes, a tiny paper-white figure on the upper rim; the breakwater with the Tide Bell's tower; Fleet ships with bronze rams and stepped sterns, the seal-ship carrying a cylinder seal as tall as its mast; dockworkers; the harbour board of clay name tiles under tide-marks; shell-flakes wheeling like gulls; location banner, tooltip, four actions and the Narrator's welcome.](media/art-24-malkhut-in-stepped-terraces-of-dark-brick-lined.png)
 
 **CV1-T09 Beat 8 · Arriving at Malkhut.** Learns: the city hub, harbour board and Concord hearth; the Concord counts everyone. Per Lore §14.8: the hearth hall at the ziggurat's foot, the Fountain of Bowls over its door, the seal-ship's cylinder, rams and stepped sterns, Scattered dockworkers, the tile wall under tide-marks, and shell-flakes like gulls.
 
@@ -512,77 +512,77 @@ Hour two, plus the three held scenes revised under Game design's interaction mod
 
 ### The held scenes, revised
 
-&#91;image: CV2-T01: the raft as a walkable space, Look and Use prompts, no action buttons\]
+![CV2-T01: the raft as a walkable space, Look and Use prompts, no action buttons](media/art-25-cv2-t01-the-raft-as-a-walkable-space-look-and-us.png)
 
 **CV2-T01 Waking on the raft, walkable.** Revises CV1-T01. Same world image; the tally scratches (Look) and the drift-sail (Use) are interactables, the island is reached by turning the sail. Nothing on screen says what to press except the prompt.
 
-&#91;image: CV2-T09: the Harbour Ring top-down, the Lamp Stair through the brick face, quays into glass-clear water, the harbour board prompt and tooltip, the First set foot toast\]
+![CV2-T09: the Harbour Ring top-down, the Lamp Stair through the brick face, quays into glass-clear water, the harbour board prompt and tooltip, the First set foot toast](media/art-26-cv2-t09-the-harbour-ring-top-down-the-lamp-stair.png)
 
 **CV2-T09 Arriving at Malkhut: the Harbour Ring.** Revises CV1-T09. A Pillared City space: the first terrace's brick face with lamps, the Lamp Stair straight up, stone quays into the harbour, the Fleet ship at the Seal Quay west and skiffs at the Common Quay east, the harbour board on the wall (Look), Board at the quay edge, other players and clerks on the stones. The CV1-T09 panorama stays as the establishing shot before the space loads.
 
-&#91;image: CV2-ENV-07: overhead plan of Malkhut, five concentric terraces from the harbour to Hearth Square, the ziggurat above, the Lamp Stair through, 18 numbered service markers\]
+![CV2-ENV-07: overhead plan of Malkhut, five concentric terraces from the harbour to Hearth Square, the ziggurat above, the Lamp Stair through, 18 numbered service markers](media/art-27-cv2-env-07-overhead-plan-of-malkhut-five-concent.png)
 
 **CV2-ENV-07 Malkhut, the walkable hub.** Lore §17.1 and Game design City services. Five terraces as concentric rings climbing from the Harbour Ring (Seal Quay, Common Quay, harbour board, Raft Pen, Eel Market; the breakwater with the Tide Bell tower and the Beacon footing) through the Weighing (Weigh-House, Puzur), the Thread Lofts and Wet House (Tabita; the cistern), the Houses, to Hearth Square (hearth hall with the painting, tithe-bowl and mosaic, Board of Works) and the É-kalamma with the Wheel on its summit. The Lamp Stair is the one stair the first hour needs; walls are low brick lips, never doors; each ring is the width of a street market so a copy holds \~100. The legend with the verbs is on the board.
 
 ### Places, hour two
 
-&#91;image: Your holding after a day away: the plots sharpened, the post lit, Kesh on his rock\]
+![Your holding after a day away: the plots sharpened, the post lit, Kesh on his rock](media/art-28-your-holding-after-a-day-away-the-plots-sharpene.png)
 
 **CV2-P01 The holding after a day away.** Lore §14.15. Own-holding space; what Farming did while you were gone; the While you were away card opens on landing.
 
-&#91;image: The chart as a parchment inset over the sea: Malkhut ringed and named, charted points joined by a dotted line\]
+![The chart as a parchment inset over the sea: Malkhut ringed and named, charted points joined by a dotted line](media/art-29-the-chart-as-a-parchment-inset-over-the-sea-malk.png)
 
 **CV2-P02 The chart.** Lore §14.16. A Use interactable; unmarked Shards stay blank until you set foot; the Charted toast fires on the wake.
 
-&#91;image: The second cave, first room: dark walls, the Wheel's rim-marks overhead, scratches on the floor\]
+![The second cave, first room: dark walls, the Wheel's rim-marks overhead, scratches on the floor](media/art-30-the-second-cave-first-room-dark-walls-the-wheel.png)
 
-&#91;image: The second cave, second room: carved eyes along the wall, bones and Veil scraps\]
+![The second cave, second room: carved eyes along the wall, bones and Veil scraps](media/art-31-the-second-cave-second-room-carved-eyes-along-th.png)
 
-&#91;image: The second cave, third room: the painted Hand on a raised pale floor, the Glowing Shell unbroken at its centre\]
+![The second cave, third room: the painted Hand on a raised pale floor, the Glowing Shell unbroken at its centre](media/art-32-the-second-cave-third-room-the-painted-hand-on-a.png)
 
 **CV2-P03 The second cave, three rooms.** Lore §14.17. Hollow map; encounters open on contact, nothing here is a prompt until the shell (Use). The Danger: anchor toast fires at the second threshold.
 
-&#91;image: A small Hollow Storm: fast bright bands, torn afterimages, the skiff heeling, amber pull-rings\]
+![A small Hollow Storm: fast bright bands, torn afterimages, the skiff heeling, amber pull-rings](media/art-33-a-small-hollow-storm-fast-bright-bands-torn-afte.png)
 
 **CV2-P04 A small Hollow Storm.** Lore §14.17. Encounter space on the water; sail between the pulls.
 
-&#91;image: The Weighing: the long bench, the scale-beam, Puzur's stalls, the Weigh-House door\]
+![The Weighing: the long bench, the scale-beam, Puzur's stalls, the Weigh-House door](media/art-34-the-weighing-the-long-bench-the-scale-beam-puzur.png)
 
 **CV2-P05 The Weighing.** Lore §14.18. Second terrace on the Stair; Talk is the verb, the balance is Look.
 
-&#91;image: The Wet House: racks of soaking Veil-strips, drying lines, the shell-pool, the certifying table\]
+![The Wet House: racks of soaking Veil-strips, drying lines, the shell-pool, the certifying table](media/art-35-the-wet-house-racks-of-soaking-veil-strips-dryin.png)
 
 **CV2-P06 The Wet House.** Lore §14.19. Tabita's hall; Sign certifies a Writ or rim-band; scraps become tiles; Glowing Shells go for six gin.
 
-&#91;image: The breakwater at five to the full: the mole to the Tide Bell tower, the Beacon footing with the Works clerk, the bell toast\]
+![The breakwater at five to the full: the mole to the Tide Bell tower, the Beacon footing with the Works clerk, the bell toast](media/art-36-the-breakwater-at-five-to-the-full-the-mole-to-t.png)
 
 **CV2-P07 The breakwater at five to the full.** Lore §14.20. "The Tide Bell. Five minutes to the full."
 
-&#91;image: The lighting in Hearth Square: the hearth hall's open mouth, the crowd of Kindled, the hearth-speaker on the step, the crier\]
+![The lighting in Hearth Square: the hearth hall's open mouth, the crowd of Kindled, the hearth-speaker on the step, the crier](media/art-37-the-lighting-in-hearth-square-the-hearth-hall-s.png)
 
 **CV2-P08 The lighting, with players.** Lore §14.21. Hearth Square full; the amber rings are where other players stand.
 
-&#91;image: The ebb: water drawn back off the quay stones, hulls on glass, the far Shard lifted clear\]
+![The ebb: water drawn back off the quay stones, hulls on glass, the far Shard lifted clear](media/art-38-the-ebb-water-drawn-back-off-the-quay-stones-hul.png)
 
 **CV2-P09 The ebb.** Lore §14.22. The raft can go now; Board at the quay edge.
 
-&#91;image: Inside the haze-bank: a circle of sight round the Kindled, a flagged post, a half-seen figure, a lost sack\]
+![Inside the haze-bank: a circle of sight round the Kindled, a flagged post, a half-seen figure, a lost sack](media/art-39-inside-the-haze-bank-a-circle-of-sight-round-the.png)
 
-&#91;image: Surfacing: the skiff breaks into open light with Kesh in the bow, the haze-bank a grey disc behind\]
+![Surfacing: the skiff breaks into open light with Kesh in the bow, the haze-bank a grey disc behind](media/art-40-surfacing-the-skiff-breaks-into-open-light-with.png)
 
 **CV2-P10 The haze-bank and surfacing.** Lore §14.23. Haze-bank space, 1–4 players in fog; the Trace toast when a scratch is left; the chart marks the point the moment it is seen.
 
 ### Characters, items, UI
 
-&#91;image: Puzur-Amurri's portrait and sprite; the Weigh-House clerk, the Beacon's clerk, the mason foreman, the hearth-speaker, the crier, Kesh in the bow\]
+![Puzur-Amurri's portrait and sprite; the Weigh-House clerk, the Beacon's clerk, the mason foreman, the hearth-speaker, the crier, Kesh in the bow](media/art-41-puzur-amurri-s-portrait-and-sprite-the-weigh-hou.png)
 
 **CV2-C01 Hour-two cast.** Lore §15.8, §17.1. Puzur-Amurri gets a portrait (he speaks); the clerks, mason, hearth-speaker and crier are sprites only; Kesh in the bow for the sailing scenes. The Concord look stays Mesopotamian.
 
-&#91;image: Glowing Shell, Unpicked Veil-strip, Lost sack, the bell with no clapper, Ration, Catch; tiles rachav sheket chalom; the Shamur with one to three stitch-rows; the two-word plot seal and the carried shell; the shell slot, the Catch ability slot with its seal word, tooltips\]
+![Glowing Shell, Unpicked Veil-strip, Lost sack, the bell with no clapper, Ration, Catch; tiles rachav sheket chalom; the Shamur with one to three stitch-rows; the two-word plot seal and the carried shell; the shell slot, the Catch ability slot with its seal word, tooltips](media/art-42-glowing-shell-unpicked-veil-strip-lost-sack-the.png)
 
 **CV2-I01 Hour-two items.** Lore §16.1, §4.5. The Ration reuses the CV1 consumable icon. The Catch icon carries no letters; חכה is the label beside the slot. The Shamur's example Name is כוכב. The rim-band Writ is shown as the full WritBar; a rim state on the Writ tablet is a pending DS addition.
 
-&#91;image: Toasts: the seven kinds plus the five-minute bell warning; the While you were away card; Herald subtitles traced, partly resolved and fully inked with the dotted plain line under; the waymark small print; the interact prompts for all six verbs\]
+![Toasts: the seven kinds plus the five-minute bell warning; the While you were away card; Herald subtitles traced, partly resolved and fully inked with the dotted plain line under; the waymark small print; the interact prompts for all six verbs](media/art-43-toasts-the-seven-kinds-plus-the-five-minute-bell.png)
 
 **CV2-U01 Toasts, the away card, Herald subtitles, the prompt.** Game design UI toasts and Herald subtitles as DS components: `Toast` (kinds chart, foot, scratch, tablet, ember, anchor, bell), `Panel` for the card, `Inscription` script choir with `resolved` indices (resolved letters ink, the rest stay pale gold; the plain line under carries a middle dot per unresolved letter), `Prompt` (key, verb, name) for Look, Talk, Use, Work, Board, Sign. Design system v13.
 
@@ -590,23 +590,23 @@ Hour two, plus the three held scenes revised under Game design's interaction mod
 
 GAME DESIGN's combat pass after playtest 1 (2026-10-12): the Hookblade heavy as the Hook-thrust, Haul as ability 1, the Triggers gamepad preset. Boards on the [Concept v3 · Combat pass](https://claude.ai/artifact/96UdDR51EVtmHL6BFMyY5f) canvas. The engine-facing pieces follow working rule 8: 1× PNG + JSON, published in the design system (v14, `assets/Icons/`) and handed to MAIN through the project files.
 
-&#91;image: CV3-01: the Hook-thrust in six frames, the arc-versus-line silhouettes, the spark frames\]
+![CV3-01: the Hook-thrust in six frames, the arc-versus-line silhouettes, the spark frames](media/art-44-cv3-01-the-hook-thrust-in-six-frames-the-arc-ver.png)
 
 **CV3-01 The Hook-thrust.** Idle · drawn back (blade level at the hip, pulled behind the body, the hook forward of the hand, a single amber pixel on the tip) · the spark grows · full charge (spark in the core colour, the body rimmed pale for its armor frames) · the thrust along the 40×12 line · the hold, the Peeling pinned on the hook for 150 ms. The wind-up is the tell: nothing else puts the blade behind the body. Light is an arc; heavy is a line.
 
-&#91;image: CV3-02: Haul by weight class, throw, hit and pull on a Peeling, a Nutshell and a Mourning Husk\]
+![CV3-02: Haul by weight class, throw, hit and pull on a Peeling, a Nutshell and a Mourning Husk](media/art-45-cv3-02-haul-by-weight-class-throw-hit-and-pull-o.png)
 
 **CV3-02 Haul.** The chain drawn out one 3 px link per 16 px, the 4 px hook in flight, every link turning edge-on when it bites. Light slides the whole way, medium half, on the heavy the player slides to it with the pale arrival rim (the Mourning Husk stands in for the heavy class until the weight table names one).
 
-&#91;image: CV3-03: the controls screen, Triggers preset, with the new glyphs\]
+![CV3-03: the controls screen, Triggers preset, with the new glyphs](media/art-46-cv3-03-the-controls-screen-triggers-preset-with.png)
 
 **CV3-03 Controls screen, Triggers.** The one place on screen that says what to press. Presets as tabs (Triggers default, Faces, Left-stick aim), every row rebindable; glyphs from the new sheet at ×4, tinted with the UI ink.
 
-&#91;image: The controller glyph sheet at 6×: keyboard caps, mouse, DualSense, Xbox\]
+![The controller glyph sheet at 6×: keyboard caps, mouse, DualSense, Xbox](media/art-47-the-controller-glyph-sheet-at-6-keyboard-caps-mo.png)
 
 **Engine sheet: `controller-glyphs-12px.png` + `.json`.** 44 cells of 12×12, white on transparent, in the design system's pixel style: `key_` W A S D, Space, Q, F, E, 1 2 3, Tab, J, Esc, Enter, F2; `mouse`, `mouse_left`, `mouse_right`; `ps_` R1 R2 L1 L2, Cross Circle Square Triangle, D-pad neutral and four directions, Options; `stick_left`, `stick_right`; `xb_` RB RT LB LT, A B X Y, Menu. Every cell is in the JSON (name, x, y, w, h). ×1 in the interact prompt, ×2 on the controls screen.
 
-&#91;image: The Hookblade effect sheet at 10×: chain link, taut link, hook, set hook, three spark frames\]
+![The Hookblade effect sheet at 10×: chain link, taut link, hook, set hook, three spark frames](media/art-48-the-hookblade-effect-sheet-at-10-chain-link-taut.png)
 
 **Engine sheet: `hookblade-fx.png` + `.json`.** `chain_link` and `chain_link_taut` (3×3), `hook` and `hook_set` (4×4, drawn pointing right, rotated to the throw), `spark_0..2` (5×5). The JSON carries the cells, the `charge_spark` anim (12 fps, no loop, last frame held while armored) and the chain spacing. Tint at draw time: link ui-ink-muted, hook hollow-light, spark spark-amber then husk-core.
 
@@ -669,7 +669,7 @@ The MCP works end to end from Claude Code.
 
 **(c) anchored beats (b) text only on every asset, but no NPC, enemy or prop passes yet: every (c) asset is 25–100 % too big.** The style is right and the size is wrong. Pixel art can't be shrunk without redrawing it, so Job 2 re-runs (c) at the target size before the verdict. ART reviewed PR #25: merge it as raw review material.
 
-&#91;image: Blind board at 2×: scene X is (b), scene Y is (c); each row starts with our Kindled, Peeling and clay jar on the same ground line. Icons at 16 px, 3×: P is (c), Q is ours from the design system, R is (b).\]
+![Blind board at 2×: scene X is (b), scene Y is (c); each row starts with our Kindled, Peeling and clay jar on the same ground line. Icons at 16 px, 3×: P is (c), Q is ours from the design system, R is (b).](media/art-49-blind-board-at-2-scene-x-is-b-scene-y-is-c-each.png)
 
 The blind board at game zoom. Scene X is (b) and scene Y is (c); each row starts with our own Kindled, Peeling and jar. Icon slots: P = (c), Q = ours, R = (b).
 
@@ -691,9 +691,9 @@ Boxes are the opaque bounding box on the 64×64 canvas, in px. The NPC rotations
 - **Decision rule, as delivered:** the icons and tileset pass. NPCs, enemies and props fail, because fixing the size is a redraw (well over 15 min each), not a cleanup. Job 2's Part A tests whether a target-size canvas fixes this.
 - **Kindled NPCs:** the freckles and the clay ramp barely read at 1×. Recheck this at the target size.
 
-&#91;image: Job 1 NPC contact sheet: (b) on the left and (c) on the right, 8 directions each, at 4×.\]
+![Job 1 NPC contact sheet: (b) on the left and (c) on the right, 8 directions each, at 4×.](media/art-50-job-1-npc-contact-sheet-b-on-the-left-and-c-on-t.png)
 
-&#91;image: Job 1 tileset contact sheet: (b) standard, (c) pro raw and (c) after reduce\_colors to the 28.\]
+![Job 1 tileset contact sheet: (b) standard, (c) pro raw and (c) after reduce\_colors to the 28.](media/art-51-job-1-tileset-contact-sheet-b-standard-c-pro-raw.png)
 
 **Added to G1.2's cleanup list (PixelLab):**
 
@@ -710,7 +710,7 @@ Boxes are the opaque bounding box on the 64×64 canvas, in px. The NPC rotations
 
 **Part A, size control.** On a canvas the size of the target, the tool undershoots. The NPCs and the Gardener came out 28–34 px tall against 40–43, and the lamp 15 px against 18. The other props and the Hungerling are within about 15 %. Across both jobs, a figure fills about 58–77 % of a small canvas and 80–94 % of a 64 px one, so the next run uses a canvas of about the target height ÷ 0.75. Any height we pick is reachable.
 
-&#91;image: Size board at 3×: our player first in each row, then Kesh, Tally, the clerk, the Hungerling, the Gardener and the five props. Rows 1–2 are Job 1's (c) picks, rows 3–4 Job 2's, on the floor and the wall face.\]
+![Size board at 3×: our player first in each row, then Kesh, Tally, the clerk, the Hungerling, the Gardener and the five props. Rows 1–2 are Job 1's (c) picks, rows 3–4 Job 2's, on the floor and the wall face.](media/art-52-size-board-at-3-our-player-first-in-each-row-the.png)
 
 Job 1's picks (top) carry more detail but tower over the player; Job 2's (bottom) are the right size class but lose detail, and the NPCs are a step too small.
 
@@ -726,11 +726,11 @@ Job 1's picks (top) carry more detail but tower over the player; Job 2's (bottom
 | Ash → Tide | state + `transfer_outfit` | about 10 + 10 | A clean 8-facing Tide turnaround and a 6-frame walk that keeps the blade. The freckles are missing and none of the 28 colours is used (snap). **Works.** |
 | Dialog portrait | `character_to_portrait` | about 15 each | 64 px reads as our Kindled, freckles and hood included. 128 px is a realistic human face. **64 only.** |
 
-&#91;image: Walks at 2×: template (5 facings), then skeleton-v3 (5 facings), 6 frames each.\]
+![Walks at 2×: template (5 facings), then skeleton-v3 (5 facings), 6 frames each.](media/art-53-walks-at-2-template-5-facings-then-skeleton-v3-5.png)
 
-&#91;image: Light swing at 2×, E and S: pixminimax, v3, then skeleton-v3 with cross-punch.\]
+![Light swing at 2×, E and S: pixminimax, v3, then skeleton-v3 with cross-punch.](media/art-54-light-swing-at-2-e-and-s-pixminimax-v3-then-skel.png)
 
-&#91;image: The Tide state's 8 facings, the transferred Tide walk, and the portraits at 64 (shown at 6×) and 128 (3×).\]
+![The Tide state's 8 facings, the transferred Tide walk, and the portraits at 64 (shown at 6×) and 128 (3×).](media/art-55-the-tide-state-s-8-facings-the-transferred-tide.png)
 
 Everything that comes out of rotation or animation is off-palette: 2–23 extra colours in a walk, 9–47 in an attack. That's the mechanical snap pass already on the G1.2 list. At these rates a full Kindled sheet costs roughly 150–300 generations per Remembrance.
 
@@ -751,11 +751,11 @@ Job 3 confirmed B at its real size.
 
 **B holds its detail: Kesh at 45 px and the clerk at 48 px look as rich as Job 1's oversized picks, and they turn cleanly in all 8 directions. B is final.** Only Tally missed: all 16 of her candidates came out 50–51 px, so the canvas sets the height, not the seed. Job 4 re-runs her on 44×54. Job 3 spent 33 generations; the balance is 1,606.9. ART reviewed PR #27: merge it.
 
-&#91;image: The B check at 3×: each row is the player (40 px), then Job 1's pick, Job 2's pick and Job 3's pick for Kesh, Tally and the clerk, all with their soles on one line.\]
+![The B check at 3×: each row is the player (40 px), then Job 1's pick, Job 2's pick and Job 3's pick for Kesh, Tally and the clerk, all with their soles on one line.](media/art-56-the-b-check-at-3-each-row-is-the-player-40-px-th.png)
 
 Our player first, then Job 1, Job 2 and Job 3. Job 3 keeps Job 1's detail at a size that sits with the player.
 
-&#91;image: Job 3's rotations at 3×: Kesh, Tally and the clerk in 8 directions.\]
+![Job 3's rotations at 3×: Kesh, Tally and the clerk in 8 directions.](media/art-57-job-3-s-rotations-at-3-kesh-tally-and-the-clerk.png)
 
 - **Size rule, refined:** Kindled fill 75–85 % of the canvas and Scattered 75 %. So the canvas is about the target height ÷ 0.8 for Kindled and ÷ 0.75 for others. Pick by measured height; candidates from one call differ by only 0–3 px.
 - **Rotations:** they hold the design and the detail. Each adds 8–22 off-palette colours and lands 0–4 rows off row 53. Both are mechanical fixes (snap, re-ground), now in the style sheet.
@@ -763,7 +763,7 @@ Our player first, then Job 1, Job 2 and Job 3. Job 3 keeps Job 1's detail at a s
 - **The clerk's skin** came out olive-grey, close to Kindled clay, where the brief said warm tan. A Scattered must not read as Kindled, so this is a recolour in cleanup.
 - **The player is now the plainest figure on the board.** A hand-stretched 45 px version of our anchor keeps the design but not the cast's level of detail (below). So Job 4 makes the 45 px player through the same pipeline, with our anchor as the design reference and Job 3's Kesh as the detail reference. ART then cleans the pick and makes it the new exemplar.
 
-&#91;image: Our 40 px player, ART's hand-stretched 45 px version, then Kesh, Tally and the clerk from Job 3, at 4×.\]
+![Our 40 px player, ART's hand-stretched 45 px version, then Kesh, Tally and the clerk from Job 3, at 4×.](media/art-58-our-40-px-player-art-s-hand-stretched-45-px-vers.png)
 
 **Style sheet at B:** PR #28 updates `art/anchors/style-sheet.md`:
 
@@ -776,13 +776,13 @@ Merge it with #27. MAIN can start G1.2 (cleanup pipeline) and G1.5 (2× with a v
 
 **The 45 px player works.** Job 4's pick keeps our design (hood, singed hem, grey tunic, three amber freckles, the Hookblade on the viewer's left) at the cast's level of detail. It came out at 48 px; ART removed three repeated rows (hood, tunic, boots) to bring it to 45 px. It is the new exemplar in PR #30, with the re-rendered style sheet. Tally came out at 47 px, close enough for cleanup. Job 4 spent 39 generations; the balance is 1,567.9. ART reviewed PR #29: merge it.
 
-&#91;image: The B cast at 4×: the old 40 px player, Job 4's player pick, Kesh, Tally (Job 4), the clerk, the Peeling and the clay jar.\]
+![The B cast at 4×: the old 40 px player, Job 4's player pick, Kesh, Tally (Job 4), the clerk, the Peeling and the clay jar.](media/art-59-the-b-cast-at-4-the-old-40-px-player-job-4-s-pla.png)
 
-&#91;image: The player: Job 4's 48 px pick, ART's 45 px exemplar (three rows removed), then Kesh and the clerk, at 5×.\]
+![The player: Job 4's 48 px pick, ART's 45 px exemplar (three rows removed), then Kesh and the clerk, at 5×.](media/art-60-the-player-job-4-s-48-px-pick-art-s-45-px-exempl.png)
 
-&#91;image: Job 4's rotations at 3×: the player (48 px) and Tally in 8 directions.\]
+![Job 4's rotations at 3×: the player (48 px) and Tally in 8 directions.](media/art-61-job-4-s-rotations-at-3-the-player-48-px-and-tall.png)
 
-&#91;image: The player's skeleton walk (5 facings) and v3 swing (E and S) at 2×.\]
+![The player's skeleton walk (5 facings) and v3 swing (E and S) at 2×.](media/art-62-the-player-s-skeleton-walk-5-facings-and-v3-swin.png)
 
 - **Walk:** the skeleton walk holds in all 5 facings. S, NE and N stay on the 28 colours; SE and E carry their rotations' off-palette colours. In S, frames 1–2 the blade shrinks to a stub, the one fix in this walk.
 - **Swing:** the v3 swing reads in E and S, with the cloak sweeping on the E slash.
@@ -893,7 +893,7 @@ The measured reach is 34 px at most, so a 96×80 cell would do; that's MAIN's ca
 
 The job writes ART's remap policy into the recipe, fills each gap (clean frames, then mirrored dodge, then remap rescue, then mirroring the opposite side), resolves the skin regions and builds the finished sheet with `draft: false`. It also takes MAIN's in-game shots in all four clay tones. It makes no generations.
 
-&#91;image: The style sheet at option B, with the 45 px player exemplar.\]
+![The style sheet at option B, with the 45 px player exemplar.](media/art-63-the-style-sheet-at-option-b-with-the-45-px-playe.png)
 
 ## Prototype tracker
 
