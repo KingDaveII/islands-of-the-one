@@ -109,8 +109,8 @@ G1 started 2026-10-13, after M1 closed (tasks 1–8 merged, last playtest passed
 - [x] G1.3 Cloud pilot, under $1.50 (ART, David): a walk in 5 facings from ART's Kindled base on PixelLab (free trial; 16×24 and 32×48 bodies) and Retro Diffusion (rotate + walking, \~$0.80). ART judges.
 - [x] G1.3b PixelLab workflow pilot, options (b) and (c) (ART directs, Claude operates PixelLab through its MCP, David subscribes one Apprentice month): at 32×48 on 64×64, NPCs, enemies, props, a tileset and icons from text only (b) and with ART's anchors (c); the player's walk, an attack and an outfit transfer; a dialog close-up. Cost per tool measured on the account page, retakes, fix-up minutes, blind side-by-side.
 - [x] G1.4 Decisions (David, after G1.3b): resolution (960×540 / 32×48 if PixelLab passes), route per asset class, starting tier.
-- [ ] G1.2 Cleanup and packing pipeline (Claude Code, after G1.4). The prompt is ready (Engineering → Art pipeline → G1 engine tasks) and runs after G1.5. There's no PixelLab runner: generation stays in ART's art jobs.
-- [ ] G1.5 M1 redo: the engine at 2× with sprite contract v2 (MAIN task, prompt ready, runs first), ART's anchors, PixelLab production of the M1 cast through the pipeline.
+- [x] G1.2 Cleanup and packing pipeline (Claude Code, after G1.4). The prompt is ready (Engineering → Art pipeline → G1 engine tasks) and runs after G1.5. There's no PixelLab runner: generation stays in ART's art jobs. Done: `packages/art-pipeline` (G1.2 to G1.2d); G1 closed 2026-10-17.
+- [x] G1.5 M1 redo: the engine at 2× with sprite contract v2 (MAIN task, prompt ready, runs first), ART's anchors, PixelLab production of the M1 cast through the pipeline. Done: G1 closed 2026-10-17 after David's M1 playtest at B.
 - [ ] G1.6 Production rhythm: from now on this is the art track inside each M milestone (Roadmap → Plan from here).
 
 ### M2 tasks
@@ -134,17 +134,17 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 
 ### MAIN
 
-- [ ] David, on a device (the rest was confirmed on 2026-11-07): holding LMB and holding the pad's light button; the home-screen icon (iOS may need the app removed and re-added); the HEAVY charge arcs on the phone.
+- [ ] David, on a device (the rest was confirmed on 2026-11-07): holding LMB and holding the pad's light button; the home-screen icon (iOS may need the app removed and re-added); the HEAVY charge arcs on the phone. Deferred by David (2026-12-07) to the first automated deploy after a nightly session.
 - [ ] Add yod-yod to the strict pairs in `packages/shared/data/safe-letters.json` (LORE asked on 2026-10-15). It holds only yod-he. `hear-name.ts` keeps two yods apart in transliterated Names, but a Name typed directly in the Old Letters with two yods together may still pass the strict check. Confirm or fix, with a test.
-- [ ] Hide the room counter while the "Tap again to leave the run." line shows (ART's suggestion on #136, 2026-10-21; not decided).
-- [ ] The sit and lie_down rows, if wanted: ART draws them once MAIN adds them.
+- [ ] Hide the room counter while the "Tap again to leave the run." line shows (ART's suggestion on #136, 2026-10-21; decided by David, 2026-12-07).
+- [ ] The sit and lie_down rows: wanted (David, 2026-12-07; they will be put to use later). MAIN adds the rows, ART draws them.
 - [ ] `docs/design/sprites.md` §3: soften "the Hookblade stays in the right hand" (ART's request in a doc comment, 2026-10-16): the generator draws W with the blade in the near hand and ART accepts that; NW and N hide it behind the body.
 - [ ] Comment threads on the frozen claude.ai book were not moved to the repo. The role handovers of 2026-12-07 covered what was pending in them; anything else is read there.
 
 ### GAME DESIGN & COMBAT
 
 - [ ] Watch in playtests (Game design → Watch in playtests): escaping Peelings with the 0.85× backpedal, the Hook-thrust hold on light enemies, the Sling's range against the view, typing a run seed on touch, renaming a holding.
-- [ ] Decide whether ration becomes an item; ART then draws its icon (until then the HUD's drawn ration stands in, agreed 2026-10-21).
+- [ ] Ration becomes an item (David, 2026-12-07): GAME DESIGN specifies it, MAIN adds it, ART draws its icon (until then the HUD's drawn ration stands in, agreed 2026-10-21).
 - [x] Playtest M1 on staging with the F2 tuning panel; record tuned values and feel notes, hand them to MAIN.
 - [ ] Write behavior specs for the other enemy families (Unwritten, Choirs, Dream-Spawn) on the shared rules: telegraphs, poise, perfect-dodge windows.
 - [ ] Economy v1: skill XP curves, Writ drain rate, Sparkglass income per run, effect of the 48-hour offline cap.
@@ -160,7 +160,7 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 - [x] Tidy up after shelving local generation (2026-10-14): stop ComfyUI and disable any autostart, make sure nothing listens beyond what's documented, keep the image and the read-only model files (or remove the files if disk is tight), drop the planned runner `art-local` and the G1.3 server steps, and mark the Home server section accordingly. No new art infrastructure: cloud generation runs from David's browser or, later, a GitHub Action with an API key in Actions secrets.
 - [x] Nothing blocking from G1 (2026-10-15, from MAIN). Art jobs run in Claude Code sessions with the PixelLab token only in the environment, with no server work. Keep the PixelLab Apprentice renewal on the 15th of each month on the calendar, and check the next staging deploy after the G1.5 engine task (it changes the client only).
 - [x] Make the repo public (Actions minutes cap; done 2026-10-20). Before the switch: #130 (the staging domain and SSH host as secrets, masked with their resolved addresses, no environment URL, Diagnostics without server or Caddy logs); every old workflow run and deployment record deleted. After it: main protected, outside contributors' workflows need approval, read-only default token, secret scanning with push protection, Dependabot alerts; GHCR images stay private; no self-hosted runner. First deploy after the switch green (09d54a6). Open, David's call: Dependabot security updates (fix PRs); only alerts are on.
-- [ ] Four questions wait on David (Operations → Questions for David): Dependabot security updates, IPv6 exposure on the home server, Docker storage on the home server, a PixelLab renewal reminder.
+- [ ] One question is still open (Operations → Questions for David): Docker storage on the home server. Answered 2026-12-07: Dependabot security updates are on, the router shares no IPv6 port, and a monthly PixelLab reminder runs on the 13th.
 
 ### ART DIRECTION
 
@@ -192,7 +192,7 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 - [x] Before M2 Task 4 (2026-10-14, from MAIN): the transliteration table from typed names (any language, 2–24 characters) to the Old Letters, used to write the holding's name on the Writ; and whether creation has a character-name step (UI-05 has a name field, script §14.0 has none).
 - [x] Name the middle Sparkglass grade (2026-10-14, from MAIN): the book calls it a "shard" (3 slivers), but in the glossary a Shard is an island. The item's internal id is `glass-chip` and stays; pick its display name (and card text for every M2 item in packages/shared/data/items.json, descriptions are empty).
 - [x] Order (2026-10-15, from MAIN; Roadmap → Plan from here): M2 dev resumes in about a week. The transliteration table is needed before M2 Task 4 (the Writ), and glass-chip's name and the item texts before the M2 UI kit shows items.
-- [ ] Name the starting upgrade pieces (2026-10-15; Game design → Building upgrades): field, lumber camp, quarry and forge. They're needed before M2 Task 6 (build mode); the ids stay as Game design wrote them.
+- [x] Name the starting upgrade pieces (2026-10-15; Game design → Building upgrades): field, lumber camp, quarry and forge. They're needed before M2 Task 6 (build mode); the ids stay as Game design wrote them. Done 2026-10-18: names, card texts and looks are in Lore §16.8.
 
 ## Chat prompts
 
@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-07 | David's answers to the open questions: (1) Lore §10 confirmed: every Kindled's raft carries a trace in their own hand; the Concord seal band (stepped tower, ten bowls, cupped hands, a small closed circle); the Scattered's look, kept coherent with the art; Kesh's old trace stays in the first cave. (2) The room counter hides while "Tap again to leave the run." shows. (3) Ration becomes an item. (4) The sit and lie_down rows are wanted. (5) The remaining device checks wait for the first automated deploy after a nightly session. (6) Staging stays where it is; its own domain comes much later. | Lore / Game design / Process | David |
 | 2026-12-07 | The Game Design Book and the design system moved to the repo (`docs/design-book/`, `docs/design-system/`; #143, #144, #145). The claude.ai originals are frozen. The role chats handed over what was not yet written down, and it was folded in the same day. | Process | David |
 | 2026-12-07 | Home-screen icon (#140, wired in #142): Ash on a floating island against a hollow-dusk disc, hollow-deep background; 192 and 512 px "any maskable", a 180 px apple-touch-icon. Details in the Art file, "Since 2026-10-18". | Art / Client | ART DIRECTION, MAIN |
 | 2026-12-07 | Controls: the game's pad bindings stand (Triggers: light R1, heavy R2, dodge L1, ability 1 L2). The book's Controls table and Presets paragraph were corrected to `controls.json`; before, they gave light R2, heavy L2, ability 1 R1. | Controls | David |

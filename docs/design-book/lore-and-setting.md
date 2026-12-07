@@ -811,17 +811,17 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 - [x] **Lore delivery budget:** decided: as ambitious as we can make it. Lore is written as assets for design and art: diagrams, lexicons, seals, ranks and descriptions they can build from.
 - [ ] **Sensitivity pass:** first pass done 2026-10-09. The Sleeper giants are spelled Ohya and Hahya, so no name contains the divine short form; Solomonic pentacles keep their real designs with every divine name replaced by אחד; the tile lexicon is checked tile by tile and pair by pair and holds no divine names; the Concord and Menders carry no Jewish symbols, and their money uses Sumerian weights (gin, mana), not shekels. Still to do: a review by a reader familiar with Jewish tradition, who also checks the Watchers' Old Letters spellings (§4.1).
 - [x] **Route attribution:** decided: the Jewish (Gra) arrangement, so Malkhut has one road out, ת (§12.4). Still to do: the sensitivity reader checks our letter order against Kaplan's Gra figure.
-- [ ] **Lexicon size:** decided: 30 tiles to start, six of them fire (§4.5). What each does in numbers stays with GAME DESIGN & COMBAT.
-- [ ] **Pillar rule:** decided: Mercy cities hold Sleepers, Severity cities Watchers, Balance cities Wheels, Keter none; each type grades easier to harder outward (§12.3).
-- [ ] **The last Suture:** decided: the Aleph route, the Chesed–Gevurah bridge between Mercy and Severity (§13.1).
-- [ ] **Da'at:** decided: the hidden gap in Ring IV holds the mirror dungeon (§12.1, Layer 9).
-- [ ] **Event name:** decided: the Hush, after the silent letter; the Concord calls it the Unbreaking, the Unwritten the Second Breaking (§13.2).
-- [ ] **Tally:** decided: her late allegiance follows the server, siding with whichever work the players' combined actions have favoured less (§11.2).
-- [ ] **Netzach's giant:** decided: Almoni (אלמוני), the everyday Hebrew word for someone whose name nobody knows (§6.4, §12.3).
-- [ ] **Raft traces (for David):** proposed rule that every Kindled's raft carries a trace in their own hand, old and worn though the raft is new (§14.1, §16.1). Kesh: "Everyone's raft says something." Confirm?
-- [ ] **The Concord seal band (for David):** proposed design, stepped tower → ten bowls → cupped hands → a small closed circle, repeating; the circle is the Menders' mark hidden on the public seal (§16.1). Confirm?
-- [ ] **How the Scattered look (for David and ART DIRECTION):** proposed ordinary skin in every shade, layered wrapped cloth, small cylinder seals worn on cords; Kindled stand out by their matte clay skin and light-freckles (§7, §14.8). Confirm?
-- [ ] **Kesh's old hand (for David):** the first cave already holds a pre-dated trace in Kesh's hand ("the ribs go all the way down", §14.5). Early enough to plant, or too early?
+- [x] **Lexicon size:** decided: 30 tiles to start, six of them fire (§4.5). What each does in numbers stays with GAME DESIGN & COMBAT.
+- [x] **Pillar rule:** decided: Mercy cities hold Sleepers, Severity cities Watchers, Balance cities Wheels, Keter none; each type grades easier to harder outward (§12.3).
+- [x] **The last Suture:** decided: the Aleph route, the Chesed–Gevurah bridge between Mercy and Severity (§13.1).
+- [x] **Da'at:** decided: the hidden gap in Ring IV holds the mirror dungeon (§12.1, Layer 9).
+- [x] **Event name:** decided: the Hush, after the silent letter; the Concord calls it the Unbreaking, the Unwritten the Second Breaking (§13.2).
+- [x] **Tally:** decided: her late allegiance follows the server, siding with whichever work the players' combined actions have favoured less (§11.2).
+- [x] **Netzach's giant:** decided: Almoni (אלמוני), the everyday Hebrew word for someone whose name nobody knows (§6.4, §12.3).
+- [x] **Raft traces (for David):** proposed rule that every Kindled's raft carries a trace in their own hand, old and worn though the raft is new (§14.1, §16.1). Kesh: "Everyone's raft says something." Confirm? Confirmed by David, 2026-12-07.
+- [x] **The Concord seal band (for David):** proposed design, stepped tower → ten bowls → cupped hands → a small closed circle, repeating; the circle is the Menders' mark hidden on the public seal (§16.1). Confirm? Approved by David, 2026-12-07.
+- [x] **How the Scattered look (for David and ART DIRECTION):** proposed ordinary skin in every shade, layered wrapped cloth, small cylinder seals worn on cords; Kindled stand out by their matte clay skin and light-freckles (§7, §14.8). Confirm? Approved by David, 2026-12-07, kept coherent with what the art already shows.
+- [x] **Kesh's old hand (for David):** the first cave already holds a pre-dated trace in Kesh's hand ("the ribs go all the way down", §14.5). Early enough to plant, or too early? Decided by David, 2026-12-07: early enough; plant it.
 - [x] **Kindled clay tones: **decided 2026-10-11: a family of clay tones (grey-ochre the most common, then pale, red and river-dark) replaces the one skin, chosen at creation, cosmetic only; the matte clay finish and light-freckles stay the Kindled tell, and every Writ stays grey-ochre (§7, §14.0, R29). Flagged to ART DIRECTION, GAME DESIGN & COMBAT and MAIN.
 - [x] **First weapon**: decided by GAME DESIGN: the wreck's rack, then the weapon rack at the holding (§14.5, §16.5).
 - [ ] **Script to continue (LORE):** the first two hours are done (§14.0–14.23); next: Yesod after the Beacon, the Remembrance threads, the first death and the first faded return; plus the missing Narrator lines (§15.1) and the other NPC voices (§15.5).
