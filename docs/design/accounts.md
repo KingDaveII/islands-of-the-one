@@ -79,7 +79,7 @@ application/json` (`415` otherwise) and an `Origin` whose host is the request's 
   Name, [holding.md](holding.md) §9): NFC, trimmed, every run of whitespace (tabs and line breaks too) collapsed to
   one space; no control, format (bidi overrides and isolates, zero-width space, soft hyphen),
   surrogate or private-use characters; through the safe-letters filter (not strict: a typed name
-  may contain yod-he; the island's letters are checked strict); **only characters the game can draw**; 2–24 grapheme clusters; at least one
+  may contain yod-he or yod-yod; the island's letters are checked strict); **only characters the game can draw**; 2–24 grapheme clusters; at least one
   letter. A refused Kindled name gets LORE's line, "That name won't hold. Try another." (`KINDLED_NAME_REFUSED`, from
   `creation.json`'s `refused`; there is no Writ in creation yet), and the island's Name keeps the Writ's
   `NAME_REFUSED`, "The Writ won't take that name. Try another."; undrawable ones get their own line (below), and
