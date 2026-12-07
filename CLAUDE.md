@@ -83,7 +83,7 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   transliteration and in any script, including Hebrew letters) and the title read in its place, "my
   Lord" (see docs/design/glossary.md, which describes both without spelling them). Never in text,
   data, item IDs, identifiers, assets or comments.
-- Old Letters (the Hebrew alphabet) are used for Writ Names, route waymarks and Veils. Every generator or text that produces letter sequences must pass the safe-letters filter (packages/shared/safe-letters) and have a test for it. Generated Names never contain yod-he. The filter stores banned runs as alphabet positions, never spelled out.
+- Old Letters (the Hebrew alphabet) are used for Writ Names, route waymarks and Veils. Every generator or text that produces letter sequences must pass the safe-letters filter (packages/shared/safe-letters) and have a test for it. Generated Names never contain yod-he or yod-yod. The filter stores banned runs as alphabet positions, never spelled out.
 - Everything else is allowed: religious and mythological names, symbols and real scripts are welcome as symbolism.
 
 ## Rules

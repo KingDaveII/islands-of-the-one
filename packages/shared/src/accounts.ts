@@ -111,7 +111,7 @@ const refuse = (reason: TypedNameRejection): TypedNameValidation => ({
  * the book's "any language" waits for more glyphs), 2-24 grapheme clusters,
  * at least one letter, at most a few combining marks per cluster, and
  * nothing the safe-letters filter rejects (not strict: the typed text may
- * contain yod-he; the island's letters are checked strict by validateIslandName).
+ * contain yod-he or yod-yod; the island's letters are checked strict by validateIslandName).
  */
 export function validateTypedName(input: unknown): TypedNameValidation {
 

@@ -90,7 +90,7 @@ describe('words.json', () => {
     expect(problems({ words: [{ ...adamah, id: 'Adamah' }] })).toEqual(['words[0]: id must be kebab-case (it is stored)']);
     expect(problems({ words: [adamah, adamah] })).toEqual(['words[1] (adamah): duplicate id']);
     expect(problems({ words: [{ ...adamah, letters: 'adamah' }] })).toEqual(['words[0] (adamah): letters must be base Old Letters, at least one']);
-    expect(problems({ words: [{ ...adamah, letters: 'יה' }] })).toEqual(['words[0] (adamah): letters fail the safe-letters filter (yod-he)']);
+    expect(problems({ words: [{ ...adamah, letters: 'יה' }] })).toEqual(['words[0] (adamah): letters fail the safe-letters filter (strict-pair)']);
     expect(problems({ words: [{ ...adamah, card: 'A ✦ star', say: '' }] })).toEqual([
       'words[0] (adamah): say must be non-empty text the game can draw',
       'words[0] (adamah): card must be non-empty text the game can draw',

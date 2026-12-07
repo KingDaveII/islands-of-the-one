@@ -141,16 +141,37 @@ describe('isSafe: the Hebrew name of God', () => {
 describe('isSafe strict mode (generated Names)', () => {
   it('rejects the yod-he pair anywhere, in either order', () => {
     const yodHe = lettersFromPositions([9, 4]);
-    expect(isSafe(yodHe, { strict: true })).toEqual({ ok: false, reason: 'yod-he' });
-    expect(isSafe(reverse(yodHe), { strict: true })).toEqual({ ok: false, reason: 'yod-he' });
+    expect(isSafe(yodHe, { strict: true })).toEqual({ ok: false, reason: 'strict-pair' });
+    expect(isSafe(reverse(yodHe), { strict: true })).toEqual({ ok: false, reason: 'strict-pair' });
     expect(isSafe(`${GOOD_HEBREW[0]}${yodHe}`, { strict: true }).ok).toBe(false);
     expect(isSafePositions([2, 9, 4, 21], { strict: true })).toEqual({
       ok: false,
-      reason: 'yod-he',
+      reason: 'strict-pair',
     });
     // Not strict: the pair alone is fine.
     expect(isSafe(yodHe)).toEqual({ ok: true });
     expect(isSafePositions([9, 4])).toEqual({ ok: true });
+  });
+
+  it('rejects two yods side by side in a Name typed in the Old Letters (LORE 2026-10-15, Lore §4.5)', () => {
+    const yodYod = lettersFromPositions([9, 9]);
+    // Typed directly, so §4's hearing never gets to keep the yods apart.
+    const typed = lettersFromPositions([2, 9, 9, 13]);
+    expect(isSafe(yodYod, { strict: true })).toEqual({ ok: false, reason: 'strict-pair' });
+    expect(isSafe(typed, { strict: true })).toEqual({ ok: false, reason: 'strict-pair' });
+    expect(isSafe(withMarks(typed), { strict: true }).ok).toBe(false);
+    // Across a space or a line break: the doors stay shut even across a space.
+    expect(isSafe(spaced(yodYod), { strict: true }).ok).toBe(false);
+    expect(isSafe(`${GOOD_HEBREW[0]}\n${yodYod}`, { strict: true }).ok).toBe(false);
+    expect(isSafePositions([0, 9, 9], { strict: true })).toEqual({ ok: false, reason: 'strict-pair' });
+    // Three yods hold the pair too.
+    expect(isSafePositions([9, 9, 9], { strict: true }).ok).toBe(false);
+    // Not strict (text that is not a Name): two yods are fine.
+    expect(isSafe(yodYod)).toEqual({ ok: true });
+    expect(isSafe(typed)).toEqual({ ok: true });
+    expect(isSafePositions([9, 9])).toEqual({ ok: true });
+    // A yod kept apart from the next yod passes strict.
+    expect(isSafePositions([9, 0, 9], { strict: true })).toEqual({ ok: true });
   });
 
   it('the name itself is reported as the name, not the pair', () => {
@@ -160,13 +181,14 @@ describe('isSafe strict mode (generated Names)', () => {
     });
   });
 
-  it('property: 20,000 random 2-5 letter Names without yod-he produce zero rejections', () => {
+  it('property: 20,000 random 2-5 letter Names without yod-he or yod-yod produce zero rejections', () => {
     let seed = 0x1234_5678;
     const next = (n: number): number => {
       seed = (Math.imul(seed, 1_664_525) + 1_013_904_223) >>> 0;
       return seed % n;
     };
-    const isYodHe = (a: number, b: number): boolean => (a === 9 && b === 4) || (a === 4 && b === 9);
+    const isDoor = (a: number, b: number): boolean =>
+      (a === 9 && b === 4) || (a === 4 && b === 9) || (a === 9 && b === 9);
     const rejected: string[] = [];
     for (let i = 0; i < 20_000; i++) {
       const len = 2 + next(4);
@@ -174,7 +196,7 @@ describe('isSafe strict mode (generated Names)', () => {
       while (name.length < len) {
         const p = next(LETTER_COUNT);
         const prev = name[name.length - 1];
-        if (prev !== undefined && isYodHe(prev, p)) continue;
+        if (prev !== undefined && isDoor(prev, p)) continue;
         name.push(p);
       }
       const r = isSafe(lettersFromPositions(name), { strict: true });

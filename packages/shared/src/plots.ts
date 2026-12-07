@@ -30,7 +30,7 @@ export function plotSentence(ground: Pick<WordDef, 'letters'>, virtue: Pick<Word
 /**
  * The plot-sentence filter (LORE, decided 2026-10-18: "A plot sentence is
  * not a Name, and it isn't cut as one"). A Name is one run of letters heard
- * from speech, so it takes the strict rule (no yod-he anywhere). A plot
+ * from speech, so it takes the strict rule (no yod-he or yod-yod anywhere). A plot
  * sentence is two tiles with a divider point between them, and "the divider
  * closes the door": yod and he may meet across it, so אדמה · ישן is sealed
  * as it stands. Each tile passes the strict filter on its own (checked when

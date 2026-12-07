@@ -114,7 +114,7 @@ describe('hearName: the doors and the filter (property)', () => {
       }
       const safe = isSafe(result, { strict: true });
       // A Name that happens to sound like the banned title fails the filter and the validator refuses it (§2);
-      // the pair itself never appears, so no result ever fails for yod-he.
+      // the doors never appear, so no result ever fails for a strict pair.
       if (!safe.ok) {
         if (safe.reason !== 'name-hebrew') unsafe.push(`${typed} → ${result}: ${safe.reason ?? '?'}`);
         expect(validateIslandName(typed)).toMatchObject({ ok: false, message: NAME_REFUSED });
