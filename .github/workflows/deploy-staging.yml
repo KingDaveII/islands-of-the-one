@@ -42,7 +42,7 @@ jobs:
       sha: ${{ steps.meta.outputs.sha }}
     strategy:
       matrix:
-        app: [server, client]
+        app: [server, client, steering]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,7 +66,7 @@ jobs:
           context: .
           file: apps/${{ matrix.app }}/Dockerfile
           push: true
-          # The client's label shows both (docs/DEPLOY.md); the server image ignores BUILD_TIME.
+          # The client's label shows both (docs/DEPLOY.md); the server and steering images ignore BUILD_TIME.
           build-args: |
             APP_VERSION=${{ steps.meta.outputs.sha }}
             BUILD_TIME=${{ steps.meta.outputs.time }}
@@ -115,6 +115,9 @@ jobs:
           {
             echo "SERVER_IMAGE=${prefix}-server"
             echo "CLIENT_IMAGE=${prefix}-client"
+            echo "STEERING_IMAGE=${prefix}-steering"
+            # The steering tag follows the SHA; a rollback may keep the current one (below).
+            echo "STEERING_TAG=${SHA}"
           } >> "$GITHUB_ENV"
 
       - uses: docker/login-action@v4
@@ -129,8 +132,22 @@ jobs:
           for image in "$SERVER_IMAGE" "$CLIENT_IMAGE"; do
             docker buildx imagetools inspect "$image:$SHA" >/dev/null \
               || { echo "::error::$image:$SHA not found in ghcr.io"; exit 1; }
+          done
+          # The steering image is checked too, but the game can always be rolled
+          # back: a commit from before the steering app has no steering image,
+          # and then the one staging runs now stays (its "staging" tag).
+          steering=yes
+          if ! docker buildx imagetools inspect "$STEERING_IMAGE:$SHA" >/dev/null 2>&1; then
+            echo "::warning::$STEERING_IMAGE:$SHA not found in ghcr.io; the steering app keeps its current image"
+            echo "STEERING_TAG=staging" >> "$GITHUB_ENV"
+            steering=no
+          fi
+          for image in "$SERVER_IMAGE" "$CLIENT_IMAGE"; do
             docker buildx imagetools create --tag "$image:staging" "$image:$SHA"
           done
+          if [ "$steering" = yes ]; then
+            docker buildx imagetools create --tag "$STEERING_IMAGE:staging" "$STEERING_IMAGE:$SHA"
+          fi
 
       - name: Configure SSH
         env:
@@ -199,12 +216,15 @@ jobs:
           {
             echo "SERVER_IMAGE=${SERVER_IMAGE}"
             echo "CLIENT_IMAGE=${CLIENT_IMAGE}"
+            echo "STEERING_IMAGE=${STEERING_IMAGE}"
             echo "IMAGE_TAG=${SHA}"
+            echo "STEERING_TAG=${STEERING_TAG}"
             echo "STAGING_DOMAIN=${STAGING_DOMAIN}"
           } > deploy.env
           # deploy.env goes only to the VPS (Caddy needs STAGING_DOMAIN); it is
           # never printed to the log.
-          # Never uploads .env: POSTGRES_PASSWORD stays host-managed.
+          # Never uploads .env: POSTGRES_PASSWORD and the steering app's token
+          # and password hash stay host-managed.
           # shellcheck source=/dev/null
           source "$RUNNER_TEMP/ssh-retry.sh"
           retry scp docker/compose.staging.yml docker/Caddyfile docker/deploy.sh deploy.env "staging:${DEPLOY_DIR}/"
@@ -239,6 +259,32 @@ jobs:
             sleep 5
           done
           echo "::error::/health on staging did not report status ok for $SHA within 5 minutes"
+          exit 1
+
+      - name: Wait for the steering app on staging
+        run: |
+          # Fails only if the steering container does not answer at all: the
+          # game is already up by now, and "unconfigured" (no password hash in
+          # /opt/islands/.env yet) passes. Prints the mode, never the URL.
+          url="https://${STAGING_DOMAIN}/steer/api/health"
+          for attempt in $(seq 1 24); do
+            body=$(curl -fsS --max-time 5 "$url" 2>/dev/null || true)
+            mode=$(jq -er 'select(.ok == true) | .mode' <<<"${body:-null}" 2>/dev/null || true)
+            if [[ "$mode" =~ ^(live|demo|unconfigured)$ ]]; then
+              version=$(jq -r '.version' <<<"$body")
+              echo "steering answers after ${attempt} attempt(s): mode ${mode}"
+              if [ "$STEERING_TAG" = "$SHA" ] && [ "$version" != "$SHA" ]; then
+                echo "::warning::the steering app reports another build than ${SHA}"
+              fi
+              if [ "$mode" = unconfigured ]; then
+                echo "::notice::the steering app is not configured yet: docs/DEPLOY.md, The steering app"
+              fi
+              exit 0
+            fi
+            echo "attempt ${attempt}: no answer"
+            sleep 5
+          done
+          echo "::error::the steering app on staging did not answer within 2 minutes (the game is deployed; Diagnostics shows the services)"
           exit 1
 
       - name: Diagnostics

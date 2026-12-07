@@ -34,6 +34,7 @@ scripts/steer-resolve.mjs # how a night's settings are read from steering/config
 docker/                   # the staging compose stack, Caddy and the deploy script
 apps/server/Dockerfile    # the server image staging runs
 apps/client/Dockerfile    # the client image staging runs
+apps/steering/Dockerfile  # the steering image staging runs (also under apps/steering/)
 apps/steering/            # David's control panel; it holds his GitHub token at runtime
 steering/                 # the nightly sessions' settings (the load dial)
 docs/DEPLOY.md            # how staging is deployed and which secrets it uses
