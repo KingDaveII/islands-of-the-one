@@ -134,17 +134,17 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 
 ### MAIN
 
-- [ ] David, on a device (the rest was confirmed on 2026-11-07): holding LMB and holding the pad's light button; the home-screen icon (iOS may need the app removed and re-added); the HEAVY charge arcs on the phone.
+- [ ] David, on a device (the rest was confirmed on 2026-11-07): holding LMB and holding the pad's light button; the home-screen icon (iOS may need the app removed and re-added); the HEAVY charge arcs on the phone. Deferred by David (2026-12-07) to the first automated deploy after a nightly session.
 - [ ] Add yod-yod to the strict pairs in `packages/shared/data/safe-letters.json` (LORE asked on 2026-10-15). It holds only yod-he. `hear-name.ts` keeps two yods apart in transliterated Names, but a Name typed directly in the Old Letters with two yods together may still pass the strict check. Confirm or fix, with a test.
-- [ ] Hide the room counter while the "Tap again to leave the run." line shows (ART's suggestion on #136, 2026-10-21; not decided).
-- [ ] The sit and lie_down rows, if wanted: ART draws them once MAIN adds them.
+- [ ] Hide the room counter while the "Tap again to leave the run." line shows (ART's suggestion on #136, 2026-10-21; decided by David, 2026-12-07).
+- [ ] The sit and lie_down rows: wanted (David, 2026-12-07; they will be put to use later). MAIN adds the rows, ART draws them.
 - [ ] `docs/design/sprites.md` §3: soften "the Hookblade stays in the right hand" (ART's request in a doc comment, 2026-10-16): the generator draws W with the blade in the near hand and ART accepts that; NW and N hide it behind the body.
 - [ ] Comment threads on the frozen claude.ai book were not moved to the repo. The role handovers of 2026-12-07 covered what was pending in them; anything else is read there.
 
 ### GAME DESIGN & COMBAT
 
 - [ ] Watch in playtests (Game design → Watch in playtests): escaping Peelings with the 0.85× backpedal, the Hook-thrust hold on light enemies, the Sling's range against the view, typing a run seed on touch, renaming a holding.
-- [ ] Decide whether ration becomes an item; ART then draws its icon (until then the HUD's drawn ration stands in, agreed 2026-10-21).
+- [ ] Ration becomes an item (David, 2026-12-07): GAME DESIGN specifies it, MAIN adds it, ART draws its icon (until then the HUD's drawn ration stands in, agreed 2026-10-21).
 - [x] Playtest M1 on staging with the F2 tuning panel; record tuned values and feel notes, hand them to MAIN.
 - [ ] Write behavior specs for the other enemy families (Unwritten, Choirs, Dream-Spawn) on the shared rules: telegraphs, poise, perfect-dodge windows.
 - [ ] Economy v1: skill XP curves, Writ drain rate, Sparkglass income per run, effect of the 48-hour offline cap.
@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-07 | David's answers to the open questions: (1) Lore §10 confirmed: every Kindled's raft carries a trace in their own hand; the Concord seal band (stepped tower, ten bowls, cupped hands, a small closed circle); the Scattered's look, kept coherent with the art; Kesh's old trace stays in the first cave. (2) The room counter hides while "Tap again to leave the run." shows. (3) Ration becomes an item. (4) The sit and lie_down rows are wanted. (5) The remaining device checks wait for the first automated deploy after a nightly session. (6) Staging stays where it is; its own domain comes much later. | Lore / Game design / Process | David |
 | 2026-12-07 | The Game Design Book and the design system moved to the repo (`docs/design-book/`, `docs/design-system/`; #143, #144, #145). The claude.ai originals are frozen. The role chats handed over what was not yet written down, and it was folded in the same day. | Process | David |
 | 2026-12-07 | Home-screen icon (#140, wired in #142): Ash on a floating island against a hollow-dusk disc, hollow-deep background; 192 and 512 px "any maskable", a 180 px apple-touch-icon. Details in the Art file, "Since 2026-10-18". | Art / Client | ART DIRECTION, MAIN |
 | 2026-12-07 | Controls: the game's pad bindings stand (Triggers: light R1, heavy R2, dodge L1, ability 1 L2). The book's Controls table and Presets paragraph were corrected to `controls.json`; before, they gave light R2, heavy L2, ability 1 R1. | Controls | David |
