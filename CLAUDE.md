@@ -173,8 +173,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - Small, focused commits with a message saying what changed and why.
 - A `claude/…` branch cannot change the protected paths: `.github/`, `.claude/settings.json`,
   `.claude/hooks/`, `.claude/agents/`, `.claude/prompts/`, `scripts/cloud-setup.sh`,
-  `scripts/steer-resolve.mjs`, `docker/`, the two Dockerfiles, `steering/`, `docs/DEPLOY.md` and
-  `tools/guard-paths.mjs` (the one copy of the list is `PROTECTED_LIST` in `tools/guard-paths.mjs`;
+  `scripts/steer-resolve.mjs`, `docker/`, the two Dockerfiles, `apps/steering/` (David's control
+  panel), `steering/`, `docs/DEPLOY.md` and `tools/guard-paths.mjs` (the one copy of the list is `PROTECTED_LIST` in `tools/guard-paths.mjs`;
   the `guard` check fails the PR, and in nightly sessions a hook blocks the edit). If a task needs one of them, leave it out of the `claude/…` PR, say
   in the PR description what should change, and David makes it on a branch with another name.
 
