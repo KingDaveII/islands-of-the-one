@@ -9,6 +9,7 @@ import {
 } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
+import { Lamp, NIGHT_AT, toast, type LampKind } from './ui';
 import { Html, message, Status, useLoad, when } from './util';
 
 const COLUMN_NAMES: Record<Column, string> = {
@@ -20,6 +21,25 @@ const COLUMN_NAMES: Record<Column, string> = {
   closed: 'Closed',
 };
 
+/** Each column's lamp; ember blinks on what waits on David. */
+const COLUMN_LAMPS: Record<Column, LampKind> = {
+  'needs-you': 'ember',
+  tonight: 'glow',
+  'to-verify': 'amber',
+  ready: 'pale',
+  backlog: 'dim',
+  closed: 'deep',
+};
+
+const COLUMN_EMPTY: Record<Column, string> = {
+  'needs-you': 'Nothing waits on you.',
+  tonight: `Nothing claimed. The night starts at ${NIGHT_AT}.`,
+  'to-verify': 'Nothing waits on your eyes.',
+  ready: 'Nothing approved.',
+  backlog: 'Empty.',
+  closed: 'Nothing closed lately.',
+};
+
 type Filter = Role | 'all' | 'none';
 
 export function BoardTab({ shared, card }: { shared: Shared; card: number | null }) {
@@ -29,39 +49,45 @@ export function BoardTab({ shared, card }: { shared: Shared; card: number | null
     (c) => filter === 'all' || (filter === 'none' ? c.role === null : c.role === filter),
   );
   return (
-    <section class="board">
+    <section class="stack board">
+      <div class="board-head">
+        <h1>Board</h1>
+        <div class="chips" role="group" aria-label="Filter by role">
+          {(['all', ...ROLES, 'none'] as Filter[]).map((r) => (
+            <button
+              key={r}
+              type="button"
+              class={`key toggle role-${r}`}
+              aria-pressed={filter === r}
+              onClick={() => {
+                setFilter(r);
+              }}
+            >
+              {r}
+            </button>
+          ))}
+        </div>
+      </div>
       {card !== null && (
         <CardDetail key={`${card}:${shared.version}`} number={card} shared={shared} />
       )}
-      <div class="chips" role="group" aria-label="Filter by role">
-        <span class="muted">Role</span>
-        {(['all', ...ROLES, 'none'] as Filter[]).map((r) => (
-          <button
-            key={r}
-            type="button"
-            class={`chip role-${r}`}
-            aria-pressed={filter === r}
-            onClick={() => {
-              setFilter(r);
-            }}
-          >
-            {r}
-          </button>
-        ))}
-      </div>
       <Status loaded={board} />
       <div class="columns">
         {COLUMNS.map((col) => {
           const inCol = cards.filter((c) => c.column === col);
           return (
-            <div key={col} class={`column col-${col}`} data-column={col}>
+            <section key={col} class={`column col-${col}`} data-column={col}>
               <h2>
+                <Lamp kind={COLUMN_LAMPS[col]} blink={col === 'needs-you'} ringed />
                 {COLUMN_NAMES[col]} <span class="count">{inCol.length}</span>
               </h2>
+              {board.data !== null && inCol.length === 0 && (
+                <p class="empty">{COLUMN_EMPTY[col]}</p>
+              )}
               {inCol.map((c) => (
                 <CardTile key={c.number} card={c} />
               ))}
-            </div>
+            </section>
           );
         })}
       </div>
@@ -71,13 +97,15 @@ export function BoardTab({ shared, card }: { shared: Shared; card: number | null
 
 function CardTile({ card: c }: { card: CardView }) {
   return (
-    <a class="card" href={`#/board/${c.number}`} data-card={c.number}>
-      <span class="num">#{c.number}</span> <span class="title">{c.title}</span>
-      <span class="tags">
-        {c.role !== null && <span class={`chip small role-${c.role}`}>{c.role}</span>}
-        {c.size !== null && <span class="size">{c.size}</span>}
-        {c.closedAt !== null && <span class="muted">closed {when(c.closedAt)}</span>}
+    <a class="tablet in card" href={`#/board/${c.number}`} data-card={c.number}>
+      <span class="top-row">
+        <span>#{c.number}</span>
+        {c.role !== null && <span class={`chip role-${c.role}`}>{c.role}</span>}
+        <span class="grow" />
+        {c.size !== null && <span>{c.size}</span>}
       </span>
+      <span class="title">{c.title}</span>
+      {c.closedAt !== null && <span class="muted">Closed {when(c.closedAt)}</span>}
     </a>
   );
 }
@@ -89,11 +117,12 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState('');
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>, said: string) {
     setBusy(true);
     setError(null);
     try {
       await action();
+      toast(said);
       shared.changed();
     } catch (e) {
       setError(message(e));
@@ -104,13 +133,13 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
 
   const d: IssueDetail | null = issue.data;
   return (
-    <article class="panel detail" aria-label={`Issue #${number}`}>
+    <article class="tablet rim in stack detail" aria-label={`Issue #${number}`}>
       <div class="detail-head">
         <h2>
           #{number} {d?.title ?? ''}
         </h2>
-        <a class="close" href="#/board" aria-label="Close">
-          ×
+        <a class="key" href="#/board">
+          Close
         </a>
       </div>
       <Status loaded={issue} />
@@ -120,11 +149,11 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
             <a href={d.url} target="_blank" rel="noopener noreferrer">
               on GitHub
             </a>
-            <span class="state">{d.open ? 'open' : 'closed'}</span>
-            {d.column !== null && <span class="state">{COLUMN_NAMES[d.column]}</span>}
+            <span class="state">{d.open ? 'Open' : 'Closed'}</span>
+            {d.column !== null && <span class="kind">{COLUMN_NAMES[d.column]}</span>}
             {d.kind !== 'task' && <span class="state">{d.kind}</span>}
             {d.labels.map((l) => (
-              <span key={l} class="label">
+              <span key={l} class="chip">
                 {l}
               </span>
             ))}
@@ -134,17 +163,18 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
               {d.column === 'to-verify' ? null : d.labels.includes('agent:ready') ? (
                 <button
                   type="button"
+                  class="key"
                   disabled={busy}
-                  onClick={() => void run(() => api.takeBack(number))}
+                  onClick={() => void run(() => api.takeBack(number), 'Taken back.')}
                 >
                   Take back
                 </button>
               ) : (
                 <button
                   type="button"
-                  class="primary"
+                  class="key go"
                   disabled={busy}
-                  onClick={() => void run(() => api.approve(number))}
+                  onClick={() => void run(() => api.approve(number), 'Approved for the nights.')}
                 >
                   Approve for the nights
                 </button>
@@ -153,14 +183,15 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
                 <>
                   <button
                     type="button"
-                    class="primary"
+                    class="key go"
                     disabled={busy}
-                    onClick={() => void run(() => api.verified(number))}
+                    onClick={() => void run(() => api.verified(number), 'Verified and closed.')}
                   >
                     Verified
                   </button>
                   <button
                     type="button"
+                    class="key"
                     disabled={busy}
                     onClick={() => {
                       setAsking(true);
@@ -174,11 +205,14 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
           )}
           {asking && (
             <form
-              class="row not-fixed"
+              class="actions not-fixed"
               onSubmit={(e) => {
                 e.preventDefault();
                 if (note.trim() !== '') {
-                  void run(() => api.notFixed(number, note, shared.build?.short ?? null));
+                  void run(
+                    () => api.notFixed(number, note, shared.build?.short ?? null),
+                    'Sent back to the nights.',
+                  );
                 }
               }}
             >
@@ -192,7 +226,7 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
                   setNote(e.currentTarget.value);
                 }}
               />
-              <button type="submit" class="primary" disabled={busy || note.trim() === ''}>
+              <button type="submit" class="key" disabled={busy || note.trim() === ''}>
                 Send back
               </button>
             </form>
@@ -206,7 +240,7 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
           {d.comments.map((c) => (
             <div key={c.createdAt} class={c.by === 'producer' ? 'ack' : 'answer'}>
               <p class="ack-head">
-                {c.by === 'producer' ? 'The producer' : 'You'} · {when(c.createdAt)}
+                {c.by === 'producer' ? 'The producer' : 'You'}, {when(c.createdAt)}
               </p>
               <Html html={c.html} />
             </div>

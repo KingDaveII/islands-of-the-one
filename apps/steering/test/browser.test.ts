@@ -109,7 +109,9 @@ describe('the steering page in a browser (demo mode)', () => {
     await page.getByText('Demo mode: no GitHub token').waitFor();
     await page.getByText('Dodging feels late on the second Husk.').waitFor();
     await page.getByText('What the producer made of it').waitFor();
-    expect(await page.locator('header .build code').textContent()).toBe('e4f1a9c');
+    expect(await page.locator('header select[name="build"] option:checked').textContent()).toMatch(
+      /^e4f1a9c /,
+    );
     expect(await page.locator('.tab .badge').textContent()).toBe('2');
 
     await page.click('a.tab[href="#/needs"]');
@@ -135,7 +137,7 @@ describe('the steering page in a browser (demo mode)', () => {
     await page.locator('.detail').getByText('1 comment by other accounts not shown').waitFor();
 
     await page.click('a.tab[href="#/nights"]');
-    await page.getByText('Tonight’s settings').waitFor();
+    await page.getByRole('heading', { name: 'Tonight', exact: true }).waitFor();
     await page.getByText('Nightly 2026-12-07', { exact: true }).first().waitFor();
     await page.getByText('checks passed').waitFor();
     expect(problems).toEqual([]);
@@ -147,12 +149,12 @@ describe('the steering page in a browser (demo mode)', () => {
     const page = await open('#/comments', problems);
     const box = page.locator('textarea[name="text"]');
     await box.fill('The gulls flicker.\n\nAbout the lore, the harbour sign is misspelled.');
-    await page.locator('.remark-form .chip', { hasText: 'art' }).click();
+    await page.locator('.remark-form .toggle', { hasText: 'art' }).click();
     await page.fill('input[name="where"]', 'the harbour');
     await page.reload();
     await expect.poll(() => box.inputValue()).toContain('The gulls flicker.');
     expect(
-      await page.locator('.remark-form .chip', { hasText: 'art' }).getAttribute('aria-pressed'),
+      await page.locator('.remark-form .toggle', { hasText: 'art' }).getAttribute('aria-pressed'),
     ).toBe('true');
     // The last input before the reload is kept too (it was once lost to a deferred save).
     expect(await page.inputValue('input[name="where"]')).toBe('the harbour');
@@ -179,8 +181,8 @@ describe('the steering page in a browser (demo mode)', () => {
     const page = await open('#/needs', problems);
     const card = page.locator('[data-ticket="186"]');
     await card.locator('textarea').fill('Yes, until the first hit.');
-    await card.getByRole('button', { name: 'Send' }).click();
-    await card.getByText('waiting for the next night').waitFor();
+    await card.getByRole('button', { name: 'Answer' }).click();
+    await card.getByText('The next night reads it and lets the work go on.').waitFor();
     expect(gh.state.comments[186]?.at(-1)?.body).toBe('Yes, until the first hit.');
     await expect.poll(() => page.locator('.tab .badge').textContent()).toBe('1');
     // Answered cards come after the unanswered one.
@@ -190,6 +192,67 @@ describe('the steering page in a browser (demo mode)', () => {
         els.map((e) => e.getAttribute('data-ticket')),
       );
     expect(order[0]).toBe('187');
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+});
+
+describe('the look', () => {
+  it('loads both pixel faces from the page’s own origin', async () => {
+    const problems: string[] = [];
+    const page = await open('#/comments', problems);
+    const outside: string[] = [];
+    page.on('request', (r) => {
+      if (!r.url().startsWith(base) && !r.url().startsWith('data:')) outside.push(r.url());
+    });
+    await page.getByText('Leave word').waitFor();
+    // No DOM types in the tests' tsconfig: the little this needs, typed by hand.
+    interface FontFaces extends Iterable<{ family: string; status: string }> {
+      ready: Promise<unknown>;
+    }
+    const loaded = await page.evaluate(async () => {
+      const fonts = (globalThis as unknown as { document: { fonts: FontFaces } }).document.fonts;
+      await fonts.ready;
+      return [...fonts].filter((f) => f.status === 'loaded').map((f) => f.family);
+    });
+    expect(new Set(loaded)).toEqual(new Set(['Silkscreen', 'Tiny5']));
+    expect(outside).toEqual([]);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('works at 360 px wide: nothing scrolls sideways, every key is at least 44 px tall', async () => {
+    if (browser === null) throw new Error('no browser');
+    const problems: string[] = [];
+    const page = await browser.newPage({ viewport: { width: 360, height: 780 } });
+    page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+    for (const [tab, text] of [
+      ['comments', 'Leave word'],
+      ['needs', 'Should the room banner stay up'],
+      ['board', 'To verify'],
+      ['nights', 'Nightly 2026-12-07'],
+    ] as const) {
+      await page.goto(`${base}/#/${tab}`);
+      await page
+        .getByText(text, { exact: tab === 'nights' })
+        .first()
+        .waitFor();
+      const width = await page.evaluate(
+        () =>
+          (globalThis as unknown as { document: { documentElement: { scrollWidth: number } } })
+            .document.documentElement.scrollWidth,
+      );
+      expect(width, tab).toBeLessThanOrEqual(360);
+      const short = await page
+        .locator('button, select, input, textarea, a.key')
+        .evaluateAll((els: { getBoundingClientRect(): { height: number }; outerHTML: string }[]) =>
+          els
+            .filter((e) => e.getBoundingClientRect().height > 0)
+            .filter((e) => e.getBoundingClientRect().height < 44)
+            .map((e) => e.outerHTML.slice(0, 80)),
+        );
+      expect(short, tab).toEqual([]);
+    }
     expect(problems).toEqual([]);
     await page.close();
   });

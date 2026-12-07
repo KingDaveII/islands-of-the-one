@@ -3,29 +3,46 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="light dark" />
     <meta name="referrer" content="no-referrer" />
     <meta name="robots" content="noindex" />
     <title>Steering: log in</title>
     <link rel="icon" href="data:," />
   </head>
   <body>
-    <main class="login">
-      <h1>Steering</h1>
-      <form id="login" novalidate>
-        <label for="password">Password</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autocomplete="current-password"
-          required
-          autofocus
-        />
-        <button type="submit" class="primary">Log in</button>
-        <p id="problem" class="error" role="alert" hidden></p>
-      </form>
-    </main>
+    <div class="solo">
+      <main class="tablet rim stack login">
+        <div class="brand">
+          <!-- The shard (the same drawing as Shard in ui.tsx). -->
+          <svg class="shard" aria-hidden="true" viewBox="0 0 12 12" shape-rendering="crispEdges">
+            <rect class="s1" x="2" y="3" width="8" height="1" />
+            <rect class="s2" x="1" y="4" width="10" height="1" />
+            <rect class="s3" x="2" y="5" width="8" height="2" />
+            <rect class="s4" x="3" y="7" width="6" height="1" />
+            <rect class="s4" x="4" y="8" width="3" height="1" />
+            <rect class="s4" x="5" y="9" width="1" height="2" />
+            <rect class="s4" x="5" y="1" width="2" height="2" />
+            <rect class="s5" x="5" y="1" width="1" height="1" />
+          </svg>
+          <div>
+            <h1>Steering</h1>
+            <p class="muted">Islands of the One</p>
+          </div>
+        </div>
+        <form id="login" novalidate>
+          <label class="label muted" for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            autofocus
+          />
+          <button type="submit" class="key go">Log in</button>
+          <p id="problem" class="error" role="alert" hidden></p>
+        </form>
+      </main>
+    </div>
     <script type="module" src="./login.ts"></script>
   </body>
 </html>
