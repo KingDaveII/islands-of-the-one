@@ -12,6 +12,7 @@ import { chromium, type Browser, type Page } from 'playwright-core';
 import { build } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/server/app.js';
+import { hashPassword } from '../src/server/auth.js';
 import { createMemoryGitHub, demoSeed, type MemoryGitHub } from '../src/server/fixtures.js';
 
 function chromePath(): string {
@@ -44,6 +45,10 @@ let browser: Browser | null = null;
 let app: ReturnType<typeof buildApp> | null = null;
 let gh: MemoryGitHub;
 let base = '';
+/** A second server: the login at /steer/, as on staging (no Secure: it is on loopback). */
+let hosted: ReturnType<typeof buildApp> | null = null;
+let steer = '';
+const PASSWORD = 'a password long enough for the test';
 
 beforeAll(async () => {
   outDir = mkdtempSync(join(tmpdir(), 'steering-client-'));
@@ -56,17 +61,28 @@ beforeAll(async () => {
   app = buildApp({ github: gh, demo: true, clientDir: outDir, cacheMs: 0 });
   await app.listen({ host: '127.0.0.1', port: 0 });
   base = `http://localhost:${(app.server.address() as AddressInfo).port}`;
+  hosted = buildApp({
+    github: createMemoryGitHub(demoSeed(NOW)),
+    demo: true,
+    clientDir: outDir,
+    cacheMs: 0,
+    basePath: '/steer/',
+    auth: { passwordHash: await hashPassword(PASSWORD), secureCookie: false },
+  });
+  await hosted.listen({ host: '127.0.0.1', port: 0 });
+  steer = `http://localhost:${(hosted.server.address() as AddressInfo).port}/steer/`;
   browser = await chromium.launch({ executablePath: chromePath(), args: ['--no-sandbox'] });
 });
 
 afterAll(async () => {
   await browser?.close();
   await app?.close();
+  await hosted?.close();
   if (outDir !== '') rmSync(outDir, { recursive: true, force: true });
 });
 
 /** A fresh page that fails the test on any console error, page error or dialog but a confirm. */
-async function open(path: string, problems: string[]): Promise<Page> {
+async function open(path: string, problems: string[], at = `${base}/`): Promise<Page> {
   if (browser === null) throw new Error('no browser');
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   page.on('console', (m) => {
@@ -77,7 +93,7 @@ async function open(path: string, problems: string[]): Promise<Page> {
     if (d.type() !== 'confirm') problems.push(`dialog: ${d.type()} ${d.message()}`);
     void d.dismiss();
   });
-  await page.goto(`${base}/${path}`);
+  await page.goto(`${at}${path}`);
   return page;
 }
 
@@ -170,6 +186,58 @@ describe('the steering page in a browser (demo mode)', () => {
       );
     expect(order[0]).toBe('187');
     expect(problems).toEqual([]);
+    await page.close();
+  });
+});
+
+/** At the login page (a redirect keeps the fragment: `/steer/login#/board`). */
+const atLogin = (url: URL): boolean => url.pathname === '/steer/login';
+
+describe('the login (hosted at /steer/)', () => {
+  it('refuses a wrong password, lets the right one in, guards the pages and logs out', async () => {
+    const problems: string[] = [];
+    // A protected page without a session: on to the login.
+    const page = await open('#/board', problems, steer);
+    await page.waitForURL(atLogin);
+    await page.getByRole('button', { name: 'Log in' }).waitFor();
+
+    await page.fill('input[type="password"]', 'not the password');
+    await page.click('button:has-text("Log in")');
+    await page.getByRole('alert').getByText('Wrong password.').waitFor();
+    expect(atLogin(new URL(page.url()))).toBe(true);
+    expect(await page.inputValue('input[type="password"]')).toBe('');
+
+    await page.fill('input[type="password"]', PASSWORD);
+    await page.click('button:has-text("Log in")');
+    await page.waitForURL(steer);
+    await page.getByText('Demo mode: no GitHub token').waitFor();
+    await page.getByText('Dodging feels late on the second Husk.').waitFor();
+    const cookies = await page.context().cookies();
+    expect(cookies).toHaveLength(1);
+    expect(cookies[0]).toMatchObject({
+      name: 'steering',
+      path: '/steer',
+      httpOnly: true,
+      sameSite: 'Strict',
+    });
+    // The tabs work under the base path too.
+    await page.click('a.tab[href="#/board"]');
+    await page.locator('.column h2', { hasText: 'To verify' }).first().waitFor();
+
+    // Another browser, no session: the page and the API are shut.
+    const stranger = await open('', problems, steer);
+    await stranger.waitForURL(atLogin);
+    const status = await stranger.evaluate(async () => (await fetch('api/meta')).status);
+    expect(status).toBe(401);
+    await stranger.close();
+
+    await page.click('button:has-text("Log out")');
+    await page.waitForURL(atLogin);
+    expect(await page.context().cookies()).toHaveLength(0);
+    await page.goto(`${steer}#/needs`);
+    await page.waitForURL(atLogin);
+    // The 401 from the stranger's fetch is the one expected console error.
+    expect(problems.filter((p) => !p.includes('401'))).toEqual([]);
     await page.close();
   });
 });

@@ -502,3 +502,22 @@ button.quiet {
     padding: 0.7rem;
   }
 }
+
+/* The login page. */
+.login {
+  max-width: 22rem;
+  margin: 15vh auto 0;
+  padding: 1.5rem;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.login h1 {
+  font-size: 1.3rem;
+  margin: 0 0 1rem;
+}
+.login form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}

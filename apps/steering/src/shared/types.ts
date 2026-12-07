@@ -28,8 +28,19 @@ export interface ApiError {
 export interface MetaResponse {
   repo: string;
   demo: boolean;
+  /** The server has a login (hosted): the header shows "Log out". */
+  login: boolean;
   trustedAuthor: string;
   repoUrl: string;
+}
+
+/** `<base>api/health`, the one API route that answers without a session; nothing else in it. */
+export interface HealthResponse {
+  ok: true;
+  /** live: a GitHub token; demo: fixtures; unconfigured: no login set up, the app is not served. */
+  mode: 'live' | 'demo' | 'unconfigured';
+  /** The commit the image was built from (`dev` outside an image). */
+  version: string;
 }
 
 export interface Build {

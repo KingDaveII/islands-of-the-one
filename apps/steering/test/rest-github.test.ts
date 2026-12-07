@@ -210,12 +210,17 @@ describe('the token never leaves the server', () => {
   it('is read from the environment once, trimmed; without it the server runs the demo', () => {
     expect(loadConfig({ STEERING_GITHUB_TOKEN: `  ${TOKEN}\n` }).token).toBe(TOKEN);
     expect(loadConfig({})).toEqual({
+      mode: 'local',
+      unconfiguredReason: null,
       token: null,
+      passwordHash: null,
       repo: 'KingDaveII/islands-of-the-one',
       host: '127.0.0.1',
       port: 5180,
+      basePath: '/',
       allowedHosts: [],
-      allowRemote: false,
+      trustProxy: false,
+      version: 'dev',
     });
     expect(
       loadConfig({

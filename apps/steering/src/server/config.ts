@@ -1,22 +1,41 @@
 /**
  * The server's settings, read once from the environment at start (apps/steering/README.md).
  */
+import { decodeHash } from './auth.js';
 import { isRepoName } from './github.js';
 
 export const DEFAULT_REPO = 'KingDaveII/islands-of-the-one';
 export const DEFAULT_HOST = '127.0.0.1';
 export const DEFAULT_PORT = 5180;
 
+/**
+ * How the server runs, from the start-up rules (apps/steering/README.md):
+ * - `local`: no password hash, a loopback bind address: no login (David's machine);
+ * - `login`: a password hash: the login guards every route, any bind address;
+ * - `unconfigured`: no (valid) password hash on any other address: the app does not start; the
+ *   server answers one page saying so, and the health route, and never uses the token.
+ */
+export type Mode = 'local' | 'login' | 'unconfigured';
+
 export interface Config {
-  /** David's fine-grained token; null runs the read-only demo against fixtures. */
+  mode: Mode;
+  /** Why the mode is `unconfigured` (never quotes a secret); null otherwise. */
+  unconfiguredReason: string | null;
+  /** David's fine-grained token; null runs the demo against fixtures (and always when unconfigured). */
   token: string | null;
+  /** The argon2id PHC string (decoded from STEERING_PASSWORD_HASH_B64); set only in `login` mode. */
+  passwordHash: string | null;
   repo: string;
   host: string;
   port: number;
+  /** Where the app is served: `/` or `/steer/` (always starts and ends with `/`). */
+  basePath: string;
   /** Host names the server answers to besides localhost (comma-separated in the variable). */
   allowedHosts: string[];
-  /** STEERING_ALLOW_REMOTE=1: bind a non-loopback address with a token anyway. */
-  allowRemote: boolean;
+  /** Fastify's trustProxy: which peers may set X-Forwarded-For (the login limits' address). */
+  trustProxy: boolean | string;
+  /** The commit the image was built from (`dev` outside one), for the health route. */
+  version: string;
 }
 
 /** Whether a bind address only accepts connections from this machine. */
@@ -30,6 +49,25 @@ export function isLoopback(host: string): boolean {
   return /^127(\.\d{1,3}){3}$/.test(v4) && v4.split('.').every((n) => Number(n) <= 255);
 }
 
+/** `/`, `/steer/`, `/a/b/`: segments of letters, digits, `-`, `_` and `.`, no `..`. */
+export function normalizeBasePath(raw: string | undefined): string {
+  const t = (raw ?? '').trim();
+  if (t === '' || t === '/') return '/';
+  const p = `/${t.replace(/^\/+|\/+$/g, '')}/`;
+  const segments = p.slice(1, -1).split('/');
+  if (!segments.every((s) => /^[A-Za-z0-9._-]+$/.test(s) && s !== '.' && s !== '..')) {
+    throw new Error('STEERING_BASE_PATH must be a path like /steer/');
+  }
+  return p;
+}
+
+function parseTrustProxy(value: string | undefined): boolean | string {
+  const v = value?.trim() ?? '';
+  if (v === '' || v === 'false') return false;
+  if (v === 'true') return true;
+  return v;
+}
+
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const token = env.STEERING_GITHUB_TOKEN?.trim() ?? '';
   const repo = env.STEERING_REPO?.trim() || DEFAULT_REPO;
@@ -40,23 +78,42 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     throw new Error('STEERING_PORT must be a port number');
   }
   const host = env.STEERING_HOST?.trim() || DEFAULT_HOST;
-  const allowRemote = env.STEERING_ALLOW_REMOTE?.trim() === '1';
-  // No login of its own and a write token: never reachable from another machine by accident.
-  if (token !== '' && !isLoopback(host) && !allowRemote) {
-    throw new Error(
-      `STEERING_HOST=${host} is not a loopback address, and the server has no login but holds a write token. ` +
-        'Bind to 127.0.0.1, or set STEERING_ALLOW_REMOTE=1 if something in front of it (WireGuard, Caddy basic auth) guards it.',
-    );
+  const basePath = normalizeBasePath(env.STEERING_BASE_PATH);
+
+  const hashText = env.STEERING_PASSWORD_HASH_B64?.trim() ?? '';
+  let passwordHash: string | null = null;
+  let unconfiguredReason: string | null = null;
+  if (hashText !== '') {
+    try {
+      passwordHash = decodeHash(hashText);
+    } catch (err) {
+      // A broken hash never falls back to "no login": the app stays shut until it is fixed.
+      unconfiguredReason =
+        err instanceof Error ? err.message : 'STEERING_PASSWORD_HASH_B64 is not valid';
+    }
+  } else if (!isLoopback(host)) {
+    unconfiguredReason = `STEERING_HOST=${host} is not a loopback address and STEERING_PASSWORD_HASH_B64 is not set: the app needs a login there`;
   }
+  const mode: Mode =
+    unconfiguredReason !== null ? 'unconfigured' : passwordHash !== null ? 'login' : 'local';
+
   return {
-    token: token === '' ? null : token,
+    mode,
+    unconfiguredReason,
+    // A token without a login on a non-loopback address is impossible: unconfigured drops it.
+    token: mode === 'unconfigured' || token === '' ? null : token,
+    passwordHash: mode === 'login' ? passwordHash : null,
     repo,
     host,
     port,
+    basePath,
     allowedHosts: (env.STEERING_ALLOWED_HOSTS ?? '')
       .split(',')
       .map((h) => h.trim().toLowerCase())
       .filter((h) => h !== ''),
-    allowRemote,
+    trustProxy: parseTrustProxy(env.STEERING_TRUST_PROXY),
+    version: /^[0-9a-f]{7,40}$/.test(env.APP_VERSION?.trim() ?? '')
+      ? (env.APP_VERSION?.trim() ?? 'dev')
+      : 'dev',
   };
 }

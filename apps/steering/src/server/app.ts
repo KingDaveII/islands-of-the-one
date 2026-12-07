@@ -1,8 +1,11 @@
 /**
- * The steering server: the built client and a small JSON API under /api. It is the only thing
- * that talks to GitHub (through github.ts). No login in slice 1: it binds to localhost, refuses
- * any Host but localhost (a DNS-rebinding page cannot reach it) and, for every write, wants a
- * JSON body and an Origin matching the Host, like the game's API.
+ * The steering server: the built client and a small JSON API under `<base>api/`, at a base path
+ * (`/` on David's machine, `/steer/` on staging). It is the only thing that talks to GitHub
+ * (through github.ts). Every request: a known Host (a DNS-rebinding page cannot reach it), and
+ * for every write a JSON body and an Origin matching the Host, like the game's API. With a
+ * password hash (`auth`), every route but the login page, its POST, the health route and the
+ * static assets needs a session (auth.ts); without one the server must only be on loopback
+ * (config.ts decides).
  */
 import Fastify, {
   type FastifyInstance,
@@ -11,6 +14,7 @@ import Fastify, {
   type FastifyServerOptions,
 } from 'fastify';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
+import type { Writable } from 'node:stream';
 import { extname, join } from 'node:path';
 import {
   AREAS,
@@ -20,29 +24,73 @@ import {
   type ApiError,
   type Area,
   type CreatedResponse,
+  type HealthResponse,
   type HowBad,
   type Kind,
   type MetaResponse,
   type OkResponse,
   type Scope,
 } from '../shared/types.js';
+import {
+  checkPassword,
+  clearedCookie,
+  cookieSpec,
+  LoginLimiter,
+  readCookie,
+  sessionCookie,
+  Sessions,
+  type CookieSpec,
+  type LoginLimits,
+} from './auth.js';
 import { buildRemarkBody, hasSignature, isBuild, remarkTitle } from './bodies.js';
 import { withCache, type CachedGitHub } from './cache.js';
 import { GitHubError, type GitHub, type Issue } from './github.js';
 import { isTrusted, kindOf, LABEL, TRUSTED_AUTHOR } from './rules.js';
 import * as views from './views.js';
 
-export interface AppOptions {
+/** What the logs may say: level and, for tests, where they go. Never a header, body or address. */
+export interface LogOptions {
+  level: string;
+  stream?: Pick<Writable, 'write'>;
+}
+
+/** What both the app and the unconfigured stand-in share. */
+export interface BaseOptions {
+  /** `/` or `/steer/` (config.ts normalizes it); default `/`. */
+  basePath?: string;
+  /** Host names besides localhost the server answers to (staging's domain). */
+  allowedHosts?: readonly string[];
+  /** Fastify's trustProxy: which peers may set X-Forwarded-For. Default: none. */
+  trustProxy?: boolean | string;
+  /** The commit the image was built from, for the health route. */
+  version?: string;
+  logger?: LogOptions | false;
+}
+
+export interface AuthOptions {
+  /** The argon2id PHC string. */
+  passwordHash: string;
+  /** Secure on the cookie: always, except when the server is bound to loopback. */
+  secureCookie: boolean;
+  limits?: LoginLimits;
+}
+
+export interface AppOptions extends BaseOptions {
   github: GitHub;
   /** No token: the in-memory fixtures stand in for GitHub. */
   demo: boolean;
+  /** The login; omitted (or null), no login (only allowed on loopback: config.ts). */
+  auth?: AuthOptions | null;
   /** The built client (dist/client); omitted, only the API is served. */
   clientDir?: string;
-  /** Host names besides localhost the server answers to (later: the WireGuard name). */
-  allowedHosts?: readonly string[];
   now?: () => Date;
   cacheMs?: number;
-  logger?: FastifyServerOptions['logger'];
+}
+
+/** A route as registered: what the auth test walks. */
+export interface RouteInfo {
+  method: string;
+  url: string;
 }
 
 export const LIMITS = { text: 20_000, where: 200, note: 500, answer: 10_000 } as const;
@@ -169,18 +217,46 @@ const SECURITY_HEADERS: Record<string, string> = {
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
   'cross-origin-opener-policy': 'same-origin',
+  'x-robots-tag': 'noindex, nofollow',
+  // Everything, the assets included: the page is small and the data is David's.
+  'cache-control': 'no-store',
 };
 
-export function buildApp(options: AppOptions): FastifyInstance & { github: CachedGitHub } {
-  const now = options.now ?? (() => new Date());
-  const gh = withCache(options.github, options.cacheMs);
+/** The path of a request URL, without its query. */
+const pathOf = (url: string): string => url.split('?')[0] ?? '/';
+
+/**
+ * Fastify with the checks every request passes, in both the app and the unconfigured stand-in:
+ * the Host allow-list, the Origin and JSON body on every write, the security headers, logs that
+ * carry the method, the URL and the status only (never a header, a body or an address).
+ */
+function guardedFastify(options: BaseOptions): FastifyInstance & { routes: RouteInfo[] } {
   const allowed = new Set([
     ...LOCAL_HOSTS,
     ...(options.allowedHosts ?? []).map((h) => h.toLowerCase()),
   ]);
-  const client = options.clientDir === undefined ? null : loadClient(options.clientDir);
+  const log = options.logger ?? false;
+  const logger: FastifyServerOptions['logger'] =
+    log === false
+      ? false
+      : {
+          level: log.level,
+          ...(log.stream === undefined ? {} : { stream: log.stream }),
+          serializers: {
+            req: (r: { method: string; url: string }) => ({ method: r.method, url: r.url }),
+            res: (r: { statusCode: number }) => ({ statusCode: r.statusCode }),
+          },
+        };
+  const app = Fastify({
+    logger,
+    bodyLimit: 64 * 1024,
+    trustProxy: options.trustProxy ?? false,
+  });
 
-  const app = Fastify({ logger: options.logger ?? false, bodyLimit: 64 * 1024 });
+  const routes: RouteInfo[] = [];
+  app.addHook('onRoute', (r) => {
+    for (const method of [r.method].flat()) routes.push({ method, url: r.url });
+  });
 
   app.addHook('onRequest', async (req, reply) => {
     const name = hostName(req.headers.host);
@@ -203,11 +279,112 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return undefined;
   });
 
-  app.addHook('onSend', async (req, reply, payload) => {
+  app.addHook('onSend', async (_req, reply, payload) => {
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) reply.header(k, v);
-    if (req.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
     return payload;
   });
+
+  return Object.assign(app, { routes });
+}
+
+const UNCONFIGURED_PAGE = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Steering: not configured</title>
+  </head>
+  <body>
+    <h1>Steering is not configured</h1>
+    <p>This server has no login set up, so the app does not start here.</p>
+    <p>The steps are in docs/DEPLOY.md, under "The steering app".</p>
+  </body>
+</html>
+`;
+
+/**
+ * The stand-in when the app may not start (no or a broken password hash on a non-loopback
+ * address): one page saying so and the health route, nothing else; no GitHub, no demo data.
+ */
+export function buildUnconfiguredApp(
+  options: BaseOptions = {},
+): FastifyInstance & { routes: RouteInfo[] } {
+  const b = options.basePath ?? '/';
+  const app = guardedFastify(options);
+  app.get(`${b}api/health`, (): Promise<HealthResponse> =>
+    Promise.resolve({ ok: true, mode: 'unconfigured', version: options.version ?? 'dev' }),
+  );
+  app.all('/*', async (req, reply) => {
+    if (pathOf(req.url).startsWith(`${b}api/`)) {
+      return reply
+        .code(503)
+        .send({ error: 'unconfigured', message: 'Steering is not configured.' } satisfies ApiError);
+    }
+    return reply.code(503).type('text/html; charset=utf-8').send(UNCONFIGURED_PAGE);
+  });
+  return app;
+}
+
+export type SteeringApp = FastifyInstance & {
+  github: CachedGitHub;
+  routes: RouteInfo[];
+  sessions: Sessions | null;
+};
+
+export function buildApp(options: AppOptions): SteeringApp {
+  const now = options.now ?? (() => new Date());
+  const gh = withCache(options.github, options.cacheMs);
+  const client = options.clientDir === undefined ? null : loadClient(options.clientDir);
+  const b = options.basePath ?? '/';
+  /** A route's full path: `r('api/meta')` is `/steer/api/meta` under `/steer/`. */
+  const r = (p: string): string => `${b}${p}`;
+
+  const app = guardedFastify(options);
+
+  // --- the login ----------------------------------------------------------------------------
+
+  const auth = options.auth ?? null;
+  const sessions = auth === null ? null : new Sessions(() => now().getTime());
+  const limiter = auth === null ? null : new LoginLimiter(auth.limits, () => now().getTime());
+  const cookie: CookieSpec | null = auth === null ? null : cookieSpec(b, auth.secureCookie);
+
+  /**
+   * What answers without a session. Exact paths only (no prefix match beyond the assets'
+   * flat names), so a new route is guarded unless it is added here.
+   */
+  const isPublic = (method: string, path: string): boolean => {
+    if (method === 'GET' || method === 'HEAD') {
+      if (path === r('login') || path === r('api/health')) return true;
+      const asset = path.startsWith(r('assets/')) ? path.slice(r('assets/').length) : null;
+      return asset !== null && /^[A-Za-z0-9_-][A-Za-z0-9._-]*$/.test(asset);
+    }
+    return method === 'POST' && path === r('api/login');
+  };
+
+  const tokenOf = (req: FastifyRequest): string | null =>
+    cookie === null ? null : readCookie(req.headers.cookie, cookie.name);
+
+  if (sessions !== null && cookie !== null) {
+    // Added after the guards above, so a bad Host or Origin is refused before this runs.
+    app.addHook('onRequest', async (req, reply) => {
+      const path = pathOf(req.url);
+      if (isPublic(req.method, path)) return undefined;
+      const token = tokenOf(req);
+      const check = sessions.check(token);
+      if (check.ok) {
+        if (check.renewed && token !== null)
+          reply.header('set-cookie', sessionCookie(cookie, token));
+        return undefined;
+      }
+      if (path.startsWith(r('api/'))) {
+        return reply
+          .code(401)
+          .send({ error: 'login', message: 'Log in first.' } satisfies ApiError);
+      }
+      return reply.code(303).header('location', r('login')).send();
+    });
+  }
 
   app.setErrorHandler((err, req, reply) => {
     if (err instanceof BadRequest) {
@@ -260,35 +437,89 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return issue;
   }
 
+  // The login page; with no login (local use) and once logged in, the app itself.
+  app.get(r('login'), async (req, reply) => {
+    if (sessions === null || sessions.check(tokenOf(req)).ok) {
+      return reply.code(303).header('location', b).send();
+    }
+    const file = client?.get('/login.html');
+    if (file === undefined) {
+      return reply.code(404).type('text/plain; charset=utf-8').send('Not found.');
+    }
+    return reply.type(file.type).send(file.data);
+  });
+
+  if (auth !== null && sessions !== null && limiter !== null && cookie !== null) {
+    // Every failure gets the same answer after the same work (one argon2 verification); a
+    // limited attempt is refused before any. Nothing about it is logged.
+    app.post(r('api/login'), { bodyLimit: 4096 }, async (req, reply) => {
+      const password = body(req).password;
+      if (typeof password !== 'string') {
+        throw new BadRequest('bad_body', 'password must be text.');
+      }
+      const attempt = limiter.begin(req.ip);
+      if (attempt === null) {
+        return reply.code(429).send({
+          error: 'rate_limited',
+          message: 'Too many failed logins. Try again later.',
+        } satisfies ApiError);
+      }
+      if (!(await checkPassword(auth.passwordHash, password))) {
+        return reply
+          .code(401)
+          .send({ error: 'login', message: 'Wrong password.' } satisfies ApiError);
+      }
+      attempt.succeeded();
+      reply.header('set-cookie', sessionCookie(cookie, sessions.create()));
+      return ok();
+    });
+
+    app.post(r('api/logout'), async (req, reply) => {
+      body(req);
+      sessions.drop(tokenOf(req));
+      reply.header('set-cookie', clearedCookie(cookie));
+      return ok();
+    });
+  }
+
   // --- reads ---------------------------------------------------------------------------------
 
-  app.get('/api/meta', (): Promise<MetaResponse> =>
+  app.get(r('api/health'), (): Promise<HealthResponse> =>
+    Promise.resolve({
+      ok: true,
+      mode: options.demo ? 'demo' : 'live',
+      version: options.version ?? 'dev',
+    }),
+  );
+
+  app.get(r('api/meta'), (): Promise<MetaResponse> =>
     Promise.resolve({
       repo: gh.repo,
       demo: options.demo,
+      login: auth !== null,
       trustedAuthor: TRUSTED_AUTHOR,
       repoUrl: `https://github.com/${gh.repo}`,
     }),
   );
-  app.get('/api/builds', async () => ({ builds: await views.builds(gh) }));
-  app.get('/api/remarks', async () => ({ remarks: await views.remarks(gh) }));
-  app.get('/api/tickets', async () => views.tickets(gh));
-  app.get('/api/board', async () => ({ cards: await views.board(gh, now()) }));
-  app.get('/api/issues/:n', async (req) => {
+  app.get(r('api/builds'), async () => ({ builds: await views.builds(gh) }));
+  app.get(r('api/remarks'), async () => ({ remarks: await views.remarks(gh) }));
+  app.get(r('api/tickets'), async () => views.tickets(gh));
+  app.get(r('api/board'), async () => ({ cards: await views.board(gh, now()) }));
+  app.get(r('api/issues/:n'), async (req) => {
     const detail = await views.issueDetail(gh, issueNumber(req));
     if (detail === null) throw new BadRequest('not_found', 'Not listed here.', 404);
     return detail;
   });
-  app.get('/api/nights', async () => views.nights(gh, now()));
+  app.get(r('api/nights'), async () => views.nights(gh, now()));
 
   // --- writes --------------------------------------------------------------------------------
 
-  app.post('/api/refresh', () => {
+  app.post(r('api/refresh'), () => {
     gh.clear();
     return Promise.resolve(ok());
   });
 
-  app.post('/api/remarks', async (req, reply): Promise<CreatedResponse> => {
+  app.post(r('api/remarks'), async (req, reply): Promise<CreatedResponse> => {
     const b = body(req);
     const build = text(b, 'build', 40, { required: true }).toLowerCase();
     if (!isBuild(build)) throw new BadRequest('bad_body', 'build is not a commit hash.');
@@ -318,7 +549,7 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return { number: issue.number, url: issue.url };
   });
 
-  app.post('/api/tickets/:n/answer', async (req) => {
+  app.post(r('api/tickets/:n/answer'), async (req) => {
     const n = issueNumber(req);
     const answer = text(body(req), 'text', LIMITS.answer, { required: true });
     await target(n, 'ticket');
@@ -326,7 +557,7 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return ok();
   });
 
-  app.post('/api/tickets/:n/done', async (req) => {
+  app.post(r('api/tickets/:n/done'), async (req) => {
     const n = issueNumber(req);
     const note = text(body(req), 'note', LIMITS.answer);
     await target(n, 'ticket');
@@ -334,7 +565,7 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return ok();
   });
 
-  app.post('/api/tickets/:n/drop', async (req) => {
+  app.post(r('api/tickets/:n/drop'), async (req) => {
     const n = issueNumber(req);
     body(req);
     await target(n, 'ticket');
@@ -342,7 +573,7 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return ok();
   });
 
-  app.post('/api/issues/:n/approve', async (req) => {
+  app.post(r('api/issues/:n/approve'), async (req) => {
     const n = issueNumber(req);
     body(req);
     await target(n, 'task', (i) =>
@@ -352,7 +583,7 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return ok();
   });
 
-  app.post('/api/issues/:n/take-back', async (req) => {
+  app.post(r('api/issues/:n/take-back'), async (req) => {
     const n = issueNumber(req);
     body(req);
     await target(n, 'task', (i) =>
@@ -365,7 +596,7 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
   const needsDone = (i: Issue): string | null =>
     i.labels.includes(LABEL.done) ? null : `#${i.number} is not waiting to be verified.`;
 
-  app.post('/api/issues/:n/verified', async (req) => {
+  app.post(r('api/issues/:n/verified'), async (req) => {
     const n = issueNumber(req);
     body(req);
     await target(n, 'task', needsDone);
@@ -373,7 +604,7 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
     return ok();
   });
 
-  app.post('/api/issues/:n/not-fixed', async (req) => {
+  app.post(r('api/issues/:n/not-fixed'), async (req) => {
     const n = issueNumber(req);
     const b = body(req);
     const note = text(b, 'note', LIMITS.note, { required: true, oneLine: true });
@@ -392,22 +623,25 @@ export function buildApp(options: AppOptions): FastifyInstance & { github: Cache
 
   // --- the client ----------------------------------------------------------------------------
 
-  app.get('/*', async (req: FastifyRequest, reply: FastifyReply) => {
-    const path = req.url.split('?')[0] ?? '/';
-    if (path.startsWith('/api/')) {
+  if (b !== '/') {
+    // `/steer` itself: on to `/steer/`, where the page's relative URLs resolve.
+    app.get(b.slice(0, -1), async (_req, reply) => reply.code(301).header('location', b).send());
+  }
+
+  app.get(r('*'), async (req: FastifyRequest, reply: FastifyReply) => {
+    const path = pathOf(req.url);
+    if (path.startsWith(r('api/'))) {
       return reply
         .code(404)
         .send({ error: 'not_found', message: 'No such route.' } satisfies ApiError);
     }
-    const file = client?.get(path === '/' ? '/index.html' : path);
+    const rel = `/${path.slice(b.length)}`;
+    const file = client?.get(rel === '/' ? '/index.html' : rel);
     if (file === undefined) {
       return reply.code(404).type('text/plain; charset=utf-8').send('Not found.');
     }
-    if (path.startsWith('/assets/'))
-      reply.header('cache-control', 'public, max-age=31536000, immutable');
-    else reply.header('cache-control', 'no-cache');
     return reply.type(file.type).send(file.data);
   });
 
-  return Object.assign(app, { github: gh });
+  return Object.assign(app, { github: gh, sessions });
 }
