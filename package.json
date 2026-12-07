@@ -12,6 +12,7 @@
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "test": "vitest run",
     "build": "pnpm -r build",
+    "test:e2e:smoke": "pnpm build && node tools/e2e-smoke.mjs",
     "dev": "pnpm -r --parallel dev",
     "format": "prettier --write .",
     "art:build": "pnpm --filter @iot/art-pipeline exec tsx --conditions=source src/cli.ts build",

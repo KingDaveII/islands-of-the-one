@@ -1,0 +1,389 @@
+#!/usr/bin/env node
+/**
+ * The headless smoke test (CI job `e2e-smoke`; `pnpm test:e2e:smoke`, which builds first).
+ *
+ * Proves that the built client and server start, that a player gets from the
+ * start screen into a run, that the run plays, and that nothing throws: the
+ * server from `apps/server/dist` on PGlite in memory (no DATABASE_URL), the
+ * client from `apps/client/dist` through `vite preview` with the same /api
+ * proxy as `pnpm dev`, both on free local ports; one Chrome, one page.
+ *
+ * Path: an account and a Kindled through the API (as the screenshot scripts
+ * do), the start screen, a click on HOLDING, the holding, Esc back to the
+ * start screen, a click on START RUN, then `__iot.startRun(SEED)` with the
+ * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
+ * check: `replayHash(record())` must equal `hash()`.
+ *
+ * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
+ * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
+ * missing `window.__iot`, differing hashes, or a timeout. Every wait is on
+ * state (scenes, ticks, frames), never on a sleep.
+ *
+ * Screenshots (no host names in them; everything is local):
+ * 01-start, 02-holding, 03-run, 04-end, in OUT_DIR.
+ *
+ *   node tools/e2e-smoke.mjs [outDir]     # needs `pnpm build` first
+ *
+ * CHROME_PATH picks the browser; else the usual install paths. Nothing is downloaded.
+ */
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { preview } from 'vite';
+import { labelAt } from './lib/iot-page.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/e2e-smoke'));
+
+/** The run's seed: fixed, so every smoke plays the same run. */
+const SEED = 1298;
+/** The sim ticks a run may play before the smoke stops it (60 per second; an autopilot run clears in about 3000). */
+const MAX_TICKS = 60 * 60 * 2;
+/** The mid-run screenshot: the first frame from this tick on with a Husk awake. */
+const MID_TICK = 60 * 15;
+/** Real-time pacing of the run (presentation only, never part of the record): the session still steps at most 5 ticks a frame. */
+const SPEED = 5;
+/** The whole smoke, startup to teardown. */
+const BUDGET_MS = 150_000;
+/** One wait on the page. */
+const WAIT_MS = 30_000;
+const VIEWPORT = { width: 960, height: 540 };
+
+/**
+ * Console errors that are known and harmless, each a RegExp with a comment saying why. Keep it short;
+ * an entry here hides a real error with the same text.
+ */
+const ALLOWED_CONSOLE = [
+  // At boot the portrait and gate scenes start in the same frame and both preload the font atlases
+  // (render/text.ts preloadFonts: neither sees the texture yet); Phaser refuses the second add of the
+  // same image and logs it. The first copy is the one used, so nothing is lost. Remove once fonts are
+  // loaded once for every scene.
+  /^Texture key already in use: (silkscreen|tiny5)-8px$/,
+];
+
+const started = Date.now();
+const log = (line) => console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${line}`);
+/** Logs we print go through this: no address of any kind leaves the machine in a CI log. */
+const redact = (text) =>
+  text
+    .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, '<addr>')
+    .replace(/localhost(?::\d+)?/g, '<addr>');
+
+function chromePath() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const candidates = [
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ];
+  for (const p of candidates) if (existsSync(p)) return p;
+  // Claude Code cloud sessions also carry Playwright's own Chromium.
+  const pw = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
+  if (existsSync(pw)) {
+    for (const dir of readdirSync(pw)) {
+      const p = join(pw, dir, 'chrome-linux/chrome');
+      if (dir.startsWith('chromium-') && existsSync(p)) return p;
+    }
+  }
+  throw new Error('no Chrome found: set CHROME_PATH');
+}
+
+function freePort() {
+  return new Promise((ok, fail) => {
+    const srv = createServer();
+    srv.once('error', fail);
+    srv.listen(0, '127.0.0.1', () => {
+      const { port } = srv.address();
+      srv.close(() => ok(port));
+    });
+  });
+}
+
+// --- Teardown, whatever happens ------------------------------------------------
+
+let server = null;
+let client = null;
+let browser = null;
+const serverLog = [];
+
+async function teardown() {
+  await browser?.close().catch(() => {});
+  await client?.close().catch(() => {});
+  if (server && server.exitCode === null) server.kill('SIGTERM');
+}
+
+function printServerLog() {
+  if (serverLog.length === 0) return;
+  console.error('--- server log (last lines) ---');
+  for (const line of serverLog.slice(-25)) console.error(redact(line));
+}
+
+const watchdog = setTimeout(() => {
+  console.error(`e2e-smoke: FAILED: the smoke took over ${BUDGET_MS / 1000} s`);
+  printServerLog();
+  void teardown().finally(() => process.exit(1));
+}, BUDGET_MS);
+
+// --- The checks ----------------------------------------------------------------
+
+const problems = [];
+/** Settles (never resolves) on the first problem noted, so a wait stops at once instead of timing out. */
+let problemNoted;
+const firstProblem = new Promise((_, fail) => {
+  problemNoted = fail;
+});
+firstProblem.catch(() => {});
+function note(problem) {
+  problems.push(problem);
+  problemNoted(new Error('a problem was noted'));
+}
+function check(where) {
+  if (problems.length === 0) return;
+  throw new Error(`${where}:\n  ${problems.join('\n  ')}`);
+}
+
+async function main() {
+  if (
+    !existsSync(join(ROOT, 'apps/server/dist/main.js')) ||
+    !existsSync(join(ROOT, 'apps/client/dist/index.html'))
+  ) {
+    throw new Error('no build: run `pnpm build` first (or `pnpm test:e2e:smoke`, which does)');
+  }
+  rmSync(OUT, { recursive: true, force: true });
+  mkdirSync(OUT, { recursive: true });
+
+  // The server: the built one, on PGlite in memory.
+  const serverPort = await freePort();
+  // No DATABASE_URL or PGLITE_DIR (PGlite in memory), no NODE_ENV (plain-HTTP cookies), migrations applied.
+  const { DATABASE_URL, PGLITE_DIR, NODE_ENV, SKIP_MIGRATIONS, ...inherited } = process.env;
+  void [DATABASE_URL, PGLITE_DIR, NODE_ENV, SKIP_MIGRATIONS];
+  const env = { ...inherited, PORT: String(serverPort), HOST: '127.0.0.1' };
+  server = spawn(process.execPath, ['dist/main.js'], {
+    cwd: join(ROOT, 'apps/server'),
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  for (const stream of [server.stdout, server.stderr]) {
+    stream.setEncoding('utf8');
+    stream.on('data', (chunk) => serverLog.push(...chunk.split('\n').filter((l) => l !== '')));
+  }
+  const health = `http://127.0.0.1:${serverPort}/health`;
+  for (;;) {
+    if (server.exitCode !== null)
+      throw new Error(`the server exited (${server.exitCode}) before /health answered`);
+    if (Date.now() - started > WAIT_MS) throw new Error('the server never answered /health');
+    const ok = await fetch(health).then(
+      (r) => r.ok,
+      () => false,
+    );
+    if (ok) break;
+    // The server is a separate process: poll its /health, the state we wait on, a few times a second.
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  log('server up (PGlite in memory)');
+
+  // The client: the built one, served by `vite preview` with the dev proxy aimed at this server.
+  const clientPort = await freePort();
+  const target = `http://127.0.0.1:${serverPort}`;
+  client = await preview({
+    root: join(ROOT, 'apps/client'),
+    configFile: join(ROOT, 'apps/client/vite.config.ts'),
+    logLevel: 'silent',
+    preview: {
+      host: '127.0.0.1',
+      port: clientPort,
+      strictPort: true,
+      open: false,
+      proxy: {
+        '/api': { target, changeOrigin: false },
+        '/health': { target, changeOrigin: false },
+      },
+    },
+  });
+  const BASE = `http://127.0.0.1:${clientPort}`;
+  const own = (url) => url.startsWith(`${BASE}/`) || url === BASE;
+  const pathOf = (url) => url.slice(BASE.length) || '/';
+  log('client up (vite preview of the build)');
+
+  // The browser: one Chrome, one page, every error noted.
+  browser = await chromium.launch({ executablePath: chromePath(), headless: true });
+  const context = await browser.newContext({ viewport: VIEWPORT, deviceScaleFactor: 1 });
+  const page = await context.newPage();
+  page.on('pageerror', (e) =>
+    note(`page error: ${redact((e.stack ?? e.message).split('\n').slice(0, 4).join('\n    '))}`),
+  );
+  page.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    const text = m.text();
+    if (ALLOWED_CONSOLE.some((re) => re.test(text))) return;
+    note(`console.error: ${redact(text)}`);
+  });
+  page.on('requestfailed', (r) => {
+    if (own(r.url()))
+      note(`request failed: ${r.method()} ${pathOf(r.url())} (${r.failure()?.errorText ?? '?'})`);
+  });
+  page.on('response', (r) => {
+    if (own(r.url()) && r.status() >= 400)
+      note(`HTTP ${r.status()}: ${r.request().method()} ${pathOf(r.url())}`);
+  });
+
+  /** Wait until `fn(arg)` is truthy in the page, polled every animation frame; its value. Fails at once on a problem. */
+  async function until(what, fn, arg) {
+    try {
+      const handle = await Promise.race([
+        page.waitForFunction(fn, arg, { polling: 'raf', timeout: WAIT_MS }),
+        firstProblem,
+      ]);
+      return await handle.jsonValue();
+    } catch (e) {
+      check(`while waiting for ${what}`);
+      throw new Error(
+        `timed out waiting for ${what} (${redact(String(e.message).split('\n')[0])})`,
+        { cause: e },
+      );
+    }
+  }
+  /** Wait for `n` more frames to render (a scene's first frame drawn before its screenshot). */
+  async function frames(n) {
+    const from = await page.evaluate(() => window.__iot.game.loop.frame);
+    await until(`${n} frames`, ({ from, n }) => window.__iot.game.loop.frame >= from + n, {
+      from,
+      n,
+    });
+  }
+  const sceneActive = (key) =>
+    until(`the ${key} scene`, (key) => window.__iot?.game.scene.isActive(key) ?? false, key);
+  async function click(key, text) {
+    const at = await labelAt(page, key, text);
+    if (!at) throw new Error(`no "${text}" on the ${key} scene`);
+    await page.mouse.click(at.x, at.y);
+  }
+  /** Save the canvas as `name`.png and fail if it is all one colour. */
+  async function shot(name) {
+    const canvas = page.locator('#game canvas');
+    if ((await canvas.count()) !== 1) throw new Error(`${name}: no game canvas on the page`);
+    const png = await canvas.screenshot({ path: join(OUT, `${name}.png`) });
+    const colours = await page.evaluate(async (b64) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${b64}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const seen = new Set();
+      for (let i = 0; i < d.length && seen.size < 16; i += 4)
+        seen.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+      return seen.size;
+    }, png.toString('base64'));
+    if (colours < 2) throw new Error(`${name}: the canvas is blank (one colour)`);
+    check(name);
+    log(`  ${name}.png`);
+  }
+
+  // An account and a Kindled through the API (the browser context's cookie jar keeps the session).
+  const post = async (route, data) => {
+    const res = await context.request.post(`${BASE}${route}`, { data, headers: { origin: BASE } });
+    if (res.status() !== 201) throw new Error(`POST ${route}: HTTP ${res.status()}`);
+  };
+  await post('/api/register', { username: 'smoke', password: 'correct horse battery' });
+  await post('/api/kindled', { name: 'Iltani', remembrance: 'ash' });
+
+  // The start screen.
+  await page.goto(BASE);
+  if (!(await page.evaluate(() => typeof window.__iot === 'object' && window.__iot !== null)))
+    throw new Error('no window.__iot');
+  await sceneActive('start');
+  await frames(2);
+  await shot('01-start');
+
+  // The holding, by its button, and back by Esc.
+  await click('start', 'HOLDING');
+  await until('the holding answered', () => window.__iot.holding()?.response != null);
+  await frames(2);
+  await shot('02-holding');
+  await page.keyboard.press('Escape');
+  await sceneActive('start');
+  check('back on the start screen');
+
+  // Into a run by its button, then the fixed seed with the autopilot.
+  await click('start', 'START RUN');
+  await until('a run', () => window.__iot.scene() !== null);
+  await page.evaluate((seed) => window.__iot.startRun(seed), SEED);
+  await until(
+    'the seeded run',
+    ({ seed, speed }) => {
+      const s = window.__iot.scene();
+      if (!s || s.session.seed !== seed) return false;
+      window.__iot.setAutopilot({});
+      window.__iot.setSpeed(speed);
+      return true;
+    },
+    { seed: SEED, speed: SPEED },
+  );
+  log(`run: seed ${SEED}, the autopilot playing`);
+
+  // Mid-run, a fight on: held still for the shot, then on (the end of the run stands in if no Husk is awake by then).
+  await until(
+    `a fight after tick ${MID_TICK}`,
+    (tick) => {
+      const s = window.__iot.scene();
+      if (!s) return false;
+      const st = s.session.state;
+      const fight = st.tick >= tick && st.husks.some((h) => h.core > 0 && h.action !== 'spawn');
+      if (!fight && st.status === 'playing') return false;
+      window.__iot.setSpeed(0);
+      return true;
+    },
+    MID_TICK,
+  );
+  await frames(2);
+  await shot('03-run');
+  await page.evaluate((speed) => window.__iot.setSpeed(speed), SPEED);
+
+  // The end of the run (or MAX_TICKS): its record and hash read on the frame it stops, before the results screen.
+  const end = await until(
+    'the end of the run',
+    (max) => {
+      const s = window.__iot.scene();
+      if (!s) return false;
+      const st = s.session.state;
+      if (st.status === 'playing' && st.tick < max) return false;
+      window.__iot.setSpeed(0);
+      window.__smokeEnd = { record: window.__iot.record(), hash: window.__iot.hash() };
+      return { status: st.status, tick: st.tick, hash: window.__smokeEnd.hash };
+    },
+    MAX_TICKS,
+  );
+  log(`run: ${end.status} after ${end.tick} ticks`);
+  const replayed = await page.evaluate(() => window.__iot.replayHash(window.__smokeEnd.record));
+  if (end.hash === null || replayed !== end.hash)
+    throw new Error(`the replay's hash ${replayed} differs from the run's ${end.hash}`);
+  log(`replay: hash ${end.hash >>> 0} matches`);
+  if (end.status !== 'playing') await sceneActive('results');
+  await frames(2);
+  await shot('04-end');
+
+  check('the end');
+}
+
+let failed = false;
+try {
+  await main();
+  log(`e2e-smoke: passed in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+} catch (e) {
+  failed = true;
+  console.error(`e2e-smoke: FAILED: ${redact(e instanceof Error ? e.message : String(e))}`);
+  printServerLog();
+} finally {
+  clearTimeout(watchdog);
+  await teardown();
+}
+process.exit(failed ? 1 : 0);

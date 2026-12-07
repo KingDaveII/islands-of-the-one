@@ -1,6 +1,8 @@
 node_modules/
 dist/
 coverage/
+# The e2e smoke test's screenshots (tools/e2e-smoke.mjs)
+test-results/
 *.tsbuildinfo
 .pglite/
 .env

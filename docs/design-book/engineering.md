@@ -79,7 +79,8 @@ One pnpm monorepo on GitHub ([KingDaveII/islands-of-the-one](https://github.com/
 
 | Workflow | Trigger | Does |
 | --- | --- | --- |
-| ci.yml | PR, push to main | `pnpm check` (lint, typecheck, tests incl. sim determinism), build |
+| ci.yml | PR, push to main | `check + build`: `pnpm check` (lint, typecheck, tests incl. sim determinism), build; `e2e-smoke`: the headless smoke test; `docker images` |
+| guard.yml | PR (`pull_request_target`) | `guard`: fails a `claude/…` PR that touches a protected path |
 | integration.yml (later) | PR | Postgres + server, bot clients (trades, visits, concurrent buys) |
 | deploy-staging.yml | push to main, after CI; manual with `sha` | build images, push `ghcr.io/<owner>/<repo>-server` and `-client` tagged with SHA + `staging`, SSH deploy, wait until `/health` reports ok and the new SHA |
 | release.yml | GitHub release published | retag already-deployed images with version (`v*`) + `latest`; no prod deploy yet |
@@ -88,8 +89,12 @@ One pnpm monorepo on GitHub ([KingDaveII/islands-of-the-one](https://github.com/
 - **Rollback:** run Deploy staging manually on `main` with `sha` set to an earlier deployed commit; it redeploys those images without rebuilding.
 - **Release tags are created in GitHub's web UI**, because cloud sessions can't push tags. Only commits already deployed to staging can be released.
 - The client image is static files served by nginx; the server image runs migrations on startup (`SKIP_MIGRATIONS` turns that off). Images are amd64 only.
-- Branch protection on `main`: CI (check + build) must pass, force-push and deletion are blocked, and the admin bypass is kept for when CI is stuck. Workflows from outside contributors' PRs need approval, the default workflow token is read-only, and secret scanning (with push protection) and Dependabot alerts are on.
+- Branch protection on `main`: CI (check + build) must pass (and `guard` and `e2e-smoke`, once added), force-push and deletion are blocked, and the admin bypass is kept for when CI is stuck. Workflows from outside contributors' PRs need approval, the default workflow token is read-only, and secret scanning (with push protection) and Dependabot alerts are on.
 - **Public logs.** The staging domain and the SSH host are secrets on the `staging` environment, never variables. The deploy masks them and the addresses they resolve to, keeps them out of step names and messages, and has no environment URL. A failed deploy shows `compose ps` only: server and Caddy logs carry visitors' IPs and stay on the VPS (`deploy.sh --logs`). GHCR images stay private. No self-hosted runner is ever attached (#130; Operations).
+- **Guard and smoke test (from 2026-12-07).** Scheduled Claude Code sessions work at night on `claude/…` branches with nobody watching, and David merges one PR in the morning. Two checks make that safe:
+  - `guard` (`guard.yml`) runs on `pull_request_target`, so the copy on `main` decides, not the PR's. It never checks out or runs the PR's code: it asks the API for the PR's files (both paths of a rename) and runs `main`'s `tools/guard-paths.mjs` on them. On a `claude/…` branch, any change under `.github/`, `.claude/settings.json`, `.claude/hooks/`, `scripts/cloud-setup.sh`, `docker/`, the two Dockerfiles, `steering/`, `docs/DEPLOY.md` or `tools/guard-paths.mjs` fails it; other branches pass at once. The list lives in the workflow, one commented path per line. It catches drift and accidents, not intent: sessions act as David on GitHub, so one that pushed to a branch with another name would not be stopped. David's review of each PR is the real gate.
+  - `e2e-smoke` (`ci.yml`, `pnpm test:e2e:smoke`, `tools/e2e-smoke.mjs`) builds, starts the built server on PGlite and the built client under `vite preview`, and drives the runner's Chrome (no download) through account, start screen, holding and a seeded autopilot run; the run's record must replay to the same hash in the browser. Any page error, `console.error` (a short commented allow-list aside), failed or 4xx/5xx request to its own origin, blank canvas or timeout fails it. Four screenshots (start, holding, a room mid-run, the end) are uploaded as the `e2e-smoke` artifact for the nightly report. About 25 s locally with the build, a few minutes on Actions with the install.
+  - Both are required checks on `main` once David adds them to the branch rule (it matches job names).
 - **Cloud dev environment:** pnpm, Docker and PostgreSQL 16 are pre-installed. A SessionStart hook (`scripts/cloud-setup.sh`) starts Postgres, creates the dev database and runs `pnpm install`, only when `CLAUDE_CODE_REMOTE=true`.
 
 ## Rules for agents
