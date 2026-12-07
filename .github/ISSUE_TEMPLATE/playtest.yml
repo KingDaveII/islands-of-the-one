@@ -1,0 +1,76 @@
+# A playtest remark for the nightly producer (.claude/prompts/nightly-producer.md). The answers land
+# in the issue body as "### <label>" sections; steering/README.md documents that shape, which the
+# producer parses. Keep the labels and the first word of every option stable.
+name: Playtest remark
+description: Something you noticed while playing a build, for tonight's producer.
+title: 'Remark: '
+labels: ['steer:remark', 'triage:new']
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: The build shown on the start screen.
+      placeholder: a1b2c3d
+    validations:
+      required: true
+  - type: dropdown
+    id: for
+    attributes:
+      label: For
+      options:
+        - producer (general)
+        - dev
+        - art
+        - design
+        - lore
+        - ops
+      default: 0
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - bug
+        - feel
+        - idea
+        - decision
+        - direction
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: How bad
+      options:
+        - p1 blocks play
+        - p2 noticeable
+        - p3 polish
+      default: 1
+    validations:
+      required: true
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - one-off
+        - standing (a rule from now on)
+      default: 0
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Scene, island or screen.
+      placeholder: holding, the field's basket
+  - type: textarea
+    id: remark
+    attributes:
+      label: Remark
+      description: What you saw, what you expected, what you want.
+    validations:
+      required: true
