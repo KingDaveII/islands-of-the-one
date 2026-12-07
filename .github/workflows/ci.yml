@@ -44,6 +44,33 @@ jobs:
       - run: pnpm check
       - run: pnpm build
 
+  e2e-smoke:
+    # The branch rule requires this check by its name: keep it `e2e-smoke`.
+    name: e2e-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The built client and server start, a player gets from the start screen into a run, the run
+    # plays and replays to the same hash, nothing throws (tools/e2e-smoke.mjs). No Postgres: the
+    # server runs on PGlite in memory. The runner's own Chrome (/usr/bin/google-chrome); nothing
+    # is downloaded.
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test:e2e:smoke
+      # The four scenes (start, holding, a room mid-run, the end), for the nightly report; kept on failure too.
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: e2e-smoke
+          path: test-results/e2e-smoke/
+          if-no-files-found: warn
+          retention-days: 14
+
   docker:
     name: docker images
     runs-on: ubuntu-latest

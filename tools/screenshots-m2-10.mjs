@@ -24,6 +24,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { activeScenes, labelAt as labelAtOn } from './lib/iot-page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m2-10'));
@@ -58,7 +59,7 @@ const page = await context.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
 const cdp = await context.newCDPSession(page);
 
-const scenes = () => page.evaluate(() => window.__iot?.game.scene.getScenes(true).map((s) => s.scene.key) ?? []);
+const scenes = () => activeScenes(page);
 async function waitScene(key, tries = 150) {
   for (let i = 0; i < tries; i++) {
     if ((await scenes()).includes(key)) return;
@@ -177,34 +178,7 @@ const simToPage = (sim) =>
     const r = c.getBoundingClientRect();
     return { x: r.left + (ui.x * z * r.width) / c.width, y: r.top + (ui.y * z * r.height) / c.height };
   }, sim);
-/** The centre on the page (CSS px) of a scene's text reading `text` (a button's label), through the camera that draws it. */
-const labelAt = (key, text) =>
-  page.evaluate(
-    ({ key, text }) => {
-      const s = window.__iot.game.scene.getScene(key);
-      const find = (list) => {
-        for (const o of list) {
-          if (o.visible === false) continue;
-          if (o.text === text) return o;
-          const inner = o.list ? find(o.list) : null;
-          if (inner) return inner;
-        }
-        return null;
-      };
-      const t = find(s.children.list);
-      if (!t) return null;
-      const b = t.getBounds();
-      const cams = s.cameras.cameras;
-      // A menu has one camera; a scene with a world camera draws its UI on the last one.
-      const cam = cams[cams.length - 1];
-      const c = s.game.canvas;
-      const r = c.getBoundingClientRect();
-      const sx = (b.centerX - cam.scrollX) * cam.zoom + cam.x;
-      const sy = (b.centerY - cam.scrollY) * cam.zoom + cam.y;
-      return { x: r.left + (sx * r.width) / c.width, y: r.top + (sy * r.height) / c.height };
-    },
-    { key, text },
-  );
+const labelAt = (key, text) => labelAtOn(page, key, text);
 async function tapLabel(key, text) {
   const at = await labelAt(key, text);
   if (!at) throw new Error(`no "${text}" on ${key}`);
