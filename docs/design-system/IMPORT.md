@@ -1,12 +1,13 @@
-# Design system (imported copy)
+# Design system (moved from claude.ai)
 
-A copy of ART DIRECTION's design system "Islands of the One", taken on 2026-12-07 from
-https://claude.ai/artifact/RBtKRQ5gmdj76MLCM4fPAt (version `1796633358-f6b3`). Start with
+ART DIRECTION's design system "Islands of the One", moved here on 2026-12-07 from
+https://claude.ai/artifact/RBtKRQ5gmdj76MLCM4fPAt (version `1796633358-f6b3`). That artifact is
+frozen; this folder is the design system now. Start with
 [README.md](README.md), the brand book; `tokens.json` holds the colours, type, spacing and shape
 tokens; `components/` holds each UI component's guidelines and preview, with the reference
 implementation in `components/bundle.js` and `bundle.css`; `assets/` holds icons and the scripts.
 
-All 70 files of the system are here, byte for byte, except four text files where the banned names
+At the move all 70 files were copied byte for byte, except four text files where the banned names
 were spelled in prose or comments. Those 8 lines use the glossary's wording instead
 (`docs/design/glossary.md`); no code changed:
 

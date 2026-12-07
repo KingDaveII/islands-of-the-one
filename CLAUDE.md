@@ -17,6 +17,9 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 |                        | `inventory.md` (items, `inventory.apply`, the ledger, the `inv:grant` CLI).    |
 |                        | `art-pipeline.md` (recipes, the build steps, every failure message).           |
 |                        | `holding.md` (the layout, stations, the active action, settling, XP, `roam`).  |
+| `docs/design-book`     | The Game Design Book: game design, lore, art direction, engineering notes,     |
+|                        | operations, and `workstreams.md` (rules, roadmap, open tasks, decision log).   |
+| `docs/design-system`   | ART's design system: brand book, tokens, UI components, icons, scripts, fonts. |
 
 Workspace packages are consumed from source via the custom `source` export condition
 (tsconfig `customConditions`, Vite `resolve.conditions`, `tsx --conditions=source`), so
@@ -34,12 +37,34 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 
 ## Design references
 
-- The Game Design Book (https://claude.ai/code/artifact/f0ab4f79-2543-4f82-aac4-6df69cc8f8bf) is the
-  design source of truth, maintained outside the repo. Don't implement from it directly; implement
-  from the task prompt and `docs/design/`.
+- The Game Design Book is `docs/design-book/` (one file per tab, pictures in `media/`) and the
+  design system is `docs/design-system/`. These are the design source of truth. The claude.ai docs
+  they were copied from are frozen; never edit or cite those.
+- Start with `docs/design-book/workstreams.md`: the working rules, the roadmap, each role's open
+  tasks and the decision log. Where the book says "this tab", "the book" or "a doc comment", read
+  "this file", "`docs/design-book/`" and "a note in the PR description".
+- Edit only the files your role owns, and log every decision in the decision log in
+  `workstreams.md` (date, decision, area, role). For a file another role owns, say what should
+  change in the PR description instead of changing it. One exception: ART DIRECTION may add
+  pictures and captions to any book file without changing its text.
+
+  | Role                 | Owns                                                                      |
+  | -------------------- | ------------------------------------------------------------------------- |
+  | MAIN                 | `workstreams.md`, `engineering.md`; in `game-design.md`: Vision & pillars |
+  |                      | and Open questions; `CLAUDE.md`, `docs/design/` (except ART's files),     |
+  |                      | `docs/tasks/`                                                             |
+  | LORE                 | `lore-and-setting.md`; the Setting at a glance table in `game-design.md`  |
+  | GAME DESIGN & COMBAT | the rest of `game-design.md`                                              |
+  | ART DIRECTION        | `art-direction-and-visual-briefs.md`, `media/`, `docs/design-system/`,    |
+  |                      | `art/`, `docs/design/readability.md` and `sprites.md`                     |
+  | OPERATIONS           | `operations.md`; workflow and Docker changes go through MAIN              |
+
+- The book says what the game should be; it is not a task. Don't implement from it directly:
+  implement from the task prompt and `docs/design/`.
 - If a task prompt conflicts with `docs/design/`, flag it in the PR description instead of guessing.
 - Names in code, data and player-facing text use the terms in `docs/design/glossary.md`, including
-  its banned names (checked by `packages/shared/test/names.test.ts`).
+  its banned names (checked by `packages/shared/test/names.test.ts`). The book and the design
+  system follow the same rule: they describe the banned names and never spell them.
 
 ## Lore and naming
 
