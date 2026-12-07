@@ -61,58 +61,105 @@ look right:
 
 Remarks are GitHub issues filed with the "Playtest remark" form (`.github/ISSUE_TEMPLATE/playtest.yml`),
 labelled `steer:remark` and `triage:new`. The producer reads only issues opened by `KingDaveII`
-(later also the steering app's bot). The answers are in the body, not in labels, in this exact
-shape (a later web page files the same shape):
+(later also the steering app's bot). David writes freely: one remark may hold several things for
+several roles. The producer splits it into points, gives each its area, and turns each into a task,
+a book edit or a ticket for David; its comment on the remark lists every point and what became of
+it. The answers are in the body, not in labels, in this exact shape (the steering app files the
+same shape):
 
 ```markdown
 ### Build
 
 a1b2c3d
 
-### For
+### Remark
 
-dev
+Free text, any number of lines and of things. "About the art, …" routes that part to art.
+
+### Areas
+
+art, lore
 
 ### Kind
 
-bug
+auto (the producer decides)
 
 ### How bad
 
-p2 noticeable
+auto (the producer decides)
 
 ### Scope
 
-one-off
+auto (the producer decides)
 
 ### Where
 
 holding, the field's basket
-
-### Remark
-
-Free text, any number of lines.
 ```
 
 Parsing rules: split the body on lines that are exactly `### <label>`; a section's answer is its
-text, trimmed. For the dropdowns the **first word** is the value:
+text, trimmed. Only Build and Remark are required. For Kind, How bad and Scope the **first word**
+is the value:
 
-| Section | Values (first word) |
+| Section | Values |
 | --- | --- |
 | Build | a commit's short hash (required) |
-| For | `producer`, `dev`, `art`, `design`, `lore`, `ops` |
-| Kind | `bug`, `feel`, `idea`, `decision`, `direction` |
-| How bad | `p1` (blocks play), `p2` (noticeable), `p3` (polish) |
-| Scope | `one-off`, `standing` (a rule from now on) |
-| Where | free text; `_No response_` when left empty |
 | Remark | free text (required) |
+| Areas | none, one or several of `dev`, `art`, `design`, `lore`, `ops`, comma-separated; `_No response_` when left empty |
+| Kind | `auto`, `bug`, `feel`, `idea`, `decision`, `direction` |
+| How bad | `auto`, `p1` (blocks play), `p2` (noticeable), `p3` (polish) |
+| Scope | `auto`, `one-off`, `standing` (a rule from now on) |
+| Where | free text; `_No response_` when left empty |
 
-A missing section or an unknown value is read as: For `producer`, Kind `idea`, How bad `p2`,
-Scope `one-off`; the producer says so when it acknowledges the remark.
+`auto`, a missing section or an unknown value means the producer decides for each point, from the
+text. A value that is set applies to every point of the remark.
 
-`For` maps to the agents and the `role:` labels: `dev` → `lead-dev` (`role:dev`), `art` →
+**The area of a point**, in this order: what the text says about it ("About the art, …",
+"lore: …"); else `Areas` if it names exactly one; else the owner of the thing the point is about
+(`CLAUDE.md`'s table). The older section name `For` is read as `Areas` (`producer` meaning none).
+
+The areas map to the agents and the `role:` labels: `dev` → `lead-dev` (`role:dev`), `art` →
 `art-director` (`role:art`), `design` → `game-designer` (`role:design`), `lore` → `lore-writer`
-(`role:lore`), `ops` → `ops` (`role:ops`), `producer` → the producer decides (`role:producer`).
+(`role:lore`), `ops` → `ops` (`role:ops`).
+
+## Tickets for David: the issue body
+
+Everything that waits on David is a ticket: an issue labelled `ask:david`, opened by the producer.
+One ticket holds one question or one action. The open tickets are David's inbox (on GitHub: the
+issues filtered by the `ask:david` label; later the steering app's "Needs you" tab).
+
+```markdown
+### Needs
+
+answer
+
+### Ask
+
+Should the room banner stay up while the first Husk is on screen?
+
+### Context
+
+Two or three lines: where it came from (remark #181, issue #166, tonight's report) and what each
+answer would lead to.
+
+### Blocks
+
+#166, #170
+```
+
+| Section | Values |
+| --- | --- |
+| Needs | `answer` (a question or a decision) or `action` (something only David can do: a setting, a secret, a device check) |
+| Ask | the one question, answerable in a line; or the one action |
+| Context | free text |
+| Blocks | the issues that wait for it (they carry `blocked:human`), comma-separated; `none` if it blocks nothing |
+
+**Answering:** David comments on the ticket (for an action, "done"). The next night reads his
+comment, does what it decides, takes `blocked:human` off the blocked issues, says in a comment what
+it understood, and closes the ticket. If the answer leaves something open, the ticket stays open
+with the one thing still missing. The producer's sessions post as `KingDaveII` too; its own
+comments end with its signature line and are never read as answers. Closing a ticket without a
+comment drops the question; what it blocked stays blocked.
 
 ## Labels
 
@@ -122,11 +169,12 @@ These exist in the repo already; the producer uses them as described.
 | --- | --- |
 | `steer:remark` | A playtest remark from David (set by the form). |
 | `triage:new` → `triage:ack` | Not yet read by the producer → read and understood; swapped only after the commit that carries its effect is pushed. |
-| `absorbed` | A `standing` or `direction` remark written into the book or a role file. |
-| `planned` | A `one-off` remark turned into a task (the new issue is linked in the producer's comment). |
+| `absorbed` | A remark with a point written into the book or a role file. |
+| `planned` | A remark with a point turned into a task (the new issue is linked in the producer's comment). A remark can carry both. |
 | `agent:ready` | Approved by David for the nightly agents (the producer sets it only for an unambiguous bug fix). |
 | `agent:claimed` | An agent session is working on it tonight; removed when the night ends. |
-| `blocked:human` | Waits on David: a decision, access or a device. The issue says the one question, or the failure. |
+| `blocked:human` | A task that waits on David. Its question or action is in a ticket (`ask:david`) that lists it under Blocks. |
+| `ask:david` | A ticket for David: one question or one action (see above). Closed by the producer once answered. |
 | `done` | Done in a build; waits for David to verify (the night's PR closes it with `Fixes #N` on merge). |
 | `role:dev`, `role:art`, `role:design`, `role:lore`, `role:ops`, `role:producer` | The owner: `lead-dev`, `art-director`, `game-designer`, `lore-writer`, `ops`, the producer itself. |
 | `size:s`, `size:m` | Fits well inside one session; about one session. Anything bigger is split, or `blocked:human`. |
