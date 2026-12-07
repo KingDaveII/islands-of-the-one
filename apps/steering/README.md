@@ -148,23 +148,36 @@ Without a token (and where the start-up rules let the app run) the server reads 
 tickets, tasks in every column, a nightly PR, a config and a report) and says so in the page's
 header. What you send changes only that memory, and a restart resets it. The tests use it too.
 
+## The look
+
+The game's look (`docs/tasks/steering-look.md`, the design system's rules): the Hollow's pale
+bands as the ground, clay tablets and keys, Silkscreen and Tiny5 served from the app's own assets
+(copied from `docs/design-system/fonts/`), and only the palette's colours, by token
+(`src/client/tokens.css`, checked against `docs/design-system/tokens.json` by `test/look.test.ts`,
+which also checks that the built page names no outside host). Glow means done, lit or yours; ember
+means waiting or running out. The motion is stepped and stops under `prefers-reduced-motion`.
+There is one look, no light and dark themes. The shared pieces are a handful of CSS classes in
+`src/client/style.css` (`tablet`, `rim`, `key`, `toggle`, `chip`, `lamp`, `toast`) and
+`src/client/ui.tsx`; slice 2's controls should use the same.
+
 ## The tabs
 
-The header on every page: the repo, the build picked on the Comments tab, a badge with the number
-of unanswered tickets on **Needs you**, **Refresh**, and with a login **Log out**.
+The header on every page: the build you played (the recent commits on `main`, newest first; the
+choice is remembered in the browser), the next night's time and preset, the repo, a badge with the
+number of unanswered tickets on **Needs you**, **Refresh**, and with a login **Log out**. A write
+that succeeds says so in a toast at the bottom left for 3 s; an error stays where it happened.
 
-- **Comments.** Pick the build you played (the recent commits on `main`, newest first; the choice
-  is remembered in the browser). Write freely in the large box, any number of things; route parts
+- **Word** (comments). Under **Leave word**, write freely in the large box, any number of things; route parts
   in the text ("About the art, …") or with the optional area chips (dev, art, design, lore, ops)
   and the optional Where line. Kind, How bad and Scope are sent as `auto` unless set under
-  Options. **Send** files an issue in exactly the playtest form's shape (labels `steer:remark`,
+  Options. **Send word** files an issue in exactly the playtest form's shape (labels `steer:remark`,
   `triage:new`). The draft stays in the browser until a send succeeds. Below, your remarks, newest
-  first, with their build and state (not read yet, read, planned, absorbed) and, once read, the
+  first, with their build and state (Not read yet, Read, Planned, Absorbed) and, once read, the
   producer's comment: the points and what became of each, its issue numbers linking to the Board.
 - **Needs you.** The open tickets (`ask:david`), oldest first: the ask in large type, the context,
-  the issues it blocks. Write an answer and **Send** (a comment); for an action, **Done** posts
-  "done" with your note, if any. An answered ticket moves below the others, shows your answer and
-  "waiting for the next night". **Drop** closes a ticket without an answer, after a confirm; what
+  the issues it blocks. Write an answer and **Answer** (a comment); for an action, **Done** posts
+  "done" with your note, if any, and **Send note** posts the note alone. An answered ticket moves
+  below the others, shows what you said and "The next night reads it and lets the work go on." **Drop** closes a ticket without an answer, after a confirm; what
   it blocked stays blocked.
 - **Board.** The open tasks (not remarks, not tickets) and those closed in the last 14 days, in
   columns from their labels, first match wins: Needs you (`blocked:human`), Tonight
