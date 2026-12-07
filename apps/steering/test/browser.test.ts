@@ -1,0 +1,173 @@
+/**
+ * The page in a real browser, in demo mode: each tab renders, a remark is typed and sent to the
+ * fake, a ticket is answered. The client is built into a temporary folder first. CHROME_PATH
+ * picks the browser; else the usual install paths (CI's runner has Google Chrome).
+ */
+import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { AddressInfo } from 'node:net';
+import { chromium, type Browser, type Page } from 'playwright-core';
+import { build } from 'vite';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildApp } from '../src/server/app.js';
+import { createMemoryGitHub, demoSeed, type MemoryGitHub } from '../src/server/fixtures.js';
+
+function chromePath(): string {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
+  const candidates = [
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    '/opt/pw-browsers/chromium',
+  ];
+  for (const p of candidates) if (existsSync(p)) return p;
+  const pw = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
+  if (existsSync(pw)) {
+    for (const dir of readdirSync(pw)) {
+      for (const sub of ['chrome-linux64/chrome', 'chrome-linux/chrome']) {
+        const p = join(pw, dir, sub);
+        if (dir.startsWith('chromium-') && existsSync(p)) return p;
+      }
+    }
+  }
+  throw new Error('no Chrome found: set CHROME_PATH');
+}
+
+const NOW = new Date();
+let outDir = '';
+let browser: Browser | null = null;
+let app: ReturnType<typeof buildApp> | null = null;
+let gh: MemoryGitHub;
+let base = '';
+
+beforeAll(async () => {
+  outDir = mkdtempSync(join(tmpdir(), 'steering-client-'));
+  await build({
+    configFile: fileURLToPath(new URL('../vite.config.ts', import.meta.url)),
+    build: { outDir, emptyOutDir: true },
+    logLevel: 'silent',
+  });
+  gh = createMemoryGitHub(demoSeed(NOW));
+  app = buildApp({ github: gh, demo: true, clientDir: outDir, cacheMs: 0 });
+  await app.listen({ host: '127.0.0.1', port: 0 });
+  base = `http://localhost:${(app.server.address() as AddressInfo).port}`;
+  browser = await chromium.launch({ executablePath: chromePath(), args: ['--no-sandbox'] });
+});
+
+afterAll(async () => {
+  await browser?.close();
+  await app?.close();
+  if (outDir !== '') rmSync(outDir, { recursive: true, force: true });
+});
+
+/** A fresh page that fails the test on any console error, page error or dialog but a confirm. */
+async function open(path: string, problems: string[]): Promise<Page> {
+  if (browser === null) throw new Error('no browser');
+  const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+  });
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('dialog', (d) => {
+    if (d.type() !== 'confirm') problems.push(`dialog: ${d.type()} ${d.message()}`);
+    void d.dismiss();
+  });
+  await page.goto(`${base}/${path}`);
+  return page;
+}
+
+describe('the steering page in a browser (demo mode)', () => {
+  it('renders each tab', async () => {
+    const problems: string[] = [];
+    const page = await open('#/comments', problems);
+    await page.getByText('Demo mode: no GitHub token').waitFor();
+    await page.getByText('Dodging feels late on the second Husk.').waitFor();
+    await page.getByText('What the producer made of it').waitFor();
+    expect(await page.locator('header .build code').textContent()).toBe('e4f1a9c');
+    expect(await page.locator('.tab .badge').textContent()).toBe('2');
+
+    await page.click('a.tab[href="#/needs"]');
+    await page
+      .getByText('Should the room banner stay up while the first Husk is on screen?')
+      .first()
+      .waitFor();
+    await page.getByText('Answered, waiting for the next night').waitFor();
+
+    await page.click('a.tab[href="#/board"]');
+    for (const name of ['Needs you', 'Tonight', 'To verify', 'Ready', 'Backlog', 'Closed']) {
+      await page.locator('.column h2', { hasText: name }).first().waitFor();
+    }
+    expect(await page.locator('[data-column="to-verify"] .card').count()).toBe(1);
+    await page.click('[data-card="172"]');
+    await page.locator('.detail').getByText('Two tooltips draw on top of each other.').waitFor();
+    // The hostile text in the body shows as text; nothing runs (a dialog would be a problem).
+    await page
+      .locator('.detail')
+      .getByText('<script>alert("not run")</script>', { exact: false })
+      .waitFor();
+    expect(await page.locator('.detail script').count()).toBe(0);
+    await page.locator('.detail').getByText('1 comment by other accounts not shown').waitFor();
+
+    await page.click('a.tab[href="#/nights"]');
+    await page.getByText('Tonight’s settings').waitFor();
+    await page.getByText('Nightly 2026-12-07', { exact: true }).first().waitFor();
+    await page.getByText('checks passed').waitFor();
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('keeps a draft across a reload and sends a remark to the fake', async () => {
+    const problems: string[] = [];
+    const page = await open('#/comments', problems);
+    const box = page.locator('textarea[name="text"]');
+    await box.fill('The gulls flicker.\n\nAbout the lore, the harbour sign is misspelled.');
+    await page.locator('.remark-form .chip', { hasText: 'art' }).click();
+    await page.fill('input[name="where"]', 'the harbour');
+    await page.reload();
+    await expect.poll(() => box.inputValue()).toContain('The gulls flicker.');
+    expect(
+      await page.locator('.remark-form .chip', { hasText: 'art' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+
+    const before = gh.state.issues.length;
+    await page.click('button[type="submit"]:has-text("Send")');
+    await page.getByText('Sent as').waitFor();
+    expect(gh.state.issues.length).toBe(before + 1);
+    const created = gh.state.issues.at(-1);
+    expect(created?.labels).toEqual(['steer:remark', 'triage:new']);
+    expect(created?.body).toContain('### Build\n\ne4f1a9c\n\n### Remark\n\nThe gulls flicker.');
+    expect(created?.body).toContain('### Areas\n\nart\n');
+    expect(created?.body).toContain('### Where\n\nthe harbour\n');
+    expect(await box.inputValue()).toBe('');
+    await page.getByText('The gulls flicker.').waitFor(); // in the list below
+    await page.reload();
+    expect(await box.inputValue()).toBe('');
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('answers a ticket: the comment reaches the fake and the card moves down', async () => {
+    const problems: string[] = [];
+    const page = await open('#/needs', problems);
+    const card = page.locator('[data-ticket="186"]');
+    await card.locator('textarea').fill('Yes, until the first hit.');
+    await card.getByRole('button', { name: 'Send' }).click();
+    await card.getByText('waiting for the next night').waitFor();
+    expect(gh.state.comments[186]?.at(-1)?.body).toBe('Yes, until the first hit.');
+    await expect.poll(() => page.locator('.tab .badge').textContent()).toBe('1');
+    // Answered cards come after the unanswered one.
+    const order = await page
+      .locator('[data-ticket]')
+      .evaluateAll((els: { getAttribute(name: string): string | null }[]) =>
+        els.map((e) => e.getAttribute('data-ticket')),
+      );
+    expect(order[0]).toBe('187');
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+});

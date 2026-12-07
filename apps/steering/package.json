@@ -1,0 +1,28 @@
+{
+  "name": "@iot/steering",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "David's control panel for the nightly development: remarks, tickets, the board, the nights.",
+  "scripts": {
+    "dev": "vite build && tsx src/server/main.ts",
+    "dev:ui": "vite",
+    "build": "vite build && vite build --config vite.server.config.ts",
+    "start": "node dist/server/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/client/tsconfig.json --noEmit"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "dependencies": {
+    "fastify": "^5.12.5",
+    "markdown-it": "^14.3.3",
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "^14.2.0",
+    "playwright-core": "1.64.0",
+    "tsx": "^4.23.15",
+    "vite": "^8.3.3"
+  }
+}
