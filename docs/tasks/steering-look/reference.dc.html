@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steering app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Silkscreen&family=Tiny5&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#f2b65a}a:hover{color:#ffe7a3}
+.tb{background:#1c2147;padding:2px 2px 4px;clip-path:polygon(2px 0,calc(100% - 2px) 0,100% 2px,100% calc(100% - 2px),calc(100% - 2px) 100%,2px 100%,0 calc(100% - 2px),0 2px)}
+.fc{position:relative;height:100%;box-sizing:border-box;background:#2a2540;box-shadow:inset 2px 2px 0 #5b5478;padding:18px 18px 16px 20px;color:#f4efe6}
+.rim::after{content:"";position:absolute;inset:6px 4px 4px 6px;border:2px solid #f2b65a;pointer-events:none;clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,100% 2px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) 100%,4px 100%,4px calc(100% - 2px),0 calc(100% - 2px),0 4px,2px 4px,2px 0)}
+.key{font:16px/16px Silkscreen,monospace;border:0;min-height:44px;padding:8px 14px;cursor:pointer;background:#5b5478;color:#f4efe6;box-shadow:inset 0 0 0 2px #1c2147,inset 4px 4px 0 #a99fc4,0 2px 0 #1c2147}
+.key:active{transform:translateY(2px);box-shadow:inset 0 0 0 2px #1c2147}
+.key:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffe7a3;outline-offset:2px}
+.go{background:#f2b65a;color:#2a2540;box-shadow:inset 0 0 0 2px #1c2147,inset 4px 4px 0 #ffe7a3,0 2px 0 #1c2147}
+.sea{animation:drift 16s steps(48) infinite}.bob{animation:bob 2.4s steps(4) infinite}.in{animation:drop .32s steps(4)}
+.blink{animation:blink 1.2s steps(1) infinite}.glint{animation:glint 2.8s steps(1) infinite}.out{animation:out 3s steps(1) forwards}
+@keyframes drift{to{background-position:0 288px}}
+@keyframes bob{50%{transform:translateY(4px)}}
+@keyframes drop{from{transform:translateY(-16px)}}
+@keyframes blink{50%{visibility:hidden}}
+@keyframes glint{0%,86%{background:#f2b65a}88%,94%{background:#ffe7a3}}
+@keyframes out{0%{visibility:visible}90%{visibility:hidden}92%{visibility:visible}94%,100%{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.sea,.bob,.in,.blink,.glint{animation:none}}
+</style>
+</helmet>
+<div class="sea" style="min-height: 100vh; box-sizing: border-box; padding: 24px; font: 16px/24px Tiny5, monospace; color: #2a2540; background: #f4efe6 repeating-linear-gradient(180deg, #f4efe6 0 96px, #d9d2e9 96px 144px, #f4efe6 144px 216px, #d9d2e9 216px 228px, #a99fc4 228px 232px, #d9d2e9 232px 288px)">
+<div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
+<div style="display: flex; align-items: center; gap: 12px">
+<svg class="bob" aria-hidden="true" width="48" height="48" viewBox="0 0 12 12" shape-rendering="crispEdges"><rect x="2" y="3" width="8" height="1" fill="#d9d2e9"/><rect x="1" y="4" width="10" height="1" fill="#a99fc4"/><rect x="2" y="5" width="8" height="2" fill="#5b5478"/><rect x="3" y="7" width="6" height="1" fill="#2a2540"/><rect x="4" y="8" width="3" height="1" fill="#2a2540"/><rect x="5" y="9" width="1" height="2" fill="#2a2540"/><rect x="5" y="1" width="2" height="2" fill="#2a2540"/><rect x="5" y="1" width="1" height="1" fill="#ffe7a3"/></svg>
+<div>
+<div style="font: 24px/24px Silkscreen, monospace">Islands of the One</div>
+<div style="color: #5b5478">Steering. The nights read what you leave here.</div>
+</div>
+</div>
+<nav aria-label="Tabs" style="display: flex; flex-wrap: wrap; gap: 8px; flex-grow: 1">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<button class="key" onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="background: {{t.bg}}; color: {{t.fg}}; display: flex; align-items: center; gap: 8px">{{t.label}}<sc-if value="{{t.badge}}" hint-placeholder-val="{{false}}"><span style="background: #c9733a; color: #2a2540; padding: 2px 6px">{{t.badge}}</span></sc-if></button>
+</sc-for>
+</nav>
+<div class="tb"><div class="fc" style="padding: 8px 12px; display: flex; align-items: center; gap: 12px">
+<label for="build" style="font: 16px/16px Silkscreen, monospace; color: #a99fc4">Build</label>
+<select id="build" style="font: 16px/24px Tiny5, monospace; background: #1c2147; color: #f4efe6; border: 2px solid #5b5478; min-height: 36px; padding: 0 8px">
+<option>20dbc32 today 14:57</option><option>58eb267 today 14:47</option><option>4c8c557 today 12:42</option>
+</select>
+<span class="blink" aria-hidden="true" style="width: 8px; height: 8px; background: #c9733a"></span>
+<span>Night at 02:07, {{presetName}}</span>
+</div></div>
+</header>
+
+<sc-if value="{{isComments}}" hint-placeholder-val="{{true}}">
+<main style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="tb" style="flex: 999 1 520px; min-width: 0"><div class="fc rim" style="display: flex; flex-direction: column; gap: 12px">
+<h1 style="margin: 0; font: 24px/32px Silkscreen, monospace">Leave word</h1>
+<label for="word" style="color: #a99fc4">Write it all in one go. Start a part with "About the art," and that part goes to art.</label>
+<textarea id="word" value="{{text}}" onChange="{{onText}}" placeholder="The jump out of the first cave feels late. About the lore, Kesh should not name the Pillar yet." style="width: 100%; box-sizing: border-box; height: 216px; resize: vertical; font: 16px/24px Tiny5, monospace; background: #1c2147; color: #f4efe6; border: 2px solid #5b5478; padding: 12px"></textarea>
+<div aria-hidden="true" style="display: flex; gap: 4px">
+<sc-for list="{{lamps}}" as="l" hint-placeholder-count="16"><span style="width: 16px; height: 8px; background: {{l.bg}}"></span></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="font: 16px/16px Silkscreen, monospace; color: #a99fc4">Tags</span>
+<sc-for list="{{areas}}" as="a" hint-placeholder-count="5">
+<button class="key" onClick="{{a.pick}}" aria-pressed="{{a.on}}" style="background: {{a.bg}}; color: {{a.fg}}">{{a.label}}</button>
+</sc-for>
+<span style="flex-grow: 1"></span>
+<button class="key go" onClick="{{send}}">Send word</button>
+</div>
+<div style="border-top: 2px solid #f2b65a; padding-top: 8px; color: #a99fc4">Tags are yours to skip. The producer splits what you wrote and answers with every part.</div>
+</div></section>
+
+<section style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font: 16px/24px Silkscreen, monospace">Your word so far</h2>
+<sc-for list="{{comments}}" as="c" hint-placeholder-count="2">
+<article class="tb in"><div class="fc" style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; gap: 8px; font: 16px/16px Silkscreen, monospace; color: #a99fc4"><span aria-hidden="true" style="width: 8px; height: 8px; background: {{c.lamp}}"></span><span style="color: {{c.stateFg}}">{{c.state}}</span><span style="flex-grow: 1"></span><span>{{c.build}}</span></div>
+<p style="margin: 0; white-space: pre-line">{{c.text}}</p>
+<sc-if value="{{c.hasPoints}}" hint-placeholder-val="{{true}}">
+<ul style="margin: 0; padding: 8px 0 0; list-style: none; border-top: 2px solid #5b5478; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{c.points}}" as="p" hint-placeholder-count="3">
+<li style="display: flex; gap: 8px; align-items: flex-start"><span style="font: 16px/16px Silkscreen, monospace; background: {{p.bg}}; color: #2a2540; padding: 4px 6px; flex: none">{{p.area}}</span><span style="flex-grow: 1">{{p.text}}<br><span style="color: #f2b65a">{{p.became}}</span></span></li>
+</sc-for>
+</ul>
+</sc-if>
+</div></article>
+</sc-for>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{isNeeds}}" hint-placeholder-val="{{false}}">
+<main style="display: flex; flex-direction: column; gap: 16px; max-width: 920px">
+<h1 style="margin: 0; font: 24px/32px Silkscreen, monospace">Needs you</h1>
+<sc-for list="{{tickets}}" as="k" hint-placeholder-count="3">
+<article class="tb in"><div class="{{k.cls}}" style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 8px; align-items: center; font: 16px/16px Silkscreen, monospace"><span aria-hidden="true" class="{{k.lampCls}}" style="width: 8px; height: 8px; background: {{k.lamp}}"></span><span style="color: #f2b65a">{{k.kind}}</span><span style="flex-grow: 1"></span><span style="color: #a99fc4">{{k.blocks}}</span></div>
+<h2 style="margin: 0; font: 24px/32px Tiny5, monospace; font-weight: 400">{{k.ask}}</h2>
+<p style="margin: 0; color: #a99fc4">{{k.context}}</p>
+<sc-if value="{{k.open}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<input aria-label="Your answer" value="{{k.draft}}" onChange="{{k.type}}" placeholder="{{k.hint}}" style="flex: 1 1 280px; min-width: 0; min-height: 44px; box-sizing: border-box; font: 16px/24px Tiny5, monospace; background: #1c2147; color: #f4efe6; border: 2px solid #5b5478; padding: 0 12px">
+<button class="key go" onClick="{{k.answer}}">{{k.verb}}</button>
+</div>
+</sc-if>
+<sc-if value="{{k.done}}" hint-placeholder-val="{{false}}">
+<div style="border-top: 2px solid #5b5478; padding-top: 8px">You said: {{k.said}}<br><span style="color: #a99fc4">The next night reads it and lets the work go on.</span></div>
+</sc-if>
+</div></article>
+</sc-for>
+</main>
+</sc-if>
+
+<sc-if value="{{isBoard}}" hint-placeholder-val="{{false}}">
+<main style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<h1 style="margin: 0 16px 0 0; font: 24px/32px Silkscreen, monospace">Board</h1>
+<sc-for list="{{roles}}" as="r" hint-placeholder-count="6">
+<button class="key" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="background: {{r.bg}}; color: {{r.fg}}">{{r.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(208px, 1fr)); gap: 12px; align-items: start">
+<sc-for list="{{columns}}" as="col" hint-placeholder-count="6">
+<section style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<h2 style="margin: 0; display: flex; gap: 8px; align-items: center; font: 16px/24px Silkscreen, monospace"><span aria-hidden="true" class="{{col.lampCls}}" style="width: 8px; height: 8px; background: {{col.lamp}}"></span>{{col.name}}<span style="color: #5b5478">{{col.count}}</span></h2>
+<sc-if value="{{col.empty}}" hint-placeholder-val="{{false}}"><p style="margin: 0; color: #5b5478">{{col.emptyText}}</p></sc-if>
+<sc-for list="{{col.cards}}" as="d" hint-placeholder-count="3">
+<article class="tb in"><div class="fc" style="padding: 10px 10px 10px 12px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 6px; align-items: center; font: 16px/16px Silkscreen, monospace"><span style="color: #a99fc4">#{{d.n}}</span><span style="background: {{d.bg}}; color: #2a2540; padding: 2px 6px">{{d.role}}</span><span style="flex-grow: 1"></span><span style="color: #a99fc4">{{d.size}}</span></div>
+<div>{{d.title}}</div>
+<sc-if value="{{d.hasAct}}" hint-placeholder-val="{{true}}"><button class="key" onClick="{{d.act}}" style="align-self: flex-start">{{d.verb}}</button></sc-if>
+</div></article>
+</sc-for>
+</section>
+</sc-for>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{isNights}}" hint-placeholder-val="{{false}}">
+<main style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="tb" style="flex: 999 1 520px; min-width: 0"><div class="fc rim" style="display: flex; flex-direction: column; gap: 16px">
+<h1 style="margin: 0; font: 24px/32px Silkscreen, monospace">Tonight</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{presets}}" as="p" hint-placeholder-count="4">
+<button class="key" onClick="{{p.pick}}" aria-pressed="{{p.on}}" style="background: {{p.bg}}; color: {{p.fg}}">{{p.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div><div style="font: 48px/48px Silkscreen, monospace; color: #ffe7a3">{{tasks}}</div><div style="color: #a99fc4">tasks at most</div></div>
+<div><div style="font: 48px/48px Silkscreen, monospace; color: #ffe7a3">{{minutes}}</div><div style="color: #a99fc4">minutes</div></div>
+<div><div style="font: 48px/48px Silkscreen, monospace; color: #ffe7a3">{{cap}}</div><div style="color: #a99fc4">PixelLab cap</div></div>
+</div>
+<div>
+<div style="font: 16px/24px Silkscreen, monospace; color: #a99fc4">The night's line. A mark lights when a task lands.</div>
+<div aria-hidden="true" style="display: flex; gap: 4px; flex-wrap: wrap"><sc-for list="{{marks}}" as="m" hint-placeholder-count="2"><span style="width: 24px; height: 24px; background: #5b5478; box-shadow: inset 0 0 0 2px #1c2147"></span></sc-for></div>
+</div>
+<div>
+<div style="font: 16px/24px Silkscreen, monospace; color: #a99fc4">Who works</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{crew}}" as="w" hint-placeholder-count="6"><span style="font: 16px/16px Silkscreen, monospace; padding: 6px 8px; background: {{w.bg}}; color: {{w.fg}}">{{w.label}}</span></sc-for></div>
+</div>
+<div style="border-top: 2px solid #f2b65a; padding-top: 12px">
+<div style="display: flex; justify-content: space-between; font: 16px/24px Silkscreen, monospace"><span>PixelLab</span><span>2000 of 2000 left</span></div>
+<div role="img" aria-label="2000 of 2000 generations left, 100 kept back" style="display: flex; gap: 2px; margin: 4px 0"><span style="flex: 1; height: 16px; background: #c9733a"></span><sc-for list="{{cells}}" as="x" hint-placeholder-count="19"><span class="{{x.cls}}" style="flex: 1; height: 16px; background: #f2b65a"></span></sc-for></div>
+<div style="color: #a99fc4">The ember cell is the 100 kept for you. Renews on the 15th, in 8 days.</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button class="key" onClick="{{skip}}" aria-pressed="{{skipped}}" style="background: {{skipBg}}; color: {{skipFg}}">{{skipLabel}}</button>
+<button class="key go" onClick="{{extra}}">Run once more now</button>
+</div>
+</div></section>
+
+<section style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<article class="tb"><div class="fc" style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font: 16px/24px Silkscreen, monospace">Nightly 2026-12-07</h2>
+<p style="margin: 0">A light night. Two tasks, lead-dev and the reviewer.</p>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+<li style="display: flex; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; margin-top: 8px; background: #ffe7a3; flex: none"></span>#166 done. One helper now decides the room counter and the tap-again line.</li>
+<li style="display: flex; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; margin-top: 8px; background: #c9733a; flex: none"></span>#150 written, then taken back. The file is art's to change.</li>
+<li style="display: flex; gap: 8px"><span aria-hidden="true" style="width: 8px; height: 8px; margin-top: 8px; background: #5b5478; flex: none"></span>No PixelLab calls.</li>
+</ul>
+<div style="border-top: 2px solid #5b5478; padding-top: 8px; color: #a99fc4">Read the whole report in the Book.</div>
+</div></article>
+<article class="tb"><div class="fc" style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font: 16px/24px Silkscreen, monospace">The night's work, #173</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 16px"><sc-for list="{{checks}}" as="h" hint-placeholder-count="3"><span style="display: flex; gap: 6px; align-items: center"><span aria-hidden="true" style="width: 8px; height: 8px; background: #ffe7a3"></span>{{h.name}}</span></sc-for></div>
+<sc-if value="{{prOpen}}" hint-placeholder-val="{{true}}"><div style="display: flex; gap: 8px; flex-wrap: wrap"><button class="key go" onClick="{{merge}}">Take it in</button><button class="key" onClick="{{reject}}">Turn it away</button></div></sc-if>
+<sc-if value="{{prMerged}}" hint-placeholder-val="{{false}}"><div class="in" style="display: flex; gap: 8px; align-items: center"><span aria-hidden="true" class="blink" style="width: 8px; height: 8px; background: #ffe7a3"></span>Taken in. Staging is building it.</div></sc-if>
+</div></article>
+</section>
+</main>
+</sc-if>
+
+<sc-if value="{{toast}}" hint-placeholder-val="{{false}}">
+<div role="status" class="tb out" style="position: fixed; left: 24px; bottom: 24px"><div class="fc" style="padding: 8px 12px; display: flex; gap: 8px; align-items: center"><span aria-hidden="true" style="width: 8px; height: 8px; background: #ffe7a3"></span>{{toast}}</div></div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
+class Component extends DCLogic {
+  state = {
+    tab: 'comments', text: '', tags: {}, role: 'all', preset: 'light', skipped: false, prMerged: false, toast: '',
+    comments: [{ id: 1, state: 'Read', build: '4c8c557', text: 'The counter and the tap-again line swap cleanly now.\nAbout the art, the design system README should say generated Names never hold yod-he or yod-yod.\nThe room banner hangs a bit long after a room clears.', points: [
+      { area: 'dev', text: 'The room counter fix feels right.', became: 'Closes #166.' },
+      { area: 'art', text: 'README wording on generated Names.', became: 'A new task, ready for art.' },
+      { area: 'design', text: 'The banner hangs long after a clear.', became: 'Asks you one thing, under Needs you.' }] }],
+    tickets: [
+      { id: 1, kind: 'Answer', ask: 'Should the room banner stay up while the first Husk is on screen?', context: 'From your word on build 4c8c557. Yes keeps the room name readable. No clears the view sooner.', blocks: 'Blocks one task', hint: 'A line is enough', draft: '', said: '' },
+      { id: 2, kind: 'Action', ask: 'On staging, hold the light button on a pad and on the mouse. Does the charge start?', context: 'A device check you put off until the first night landed.', blocks: 'Blocks nothing', hint: 'Add a note, or leave it empty', draft: '', said: '' },
+      { id: 3, kind: 'Action', ask: 'Run the VPS checks: free memory, firewall state, automatic security updates.', context: 'Only you can reach the server. Say what you found.', blocks: 'Blocks #165', hint: 'What you found', draft: '', said: '' }],
+    cards: [
+      { n: 165, role: 'ops', size: 'S', col: 'needs', title: 'VPS checks: free memory, firewall state, automatic security updates' },
+      { n: 164, role: 'ops', size: 'S', col: 'needs', title: 'Uptime check on /health with an alert to your phone' },
+      { n: 163, role: 'ops', size: 'M', col: 'needs', title: 'Off-site backup copy and a recorded test restore' },
+      { n: 166, role: 'dev', size: 'S', col: 'verify', title: 'Hide the room counter while the tap-again line shows' },
+      { n: 150, role: 'art', size: 'S', col: 'ready', title: 'sprites.md: soften "the Hookblade stays in the right hand"' },
+      { n: 152, role: 'art', size: 'S', col: 'ready', title: 'Seal kit mock: draw the knots with an open middle' },
+      { n: 153, role: 'art', size: 'S', col: 'ready', title: 'Sync the design system tokens with palette.json' },
+      { n: 167, role: 'design', size: 'S', col: 'ready', title: 'Ration becomes an item: specify it' },
+      { n: 160, role: 'design', size: 'M', col: 'ready', title: 'Economy v1: XP curves, Writ drain, Sparkglass income' },
+      { n: 162, role: 'lore', size: 'M', col: 'ready', title: 'Continue the script after the first two hours' },
+      { n: 151, role: 'dev', size: 'M', col: 'backlog', title: 'Content pipeline: data formats and validation for design output' },
+      { n: 157, role: 'art', size: 'M', col: 'backlog', title: 'The M2 UI kit' },
+      { n: 158, role: 'art', size: 'M', col: 'backlog', title: 'Hung-weapon sprites from the rack peg points' },
+      { n: 168, role: 'dev', size: 'M', col: 'backlog', title: 'Sit and lie_down animation rows for the Kindled' },
+      { n: 149, role: 'dev', size: 'S', col: 'closed', title: 'Add yod-yod to the strict letter pairs' }]
+  };
+  say(toast) { this.setState({ toast }); clearTimeout(this.t); this.t = setTimeout(() => this.setState({ toast: '' }), 3000); }
+  componentWillUnmount() { clearTimeout(this.t); }
+  renderVals() {
+    const s = this.state, on = { bg: '#f2b65a', fg: '#2a2540' }, off = { bg: '#5b5478', fg: '#f4efe6' };
+    const tint = { dev: '#d9d2e9', art: '#f2b65a', design: '#e3c29e', lore: '#c98f78', ops: '#e8e2d6' };
+    const open = s.tickets.filter((k) => !k.said).length;
+    const tabs = [['comments', 'Word'], ['needs', 'Needs you'], ['board', 'Board'], ['nights', 'Nights']].map(([id, label]) => ({
+      label, on: s.tab === id, ...(s.tab === id ? on : off), badge: id === 'needs' && open ? String(open) : '', pick: () => this.setState({ tab: id }) }));
+    const areas = Object.keys(tint).map((a) => ({ label: a, on: !!s.tags[a], bg: s.tags[a] ? tint[a] : '#5b5478', fg: s.tags[a] ? '#2a2540' : '#f4efe6',
+      pick: () => this.setState({ tags: { ...s.tags, [a]: !s.tags[a] } }) }));
+    const lit = Math.min(16, Math.ceil(s.text.length / 12));
+    const lamps = Array.from({ length: 16 }, (_, i) => ({ bg: i < lit - 1 ? '#ffe7a3' : i === lit - 1 ? '#c9733a' : '#5b5478' }));
+    const comments = s.comments.map((c) => ({ ...c, lamp: c.points ? '#ffe7a3' : '#5b5478', stateFg: c.points ? '#ffe7a3' : '#a99fc4', hasPoints: !!c.points,
+      points: (c.points || []).map((p) => ({ ...p, bg: tint[p.area] })) }));
+    const send = () => { if (!s.text.trim()) return this.say('Nothing written yet.');
+      this.setState({ text: '', tags: {}, comments: [{ id: Date.now(), state: 'Not read yet', build: '20dbc32', text: s.text.trim() }, ...s.comments] });
+      this.say('Sent. The night reads it at 02:07.'); };
+    const edit = (id, patch) => this.setState({ tickets: s.tickets.map((k) => (k.id === id ? { ...k, ...patch } : k)) });
+    const tickets = [...s.tickets].sort((a, b) => !!a.said - !!b.said).map((k) => ({ ...k, open: !k.said, done: !!k.said,
+      cls: k.said ? 'fc' : 'fc rim', lamp: k.said ? '#ffe7a3' : '#c9733a', lampCls: k.said ? '' : 'blink', verb: k.kind === 'Action' ? 'Done' : 'Answer',
+      type: (e) => edit(k.id, { draft: e.target.value }),
+      answer: () => { const said = k.draft.trim() || (k.kind === 'Action' ? 'Done.' : ''); if (!said) return this.say('Write a line first.'); edit(k.id, { said }); this.say('Kept. It waits for the night.'); } }));
+    const move = (n, col, toast) => { this.setState({ cards: s.cards.map((d) => (d.n === n ? { ...d, col } : d)) }); this.say(toast); };
+    const acts = { backlog: ['Approve', 'ready', 'Approved for the nights.'], ready: ['Take back', 'backlog', 'Taken back.'], verify: ['Verified', 'closed', 'Verified and closed.'] };
+    const cols = [['needs', 'Needs you', '#c9733a', 'blink', ''], ['tonight', 'Tonight', '#ffe7a3', '', 'Nothing claimed. The night starts at 02:07.'], ['verify', 'To verify', '#f2b65a', '', 'Nothing waits on your eyes.'],
+      ['ready', 'Ready', '#d9d2e9', '', 'Nothing approved.'], ['backlog', 'Backlog', '#5b5478', '', 'Empty.'], ['closed', 'Closed', '#2a2540', '', 'Nothing closed lately.']];
+    const columns = cols.map(([id, name, lamp, lampCls, emptyText]) => { const cards = s.cards.filter((d) => d.col === id && (s.role === 'all' || d.role === s.role)).map((d) => ({ ...d, bg: tint[d.role],
+      hasAct: !!acts[id], verb: acts[id] ? acts[id][0] : '', act: acts[id] ? () => move(d.n, acts[id][1], acts[id][2]) : null }));
+      return { name, lamp, lampCls, emptyText, cards, count: String(cards.length), empty: cards.length === 0 }; });
+    const roles = ['all', ...Object.keys(tint)].map((r) => ({ label: r, on: s.role === r, bg: s.role === r ? (tint[r] || '#f2b65a') : '#5b5478', fg: s.role === r ? '#2a2540' : '#f4efe6', pick: () => this.setState({ role: r }) }));
+    const dial = { off: [0, 0, 0, []], light: [2, 60, 20, ['lead-dev', 'reviewer']], normal: [4, 150, 60, ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'reviewer']],
+      heavy: [7, 240, 150, ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'ops', 'reviewer']] };
+    const now = s.skipped ? dial.off : dial[s.preset];
+    const presets = Object.keys(dial).map((p) => ({ label: p, on: s.preset === p, ...(s.preset === p ? on : off), pick: () => { this.setState({ preset: p, skipped: false }); this.say('Tonight is ' + p + '.'); } }));
+    const crew = dial.heavy[3].map((w) => ({ label: w, bg: now[3].includes(w) ? '#ffe7a3' : '#1c2147', fg: now[3].includes(w) ? '#2a2540' : '#a99fc4' }));
+    return { tabs, areas, lamps, comments, send, tickets, columns, roles, presets, crew,
+      isComments: s.tab === 'comments', isNeeds: s.tab === 'needs', isBoard: s.tab === 'board', isNights: s.tab === 'nights',
+      text: s.text, onText: (e) => this.setState({ text: e.target.value }), toast: s.toast, presetName: s.skipped ? 'skipped' : s.preset,
+      tasks: String(now[0]), minutes: String(now[1]), cap: String(now[2]), marks: Array.from({ length: now[0] }, () => ({})),
+      cells: Array.from({ length: 19 }, (_, i) => ({ cls: i === 11 ? 'glint' : '' })),
+      skipped: s.skipped, skipLabel: s.skipped ? 'Skipping tonight' : 'Skip tonight', skipBg: s.skipped ? '#c9733a' : '#5b5478', skipFg: s.skipped ? '#2a2540' : '#f4efe6',
+      skip: () => { this.setState({ skipped: !s.skipped }); this.say(s.skipped ? 'The night is back on.' : 'Tonight is skipped.'); },
+      extra: () => this.say('A run is starting. Its work lands here.'),
+      checks: [{ name: 'check + build' }, { name: 'e2e-smoke' }, { name: 'guard' }], prOpen: !s.prMerged, prMerged: s.prMerged,
+      merge: () => { this.setState({ prMerged: true }); this.say('Taken in.'); },
+      reject: () => this.say('Turned away. Nothing was taken in.') };
+  }
+}
+</script>
+</body>
+</html>
