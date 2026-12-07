@@ -110,8 +110,8 @@ importers:
   apps/steering:
     dependencies:
       fastify:
-        specifier: ^5.12.5
-        version: 5.12.5
+        specifier: ^5.12.6
+        version: 5.12.6
       markdown-it:
         specifier: ^14.3.3
         version: 14.3.3
