@@ -1,0 +1,610 @@
+# Islands of the One — Game Design Book
+
+Oct 8, 2026 · @David Koplevatskii
+
+A browser game where you wake as one of the Kindled, claim a small Shard drifting in the Hollow, grow it into a village by idle skilling, and sail a ship across a shared map into short action-roguelike encounters, alone or with a party.
+
+This tab is the game itself: vision, mechanics, combat and the social layer. The rest of the book: Workstreams (who owns what, roadmap, decision log, chat prompts), Lore & setting, Art direction & visual briefs, Engineering (architecture, repo, agent rules) and Operations (the running server). Terms follow the lore glossary.
+
+## Vision & pillars
+
+- **One shared world.** One world server for everyone. Everyone sails the same Hollow and sees other ships. The world visibly changes because of what players do together, and that cooperation is secretly the heart of the lore.
+- **Idle at home, active abroad.** The holding progresses while you're away. Sailing and fighting are short, hands-on sessions.
+- **Small, readable combat.** Top-down 2D pixel art, a few abilities, runs of 5–15 minutes. Fun first, depth later.
+- **Together without friction.** Visiting, trading and co-op take one click and never require being online at the same time, except for co-op runs.
+- **A mystery that rewards sharing.** Lore arrives in fragments (item text, traces, guestbooks, server events) that players piece together as a community.
+
+Scope for now: built for me and my friends. No monetization at the start; cosmetics may come later.
+
+Not building:
+
+- A seamless real-time MMO world with combat on the map.
+- PvP at launch.
+- 3D, voice chat, or a native client.
+
+## Setting at a glance
+
+The One withdrew to make room for the world; its first shape, the Firstborn Form, shattered into Shards that drift in the Tehiru (the Hollow). Every mechanic below has an official in-world explanation and a secret one; details in Lore & setting.
+
+| Element | What players see | Mechanic |
+| --- | --- | --- |
+| **The Hollow** (Tehiru) | A luminous sea of absence that makes things forget their names | Erosion of unprotected land; sailing needs a Veil |
+| **Shards** | Islands; your own is your *holding* | Home base, wild islands, surfacing Shards |
+| **Pillars** | Chained Watchers, Ophanim-like Wheels and dreaming Nephilim holding the big Shards | Regions with distinct flavor and dungeons |
+| **The Writ** | A clay tablet inscribed with your island's Name in the Old Letters (Hebrew) | Upkeep and growth of the holding |
+| **Sparkglass** | Fallen light hardened into crystal; Concord-sealed beads are the Hollow's money | Writ fuel and currency, found only on voyages |
+| **The Old Letters** | The Hebrew alphabet as the world's script: names, seals and sigils | Plot sentences, combat seals, maker's marks, Veil names (Lore §4.5) |
+| **The Kindled** | Players: settlers with no past, clay-grey skin with points of light, and a blank Writ | No races; cosmetic Remembrance choice sets starting clothing |
+| **Factions** | Concord of Pillars, Scriptorium of Washed Names, the Unwritten, the Choir Remnant | Quest-givers, lore NPCs, raiders, ruin guardians |
+| **Enemies** | Husks (qliphoth), the Unwritten, the Choirs (Ophanim, Seraphim, Cherubim, Malakhim), Dream-Spawn | Encounter enemy families |
+| **The Three Withheld** | Coil Beneath, Unfelled, Eclipse | Server-wide world bosses |
+| **Works** | Server-wide community projects | Open new regions (secretly: Sutures) |
+| **The Tree of Routes** | Ten Pillared Cities named for the sefirot, twenty-two routes marked with the Old Letters; one road out of Malkhut. At each Telling's end the map tears into two halves | Hub and route layout; finished Works light their route's letter |
+
+## Core loop
+
+The holding produces the basics while you're away. Voyages produce what the holding can't. Each loop creates demand for the other.
+
+```mermaid
+flowchart LR
+    A[Holding<br/>idle skilling] -->|food, tools, potions,<br/>ship parts| B[Ship]
+    B -->|sail the Hollow| C[Encounters<br/>action combat]
+    C -->|Sparkglass, rare materials,<br/>loot, lore fragments| A
+    A -->|stall goods| D[Other players'<br/>holdings]
+    D -->|trade| A
+```
+
+- **Holding only:** wood, stone, crops, basic metal, crafting, cooking.
+- **Voyage only:** Sparkglass (Writ and Veil upgrades), rare ores from other Shards, blueprints, Husk and Choir parts, lore fragments (Washed Tablets, traces).
+- **Gate:** the letters stitched into the Veil decide how deep the ship can sail, and each ship tier how many sail with you. Each Writ line unlocks more plots and skills. Sparkglass is both fuel and money: every bead burned in the Writ is a bead not spent at the counters, and every bead spent is a bead not burned.
+
+A player who only idles stalls at the next Writ line. A player who only fights runs out of food and repairs. The city is the third leg: wild glass is weighed into sealed gin at the Weighing, stone and glass go to the Works, and the Board of Works hands out the errands that send you back out.
+
+## The Kindled: creation, names, death
+
+**Character creation** (script: Lore §14.0). Remembrance first (Clay, Ash, Tide, Wing): it sets the starting clothing, the first Veil strip and which lore fragments arrive first, and nothing else. Then clay tone (grey-ochre, pale, red, river-dark), hair and build, all cosmetic. Tone, hair and build can be changed later at any Pillared City for 5 gin; the Remembrance never changes. No stats are chosen; weapons define the class.
+
+**Names** (Lore §4.5). Character, island, boat and later guild names are free text in any language, 2–24 characters (until the pixel fonts have more scripts, only letters they can draw: Latin and accented Latin), shown as typed and written on the object in the Old Letters by automatic transliteration. They have no mechanical effect. Every name passes the safe-letters filter and an offensive-word check; a refused name shows "That name won't hold. Try another." at creation (no Writ there yet, Lore §14.0) and "The Writ won't take that name. Try another." for the island's Name. The island is named once, when the Writ is pressed; renaming comes later, at the Wet House. No line of dialogue ever quotes a player's name. A party's name is the Name of the ship it sails on.
+
+**Death and return.** Death ends the run. The Kindled wakes at their own Writ post, on their own holding, and their boat is found anchored there. They keep every item of gear, every sealed bead, every tile and every codex and journal entry. They lose half of the wild glass and half of the unprocessed materials they were carrying (rounded down), and those things are not destroyed: they sink into the nearest haze-bank of the ring they died in, where any haze-diver can bring them back up (see Haze-diving). The player's death count goes up by one; Tally keeps it too. There is no gear loss and no durability loss. Hurting every time is a feel matter: a slow fade-in, the Writ's hum, nothing else.
+
+**Tellings and carry-over** (Lore §13). A Telling lasts about nine months and ends at the Hush. Kept: account Remembrance and clothing, codex and journal, the learned tile lexicon, cosmetics and titles, holdings as unremembered plots that relight fast, and one Remembered Name as a keepsake. Reset: levels, items, ships and Writ lines. In addition, every Kindled who finished a Telling begins the next one wearing a **keepsake cloth**: a Veil-strip cloak stitched with their Remembered Name, carried over from the Telling before. It gives +5% holding yield and +5% Sparkglass from Husks per Telling completed, up to three Tellings (+15%), and it is the only thing that shows at a glance that a Kindled has been here before. Its in-world name and card text are LORE's to write; the numbers are starting values. Missing a Telling costs nothing but the cloak's next stitch.
+
+## Progression
+
+There is no character level (David, 2026-10-11). A Kindled is as strong as what they carry and what they built, and the number that gates it all is the Writ: Writ lines gate skill tiers, skill tiers gate recipes, recipes make gear. Death costs nothing here, so power can be real without being fragile. No durability.
+
+**Where power comes from** (share of a Kindled's strength at the end of a Telling, as a design target for the economy pass):
+
+| Source | What it gives | Share |
+| --- | --- | --- |
+| Weapon | Tier and inscription | \~35% |
+| Armor, helmet, boots | Three slots, each one rule | \~30% |
+| Holding skills | Indirect: what they make, capped by skill level | \~25% |
+| The Shamur | +5% yield, +5% Sparkglass, +5% poise per Telling finished, cap three rows | \~10% |
+
+**Weapons.** Each weapon has three **tiers**, each a Smithing recipe for the same weapon in better metal: tier 1 from the rack (iron), tier 2 (bone-ore steel, Smithing 20), tier 3 (deep metal from Ring III, Smithing 40). A tier adds +15% damage and +15% poise damage, and nothing else: the weapon's rhythm never changes with power. Each weapon also takes one **inscription**: an element-seal word from Lore §4.5 (אש, מים, רוח, אבן and the rest) pressed into the metal at the Forge. The inscription sets the element of bare-letter abilities (Five Stones ה, Haul ו) and gives every hit a small element rider: fire burns 3 damage/s for 3 s, water slows 20% for 2 s, air pushes 8 px, earth adds +5 poise. One inscription at a time; re-inscribing costs Sparkglass (pass 3).
+
+**Armor, helmet, boots.** Three slots, each doing one kind of thing so a choice is readable at a glance:
+
+| Slot | Does | Starting values | Made by |
+| --- | --- | --- | --- |
+| Armor | HP and poise (the player's own stagger bar) | Plain +20 HP; Marked +40 HP, +10 poise; Sealed +60 HP, +20 poise | Smithing (metal) or Weaving (cloth) |
+| Helmet | One defensive rule | Perfect-dodge window +40 ms; or armored frames on the heavy's startup; or immunity to one status | Smithing |
+| Boots | Speed and dodge | +5% move speed; or dodge distance +16 px; or dodge cooldown -10% | Weaving + Smithing |
+
+The player's base: 100 HP, 50 poise (an enemy that breaks it staggers the player 500 ms), dodge as tuned in M1.
+
+**Rarity** is three tiers named by the Old Letters' faces, and it is crafted, never rolled: *Plain* (no mark, no slot), *Marked* (the crafter's maker's mark; one Virtue slot), *Sealed* (the mark drawn on the skill's Watcher square with a doubled line; two Virtue slots). Marked needs the skill at 20 and one bone-ore; Sealed needs 40 and a Choir core or deep glass. A **Virtue slot** on gear takes a word tile the player owns, with a gear reading of its meaning: חזק (strong) +5% poise, מהר (swift) +5% attack speed, שמור (keep) halves what death sinks into the haze, אור (light) a longer perfect-dodge slow-down, שקט (quiet) Husks notice you later, and so on through the lexicon; the tile is not consumed. The Forge is the loot table and the quarry is where the loot is dug.
+
+**How the holding feeds combat.** Smithing makes weapon tiers, metal armor and helmets; Weaving makes cloth armor and boots; Cooking makes Rations and food buffs (+10% HP for a run); Alchemy makes draughts (heal, status cure) and bombs; Tinkering makes deck gear and, later, the Thread-Lens; Scribing makes rubbings as consumables (the Figurehead stun) and stitches Virtues into gear; Mining and Woodcutting supply all of it; Deep-casting and Farming feed Cooking. Every skill has a reason to exist in a fight, and none of them gives a stat directly.
+
+**Stats show as numbers in tooltips and as words on cards** ("sturdy", "keen"): the card is the lore, the tooltip is the truth.
+
+**Depends on pass 3:** inscription and re-inscription prices, recipe material counts, the Sparkglass cost to burn a run seal into a weapon for good (below), and the XP curves behind Smithing 20 and 40.
+
+## The first two hours
+
+The script (Lore §11.1, §14) gives every line; this table says where each beat happens, what it runs on, what it teaches and how long it should take. The guarantee holds: one finished quest (the Writ set and named, about minute 20) and one won fight (the cave, about minute 42) inside the first hour. The city visit stays short the first time and sends the player into the core loop with the errands list; hour two ends at the first haze-dive. Times are targets for the playtest, not limits.
+
+| # | Beat (script) | Space | Systems used | Teaches | Min | Alpha |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Creation and the raft (§14.0–1) | Creation screen; raft on the Hollow map | Creation, names, inspect, traces | The Hollow takes; you have one memory; traces | 3 | Yes |
+| 2 | The first island (§14.2) | Own holding (unnamed) | Stations, one active action, Woodcutting, Mining, Kesh dialogue | One action at a time; wood regrows, stone goes deeper | 7 | Yes |
+| 3 | Setting the Writ (§14.3) | Own holding | Writ post, island name, plots, plot sentence, Sparkglass feeding, Farming offline. **Quest 1 done.** | What a Writ is; fuel and money; two-day hold; death returns you here | 10 | Yes |
+| 4 | The first voyage (§14.4) | Own holding, then the Hollow map | Patch-skiff build, boat name, drift-sail, autopilot, ring edge, locked haze-bank, a wild Shard | Sailing; the Veil sets depth; wild rocks run out; one Writ per Kindled | 8 | Yes |
+| 5 | The wreck and the cave (§14.5) | Wild Shard, then encounter | Weapon rack, combat, Husks, wild glass, traces. **Fight 1 won.** | Weapons define class; break the shell first | 8 | Yes (M1 combat) |
+| 6 | Tally (§14.6) | Wild Shard, then the map | Rival/companion flag, death count, journal | Others wake too; Remembrances differ | 3 | Yes (dialogue only) |
+| 7 | The waymark (§14.7) | Hollow map, calm radius | Rubbing, Veil growth, Choir-hand subtitles | Letters lengthen the Veil; the Choirs exist | 3 | Yes |
+| 8 | Malkhut (§14.8–14.14) | Pillared City | Harbour board, lighting, Board of Works, registry and bead, Beacon footing, rim-band, cipher leaf, chart, journal errands | The hub; the Concord counts; Works; the three factions | 18 | Yes (walkable from M4; harbour tender before) |
+|  | **Hour one ends** |  |  |  | **60** |  |
+| 9 | Home again | Own holding | Rim-band fitted, harvest, second tile, Writ fed, weapon rack | Offline progress paid off; certification | 8 | Yes |
+| 10 | Charting the shallows | Hollow map, 2–3 wild Shards | Shared gathering, chart discoveries, traces, a surfacing Shard | Wild rocks are shared and finite; the chart pays | 15 | Yes |
+| 11 | A second cave | Encounter | Full Hookblade set as unlocked, Nutshells, first consumable | Poise; preparation | 10 | Yes |
+| 12 | Back to Malkhut | Pillared City | The Weighing (wild glass to gin), the Beacon, a petition turned in, the lighting if it falls now | Money; Works progress is everyone's | 10 | Yes |
+| 13 | Kesh: "the haze keeps what it takes" | Own holding (Kesh's rock) | Haze-diving taught; the trade of an odd catch for a tile | Lost things can be found | 5 | Yes |
+| 14 | The first haze-dive | Haze-bank | Haze-diving v1 | What the Hollow took comes back | 10 | Yes |
+|  | **Hour two ends** |  |  |  | **\~120** |  |
+
+Before M4 the city is a harbour tender: Iltani's skiff meets the player at the breakwater, registers, trades, hands out the first Work as a solo petition, and the rest of beat 8 waits for the walkable city. Later than the alpha: Tally fighting beside the player, the Weighing's full stall economy, Yesod's own first business, Remembrance threads.
+
+## The shared overworld
+
+One persistent map of the Hollow that everyone shares, shown at two zoom levels. There is no combat on it; danger on the map starts an encounter instance.
+
+### Hollow map (sailing)
+
+- Top-down 2D map of Shards in five rings (Lore §12.2): Malkhut at the center in Ring I, the Tree of Routes fanning across the northern half, one ring deeper per step, Keter on the rim in Ring V. The southern half has no cities: wild Shards, raider haze, haze-banks. Ring borders are soft: danger rises smoothly with distance, and ring names are planning bands.
+- Pillar types mix across the rings (Mercy cities hold Sleepers, Severity cities Watchers, Balance cities Wheels, Keter none) and grade from easier near the center to harder toward the rim. Which city stands on which Pillar: Lore §12.3.
+- Hub layout follows the **Tree of Routes**: ten Pillared Cities and twenty-two routes in the Gra arrangement (Lore §12.4). Malkhut has one road out, ת to Yesod. Every route has a stele at both ends; its letter is the rubbing taken there, stitched into the Veil. Routes light up as a constellation once Works finish them (lore Layer 5). Every generated letter sequence passes the safe-letters filter (Engineering).
+- You set a course; the ship sails in real time. Other ships are visible, with names, and can be hailed or invited to a party. Inside a city's calm radius nothing intercepts you.
+- **Autopilot keeps sailing while you're offline.** Your ship arrives even if you close the tab. If danger appears on the route while you're away, the ship drops anchor and waits for you.
+- The ring edge: sailing past what your Veil can hold, the Veil strip frays, the boat slows to a crawl and turns gently back (see The ship).
+- Map events: Hollow Storms, wrecks, Unwritten raider fleets, surfacing Shards, coils of the Coil Beneath, the Eclipse crossing (all Writs drain faster while it flies).
+- **Scope** (Lore §12.5): M3 solo, Ring I, Malkhut as a harbour tender, 6–8 wild Shards. M4–M5: Malkhut walkable, 8–10 Shards, the Tav Beacon. Friends alpha: Ring I plus the north of Ring II, Malkhut and Yesod, \~10–12 Shards plus 2–3 in Ring II, the ת route sailable. Post-alpha: Ring II in full with Hod and Netzach.
+
+**Charting.** The chart is personal and inks on its own: anything that comes within the player's sight radius on the map is charted, with the toast "Charted: …". Home and the city are pre-inked. Points per first discovery: wild rock 1, haze-bank 2, wreck 2, cave mouth 2, a trace read 1, stele 3, surfaced Shard 3, first set foot on it +2. Points buy Kallistos's leaves (10 per leaf) or, once every leaf is bought, 1 gin each. A charted thing that is gone (a rock that came apart) stays on the chart greyed, which is how the chart tells its own history.
+
+**Shared rocks and depletion.** A wild rock is one resource pool for everyone on it (30 logs, 40 stones to start, scaled by ring). Its tooltip names what is left in words, never numbers: "Most of it left" (above 60%), "About half", "Nearly gone" (below 20%), and "Someone else is taking from it too" when another Kindled is on it. The rock greys visibly at 50% and 20%; at 0 it comes apart and leaves the map.
+
+**Surfacing Shards.** The server keeps each ring's count of wild rocks topped up (Ring I: 12). A surfacing is a map event everyone nearby can see; the first player to land gets the toast "First set foot.", a Finds row under their bead number and the chart points. On every player's first charting trip one surfacing is scripted within sight if none has happened in the ring in the last 10 minutes, so the first hour-two trip always shows one; in solo builds it is simply scripted. A new rock holds a scripted sliver under its third stone the first time only.
+
+**Traces.** Any trace spot (smooth rock by a landing, a cave mouth, the place a player fell) takes a Sign: free text up to 60 characters, through the safe-letters and offensive-word filters, never quoted by any line. One trace per player per spot, overwritable by its writer; a spot shows its five newest, newest first, with the writer's name small beneath. Traces last the whole Telling and become pre-dated traces in the next. Reading a trace is worth 1 chart point; the journal counts traces left and read. Solo builds seed scripted traces (Tally's, Kesh's old hand) where the script places them.
+
+### Spaces and interaction
+
+Every place the player can be is one of six kinds of space. Hub locations are walkable top-down scenes: the player moves freely, walks up to things, presses interact, and gets a tooltip, a dialogue or a short scene. The script (Lore §14) describes what a player can do in a space, never a sequence to follow.
+
+| Space | Walkable | Who you see | What you can do | What persists | Players |
+| --- | --- | --- | --- | --- | --- |
+| Pillared City | Yes | Everyone in the city, live | Talk, trade, use counters and stations, read boards, party up, chat, attend the lighting | Everything: boards, tallies, Works progress | \~100 per copy; a second copy opens above that (later) |
+| Own holding | Yes | You; visitors who are there live | Gather, build, name plots, feed the Writ, set the active action, fit the rim-band, swap weapon at the rack | Everything | 1 + visitors |
+| Visited holding | Yes | A snapshot of the holding; the owner if online; other visitors live | Buy at the stall, gift, sign the guestbook, help once a tide | Guestbook, gifts, stall sales | \~8 |
+| Wild Shard | Yes | Everyone on that rock, live | Gather (shared pool), read traces, enter a cave or wreck, leave a trace | Resources taken, traces, the rock's remaining size | Open |
+| Hollow map | No: you sail | Ships in nearby regions, with names | Set a course, hail, invite, dock, enter a haze-bank | Positions, events, surfaced Shards | Open |
+| Encounter | Yes | Your party only | Fight, open chests, read traces, pick up loot | Nothing but what you carry out; traces left at the entrance | 1–4 |
+| Haze-bank | Yes, in fog | Your party only, no combat | Haze-dive: follow sounds and shapes, pull out lost things | What you bring out; what you leave stays for the next diver | 1–4 |
+
+**Interactables.** Six types, each with one verb on its prompt:
+
+| Type | Verb | Examples | Response |
+| --- | --- | --- | --- |
+| Inspect | Look | Trace, painting, the sea, a cut branch | Tooltip; a short scene the first time, if the script has one |
+| Talk | Talk | Kesh, Iltani, Tabita, Kallistos, Tally | Dialogue with a topic list |
+| Use | Use | Writ post, plot, tithe-bowl, Beacon footing, stele (rubbing) | Panel or short scene |
+| Station | Work | Tree, stone, pier, forge, counter, stall, Weigh-House | Sets your active action, or opens the trade panel |
+| Board | Board | Your boat, Kallistos's reading-boat, a Fleet tender | Switches space |
+| Sign | Sign | Guestbook, harbour board (automatic), trace spot | Text entry |
+
+**The prompt.** Walking within about one tile of an interactable, or hovering it, shows its tooltip and the verb. One interact input does the thing (see Controls). Inside an encounter, chests, loot and traces open on contact instead and show no prompt, so combat never needs a second button; the prompt returns once the room is Calm (see Controls: input contexts).
+
+**Three sizes of response.** A tooltip never stops you. A dialogue opens a topic list (the "Ask Kesh…" branches in the script are topics; new topics appear as the player learns things) and closes when you walk away. A scene is a short, skippable camera moment used only for firsts: the post rising, אמת burning in, the Herald speaking, the lighting.
+
+**Hints and errands guide without step lists.** A hint is one line, shown once, when it first becomes relevant. Errands and quests point at places and people, not at actions: each has a place (a soft marker on the map and the minimap) and, if there is one, a person (a small glyph over their head). The journal lists errands in the script's words. Nothing in the UI says "press X to…" except the controls screen.
+
+**Calm radius.** Every Pillar thins the Hollow, so each city sits in a calm radius: no encounters start, no raiders intercept, no map events spawn and no Husk appears inside it. Malkhut's reaches a little past the ת stele, so the Herald is always met in calm water. Starting value: 3 map tiles around the city; deeper cities keep the same radius in rougher rings.
+
+**UI toasts.** A toast is one line, bottom left, above the consumable slots, in the body font with a small glyph for its kind; it fades after 3 s, at most two stack, and it never takes input. Toasts are the only system voice besides hints; everything else is a tooltip, a dialogue or a scene. The text is final where the script gives it.
+
+| Toast | Trigger | Glyph | Text |
+| --- | --- | --- | --- |
+| Charted | A thing comes into sight on the map for the first time | Chart pen | Charted: Kesh's rock. (the thing's short name) |
+| First set foot | Landing first on a surfaced Shard | Footprint | First set foot. |
+| Trace left | A Sign is committed | Scratch | Trace left. |
+| Pressed | A codex or journal tablet is created or grows | Tablet | Pressed: The Old Letters. / Pressed: the Scriptorium (a new line). |
+| Hearth-warm | Standing in the square through the lighting | Ember | Hearth-warm until the next lighting. |
+| Danger: anchor | Autopilot stops at a storm or a raider sail | Anchor | Your boat has dropped anchor. |
+| The full of the tide | The hour, anywhere in the world | Bell | The full of the tide. The hearth is being lit in Hearth Square. (five minutes before: The Tide Bell. Five minutes to the full.) |
+
+**While you were away** is not a toast but a card: it opens over the holding on the first log-in after an absence of 30 minutes or more, dismissed by any input. A shorter absence gets no card and never adds up with the next one: what it made is simply in the baskets, and any toast it would have raised (a skill level, the Writ low or dark) shows on return instead. Up to six lines, in this order, each only when true: time away in tides and hours; what every station made ("Field: 14 pale grain, in the basket"); the Writ now ("Writ: about four days left" or "Writ: dark since …; the outer line faded"); visitors and guestbook ("2 visitors; 1 signed the book"); the Board ("Your tile was read at the lighting: given most"); Hearth-warm remaining. A seventh line, "More in the journal", when anything was cut.
+
+**Herald subtitles.** A Herald line is drawn stroke by stroke right to left as pale-gold Choir-hand letters. Letters the player has resolved (three per cipher leaf, corrected by stele small print) ink black as they arrive; unresolved ones stay pale gold. Under the glyphs a plain-text line shows the resolved letters as common-tongue sounds with a middle dot for each unresolved one, plus the one phrase the script always gives in full (…guard the way…). With all seven leaves the whole line reads. The same rules draw waymark small print on hover.
+
+### How it stays cheap
+
+Movement is sent as intent, not position: `from, to, startTime, speed`. Server and clients compute where any ship is at any moment, so a ship costs one message per course change, not per frame. The map is split into regions; clients only receive ships in regions near them.
+
+## Encounters & dungeons
+
+All combat happens in instanced, procedurally generated encounters: real-time, top-down, 2D pixel art, lasting 5–15 minutes.
+
+| Encounter | Trigger | Typical enemies | Size | Length |
+| --- | --- | --- | --- | --- |
+| Boarding fight | Unwritten raiders intercept you on the Hollow map | Scratchers, Blank Captains, Veil-Cutters, Choristers of the Fled | 1–3 rooms | 2–4 min |
+| Cave / ruin | Entrance on a wild Shard | Husks; Choirs in pre-Shattering ruins | 3–5 rooms, one floor | 5–10 min |
+| Pillar dungeon | Entrances on Pillar Shards: oath-vaults (Watcher), rotating halls (Wheel), dream-caves (Sleeper) | Choirs, Dream-Spawn, Husks | 2–4 floors, boss | 10–15 min |
+| Deep dungeon | Rare entrances in outer rings | Mixed; Gatekeepers on final floors | 2–4 floors, boss | 10–15 min |
+| World boss event | Server event for one of the Three Withheld | Withheld + Dream-Spawn adds | Arena / boss segment | 5 min per attempt |
+| Haze-dive (no combat) | Steering into a haze-bank on the Hollow map, once Kesh has taught haze-diving | None; shapes and sounds in fog | One fog scene | 1–3 min |
+
+**Pillar dungeon rites**
+
+Each Pillar type gives its dungeon one rule taken from its myth.
+
+- **Watcher oath-vaults: Oaths of Hermon.** At each floor's altar you may swear an Oath, a run modifier such as no healing, faster enemies or a shorter dodge, in exchange for better loot, as the Watchers bound themselves together on Mount Hermon (1 Enoch 6). Oaths stack and cannot be broken mid-run.
+- **Wheel halls: the Palaces.** Floors are palaces (heikhalot) of the lost Throne-Chariot, after the Hekhalot ascents through seven palaces. Each exit gate is shut with a seal: find its matching seal-piece on the floor, or break the guardian holding it.
+- **Sleeper dream-caves: the reading.** Each floor has a prophetic mural that foretells the next floor's layout and which enemies re-dream. Reading it costs a few seconds, as the giants sent Mahaway to have their dreams read.
+
+**Haze-diving (v1).** Haze-banks are patches of thick light on the map where the Hollow keeps what it took. A haze-dive is a short walkable scene in fog with no enemies. The player's light-freckles are the timer: they dim over 90 s, faster while carrying something (each item held cuts 10 s). Lost things drift in the fog as shapes and sounds; walking up and taking one (interact) adds it to your hands, up to three. Found there, as a weighted pool per ring: lost sacks (what players lost on death in that ring, each a real sack holding exactly what was lost; the diver who takes it gets it, including the one who lost it), tablet scraps, odd catches for Kesh, and unpicked Veil-strips. The first dive is scripted: a lost sack (a real one if the ring has any, else a scripted one with 3 slivers and 5 stone), the bell, and an unpicked Veil-strip. Two things from the script are kept in v1 because they cost nothing: the \*\*pouring sound\*\*, a point of interest at the far edge that cannot be reached, where the light drains three times faster within five tiles of it (a door for a later layer); and the \*\*faded figure\*\*, a grey Kindled-shape at the edge of the light whose one step away ends the dive, scripted on the first dive and 1-in-10 on later ones, never interactable. Kesh teaches haze-diving in a first-time scene on the player's own skiff once they have a counting bead and have returned from the city; until then haze-banks refuse the boat. When the light runs out, or when the player walks back to the boat, they surface with what they hold. A haze-bank refills with lost things over time and never empties for good. Party dives share the fog and the finds. Later versions add currents, a deeper layer and the Figurehead-song as a lure; v1 is the alpha.
+
+**How a Kindled gets weapons.** The first weapon comes from the rack in the first wreck (Lore §14.5, §16.5): all three hang there, the player takes one, and the other two are carried home to the **weapon rack** at the holding, where every weapon owned hangs. One weapon goes on a run, chosen at the rack before leaving; there is no swapping mid-run. Every later weapon enters the game the same three ways, so weapons can be added without end:
+
+| Way | What it needs | Where |
+| --- | --- | --- |
+| Found | A weapon on a rack or in a chest, usually **rusted**: it hangs on your rack but cannot be taken out until repaired at a Forge with its parts | Wrecks, dungeon racks, boss rooms |
+| Crafted | A **blueprint** (a tablet with the weapon's sigil, from the Scriptorium, traces or Washed Tablets) plus its parts list and a Smithing level | The Forge at the holding |
+| Traded | Bought whole at Puzur-Amurri's stall or another player's stall, in gin | Pillared Cities, visited holdings |
+
+Each weapon's data holds one blueprint id, a parts list (metal from Smithing, wood, Choir scrap, bone-ore and so on), a Smithing level and a maker's mark rule. A rusted weapon of a kind the game cannot play yet reads "It needs a smith who knows it" until MAIN ships that weapon.
+
+**Carrying a Glowing Shell out whole.** A Glowing Shell that is never struck can be picked up (Use) and carried out as an item in its own **shell slot**: one per run, outside the pack, so nothing else is displaced. Carrying it slows the player 10% and halves the dodge's i-frames; it does not draw Husks. If the carrier dies it sinks into the haze-bank like any lost thing. Broken instead, it drops 4 slivers of wild glass (double a Nutshell). Whole, the Wet House pays 6 sealed gin and Puzur 5 gin wild, and Tabita's "bring me three" chain counts every unbroken shell sold to her: at three she answers the question and gives a tile from her rare list (זכור first), which opens the Washed Names chain (faction pass later).
+
+**The Nutshell** (first seen in the second cave) has two poise bars, 30 outer and 20 inner, and its core takes damage only after both are broken; the inner shell regrows if left alone for 8 s. Weight: heavy. It walks at 60% player speed and rams when within 24 px.
+
+**Hollow Storms.** A map event on the Hollow: a band of overexposed light that drifts across a region for 2–4 minutes. A ship on autopilot drops anchor at its edge (hint: "Danger ahead…"); a player who sails in starts a one-room encounter of Peelings forming out of flakes, with a storm-only drop (humming glass rather than a sliver). The first storm every player meets, on the way back from the second cave, is scripted and harmless: it passes in 20 s and seeds nothing.
+
+**In-run choices: run seals, oaths, and the Choirs' word.** Runs differ by what the player chooses between rooms, not only by layout. Three systems, in the lore's own terms:
+
+- **Run seals** (every encounter of two rooms or more). Between rooms a seal-stone stands by the door with three words on it; the player presses one into their weapon for this run only. Words are the element family of Lore §4.5 and a few plain ones, each one effect, readable from its meaning: אש fire on hit (3/s for 3 s), גחלת ember (burns on after a kill, spreading to the next Husk), להבה flame (the heavy's release bursts 24 px), מים waters (hits slow 20%), קרח ice (a staggered enemy stays held 1 s longer), מצולה depths (pulls land harder: light enemies 100%, medium 75%), רוח wind (hits push 8 px), סערה storm (Turning Blade and Jericho reach +12 px), קול voice (the perfect dodge stuns 300 ms around you), אבן stone (+5 poise damage), עפר dust (staggered enemies miss their next attack), חומה wall (the Catch and armor frames take 50% less). Up to four seals per run; the first room offers none, so the first fight is always the weapon as built. Two seals of the same element stack their numbers; **fire and water** on one blade cancel to nothing, and **air decides**: a run with air and one other element doubles that element's rider (the Book of Formation's rule, Lore §4.5). Seals are free; they are the run's reward. A run's last seal can be kept: burning it into the weapon for good costs Sparkglass at the Forge (pass 3's sink), and a weapon holds one.
+- **Oaths** stay in Pillar dungeons only (the rite above): a handicap sworn for better loot, stacking, never broken mid-run.
+- **The Choirs' word.** In any encounter with a Malakh, or on any floor with a stele, a Herald offers one line in the Choir hand; taking it is a **blessing or a curse** the player cannot read until they have the leaves: with few leaves it is a gamble, with all seven it is a choice. Starting pool of four each: blessings (+20% Sparkglass this run; one free Catch window every 10 s; the next chest is a Marked find; all Peelings in the next room are already cracked) and curses (no perfect dodge this run; Husks notice you at twice the range; the next room re-dreams once; your light-freckles dim, so the run's haze-bank finds are halved). A taken line resolves on the HUD like a Herald subtitle and is read out loud by the Narrator only once the run ends. Everything it said was true.
+
+The seal-stone and the Herald line show their offer as glyphs plus a tooltip, never as a menu; the player walks up and presses interact on the word they want.
+
+### Combat
+
+Combat must feel modern and punchy. The ambition goes into **feel**, not into the number of systems: a few well-tuned mechanics beat many shallow ones.
+
+**Movement and aim**
+
+- Free analog movement at any angle, with acceleration and friction. Keyboard gives 8 directions with smoothing; gamepad gives full analog.
+- Aim is independent of movement: mouse or right stick, 360°. You can retreat while attacking forward.
+- Sprites use the nearest of 8 facings, as most games of this kind do.
+- Dodge roll with invincibility frames (i-frames).
+- **Speed** (decided 2026-10-16, after the first player-sprite playtest). moveSpeed comes down from 112 to 100 sim px/s (200 world px/s, about 6 tiles a second): a little slower, as David felt, and still quick for a top-down action game. Dodge distance and every enemy speed stay as they are, so enemies close in about 10% faster relative to the player; the next playtest checks that Peelings stay escapable. This is a deliberate sim change with new replay hashes.
+- **Walk and run.** In encounters the Kindled always runs at moveSpeed, in Combat and in Calm alike, so the combat sim keeps one speed. Everywhere else (holdings, cities, wild Shards, haze-banks) the Kindled walks at 0.7 × moveSpeed and breaks into a run on their own after 1.2 s of moving without stopping or turning more than 90°, ramping up to full speed over 0.4 s; stopping or a sharp turn drops back to a walk. A gamepad stick pushed less than 60% always walks, and the walk scales with the push (a key or a full push walks at exactly 0.7 ×), which gives fine control around stations. A dip under 60% shorter than 250 ms (a wobbling thumb) does not reset the run clock; a longer one does. No run button: short steps around stations look like walking, long crossings of a city run. Haze-dives stay at walking pace throughout (the fog and the light timer want it).
+- **Animation follows distance.** Walk and run playback follows the distance travelled, not a fixed frame rate, so feet never slide. Starting values for ART and MAIN: one walk cycle per 64 world px, one run cycle per 96 world px (longer strides at speed).
+- **Backpedal** (decided 2026-10-17, M1 playtest at B). Moving away from your aim is slower, so running backwards while attacking is a choice with a cost: face it and fight, turn and run, or dodge. The factor ramps smoothly with the angle between move and aim: full speed up to 90° (strafing is never slowed, so circling a target stays free), easing down in a straight line to 0.85 × at 135° and staying there to 180°. The ramp is centered on 112.5°, where the engine starts playing the run backwards. It applies only in Combat (never in a cleared, Calm room and never on the holding) and only to free movement at full speed: the heavy's charge walk keeps its own 0.45 × without the backpedal on top, and the dodge, Haul's pull and any forced movement keep their full distances. With a gamepad stick centered, aim follows movement, so a player who never touches the right stick is never slowed.
+
+**Feel techniques**
+
+| Technique | What it does |
+| --- | --- |
+| Hitstop | Attacker and target freeze 50–100 ms on impact, scaled by hit strength. The biggest "weight" effect. |
+| Knockback and stagger | Hits push enemies; enough hits interrupt their attacks. |
+| Input buffering | An attack or dodge pressed up to \~120 ms early still triggers. |
+| Cancel windows | Dodge cancels an attack's recovery. Fluid instead of stiff. |
+| Telegraphs | Enemies flash and wind up before attacking, so every hit taken feels fair. |
+| Juice | Screen shake, hit flash, particles, sound. |
+
+**Rules shared by all abilities**
+
+- **Cooldowns, no resource:** each of the 3 ability slots has its own cooldown. No mana or energy bar.
+- **Timing:** every move has startup, active and recovery, stored in milliseconds in game data; the sim converts them to ticks.
+- **Cancels:** a light or heavy attack can cancel into an ability during its recovery. An ability can only be cancelled by a dodge, during its recovery. Abilities buffer like attacks (\~120 ms).
+- **Hitstop on multi-hits:** when one swing hits several enemies, hitstop plays once at the strongest hit's level, never summed.
+- **Enemy weight class:** every enemy has a weight of light, medium or heavy. Pulls and knockback move light enemies the full distance, medium ones half, heavy ones not at all.
+- **Armor:** during armored frames the player still takes damage but is not interrupted.
+- **Statuses:** only two in this pass, the Sling's Seal and the Keelmaul's Ballast. Elemental statuses stay later.
+- **Co-op:** no friendly fire; pulls and knockback never move allies.
+
+### Weapons and abilities
+
+Weapons define the class: no fixed class choice and no races (in lore, the Kindled are defined by what they take up). The full design for each weapon is a 3-hit light combo, a charged heavy attack and **3 abilities**. We grow into that in steps: M1 ships one weapon with one ability; more abilities per weapon are added in later milestones until each weapon has its full set of 3, then more weapons follow.
+
+#### Weapon roster
+
+Three weapons cover the three ways to fight: close and mobile, at range, and slow and armored. Damage below is in multiples of one Hookblade light hit (1.0×); poise damage is in points, where one Hookblade light hit deals 10. Every number is a starting value for the tuning panel.
+
+| Weapon | Role | Reach | Pace | Strong against | Arrives |
+| --- | --- | --- | --- | --- | --- |
+| Hookblade | Mobile skirmisher that pulls targets in and cracks shells | Melee, short | Fast | Husks, Unwritten who grab Sparkglass and run | M1: light, Hook-thrust, Haul. Later: the Catch, Turning Blade |
+| Sling | Ranged support that marks targets for the party | 200–280 px | Medium | Wheel eyes, Gatekeepers, Choristers of the Fled | After the Hookblade set; MAIN schedules |
+| Keelmaul | Slow heavy hitter whose swings carry armor | Melee, wide | Slow | Nutshells, Choir plating, Blank Captains | After the Sling; MAIN schedules |
+
+One weapon per run, chosen at the weapon rack on the holding before leaving; no swapping mid-run. How weapons are acquired: Encounters & dungeons above.
+
+#### Hookblade
+
+A short single-edged blade with a forward hook and a coil of cord at the pommel. Three silhouettes, one per input: the light combo is an **arc**, the heavy a **line**, the ability a **thrown chain**. Haul brings the target to you (or you to it); the Catch turns an enemy's blow into your opening; Turning Blade clears the space around you. The hook answers Job 41:1, "Canst thou draw out leviathan with an hook?", the line on every Coil Beneath banner.
+
+**Playtest 1 (David, 2026-10-12).** Light and heavy read as the same move at two sizes, and Lunge read as the dodge. So: the heavy becomes the Hook-thrust, a different shape with a different job; Haul is the M1 ability, with Lunge folded into it as the heavy-weight branch; the Catch moves to ability 2 and Turning Blade to ability 3. Light combo numbers come from the staging playtest and stay.
+
+**Heavy: the Hook-thrust.** Its job is guard-break: the shape that cracks a shell. Hold to wind up (the blade drawn back past the hip, hook forward, one bright pixel on the hook tip that grows as the charge fills); release a straight thrust 40 px long and 12 px wide, the hook leading. Hitstop is longer than the light's (120 ms) and knockback is zero: a hit enemy is **held on the hook** for 150 ms, then shoved 8 px, so a charged thrust into a Nutshell reads as the player pinning it. Armored from the moment the charge is full. A tap is a quick uncharged thrust.
+
+| Move | What it does | Startup / active / recovery | Damage | Poise | Cooldown |
+| --- | --- | --- | --- | --- | --- |
+| Heavy (tap) | Quick thrust, 40 × 12 px, no armor | 160 / 100 / 300 ms | 1.2× | 20 |  |
+| Heavy (charged) | Hold 200–600 ms; at full charge armored; release the thrust, hold the target 150 ms | 200–600 ms charge / 80 / 120 / 380 ms | 1.8× at 200 ms rising to 2.6× at full | 30 rising to 45 |  |
+| Ability 1: Haul (M1) | Flings the hook on its cord along your aim: cone 20°, range 112 px, 600 px/s (\~190 ms), takes the first enemy it meets, nearest-in-cone if two overlap. **Light:** pulled the full way to 20 px in front of you, staggered 600 ms. **Medium:** half way, staggered 400 ms. **Heavy:** does not move; the hook bites for double poise and **you are pulled to it**, landing at 24 px with 100 ms of armor on arrival (this is where Lunge went). Any hit: a light attack within 400 ms starts the combo at its third hit. Miss: the chain snaps back, half the cooldown refunded. Never pulls allies. | 100 / \~190 ms travel / 300 ms (pull 150 ms) | 0.5× | 20 (heavy: 40) | 8 s |
+| Ability 2: the Catch | Raise the hook for a 250 ms window. A melee hit or projectile that lands in the window is caught: no damage, the attacker (light or medium) is staggered 800 ms and pulled 16 px toward you, and your next light attack within 600 ms starts at the combo's third hit. A heavy enemy is not moved but loses 30 poise. Catching nothing leaves you open for the recovery. Not a dodge: no i-frames outside the window. Playtest check: must not slow encounters or reward standing still; first dials are a 180 ms window or a longer whiff recovery. | 80 / 250 / 350 ms | 0 (the follow-up light does 1.5×) | 20 (heavy: 30) | 5 s; a successful Catch refunds 3 s |
+| Ability 3: Turning Blade | One full turn that hits every enemy within 36 px once and knocks it 32 px outward. You keep moving at 50% speed. Clears Peeling swarms and breaks a surround. Also the fast way to crack a Nutshell's outer shell when it is surrounded by Peelings. Named for the flaming sword "which turned every way" (Genesis 3:24): the Kindled steal the Cherubim's own move. | 120 / 300 / 250 ms | 1.5× | 15 | 7 s |
+
+**Readable visuals** (for ART): the chain is 3-px links drawn out one link per 16 px of travel with the hook as a 4-px glyph; on a hit the chain goes taut and the enemy slides along it; on a heavy the chain goes taut and the player slides. The heavy's tell is the drawn-back stance and the growing pixel on the hook tip; its hit shows the enemy pinned on the hook for the hold. Haul is the Hookblade's answer to Unwritten who grab Sparkglass and run, and to Nutshells' double shell. Lunge is dropped as a named move.
+
+#### Sling
+
+A sailor's sling throwing fired-clay shot, with unlimited ammunition. It deals little poise damage, so it wins by keeping distance, hitting weak points and sealing targets for the party. You move at 80% speed while shooting. Shots are projectiles in the sim.
+
+| Move | What it does | Startup / active / recovery | Damage | Poise | Cooldown |
+| --- | --- | --- | --- | --- | --- |
+| Light 1–2 | Fast shot along your aim: 420 px/s, range 200 px. | 80 ms / projectile / 140 ms | 0.6× | 3 |  |
+| Light 3 | Heavier shot that passes through the first enemy. | 120 ms / projectile / 220 ms | 1.0× | 8 |  |
+| Heavy | Hold 0.4–1.2 s to whirl the sling, walking at 40%; release a 600 px/s shot, range 280 px, that pierces everything. | 400–1,200 ms charge / projectile / 300 ms | Up to 2.5× | Up to 25 |  |
+| Ability 1: Five Stones | Cone of 5 pellets, 60° wide, range 96 px; each knocks back 24 px, and the recoil pushes you back 16 px. The answer when something gets close. Five, for the five smooth stones David chose against the giant (1 Samuel 17:40). | 100 ms / instant / 250 ms | 0.4× per pellet | 4 per pellet | 6 s |
+| Ability 2: Skip Shot | Hop 64 px away from your aim and fire one shot mid-hop. No i-frames: that stays the dodge's job. | 60 ms / 200 ms hop / 220 ms | 1.0× | 8 | 5 s |
+| Ability 3: Clay Seal | A clay pellet stamped מת (met, "dead"), the Writ's seal אמת with its aleph struck off, seals the first enemy hit for 8 s: it takes +25% damage and +25% poise damage from everyone. One Seal per Sling user at a time; a new one moves it. | 150 ms / projectile / 250 ms | 0.5× | 5 | 10 s |
+
+The Seal's secret explanation is LORE's to confirm.
+
+#### Keelmaul
+
+A length of ship's keel shod with iron. Slow and wide, with armor on its big swings, so it trades hits instead of dodging every one. It breaks poise faster than anything else.
+
+| Move | What it does | Startup / active / recovery | Damage | Poise | Cooldown |
+| --- | --- | --- | --- | --- | --- |
+| Light 1–2 | Wide 140° swing, reach 32 px. | 280–300 / 160 / 320 ms | 1.6× | 18 |  |
+| Light 3 | Overhead finisher, armored from startup through active. | 380 / 160 / 420 ms | 2.4× | 30 |  |
+| Heavy | Hold 0.6–1.5 s, armored while charging; slam sends a 28 px shockwave ring. | 600–1,500 ms charge / 120 / 500 ms | Up to 4.0× | Up to 60 |  |
+| Ability 1: Ram | Armored charge 120 px along your aim. Light enemies are knocked aside; the first medium or heavy enemy stops you and is staggered 500 ms. | 150 / 400 / 300 ms | 0.5× aside, 1.5× on stop | 10 aside, 30 on stop | 7 s |
+| Ability 2: Jericho | Leap up to 48 px toward your aim and slam: everything within 48 px is staggered 500 ms. The long startup lets allies read it. Walls and shells fall (Joshua 6:20). | 350 / 100 / 450 ms | 2.5× | 40 | 10 s |
+| Ability 3: Ballast | 6 s buff: all your attacks are armored and deal +20% poise damage; you move 15% slower. Choristers of the Fled can erase it. | 200 ms activation |  |  | 16 s |
+
+### Rules shared by all enemies
+
+- **Poise and armor:** Husk shells, Choir plating and Unwritten armor are poise bars to break before core damage lands or the enemy staggers.
+- **Perfect dodge:** dodging within \~100 ms before a hit triggers a brief slow-down and the Sparkglass flare (seal אור): 2 s come off every ability cooldown. Tunable. Windows stay generous so co-op with client-side prediction still feels fair at 50–100 ms latency.
+- **Later, not M1:** the Hookblade's Catch (ability 2, a parry), elemental status effects, co-op combo synergies.
+
+**Preparation and death**
+
+- Consumables from the holding (food, potions, bombs) are the main reason to prepare. Two consumable slots (Q and F); each holds a stack of one kind. The first one in the game is the \*\*Ration\*\* from the sailor's pack in the second cave: eat over 1 s, heals 30% of max HP over 5 s, one use, stacks to 5, cooked from pale grain at the Kitchen later. The hint before a cave mouth names the slots once. Chests (a sailor's pack, a crate in a wreck) are solid: a small round pillar (radius chestRadiusPx, 8) that blocks the Kindled and every enemy alike, so it doubles as a little cover to circle around. Projectiles and Haul's hook pass over it. A chest opens when the Kindled touches it (within 2 px of its edge), spills its items and stays standing with its lid open, still solid. Room templates keep two tiles of plain floor around every chest so it never closes a corridor, and no player start or spawn point within those two tiles either, so nobody starts or spawns hugging it; a chest in a scripted place holds scripted things (the second cave's: a Ration and a tablet scrap), otherwise the room's loot table. Some carry a rite: a Live Coal (Isaiah 6:6–7) clears every status on you, and a Binding Signet, a pentacle ring after Solomon's, roots nearby Husks for 3 s.
+- Death ends the run: you wake at your own Writ post, keep all gear and sealed glass, and lose half the wild glass and raw materials you carried, which sink into the nearest haze-bank where any diver can recover them (see The Kindled). No gear loss.
+
+**Tuning**
+
+All feel values live in game data. A debug tuning panel (also on staging) has a slider for every value and an "export JSON" button, so feel is tuned by playing and agents only copy the result into code.
+
+**Determinism with free angles**
+
+Inputs are quantized (aim to 1/4096 of a turn, stick to fixed steps), and the sim uses its own trig lookup tables instead of `Math.sin/cos/atan2`, whose results differ slightly between browsers. Collision lives in the sim, not in Phaser physics.
+
+### Controls
+
+Keyboard and mouse follow what players of top-down action games already know (Hades: left click attack, right click special, Space dash, E interact). On a gamepad the rule is that **attacking and aiming never compete for the right thumb** (playtest 1, David, 2026-10-12): the right stick only aims, the index fingers fight, and the face buttons are free for everything outside combat. Every binding is data, every action can be rebound by the player on the controls screen, and the same screen shows the current bindings with the glyphs ART DIRECTION draws. Abilities sit on 1, 2 and 3 on the keyboard because they are numbered everywhere else in the game.
+
+| Action | Keyboard and mouse | DualSense (default: Triggers) | Touch |
+| --- | --- | --- | --- |
+| Move, dodge direction | WASD (8 directions, smoothed) | Left stick | Floating left stick, anchored where the thumb lands |
+| Aim | Mouse, 360° | Right stick; facing holds when released. Stick centered: aim = move direction with a 15° soft lock on the nearest enemy | No right stick: aim follows the move direction, or the facing (the stick's last direction) when standing still, with a 20° soft lock (as the Left-stick aim preset), never a stale drag; dragging off a button aims it: a held light re-aims every hit, the heavy and abilities fire where the drag points on release |
+| Light attack | Left mouse button | R2 | Big button under the right thumb: pressing fires at once at the soft-locked aim; holding keeps attacking, each hit aimed by the drag; releasing only stops |
+| Heavy attack (hold to charge) | Right mouse button | L2 | Second big button, left of light: pressing starts the charge, dragging aims it, releasing fires |
+| Dodge | Space | L1 | Button above light |
+| Ability (M1: one slot; later 1 / 2 / 3) | 1 / 2 / 3 | R1 (slot 1); later slots 2 and 3 on Square / Triangle in Combat | Arc of up to three small buttons above light, showing only the abilities unlocked (the Haul alone in M2), so locked discs never take thumb room; tap or drag-aim like light |
+| Consumable 1 / 2 | Q / F | D-pad left / right | Two slots, top right |
+| Interact | E (or click the thing) | Cross (Calm only; nothing in Combat) | Tap the thing, or the prompt; out of reach, the Kindled walks to it first (in Calm outside encounters, where a tap on plain ground also walks there; any left-stick input stops the walk) |
+| Chart / map | Tab (hold to peek, press to open) | Circle (hold to peek, press to open) | Map button, top left |
+| Journal and codex | J | D-pad down | Journal button, top left |
+| Set course / hail (on the Hollow map) | Click; right click to hail | Cross on a target; Triangle to hail | Tap; long-press to hail |
+| Chat | Enter | D-pad up (quick replies) | Chat bubble |
+| Menu | Esc | Options | Gear, top right; in a run, until runs have a pause, the gear leaves the run on a second tap within 2 s ("Tap again to leave the run."), and leaving counts as a death once deaths cost the pack |
+| Tuning panel (dev) | F2 | Hold L3 + R3 | Hidden |
+| Inventory (pack and store) | I | Touchpad | Pack button, bottom right |
+
+**Two input contexts** (decided 2026-10-12, M1 task 4 questions). **Combat**: any hostile enemy is awake in the room. **Calm**: everything else, meaning cities, holdings, wild Shards, the Hollow map, haze-banks and any encounter room once its last hostile enemy is down. A room turns Calm 0.5 s after the last hostile enemy dies, so a buffered dodge is never eaten, and turns Combat the instant an enemy wakes. A Glowing Shell that has not been struck does not count as hostile. **An input may carry at most one action per context**: this is the rule the input-layer test checks, replacing one button per action. Interact is a Calm action; light, heavy, dodge and abilities are Combat actions, and a Combat action may also work in Calm when its input has no Calm action.
+
+**Rules.** No action needs more than one input; a held input never has a different meaning from a tapped one except charge (heavy) and peek (chart); holding light means the same as tapping it as fast as the buffer allows (decided 2026-10-21, David's phone playtest), on every scheme: the first hit on press, then the combo at its own pace, 1-2-3 and round again with hit 3's recovery, never faster than tapping; release only stops, after the hit in progress. Held through a dodge, the chain picks up at hit 1 after it (or at hit 3 after the Haul, as usual). Abilities stay one press per use and the heavy stays hold-to-charge. Chests, loot and traces inside encounters open on contact in both contexts and never show a prompt; the interact prompt appears only in Calm, so a deliberate pickup in an encounter (the Glowing Shell, carried whole) happens once the room is Calm. Dodge direction is always the move input, never the aim. The right-stick soft lock is 15° and only fills in when the stick is centered, so a player who never touches the right stick still hits what they walk toward (that is option (a) living inside (b)), and it never steals an aim the player is holding. Touch keeps the same rule with one thumb on the right: the buttons are the aim (decided 2026-10-20 for M2 Task 10), because a separate right stick would make aiming and attacking compete for that thumb. Light fires on press at the soft-locked aim and a held light re-aims each hit by the drag; for the heavy and abilities a drag off the button aims and the release fires; two big buttons under the right thumb are light and heavy, dodge and the ability arc sit above them; the game is landscape only (portrait shows "Turn your phone sideways."), buttons at least 56 px at 1×, and the HUD leaves the top center clear for the room.
+
+**Presets** on the controls screen, each fully rebindable: *Triggers* (the default above); *Faces* (Square light, Triangle heavy, Cross dodge, R1/R2/L1 abilities, Cross = dodge in Combat and interact in Calm: the first scheme, kept for players who prefer it); *Left-stick aim* (aim always follows the move direction with a 20° soft lock, the right stick overrides while deflected, attacks on the face buttons). Rebinding writes to the player's profile; the defaults and presets live in `packages/shared/data` so MAIN and the tuning panel can change them without code.
+
+### Enemy mechanics per family
+
+| Family | Signature mechanic | Drops |
+| --- | --- | --- |
+| Husks | Shell is armor-poise: break it before core damage lands; drawn to Sparkglass you carry. Elites from Ring II: the Storm-Husk (air; pulls you in, flings Peelings, core shows when it stops), the Cloud-Husk (water; a fog bank hatching Peelings, core glints before it strikes), the Fire-Husk (fire; collapses inward and bursts if not broken first). The Glowing Shell attacks only when struck or when you carry more than 20 wild glass; broken it drops double, carried unbroken in a Veil-cloth bag it sells to the Wet House for triple | Sparkglass |
+| The Unwritten | Fast boarding, steal Sparkglass before killing; Veil-Cutters cut letters out of the Veil; Choristers erase buffs; Figureheads (heavy) grab a player and drag them toward the rail, and are stunned 3 s by reading their ship's name back (a Scribing rubbing, used as a consumable); some surrender and leave messages | Stolen goods, messages |
+| Choirs | Pattern-based constructs. Ophanim come in fours and never turn as they move (Ezekiel 1:17): step out of their lines and close their eyes by hitting them. Seraphim shift through 3 phases, each announced by a three-beat "Holy, holy, holy". Cherubim sweep the room with the turning sword. Malakhim carry Enochian warnings and sometimes deliver lore instead of attacking | Construct parts, lore |
+| Dream-Spawn | Floors rearrange and enemies "re-dream" with mutated stats if you linger; content shifts with finished Works | Dream materials, prophetic murals |
+
+### Party play
+
+- 1–4 players. Party up with anyone near you on the map or in a Pillared City, or from the friends list.
+- Enemy count and HP scale with party size.
+- Solo runs are simulated on the client and verified by the server afterwards. Party runs are simulated on the server.
+
+### Generation and traces
+
+Rooms are hand-made templates stitched together by a seeded generator. The seed plus the player's inputs fully determine a run, which is what makes server verification possible. Entrances show trace messages from other players, plus rare pre-written traces in a different hand that predate the server.
+
+## Holding & village
+
+Your holding is a small island of building plots around the Writ post. You name plots, place buildings, set one active action, and it keeps working while you're gone, up to an offline cap of 48 hours (deliberately generous). One Writ to a Kindled: a second island can be gathered from, never claimed.
+
+**Actions.** You work at one thing at a time: walk to a station (tree, stone, pier, field, forge) and it becomes your active action; your hands keep at it while you look around, talk or read, and it keeps running after you log out until the cap. Switching stations stops the old action and starts the new one. Starting values: a dead branch gives 1 log in 4 s, a living branch 2 logs in 8 s and better wood; surface stone 1 in 6 s. Each producing station also fills its basket on its own slow cycle (below), so the holding feels alive; that cycle is the passive trickle, one mechanism, not two. Progress is never ticked in the background: the server stores start time and action and computes on load or on the next action (Engineering).
+
+**Wood and stone** (Lore §4.6). Wood is what a Shard grows: on a named Shard a cut branch buds again in 10 minutes, so woodcutting is renewable and has a rhythm. Stone is what a Shard is: it never grows back, and mining goes deeper instead. Every 50 stones taken from your quarry it drops one layer: surface stone, dense stone (+50% time, +1 stone), streaked stone and bone-ore (10% bone-ore per stone), marrow (later). A quarry is a hole that remembers it is a quarry; nothing is destroyed. Wild Shards are the opposite: shared by everyone on them, nothing regrows, and each rock holds about 30 logs and 40 stones before the last tree greys and the rock comes apart into haze. The server keeps the count of wild Shards per ring topped up by surfacing new ones; the first player to set foot on a new rock gets the credit on the Board (Finds) and a chart discovery.
+
+**Harvest and the basket.** Every producing station has a basket, including the island's own trees and stone outcrop. Everything a station makes lands in its basket: its own slow cycle while the Writ is lit (a level-1 field: 1 pale grain every 15 min; a lumber camp: 1 log every 10 min; a pier: 1 catch every 20 min; each of the island's own trees: 1 twisted log every 2 h, so the six together make half a level-1 lumber camp; the stone outcrop has no cycle, because stone never comes by itself, only by working it), plus the active action's output when the player works that station. A basket holds what accumulates within the 48-hour offline cap and then waits; there is no separate basket number (a level-1 field's cycle fills to 192 in 48 h). Walking up to the station and using it moves the whole basket into the **holding store**; the first harvest of each station kind is a short scene. Nothing spoils. A new field is sown once before it cycles or can be worked: Use on it, Sow, and it takes 1 grey seed; from then on it reseeds itself for as long as it keeps its Ground, through fading too. Kesh tosses 4 grey seeds, one for each plot line 1 tethers, once the first plot has a word ("Now it knows it's for growing. Put those in."); a Kindled who named a plot before talking to him gets them on the next Talk; where later lines' seeds come from is the economy pass.
+
+**Plots with one tile.** A plot can be set with a Ground tile alone; its Virtue slot reads "You don't know any Virtue words yet" and can be filled later for the usual 1 gin. A Ground tile decides the building; without a Ground the plot cannot be built on. The first Virtue, ישן, counts its days from the moment it is set, not from the plot's naming. Any change to either tile restarts the count, since the plot no longer has the name it kept; confirming the same sentence is not a rename and costs nothing. The count runs on through the grace period and pauses while the plot is faded. Its bonus raises only the plot's own basket cycle, never the active action: the words work on the plot, the hands are the player's.
+
+**Building upgrades** (David, 2026-10-15; Valheim's workbench is the model). A station is upgraded by building **pieces** around it, as physical objects in the world, not by pressing a button. A named plot is a 6 × 6-tile area with its station at the center; upgrade pieces stand inside that area. A station's level is 1 plus the number of different pieces standing in its plot (each kind counts once). Every station kind has its own open-ended list of pieces, so new levels can be added without end; each piece is one data entry: station kind, materials, footprint, skill level needed, Writ line needed, and its effect. The effects each piece brings are worked out later; until then every piece gives a placeholder +25% to its station's cycle speed (additive), so levels are felt from day one. Like the Virtues, pieces speed only the station's own cycle, never the hands: a level-2 field reads "By itself: 1 pale grain every 12 min" and "By hand" stays at 20 s.
+
+- **Building one.** Use a station → *Build here* opens build mode: the pieces this station can take, their costs and what they need; a piece already standing in this plot shows "Standing" instead of its cost, and picking it highlights it in the world. Pick one; a ghost of it follows the cursor (or the left stick), snapping to the tile grid, green inside the plot's ring and red outside it. It turns in 90° steps (R on the keyboard; on the pad R1 turns it clockwise and L1 back, on every preset, because build mode has its own buttons like a menu: Cross places, Circle leaves, nothing attacks or dodges; on touch a turn button beside the ghost, and a second tap on the same tile places it, the first showing "Tap again to build"), and its footprint turns with it. It is red, too, over the signpost, over another piece, or where it would wall the signpost off: there must always be a walkable way from the plot's edge to the signpost. Confirm: the materials leave the store and a short building moment plays (a hammer, dust, the piece standing up).
+- **Moving and taking down.** Pieces can be moved any time for free, and taken down to get every material back into the store: nothing is ever destroyed here. If the store can't hold the whole refund (a stack at 9,999), the take-down is refused whole with the store-full line ("Store: twisted logs full.") and the piece stays standing.
+- **Limits.** Two pieces per station per Writ line, and one of each kind per plot (a second clay channel would add nothing to the level). A piece that needs a higher Writ line or skill level shows in the list with what it needs.
+- **Fading.** Pieces fade with their plot and return with it.
+- **Visitors** see every piece: a well-built field is how a holding shows its work.
+
+Starting pieces, names open to LORE: **field**: clay channel (1 × 4 tiles; 300 logs, 150 stone), seed jars (2 × 1; 200 logs, 40 pale grain), threshing floor (3 × 3; 400 black stone, 150 logs; Writ line 2), none of them needing a skill level in M2; **lumber camp**: chopping block, drying rack, saw-horse; **quarry**: hoist, sorting sieve, stone sledge; **forge** (later): anvil, quench trough, bellows. The island's own trees and stone outcrop take no pieces.
+
+**The starting holding's layout** (requirements for the data, before M2 Task 5 names plots). A small island about 28 × 20 tiles whose edge blurs into haze. The Writ post stands on the swell at the center, its crack running north toward Malkhut's glow. The holding store and the weapon rack stand within three tiles of the post, so every trip home ends in one place. The four 6 × 6 plots sit in a loose ring around the post, with paths between them, never touching each other or the post. The trees (about six, mixed dead and living branches) stand on the west side and the stone outcrop on the east, each within ten tiles of the post. The landing, where the boat ties up, is on the south shore. Kesh's needle of rock is visible a stone's throw off the south-east shore: not walkable, and he is spoken to from the shore's edge (Talk works across the water). Leave free ground on the north side for later Writ lines' plots.
+
+**Sleep.** Lying down by the Writ post is the in-world log-out; the hint says so plainly. It is the SLEEP button at the foot of the Writ panel, with no spot or prompt of its own: the Kindled sits down against the post (the sit row, in the sheet contract but not drawn yet: until ART draws it, the Kindled turns to the post and stands still for 0.6 s, and the row plays without code changes once it exists; a lying-down row can come later), the screen cuts to the sleep screen, and the game logs out to the start screen. Sleeping never stops the active action: it runs on offline up to the cap, exactly as when the tab is simply closed, which is never punished either. On the next log-in the **While you were away** card sums up the holding (see UI toasts in Spaces and interaction).
+
+### Skills
+
+| Skill | Produces | Building | Lore note |
+| --- | --- | --- | --- |
+| Woodcutting | Logs | Lumber camp | Harvesting the Form's body (Layer 1) |
+| Mining | Stone, ore, rare bone-ore ("Marrow Vein") | Quarry | Deep veins hint the Shards are flesh |
+| Farming | Crops | Fields | Sleeper Shards have warm soil |
+| Deep-casting | Fish, Rind-Eels, Peelings, lost items | Pier | Catches items players lost months ago (Layer 4) |
+| Cooking | Food (combat buffs) | Kitchen |  |
+| Smithing | Weapons, armor | Forge | Azazel's art: metals and weapons (1 Enoch 8; Layer 3) |
+| Alchemy | Potions, bombs | Lab | Shemyaza's art: enchantments and root-cutting (Layer 3) |
+| Tinkering | Ship parts, Writ parts, later the Thread-Lens | Workshop | Armaros's art, the undoing of enchantments (Layer 3); the Thread-Lens reveals Sparkglass routing (Layer 2) |
+| Weaving | Cloth, sails, Veil panels | Loom | Kokabiel's art, the constellations: Veils and navigation (Layer 3) |
+| Scribing | Writ lines, Veil names from route-letter rubbings | Writing desk | Penemue's art, writing (1 Enoch 69): even the Writ is forbidden (Layer 3) |
+
+Skill levels come from doing: each action gives skill XP, and levels unlock better stations and recipes (the curves are the economy pass). The weapon rack at the holding holds every weapon you own; the Forge repairs rusted ones and crafts from blueprints (Encounters & dungeons).
+
+### The Writ and erosion
+
+- **Charge.** The Writ holds a charge that drains in real time, online or offline (this settles the open question: it drains while you are away; the grace period below is what makes that fair). A new Writ is pressed with two days of charge of its own, the hint's "keeps its name two days", and drains from that moment: there is no unfed state. One wild sliver adds a third, about two days, so a full Writ holds six (144 h). Sealed gin fills the same as a sliver; a piece of humming glass counts as three slivers, a deep glass as nine. Glass is fed whole and never wasted: a piece goes in only if it fits under full, otherwise it is refused, never fed in part. The Writ is full when not even a sliver fits (over 96 h): then every kind but deep glass is refused with "Full.", the charge line says full, and the letters are clear gold. So slivers and gin top up, humming glass fills an empty Writ in one go (in practice it relights a dark one), and deep glass fits no Writ: it is for the Weighing (25 gin) and Sealed gear, and its tooltip says so. Feeding takes from the holding store first, then the pack, because the pack is what goes abroad. Fill feeds wild slivers only, one by one while they fit; gin is money, so it is fed only when the player picks it. In words, the charge reads "less than a day" under 24 hours (when the chip turns ember), otherwise the nearest whole day spelled out: "about a day" (24–35 h), "about two days" (36–59 h), up to "about six days"; a dark Writ reads מת. The exact hours are in the tooltip, and the low-charge toast fires when the charge drops under 24 hours. Its letters glow from ember (low) to clear gold (full).
+- **Charged:** all plots work and the holding can grow to new plots.
+- **Fading, step by step** (Lore §4.2). As the charge runs low the outer letters flicker; nothing is lost. At zero the aleph goes dark and the Writ reads מת ("dead"): production pauses, but the island still remembers itself for a grace period of 48 hours, the same as the offline cap. After that one Writ line fades each day, from the outside in, and the plots it names fade into haze with their buildings, stock and decorations frozen as they were. The Writ post's own plot never fades. The moment any Sparkglass touches the Writ, the aleph relights and faded lines return one after another within minutes. **Nothing is ever destroyed**; coming back after a break must never feel like a punishment.
+- **Writ lines** (tiers) add more inscription. Line 1 (the Name) tethers 4 plots; every further line tethers 4 more and unlocks the next skills and building levels. A new line is scribed at the Writing desk (Scribing) and costs Sparkglass: 20 gin for line 2, doubling per line. In the UI, "tether" stays as a verb: "your Writ tethers 12 plots".
+- **Plot sentences** (Lore §4.5). A plot is named with two word tiles, right to left: the Ground says what the plot is for (field, quarry, pier, forge…) and decides which building fits it; the Virtue asks something extra of it. A tile once learned works on any plot. Tiles come from Kesh (odd catches), Tabita (tablet scraps), waymarks, Washed Tablets and decoded Herald lines; the starting lexicon of 30 and their suggested effects are in Lore §4.5, and this chat sets the numbers in the economy pass. Starting values for the first two: אדמה makes a field; ישן gives +1% yield for every day the plot has kept its name, up to +20%. Renaming a plot costs 1 gin. The plot seal and its sigil are the plot's signpost and its map icon.
+- **Certification.** Tabita writes the holding's Name round a rim-band; fitted to the Writ at home, it sets in the warmth and the Writ is certified. A certified Writ is a Name spelled true: its rim glows with the rest, it can take new Writ lines, it trades at Concord counters at full rate (uncertified: 5 slivers = 3 gin instead of 4 = 3), and its grace period is the full 48 hours (uncertified: 24, but only from the milestone that opens the Wet House; while no one can be certified, uncertified Writs get the full 48). Certification is once per Writ and survives fading. The Scriptorium's flaw is lore only and has no number.
+
+### M2 numbers (answers for M2 Task 3)
+
+Starting values for the holding build. Pass 3 (economy) may rescale every cost against these rates; the rules stay.
+
+| Question | Decision |
+| --- | --- |
+| **Skill XP** | Skills have no level cap (David, 2026-10-15). XP per action = the action's base time in seconds (a dead branch, 4 s: 4 XP; a living branch, 8 s: 8 XP; surface stone, 6 s: 6 XP; Farming as active action, 1 grain per 20 s: 20 XP). Faster tools later give more XP per hour, never more per action. XP to go from level L to L + 1 = round(40 + 12,300 × (1.08^L − 1.08)): each level costs about 8% more than the one before, so levels come quickly early and ever more slowly, with no end. At one XP per second of work: level 2 at 40 XP (10 logs), 10 at about 47,000 (13 h of active work), 20 at about 300,000 (3.5 days), 40 at about 2.7 million (a month), 50 at about 6.4 million (2.5 months), 60 at about 15 million (5.5 months, past what one skill gets in a Telling). Levels reset each Telling, so the curve only has to hold for nine months. Recipe gates stay at 20 and 40, with later ones at 60 and 80 for deep-ring materials; the highest level in each skill this Telling is a record on the Board's Finds. Offline work earns XP at the same rate, inside the 48 h cap. Basket cycles earn no XP. |
+| **Buildings on Writ line 1** | Line 1 tethers 4 plots. Naming a plot with a Ground tile builds its station at level 1 for free: the word does the building (in M2 only אדמה, a field). Stations go up in level by having upgrade pieces built around them (see Building upgrades). Each Writ line allows two pieces per station: line 1 allows two, line 2 four, and so on without end. The first field piece costs 300 logs and 150 black stone. The island's own trees, stone outcrop and Writ post are stations outside the plots, always level 1. |
+| **Pack and store** | The pack is what a Kindled carries abroad: 20 slots; materials stack to 50 per slot, Sparkglass to 99, consumables to 5. Gin is a purse and word tiles are knowledge: neither takes a slot. The holding store sits by the Writ post, reachable only on the holding: one stack per item kind, as many kinds as exist, each capped at 9,999 (Sparkglass and gin are uncapped). When a stack is full, emptying a basket moves only what fits; the rest stays in the basket, so nothing is lost, and the toast says so. Baskets empty into the store; the player moves things store ↔ pack in the inventory. Death costs only what is in the pack. |
+| **Sparkglass in M2** | M2 has no voyages, so a Writ would go dark about four days after it is pressed (its own two days plus Kesh's first sliver). That is wanted: fading and relighting are M2 systems to test. For M2 builds only, behind a data flag (`m2Scaffold`), Kesh tosses one more sliver once per tide ("Don't get used to it."); the flag goes away in M3, when caves and wrecks give glass. Playtests can also use the grant CLI. |
+| **Basket cap 200 vs 192** | 192: the cap is derived (what 48 h of the station's cycle makes), not a stored number. |
+| **Trickle vs basket cycle** | One mechanism: the basket cycle is the trickle (see Harvest and the basket). The old "10% of a worker's rate" line is gone. |
+| **What fades with only line 1** | After the 48 h grace, line 1 fades on the third day: all four tethered plots fade into haze, frozen with their stations, baskets and contents. The Writ post, the island's own trees and its stone outcrop never fade, so a dark holding can still be worked by hand and a sliver relights everything within minutes. |
+| **Active action while the Writ is dark** | While the Writ reads מת, nothing runs offline and no basket cycles. The player's hands still work: the active action runs only while the player is online on the holding, at full rate and full XP. Dark means idling stops, not that the player is locked out. |
+| **Toasts and the no-fade text rule** | Toasts never fade their alpha: a toast holds 3 s and then blinks out in one frame; a new toast pushes the older one up one line, two at most. |
+| **Writ drains offline** | Decided (pass 1): it drains in real time, offline too; the grace period makes it fair. The open question is closed. |
+
+### M2 screens (for the UI kit)
+
+What each M2 screen shows and what the player can do there. ART designs from this list; MAIN builds each screen in its M2 task. Every screen works with mouse, controller (Cross confirms, Circle backs out, the left stick or D-pad moves focus) and touch.
+
+| Screen | Shows | The player can |
+| --- | --- | --- |
+| **Holding HUD** | Top left: the island's Name as typed and in the Old Letters, with a Writ chip (charge in words, "about four days", ember when under a day, מת when dark). Top right: the gin purse; the menu gear. Bottom center: the active-action chip (station icon, skill name and level, a progress ring for the current action, a thin XP bar to the next level); empty when idle. Bottom left: the toast strip. Bottom right: the pack button with its fill (12/20). Over the world: the interact prompt (verb + glyph) on the nearest interactable. | Walk, interact, open the inventory, open the menu, stop the active action from the chip. Stopping has no binding of its own: it is on the chip (click or tap) and in every station's panel (Stop working), and walking to another station already switches the action. |
+| **Inventory** | Two panes: the **pack** (20 slots, 5 × 4) and, on the holding, the **store** (a scrolling grid). Tabs filter both: all, materials, Sparkglass, consumables, lore objects. A **Words** tab lists every known tile (Ground or Virtue, element color, meaning). The header shows the purse and Sparkglass totals (wild, sealed). The two consumable slots (Q / F) sit under the pack. | Move a stack or one item between pack and store (click or drag; Cross moves the stack, Square moves one), sort, filter, assign a consumable to a slot, read tooltips. Nothing can be destroyed: nothing is ever destroyed in this world. |
+| **Item tooltip** | Name; a kind line (Material · Mining); the card text in the muted lore style with its divider (ART's rule); number lines (count, what it does: "Writ: +⅓ charge, about two days"; a Ration's heal); where it comes from ("From: twisted trees"); rarity pips once gear exists. | Nothing: it appears on hover or focus and never takes input. |
+| **Writ panel** (Use at the post) | The Writ face: אמת and the Name, each letter lit, flickering or dark; the rim (certified, or "not certified: the Wet House in Malkhut"); the charge as words with the exact hours in its tooltip; the state line (Lit / Flickering / Dark since …, grace ends in … / line 1 fading); the Writ lines, each with the plots it tethers and their state; the next line's needs (certified, Writ clay, 20 gin), greyed until possible; the Sparkglass in the pack and store by kind. | Feed glass (choose a kind, one at a time or Fill, with a preview of the charge it gives before confirming; a kind that doesn't fit under full right now is greyed, "Too much for your Writ now", and deep glass always is, "Too much for one Writ"; on a full Writ every other kind reads "Full.", and a greyed button's tooltip says when the next sliver fits, "A sliver fits in about 4 h"; Fill feeds wild slivers only). Panel lines: "Charge: about two days" ("…, full" when full); "Line 1, the Name: tethers 4 plots · lit"; each kind's row "2 in the pack, 1 in the store", gin "5 in the purse", or "none"; the gin count "× 3" with − and +. Buttons: FEED ONE on each glass row, FEED 3 on the gin row (the number follows the count), FILL under the list. Refusals: "Name the island first.", "The island has its Name.", "You don't have that many.", "The Writ only takes Sparkglass.", fit a carried rim-band, scribe the next line (later, at the Writing desk). Renaming the holding is possible later at the Wet House for 10 gin: Tabita writes a new rim-band, which the player fits at home, and the Writ is re-certified (decided 2026-10-16). |
+| Weapon rack (Use on the rack) | The title and LORE's tooltip line; one row per weapon owned: its name, its card, and its kit in input order (Hookblade: "Arc · Hook-thrust · Haul"); on the right "Chosen", a CHOOSE button, or greyed "It needs a smith who knows it" for a weapon the game can't play yet. In M2 the rack holds the Hookblade alone, given once on arrival behind m2Scaffold, and chosen; in M3 the wreck takes over, and a Kindled who already has the Hookblade finds the other two there and they are carried home as usual. Runs still start from START RUN on the start screen until boats give the holding its landing; that run takes the weapon chosen here, with no picker of its own. | Choose the weapon for the next run (Up/Down, Cross chooses, Circle closes). One weapon is always chosen. A refusal is a panel line. |
+| **Plot sentence** (Use on a plot) | The plot's ring with two slots, right to left: Ground and Virtue. The known tiles that fit the selected slot, each with meaning, element color and effect. A preview: the station the Ground builds, the Virtue's effect, the sigil drawn as one line. The cost (first naming free, renaming 1 gin). The station's level and the pieces standing in its plot. | Pick tiles, confirm (the seal scene plays), leave the Virtue empty, rename for 1 gin. |
+| **Station basket** (Use on a station) | Station name and level; what it makes, in two labelled rate lines: "By itself: 1 pale grain every 15 min" (its cycle; no such line at the stone outcrop) and "By hand: 1 pale grain every 20 s" (what working it gives); a rate line counts items one at a time as the basket fills (the trees read "By itself: 1 twisted log every 20 min", not "6 every 2 h"), and shows a number above one only when one action really gives more (a living branch: "2 twisted logs every 8 s"); the basket as a picture and a count; time to the next item; while the player works here the By hand line becomes "You: 1 twisted log every 4 s", highlighted, so there are never three lines (always the item's full name); the skill's level and XP to the next. | Sow a new field once (1 grey seed; until then the panel shows only Sow and "Not sown yet."), take all (to the store), start working here (sets the active action), stop working. Build here opens build mode. |
+| **While you were away** | The card from Spaces and interaction, M2 lines only, at most six, in this order: time away; one line per station kind, summed ("Fields: 56 pale grain, in the baskets", "Trees: 18 twisted logs, in the baskets", "Outcrop: 40 black stone, in the basket": every station line ends by saying where the things wait, "basket" for one station and "baskets" for several, each counting the active action's output with the cycle's); one line for all skill levels gained ("Woodcutting 7 → 9 · Farming 3 → 4"); the Writ now ("about four days left" or "dark since …; the outer line faded"). Visitors, the Board and Hearth-warm join in later milestones; when they push the card past six lines, time away and the Writ always stay, and the last line folds the rest (LORE's wording until the journal exists, then "More in the journal"). | Dismiss with any input. |
+| **Toasts** | Bottom left, one line each, glyph plus text, 3 s, blink out, two at most. M2 kinds: skill level ("Woodcutting 2."), Writ low ("Your Writ has about a day left.", once per drain), Writ dark ("Your Writ reads מת."), store full of a stack ("Store: twisted logs full."), pack full ("Pack full."). Item gains are not toasts: they float briefly as "+12" over the station (taking a basket shows "+3" there, not a message), and an empty basket simply shows empty in its panel. | Nothing; toasts take no input. |
+| **Creation** | Three steps with a back button: **Remembrance** (four cards: the image line, the starting clothing on a figure, the Narrator line on hover; Lore §14.0); **Appearance** (clay tone, four swatches with the tooltip and Narrator line; hair and build once their sprites exist; a figure turning through the 8 facings); **Name** (the character's name, typed, 2–24 characters, both filters, meaning the safe-letters filter and the offensive-word check, plus the drawable-letters rule; the refusal line is LORE's "That name won't hold. Try another.", since there is no Writ in that scene). Timing: the opening line holds 3 s on black or until any input, the closing line 2 s; the Appearance figure holds each of its 8 facings 0.6 s, and the left and right inputs (or a drag) turn it by hand, pausing the turn. The island and the boat are named later, in play. | Pick, go back, randomize appearance, confirm. |
+| Build mode (Use a station → Build here) | A side list of the pieces this station can take, each with its picture, materials (with what the store holds), what it needs (skill level, Writ line) and its effect; the station's level and its pieces count against the Writ-line limit (1/2). In the world: the plot's ring drawn on the ground and a ghost of the chosen piece, green where it fits and red where it doesn't. | Pick a piece, place it (snaps to the grid, rotates in 90° steps), confirm or cancel; select a standing piece to move it or take it down (materials back to the store); leave build mode. |
+
+### Visits
+
+- Any player can visit your holding from the map or a friend list. It loads as a snapshot; if you're online, you appear live.
+- Visitors can buy from your market stall, leave a gift, sign the guestbook, and help once a tide (water a field, stoke the forge) for a small bonus to both.
+- Guestbooks double as a lore channel: anonymous entries signed "the Youth" appear weekly.
+- Layout and decorations are yours to arrange: the holding is how others see you.
+
+## The ship
+
+The ship is your key to the Hollow (Lore §3.1): its Veil decides how deep you can sail, its drift-sail how fast, its hull what you can carry home and how many sail with you. There is no wind and no water; the Hollow pulls at names, and the ship is built around that pull.
+
+**Depth is letters.** The Veil is the shroud wound round the hull, stitched first with the ship's Name and then with every route letter rubbed from a stele. The Hollow leaves a hull alone as far as its letters reach: each ring needs a count of distinct letters on the Veil, and the hull tier must allow it too. At the ring edge the Veil frays and flickers, the boat slows to 25% and turns gently back after 3 s, with the hint "Your Veil is too short for deeper water." Letters are forever: a rubbing, once stitched, stays through every later hull.
+
+**Speed is the sail.** The drift-sail is loose, lightly lettered cloth; turning it steers. Base speed comes from the sail tier. On a route whose letter is on your sail, the ship drifts 30% faster: sailors who have been somewhere get there quicker. Cloth comes from Weaving, the stitching from Scribing.
+
+| Tier | Ship | Seats | Reach | Letters needed | Built with (starting values) |
+| --- | --- | --- | --- | --- | --- |
+| 0 | Shell-raft | 1 | The wash-up zone; it only drifts | 0 | What every Kindled wakes on |
+| 1 | Patch-skiff | 1 | Ring I | 0 | The raft, 5 twisted logs, 1 strip of your own clothing (the first Veil) |
+| 2 | Lettered sloop | 2 | Rings I–II | 1 (ת) | 40 logs, 10 cloth, 20 gin; a small figurehead |
+| 3 | Scribe-ketch | 3 | Rings II–III | 4 | 80 logs, 20 metal, 30 cloth, 60 gin; deck gear slot |
+| 4 | Name-barque | 4 | Rings III–IV | 9 | 150 logs, 60 metal, 60 cloth, 200 gin; crew quarters |
+| 5 | Tevah | 4 | Ring V, the Deep | 15 | A Work-scale build; the economy pass sets it |
+
+**Parts** (upgraded separately within a tier):
+
+| Part | Upgrade effect | Built with |
+| --- | --- | --- |
+| Hull | HP in boarding fights, cargo space, seats (by tier) | Wood, metal |
+| Veil | How deep: distinct route letters stitched after the Name; Veil-Cutters can cut letters out mid-fight, briefly exposing the ship to erosion until re-stitched | Cloth (Weaving), rubbings (Scribing), Sparkglass to set the stitches |
+| Drift-sail | How fast; +30% on routes whose letter it carries | Cloth (Weaving), Scribing |
+| Deck gear | Utility: deep-casting nets, salvage hook, later a cannon | Smithing, Tinkering |
+| Crew quarters | How many party members sail aboard (by tier; later) | Wood, food supply |
+
+- Ships show their upgrades visibly on the map, including the Veil's length and its letters, so progress is something others can read.
+- Autopilot: a set course keeps sailing while you are offline; if danger appears on the route the ship drops anchor and waits. Hailing another ship opens chat; inviting makes a party, whose name is the host ship's Name.
+- A party sails on one ship: the host's. Seats are the cap. Everyone aboard shares the host's Veil reach, so a Name-barque can carry a new Kindled into Ring III, and that is how friends pull each other along.
+- Docking at a Shard, a city or your own holding switches to the walkable scene; your boat waits at the shore. Death returns the boat to your holding.
+
+## Social mechanics
+
+Most togetherness comes from shared, persistent traces, not from being online at the same moment. In the lore, this cooperation is itself the ritual (Layers 5 and 8).
+
+| Mechanic | What players see | Secret meaning | Needs real-time? |
+| --- | --- | --- | --- |
+| **Works** (community projects) | Server-wide builds that open a route when finished; everything you bring is counted under your bead number | Sutures closing the Form's wounds; lights the Tree of Routes | No |
+| Market stalls | Your holding sells goods; buying means visiting |  | No |
+| Traces | Messages at dungeon entrances, markers where players fell, wreck logs; rare pre-dated traces | Earlier cycles of Kindled | No |
+| Guestbooks | Signed visits; weekly entries from "the Youth" | The first Kindled writing to you | No |
+| **The Three Withheld** | One shared HP pool, whittled down over days by individual runs | Each kill advances a hidden Mending counter (the Feast) | No |
+| Surfacing Shards | New Shards appear for everyone; first settlers to explore get the credit | Pulled toward completed Sutures | No |
+| Washed Tablet chain | Tablet fragments spread across players; full text needs the whole server | The Shattering was deliberate (Layer 7) | No |
+| Live map & cities | Ships sailing, players walking in Pillared Cities, chat |  | Low (1–2 updates/sec) |
+| Scheduled events | Unwritten raider invasion at a fixed time each evening |  | Low |
+| Co-op runs | Fighting together in an encounter |  | Yes |
+
+### The tide and the lighting
+
+The Hollow has no day. Its light swells and ebbs once in a **tide**, which is exactly 24 hours of server time, and in-world text counts in tides. The **full of the tide** is a fixed hour chosen for the server's players (starting value: 20:00 Europe/Berlin, in game data). It is the game's one recurring appointment, built so that being in a city at that hour is the best moment of the day without punishing anyone who isn't:
+
+- **The Tide Bell** rings in every city and as a quiet toast anywhere in the world five minutes before and at the hour.
+- **The lighting** (script: Lore §14.9) is a two-minute scene in Hearth Square: the hearth is fed, the hearth-speaker gives the Recital, the crowd answers the last line (players standing in the square say it together: one shared button, and the line appears over every head), the crier reads the new tablets on the Board of Works, in order: Works (progress, then "given most this tide"), First in, Finds; the names are pressed-in tiles on the Board and in the subtitle, never spoken by the crier, so no player name is ever voiced. Players present get **Hearth-warm** until the next lighting: +5% holding yield and +5% skill XP. Small on purpose: the reason to come is the people.
+- **The tithe-bowl** is open all tide, but Sparkglass dropped in from the first bell to five minutes after the scene counts double toward the Penance chain (Concord reputation; faction pass). The fire eats it; the lore says where it goes.
+- **The Board closes its tide:** "given most this tide" is read out and reset; First in gets the tide's new tiles; new Petitions go up. A Work that crossed its line since the last lighting is declared finished here, with the Herald's reaction out at the stele, and its route lights on everyone's chart.
+- **Half an hour later** (20:30) the scheduled Unwritten raid hits the shallows: the party event for whoever stayed in the city together (M6). Until M6 it is a placeholder hint only: "Half an hour on, the Unwritten test the shallows. Stay with the others, or go." and nothing happens.
+
+Everything that happens at the lighting can be caught up on from the Board at any hour; only Hearth-warm and the shared line need you there.
+
+### The city's counters and boards
+
+Services live where Lore §17.1 puts them; how they work is below. Everything on a board is a clay tablet in the UI, and every number on it is live from the server.
+
+| Service | Where | Rule |
+| --- | --- | --- |
+| **Harbour board** | Common Quay | Every Kindled who has come in, grouped by arrival tide, newest at the top; the player's tile is pressed in on first docking. A tile shows "first in" or "in together" from the Tally choice. Public, scrollable, searchable by name. |
+| **Registry and the counting bead** | Hearth hall | Iltani records the island's Name and the Remembrance and gives a counting bead. Its number is the player's place among every Kindled who has registered on this server (1, 2, 3…), fixed for the Telling. Works tallies, Finds, the harbour board and the Weighing record under the bead number; the bead is also the party-invite and friend-list handle. Before M4 the registry is the harbour tender. |
+| **Board of Works** | Hearth Square | The notice board in five columns. **Works:** each Work's progress bar and "given most this tide" (top three bead numbers with names). **The Withheld:** world-boss HP and the top blows struck. **First in:** this tide's arrivals. **Finds:** records (largest glass, deepest ring reached, a new Shard first set foot on) with the finder's name. **Petitions:** side quests; each names a place and a person, pays in gin, and is taken by touching its tablet, which adds it to the journal's errands. Some are everyone's (Rind-Eel rind for the Thread Lofts, repeatable per tide), some are bounties with a count, some are one-offs (the lost shoe). |
+| **Works** | Beacon footing on the breakwater, later each Work's site | A Work has a materials list (the Tav Beacon: 2,000 black stone and 300 glass, any kind, for a 10-player alpha; scales with the server's registered count) and a line marked "enough". Hand materials to the clerk at the site; each unit is a stroke under your bead number, and the clerk's tablet shows this tide's top three givers live (names as tiles, the player's marked when true). One finished Work lights one route (large Works later may light up to three). Finishing is declared at the next lighting. The Beacon opens ת to every sail: until then the ת route is sailable only in the calm radius. |
+| **The Weighing** | Weigh-House, second terrace | Wild glass is weighed into sealed gin at the Concord rate: 4 slivers = 3 gin, 1 humming glass = 4 gin, 1 deep glass = 25 gin (counters weigh wild short; Scriptorium and Unwritten take wild at face value). The counter checks the bead first; no bead, no weighing. Sealed gin is the price unit at every stall. \*\*Puzur-Amurri\*\* buys wild glass "between us" at 1 sliver = 1 gin, up to 10 slivers per tide per player (his stock of beads runs out; it refills at the lighting), and sells: Writ clay 10 gin (one per Writ line), Veil thread 2 gin per letter stitched (for players without Weaving and Scribing), a "map, mostly right" 3 gin (inks three random uncharted rocks in the ring, one of them already gone), and three common Ground tiles from a stock that rotates each tide at 8 gin each. \*\*Writ line 2\*\* costs one Writ clay plus the 20 gin scribe fee at the Writing desk, so 30 gin in all, and needs a certified Writ. |
+| **Thread Lofts** | Third terrace | Veil thread and Veil stitching for players without Weaving and Scribing, at a markup. |
+| **Wet House** | Third terrace | Tabita certifies Writs (rim-band, free the first time, 5 gin after), buys tablet scraps for word tiles (one tile per scrap, chosen from two she offers off a list that grows with the Washed Tablet chain; the second scrap offers רחב or שקט), buys Glowing Shells unbroken at 6 sealed gin (the "bring me three" chain: Encounters & dungeons), and sells common Virtue tiles at 8 gin. |
+| **Kallistos's reading-boat** | Under the Wet House | **Cipher leaves:** seven, sold one at a time in order (1 sliver, then 2, 4, 6, 10, 15, 25 gin); each leaf resolves three more of the 21 Choir-hand letters in every Herald line the player sees, so with all seven every line reads in full. Leaves are flawed on purpose: six letters come with wrong names, and reading a stele's own small print with a leaf in hand corrects them in the player's codex. **The chart:** a blank skin with Malkhut at its center that fills as the player sails. Each discovery (a wild rock, wreck, cave, trace, stele, surfaced Shard) is worth 1–3 chart points; 10 points buy one leaf instead of gin. The chart is personal; its union across the server becomes the Chart overlay (Layer 5) later. |
+
+### People who are systems
+
+- **Old Kesh** (his rock by the player's holding) trades one word tile for one odd catch: things from deep-casting and haze-diving tagged *odd* (a spoon, a bell, a shoe…). One trade per tide; he picks the tile from his own list in a fixed order (חלום first), so every player's first odd catch earns the same word. Odd catches come up from a pier about once in 20 casts, and from every haze-bank pool. He teaches haze-diving at the start of hour two, in a first-time scene aboard the player's skiff.
+- **Tally**: a per-player flag, rival or companion, set at the first meeting and never reset. Companion: tips in new places, a line at each first visit. Rival: needles, remembers who won. Both: she keeps the player's death count and shows it. Alpha: dialogue only. TODO (next iteration): as a companion she joins a cave once per tide as an AI ally when called; as a rival she races the player to clear it.
+- **The Waymark Herald** speaks once per stele visit; the share of its line that resolves is the player's leaf count times three letters.
+
+### Codex and journal
+
+One screen (J), two shelves. The **codex** is a shelf of clay tablets, one per subject, pressed the moment the player first learns it: the trigger is a script event, a first interaction (first stele, first Husk, first counter) or a first item. The **journal** holds the personal side: Remembrances compared, people met with their last line, traces read, promises made, and the **errands** list, each errand with its place and person, where touching it marks the place on the chart. Both survive death and carry over between Tellings. Entries grow in place: a new line on an old tablet is marked with a small ember point until read, so the player sees what they used to believe. Unlock notice: the Pressed toast, never a popup. Search by word across both shelves. Triggers for hour two: Plot sentences on the second plot's naming; Sealed glass on the first Weigh-House trade; Haze-diving at the end of Kesh's lesson; growth lines on the Scriptorium (the shell sold) and the Concord (the first lighting attended). Journal counters: haze-dives, odd catches found and traded, traces left and read, deaths. Errands added by the script are added by its event, and an errand clears when its place and person have both been used. The Narrator's loading-screen lines are a pool keyed to progress flags; the hour-two closing line fires on the first loading screen after the first haze-dive. Entries and final text: Lore §16.6.
+
+### Later
+
+- Guilds: a shared guild holding built from members' contributions; the guild's name is its ship's Name.
+- A server-wide feed on the Board of Works: new records, finished Works, big finds.
+- The Hush (Lore §13): one evening per Telling when two Works race on the Aleph route and the map tears; the vote is by action. Design pass after the alpha.
+
+## Open questions
+
+Game design questions still open. Lore questions live in Lore & setting §10; decisions already made are in the decision log in Workstreams.
+
+- [ ] Should the Writ drain while a player is offline, or only while online?
+- [ ] Consumable keys on keyboard and gamepad (left open by the controls decision).
