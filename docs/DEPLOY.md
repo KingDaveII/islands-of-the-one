@@ -5,7 +5,8 @@ CI is built, pushed to GHCR and deployed automatically. Production is not set up
 
 ```
             ┌──────────────────────── VPS: /opt/islands (compose project "islands") ────────────────────────┐
- browser ──▶│ caddy :80/:443(+udp) ──▶ /api/*, /matchmake/*, /health, WebSockets ──▶ server :2567 ──▶ postgres │
+ browser ──▶│ caddy :80/:443(+udp) ──▶ /steer, /steer/* ─────────────────────────────▶ steering :5180        │
+            │                     ├──▶ /api/*, /matchmake/*, /health, WebSockets ──▶ server :2567 ──▶ postgres │
             │                     └──▶ everything else ──────────────────────────▶ client :80 (nginx)        │
             │ backup: nightly pg_dump 03:00 UTC, 7 days kept                                              │
             └──────────────────────────────────────────────────────────────────────────────────────────────┘
@@ -26,9 +27,9 @@ Accounts need no secrets: sessions are random tokens stored hashed, passwords ar
 
 | File                                   | Purpose                                                                          |
 | -------------------------------------- | -------------------------------------------------------------------------------- |
-| `docker/compose.staging.yml`           | caddy, client, server, postgres 16 (named volume), backup                        |
+| `docker/compose.staging.yml`           | caddy, client, server, steering, postgres 16 (named volume), backup              |
 | `docker/Caddyfile`                     | `{$STAGING_DOMAIN}` with automatic HTTPS and the routing above                   |
-| `docker/deploy.sh`                     | runs on the VPS: `pull` + `up -d` (`--login`, `--no-pull`, `--status`, `--logs`) |
+| `docker/deploy.sh`                     | runs on the VPS: `pull` + `up -d` (`--login`, `--no-pull`, `--status`, `--logs`, `--restart-steering`) |
 | `.github/workflows/deploy-staging.yml` | build + push images, upload the files above, deploy, wait for `/health`          |
 | `.github/workflows/release.yml`        | on a published release, retag that commit's images as `vX.Y.Z` and `latest`      |
 
@@ -38,6 +39,7 @@ Accounts need no secrets: sessions are random tokens stored hashed, passwords ar
 | ---------------------------------------------- | -------------------------------------------------- |
 | `ghcr.io/kingdaveii/islands-of-the-one-server` | `<full commit sha>`, `staging`, `vX.Y.Z`, `latest` |
 | `ghcr.io/kingdaveii/islands-of-the-one-client` | same                                               |
+| `ghcr.io/kingdaveii/islands-of-the-one-steering` | `<full commit sha>`, `staging` (not released: it is David's tool, not part of the game) |
 
 Staging always runs a pinned SHA (`IMAGE_TAG` in `/opt/islands/deploy.env`); `staging` is a moving
 pointer for humans. `/health` returns `{"status":"ok","version":"<sha>",...}`, which the deploy job
@@ -54,8 +56,10 @@ should show the new SHA alone, and a `server` part means the two images are out 
 - A `deploy` user in the `docker` group. Its SSH key may be restricted (`restrict`/`no-pty`, …):
   the workflow only uses `scp` and non-interactive `ssh host 'command'`.
 - SSH on a non-default port, reachable from GitHub-hosted runners.
-- `/opt/islands` owned by `deploy`, containing `.env` with `POSTGRES_PASSWORD=...` (`chmod 600`).
-  The workflow never writes or reads this file; keep it out of git.
+- `/opt/islands` owned by `deploy`, containing `.env` with `POSTGRES_PASSWORD=...` (`chmod 600`),
+  and, for the steering app, `STEERING_GITHUB_TOKEN` and `STEERING_PASSWORD_HASH_B64` (optional;
+  [The steering app](#the-steering-app)). The workflow never writes or reads this file; keep it out
+  of git.
 - Ports 80/tcp, 443/tcp and 443/udp free for Caddy (nothing else in this stack publishes ports;
   Postgres is only reachable on the compose network).
 - `STAGING_DOMAIN` resolves to the VPS (an `<ip>.sslip.io` name does this automatically).
@@ -97,14 +101,18 @@ repository.
 ## Deploy flow
 
 1. `CI` passes on a push to `main` → `Deploy staging` starts (`workflow_run`).
-2. Build both images, push `:<sha>` and `:staging`.
-3. Write `deploy.env` (`SERVER_IMAGE`, `CLIENT_IMAGE`, `IMAGE_TAG=<sha>`, `STAGING_DOMAIN`) and `scp`
-   it with `compose.staging.yml`, `Caddyfile` and `deploy.sh` to `/opt/islands`.
+2. Build the three images (server, client, steering), push `:<sha>` and `:staging`.
+3. Write `deploy.env` (`SERVER_IMAGE`, `CLIENT_IMAGE`, `STEERING_IMAGE`, `IMAGE_TAG=<sha>`,
+   `STEERING_TAG=<sha>`, `STAGING_DOMAIN`) and `scp` it with `compose.staging.yml`, `Caddyfile` and
+   `deploy.sh` to `/opt/islands`.
 4. `deploy.sh --login <actor>` in one SSH session, token on stdin: it takes `/opt/islands/.deploy.lock`,
    logs in to `ghcr.io`, runs `compose pull` and `compose up -d --remove-orphans`, and logs out on exit.
    The server applies pending migrations on start.
 5. Poll `https://$STAGING_DOMAIN/health` for up to 5 minutes until it reports `ok` **and** the new
    SHA; otherwise the job fails and prints `compose ps`.
+6. Poll `https://$STAGING_DOMAIN/steer/api/health` for up to 2 minutes. It fails the job only if
+   the steering container does not answer at all; any mode passes, `unconfigured` included (with a
+   notice), and another build than the new SHA is a warning.
 
 Deploys are serialized (`concurrency: deploy-staging`).
 
@@ -118,16 +126,18 @@ still running on the VPS, so two starts never overlap. The VPS needs `flock` (ut
 
 **Preferred — re-deploy an earlier build:** Actions → **Deploy staging** → _Run workflow_ on `main`,
 and set `sha` to the full commit SHA to roll back to (any commit on `main` that was deployed before;
-see the workflow history or `git log`). This skips the build, checks both `:<sha>` images exist,
+see the workflow history or `git log`). This skips the build, checks the `:<sha>` images exist,
 moves `:staging` to them, deploys and waits for `/health` to report that SHA. Compose/Caddy config
-comes from current `main`; only the images change.
+comes from current `main`; only the images change. The steering image is checked too, but a commit
+from before the steering app has none: then the job warns, the steering service keeps the image
+it runs (`STEERING_TAG=staging`), and the game still rolls back.
 
 **From the VPS (GitHub unavailable):** images of recent deploys are still on the host.
 
 ```sh
 cd /opt/islands
 docker images 'ghcr.io/kingdaveii/islands-of-the-one-server'   # pick a SHA that is present
-sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<sha>/' deploy.env
+sed -i 's/^IMAGE_TAG=.*/IMAGE_TAG=<sha>/' deploy.env   # STEERING_TAG stays: the steering app keeps its image
 ./deploy.sh --no-pull
 curl -fsS https://$(grep ^STAGING_DOMAIN= deploy.env | cut -d= -f2)/health
 ```
@@ -137,6 +147,76 @@ The next push to `main` deploys forward again.
 **Database:** rolling back code does not roll back migrations. Migrations should stay backward
 compatible with the previous release (expand → migrate → contract). If data must be restored, use a
 backup.
+
+## The steering app
+
+David's control panel (`apps/steering`, [its README](../apps/steering/README.md)) runs as the
+`steering` service and Caddy sends `https://$STAGING_DOMAIN/steer` and `/steer/*` to it (its API is
+`/steer/api/…`; the game keeps `/api/`). It has a login of its own: one password, David's. What it
+needs from the VPS is two optional lines in `/opt/islands/.env`:
+
+| Line                           | What                                                                                     |
+| ------------------------------ | ---------------------------------------------------------------------------------------- |
+| `STEERING_PASSWORD_HASH_B64=…` | The login's password as an argon2id hash, base64url (printed by the CLI below).          |
+| `STEERING_GITHUB_TOKEN=…`      | David's fine-grained token ([the permissions](../apps/steering/README.md#the-token)).    |
+
+**The game never goes down because of it.** Both lines default to empty (never `:?`), Caddy does not
+depend on the service, and it is capped at 256 MB and half a CPU. Without the password hash it serves
+only a "Steering is not configured" page (and its health route): no demo, no token. With the hash but
+no token it serves the login and then the demo data, marked as demo. If the container is down, Caddy
+answers 502 for `/steer` only.
+
+The compose service sets the rest: `STEERING_BASE_PATH=/steer/`, `STEERING_HOST=0.0.0.0`,
+`STEERING_ALLOWED_HOSTS=$STAGING_DOMAIN` (any other `Host` gets 421) and
+`STEERING_TRUST_PROXY=uniquelocal` (the login limits take the visitor's address from Caddy's
+`X-Forwarded-For`, trusted only from the compose network; the service publishes no port). Its logs
+carry no address, cookie, password or hash.
+
+### David's steps
+
+1. On your machine, in the repo, make the password line. Choose a long password from your password
+   manager (12 characters at least); the CLI asks twice without echoing and prints one line:
+
+   ```bash
+   pnpm --filter @iot/steering hash-password
+   ```
+
+2. On the VPS, add the printed line and your token to `/opt/islands/.env` (it is `chmod 600` and
+   never committed):
+
+   ```bash
+   cd /opt/islands
+   ```
+
+   ```bash
+   nano .env
+   ```
+
+   ```text
+   STEERING_PASSWORD_HASH_B64=<the printed value>
+   STEERING_GITHUB_TOKEN=github_pat_…
+   ```
+
+   ```bash
+   chmod 600 .env
+   ```
+
+3. Merge the PR; staging deploys. Open `https://<the staging address>/steer/` and log in. (If you
+   added the lines after the deploy, restart the service first, as in step 4.)
+
+4. To change the password or the token later: edit `.env` as in step 2, then recreate only that
+   service (it re-reads `.env`; the game is not touched). As the `deploy` user:
+
+   ```bash
+   bash /opt/islands/deploy.sh --restart-steering
+   ```
+
+   which runs `docker compose -f compose.staging.yml --env-file .env --env-file deploy.env up -d
+   --no-deps --force-recreate steering`. A restart logs you out everywhere.
+
+To check it: `bash /opt/islands/deploy.sh --status` (the `steering` row) and
+`bash /opt/islands/deploy.sh --logs` (its log says "not configured" with the reason, or "login
+required"). To take it offline without touching the game: remove the hash line and restart it.
 
 ## Backups
 

@@ -8,7 +8,7 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 | ---------------------- | ------------------------------------------------------------------------------ |
 | `apps/client`          | Vite + Phaser 3. Renders the sim, reads input, juice/HUD. No gameplay logic.   |
 | `apps/server`          | Fastify (HTTP, `/health`) + Colyseus 0.18 (rooms, WebSocket) sharing one port. |
-| `apps/steering`        | David's control panel for the nights (Fastify + Preact, localhost). Protected. |
+| `apps/steering`        | David's control panel for the nights (Fastify + Preact; localhost, or `/steer/` on staging behind a login). Protected. |
 | `packages/shared`      | Wire protocol (types/guards) and game data. No runtime deps.                   |
 | `packages/shared/data` | `tuning.json` (every balance/feel number), `rooms.json` (room templates).      |
 | `packages/sim`         | Deterministic combat sim: 60 Hz integer ticks, seeded RNG, replayable runs.    |
@@ -174,7 +174,7 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - Small, focused commits with a message saying what changed and why.
 - A `claude/…` branch cannot change the protected paths: `.github/`, `.claude/settings.json`,
   `.claude/hooks/`, `.claude/agents/`, `.claude/prompts/`, `scripts/cloud-setup.sh`,
-  `scripts/steer-resolve.mjs`, `docker/`, the two Dockerfiles, `apps/steering/` (David's control
+  `scripts/steer-resolve.mjs`, `docker/`, the three Dockerfiles, `apps/steering/` (David's control
   panel), `steering/`, `docs/DEPLOY.md` and `tools/guard-paths.mjs` (the one copy of the list is `PROTECTED_LIST` in `tools/guard-paths.mjs`;
   the `guard` check fails the PR, and in nightly sessions a hook blocks the edit). If a task needs one of them, leave it out of the `claude/…` PR, say
   in the PR description what should change, and David makes it on a branch with another name.
@@ -212,9 +212,16 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 
 - `apps/steering` (`@iot/steering`) is David's control panel: remarks, his tickets, the board and
   the nights, with GitHub as the only store (no database). It runs on his machine
-  (`pnpm --filter @iot/steering dev`, http://localhost:5180) with his fine-grained token in
-  `STEERING_GITHUB_TOKEN`; without it, a read-only demo against in-memory fixtures (what the tests
-  use). Its README has the variables, the token's permissions and the tabs.
+  (`pnpm --filter @iot/steering dev`, http://localhost:5180, no login) and on staging as the
+  `steering` service at `/steer/` behind a login (one password; the server holds only an argon2id
+  hash, `STEERING_PASSWORD_HASH_B64`, from `pnpm --filter @iot/steering hash-password`). His
+  fine-grained token is `STEERING_GITHUB_TOKEN`; without it, a demo against in-memory fixtures
+  (what the tests use). Without a password hash it runs only on loopback; elsewhere it serves a
+  "not configured" page. Its README has the variables, the start-up rules, the token's permissions
+  and the tabs; `docs/DEPLOY.md` → The steering app has the hosting and David's steps.
+- Every route but the login page, its POST, `<base>api/health` and the assets needs a session (one
+  allow-list in `src/server/app.ts`, tested by walking the route table). A new route is guarded by
+  default; never add one to that list without a reason in the PR.
 - It is a protected path: nightly agents never change it. What a night needs from it goes in the
   report or a ticket.
 - It files remarks in exactly the shape of `steering/README.md` (`src/server/bodies.ts`, tested

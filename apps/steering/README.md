@@ -7,10 +7,14 @@ producer reads): remarks, tickets and tasks are issues, the load dial is `steeri
 a night's work is a pull request. The app has no database: every list is read from GitHub on
 request, kept in memory for about 30 s; **Refresh** in the header reads it all again.
 
+It runs in two places: on David's machine (localhost, no login) and on staging with the game,
+at `https://<the staging address>/steer/`, behind a login (one password, David's). The start-up
+rules below decide which.
+
 This folder is a protected path (`tools/guard-paths.mjs`): it holds David's GitHub token at
 runtime, so the nightly agents cannot change it.
 
-## Run it
+## Run it on your machine
 
 ```bash
 pnpm install
@@ -21,25 +25,98 @@ STEERING_GITHUB_TOKEN=github_pat_… pnpm --filter @iot/steering dev
 ```
 
 Then open <http://localhost:5180>. `dev` builds the page once and starts the server; without a
-token it starts in **demo mode** (below). For hot reload while changing the page, run `dev` in one
-terminal and `pnpm --filter @iot/steering dev:ui` in another, and open <http://localhost:5181>
-(Vite forwards `/api` to the server).
+token it starts in **demo mode** (below). Locally there is no login (the server is on 127.0.0.1);
+to try the login, set `STEERING_PASSWORD_HASH_B64` (below). For hot reload while changing the
+page, run `dev` in one terminal and `pnpm --filter @iot/steering dev:ui` in another, and open
+<http://localhost:5181> (Vite forwards `/api` to the server).
 
 For a built copy: `pnpm --filter @iot/steering build`, then `pnpm --filter @iot/steering start`
 (`node dist/server/main.js`).
 
 ### Environment
 
-Read once, when the server starts.
+Read once, when the server starts. The token and the hash are removed from the process's
+environment once read; neither reaches the page, a log line or an error message.
 
 | Variable | Default | What |
 | --- | --- | --- |
-| `STEERING_GITHUB_TOKEN` | none | David's fine-grained token (below). Without it: demo mode. It is read once and removed from the process's environment; it never reaches the page, a log line or an error message. |
+| `STEERING_GITHUB_TOKEN` | none | David's fine-grained token (below). Without it: demo mode. |
+| `STEERING_PASSWORD_HASH_B64` | none | The login's password, as an argon2id hash, base64url (the CLI below prints the line). Set: every route needs a session. |
 | `STEERING_REPO` | `KingDaveII/islands-of-the-one` | The repo, `owner/name`. |
-| `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Keep it on localhost: slice 1 has no login. |
-| `STEERING_ALLOW_REMOTE` | unset | The server has no login and holds a write token, so **with a token it refuses to start** when `STEERING_HOST` is not a loopback address (`127.x.x.x`, `::1`, `localhost`). Set it to `1` only when something in front guards it (slice 3: WireGuard and Caddy basic auth). The demo, which holds no token, binds anywhere. |
+| `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Without a password hash only a loopback address runs the app (the start-up rules). |
 | `STEERING_PORT` | `5180` | The port. |
-| `STEERING_ALLOWED_HOSTS` | none | Host names the server answers to besides `localhost`, `127.0.0.1` and `[::1]`, comma-separated (for slice 3's name behind WireGuard). Any other `Host` gets 421, so a web page that rebinds its own name to 127.0.0.1 cannot reach the app. |
+| `STEERING_BASE_PATH` | `/` | Where the app is served: `/steer/` on staging (pages, assets, and the API at `/steer/api/…`; the game owns `/api/`). The page uses relative URLs only, so one build works at any base path; only the server reads this. |
+| `STEERING_ALLOWED_HOSTS` | none | Host names the server answers to besides `localhost`, `127.0.0.1` and `[::1]`, comma-separated (staging's domain). Any other `Host` gets 421, so a web page that rebinds its own name to 127.0.0.1 cannot reach the app. |
+| `STEERING_TRUST_PROXY` | none | Which peers may set `X-Forwarded-For`, the client address the login limits key on (Fastify's `trustProxy`: `true`, or addresses, CIDRs or `loopback`, `uniquelocal`, …). Staging sets `uniquelocal`: Caddy on the compose network, the service publishes no port. Unset, every login counts against the peer's address. |
+| `APP_VERSION` | `dev` | The commit the image was built from (the Dockerfile sets it); the health route reports it. |
+
+`STEERING_ALLOW_REMOTE` from slice 1 is gone (a warning if it is still set): a password hash
+replaces it.
+
+### The start-up rules
+
+| Password hash | Bind address | What runs |
+| --- | --- | --- |
+| none | loopback (`127.x.x.x`, `::1`, `localhost`) | The app without a login: local use, as in slice 1. |
+| none | any other | **Not the app.** The server answers one page, "Steering is not configured" (503), and the health route (`mode: "unconfigured"`), nothing else; it never uses the token and never serves the demo. In a container this keeps the service up without exposing anything (no crash loop). |
+| set | any | The app, with the login on every route. Without a token, the login and then the demo, marked as demo. |
+| set but broken | any | As "not configured": a hash that does not decode to argon2id never falls back to no login. |
+
+So a token without a password hash on a non-loopback address cannot be used.
+
+### The login
+
+- One password field at `<base>login`; no username, no sign-up, no reset. The server holds only
+  the argon2id hash (the game accounts' parameters: 19 MiB, 2 passes, 1 lane).
+- A login sets a session cookie: a random 256-bit token, kept only as a SHA-256 in the server's
+  memory; `HttpOnly`, `SameSite=Strict`, `Secure` unless the server is on loopback (then it is
+  named `__Secure-steering`, else `steering`), `Path` the base path, 30 days, sliding (sent again
+  at most once a day). At most 5 live sessions; a sixth login ends the oldest. A restart logs
+  everyone out. **Log out** in the header ends the session.
+- Every route but the login page, its POST (`<base>api/login`), the health route and the static
+  assets (`<base>assets/<file>`) needs a session: the API answers 401 JSON (the page then goes to
+  the login), pages redirect to the login. It is one allow-list in one hook (`src/server/app.ts`),
+  and `test/auth.test.ts` walks the server's route table at `/` and `/steer/`, so a new route is
+  guarded by default.
+- Failed logins: 5 per 15 minutes per client address and 30 an hour in all; past either, every
+  attempt (the right password too) gets 429 without a check. An attempt counts before the
+  password is checked, so parallel tries cannot slip under. Every wrong password gets the same
+  answer after the same work (one argon2 verification). Addresses are kept only salted and
+  hashed, for the window. Logs carry the method, the URL and the status, never a body, a header,
+  the cookie or an address.
+- On top of slice 1's checks (JSON body and same-origin `Origin` on every write, the login
+  included; the `Host` allow-list; the strict CSP), every answer carries `X-Robots-Tag: noindex`
+  and `Cache-Control: no-store`.
+
+### The password: `hash-password`
+
+```bash
+pnpm --filter @iot/steering hash-password
+```
+
+It asks for the password twice without echoing it (piped, it reads two lines), refuses one
+shorter than 12 characters or with a leading or trailing space, and prints one line on stdout:
+
+```text
+STEERING_PASSWORD_HASH_B64=JGFyZ29uMmlkJHY9MTkk…
+```
+
+The hash is base64url because compose's env files expand `$`, and an argon2 hash is full of them.
+To try the login locally: `STEERING_PASSWORD_HASH_B64=… pnpm --filter @iot/steering dev`.
+
+### Health
+
+`GET <base>api/health` answers without a session: `{ "ok": true, "mode": "live" | "demo" |
+"unconfigured", "version": "<commit>" }`, nothing else. The image's `HEALTHCHECK` and the
+staging deploy ask it.
+
+## Hosted, on staging
+
+`apps/steering/Dockerfile` builds the image (`ghcr.io/kingdaveii/islands-of-the-one-steering`),
+the deploy runs it as the `steering` service of the compose stack, and Caddy sends `/steer` and
+`/steer/*` to it. Its token and password hash live only in `/opt/islands/.env` on the VPS.
+`docs/DEPLOY.md` → The steering app has the service, the route and David's steps (the CLI, the
+two lines in `.env`, changing them later).
 
 ### The token
 
@@ -61,14 +138,14 @@ Keep it in your password manager or a local, untracked env file; never in the re
 
 ### Demo mode
 
-Without a token the server reads and writes an in-memory set of fixtures (a few commits, remarks,
+Without a token (and where the start-up rules let the app run) the server reads and writes an in-memory set of fixtures (a few commits, remarks,
 tickets, tasks in every column, a nightly PR, a config and a report) and says so in the page's
 header. What you send changes only that memory, and a restart resets it. The tests use it too.
 
 ## The tabs
 
 The header on every page: the repo, the build picked on the Comments tab, a badge with the number
-of unanswered tickets on **Needs you**, and **Refresh**.
+of unanswered tickets on **Needs you**, **Refresh**, and with a login **Log out**.
 
 - **Comments.** Pick the build you played (the recent commits on `main`, newest first; the choice
   is remembered in the browser). Write freely in the large box, any number of things; route parts
@@ -118,10 +195,14 @@ of unanswered tickets on **Needs you**, and **Refresh**.
 | `src/server/rules.ts` | Trust, the issue kinds, the board's column, the answered-ticket rule, the newest report. |
 | `src/server/markdown.ts` | The sanitizing markdown renderer. |
 | `src/server/views.ts` | What each tab shows, read from GitHub. |
-| `src/server/app.ts` | The Fastify server: the API, the checks on every request, the built page. |
+| `src/server/app.ts` | The Fastify server: the API, the checks on every request, the login's hook and routes, the built page; and the "not configured" stand-in. |
+| `src/server/auth.ts` | The login: the argon2id hash, the sessions, the brute-force limits, the cookie. |
+| `src/server/config.ts` | The environment and the start-up rules. |
+| `src/server/hash-password.ts` | The `hash-password` CLI. |
 | `src/server/fixtures.ts` | The in-memory GitHub of demo mode and the tests. |
-| `src/client/` | The page (Preact, no other runtime dependency). |
-| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test, and a browser test (`playwright-core`, demo mode; `CHROME_PATH` picks the browser). |
+| `src/client/` | The page (Preact, no other runtime dependency) and the login page (`login.html`, `login.ts`). |
+| `Dockerfile` | The image staging runs (protected like the other two). |
+| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test, the login's tests (`auth.test.ts`, at `/` and `/steer/`), and browser tests (`playwright-core`, demo mode, and the login at `/steer/`; `CHROME_PATH` picks the browser). |
 
 ## Later slices
 
@@ -129,5 +210,6 @@ of unanswered tickets on **Needs you**, and **Refresh**.
   PixelLab cap and the live balance; writes `steering/config.json`), merge or close the nightly
   PR, "extra session now", pin from the Board.
 - **Slice 3:** the Book tab (`docs/design-book/` and `docs/design-system/` rendered at the picked
-  build's commit, with "comment on this section"); then the app runs on the VPS behind WireGuard
-  and Caddy basic auth, and a GitHub App replaces the token.
+  build's commit, with "comment on this section"), and a GitHub App in place of the token.
+- **Hosting** (done): the login and the staging service above replace the plan for WireGuard and
+  Caddy basic auth.
