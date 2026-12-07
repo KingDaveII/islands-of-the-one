@@ -37,6 +37,7 @@ describe('the protected list in guard-paths.mjs', () => {
       'docker/',
       'apps/server/Dockerfile',
       'apps/client/Dockerfile',
+      'apps/steering/',
       'steering/',
       'docs/DEPLOY.md',
       'tools/guard-paths.mjs',
@@ -93,6 +94,8 @@ describe('guard-paths.mjs', () => {
       'docker/compose.staging.yml',
       'apps/server/Dockerfile',
       'apps/client/Dockerfile',
+      'apps/steering/src/server/github.ts',
+      'apps/steering/package.json',
       'steering/nightly.json',
       '.claude/agents/lead-dev.md',
       '.claude/prompts/nightly-producer.md',
@@ -110,6 +113,8 @@ describe('guard-paths.mjs', () => {
       '.github-old/x',
       'scripts/cloud-setup.sh.md',
       'steering-wheel.png',
+      'apps/steering-notes.md',
+      'apps/server/src/steering.ts',
       '.claude/settings.local.json',
     ]);
     expect(code).toBe(0);

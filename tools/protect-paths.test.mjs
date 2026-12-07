@@ -58,6 +58,7 @@ describe('edits to protected paths', () => {
       'docker/compose.staging.yml',
       'apps/server/Dockerfile',
       'apps/client/Dockerfile',
+      'apps/steering/src/server/github.ts',
       'steering/config.json',
       'docs/DEPLOY.md',
       'tools/guard-paths.mjs',
