@@ -616,5 +616,5 @@ One screen (J), two shelves. The **codex** is a shelf of clay tablets, one per s
 
 Game design questions still open. Lore questions live in Lore & setting §10; decisions already made are in the decision log in Workstreams.
 
-- [ ] Should the Writ drain while a player is offline, or only while online?
-- [ ] Consumable keys on keyboard and gamepad (left open by the controls decision).
+- [x] Should the Writ drain while a player is offline, or only while online? Decided (pass 1): it drains in real time, offline too; the grace period makes it fair.
+- [x] Consumable keys on keyboard and gamepad (left open by the controls decision). Decided: Q / F on the keyboard, D-pad left / right on the pad (the Controls table and `controls.json`).

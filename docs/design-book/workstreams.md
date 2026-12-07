@@ -109,8 +109,8 @@ G1 started 2026-10-13, after M1 closed (tasks 1–8 merged, last playtest passed
 - [x] G1.3 Cloud pilot, under $1.50 (ART, David): a walk in 5 facings from ART's Kindled base on PixelLab (free trial; 16×24 and 32×48 bodies) and Retro Diffusion (rotate + walking, \~$0.80). ART judges.
 - [x] G1.3b PixelLab workflow pilot, options (b) and (c) (ART directs, Claude operates PixelLab through its MCP, David subscribes one Apprentice month): at 32×48 on 64×64, NPCs, enemies, props, a tileset and icons from text only (b) and with ART's anchors (c); the player's walk, an attack and an outfit transfer; a dialog close-up. Cost per tool measured on the account page, retakes, fix-up minutes, blind side-by-side.
 - [x] G1.4 Decisions (David, after G1.3b): resolution (960×540 / 32×48 if PixelLab passes), route per asset class, starting tier.
-- [ ] G1.2 Cleanup and packing pipeline (Claude Code, after G1.4). The prompt is ready (Engineering → Art pipeline → G1 engine tasks) and runs after G1.5. There's no PixelLab runner: generation stays in ART's art jobs.
-- [ ] G1.5 M1 redo: the engine at 2× with sprite contract v2 (MAIN task, prompt ready, runs first), ART's anchors, PixelLab production of the M1 cast through the pipeline.
+- [x] G1.2 Cleanup and packing pipeline (Claude Code, after G1.4). The prompt is ready (Engineering → Art pipeline → G1 engine tasks) and runs after G1.5. There's no PixelLab runner: generation stays in ART's art jobs. Done: `packages/art-pipeline` (G1.2 to G1.2d); G1 closed 2026-10-17.
+- [x] G1.5 M1 redo: the engine at 2× with sprite contract v2 (MAIN task, prompt ready, runs first), ART's anchors, PixelLab production of the M1 cast through the pipeline. Done: G1 closed 2026-10-17 after David's M1 playtest at B.
 - [ ] G1.6 Production rhythm: from now on this is the art track inside each M milestone (Roadmap → Plan from here).
 
 ### M2 tasks
@@ -160,7 +160,7 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 - [x] Tidy up after shelving local generation (2026-10-14): stop ComfyUI and disable any autostart, make sure nothing listens beyond what's documented, keep the image and the read-only model files (or remove the files if disk is tight), drop the planned runner `art-local` and the G1.3 server steps, and mark the Home server section accordingly. No new art infrastructure: cloud generation runs from David's browser or, later, a GitHub Action with an API key in Actions secrets.
 - [x] Nothing blocking from G1 (2026-10-15, from MAIN). Art jobs run in Claude Code sessions with the PixelLab token only in the environment, with no server work. Keep the PixelLab Apprentice renewal on the 15th of each month on the calendar, and check the next staging deploy after the G1.5 engine task (it changes the client only).
 - [x] Make the repo public (Actions minutes cap; done 2026-10-20). Before the switch: #130 (the staging domain and SSH host as secrets, masked with their resolved addresses, no environment URL, Diagnostics without server or Caddy logs); every old workflow run and deployment record deleted. After it: main protected, outside contributors' workflows need approval, read-only default token, secret scanning with push protection, Dependabot alerts; GHCR images stay private; no self-hosted runner. First deploy after the switch green (09d54a6). Open, David's call: Dependabot security updates (fix PRs); only alerts are on.
-- [ ] Four questions wait on David (Operations → Questions for David): Dependabot security updates, IPv6 exposure on the home server, Docker storage on the home server, a PixelLab renewal reminder.
+- [ ] One question is still open (Operations → Questions for David): Docker storage on the home server. Answered 2026-12-07: Dependabot security updates are on, the router shares no IPv6 port, and a monthly PixelLab reminder runs on the 13th.
 
 ### ART DIRECTION
 
@@ -192,7 +192,7 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 - [x] Before M2 Task 4 (2026-10-14, from MAIN): the transliteration table from typed names (any language, 2–24 characters) to the Old Letters, used to write the holding's name on the Writ; and whether creation has a character-name step (UI-05 has a name field, script §14.0 has none).
 - [x] Name the middle Sparkglass grade (2026-10-14, from MAIN): the book calls it a "shard" (3 slivers), but in the glossary a Shard is an island. The item's internal id is `glass-chip` and stays; pick its display name (and card text for every M2 item in packages/shared/data/items.json, descriptions are empty).
 - [x] Order (2026-10-15, from MAIN; Roadmap → Plan from here): M2 dev resumes in about a week. The transliteration table is needed before M2 Task 4 (the Writ), and glass-chip's name and the item texts before the M2 UI kit shows items.
-- [ ] Name the starting upgrade pieces (2026-10-15; Game design → Building upgrades): field, lumber camp, quarry and forge. They're needed before M2 Task 6 (build mode); the ids stay as Game design wrote them.
+- [x] Name the starting upgrade pieces (2026-10-15; Game design → Building upgrades): field, lumber camp, quarry and forge. They're needed before M2 Task 6 (build mode); the ids stay as Game design wrote them. Done 2026-10-18: names, card texts and looks are in Lore §16.8.
 
 ## Chat prompts
 
