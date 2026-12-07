@@ -21,7 +21,8 @@ import { blinkOut, place, preloadFonts, registerFonts, worldWord, type Text } fr
 import { drawReticle, rad, WorldRenderer } from '../render/world.js';
 import { TouchControls, type TouchButtonState } from '../ui/touchControls.js';
 import { ABILITY_CONTROLS, TOUCH, type TouchControlId } from '../game/touchLayout.js';
-import { LEAVE_RUN_AGAIN, TapAgain } from '../game/tapAgain.js';
+import { leaveRunView, TapAgain } from '../game/tapAgain.js';
+import { deviceStore } from '../game/activeDevice.js';
 
 const END_DELAY_MS = 1900;
 /** The room banner's line, UI px below the top of the world view (M1's 84 of 270). */
@@ -506,11 +507,12 @@ export class GameScene extends Phaser.Scene {
     this.fx.update(dtWorld, delta);
     this.updatePrompt();
     this.drawCursor();
-    // The gear's tap-again line covers the room counter's row: the counter hides meanwhile (ART on #136).
-    const leaving = this.leaveRun.armed(this.time.now);
-    this.hud.roomHidden = leaving;
+    // The gear's tap-again line covers the room counter's row: the counter hides exactly while it shows
+    // (ART on #136). `touch.update` below reads the same device this frame, so the two never disagree.
+    const leaving = leaveRunView(this.leaveRun, this.time.now, deviceStore.get() === 'touch');
+    this.hud.roomHidden = leaving.roomHidden;
     this.hud.draw(this.session.run, delta, this.bodyRects());
-    this.touch.setNote('gear', leaving ? LEAVE_RUN_AGAIN : null);
+    this.touch.setNote('gear', leaving.note);
     this.touch.update(delta);
 
     if (this.bannerLife > 0) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LEAVE_RUN_AGAIN, TapAgain } from './tapAgain.js';
+import { leaveRunView, LEAVE_RUN_AGAIN, TapAgain } from './tapAgain.js';
 import { TOUCH } from './touchLayout.js';
 
 describe("the gear in a run: tap again to leave (GAME DESIGN, 2026-10-21)", () => {
@@ -18,5 +18,45 @@ describe("the gear in a run: tap again to leave (GAME DESIGN, 2026-10-21)", () =
     expect(gear.armed(5101)).toBe(false);
     expect(gear.tap(5200)).toBe(false);
     expect(gear.tap(5300)).toBe(true);
+  });
+});
+
+describe('the room counter hides exactly while the tap-again line shows (ART on #136, David 2026-12-07)', () => {
+  const shown = { note: null, roomHidden: false };
+  const leaving = { note: LEAVE_RUN_AGAIN, roomHidden: true };
+
+  it('shows the line and hides the counter from a first tap to the end of the window, then shows the counter', () => {
+    const gear = new TapAgain(2000);
+    expect(leaveRunView(gear, 0, true)).toEqual(shown);
+    gear.tap(1000);
+    expect(leaveRunView(gear, 1000, true)).toEqual(leaving);
+    expect(leaveRunView(gear, 3000, true)).toEqual(leaving);
+    expect(leaveRunView(gear, 3001, true)).toEqual(shown);
+  });
+
+  it('shows the counter again after a confirming second tap', () => {
+    const gear = new TapAgain(2000);
+    gear.tap(1000);
+    expect(gear.tap(1500)).toBe(true);
+    expect(leaveRunView(gear, 1500, true)).toEqual(shown);
+  });
+
+  it('shows the counter when the touch layer does not draw (switched to keys or a pad while armed)', () => {
+    const gear = new TapAgain(2000);
+    gear.tap(1000);
+    expect(leaveRunView(gear, 1200, false)).toEqual(shown);
+    expect(leaveRunView(gear, 1300, true)).toEqual(leaving);
+  });
+
+  it('never lets the line and the counter disagree', () => {
+    const gear = new TapAgain(2000);
+    for (let now = 0; now <= 8000; now += 50) {
+      if (now === 1000 || now === 2500 || now === 5000) gear.tap(now);
+      for (const touchShown of [true, false]) {
+        const v = leaveRunView(gear, now, touchShown);
+        expect(v.roomHidden, `${now} ${touchShown}`).toBe(v.note !== null);
+        expect(v.roomHidden).toBe(touchShown && gear.armed(now));
+      }
+    }
   });
 });

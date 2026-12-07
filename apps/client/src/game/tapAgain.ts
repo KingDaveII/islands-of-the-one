@@ -33,3 +33,20 @@ export class TapAgain {
     this.armedAt = Number.NEGATIVE_INFINITY;
   }
 }
+
+/** What the gear's tap-again state shows on one frame: the gear's note, and whether the room counter hides. */
+export interface LeaveRunView {
+  note: string | null;
+  roomHidden: boolean;
+}
+
+/**
+ * The gear's line and the room counter from one decision, so the counter hides exactly while the line
+ * shows (ART on #136, decided by David 2026-12-07): the line covers the counter's row. `touchShown` is
+ * whether the touch layer draws this frame; when it doesn't (the player switched to keys or a pad while
+ * the gear was armed) there is no line, so the counter shows. Both switch in one frame, never a fade.
+ */
+export function leaveRunView(gear: TapAgain, now: number, touchShown: boolean): LeaveRunView {
+  const leaving = touchShown && gear.armed(now);
+  return { note: leaving ? LEAVE_RUN_AGAIN : null, roomHidden: leaving };
+}
