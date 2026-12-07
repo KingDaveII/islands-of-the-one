@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import {
   AREAS,
   HOW_BAD,
@@ -67,23 +67,26 @@ const SCOPE_TEXT: Record<Scope, string> = {
 
 export function CommentsTab({ shared }: { shared: Shared }) {
   const [draft, setDraft] = useState<Draft>(loadDraft);
+  // The draft as of the last input, saved at once: an effect would run only after the next
+  // paint, and a reload or a closed tab right after a keystroke would lose it.
+  const latest = useRef(draft);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<CreatedResponse | null>(null);
   const remarks = useLoad(api.remarks, shared.version);
 
   // The draft stays in the browser until a send succeeds.
-  useEffect(() => {
-    writeStore(DRAFT_KEY, draft === EMPTY ? null : JSON.stringify(draft));
-  }, [draft]);
-
+  const keep = (next: Draft) => {
+    latest.current = next;
+    writeStore(DRAFT_KEY, next === EMPTY ? null : JSON.stringify(next));
+    setDraft(next);
+  };
   const set = (patch: Partial<Draft>) => {
-    setDraft((d) => ({ ...d, ...patch }));
+    keep({ ...latest.current, ...patch });
   };
   const toggle = (a: Area) => {
-    set({
-      areas: draft.areas.includes(a) ? draft.areas.filter((x) => x !== a) : [...draft.areas, a],
-    });
+    const areas = latest.current.areas;
+    set({ areas: areas.includes(a) ? areas.filter((x) => x !== a) : [...areas, a] });
   };
 
   async function send(e: Event) {
@@ -104,7 +107,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
         ...(where === '' ? {} : { where }),
       });
       setSent(res);
-      setDraft(EMPTY);
+      keep(EMPTY);
       shared.changed();
     } catch (err) {
       setError(message(err));

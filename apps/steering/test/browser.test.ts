@@ -133,6 +133,8 @@ describe('the steering page in a browser (demo mode)', () => {
     expect(
       await page.locator('.remark-form .chip', { hasText: 'art' }).getAttribute('aria-pressed'),
     ).toBe('true');
+    // The last input before the reload is kept too (it was once lost to a deferred save).
+    expect(await page.inputValue('input[name="where"]')).toBe('the harbour');
 
     const before = gh.state.issues.length;
     await page.click('button[type="submit"]:has-text("Send")');
