@@ -63,6 +63,11 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   |                      | `art/`, `docs/design/readability.md` and `sprites.md`                     |
   | OPERATIONS           | `operations.md`; workflow and Docker changes go through MAIN              |
 
+  The role chats are retired; the book's role names now mean these agents in `.claude/agents/`:
+  MAIN → the nightly producer (coordination, `workstreams.md`) and `lead-dev` (engineering), GAME
+  DESIGN & COMBAT → `game-designer`, LORE → `lore-writer`, ART DIRECTION → `art-director`,
+  OPERATIONS → `ops`; `reviewer` is new and owns nothing.
+
 - The book says what the game should be; it is not a task. Don't implement from it directly:
   implement from the task prompt and `docs/design/`.
 - If a task prompt conflicts with `docs/design/`, flag it in the PR description instead of guessing.
@@ -167,9 +172,10 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   `.only` a test to get it green; fix the cause.
 - Small, focused commits with a message saying what changed and why.
 - A `claude/…` branch cannot change the protected paths: `.github/`, `.claude/settings.json`,
-  `.claude/hooks/`, `scripts/cloud-setup.sh`, `docker/`, the two Dockerfiles, `steering/`,
-  `docs/DEPLOY.md` and `tools/guard-paths.mjs` (the list is in `.github/workflows/guard.yml`; its
-  `guard` check fails the PR). If a task needs one of them, leave it out of the `claude/…` PR, say
+  `.claude/hooks/`, `.claude/agents/`, `.claude/prompts/`, `scripts/cloud-setup.sh`,
+  `scripts/steer-resolve.mjs`, `docker/`, the two Dockerfiles, `steering/`, `docs/DEPLOY.md` and
+  `tools/guard-paths.mjs` (the one copy of the list is `PROTECTED_LIST` in `tools/guard-paths.mjs`;
+  the `guard` check fails the PR, and in nightly sessions a hook blocks the edit). If a task needs one of them, leave it out of the `claude/…` PR, say
   in the PR description what should change, and David makes it on a branch with another name.
 
 ### Public repo
@@ -181,6 +187,23 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   `url:`. Server and Caddy logs stay on the VPS (`deploy.sh --logs`).
 - Hosts, domains and keys are Actions **secrets**, never variables (anyone can read a variable).
   `docs/DEPLOY.md` lists them. Never attach a self-hosted runner to this repo.
+
+## Nightly sessions
+
+- A scheduled Claude Code cloud session, the **nightly producer**, starts at 02:07 Europe/Berlin and
+  follows `.claude/prompts/nightly-producer.md`: it triages David's playtest remarks (issues from the
+  "Playtest remark" form), hands tasks to the role agents in `.claude/agents/`, and leaves one PR
+  `claude/nightly-<night>` with a report in `docs/reports/<night>.md`. It never merges.
+- How much a night does (tasks, minutes, roles, the PixelLab cap) is the load dial
+  `steering/config.json`, read from `origin/main` only and resolved by `scripts/steer-resolve.mjs`;
+  `steering/README.md` explains it, the remark body's shape and the labels.
+- `IOT_NIGHTLY=1` is set only in the scheduled task's cloud environment. It turns on
+  `.claude/hooks/protect-paths.sh` (blocks edits to protected paths, pushes to branches not starting
+  with `claude/`, force-pushes, PixelLab API calls from Bash) and the night cap in
+  `.claude/hooks/pixellab-budget.sh`. The budget hook's floor applies in every session: paid
+  PixelLab calls are blocked when the remaining generations are at or below it, and when the balance
+  or the config on `origin/main` cannot be read. Its state is in `.claude/state/` (git-ignored).
+- Details: `docs/design-book/engineering.md` → The agent kit.
 
 ## Environment notes
 
