@@ -292,7 +292,7 @@ A Writ doesn't read a Name; it hears one. The Scriptorium cuts every Name as it 
 5. Write each vowel by where it stands in its word: first, inside or last (table B). A word that is a single vowel takes the "first" column.
 6. Two identical letters side by side merge into one when either of them came from a vowel (Wolf → ולף, but Anana keeps both: אננה).
 7. Close the doors, across the whole Name, ignoring spaces: where yod touches he, drop the yod if it came from a vowel; otherwise, if the he came from a vowel, cut it as א; otherwise cut the he as ח. Where yod touches yod, drop the one that came from a vowel. Repeat until no door is open.
-8. The lean hand: if the Name has more letters than the Writ line holds (the number is MAIN's and ART's from the tablet; proposal 12), drop the letters that came from inside vowels (י and ו, never a word's first or last letter), last word first and from the end of each word, until it fits. Then close the doors again. If a Name still doesn't fit, the layout fits it (MAIN, ART).
+8. The lean hand: if the Name has more letters than the Writ line holds (12: `lineLetters` in `packages/shared/data/writ.json`, settled 2026-10-18 when M2 Task 4a shipped), drop the letters that came from inside vowels (י and ו, never a word's first or last letter), last word first and from the end of each word, until it fits. Then close the doors again. If a Name still doesn't fit, the layout fits it (MAIN, ART).
 9. A Name left with one letter gets an א in front of it.
 10. Final forms (ך ם ן ף ץ) at the end of every word: shapeLetters already does this.
 11. Check the result with the safe-letters filter, strict. A refusal gets "The Writ won't take that name. Try another." Only Old Letters typed by the player can still fail here.
@@ -332,7 +332,7 @@ Table B, vowels:
 | Front | i, y (as a vowel), ee, ea, ie, ei, ey, ay, ai | אי | י | י |
 | Round | o, u, w (as a vowel), oo, ou, au, aw, ow, oa | או | ו | ו |
 
-Worked examples (MAIN's tests can use them; checked with LORE's reference script, project doc claude/old-letters-transliteration.py):
+Worked examples (MAIN's tests can use them; checked with LORE's reference script, `docs/design/reference/old-letters-transliteration.py`; the game's implementation is `packages/shared/src/hear-name.ts`):
 
 | Typed | Old Letters | What it shows |
 | --- | --- | --- |

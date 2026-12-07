@@ -968,3 +968,44 @@ Sizes: everything dated before 2026-10-15 is concept or M1 art at 16×24. Produc
 | ST-B | Style sheet and anchors at option B: the style sheet, the 45 px player exemplar, Peeling, clay jar, icon references, palette strip | G1.2, G1.5 and all production | Produced at B | art/anchors (PRs #24, #28, #30) | 2026-10-15. Kindled 45 px, Scattered 48, enemies 24–44, props 12–32, all on 64×64 with the soles on row 53. On player sheets the skin ramp is for skin only, so the clay tones can swap under the skin mask. |
 | PL-B | G1.3b pilot sprites at B: Kesh, Tally and the clerk in 8 facings; the player's walk and light swing | Reference for G1.5 | Produced at B (raw) | art/raw/g13b-job3, art/raw/g13b-job4 | 2026-10-15. Raw and not yet cleaned up: they need the snap, the re-ground and the outline by role. Tally also needs 2 rows trimmed; the clerk's skin goes back to warm tan. |
 | SS-01 | kindled-ash sheet at B: every M1 animation, 8 facings, plus hookblade-fx at B | M1 redo (G1.5) | Produced at B (PR #39, merged). Playtest fixes merged (PR #41: eye whites S/SE/SW, Hookblade reshaped in E/W). PR #42 merged (haul S/SW/W). PR #45 merged (heavy thrust S/SW). Run: PR #46 merged and live (#47). Hook points checked and the haul hand emptied while the hook flies: PR #50, ready to merge. hookblade-fx at B: PR #51. Husks: husks-m1 running (#48 merged). G1 art merged (tiles-cave, prop-chest, Husks); run transitions and run\_back live. M2: item icons merged (#77); the holding merged (#84); kindled-ash-sheathed (no blade outside combat, the five roaming rows) and prop-twisted-tree-2 merged (#87); Old Kesh: raw merged (#90); npc-kesh on his rock merged (#93, legs #98); Old Letters divider (#99); field pieces (clay channel, seed jars, threshing floor) in PR #107; next the Task 5 plot looks; the M2 UI kit next. | – | After G1.2 merges. A fresh v3 rotation from the 45 px exemplar, the skeleton walk, then v3 actions. Then husk-peeling, husk-nutshell, the cave tiles and the M1 redo playtest. |
+
+## Since 2026-10-18
+
+ART DIRECTION's work after the last update of this file, taken from its handover on 2026-12-07. All of it is merged in the repo; the PR numbers are the record.
+
+### Remembrance sheathed sheets (#117, #119, #121, merged 2026-10-19)
+
+Art job #114, raw material #116, #118, #120. They used 198 generations against the 210 approved.
+
+- **Clay:** the wrap is wheel-eye, shaded sleeper-soil and sleeper-flesh, with sleeper-ochre clay on the apron. Sleeper-soil alone vanished on the holding's earth.
+- **Tide:** the tunic is hollow-dusk shaded hollow-below. The rope belt is watcher-bronze and wheel-brass-dark with a wheel-brass knot.
+- **Wing:** the mantle is wheel-brass shaded wheel-brass-dark, with sleeper-soil only for the down at the collar. The chest and arms stay bare clay under dark straps, as generated.
+- **All three:** one eye-white pixel per eye (wheel-eye) and spark-amber freckles. Any cloth drawn in the skin colours moves off them before the skin mask is made. Run contacts were checked by eye: Clay N starts at 3, Wing N at 0.
+- **Shared cleaner:** `art/clean/_shared/sheathed.py`, with each sheet's colours in its own `clean.py`.
+- `remembranceOutfit.wing` changed from sleeper-soil to wheel-brass (MAIN confirmed, 2026-10-19).
+- **Tide NE/NW far arm (#128, merged 2026-10-20):** sleeve to the wrist, including the 1 px edge in walk NE 0, NE 5 and NW 0.
+
+### Field ground (#123, merged 2026-10-19)
+
+Unsown, sown and faded patterns, drawn inside a headland inset of top 26, sides 10, bottom 14. The inset keeps the ring, letters and divider as dark ink on pale earth.
+
+### Seal kit (#125, merged 2026-10-20)
+
+- `palette.json` gained `elements`: earth sleeper-ochre, water watcher-rain, fire choir-flame-deep, air watcher-stone.
+- The ring has a 6×6 knot at each corner. The knot's 2×2 middle is open, showing the ground through it (ART, 2026-10-19).
+- Sigil line by element: earth 2 px straight, water a wave, fire a jag, air dashes.
+- New sheets `prop-signpost` and `prop-signpost-faded`.
+- The divider between a plot sentence's Ground and Virtue words, and at the seal ring's joins, is the letter sheet's divider glyph (cell 27; `docs/design/letters.md`). The ring's bottom divider uses it since #142.
+
+### Touch look
+
+- ART's answers of 2026-10-20 are in `docs/tasks/m2-10.md`.
+- Touch glyphs: #133 (merged 2026-10-20) and the 24 px cells #135 (merged 2026-10-21). MAIN set the switch to 24 px at 48 UI px.
+- On #136 (2026-10-21), asked for and approved: the bevel ring all round every control, a raised hollow-below knob, HEAVY moved into the arc's freed slot, the tap-again line on the gear's row. Suggested: hide the room counter while that line shows.
+- On #137 (2026-10-21), approved: attack buttons drawn as sticks. The knob is about 56 % of the button and the glyph stays upright, never turned with the aim; the knob moves only while held and snaps back in one frame; DODGE and the gear stay flat discs (confirmed 2026-11-07; `docs/design/controls.md` §6).
+- HEAVY's charge shows as three solid 120° arcs in uiFocus on the outer ring, clockwise from 12 o'clock, one per charge stage (built in #141).
+- Gate notches are deferred on purpose: add them only if a new playtester still misses drag-to-aim. They are four 2 px hollow-dusk notches at 12, 3, 6 and 9 o'clock on the stick buttons' inner bevel ring.
+
+### Home-screen icon (#140, merged 2026-12-07; wired in #142)
+
+Ash on a floating island against a hollow-dusk disc in the Hollow, on a hollow-deep background, drawn at 64 and 60 px. `icon-192.png` and `icon-512.png` are listed as "any maskable"; `apple-touch-icon-180.png` is linked for iOS. The sources are in `art/clean/app-icon/`.

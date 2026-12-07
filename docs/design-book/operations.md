@@ -123,5 +123,22 @@ All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-th
 - [ ] Production, later: its own GitHub environment `production` with its own key, and a backup plan before any friend's data lives there.
 - [x] **G1 step 1, when G1 starts (after M1 tasks 4 and 5 merge):** run the server checks from Engineering → Art pipeline → G1b plan, step 1, on the home server: OS, CPU and AVX2, RAM, free disk (10–20 GB needed), GPU and the Docker GPU runtime, and what Satisfactory and any other containers there already use. Record them here in a Home server section. No changes to the server in this step.
 - [x] **G1 tidy-up (local generation shelved 2026-10-14):** stop and remove the ComfyUI container, confirm nothing autostarts it and port 8188 is closed, keep the image and the read-only model files in `/srv/comfyui` while the disk has room, and update the Home server section. The self-hosted runner `art-local` and the G1.3 server steps are dropped.
-- [ ] **After the G1.5 engine change merges:** check the staging deploy. It touches only the client, so expect Deploy staging green, `/health` reporting the new SHA, and the game loading in the browser on staging.
+- [ ] **After the G1.5 engine change merges:** check the staging deploy. It touches only the client, so expect Deploy staging green, `/health` reporting the new SHA, and the game loading in the browser on staging. Not ticked: G1 closed on 2026-10-17 and later deploys were green (for example 09d54a6 on 2026-10-20), but G1.5's own deploy run was never checked.
 - [ ] **Every month on the 15th:** the PixelLab subscription renews. Check it renewed, or cancel it in time if art jobs are paused.
+
+## Questions for David
+
+Asked by OPERATIONS and never answered (handover, 2026-12-07).
+
+- **Dependabot security updates (2026-10-20):** only Dependabot alerts are on. Security updates, which open fix PRs automatically, are David's call.
+- **IPv6 on the home server (2026-10-14):** the home services there listen on every interface, IPv6 included, and DS-Lite gives the house public IPv6. Check that the router has no IPv6 port sharing open for that machine, the admin UIs above all. The services are left out of this file on purpose.
+- **Docker storage on the home server (2026-10-14):** Docker images land on the root volume while the separate Docker volume sits almost empty. OPERATIONS offered to find out why and move Docker's storage location, and suggested `docker builder prune`.
+- **PixelLab renewal reminder (2026-10-15):** OPERATIONS offered a monthly reminder on the 13th, two days before the renewal. Nothing is set up; only the monthly TODO above exists.
+
+## What a Claude Code cloud session can do on GitHub
+
+Observed 2026-10-17 to 2026-10-20.
+
+- **It can:** push branches, open PRs, comment, delete and re-run workflow runs, and read branch protection and `security_and_analysis`.
+- **It cannot:** change repo settings, branch protection, secret scanning or Dependabot; read or write environments, secrets or variables; touch runners or user-level GHCR package pages; download run logs. While the repo was private it also could not use the deployments API. David did all of those in the web UI or with his own `gh`.
+- **The required check is matched by name:** `check + build`, the job name in `ci.yml`. The rule is a classic branch protection rule, not a ruleset. Renaming that job, or adding a required job, means updating the rule, or every PR waits on a check that never runs.
