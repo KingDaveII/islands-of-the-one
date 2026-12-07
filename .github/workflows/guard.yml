@@ -1,0 +1,77 @@
+name: Guard
+
+# Agent branches (claude/…) cannot change what keeps the unattended nights safe:
+# the workflows, the deploy files, the session hooks and the steering settings.
+#
+# pull_request_target runs this file as it is on the base branch, so a PR cannot
+# rewrite its own guard. It must never check out, install or run the PR's code:
+# it only asks the API which files the PR changes, and runs the base branch's
+# tools/guard-paths.mjs on that list. It uses no secrets (only the automatic,
+# read-only token for the API).
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  guard:
+    # The branch rule requires this check by its name: keep it `guard`.
+    name: guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # Untrusted (the PR author names the branch): only ever read from the environment, never
+      # pasted into a script.
+      HEAD_REF: ${{ github.event.pull_request.head.ref }}
+      # The protected paths, one per line. An entry ending in / covers everything under that
+      # folder; any other entry is one file. A # starts a comment.
+      PROTECTED_PATHS: |
+        .github/                 # the workflows (CI, this guard, deploy, release) and repo config
+        .claude/settings.json    # the session hooks Claude Code runs on start and resume
+        .claude/hooks/           # hook scripts those settings may call
+        scripts/cloud-setup.sh   # what every cloud session runs as it starts
+        docker/                  # the staging compose stack, Caddy and the deploy script
+        apps/server/Dockerfile   # the server image staging runs
+        apps/client/Dockerfile   # the client image staging runs
+        steering/                # the nightly sessions' settings (to come)
+        docs/DEPLOY.md           # how staging is deployed and which secrets it uses
+        tools/guard-paths.mjs    # the path match this guard runs
+    steps:
+      - name: Other branches pass
+        if: ${{ !startsWith(github.event.pull_request.head.ref, 'claude/') }}
+        run: echo 'Not a claude/ branch, nothing to guard.'
+
+      # The base branch's copy of the path match, and nothing else.
+      - name: Check out the guard's script (base branch)
+        if: ${{ startsWith(github.event.pull_request.head.ref, 'claude/') }}
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          sparse-checkout: tools/guard-paths.mjs
+          sparse-checkout-cone-mode: false
+
+      - name: Check the PR's files against the protected paths
+        if: ${{ startsWith(github.event.pull_request.head.ref, 'claude/') }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          # Every file the PR adds, changes or deletes; a rename gives its old path too.
+          gh api "repos/$REPO/pulls/$PR/files?per_page=100" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)' > files.txt
+          echo "Branch $HEAD_REF changes $(wc -l < files.txt) path(s)."
+          if node tools/guard-paths.mjs < files.txt; then
+            exit 0
+          else
+            status=$?
+          fi
+          if [ "$status" -eq 1 ]; then
+            echo "::error title=Protected paths on a claude/ branch::A claude/ branch cannot change the files listed above. Move those changes to a branch that is not claude/… and have David review them."
+          fi
+          exit "$status"
