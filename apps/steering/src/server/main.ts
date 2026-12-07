@@ -18,10 +18,11 @@ delete process.env.STEERING_GITHUB_TOKEN;
 delete process.env.STEERING_PASSWORD_HASH_B64;
 const token = config.token;
 
-// dist/server/main.js and src/server/main.ts both find the built client at ../../dist/client.
+// dist/server/main.js finds the built client at ../client, src/server/main.ts at
+// ../../dist/client. A built client has an assets folder: src/client (the sources) has none.
 const here = dirname(fileURLToPath(import.meta.url));
-const clientDir = [join(here, '../client'), join(here, '../../dist/client')].find((d) =>
-  existsSync(join(d, 'index.html')),
+const clientDir = [join(here, '../client'), join(here, '../../dist/client')].find(
+  (d) => existsSync(join(d, 'index.html')) && existsSync(join(d, 'assets')),
 );
 
 const base: BaseOptions = {
@@ -34,7 +35,7 @@ const base: BaseOptions = {
 
 const app =
   config.mode === 'unconfigured'
-    ? buildUnconfiguredApp(base)
+    ? buildUnconfiguredApp({ ...base, ...(clientDir === undefined ? {} : { clientDir }) })
     : buildApp({
         ...base,
         github:
