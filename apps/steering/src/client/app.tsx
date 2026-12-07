@@ -5,7 +5,8 @@ import { BoardTab } from './board';
 import { CommentsTab } from './comments';
 import { NeedsTab } from './needs';
 import { NightsTab } from './nights';
-import { message, readStore, useLoad, writeStore } from './util';
+import { Lamp, NIGHT_AT, Shard, toast, Toaster } from './ui';
+import { message, readStore, useLoad, when, writeStore } from './util';
 
 export type Tab = 'comments' | 'needs' | 'board' | 'nights';
 
@@ -53,6 +54,7 @@ export function App() {
   const meta = useLoad<MetaResponse>(api.meta, 0);
   const builds = useLoad(api.builds, version);
   const tickets = useLoad(api.tickets, version);
+  const nights = useLoad(api.nights, version);
 
   const list = builds.data?.builds ?? null;
   const build = list === null ? null : (list.find((b) => b.sha === picked) ?? list[0] ?? null);
@@ -76,6 +78,7 @@ export function App() {
     try {
       await api.refresh();
       setVersion((v) => v + 1);
+      toast('Read again from GitHub.');
     } catch (e) {
       setRefreshError(message(e));
     } finally {
@@ -93,69 +96,101 @@ export function App() {
 
   const unanswered = tickets.data?.unanswered ?? 0;
   const tabs: [Tab, string][] = [
-    ['comments', 'Comments'],
+    ['comments', 'Word'],
     ['needs', 'Needs you'],
     ['board', 'Board'],
     ['nights', 'Nights'],
   ];
+  const settings = nights.data?.settings ?? null;
+  const preset = settings === null ? '' : settings.skip ? ', skipped' : `, ${settings.preset}`;
 
   return (
     <>
       <header class="top">
-        <div class="bar">
-          <strong class="brand">Steering</strong>
-          {meta.data && (
-            <a class="repo" href={meta.data.repoUrl} target="_blank" rel="noopener noreferrer">
-              {meta.data.repo}
-            </a>
-          )}
-          <span class="build" title={build?.title ?? ''}>
-            Build <code>{build?.short ?? '…'}</code>
-          </span>
-          <button
-            type="button"
-            class="refresh"
-            onClick={() => void refresh()}
-            disabled={refreshing}
-          >
-            {refreshing ? 'Refreshing…' : 'Refresh'}
-          </button>
-          {meta.data?.login === true && (
-            <button type="button" class="logout" onClick={() => void logout()}>
-              Log out
-            </button>
-          )}
+        <div class="brand">
+          <Shard />
+          <div>
+            <p class="title">Islands of the One</p>
+            <p>Steering. The nights read what you leave here.</p>
+          </div>
         </div>
-        {meta.data?.demo === true && (
-          <p class="demo" role="status">
-            Demo mode: no GitHub token, so this shows fixtures. Nothing you do here reaches GitHub.
-          </p>
-        )}
-        {refreshError !== null && <p class="error">{refreshError}</p>}
         <nav class="tabs" aria-label="Tabs">
           {tabs.map(([id, name]) => (
             <a
               key={id}
               href={`#/${id}`}
-              class={route.tab === id ? 'tab on' : 'tab'}
+              class="key tab"
               aria-current={route.tab === id ? 'page' : undefined}
             >
               {name}
               {id === 'needs' && unanswered > 0 && (
                 <span class="badge" aria-label={`${unanswered} unanswered`}>
+                  <Lamp kind="ember" blink />
                   {unanswered}
                 </span>
               )}
             </a>
           ))}
         </nav>
+        <div class="tablet bar">
+          <label class="label muted" for="build">
+            Build
+          </label>
+          <select
+            id="build"
+            name="build"
+            value={build?.sha ?? ''}
+            disabled={list === null}
+            title={build?.title ?? ''}
+            onChange={(e) => {
+              shared.pickBuild(e.currentTarget.value);
+            }}
+          >
+            {(list ?? []).map((b) => (
+              <option key={b.sha} value={b.sha}>
+                {b.short} {when(b.date)} {b.title}
+              </option>
+            ))}
+          </select>
+          <span class="night">
+            <Lamp kind="ember" blink />
+            Night at {NIGHT_AT}
+            {preset}
+          </span>
+          <span class="grow" />
+          {meta.data && (
+            <a href={meta.data.repoUrl} target="_blank" rel="noopener noreferrer">
+              {meta.data.repo}
+            </a>
+          )}
+          <button type="button" class="key" onClick={() => void refresh()} disabled={refreshing}>
+            {refreshing ? 'Reading' : 'Refresh'}
+          </button>
+          {meta.data?.login === true && (
+            <button type="button" class="key" onClick={() => void logout()}>
+              Log out
+            </button>
+          )}
+        </div>
       </header>
+      {meta.data?.demo === true && (
+        <p class="tablet note" role="status">
+          <Lamp kind="ember" />
+          Demo mode: no GitHub token, so this shows fixtures. Nothing you do here reaches GitHub.
+        </p>
+      )}
+      {refreshError !== null && (
+        <p class="tablet note error" role="alert">
+          {refreshError}
+        </p>
+      )}
       <main>
         {route.tab === 'comments' && <CommentsTab shared={shared} />}
         {route.tab === 'needs' && <NeedsTab shared={shared} />}
         {route.tab === 'board' && <BoardTab shared={shared} card={route.card} />}
         {route.tab === 'nights' && <NightsTab shared={shared} />}
       </main>
+      <Toaster />
     </>
   );
 }

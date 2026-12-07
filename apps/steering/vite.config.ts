@@ -16,10 +16,14 @@ export default defineConfig({
     outDir: fileURLToPath(new URL('./dist/client', import.meta.url)),
     emptyOutDir: true,
     target: 'es2022',
+    // Never a data: URL: the CSP allows fonts and images from the page's own origin only.
+    assetsInlineLimit: 0,
     rollupOptions: {
       input: {
         index: fileURLToPath(new URL('./src/client/index.html', import.meta.url)),
         login: fileURLToPath(new URL('./src/client/login.html', import.meta.url)),
+        // The "not configured" page: the stand-in server serves it with its stylesheet.
+        unconfigured: fileURLToPath(new URL('./src/client/unconfigured.html', import.meta.url)),
       },
     },
   },

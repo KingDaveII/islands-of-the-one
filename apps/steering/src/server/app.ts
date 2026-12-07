@@ -187,6 +187,7 @@ const CONTENT_TYPES: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
   '.json': 'application/json; charset=utf-8',
   '.map': 'application/json; charset=utf-8',
 };
@@ -289,6 +290,7 @@ function guardedFastify(options: BaseOptions): FastifyInstance & { routes: Route
   return Object.assign(app, { routes });
 }
 
+/** The notice without the built client (its styled copy is the client's unconfigured.html). */
 const UNCONFIGURED_PAGE = `<!doctype html>
 <html lang="en">
   <head>
@@ -305,25 +307,43 @@ const UNCONFIGURED_PAGE = `<!doctype html>
 </html>
 `;
 
+/** The files of the built client the stand-in serves: its page's stylesheet and fonts only. */
+const UNCONFIGURED_ASSET = /^\/assets\/[A-Za-z0-9_-][A-Za-z0-9._-]*\.(css|woff2)$/;
+
 /**
  * The stand-in when the app may not start (no or a broken password hash on a non-loopback
  * address): one page saying so and the health route, nothing else; no GitHub, no demo data.
+ * With the built client, the page is its unconfigured.html, in the app's look.
  */
 export function buildUnconfiguredApp(
-  options: BaseOptions = {},
+  options: BaseOptions & { clientDir?: string } = {},
 ): FastifyInstance & { routes: RouteInfo[] } {
   const b = options.basePath ?? '/';
   const app = guardedFastify(options);
+  const client = options.clientDir === undefined ? null : loadClient(options.clientDir);
+  // Asset URLs from the base path, so the page is styled at any path it is answered on.
+  const page =
+    client
+      ?.get('/unconfigured.html')
+      ?.data.toString('utf8')
+      .replaceAll('"./assets/', `"${b}assets/`) ?? UNCONFIGURED_PAGE;
   app.get(`${b}api/health`, (): Promise<HealthResponse> =>
     Promise.resolve({ ok: true, mode: 'unconfigured', version: options.version ?? 'dev' }),
   );
   app.all('/*', async (req, reply) => {
-    if (pathOf(req.url).startsWith(`${b}api/`)) {
+    const path = pathOf(req.url);
+    if (path.startsWith(`${b}api/`)) {
       return reply
         .code(503)
         .send({ error: 'unconfigured', message: 'Steering is not configured.' } satisfies ApiError);
     }
-    return reply.code(503).type('text/html; charset=utf-8').send(UNCONFIGURED_PAGE);
+    const rel = `/${path.slice(b.length)}`;
+    const asset =
+      req.method === 'GET' && path.startsWith(b) && UNCONFIGURED_ASSET.test(rel)
+        ? client?.get(rel)
+        : undefined;
+    if (asset !== undefined) return reply.type(asset.type).send(asset.data);
+    return reply.code(503).type('text/html; charset=utf-8').send(page);
   });
   return app;
 }

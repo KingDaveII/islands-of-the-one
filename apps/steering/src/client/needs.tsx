@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { TicketView } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
+import { Lamp, toast } from './ui';
 import { Html, message, Status, useLoad, when } from './util';
 
 export function NeedsTab({ shared }: { shared: Shared }) {
@@ -10,9 +11,15 @@ export function NeedsTab({ shared }: { shared: Shared }) {
   const open = list.filter((t) => !t.answered);
   const waiting = list.filter((t) => t.answered);
   return (
-    <section class="needs">
+    <section class="narrow needs">
+      <h1>Needs you</h1>
       <Status loaded={tickets} />
-      {tickets.data !== null && list.length === 0 && <p class="muted">Nothing waits on you.</p>}
+      {tickets.data !== null && list.length === 0 && (
+        <p class="tablet note">
+          <Lamp kind="glow" />
+          Nothing waits on you.
+        </p>
+      )}
       {open.map((t) => (
         <TicketCard key={t.number} ticket={t} shared={shared} />
       ))}
@@ -29,12 +36,13 @@ function TicketCard({ ticket: t, shared }: { ticket: TicketView; shared: Shared 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(action: () => Promise<unknown>) {
+  async function run(action: () => Promise<unknown>, said: string) {
     setBusy(true);
     setError(null);
     try {
       await action();
       setText('');
+      toast(said);
       shared.changed();
     } catch (e) {
       setError(message(e));
@@ -45,36 +53,46 @@ function TicketCard({ ticket: t, shared }: { ticket: TicketView; shared: Shared 
 
   const drop = () => {
     if (confirm(`Drop #${t.number} without an answer? What it blocks stays blocked.`)) {
-      void run(() => api.drop(t.number));
+      void run(() => api.drop(t.number), `Dropped #${t.number}.`);
     }
   };
 
+  const kept = 'Kept. It waits for the night.';
+  const answer = () => {
+    if (text.trim() !== '') void run(() => api.answer(t.number, text), kept);
+  };
+  const done = () => void run(() => api.done(t.number, text), kept);
+  const action = t.needs === 'action';
+
   return (
-    <article class={`panel ticket ${t.answered ? 'answered' : ''}`} data-ticket={t.number}>
+    <article
+      class={`tablet in card-body ticket ${t.answered ? 'answered' : 'rim'}`}
+      data-ticket={t.number}
+    >
       <div class="meta">
+        <Lamp kind={t.answered ? 'glow' : 'ember'} blink={!t.answered} />
+        <span class="kind">{action ? 'Action' : 'Answer'}</span>
+        <span class="grow" />
         <a href={t.url} target="_blank" rel="noopener noreferrer">
           #{t.number}
         </a>
         <span>{when(t.createdAt)}</span>
-        <span class={`state needs-${t.needs}`}>{t.needs === 'action' ? 'action' : 'answer'}</span>
-        {t.answered && <span class="state read">waiting for the next night</span>}
       </div>
       <Html class="ask" html={t.askHtml} />
       {t.contextHtml !== '' && <Html class="context" html={t.contextHtml} />}
-      {t.blocks.length > 0 && (
-        <p class="blocks">
-          Blocks:{' '}
-          {t.blocks.map((b, i) => (
-            <span key={b.number}>
-              {i > 0 && ', '}
-              <a href={`#/board/${b.number}`}>
-                #{b.number}
-                {b.title !== null && ` ${b.title}`}
-              </a>
-            </span>
-          ))}
-        </p>
-      )}
+      <p class="muted">
+        {t.blocks.length === 0
+          ? 'Blocks nothing.'
+          : t.blocks.map((b, i) => (
+              <span key={b.number}>
+                {i === 0 ? 'Blocks ' : ', '}
+                <a href={`#/board/${b.number}`}>
+                  #{b.number}
+                  {b.title !== null && ` ${b.title}`}
+                </a>
+              </span>
+            ))}
+      </p>
       {t.producerHtml !== null && !t.answered && (
         <div class="ack">
           <p class="ack-head">The producer’s last word</p>
@@ -83,15 +101,16 @@ function TicketCard({ ticket: t, shared }: { ticket: TicketView; shared: Shared 
       )}
       {t.answers.map((a) => (
         <div key={a.createdAt} class="answer">
-          <p class="ack-head">Your answer · {when(a.createdAt)}</p>
+          <p class="ack-head">You said, {when(a.createdAt)}</p>
           <Html html={a.html} />
         </div>
       ))}
+      {t.answered && <p class="after">The next night reads it and lets the work go on.</p>}
       <form
         class="answer-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (text.trim() !== '') void run(() => api.answer(t.number, text));
+          answer();
         }}
       >
         <textarea
@@ -99,11 +118,11 @@ function TicketCard({ ticket: t, shared }: { ticket: TicketView; shared: Shared 
           rows={t.answered ? 2 : 3}
           value={text}
           placeholder={
-            t.needs === 'action'
-              ? 'A note (optional for Done)'
+            action
+              ? 'Add a note, or leave it empty'
               : t.answered
-                ? 'Add to your answer'
-                : 'Your answer'
+                ? 'Add to what you said'
+                : 'A line is enough'
           }
           aria-label={`Answer to #${t.number}`}
           onInput={(e) => {
@@ -111,25 +130,32 @@ function TicketCard({ ticket: t, shared }: { ticket: TicketView; shared: Shared 
           }}
         />
         <div class="actions">
-          <button type="submit" class="primary" disabled={busy || text.trim() === ''}>
-            Send
-          </button>
-          {t.needs === 'action' && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void run(() => api.done(t.number, text))}
-            >
-              Done
+          {action ? (
+            <>
+              <button type="button" class="key go" disabled={busy} onClick={done}>
+                Done
+              </button>
+              <button
+                type="button"
+                class="key"
+                disabled={busy || text.trim() === ''}
+                onClick={answer}
+              >
+                Send note
+              </button>
+            </>
+          ) : (
+            <button type="submit" class="key go" disabled={busy || text.trim() === ''}>
+              Answer
             </button>
           )}
-          <button type="button" class="quiet" disabled={busy} onClick={drop}>
+          <button type="button" class="key" disabled={busy} onClick={drop}>
             Drop
           </button>
           {error !== null && (
-            <span class="error" role="alert">
+            <p class="error" role="alert">
               {error}
-            </span>
+            </p>
           )}
         </div>
       </form>

@@ -1,480 +1,786 @@
-/* A plain tool: system fonts, light and dark by the system's setting, usable on a phone. */
-:root {
-  color-scheme: light dark;
-  --bg: #f6f7f9;
-  --panel: #ffffff;
-  --text: #1c1f24;
-  --muted: #5d6573;
-  --line: #d9dde3;
-  --accent: #1f5fd1;
-  --accent-text: #ffffff;
-  --ok: #1d7a3e;
-  --warn-bg: #fff4d6;
-  --warn-text: #6b4b00;
-  --error: #b42318;
-  --code-bg: #eef0f3;
-  --dev: #2563eb;
-  --art: #c026d3;
-  --design: #d97706;
-  --lore: #15803d;
-  --ops: #475569;
-  --producer: #0f766e;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  font-size: 16px;
-  line-height: 1.45;
-  background: var(--bg);
-  color: var(--text);
+/*
+ * The steering app in the game's look (docs/design-system/README.md, docs/tasks/steering-look.md).
+ *
+ * - Scale: 1 game pixel = 2 CSS px. Every length is a multiple of 2 px; text is 16 px or a
+ *   multiple of 8 px; no bold, no italic.
+ * - Colour: only the palette's tokens (tokens.css), never a raw value here (test/look.test.ts).
+ *   Glow means done, lit or yours; ember means waiting or running out. No signal colour.
+ * - Motion: steps() timing, whole-pixel moves, blinking by visibility. No fades, blur or easing.
+ *   All of it stops under prefers-reduced-motion.
+ * - The pieces every tab shares: .tablet (with .rim on a tab's main panel), .key, .toggle, .chip,
+ *   .lamp, .toast.
+ */
+@import './tokens.css';
+
+@font-face {
+  font-family: Silkscreen;
+  src: url('./fonts/Silkscreen-Regular.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: Tiny5;
+  src: url('./fonts/Tiny5-Regular.woff2') format('woff2');
+  font-display: swap;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14161a;
-    --panel: #1d2026;
-    --text: #e6e8ec;
-    --muted: #9aa3b2;
-    --line: #343944;
-    --accent: #6c9cff;
-    --accent-text: #0b1020;
-    --ok: #5fd08a;
-    --warn-bg: #3a2f10;
-    --warn-text: #f3d68a;
-    --error: #ff8a80;
-    --code-bg: #2a2e36;
-    --dev: #7aa7ff;
-    --art: #e879f9;
-    --design: #fbbf24;
-    --lore: #4ade80;
-    --ops: #a3b1c6;
-    --producer: #2dd4bf;
-  }
+:root {
+  --label: Silkscreen, monospace;
+  --text: Tiny5, monospace;
+
+  --role-dev: var(--hollow-lavender);
+  --role-art: var(--spark-amber);
+  --role-design: var(--sleeper-soil);
+  --role-lore: var(--sleeper-flesh);
+  --role-ops: var(--husk-shell);
+  --role-producer: var(--hollow-light);
+
+  font: 16px/24px var(--text);
+  font-synthesis: none;
+  -webkit-font-smoothing: none;
+  color: var(--hollow-deep);
+  background: var(--hollow-light);
 }
 
 * {
   box-sizing: border-box;
 }
-body {
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+strong,
+b,
+th {
+  font-weight: 400;
+}
+em,
+i {
+  font-style: normal;
+}
+p,
+ul,
+ol,
+dl,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
   margin: 0;
 }
-a {
-  color: var(--accent);
-}
-code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.9em;
-  background: var(--code-bg);
-  padding: 0.05em 0.3em;
-  border-radius: 4px;
+h1 {
+  font: 24px/32px var(--label);
 }
 h2 {
-  font-size: 1.05rem;
-  margin: 1.2rem 0 0.6rem;
+  font: 16px/24px var(--label);
+}
+
+/* --- the ground: the Hollow, pale bands with hard edges drifting down in steps ------------- */
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--hollow-light)
+    repeating-linear-gradient(
+      180deg,
+      var(--hollow-light) 0 96px,
+      var(--hollow-lavender) 96px 144px,
+      var(--hollow-light) 144px 216px,
+      var(--hollow-lavender) 216px 228px,
+      var(--hollow-dusk) 228px 232px,
+      var(--hollow-lavender) 232px 288px
+    );
+  animation: drift 16s steps(48) infinite;
+}
+
+a {
+  color: var(--hollow-deep);
+}
+.tablet a {
+  color: var(--spark-amber);
+}
+.tablet a:hover {
+  color: var(--spark-glow);
+}
+
+/* Focus: the glow ring, 2 px off, on a backing of the outline colour so it reads on the pale
+   ground as well as on clay. */
+:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--ui-outline);
+}
+
+/* --- the page --------------------------------------------------------------------------- */
+
+#app,
+.solo {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
 }
 
 .top {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-.bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 1rem;
-  padding: 0.6rem 1rem 0.2rem;
+  gap: 16px 24px;
 }
 .brand {
-  font-size: 1.1rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.repo {
-  color: var(--muted);
-  text-decoration: none;
-  overflow-wrap: anywhere;
+.brand .title {
+  font: 24px/24px var(--label);
 }
-.build {
-  color: var(--muted);
+.shard {
+  display: block;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  animation: bob 2.4s steps(2) infinite;
 }
-.refresh {
-  margin-left: auto;
+.shard .s1 {
+  fill: var(--hollow-lavender);
 }
-.demo {
-  margin: 0.2rem 1rem;
-  padding: 0.35rem 0.6rem;
-  border-radius: 6px;
-  background: var(--warn-bg);
-  color: var(--warn-text);
-  font-size: 0.9rem;
+.shard .s2 {
+  fill: var(--hollow-dusk);
+}
+.shard .s3 {
+  fill: var(--hollow-below);
+}
+.shard .s4 {
+  fill: var(--hollow-deep);
+}
+.shard .s5 {
+  fill: var(--spark-glow);
 }
 .tabs {
   display: flex;
-  gap: 0.2rem;
-  padding: 0 0.6rem;
-  overflow-x: auto;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-grow: 1;
 }
-.tab {
-  padding: 0.55rem 0.7rem;
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 3px solid transparent;
-  white-space: nowrap;
-}
-.tab.on {
-  color: var(--text);
-  border-bottom-color: var(--accent);
-  font-weight: 600;
-}
-.badge {
-  display: inline-block;
-  min-width: 1.3em;
-  margin-left: 0.35em;
-  padding: 0 0.35em;
-  border-radius: 999px;
-  background: var(--error);
-  color: var(--panel);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-align: center;
-}
-
-main {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 1rem;
-}
-.comments,
-.needs,
-.nights {
-  max-width: 820px;
-  margin: 0 auto;
-}
-
-.panel {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0.9rem 1rem;
-  margin-bottom: 0.9rem;
-}
-.list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin-bottom: 0.7rem;
-  flex: 1;
-  min-width: 0;
-}
-.field > span {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.row {
+.tablet.bar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px 8px 14px;
 }
-textarea,
-input,
-select,
-button {
-  font: inherit;
-  color: inherit;
+.bar select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+  flex: 0 1 304px;
 }
-textarea,
-input,
-select {
-  width: 100%;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
+.night {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
-textarea {
-  resize: vertical;
+
+/* --- surfaces: the fired clay tablet ----------------------------------------------------- */
+
+.tablet {
+  position: relative;
+  min-width: 0;
+  background: var(--ui-panel);
+  color: var(--ui-ink);
+  /* the outline, and below it the hard drop shadow in the same colour */
+  border: 2px solid var(--ui-outline);
+  border-bottom-width: 4px;
+  /* the raised top-left bevel */
+  box-shadow: inset 2px 2px 0 var(--ui-bevel);
+  padding: 18px 16px 16px 18px;
+  /* one notched pixel at each corner */
+  clip-path: polygon(
+    2px 0,
+    calc(100% - 2px) 0,
+    calc(100% - 2px) 2px,
+    100% 2px,
+    100% calc(100% - 2px),
+    calc(100% - 2px) calc(100% - 2px),
+    calc(100% - 2px) 100%,
+    2px 100%,
+    2px calc(100% - 2px),
+    0 calc(100% - 2px),
+    0 2px,
+    2px 2px
+  );
 }
-.remark-form textarea[name='text'] {
-  min-height: 12rem;
+/* The main panel of a tab: the glowing rim, cracked open at the corners. */
+.rim::after {
+  content: '';
+  position: absolute;
+  inset: 6px 4px 4px 6px;
+  border: 2px solid var(--ui-rim);
+  pointer-events: none;
+  clip-path: polygon(
+    4px 0,
+    calc(100% - 4px) 0,
+    calc(100% - 4px) 2px,
+    100% 2px,
+    100% calc(100% - 4px),
+    calc(100% - 2px) calc(100% - 4px),
+    calc(100% - 2px) 100%,
+    4px 100%,
+    4px calc(100% - 2px),
+    0 calc(100% - 2px),
+    0 4px,
+    2px 4px,
+    2px 0
+  );
 }
-button {
-  padding: 0.45rem 0.9rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
+.rim {
+  padding: 20px 18px 18px 20px;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+/* A one-line tablet on the ground: the demo notice, loading, an error. */
+.tablet.note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 8px 14px;
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+/* --- keys: buttons are clay keys -------------------------------------------------------- */
+
+.key {
+  --face: var(--ui-bevel);
+  --lip: var(--hollow-dusk);
+  --ink: var(--ui-ink);
+  --raised:
+    inset 0 0 0 2px var(--ui-outline), inset 4px 4px 0 var(--lip), 0 2px 0 var(--ui-outline);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: 0 0 2px;
+  padding: 8px 14px 6px 16px;
+  border: 0;
+  border-radius: 0;
+  font: 16px/16px var(--label);
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--face);
+  color: var(--ink);
+  box-shadow: var(--raised);
   cursor: pointer;
 }
-button:disabled {
-  opacity: 0.55;
+.tablet a.key,
+.tablet a.key:hover,
+a.key:hover {
+  color: var(--ink);
+}
+/* One primary per panel; selected tabs and toggles take the amber face too. */
+.key.go,
+.key[aria-pressed='true'],
+.key[aria-current='page'] {
+  --face: var(--spark-amber);
+  --lip: var(--spark-glow);
+  --ink: var(--ui-ink-on-glow);
+}
+.key:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 0 0 2px var(--ui-outline);
+}
+.key:disabled {
+  --face: var(--ui-panel);
+  --ink: var(--ui-ink-muted);
+  box-shadow: inset 0 0 0 2px var(--ui-bevel);
   cursor: default;
 }
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-text);
-  font-weight: 600;
+.key:focus-visible {
+  box-shadow:
+    var(--raised),
+    0 0 0 6px var(--ui-outline);
 }
-button.quiet {
-  color: var(--muted);
+/* A role's toggle takes the role's face when pressed. */
+.toggle.role-dev[aria-pressed='true'],
+.toggle.role-design[aria-pressed='true'],
+.toggle.role-lore[aria-pressed='true'],
+.toggle.role-ops[aria-pressed='true'],
+.toggle.role-producer[aria-pressed='true'] {
+  --face: var(--c);
+  --lip: var(--hollow-light);
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0.5rem 0;
+  gap: 8px;
 }
-.hint {
-  margin: -0.3rem 0 0.7rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.muted {
-  color: var(--muted);
-}
-.error {
-  color: var(--error);
-}
-.ok {
-  color: var(--ok);
-}
-.options summary {
-  cursor: pointer;
-  color: var(--muted);
-  margin-bottom: 0.5rem;
+.grow {
+  flex-grow: 1;
 }
 
+/* --- chips, lamps ---------------------------------------------------------------------- */
+
+.role-dev {
+  --c: var(--role-dev);
+}
+.role-art {
+  --c: var(--role-art);
+}
+.role-design {
+  --c: var(--role-design);
+}
+.role-lore {
+  --c: var(--role-lore);
+}
+.role-ops {
+  --c: var(--role-ops);
+}
+.role-producer {
+  --c: var(--role-producer);
+}
+.chip {
+  display: inline-block;
+  flex: none;
+  padding: 4px 6px 2px 8px;
+  font: 16px/16px var(--label);
+  background: var(--c, var(--hollow-lavender));
+  color: var(--hollow-deep);
+}
+.chip.lit {
+  background: var(--spark-glow);
+  color: var(--ui-ink-on-glow);
+}
 .chips {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.35rem;
-  margin-bottom: 0.7rem;
-}
-.chip {
-  --c: var(--accent);
-  padding: 0.15rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid var(--c);
-  color: var(--c);
-  background: transparent;
-  font-size: 0.85rem;
-}
-.chip[aria-pressed='true'] {
-  background: var(--c);
-  color: var(--panel);
-}
-.chip.small {
-  padding: 0 0.45rem;
-  font-size: 0.75rem;
-}
-.role-dev {
-  --c: var(--dev);
-}
-.role-art {
-  --c: var(--art);
-}
-.role-design {
-  --c: var(--design);
-}
-.role-lore {
-  --c: var(--lore);
-}
-.role-ops {
-  --c: var(--ops);
-}
-.role-producer {
-  --c: var(--producer);
-}
-.role-all,
-.role-none {
-  --c: var(--muted);
+  gap: 8px;
 }
 
+.lamp {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  background: var(--ui-bevel);
+}
+.lamp.glow {
+  background: var(--spark-glow);
+}
+.lamp.ember {
+  background: var(--spark-ember);
+}
+.lamp.amber {
+  background: var(--spark-amber);
+}
+.lamp.pale {
+  background: var(--hollow-lavender);
+}
+.lamp.deep {
+  background: var(--hollow-deep);
+}
+/* On the pale ground a lamp carries a hollow-deep outline, as glow does in the world. */
+.lamp.ringed {
+  margin: 2px;
+  box-shadow: 0 0 0 2px var(--hollow-deep);
+}
+.blink {
+  animation: blink 1.2s steps(1) infinite;
+}
+
+/* Under the remark box: lights as David writes; decorative only. */
+.lamps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lamps span {
+  width: 16px;
+  height: 8px;
+  background: var(--ui-bevel);
+}
+.lamps .glow {
+  background: var(--spark-glow);
+}
+.lamps .ember {
+  background: var(--spark-ember);
+}
+
+/* The tab badge: an ember lamp and the count, on the key's own face. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* --- text ------------------------------------------------------------------------------- */
+
+.label {
+  font: 16px/16px var(--label);
+}
+.muted {
+  color: var(--ui-ink-muted);
+}
+.lit {
+  color: var(--spark-glow);
+}
 .meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem 0.7rem;
-  font-size: 0.85rem;
-  color: var(--muted);
-  margin-bottom: 0.4rem;
+  gap: 8px;
+  font: 16px/24px var(--label);
+  color: var(--ui-ink-muted);
 }
-.state {
-  padding: 0 0.45rem;
-  border-radius: 4px;
-  background: var(--code-bg);
-  color: var(--text);
-  font-size: 0.8rem;
+.meta .state {
+  color: var(--ui-ink-muted);
 }
-.state.new {
-  background: var(--warn-bg);
-  color: var(--warn-text);
+.meta .state.lit {
+  color: var(--spark-glow);
 }
-.state.read,
-.state.checks-success {
-  color: var(--ok);
+.meta .kind {
+  color: var(--spark-amber);
 }
-.state.checks-failure {
-  color: var(--error);
-}
-.label {
-  font-size: 0.75rem;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 0 0.35rem;
-}
+/* A divider inside a tablet, and what sits under it: the producer's word, an answer, a foot. */
+.foot,
 .ack,
 .answer {
-  margin-top: 0.6rem;
-  padding: 0.5rem 0.75rem;
-  border-left: 3px solid var(--producer);
-  background: var(--bg);
-  border-radius: 0 8px 8px 0;
+  border-top: 2px solid var(--ui-bevel);
+  padding-top: 8px;
 }
-.answer {
-  border-left-color: var(--accent);
+.foot {
+  color: var(--ui-ink-muted);
+}
+.rim .foot {
+  border-top-color: var(--ui-rim);
 }
 .ack-head {
-  margin: 0 0 0.2rem;
-  font-size: 0.8rem;
-  color: var(--muted);
+  margin: 0 0 4px;
+  font: 16px/24px var(--label);
+  color: var(--ui-ink-muted);
+}
+.answer .ack-head {
+  color: var(--spark-glow);
+}
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.error::before {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 8px;
+  background: var(--spark-ember);
+}
+.note.error::before {
+  margin-top: 0;
 }
 
+/* --- form fields ------------------------------------------------------------------------- */
+
+textarea,
+input,
+select {
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 2px solid var(--ui-bevel);
+  border-radius: 0;
+  font: 16px/24px var(--text);
+  background: var(--ui-outline);
+  color: var(--ui-ink);
+  color-scheme: dark;
+}
+select {
+  padding: 8px;
+  cursor: pointer;
+}
+select option {
+  background: var(--ui-outline);
+  color: var(--ui-ink);
+}
+textarea {
+  resize: vertical;
+  display: block;
+}
+textarea::placeholder,
+input::placeholder {
+  color: var(--ui-ink-muted);
+  opacity: 1;
+}
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  box-shadow: 0 0 0 6px var(--ui-outline);
+}
+textarea:disabled,
+input:disabled,
+select:disabled {
+  color: var(--ui-ink-muted);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.row > .field {
+  flex: 1 1 160px;
+}
+.field > span,
+.tablet label.label {
+  color: var(--ui-ink-muted);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.options summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ui-ink-muted);
+  list-style: none;
+}
+.options summary::-webkit-details-marker {
+  display: none;
+}
+.options summary::before {
+  content: '+';
+  font: 16px/16px var(--label);
+  color: var(--spark-amber);
+}
+.options[open] summary::before {
+  content: '-';
+}
+
+/* --- layout of the tabs ------------------------------------------------------------------- */
+
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+.split > .wide {
+  flex: 999 1 520px;
+  min-width: 0;
+}
+.split > .side {
+  flex: 1 1 400px;
+  min-width: 0;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.narrow {
+  max-width: 920px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.remark-form textarea {
+  height: 216px;
+}
+
+/* Needs you */
 .ticket .ask {
-  font-size: 1.3rem;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.ticket .ask p {
-  margin: 0.2rem 0 0.5rem;
-}
-.ticket.answered {
-  opacity: 0.85;
+  font: 24px/32px var(--text);
 }
 .ticket.answered .ask {
-  font-size: 1.05rem;
+  font: 16px/24px var(--text);
 }
-.blocks {
-  font-size: 0.9rem;
+.ticket .context {
+  color: var(--ui-ink-muted);
+}
+.ticket .after {
+  color: var(--ui-ink-muted);
 }
 .answer-form {
-  margin-top: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
+/* Board */
+.board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
 .columns {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.7rem;
+  gap: 12px;
   align-items: start;
 }
 .column {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 0.5rem;
-  min-height: 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 .column h2 {
-  margin: 0.2rem 0.2rem 0.5rem;
-  font-size: 0.95rem;
-}
-.count {
-  color: var(--muted);
-  font-weight: 400;
-}
-.col-needs-you h2 {
-  color: var(--error);
-}
-.card {
-  display: block;
-  padding: 0.5rem 0.6rem;
-  margin-bottom: 0.45rem;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
-  text-decoration: none;
-  font-size: 0.9rem;
-}
-.card:hover {
-  border-color: var(--accent);
-}
-.card .num {
-  color: var(--muted);
-}
-.card .tags {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin-top: 0.3rem;
-  font-size: 0.75rem;
+  align-items: center;
+  gap: 8px;
 }
-.size {
-  color: var(--muted);
+.column .empty {
+  color: var(--hollow-deep);
 }
-.detail {
-  border-color: var(--accent);
+a.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 10px 10px 12px;
+  color: var(--ui-ink);
+  text-decoration: none;
+}
+a.card:hover {
+  color: var(--ui-ink);
+  box-shadow: inset 2px 2px 0 var(--spark-amber);
+}
+/* The card's corners are cut, so its focus ring sits inside it. */
+a.card:focus-visible {
+  outline-offset: -8px;
+  box-shadow: inset 2px 2px 0 var(--ui-bevel);
+}
+.card .top-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: 16px/16px var(--label);
+  color: var(--ui-ink-muted);
 }
 .detail-head {
   display: flex;
-  align-items: start;
-  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 16px;
 }
 .detail-head h2 {
-  margin: 0;
-  flex: 1;
-}
-.close {
-  font-size: 1.5rem;
-  line-height: 1;
-  text-decoration: none;
-  color: var(--muted);
+  flex: 1 1 240px;
 }
 .not-fixed input {
-  flex: 1;
-  min-width: 12rem;
+  flex: 1 1 240px;
+  width: auto;
 }
 
+/* Nights */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.numbers .n {
+  font: 48px/48px var(--label);
+  color: var(--spark-glow);
+}
 .settings {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
-  margin: 0 0 0.6rem;
+  gap: 4px 16px;
 }
 .settings dt {
-  color: var(--muted);
+  font: 16px/24px var(--label);
+  color: var(--ui-ink-muted);
 }
 .settings dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.report {
+  max-width: 920px;
 }
 
-/* Rendered markdown */
+/* --- rendered markdown: Tiny5 16/24, headings in Silkscreen, code in a darker inset --------- */
+
 .md {
   overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4,
+.md h5,
+.md h6 {
+  font: 16px/24px var(--label);
+  margin-top: 8px;
+}
+.md h1 {
+  font: 24px/32px var(--label);
 }
 .md > :first-child {
   margin-top: 0;
 }
-.md > :last-child {
-  margin-bottom: 0;
+.md strong,
+.md b {
+  font: 16px/16px var(--label);
+}
+.md ul,
+.md ol {
+  padding-left: 24px;
+}
+.md li + li {
+  margin-top: 4px;
+}
+.tablet code {
+  font: inherit;
+  background: var(--ui-outline);
+  padding: 0 4px;
 }
 .md pre {
+  margin: 0;
   overflow-x: auto;
-  background: var(--code-bg);
-  padding: 0.6rem;
-  border-radius: 6px;
+  background: var(--ui-outline);
+  padding: 8px 12px;
 }
 .md pre code {
-  background: none;
   padding: 0;
 }
 .md table {
@@ -484,40 +790,134 @@ button.quiet {
 }
 .md th,
 .md td {
-  border: 1px solid var(--line);
-  padding: 0.25rem 0.5rem;
+  border: 2px solid var(--ui-bevel);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+}
+.md th {
+  font: 16px/24px var(--label);
+  color: var(--ui-ink-muted);
 }
 .md blockquote {
-  margin: 0.5rem 0;
-  padding-left: 0.8rem;
-  border-left: 3px solid var(--line);
-  color: var(--muted);
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--ui-bevel);
+  color: var(--ui-ink-muted);
+}
+.md hr {
+  width: 100%;
+  border: 0;
+  border-top: 2px solid var(--ui-bevel);
+  margin: 0;
 }
 
-@media (max-width: 900px) {
-  .columns {
-    grid-template-columns: 1fr;
-  }
-  main {
-    padding: 0.7rem;
-  }
+/* --- the toast: one tablet at the bottom left that blinks out after 3 s -------------------- */
+
+.tablet.toast {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 48px);
+  padding: 10px 12px 8px 14px;
+  animation: out 3s steps(1) forwards;
 }
 
-/* The login page. */
-.login {
-  max-width: 22rem;
-  margin: 15vh auto 0;
-  padding: 1.5rem;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+/* --- the login and "not configured" pages ------------------------------------------------- */
+
+.solo {
+  min-height: 100vh;
+  justify-content: center;
+  align-items: center;
 }
-.login h1 {
-  font-size: 1.3rem;
-  margin: 0 0 1rem;
+.solo .tablet {
+  width: 100%;
+  max-width: 456px;
 }
 .login form {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
+  gap: 8px;
+}
+.login .key {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+/* --- motion ------------------------------------------------------------------------------- */
+
+.in {
+  animation: drop 0.32s steps(4);
+}
+@keyframes drift {
+  to {
+    background-position: 0 288px;
+  }
+}
+@keyframes bob {
+  50% {
+    transform: translateY(4px);
+  }
+}
+@keyframes drop {
+  from {
+    transform: translateY(-16px);
+  }
+}
+@keyframes blink {
+  50% {
+    visibility: hidden;
+  }
+}
+@keyframes out {
+  0% {
+    visibility: visible;
+  }
+  90% {
+    visibility: hidden;
+  }
+  92% {
+    visibility: visible;
+  }
+  94%,
+  100% {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}
+
+/* --- phone ------------------------------------------------------------------------------- */
+
+@media (max-width: 1199px) {
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 759px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #app,
+  .solo {
+    padding: 16px 12px;
+    gap: 16px;
+  }
+  .numbers .n {
+    font: 32px/32px var(--label);
+  }
+  .tablet.toast {
+    left: 12px;
+    bottom: 12px;
+    max-width: calc(100% - 24px);
+  }
 }

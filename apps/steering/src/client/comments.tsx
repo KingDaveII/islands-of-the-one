@@ -5,13 +5,13 @@ import {
   KINDS,
   SCOPES,
   type Area,
-  type CreatedResponse,
   type HowBad,
   type Kind,
   type Scope,
 } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
+import { Lamp, NIGHT_AT, toast, WritingLamps } from './ui';
 import { Html, message, readStore, Status, useLoad, when, writeStore } from './util';
 
 interface Draft {
@@ -72,7 +72,6 @@ export function CommentsTab({ shared }: { shared: Shared }) {
   const latest = useRef(draft);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState<CreatedResponse | null>(null);
   const remarks = useLoad(api.remarks, shared.version);
 
   // The draft stays in the browser until a send succeeds.
@@ -94,7 +93,6 @@ export function CommentsTab({ shared }: { shared: Shared }) {
     if (shared.build === null || draft.text.trim() === '') return;
     setSending(true);
     setError(null);
-    setSent(null);
     try {
       const where = draft.where.trim();
       const res = await api.sendRemark({
@@ -106,7 +104,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
         scope: draft.scope,
         ...(where === '' ? {} : { where }),
       });
-      setSent(res);
+      toast(`Sent as #${res.number}. The night reads it at ${NIGHT_AT}.`);
       keep(EMPTY);
       shared.changed();
     } catch (err) {
@@ -116,50 +114,30 @@ export function CommentsTab({ shared }: { shared: Shared }) {
     }
   }
 
-  const builds = shared.builds;
   return (
-    <section class="comments">
-      <form class="panel remark-form" onSubmit={(e) => void send(e)}>
-        <label class="field">
-          <span>Build</span>
-          <select
-            name="build"
-            value={shared.build?.sha ?? ''}
-            disabled={builds === null}
-            onChange={(e) => {
-              shared.pickBuild(e.currentTarget.value);
-            }}
-          >
-            {(builds ?? []).map((b) => (
-              <option key={b.sha} value={b.sha}>
-                {b.short} · {when(b.date)} · {b.title}
-              </option>
-            ))}
-          </select>
+    <div class="split">
+      <form class="tablet rim wide stack remark-form" onSubmit={(e) => void send(e)}>
+        <h1>Leave word</h1>
+        <label for="word" class="muted">
+          Write it all in one go. Start a part with “About the art,” and that part goes to art.
         </label>
-        <label class="field">
-          <span>Your remarks</span>
-          <textarea
-            name="text"
-            rows={9}
-            value={draft.text}
-            placeholder="Write freely, as many things as you like."
-            onInput={(e) => {
-              set({ text: e.currentTarget.value });
-            }}
-          />
-        </label>
-        <p class="hint">
-          You can route in the text: “About the art, …”, “lore: …”. The producer splits it into
-          points.
-        </p>
-        <div class="chips" role="group" aria-label="Areas (optional)">
-          <span class="muted">Areas</span>
+        <textarea
+          id="word"
+          name="text"
+          value={draft.text}
+          placeholder="The jump out of the first cave feels late. About the lore, Kesh should not name the Pillar yet."
+          onInput={(e) => {
+            set({ text: e.currentTarget.value });
+          }}
+        />
+        <WritingLamps length={draft.text.length} />
+        <div class="chips" role="group" aria-label="Tags (optional)">
+          <span class="label muted">Tags</span>
           {AREAS.map((a) => (
             <button
               type="button"
               key={a}
-              class={`chip role-${a}`}
+              class={`key toggle role-${a}`}
               aria-pressed={draft.areas.includes(a)}
               onClick={() => {
                 toggle(a);
@@ -170,22 +148,22 @@ export function CommentsTab({ shared }: { shared: Shared }) {
           ))}
         </div>
         <label class="field">
-          <span>Where (optional)</span>
+          <span class="label">Where (optional)</span>
           <input
             name="where"
             value={draft.where}
             maxLength={200}
-            placeholder="holding, the field's basket"
+            placeholder="holding, the field’s basket"
             onInput={(e) => {
               set({ where: e.currentTarget.value });
             }}
           />
         </label>
         <details class="options">
-          <summary>Options</summary>
+          <summary class="label">Options</summary>
           <div class="row">
             <label class="field">
-              <span>Kind</span>
+              <span class="label">Kind</span>
               <select
                 value={draft.kind}
                 onChange={(e) => {
@@ -200,7 +178,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
               </select>
             </label>
             <label class="field">
-              <span>How bad</span>
+              <span class="label">How bad</span>
               <select
                 value={draft.howBad}
                 onChange={(e) => {
@@ -215,7 +193,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
               </select>
             </label>
             <label class="field">
-              <span>Scope</span>
+              <span class="label">Scope</span>
               <select
                 value={draft.scope}
                 onChange={(e) => {
@@ -232,66 +210,65 @@ export function CommentsTab({ shared }: { shared: Shared }) {
           </div>
         </details>
         <div class="actions">
+          {error !== null && (
+            <p class="error" role="alert">
+              {error} Your text is kept.
+            </p>
+          )}
+          <span class="grow" />
           <button
             type="submit"
-            class="primary"
+            class="key go"
             disabled={sending || shared.build === null || draft.text.trim() === ''}
           >
-            {sending ? 'Sending…' : 'Send'}
+            {sending ? 'Sending' : 'Send word'}
           </button>
-          {sent !== null && (
-            <span class="ok" role="status">
-              Sent as{' '}
-              <a href={sent.url} target="_blank" rel="noopener noreferrer">
-                #{sent.number}
-              </a>
-              .
-            </span>
-          )}
-          {error !== null && (
-            <span class="error" role="alert">
-              {error} Your text is kept.
-            </span>
-          )}
         </div>
+        <p class="foot">
+          Tags are yours to skip. The producer splits what you wrote and answers with every part.
+        </p>
       </form>
 
-      <h2>Your remarks</h2>
-      <Status loaded={remarks} />
-      {remarks.data?.remarks.length === 0 && <p class="muted">None yet.</p>}
-      <ul class="list">
-        {remarks.data?.remarks.map((r) => (
-          <li key={r.number} class="panel remark">
-            <div class="meta">
-              <a href={r.url} target="_blank" rel="noopener noreferrer">
-                #{r.number}
-              </a>
-              <span>{when(r.createdAt)}</span>
-              <span>
-                build <code>{r.build || '?'}</code>
-              </span>
-              <span class={r.read ? 'state read' : 'state new'}>
-                {r.read ? 'read' : 'not read yet'}
-              </span>
-              {r.planned && <span class="state">planned</span>}
-              {r.absorbed && <span class="state">absorbed</span>}
-              {r.areas.map((a) => (
-                <span key={a} class={`chip small role-${a}`}>
-                  {a}
+      <section class="side">
+        <h2>Your word so far</h2>
+        <Status loaded={remarks} />
+        {remarks.data?.remarks.length === 0 && <p class="tablet note">Nothing yet.</p>}
+        <ul class="list">
+          {remarks.data?.remarks.map((r) => (
+            <li key={r.number} class="tablet in card-body remark">
+              <div class="meta">
+                <Lamp kind={r.read ? 'glow' : 'dim'} />
+                <span class={r.read ? 'state lit' : 'state'}>
+                  {r.read ? 'Read' : 'Not read yet'}
                 </span>
-              ))}
-            </div>
-            <Html html={r.textHtml} />
-            {r.where !== null && <p class="muted">Where: {r.where}</p>}
-            {r.acks.map((a) => (
-              <div key={a.createdAt} class="ack">
-                <p class="ack-head">What the producer made of it · {when(a.createdAt)}</p>
-                <Html html={a.html} />
+                {r.planned && <span class="state">Planned</span>}
+                {r.absorbed && <span class="state">Absorbed</span>}
+                <span class="grow" />
+                <span>{r.build || '?'}</span>
               </div>
-            ))}
-          </li>
-        ))}
-      </ul>
-    </section>
+              <div class="meta">
+                <a href={r.url} target="_blank" rel="noopener noreferrer">
+                  #{r.number}
+                </a>
+                <span>{when(r.createdAt)}</span>
+                {r.areas.map((a) => (
+                  <span key={a} class={`chip role-${a}`}>
+                    {a}
+                  </span>
+                ))}
+              </div>
+              <Html html={r.textHtml} />
+              {r.where !== null && <p class="muted">Where: {r.where}</p>}
+              {r.acks.map((a) => (
+                <div key={a.createdAt} class="ack">
+                  <p class="ack-head">What the producer made of it, {when(a.createdAt)}</p>
+                  <Html html={a.html} />
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }

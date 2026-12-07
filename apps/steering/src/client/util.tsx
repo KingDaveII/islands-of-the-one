@@ -66,6 +66,7 @@ export function when(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : dateFmt.format(d);
 }
 
+/** Loading, or the error, as a one-line tablet on the ground. */
 export function Status({
   loaded,
 }: {
@@ -73,11 +74,11 @@ export function Status({
 }) {
   if (loaded.error !== null)
     return (
-      <p class="error" role="alert">
+      <p class="tablet note error" role="alert">
         {loaded.error}
       </p>
     );
-  if (loaded.loading && loaded.data === null) return <p class="muted">Loading…</p>;
+  if (loaded.loading && loaded.data === null) return <p class="tablet note muted">Loading</p>;
   return null;
 }
 

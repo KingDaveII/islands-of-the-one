@@ -1,0 +1,28 @@
+/*
+ * The design system's palette, by token (docs/design-system/tokens.json): only the colours this
+ * app uses, each with the value tokens.json gives it. test/look.test.ts checks every line against
+ * that file, and that no reserved signal colour is here. Change a colour there, not here.
+ */
+:root {
+  --hollow-light: #f4efe6;
+  --hollow-lavender: #d9d2e9;
+  --hollow-dusk: #a99fc4;
+  --hollow-below: #5b5478;
+  --hollow-deep: #2a2540;
+  --spark-glow: #ffe7a3;
+  --spark-amber: #f2b65a;
+  --spark-ember: #c9733a;
+  --sleeper-flesh: #c98f78;
+  --sleeper-soil: #e3c29e;
+  --husk-shell: #e8e2d6;
+  --dream-night: #1c2147;
+
+  --ui-panel: var(--hollow-deep);
+  --ui-bevel: var(--hollow-below);
+  --ui-outline: var(--dream-night);
+  --ui-rim: var(--spark-amber);
+  --ui-ink: var(--hollow-light);
+  --ui-ink-muted: var(--hollow-dusk);
+  --ui-ink-on-glow: var(--hollow-deep);
+  --ui-focus: var(--spark-glow);
+}
