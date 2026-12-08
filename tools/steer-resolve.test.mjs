@@ -337,11 +337,14 @@ describe('a broken config resolves to light with no PixelLab spend', () => {
 });
 
 describe('the shipped steering/config.json', () => {
-  it('resolves without an error to light on every night of the first week', () => {
-    for (let day = 7; day <= 13; day++) {
-      const out = at(`2026-12-${String(day + 1).padStart(2, '0')}T02:07:00+01:00`, SHIPPED);
+  it('resolves without an error on every night of a week: normal, heavy at the weekend', () => {
+    // 2026-12-08 is a Tuesday; the run at 02:07 belongs to the evening before (Monday's night).
+    const expected = ['normal', 'normal', 'normal', 'normal', 'normal', 'heavy', 'heavy'];
+    for (let i = 0; i < 7; i++) {
+      const out = at(`2026-12-${String(8 + i).padStart(2, '0')}T02:07:00+01:00`, SHIPPED);
       expect(out.error).toBeUndefined();
-      expect(out).toMatchObject({ preset: 'light', max_tasks: 2, pixellab_night_cap: 20 });
+      expect(out.preset).toBe(expected[i]);
+      expect(out.roles).toContain('art-director');
     }
   });
 });
@@ -365,10 +368,13 @@ describe('the command line', () => {
 
   it('reads a path and prints one field', () => {
     const path = join(HERE, '../steering/config.json');
-    expect(cli([path, '--now', FRI_NIGHT, '--field', 'max_tasks']).out).toBe('2');
+    expect(cli([path, '--now', FRI_NIGHT, '--field', 'max_tasks']).out).toBe('4');
     expect(cli([path, '--now', FRI_NIGHT, '--field', 'night']).out).toBe('2026-12-11');
     expect(JSON.parse(cli([path, '--now', FRI_NIGHT, '--field', 'roles']).out)).toEqual([
       'lead-dev',
+      'art-director',
+      'game-designer',
+      'lore-writer',
       'reviewer',
     ]);
   });
