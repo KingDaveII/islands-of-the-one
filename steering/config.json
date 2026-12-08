@@ -1,38 +1,43 @@
 {
-  "schema": "steer-config/v1",
+  "schema": "steer-config/v2",
+  "timezone": "Europe/Berlin",
   "presets": {
-    "off": { "max_tasks": 0, "wall_minutes": 0, "pixellab_night_cap": 0, "roles": [] },
+    "off": { "max_tasks": 0, "wall_minutes": 0, "pixellab_cap": 0, "roles": [] },
     "light": {
       "max_tasks": 3,
       "wall_minutes": 60,
-      "pixellab_night_cap": 20,
+      "pixellab_cap": 20,
       "roles": ["lead-dev", "reviewer"]
     },
     "normal": {
       "max_tasks": 8,
       "wall_minutes": 150,
-      "pixellab_night_cap": 60,
+      "pixellab_cap": 60,
       "roles": ["lead-dev", "art-director", "game-designer", "lore-writer", "reviewer"]
     },
     "heavy": {
       "max_tasks": 14,
       "wall_minutes": 240,
-      "pixellab_night_cap": 150,
+      "pixellab_cap": 150,
       "roles": ["lead-dev", "art-director", "game-designer", "lore-writer", "ops", "reviewer"]
     }
   },
-  "weekday_profile": {
-    "mon": "normal",
-    "tue": "normal",
-    "wed": "normal",
-    "thu": "normal",
-    "fri": "normal",
-    "sat": "heavy",
-    "sun": "heavy"
+  "sessions": {
+    "repeating": [
+      { "id": "mon-0207", "day": "mon", "at": "02:07", "preset": "heavy" },
+      { "id": "tue-0207", "day": "tue", "at": "02:07", "preset": "normal" },
+      { "id": "wed-0207", "day": "wed", "at": "02:07", "preset": "normal" },
+      { "id": "thu-0207", "day": "thu", "at": "02:07", "preset": "normal" },
+      { "id": "fri-0207", "day": "fri", "at": "02:07", "preset": "normal" },
+      { "id": "sat-0207", "day": "sat", "at": "02:07", "preset": "normal" },
+      { "id": "sun-0207", "day": "sun", "at": "02:07", "preset": "heavy" }
+    ],
+    "once": [],
+    "changed": [],
+    "max_unreviewed": 7
   },
-  "overrides": [],
-  "skip_tonight": false,
   "roles_disabled": [],
   "pins": [],
-  "pixellab": { "floor": 100, "billing_anchor_day": 15 }
+  "pixellab": { "floor": 100, "billing_anchor_day": 15 },
+  "usage_week": { "resets_day": "mon", "resets_at": "17:00" }
 }
