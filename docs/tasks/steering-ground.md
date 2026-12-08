@@ -44,6 +44,7 @@ This branch (`steering-ground`) is not `claude/…`: `apps/steering/` is protect
   `spark-amber`, `spark-glow`).
 - The scene uses one region's colours (the Sleeper's soil and flesh) beside the Hollow's, which
   the design system allows; do not add a second region's.
+- `docs/tasks/steering-ground/scene.py` is the script that drew the scene (`python3 scene.py out.svg out.inline`); change and rerun it rather than editing nine hundred rectangles by hand.
 - You may redraw details where the scaling shows a flaw (a seam, a stray pixel), and you may make
   the scene a little richer if it stays calm behind text. Do not add characters, buildings, the
   Old Letters or anything that reads as a logo.
