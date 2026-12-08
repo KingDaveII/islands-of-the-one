@@ -2,6 +2,7 @@
  * The server's settings, read once from the environment at start (apps/steering/README.md).
  */
 import { decodeHash } from './auth.js';
+import { isFireUrl } from './fire.js';
 import { isRepoName } from './github.js';
 
 export const DEFAULT_REPO = 'KingDaveII/islands-of-the-one';
@@ -36,6 +37,12 @@ export interface Config {
   trustProxy: boolean | string;
   /** The commit the image was built from (`dev` outside one), for the health route. */
   version: string;
+  /** PixelLab's API token, for the balance; null: "balance unknown". */
+  pixellabToken: string | null;
+  /** Run once more: the scheduled task's Fire URL and its token, both or neither. */
+  fire: { url: string; token: string } | null;
+  /** What was set but cannot be used (never quotes a secret), for the log at start. */
+  warnings: string[];
 }
 
 /** Whether a bind address only accepts connections from this machine. */
@@ -97,6 +104,21 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   const mode: Mode =
     unconfiguredReason !== null ? 'unconfigured' : passwordHash !== null ? 'login' : 'local';
 
+  const warnings: string[] = [];
+  const pixellabToken = env.STEERING_PIXELLAB_TOKEN?.trim() ?? '';
+  const fireUrl = env.STEERING_FIRE_URL?.trim() ?? '';
+  const fireToken = env.STEERING_FIRE_TOKEN?.trim() ?? '';
+  let fire: Config['fire'] = null;
+  if (fireUrl !== '' || fireToken !== '') {
+    if (fireUrl === '' || fireToken === '') {
+      warnings.push('run once more needs both STEERING_FIRE_URL and STEERING_FIRE_TOKEN: off');
+    } else if (!isFireUrl(fireUrl)) {
+      warnings.push('STEERING_FIRE_URL is not an https URL: run once more is off');
+    } else {
+      fire = { url: fireUrl, token: fireToken };
+    }
+  }
+
   return {
     mode,
     unconfiguredReason,
@@ -115,5 +137,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     version: /^[0-9a-f]{7,40}$/.test(env.APP_VERSION?.trim() ?? '')
       ? (env.APP_VERSION?.trim() ?? 'dev')
       : 'dev',
+    // Like the GitHub token: never used when the app does not start.
+    pixellabToken: mode === 'unconfigured' || pixellabToken === '' ? null : pixellabToken,
+    fire: mode === 'unconfigured' ? null : fire,
+    warnings,
   };
 }

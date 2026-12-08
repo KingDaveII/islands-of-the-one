@@ -734,6 +734,133 @@ a.card:focus-visible {
 .report {
   max-width: 920px;
 }
+/* Who works and the pins: one row each, the key at the end. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.rows .what {
+  flex: 1 1 160px;
+  color: var(--ui-ink-muted);
+}
+.rows .key {
+  margin-left: auto;
+}
+.changed {
+  color: var(--spark-amber);
+}
+.pending-line .lit {
+  overflow-wrap: anywhere;
+}
+/* The pin mark, on the Board's cards and beside each pin. */
+.pin {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 16px;
+}
+.pin .p1 {
+  fill: var(--spark-glow);
+}
+.pin .p2 {
+  fill: var(--spark-amber);
+}
+.pin .p3 {
+  fill: var(--ui-ink-muted);
+}
+.pin.pending .p1,
+.pin.pending .p2 {
+  fill: var(--spark-ember);
+}
+.pinned {
+  display: inline-flex;
+  align-items: center;
+}
+.sr {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The PixelLab meter: one row of cells, the floor ember, what is left amber. */
+.pixellab {
+  border-top: 2px solid var(--ui-rim);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.meter-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font: 16px/24px var(--label);
+}
+.meter {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0;
+}
+.meter span {
+  flex: 1;
+  height: 16px;
+  background: var(--ui-bevel);
+}
+.meter .amber {
+  background: var(--spark-amber);
+}
+.meter .ember {
+  background: var(--spark-ember);
+}
+/* The change and the night's work */
+.changes {
+  border-collapse: collapse;
+  width: 100%;
+}
+.changes th,
+.changes td {
+  border: 2px solid var(--ui-bevel);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.changes th {
+  font: 16px/24px var(--label);
+  color: var(--ui-ink-muted);
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.checks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.files code {
+  white-space: nowrap;
+}
+.pr .md {
+  margin-top: 8px;
+}
 
 /* --- rendered markdown: Tiny5 16/24, headings in Silkscreen, code in a darker inset --------- */
 

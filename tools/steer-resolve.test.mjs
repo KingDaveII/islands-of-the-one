@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -337,14 +338,15 @@ describe('a broken config resolves to light with no PixelLab spend', () => {
 });
 
 describe('the shipped steering/config.json', () => {
-  it('resolves without an error on every night of a week: normal, heavy at the weekend', () => {
-    // 2026-12-08 is a Tuesday; the run at 02:07 belongs to the evening before (Monday's night).
-    const expected = ['normal', 'normal', 'normal', 'normal', 'normal', 'heavy', 'heavy'];
+  // The file is David's, and the steering app changes it through PRs that need this check to pass:
+  // only its validity is pinned here, never the presets, roles or pins he has chosen.
+  it('resolves without an error on every night of a week, to one of its own presets', () => {
+    const presets = Object.keys(JSON.parse(SHIPPED).presets);
     for (let i = 0; i < 7; i++) {
       const out = at(`2026-12-${String(8 + i).padStart(2, '0')}T02:07:00+01:00`, SHIPPED);
       expect(out.error).toBeUndefined();
-      expect(out.preset).toBe(expected[i]);
-      expect(out.roles).toContain('art-director');
+      expect(out.source).not.toBe('fallback');
+      expect(presets).toContain(out.preset);
     }
   });
 });
@@ -367,7 +369,9 @@ describe('the command line', () => {
   });
 
   it('reads a path and prints one field', () => {
-    const path = join(HERE, '../steering/config.json');
+    const dir = mkdtempSync(join(tmpdir(), 'steer-resolve-'));
+    const path = join(dir, 'config.json');
+    writeFileSync(path, JSON.stringify(config()));
     expect(cli([path, '--now', FRI_NIGHT, '--field', 'max_tasks']).out).toBe('4');
     expect(cli([path, '--now', FRI_NIGHT, '--field', 'night']).out).toBe('2026-12-11');
     expect(JSON.parse(cli([path, '--now', FRI_NIGHT, '--field', 'roles']).out)).toEqual([
@@ -377,6 +381,7 @@ describe('the command line', () => {
       'lore-writer',
       'reviewer',
     ]);
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it('never fails on a broken or missing config', () => {
