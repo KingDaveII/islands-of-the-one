@@ -11,6 +11,7 @@ import {
   occurrences,
   sessionById,
   sessionFor,
+  taskModel,
   validate,
   wallTime,
 } from '../scripts/steer-resolve.mjs';
@@ -93,6 +94,17 @@ describe('occurrences', () => {
       pixellab_floor: 100,
       roles: HEAVY,
       pins: [],
+      models: {
+        producer: 'default',
+        'lead-dev': 'default',
+        'game-designer': 'default',
+        'lore-writer': 'default',
+        'art-director': 'default',
+        ops: 'default',
+        reviewer: 'default',
+      },
+      models_own: {},
+      models_allowed: ['default'],
       start: '2026-12-07T01:07:00.000Z',
       end: '2026-12-07T05:07:00.000Z',
       branch: 'claude/session-2026-12-07-0207',
@@ -557,6 +569,150 @@ describe('a config that does not validate has no sessions, and says why', () => 
   });
 });
 
+describe('models: per role, per session and per task', () => {
+  const ALLOWED = ['default', 'opus', 'sonnet', 'haiku', 'fable'];
+  const models = (roles = {}) => ({ models: { allowed: ALLOWED, roles } });
+  const monday = (cfg) => between(...WEEK, cfg)[0];
+  const sunday = (cfg) => between(...WEEK, cfg)[6];
+
+  it('nothing chosen: every role and the producer on default', () => {
+    const s = monday(config(models()));
+    expect(Object.keys(s.models)).toEqual([
+      'producer',
+      'lead-dev',
+      'game-designer',
+      'lore-writer',
+      'art-director',
+      'ops',
+      'reviewer',
+    ]);
+    expect(new Set(Object.values(s.models))).toEqual(new Set(['default']));
+    expect(s.models_own).toEqual({});
+    expect(s.models_allowed).toEqual(ALLOWED);
+  });
+
+  it('the standing choice holds for every session; the rest stay on default', () => {
+    const cfg = config(models({ 'lore-writer': 'fable', producer: 'opus', ops: 'default' }));
+    for (const s of between(...WEEK, cfg)) {
+      expect(s.models).toMatchObject({
+        producer: 'opus',
+        'lore-writer': 'fable',
+        ops: 'default',
+        'lead-dev': 'default',
+      });
+      expect(s.models_own).toEqual({});
+    }
+  });
+
+  it("a session's own models win over the standing choice, for that session only", () => {
+    const cfg = config(models({ 'lore-writer': 'sonnet' }), {
+      once: [
+        {
+          date: '2026-12-10',
+          at: '14:00',
+          preset: 'light',
+          models: { producer: 'fable', 'lore-writer': 'fable' },
+        },
+      ],
+    });
+    const week = between(...WEEK, cfg);
+    const once = week.find((s) => s.id === '2026-12-10-1400');
+    expect(once.models).toMatchObject({ producer: 'fable', 'lore-writer': 'fable' });
+    expect(once.models_own).toEqual({ producer: 'fable', 'lore-writer': 'fable' });
+    expect(week[0].models).toMatchObject({ producer: 'default', 'lore-writer': 'sonnet' });
+  });
+
+  it('a repeating entry carries models; one changed occurrence lays its own over them', () => {
+    const cfg = config(models({ reviewer: 'opus' }));
+    cfg.sessions.repeating[0].models = { producer: 'fable', 'lead-dev': 'fable' };
+    cfg.sessions.changed = [
+      {
+        repeating: 'mon-0207',
+        date: '2026-12-07',
+        // `default` here: no choice for this one, so the standing choice (none) holds again.
+        models: { 'lead-dev': 'default', 'lore-writer': 'haiku' },
+      },
+    ];
+    expect(validate(JSON.stringify(cfg))).toBeNull();
+    const s = monday(cfg);
+    expect(s.models).toMatchObject({
+      producer: 'fable',
+      'lead-dev': 'default',
+      'lore-writer': 'haiku',
+      reviewer: 'opus',
+    });
+    expect(s.models_own).toEqual({ producer: 'fable', 'lore-writer': 'haiku' });
+    // The Monday after is the repeating entry alone.
+    const next = between('2026-12-14T00:00:00+01:00', '2026-12-15T00:00:00+01:00', cfg)[0];
+    expect(next.models_own).toEqual({ producer: 'fable', 'lead-dev': 'fable' });
+    expect(sunday(cfg).models_own).toEqual({});
+  });
+
+  it('precedence: the issue label, over the session, over the role, over the file', () => {
+    const cfg = config(models({ 'lore-writer': 'sonnet', 'game-designer': 'opus' }));
+    cfg.sessions.repeating[0].models = { 'lore-writer': 'fable' };
+    const s = monday(cfg);
+    // The file: nothing chosen anywhere.
+    expect(taskModel(s, 'lead-dev', ['role:dev'])).toBe('default');
+    // The role's standing choice.
+    expect(taskModel(s, 'game-designer', ['role:design', 'size:s'])).toBe('opus');
+    // The session over the role.
+    expect(taskModel(s, 'lore-writer', ['role:lore'])).toBe('fable');
+    expect(taskModel(sunday(cfg), 'lore-writer', [])).toBe('sonnet');
+    // The label over all of them.
+    expect(taskModel(s, 'lore-writer', ['role:lore', 'model:haiku'])).toBe('haiku');
+    expect(taskModel(s, 'game-designer', ['model:fable'])).toBe('fable');
+    expect(taskModel(s, 'lead-dev', ['model:opus'])).toBe('opus');
+  });
+
+  it('a label is honoured only for an allowed name, and only when there is exactly one', () => {
+    const cfg = config({ models: { allowed: ['default', 'fable'], roles: { ops: 'fable' } } });
+    const s = monday(cfg);
+    expect(taskModel(s, 'ops', ['model:opus'])).toBe('fable');
+    expect(taskModel(s, 'lead-dev', ['model:opus'])).toBe('default');
+    expect(taskModel(s, 'lead-dev', ['model:gpt'])).toBe('default');
+    expect(taskModel(s, 'lead-dev', ['model:default'])).toBe('default');
+    expect(taskModel(s, 'lead-dev', ['model:fable'])).toBe('fable');
+    expect(taskModel(s, 'lead-dev', ['model:fable', 'model:opus'])).toBe('default');
+    // No session, or one from before models: no choice.
+    expect(taskModel(null, 'lead-dev', ['model:fable'])).toBe('default');
+    expect(taskModel({}, 'lead-dev')).toBe('default');
+  });
+
+  it('unknown names, roles and shapes are refused', () => {
+    const bad = (patch, sessions) => validate(JSON.stringify(config(patch, sessions)));
+    expect(bad(models({ 'lore-writer': 'gpt' }))).toBe(
+      'models.roles: lore-writer asks for "gpt", which is not in models.allowed',
+    );
+    expect(bad(models({ janitor: 'fable' }))).toBe('models.roles: unknown role "janitor"');
+    expect(bad({ models: { allowed: ['opus'] } })).toBe('models.allowed does not name "default"');
+    expect(bad({ models: { allowed: 'fable' } })).toMatch(/^models\.allowed is not a list/);
+    expect(bad({ models: { allowed: ['default', 'Fable!'] } })).toMatch(/^models\.allowed/);
+    expect(bad({ models: [] })).toBe('models is not an object');
+    const once = (m) => ({
+      once: [{ date: '2026-12-10', at: '14:00', preset: 'light', models: m }],
+    });
+    expect(bad(models(), once({ producer: 'gpt' }))).toBe(
+      'sessions.once[0]: models: producer asks for "gpt", which is not in models.allowed',
+    );
+    expect(bad(models(), once({ nobody: 'fable' }))).toBe(
+      'sessions.once[0]: models: unknown role "nobody"',
+    );
+    expect(bad(models(), once('fable'))).toBe('sessions.once[0]: models is not an object');
+    // Without `models` in the config only `default` can be asked for.
+    expect(bad({}, once({ producer: 'fable' }))).toMatch(/not in models\.allowed$/);
+    expect(bad({}, once({ producer: 'default' }))).toBeNull();
+    const cfg = config(models());
+    cfg.sessions.repeating[1].models = { reviewer: 'nope' };
+    expect(validate(JSON.stringify(cfg))).toMatch(/^sessions\.repeating\[1\]: models: reviewer/);
+    cfg.sessions.repeating[1].models = {};
+    cfg.sessions.changed = [{ repeating: 'tue-0207', date: '2026-12-08', models: { ops: 'x' } }];
+    expect(validate(JSON.stringify(cfg))).toMatch(/^sessions\.changed\[0\]: models: ops/);
+    // A refused config has no sessions at all.
+    expect(between(...WEEK, cfg)).toEqual([]);
+  });
+});
+
 describe('the shipped steering/config.json', () => {
   it('is valid', () => {
     expect(validate(SHIPPED)).toBe(null);
@@ -647,6 +803,24 @@ describe('the command line', () => {
       'null',
     );
     rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('--task-model prints the model one task runs on, from a session as --session printed it', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'steer-'));
+    try {
+      const cfg = config({
+        models: { allowed: ['default', 'opus', 'fable'], roles: { 'lore-writer': 'opus' } },
+      });
+      const path = join(dir, 'session.json');
+      writeFileSync(path, cli(['--session', '--now', NOW], JSON.stringify(cfg)).out);
+      const model = (...args) => cli([path, '--task-model', ...args]).out;
+      expect(model('lore-writer')).toBe('opus');
+      expect(model('lore-writer', '--labels', 'role:lore, model:fable')).toBe('fable');
+      expect(model('lead-dev', '--labels', 'role:dev,model:sonnet')).toBe('default');
+      expect(cli([join(dir, 'none.json'), '--task-model', 'ops']).out).toBe('default');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('--upcoming prints the next seven days', () => {

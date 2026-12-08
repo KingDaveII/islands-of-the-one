@@ -23,6 +23,8 @@ const TOKEN = 'github_pat_11TESTTOKENdoNotLeak_0123456789abcdefSECRET';
 const HOST = 'localhost:5180';
 const PIXELLAB_TOKEN = 'pl_TESTTOKEN_doNotLeak_PIXELLAB_9876543210';
 const FIRE_TOKEN = 'sk-ant-oat01-TESTTOKEN_doNotLeak_FIRE_0123456789';
+/** A further scheduled task's token (STEERING_FIRE_TOKEN_FABLE): the same rules. */
+const FABLE_TOKEN = 'sk-ant-oat01-TESTTOKEN_doNotLeak_FABLE_9876543210';
 
 /** A stand-in for PixelLab and the fire endpoint: answers `status`, echoing the credentials. */
 async function echoServer(status: () => number, okBody: string) {
@@ -399,11 +401,24 @@ describe('the token never leaves the server', () => {
     // The scheduler, a minute into Tuesday's 02:07 session: it claims, and the trigger refuses.
     const scheduler = createScheduler({
       github,
-      fire: createFire({ url: `${fireServer.url}/fire`, token: FIRE_TOKEN }),
+      fires: new Map([
+        ['default', createFire({ url: `${fireServer.url}/fire`, token: FIRE_TOKEN })],
+      ]),
       now: () => new Date('2026-12-08T01:08:00Z'),
       log: (line) => logs.push(line),
     });
     await scheduler.tick();
+    // A further task's trigger (one per producer model) is refused the same way.
+    const other = createScheduler({
+      github,
+      fires: new Map([
+        ['default', createFire({ url: `${fireServer.url}/fire`, token: FABLE_TOKEN })],
+      ]),
+      now: () => new Date('2026-12-08T01:08:30Z'),
+      log: (line) => logs.push(line),
+    });
+    await other.tick();
+    expect(fireServer.seen.at(-1)?.auth).toBe(`Bearer ${FABLE_TOKEN}`);
     // The failing calls happened and were logged, and the token did reach GitHub.
     expect(seen.some((s) => s.startsWith('502'))).toBe(true);
     expect(logs.join('')).toContain('GitHub call failed');
@@ -418,6 +433,7 @@ describe('the token never leaves the server', () => {
       expect(s).not.toContain(TOKEN);
       expect(s).not.toContain(PIXELLAB_TOKEN);
       expect(s).not.toContain(FIRE_TOKEN);
+      expect(s).not.toContain(FABLE_TOKEN);
     }
     expect(JSON.stringify(github)).not.toContain(TOKEN);
     await app.close();
@@ -441,6 +457,7 @@ describe('the token never leaves the server', () => {
       version: 'dev',
       pixellabToken: null,
       fire: null,
+      fires: {},
       warnings: [],
     });
     expect(
@@ -464,6 +481,63 @@ describe('the token never leaves the server', () => {
       },
       warnings: [],
     });
+    // One further task per producer model, named by the variable's suffix.
+    const DEFAULT_TASK = {
+      STEERING_FIRE_URL: 'https://api.anthropic.com/v1/claude_code/routines/trig_01X/fire',
+      STEERING_FIRE_TOKEN: FIRE_TOKEN,
+    };
+    const FABLE_URL = 'https://api.anthropic.com/v1/claude_code/routines/trig_02F/fire';
+    const two = loadConfig({
+      ...DEFAULT_TASK,
+      STEERING_FIRE_URL_FABLE: ` ${FABLE_URL} `,
+      STEERING_FIRE_TOKEN_FABLE: ` ${FABLE_TOKEN}\n`,
+      // Compose passes the ones not set as empty: they are not tasks.
+      STEERING_FIRE_URL_SONNET: '',
+      STEERING_FIRE_TOKEN_SONNET: '',
+    });
+    expect(two.fires).toEqual({ fable: { url: FABLE_URL, token: FABLE_TOKEN } });
+    expect(two.warnings).toEqual([]);
+    for (const [env, said] of [
+      [
+        { ...DEFAULT_TASK, STEERING_FIRE_TOKEN_FABLE: FABLE_TOKEN },
+        /needs both STEERING_FIRE_URL_FABLE/,
+      ],
+      [
+        {
+          ...DEFAULT_TASK,
+          STEERING_FIRE_URL_FABLE: 'http://evil.example/fire',
+          STEERING_FIRE_TOKEN_FABLE: FABLE_TOKEN,
+        },
+        /STEERING_FIRE_URL_FABLE is not an https URL/,
+      ],
+      [
+        { STEERING_FIRE_URL_FABLE: FABLE_URL, STEERING_FIRE_TOKEN_FABLE: FABLE_TOKEN },
+        /the fable task is set without the default one/,
+      ],
+      [
+        {
+          ...DEFAULT_TASK,
+          STEERING_FIRE_URL_DEFAULT: FABLE_URL,
+          STEERING_FIRE_TOKEN_DEFAULT: FABLE_TOKEN,
+        },
+        /without _DEFAULT/,
+      ],
+    ] as const) {
+      const bad = loadConfig(env);
+      expect(bad.fires).toEqual({});
+      expect(bad.warnings).toHaveLength(1);
+      expect(bad.warnings[0]).toMatch(said);
+      expect(JSON.stringify(bad.warnings)).not.toContain(FABLE_TOKEN);
+      expect(JSON.stringify(bad.warnings)).not.toContain('trig_02F');
+    }
+    expect(
+      loadConfig({
+        STEERING_HOST: '0.0.0.0',
+        ...DEFAULT_TASK,
+        STEERING_FIRE_URL_FABLE: FABLE_URL,
+        STEERING_FIRE_TOKEN_FABLE: FABLE_TOKEN,
+      }),
+    ).toMatchObject({ mode: 'unconfigured', fire: null, fires: {} });
     const half = loadConfig({ STEERING_FIRE_TOKEN: FIRE_TOKEN });
     expect(half.fire).toBeNull();
     expect(half.warnings).toEqual([

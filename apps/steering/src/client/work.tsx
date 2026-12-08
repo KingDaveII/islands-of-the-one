@@ -4,7 +4,7 @@
  * built on them: taking it in takes them in too, turning one away turns away what is built on it.
  */
 import { useEffect, useState } from 'preact/hooks';
-import type { ReportView, SessionPrView, TakenView } from '../shared/types';
+import type { RanOn, ReportView, SessionPrView, TakenView } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
 import { CHECKS, Checks, useAction } from './parts';
@@ -13,6 +13,36 @@ import { Html, Status, useLoad, when } from './util';
 
 const list = (prs: { number: number }[]): string =>
   prs.map((p) => `#${String(p.number)}`).join(', ');
+
+/** Who ran on what, in words: grouped by model, a single task named by its number. */
+function ranOnWords(ran: readonly RanOn[]): string {
+  const groups = new Map<string, string[]>();
+  for (const r of ran) {
+    const key = `on ${r.model}${r.issue === null ? '' : ` for #${String(r.issue)}`}`;
+    groups.set(key, [...(groups.get(key) ?? []), r.who]);
+  }
+  return [...groups]
+    .map(([what, who]) =>
+      who.length === 1
+        ? `${who[0] ?? ''} ${what}`
+        : `${who.slice(0, -1).join(', ')} and ${who.at(-1) ?? ''} ${what}`,
+    )
+    .join(', ');
+}
+
+/** The models a session ran on, from its report; nothing while the report was not read. */
+function RanOnLine({ report }: { report: ReportView | null }) {
+  if (report?.models == null) return null;
+  return (
+    <p class="meta ran-on" data-ran-on={report.models.length}>
+      <span>
+        {report.models.length === 0
+          ? 'Models: as usual (the report names none).'
+          : `Models: ${ranOnWords(report.models)}.`}
+      </span>
+    </p>
+  );
+}
 
 export function WorkTab({ shared, session }: { shared: Shared; session: string | null }) {
   const work = useLoad(api.work, shared.version);
@@ -111,6 +141,7 @@ function SessionCard({
         {pr.draft && <span class="state">draft</span>}
       </p>
       <Checks runs={pr.checkRuns} />
+      <RanOnLine report={pr.report} />
       <p class="files">
         {pr.buildsOn.length > 0 ? 'It adds ' : ''}
         {pr.files} file{pr.files === 1 ? '' : 's'}
@@ -257,6 +288,7 @@ function ReportCard({ r, open }: { r: ReportView; open: boolean }) {
               On GitHub
             </a>
           </p>
+          <RanOnLine report={r} />
           <Html html={r.html} />
         </details>
       )}

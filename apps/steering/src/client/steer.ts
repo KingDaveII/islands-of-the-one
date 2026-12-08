@@ -1,14 +1,16 @@
 /**
- * What the page works out about steering/config.json for itself: the roles, pins and floor as
- * they will be once the pending change lands, and the toast after a Set. The server decides what
+ * What the page works out about steering/config.json for itself: the roles, pins, floor and
+ * standing models as they will be once the pending change lands, and the toast after a Set. The server decides what
  * a Set writes (src/server/steer.ts).
  */
-import type { SteerEdit } from '../shared/types';
+import { DEFAULT_MODEL, type Models, type SteerEdit } from '../shared/types';
 
 export interface Dial {
   rolesDisabled: string[];
   pins: number[];
   floor: number;
+  /** The standing model per role (only those that choose one). */
+  models: Models;
 }
 
 /** The roles, pins and floor with these edits. */
@@ -17,6 +19,7 @@ export function project(base: Dial, edits: readonly SteerEdit[]): Dial {
     rolesDisabled: [...base.rolesDisabled],
     pins: [...base.pins],
     floor: base.floor,
+    models: { ...base.models },
   };
   for (const e of edits) {
     if (e.kind === 'pause-role' && !out.rolesDisabled.includes(e.role))
@@ -25,6 +28,10 @@ export function project(base: Dial, edits: readonly SteerEdit[]): Dial {
     if (e.kind === 'pin' && !out.pins.includes(e.issue)) out.pins.push(e.issue);
     if (e.kind === 'unpin') out.pins = out.pins.filter((n) => n !== e.issue);
     if (e.kind === 'floor') out.floor = e.value;
+    if (e.kind === 'role-model') {
+      out.models = Object.fromEntries(Object.entries(out.models).filter(([k]) => k !== e.role));
+      if (e.model !== DEFAULT_MODEL) out.models[e.role] = e.model;
+    }
   }
   return out;
 }

@@ -7,11 +7,13 @@
  *   node scripts/steer-resolve.mjs steering/config.json --session --now 2026-12-12T02:07:00+01:00
  *   node scripts/steer-resolve.mjs steering/config.json --session --field max_tasks
  *   node scripts/steer-resolve.mjs steering/config.json --upcoming
+ *   node scripts/steer-resolve.mjs session.json --task-model lore-writer --labels role:lore,model:fable
  *
  * `--session` prints the session whose start is at most 20 minutes before now, as JSON, or
  * `{"session": null, "reason": "…"}`. `--field` prints one of its fields (a string or number as
  * it is, anything else as JSON; `null` when there is no session). `--upcoming` prints the next
- * seven days' sessions. It never throws on a bad config: a config that does not parse or does not
+ * seven days' sessions. `--task-model <role>` reads a session as `--session` printed it and
+ * prints the model one task runs on (`default`: no override). It never throws on a bad config: a config that does not parse or does not
  * validate has no sessions at all, and the reason says why.
  *
  * Everyone who needs the schedule asks `occurrences()`: the steering app's calendar and its
@@ -26,6 +28,13 @@
  * environment clamp the result last: HARD_MAX_TASKS, HARD_WALL_MINUTES, PIXELLAB_HARD_NIGHT_MAX
  * (upper bounds) and PIXELLAB_HARD_FLOOR (a lower bound on the floor). An unset ceiling does not
  * clamp; one that is set but not a whole number clamps to 0.
+ *
+ * A session's models: `models` in the config names the `allowed` model names and the standing
+ * choice per role (`roles`); a session entry may carry a `models` map of its own. Keys are
+ * `producer` and the role names; `default` at any level means that level makes no choice. For a
+ * role the order is: the session's own entry, else the standing choice, else `default` (what
+ * the agent's own file says; for the producer, the default scheduled task). One task can ask
+ * for a model with a `model:<name>` label on its issue, which wins (`taskModel`).
  *
  * Self-contained on purpose (no imports but node: built-ins): the PixelLab budget hook loads
  * this file from origin/main, so a session's branch cannot change how its own cap is read.
@@ -44,6 +53,13 @@ export const ROLES = [
   'ops',
   'reviewer',
 ];
+
+/** Who a model can be chosen for: the producer itself, then the role agents. */
+export const MODEL_KEYS = ['producer', ...ROLES];
+/** No choice at this level: what the agent's own file says (the producer: the default task). */
+export const DEFAULT_MODEL = 'default';
+/** A task's issue asks for a model with this label prefix: `model:fable`. */
+export const MODEL_LABEL_PREFIX = 'model:';
 
 /** The days of a week, as the config names them (Monday first). */
 export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
@@ -160,12 +176,34 @@ function rolesProblem(roles) {
 const isAt = (v) => typeof v === 'string' && !Number.isNaN(wallTime('2001-01-01', v));
 const isDate = (v) => typeof v === 'string' && !Number.isNaN(wallTime(v));
 
-/** What is wrong with an entry's own numbers and roles, or null. */
-function ownProblem(entry) {
+/** The model names a config allows: `models.allowed`, or only `default` without one. */
+export function allowedModels(config) {
+  const allowed = isObject(config) && isObject(config.models) ? config.models.allowed : undefined;
+  return Array.isArray(allowed) ? allowed : [DEFAULT_MODEL];
+}
+
+/** What is wrong with a map of models (`producer` or a role → an allowed name), or null. */
+function modelsProblem(models, allowed) {
+  if (!isObject(models)) return 'models is not an object';
+  for (const [key, name] of Object.entries(models)) {
+    if (!MODEL_KEYS.includes(key)) return `models: unknown role ${JSON.stringify(key)}`;
+    if (!allowed.includes(name)) {
+      return `models: ${key} asks for ${JSON.stringify(name)}, which is not in models.allowed`;
+    }
+  }
+  return null;
+}
+
+/** What is wrong with an entry's own numbers, roles and models, or null. */
+function ownProblem(entry, allowed) {
   for (const key of NUMBERS) {
     if (entry[key] !== undefined && !isCount(entry[key])) return `${key} is not a whole number ≥ 0`;
   }
-  return entry.roles === undefined ? null : rolesProblem(entry.roles);
+  if (entry.roles !== undefined) {
+    const bad = rolesProblem(entry.roles);
+    if (bad) return bad;
+  }
+  return entry.models === undefined ? null : modelsProblem(entry.models, allowed);
 }
 
 /** Why a parsed config cannot be used, or null. */
@@ -190,6 +228,23 @@ function problem(config) {
   }
   const known = (name) => typeof name === 'string' && Object.hasOwn(config.presets, name);
 
+  if (config.models !== undefined) {
+    const models = config.models;
+    if (!isObject(models)) return 'models is not an object';
+    if (
+      !Array.isArray(models.allowed) ||
+      !models.allowed.every((n) => typeof n === 'string' && /^[a-z0-9][a-z0-9.-]{0,39}$/.test(n))
+    ) {
+      return 'models.allowed is not a list of model names (a-z, 0-9, ., -)';
+    }
+    if (!models.allowed.includes(DEFAULT_MODEL)) return 'models.allowed does not name "default"';
+    if (models.roles !== undefined) {
+      const bad = modelsProblem(models.roles, models.allowed);
+      if (bad) return bad.replace(/^models/, 'models.roles');
+    }
+  }
+  const allowed = allowedModels(config);
+
   const sessions = config.sessions;
   if (!isObject(sessions)) return 'sessions is missing';
   for (const key of ['repeating', 'once', 'changed']) {
@@ -208,7 +263,7 @@ function problem(config) {
     if (!DAYS.includes(r.day)) return `${where}: unknown day ${JSON.stringify(r.day)}`;
     if (!isAt(r.at)) return `${where}.at is not a time (HH:MM)`;
     if (!known(r.preset)) return `${where}: unknown preset ${JSON.stringify(r.preset)}`;
-    const bad = ownProblem(r);
+    const bad = ownProblem(r, allowed);
     if (bad) return `${where}: ${bad}`;
     repeating.set(r.id, r);
   }
@@ -218,7 +273,7 @@ function problem(config) {
     if (!isDate(o.date)) return `${where}.date is not a date (YYYY-MM-DD)`;
     if (!isAt(o.at)) return `${where}.at is not a time (HH:MM)`;
     if (!known(o.preset)) return `${where}: unknown preset ${JSON.stringify(o.preset)}`;
-    const bad = ownProblem(o);
+    const bad = ownProblem(o, allowed);
     if (bad) return `${where}: ${bad}`;
   }
   const changed = new Set();
@@ -243,7 +298,7 @@ function problem(config) {
     if (c.preset !== undefined && !known(c.preset)) {
       return `${where}: unknown preset ${JSON.stringify(c.preset)}`;
     }
-    const bad = ownProblem(c);
+    const bad = ownProblem(c, allowed);
     if (bad) return `${where}: ${bad}`;
   }
   if (
@@ -364,6 +419,7 @@ function sessionsOn(config, day, env, skipped = false) {
   const date = dateOfWall(wall0);
   const weekday = dayOfWall(wall0);
   const disabled = config.roles_disabled ?? [];
+  const standing = config.models?.roles ?? {};
   const out = [];
 
   const make = (at, presetName, own, extra) => {
@@ -382,7 +438,15 @@ function sessionsOn(config, day, env, skipped = false) {
       pixellab_floor: config.pixellab.floor,
       roles: (own.roles ?? preset.roles).filter((r) => !disabled.includes(r)),
       pins: [...(config.pins ?? [])],
+      models: {},
+      models_own: {},
+      models_allowed: [...allowedModels(config)],
     };
+    for (const key of MODEL_KEYS) {
+      const mine = own.models?.[key] ?? DEFAULT_MODEL;
+      if (mine !== DEFAULT_MODEL) session.models_own[key] = mine;
+      session.models[key] = mine !== DEFAULT_MODEL ? mine : (standing[key] ?? DEFAULT_MODEL);
+    }
     out.push(clamp(session, env));
   };
 
@@ -394,6 +458,10 @@ function sessionsOn(config, day, env, skipped = false) {
       continue;
     }
     const own = { ...r, ...(c ?? {}) };
+    // One occurrence's models are laid over the repeating entry's, role by role.
+    if (r.models !== undefined || c?.models !== undefined) {
+      own.models = { ...(r.models ?? {}), ...(c?.models ?? {}) };
+    }
     make(c?.at ?? r.at, c?.preset ?? r.preset, own, {
       repeats: true,
       repeating: r.id,
@@ -417,7 +485,9 @@ function checked(config) {
  * and `end` (ISO instants), local `date`, `at` and `day`, `preset`, whether it `repeats` (and
  * which `repeating` entry it is, and whether that one occurrence was `changed`), and its resolved
  * `max_tasks`, `wall_minutes`, `pixellab_cap`, `pixellab_floor`, `roles`, `pins`, `branch` and
- * `report`. A config that does not validate has none.
+ * `report`; and its `models` (the model for the producer and for every role, `default` where
+ * nothing is chosen), `models_own` (only what the session's own entry chooses) and
+ * `models_allowed`. A config that does not validate has none.
  * @param {string | object | null} config the config's text, or the object `load` returned
  * @param {Date} from
  * @param {Date} to
@@ -488,6 +558,25 @@ export function sessionById(config, id, { env = process.env } = {}) {
   );
 }
 
+/**
+ * The model one task runs on: the one its issue asks for with a `model:<name>` label (exactly
+ * one such label, its name in the session's `models_allowed`), else the session's model for the
+ * role. `default` means no override: the agent's own file decides.
+ * @param {{ models?: Record<string, string>, models_allowed?: string[] } | null} session
+ * @param {string} role `producer` or a role agent's name
+ * @param {readonly string[]} [labels] the issue's labels
+ */
+export function taskModel(session, role, labels = []) {
+  const allowed = session?.models_allowed ?? [DEFAULT_MODEL];
+  const asked = labels
+    .filter((l) => typeof l === 'string' && l.startsWith(MODEL_LABEL_PREFIX))
+    .map((l) => l.slice(MODEL_LABEL_PREFIX.length));
+  if (asked.length === 1 && asked[0] !== DEFAULT_MODEL && allowed.includes(asked[0])) {
+    return asked[0];
+  }
+  return session?.models?.[role] ?? DEFAULT_MODEL;
+}
+
 // --- the command line ------------------------------------------------------------------------
 
 function main(argv) {
@@ -495,11 +584,15 @@ function main(argv) {
   let nowArg;
   let field;
   let upcoming = false;
+  let role;
+  let labels = '';
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--now') nowArg = argv[++i];
     else if (arg === '--field') field = argv[++i];
     else if (arg === '--upcoming') upcoming = true;
+    else if (arg === '--task-model') role = argv[++i];
+    else if (arg === '--labels') labels = argv[++i] ?? '';
     else if (arg === '--session') continue;
     else path = arg;
   }
@@ -508,6 +601,18 @@ function main(argv) {
     text = readFileSync(path === undefined || path === '-' ? 0 : path, 'utf8');
   } catch {
     // load() reports a missing config as its error.
+  }
+  if (role !== undefined) {
+    // The file is a session as `--session` printed it (the producer's session.json).
+    let session = null;
+    try {
+      session = JSON.parse(text ?? '');
+    } catch {
+      // No session: no choice.
+    }
+    const list = labels.split(',').map((l) => l.trim());
+    console.log(taskModel(isObject(session) ? session : null, role, list));
+    return;
   }
   let now = new Date();
   if (nowArg !== undefined) {

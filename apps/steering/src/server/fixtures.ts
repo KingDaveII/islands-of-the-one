@@ -820,6 +820,7 @@ export function demoSeed(
     {
       schema: 'steer-config/v2',
       timezone: zone,
+      models: { allowed: ['default', 'opus', 'sonnet', 'haiku', 'fable'], roles: {} },
       presets: {
         off: { max_tasks: 0, wall_minutes: 0, pixellab_cap: 0, roles: [] },
         light: {
@@ -942,7 +943,7 @@ export function demoSeed(
     // A run from before the calendar, at its real time.
     done(pull(173, 'Nightly 2026-12-01', 'claude/nightly-2026-12-01', none, 150), at(140), true),
   ];
-  const report = `# Session ${first.id}\n\n## Summary\n\nTwo tasks done (#170, #175). The basket sits still now.\n\n## Tasks\n\n- **#170 Basket jumps**: fixed. Playtest: pick up the basket in the field.\n- **#175 Fishing spot names**: three names in the lore file.\n`;
+  const report = `# Session ${first.id}\n\n## Summary\n\nTwo tasks done (#170, #175). The basket sits still now.\n\nModels: producer fable, lore-writer fable, lore-writer opus (#175).\n\n## Tasks\n\n- **#170 Basket jumps**: fixed. Playtest: pick up the basket in the field.\n- **#175 Fishing spot names**: three names in the lore file.\n`;
   const stacked = `# Session ${second.id}\n\nBuilds on #189 (session ${first.id}), not yet taken in.\n\n## Summary\n\nOne task done (#172).\n\n## Tasks\n\n- **#172 Station tooltips**: they no longer cover the station. Playtest: hover the loom.\n`;
   const passed = (n: number): CheckView[] =>
     REQUIRED_CHECKS.map((name) => ({

@@ -172,6 +172,8 @@ these optional lines in `/opt/islands/.env`:
 | `STEERING_PIXELLAB_TOKEN=…`    | PixelLab's API token: the app shows the balance (without it, "balance unknown").         |
 | `STEERING_FIRE_URL=…`          | The producer's scheduled task's fire URL (`https://api.anthropic.com/v1/claude_code/…`). |
 | `STEERING_FIRE_TOKEN=…`        | That task's fire token. With both fire lines the app starts the sessions (below).        |
+| `STEERING_FIRE_URL_FABLE=…`    | A second scheduled task's fire URL, the one set to Fable (see "A session on another model"). |
+| `STEERING_FIRE_TOKEN_FABLE=…`  | That task's fire token. The same pair exists for `_OPUS`, `_SONNET` and `_HAIKU`.        |
 
 **The game never goes down because of it.** Every line defaults to empty (never `:?`), Caddy does not
 depend on the service, and it is capped at 256 MB and half a CPU. Without the password hash it serves
@@ -281,6 +283,34 @@ Do step 4 soon after step 3, and before the next 02:07. A timer run that finds n
 writes one line and stops, so most of the time the two are harmless together. But if the timer
 fires just after the app claimed a session at the same minute, both runs can find the branch
 without a PR and work on it at once. The scheduled task's own prompt does not change.
+
+### A session on another model
+
+The task's API trigger cannot choose a model: the model is a setting of the scheduled task. So a
+session whose **producer** should run on another model needs a scheduled task of its own for that
+model. (A role agent's model needs nothing here: the producer passes it along.) Once per model,
+for Fable:
+
+1. In Claude Code (claude.ai/code/routines) create a second scheduled task: the same repository,
+   the same environment and the same one-line prompt as the producer's task, **no schedule**, and
+   the model set to Fable in the prompt box's model selector. Give it a name that says so.
+2. Add an **API trigger** to it. Its fire URL and token are shown once.
+3. On the VPS, add the two lines to `/opt/islands/.env` (as in step 2 above; never anywhere else):
+
+   ```text
+   STEERING_FIRE_URL_FABLE=https://api.anthropic.com/v1/claude_code/routines/trig_…/fire
+   STEERING_FIRE_TOKEN_FABLE=sk-ant-oat01-…
+   ```
+
+4. Restart the service: `bash /opt/islands/deploy.sh --restart-steering`.
+5. In the app, Calendar → a session → Options → Models, set the producer to fable. The session
+   must not say "no task for this model".
+
+The first pair (`STEERING_FIRE_URL`, `STEERING_FIRE_TOKEN`) stays the task for every session that
+names no producer model. For another model use its name in capitals (`_OPUS`, `_SONNET`,
+`_HAIKU`; the compose file passes these four). A session that asks for a model with no task is
+never started on another one: the calendar marks it at once and skips it at its time. The app
+cannot see how much usage a model has left; some plans need usage credits for Fable.
 
 To check it: `bash /opt/islands/deploy.sh --status` (the `steering` row),
 `bash /opt/islands/deploy.sh --steering-health` (its health, asked inside the container) and

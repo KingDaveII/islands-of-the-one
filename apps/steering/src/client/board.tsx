@@ -5,11 +5,12 @@ import {
   type CardView,
   type Column,
   type IssueDetail,
+  DEFAULT_MODEL,
   type Role,
 } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
-import { PinMark } from './parts';
+import { ModelSelect, PinMark } from './parts';
 import { setSaid } from './steer';
 import { Lamp, toast, type LampKind } from './ui';
 import { Html, message, Status, useLoad, when } from './util';
@@ -240,6 +241,24 @@ function CardDetail({
                 </button>
               )}
               {pin != null && pin !== 'pinned' && <span class="muted">{PIN_WORDS[pin]}</span>}
+              <label class="field card-model">
+                <span class="label">Model</span>
+                <ModelSelect
+                  name="model"
+                  label="Model for this task"
+                  value={d.model ?? DEFAULT_MODEL}
+                  choices={d.modelChoices}
+                  disabled={busy}
+                  onPick={(model) =>
+                    void run(
+                      () => api.setModel(number, model),
+                      model === DEFAULT_MODEL
+                        ? 'Its model is as usual again.'
+                        : `This task runs on ${model}.`,
+                    )
+                  }
+                />
+              </label>
               {d.column === 'to-verify' && (
                 <>
                   <button

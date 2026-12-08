@@ -33,6 +33,7 @@ import {
   type Scope,
   type SetResponse,
   type SteerEdit,
+  DEFAULT_MODEL,
   WEIGHTS,
   type Weight,
 } from '../shared/types.js';
@@ -53,7 +54,7 @@ import type { Fire } from './fire.js';
 import { GitHubError, WriteRefused, type GitHub, type Issue, type PullDetail } from './github.js';
 import { Conflict, preview, setChange, withdraw } from './pending.js';
 import type { PixelLab } from './pixellab.js';
-import { isTrusted, kindOf, LABEL, TRUSTED_AUTHOR } from './rules.js';
+import { isTrusted, kindOf, LABEL, MODEL_LABEL, TRUSTED_AUTHOR } from './rules.js';
 import { createScheduler, type Scheduler } from './scheduler.js';
 import { blockedReason, builtOn, fixesOf, isSessionPull, pileOf, sessionIdOf } from './sessions.js';
 import {
@@ -109,10 +110,12 @@ export interface AppOptions extends BaseOptions {
   /** STEERING_PIXELLAB_TOKEN's balance reader; null or omitted: "balance unknown". */
   pixellab?: PixelLab | null;
   /**
-   * The scheduled task's trigger (STEERING_FIRE_URL and STEERING_FIRE_TOKEN). With it, a login
-   * and a real GitHub, the app starts the sessions on the calendar; null or omitted: it starts none.
+   * The scheduled tasks' triggers by producer model: `default` (STEERING_FIRE_URL and
+   * STEERING_FIRE_TOKEN) and one per further model (…_<NAME>); a single Fire is the default
+   * task alone. With it, a login and a real GitHub, the app starts the sessions on the
+   * calendar; null or omitted: it starts none.
    */
-  fire?: Fire | null;
+  fire?: Fire | ReadonlyMap<string, Fire> | null;
 }
 
 /** A route as registered: what the auth test walks. */
@@ -431,7 +434,14 @@ export function buildApp(options: AppOptions): SteeringApp {
 
   // --- the scheduler: only with the trigger, a login and a real GitHub ------------------------
 
-  const fire = options.fire ?? null;
+  const given = options.fire ?? null;
+  const fires: ReadonlyMap<string, Fire> | null =
+    given === null
+      ? null
+      : given instanceof Map
+        ? given
+        : new Map([[DEFAULT_MODEL, given as Fire]]);
+  const fire = fires?.get(DEFAULT_MODEL) ?? null;
   const schedulerOff = options.demo
     ? 'The demo starts no sessions.'
     : fire === null
@@ -440,12 +450,12 @@ export function buildApp(options: AppOptions): SteeringApp {
         ? 'The app starts sessions only where it has a login.'
         : null;
   const scheduler: Scheduler | null =
-    fire === null || schedulerOff !== null
+    fires === null || schedulerOff !== null
       ? null
       : createScheduler({
           // Without the cache: a start is decided on GitHub's state now.
           github: options.github,
-          fire,
+          fires,
           now,
           log: (line) => {
             app.log.info(line);
@@ -637,7 +647,11 @@ export function buildApp(options: AppOptions): SteeringApp {
   });
   const sessionsContext: views.SessionsContext = {
     pixellab: options.pixellab ?? null,
-    scheduler: { on: scheduler !== null, why: schedulerOff },
+    scheduler: {
+      on: scheduler !== null,
+      why: schedulerOff,
+      models: scheduler === null || fires === null ? [] : [...fires.keys()],
+    },
     decisions: () => scheduler?.decisions() ?? new Map(),
     tidied: new Set(),
   };
@@ -729,6 +743,23 @@ export function buildApp(options: AppOptions): SteeringApp {
       i.labels.includes(LABEL.ready) ? null : `#${n} is not approved.`,
     );
     await gh.removeLabel(n, LABEL.ready);
+    return ok();
+  });
+
+  /**
+   * A task's model: its `model:<name>` label, set (one of the names the card offers) or cleared
+   * (`default`). The producer honours it over the session's and the role's choice.
+   */
+  app.post(r('api/issues/:n/model'), async (req) => {
+    const n = issueNumber(req);
+    const choices = await views.modelChoices(gh);
+    const model = oneOf(body(req), 'model', [DEFAULT_MODEL, ...choices], DEFAULT_MODEL);
+    const issue = await target(n, 'task');
+    const wanted = model === DEFAULT_MODEL ? null : `${MODEL_LABEL}${model}`;
+    for (const label of issue.labels) {
+      if (label.startsWith(MODEL_LABEL) && label !== wanted) await gh.removeLabel(n, label);
+    }
+    if (wanted !== null && !issue.labels.includes(wanted)) await gh.addLabels(n, [wanted]);
     return ok();
   });
 

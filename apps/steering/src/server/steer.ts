@@ -11,17 +11,23 @@
 import {
   DAYS as RESOLVER_DAYS,
   instantOf,
+  allowedModels,
   load,
   localTime,
+  MODEL_KEYS as RESOLVER_MODEL_KEYS,
   occurrences,
   ROLES,
   wallTime,
 } from '../../../../scripts/steer-resolve.mjs';
+import { modelWords } from '../shared/models.js';
 import {
   AGENTS,
   DAYS,
+  DEFAULT_MODEL,
+  MODEL_KEYS,
   type ChangeRow,
   type Day,
+  type Models,
   type Own,
   type Session,
   type SessionPatch,
@@ -57,6 +63,9 @@ export class ConfigInvalid extends Error {
 // The client's lists must be the resolver's: a role it does not know would break a session.
 if (JSON.stringify(AGENTS) !== JSON.stringify(ROLES)) {
   throw new Error('src/shared/types.ts AGENTS is not scripts/steer-resolve.mjs ROLES');
+}
+if (JSON.stringify(MODEL_KEYS) !== JSON.stringify(RESOLVER_MODEL_KEYS)) {
+  throw new Error('src/shared/types.ts MODEL_KEYS is not scripts/steer-resolve.mjs MODEL_KEYS');
 }
 if (JSON.stringify(DAYS) !== JSON.stringify(RESOLVER_DAYS)) {
   throw new Error('src/shared/types.ts DAYS is not scripts/steer-resolve.mjs DAYS');
@@ -142,10 +151,19 @@ function isOwn(v: unknown): v is Own {
   );
 }
 
+const isModelName = (v: unknown): v is string =>
+  typeof v === 'string' && /^[a-z0-9][a-z0-9.-]{0,39}$/.test(v);
+
+/** A map of models, well formed (whether its names are allowed is the config's to say). */
+function isModels(v: unknown): v is Models {
+  return isObject(v) && hasOnly(v, MODEL_KEYS) && Object.values(v).every(isModelName);
+}
+
 function isPatch(v: unknown): v is SessionPatch {
   return (
     isObject(v) &&
-    hasOnly(v, ['at', 'preset', 'own']) &&
+    hasOnly(v, ['at', 'preset', 'own', 'models']) &&
+    (v.models === undefined || isModels(v.models)) &&
     Object.keys(v).length > 0 &&
     (v.at === undefined || isAt(v.at)) &&
     (v.preset === undefined || isName(v.preset)) &&
@@ -171,6 +189,12 @@ export function isEdit(v: unknown): v is SteerEdit {
       );
     case 'floor':
       return keys === 'kind,value' && isCount(v.value, MAX_FLOOR);
+    case 'role-model':
+      return (
+        keys === 'kind,model,role' &&
+        (MODEL_KEYS as readonly unknown[]).includes(v.role) &&
+        isModelName(v.model)
+      );
     case 'add-once':
       return (
         keys === 'at,date,kind,preset' &&
@@ -227,13 +251,28 @@ function sessionsOf(config: Json): { repeating: Json[]; once: Json[]; changed: J
   };
 }
 
-/** An entry with a patch: its time and weight where given; `own` replaces its own numbers. */
-function patched(entry: Json, to: SessionPatch): Json {
+/**
+ * An entry with a patch: its time and weight where given; `own` replaces its own numbers and
+ * `models` its own models. `under` is the repeating entry of a changed occurrence: there only
+ * what differs from it is kept, and `default` is kept where it takes back the entry's choice.
+ */
+function patched(entry: Json, to: SessionPatch, under?: Json): Json {
   const out: Json = to.own === undefined ? { ...entry } : without(entry, OWN_KEYS);
   if (to.at !== undefined) out.at = to.at;
   if (to.preset !== undefined) out.preset = to.preset;
   if (to.own !== undefined) {
     for (const key of OWN_KEYS) if (to.own[key] !== undefined) out[key] = to.own[key];
+  }
+  if (to.models !== undefined) {
+    const base: Json = isObject(under?.models) ? under.models : {};
+    const models: Models = {};
+    for (const key of MODEL_KEYS) {
+      const model = to.models[key];
+      const usual = typeof base[key] === 'string' ? base[key] : DEFAULT_MODEL;
+      if (model !== undefined && model !== usual) models[key] = model;
+    }
+    if (Object.keys(models).length > 0) out.models = models;
+    else delete out.models;
   }
   return out;
 }
@@ -298,6 +337,19 @@ export function applyEdit(config: Json, edit: SteerEdit, now: Date): Json {
     case 'floor':
       out.pixellab = { ...(isObject(out.pixellab) ? out.pixellab : {}), floor: edit.value };
       break;
+    case 'role-model': {
+      if (!isObject(out.models) && edit.model === DEFAULT_MODEL) break;
+      const models: Json = isObject(out.models) ? out.models : { allowed: [DEFAULT_MODEL] };
+      const roles: Json = without(isObject(models.roles) ? models.roles : {}, [edit.role]);
+      if (edit.model !== DEFAULT_MODEL) roles[edit.role] = edit.model;
+      out.models = {
+        ...models,
+        roles: Object.fromEntries(
+          MODEL_KEYS.filter((k) => Object.hasOwn(roles, k)).map((k) => [k, roles[k]]),
+        ),
+      };
+      break;
+    }
 
     case 'add-once':
       if (s.once.some((e) => isOnce(e, edit.date, edit.at))) break;
@@ -340,7 +392,7 @@ export function applyEdit(config: Json, edit: SteerEdit, now: Date): Json {
       const i = s.changed.findIndex((e) => isChanged(e, edit.repeating, edit.date));
       const before: Json =
         i < 0 ? { repeating: edit.repeating, date: edit.date } : (s.changed[i] as Json);
-      const next = patched(without(before, ['skip']), edit.to);
+      const next = patched(without(before, ['skip']), edit.to, of);
       // What says nothing other than the repeating entry is not kept.
       if (next.at === of.at) delete next.at;
       if (next.preset === of.preset) delete next.preset;
@@ -396,7 +448,10 @@ export function applyEdit(config: Json, edit: SteerEdit, now: Date): Json {
         if (c !== undefined && c.skip !== true) {
           if (edit.to.at !== undefined) delete c.at;
           if (edit.to.preset !== undefined) delete c.preset;
-          const kept = edit.to.own === undefined ? c : without(c, OWN_KEYS);
+          const kept = without(c, [
+            ...(edit.to.own === undefined ? [] : OWN_KEYS),
+            ...(edit.to.models === undefined ? [] : ['models']),
+          ]);
           if (Object.keys(kept).some((k) => k !== 'repeating' && k !== 'date')) s.changed[j] = kept;
           else s.changed.splice(j, 1);
         }
@@ -446,8 +501,15 @@ export function refusal(config: Json, edit: SteerEdit, now: Date): string | null
     preset === undefined || (isObject(config.presets) && Object.hasOwn(config.presets, preset))
       ? null
       : `There is no weight "${preset}".`;
+  const allowed = allowedModels(config) as string[];
+  const offered = (models: Models | undefined): string | null => {
+    const bad = Object.values(models ?? {}).find((m) => !allowed.includes(m));
+    return bad === undefined ? null : `"${bad}" is not a model the config allows.`;
+  };
 
   switch (edit.kind) {
+    case 'role-model':
+      return offered({ [edit.role]: edit.model });
     case 'add-once':
       return (
         known(edit.preset) ??
@@ -464,7 +526,11 @@ export function refusal(config: Json, edit: SteerEdit, now: Date): string | null
       if (started(edit.date, edit.at)) return STARTED;
       if (edit.kind !== 'change-once') return null;
       const next = patched(one, edit.to);
-      return known(edit.to.preset) ?? fits(edit.toDate ?? edit.date, String(next.at), length(next));
+      return (
+        known(edit.to.preset) ??
+        offered(edit.to.models) ??
+        fits(edit.toDate ?? edit.date, String(next.at), length(next))
+      );
     }
     case 'change-one':
     case 'skip-one':
@@ -485,7 +551,11 @@ export function refusal(config: Json, edit: SteerEdit, now: Date): string | null
       if (mine?.skip !== true && started(edit.date, at)) return STARTED;
       if (edit.kind === 'skip-one') return null;
       const next = patched({ ...of, ...without(mine ?? {}, ['skip']) }, edit.to);
-      return known(edit.to.preset) ?? fits(edit.date, String(next.at), length(next));
+      return (
+        known(edit.to.preset) ??
+        offered(edit.to.models) ??
+        fits(edit.date, String(next.at), length(next))
+      );
     }
     case 'change-repeating': {
       const of = s.repeating.find((r) => r.id === edit.id);
@@ -493,6 +563,7 @@ export function refusal(config: Json, edit: SteerEdit, now: Date): string | null
       const next = patched(of, edit.to);
       return (
         known(edit.to.preset) ??
+        offered(edit.to.models) ??
         (minutesOf(String(next.at)) + length(next) > MAX_MINUTES
           ? 'It would run past the day.'
           : null)
@@ -543,6 +614,8 @@ export function editKey(edit: SteerEdit): string | null {
       return `pin:${String(edit.issue)}`;
     case 'floor':
       return 'floor';
+    case 'role-model':
+      return `model:${edit.role}`;
     default:
       return null;
   }
@@ -643,6 +716,12 @@ const pins = (v: unknown): string => {
 const floorOf = (c: Json): string =>
   isObject(c.pixellab) && typeof c.pixellab.floor === 'number' ? String(c.pixellab.floor) : '?';
 
+/** The standing models in words: "lore-writer on fable", or "as usual". */
+function standingModels(c: Json): string {
+  const roles = isObject(c.models) && isModels(c.models.roles) ? c.models.roles : {};
+  return modelWords(roles) || 'as usual';
+}
+
 /** An entry's own numbers in words: ", 5 tasks, 30 minutes". */
 function ownWords(e: Json): string {
   const parts: string[] = [];
@@ -650,6 +729,7 @@ function ownWords(e: Json): string {
   if (typeof e.wall_minutes === 'number') parts.push(`${String(e.wall_minutes)} minutes`);
   if (typeof e.pixellab_cap === 'number') parts.push(`PixelLab cap ${String(e.pixellab_cap)}`);
   if (Array.isArray(e.roles)) parts.push(e.roles.length === 0 ? 'nobody' : e.roles.join(' '));
+  if (isModels(e.models) && Object.keys(e.models).length > 0) parts.push(modelWords(e.models));
   return parts.map((p) => `, ${p}`).join('');
 }
 
@@ -673,6 +753,7 @@ export function changeRows(before: Json, after: Json): ChangeRow[] {
   add('Paused roles', names(before.roles_disabled), names(after.roles_disabled));
   add('Pins', pins(before.pins), pins(after.pins));
   add('PixelLab floor', floorOf(before), floorOf(after));
+  add('Models', standingModels(before), standingModels(after));
 
   const [was, is] = [sessionsOf(before), sessionsOf(after)];
   const diff = (
@@ -738,6 +819,7 @@ function patchWords(to: SessionPatch): string {
   if (to.preset !== undefined) parts.push(to.preset);
   if (to.own !== undefined)
     parts.push(Object.keys(to.own).length === 0 ? 'the weight’s numbers' : 'its own numbers');
+  if (to.models !== undefined) parts.push(modelWords(to.models) || 'models as usual');
   return parts.join(', ');
 }
 
@@ -754,6 +836,8 @@ export function describeEdit(edit: SteerEdit): string {
       return `unpin #${String(edit.issue)}`;
     case 'floor':
       return `PixelLab floor ${String(edit.value)}`;
+    case 'role-model':
+      return modelWords({ [edit.role]: edit.model });
     case 'add-once':
       return `add ${edit.preset} ${edit.date} ${edit.at}`;
     case 'remove-once':

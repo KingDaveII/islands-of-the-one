@@ -139,6 +139,10 @@ export interface CommentView {
 }
 
 export interface IssueDetail {
+  /** The model its `model:<name>` label asks for (a task only), or null. */
+  model: string | null;
+  /** The names the card's Model select offers: those with a label that the config allows. */
+  modelChoices: string[];
   number: number;
   title: string;
   url: string;
@@ -163,6 +167,16 @@ export const AGENTS = [
 ] as const;
 export type Agent = (typeof AGENTS)[number];
 
+/** Who a model can be chosen for (scripts/steer-resolve.mjs `MODEL_KEYS`, the same order). */
+export const MODEL_KEYS = ['producer', ...AGENTS] as const;
+export type ModelKey = (typeof MODEL_KEYS)[number];
+/** No choice: what the agent's own file says (the producer: the default scheduled task). */
+export const DEFAULT_MODEL = 'default';
+/** The models a task's issue can ask for with a label, `model:<name>` (steering/README.md). */
+export const LABEL_MODELS = ['opus', 'sonnet', 'fable'] as const;
+/** A model for some of the producer and the roles. */
+export type Models = Partial<Record<ModelKey, string>>;
+
 /** The weights the calendar adds: the presets of these names. */
 export const WEIGHTS = ['light', 'normal', 'heavy'] as const;
 export type Weight = (typeof WEIGHTS)[number];
@@ -178,11 +192,15 @@ export interface Own {
   roles?: Agent[];
 }
 
-/** What an edit changes on a session: its time, its weight, its own numbers (`{}` clears them). */
+/**
+ * What an edit changes on a session: its time, its weight, its own numbers (`{}` clears them),
+ * its own models (the whole map: `{}` clears them, `default` for a role makes no choice).
+ */
 export interface SessionPatch {
   at?: string;
   preset?: string;
   own?: Own;
+  models?: Models;
 }
 
 /**
@@ -211,6 +229,11 @@ export interface Session {
   pixellab_floor: number;
   roles: string[];
   pins: number[];
+  /** The model for the producer and every role (`default`: its own file's). */
+  models: Record<ModelKey, string>;
+  /** Only what the session's own entry chooses. */
+  models_own: Models;
+  models_allowed: string[];
   branch: string;
   report: string;
 }
@@ -227,6 +250,8 @@ export type SteerEdit =
   | { kind: 'pin'; issue: number }
   | { kind: 'unpin'; issue: number }
   | { kind: 'floor'; value: number }
+  /** The standing model of the producer or a role (`default`: as its file says). */
+  | { kind: 'role-model'; role: ModelKey; model: string }
   /** A new one-off session (its time on the 15-minute grid). */
   | { kind: 'add-once'; date: string; at: string; preset: string }
   | { kind: 'remove-once'; date: string; at: string }
@@ -276,6 +301,8 @@ export interface SteerConfigView {
   billingAnchorDay: number | null;
   /** Open session PRs at which the next session is skipped. */
   maxUnreviewed: number;
+  /** The model names that can be chosen, and the standing choice per role (non-default only). */
+  models: { allowed: string[]; roles: Models };
 }
 
 /**
@@ -361,6 +388,11 @@ export interface BlockView {
   /** Skipped by a `changed` entry: drawn as an empty slot that can be brought back. */
   skipped: boolean;
   outcome: Outcome | null;
+  /**
+   * The session asks for a producer model no scheduled task is configured for: the app will not
+   * start it (never on another model).
+   */
+  noTask: boolean;
   /** The session's id where it has one (its report is `docs/reports/<id>.md`), for the Work tab. */
   work: string | null;
   title: string;
@@ -398,8 +430,11 @@ export interface CalendarResponse {
   pending: PendingView | null;
   applied: AppliedView | null;
   pixellab: PixelLabView;
-  /** Whether this server starts the sessions, and why not. */
-  scheduler: { on: boolean; why: string | null };
+  /**
+   * Whether this server starts the sessions, and why not; `models`: the producer models it has
+   * a scheduled task for (`default` is the usual one).
+   */
+  scheduler: { on: boolean; why: string | null; models: string[] };
 }
 
 /** The next session, for the header. */
@@ -415,6 +450,18 @@ export interface ReportView {
   url: string;
   /** Rendered; null for the older ones, which are only linked. */
   html: string | null;
+  /**
+   * The models the session ran on where any differed from the agents' files, from the report's
+   * "Models:" line; empty when it has none; null when the report was not read.
+   */
+  models: RanOn[] | null;
+}
+
+/** One entry of a report's "Models:" line: who ran on what (`issue`: for that one task). */
+export interface RanOn {
+  who: string;
+  model: string;
+  issue: number | null;
 }
 
 /** An open session PR: one of the pile that waits for David. */

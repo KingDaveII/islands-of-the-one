@@ -5,14 +5,19 @@
  * decides what is allowed, and its clock decides what is past.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { chosen, modelWords } from '../shared/models';
 import {
   AGENTS,
+  DEFAULT_MODEL,
+  MODEL_KEYS,
   WEIGHTS,
   type Agent,
   type BlockView,
   type CalendarResponse,
   type Day,
   type DayView,
+  type ModelKey,
+  type Models,
   type Outcome,
   type Own,
   type PendingView,
@@ -22,8 +27,8 @@ import {
 } from '../shared/types';
 import { api, ApiFailure } from './api';
 import type { Shared } from './app';
-import { ChangeTable, Checks, Meter, PinMark } from './parts';
-import { project, setSaid } from './steer';
+import { ChangeTable, Checks, Meter, ModelSelect, PinMark, USAGE_NOTE } from './parts';
+import { project, setSaid, type Dial } from './steer';
 import { Lamp, toast } from './ui';
 import { message, Status, useLoad } from './util';
 
@@ -65,6 +70,26 @@ const idOf = (date: string, at: string): string => `${date}-${at.replace(':', ''
 const monthOf = (date: string): string => MONTHS[Number(date.slice(5, 7)) - 1] ?? '';
 const dayNumber = (date: string): number => Number(date.slice(8, 10));
 const isWeight = (v: string | null): v is Weight => (WEIGHTS as readonly unknown[]).includes(v);
+
+/** The models a session runs on that are not the usual: the producer's and its working roles'. */
+function unusual(b: BlockView): Models {
+  const s = b.session;
+  return s === null ? {} : chosen(s.models, ['producer', ...s.roles]);
+}
+
+/** The standing settings as they will be once the pending change lands. */
+function standing(c: CalendarResponse): Dial {
+  const config = c.config;
+  return project(
+    {
+      rolesDisabled: config?.rolesDisabled ?? [],
+      pins: config?.pins ?? [],
+      floor: config?.floor ?? 0,
+      models: config?.models.roles ?? {},
+    },
+    c.pending?.edits ?? [],
+  );
+}
 
 function weekName(days: readonly DayView[]): string {
   const first = days[0]?.date ?? '';
@@ -360,6 +385,7 @@ export function CalendarTab({ shared }: { shared: Shared }) {
               <span>Full mark: this once.</span>
               <span>Outlined: already run.</span>
               <span>Striped: pending. Changes land in a few minutes.</span>
+              <span>Two bars: not on the usual model.</span>
             </div>
           </div>
           <div class="side">
@@ -452,6 +478,9 @@ function blockLabel(b: BlockView, day: DayView): string {
   const parts = [`${DAY_LONG[day.day]} ${b.at}`, b.preset ?? 'a run from before the calendar'];
   if (b.session !== null) parts.push(b.session.repeats ? 'repeats every week' : 'this once');
   if (b.skipped) parts.push('skipped this once');
+  const models = modelWords(unusual(b));
+  if (models !== '') parts.push(models);
+  if (b.noTask) parts.push('no task for this model');
   if (b.pending !== null) parts.push(b.pending === 'removed' ? 'pending: goes' : 'pending');
   if (b.outcome !== null) parts.push(outcomeWords(b.outcome));
   return parts.join(', ');
@@ -489,6 +518,7 @@ function DayColumn(props: {
           b.pending === 'added' || b.pending === 'changed' ? 'hatched' : '',
           b.pending === 'removed' || b.skipped ? 'gone' : '',
           movable ? 'movable' : '',
+          b.noTask ? 'notask' : '',
           props.sel === b.key ? 'sel' : '',
         ]
           .filter((x) => x !== '')
@@ -527,6 +557,9 @@ function DayColumn(props: {
               <span class={mark} aria-hidden="true" />
               {b.at}
             </span>
+            {Object.keys(unusual(b)).length > 0 && !b.skipped && (
+              <span class="model" data-models={modelWords(unusual(b))} aria-hidden="true" />
+            )}
           </button>
         );
       })}
@@ -591,6 +624,19 @@ function SessionPanel(props: {
             : `${b.preset}. It is no longer on the calendar.`
           : `${s.preset}, ${s.repeats ? `every ${dayName}` : 'this once'}${s.changed === true ? ' (this one changed)' : ''}. ${String(s.max_tasks)} tasks at most, ${String(s.wall_minutes)} minutes, PixelLab cap ${String(s.pixellab_cap)}.`}
       </p>
+      {s !== null && !b.skipped && Object.keys(unusual(b)).length > 0 && (
+        <p class="meta models-line">
+          <span class="model" aria-hidden="true" />
+          <span>{modelWords(unusual(b))}.</span>
+        </p>
+      )}
+      {b.noTask && s !== null && (
+        <p class="error no-task" role="alert">
+          No task for this model: the app has no scheduled task with a {s.models.producer} producer,
+          so it will not start this session. Choose another model for the producer, or add the task
+          (docs/DEPLOY.md).
+        </p>
+      )}
       {b.outcome !== null && (
         <p class="meta outcome" data-outcome={b.outcome.kind}>
           <Lamp
@@ -702,6 +748,14 @@ function SessionPanel(props: {
             busy={busy}
             onSet={(own) => {
               patch({ own });
+            }}
+          />
+          <SessionModels
+            b={b}
+            c={c}
+            busy={busy}
+            onSet={(models) => {
+              patch({ models });
             }}
           />
           <div class="actions remove">
@@ -871,6 +925,46 @@ function Options(props: {
   );
 }
 
+/** A session's own models: the producer's, then those of the roles working in it. */
+function SessionModels(props: {
+  b: BlockView;
+  c: CalendarResponse;
+  busy: boolean;
+  onSet: (models: Models) => void;
+}) {
+  const s = props.b.session;
+  const config = props.c.config;
+  if (s === null || config === null) return null;
+  const usual = standing(props.c).models;
+  const keys: ModelKey[] = MODEL_KEYS.filter((k) => k === 'producer' || s.roles.includes(k));
+  return (
+    <details class="options models" open={Object.keys(s.models_own).length > 0}>
+      <summary>Models</summary>
+      <div class="stack">
+        <ul class="rows">
+          {keys.map((key) => (
+            <li key={key} data-model-of={key}>
+              <span class="chip lit">{key}</span>
+              <ModelSelect
+                name={`model-${key}`}
+                label={`Model for ${key} in this session`}
+                value={s.models_own[key] ?? DEFAULT_MODEL}
+                choices={config.models.allowed}
+                usual={usual[key]}
+                disabled={props.busy}
+                onPick={(model) => {
+                  props.onSet({ ...s.models_own, [key]: model });
+                }}
+              />
+            </li>
+          ))}
+        </ul>
+        <p class="muted usage-note">{USAGE_NOTE}</p>
+      </div>
+    </details>
+  );
+}
+
 type Act = <T>(action: () => Promise<T>, said: string | ((r: T) => string)) => Promise<boolean>;
 
 /** The one pending change, or the one that just landed. */
@@ -995,10 +1089,19 @@ function Standing(props: {
   }, [config?.floor]);
   if (config === null) return null;
   // As it will be once the pending change lands.
-  const shown = project(
-    { rolesDisabled: config.rolesDisabled, pins: config.pins, floor: config.floor },
-    c.pending?.edits ?? [],
+  const shown = standing(c);
+  const modelRow = (role: ModelKey) => (
+    <ModelSelect
+      name={`standing-model-${role}`}
+      label={`Standing model for ${role}`}
+      value={shown.models[role] ?? DEFAULT_MODEL}
+      choices={config.models.allowed}
+      disabled={busy}
+      onPick={(model) => void change({ kind: 'role-model', role, model })}
+    />
   );
+  const modelPending = (role: ModelKey): boolean =>
+    (shown.models[role] ?? DEFAULT_MODEL) !== (config.models.roles[role] ?? DEFAULT_MODEL);
   const v = Number(floor);
   const ok = /^\d{1,6}$/.test(floor.trim()) && v <= 100_000;
   return (
@@ -1006,9 +1109,17 @@ function Standing(props: {
       <div class="stack who">
         <h2>Who works</h2>
         <ul class="rows">
+          <li data-role="producer">
+            <span class="chip lit">producer</span>
+            <span class="what">
+              runs every session
+              {modelPending('producer') && <span class="changed"> (pending)</span>}
+            </span>
+            {modelRow('producer')}
+          </li>
           {AGENTS.map((role) => {
             const paused = shown.rolesDisabled.includes(role);
-            const pending = paused !== config.rolesDisabled.includes(role);
+            const pending = paused !== config.rolesDisabled.includes(role) || modelPending(role);
             return (
               <li key={role} data-role={role}>
                 <span class={paused ? 'chip' : 'chip lit'}>{role}</span>
@@ -1016,6 +1127,7 @@ function Standing(props: {
                   {paused ? 'paused for every session' : 'works'}
                   {pending && <span class="changed"> (pending)</span>}
                 </span>
+                {modelRow(role)}
                 <button
                   type="button"
                   class="key"
@@ -1028,6 +1140,9 @@ function Standing(props: {
             );
           })}
         </ul>
+        <p class="muted usage-note">
+          Each one’s model for every session; a session can set its own. {USAGE_NOTE}
+        </p>
       </div>
       <div class="stack pins">
         <h2>Pins</h2>

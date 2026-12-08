@@ -18,6 +18,7 @@ import {
 } from '../src/server/fixtures.js';
 import { createScheduler, PILE_TICKET, TICK_MS } from '../src/server/scheduler.js';
 import { formatConfig } from '../src/server/steer.js';
+import { calendar } from '../src/server/views.js';
 
 /** Tuesday 2026-12-08, 15:00 in Berlin; the session under test is a one-off at 15:15. */
 const START = new Date('2026-12-08T14:00:00Z');
@@ -27,10 +28,13 @@ const BRANCH = `claude/session-${ID}`;
 const MINUTE = 60_000;
 
 interface Cfg {
-  sessions: { once: unknown[]; max_unreviewed: number };
+  sessions: { once: Record<string, unknown>[]; max_unreviewed: number };
+  models: { allowed: string[]; roles: Record<string, string> };
 }
 
-function world(options: { pile?: boolean; edit?: (c: Cfg) => void } = {}) {
+function world(
+  options: { pile?: boolean; edit?: (c: Cfg) => void; tasks?: readonly string[] } = {},
+) {
   let now = START;
   const gh = createMemoryGitHub(demoSeed(START), () => now);
   if (options.pile !== true) {
@@ -43,19 +47,28 @@ function world(options: { pile?: boolean; edit?: (c: Cfg) => void } = {}) {
   options.edit?.(cfg);
   gh.state.files['steering/config.json'] = formatConfig(cfg as unknown as Record<string, unknown>);
   const fired: string[] = [];
+  /** Which scheduled task each start went to, by its model. */
+  const tasks: string[] = [];
   const answers: FireResult[] = [];
-  const fire: Fire = {
-    start(text) {
-      fired.push(text);
-      return Promise.resolve(answers.shift() ?? { ok: true });
-    },
-  };
+  const fires = new Map(
+    ['default', ...(options.tasks ?? [])].map((model): [string, Fire] => [
+      model,
+      {
+        start(text) {
+          fired.push(text);
+          tasks.push(model);
+          return Promise.resolve(answers.shift() ?? { ok: true });
+        },
+      },
+    ]),
+  );
   const log: string[] = [];
   const make = () =>
-    createScheduler({ github: gh, fire, now: () => now, log: (line) => log.push(line) });
+    createScheduler({ github: gh, fires, now: () => now, log: (line) => log.push(line) });
   return {
     gh,
     fired,
+    tasks,
     answers,
     log,
     make,
@@ -285,7 +298,7 @@ describe('the trigger', () => {
     const log: string[] = [];
     const scheduler = createScheduler({
       github: w.gh,
-      fire,
+      fires: new Map([['default', fire]]),
       now: () => new Date(AT),
       log: (line) => log.push(line),
     });
@@ -321,6 +334,110 @@ describe('the trigger', () => {
       expect(isFireUrl(url), url).toBe(false);
       expect(() => createFire({ url, token: 't' })).toThrow();
     }
+  });
+});
+
+describe('the producer’s model: one scheduled task per model', () => {
+  const producer = (model: string) => (c: Cfg) => {
+    (c.sessions.once.at(-1) as Record<string, unknown>).models = { producer: model };
+  };
+
+  it('starts the task that matches the session’s producer model', async () => {
+    const w = world({ tasks: ['fable', 'sonnet'], edit: producer('fable') });
+    w.at(AT + 5000);
+    await w.scheduler.tick();
+    expect(w.tasks).toEqual(['fable']);
+    expect(w.fired).toEqual([fireText(ID)]);
+    expect(w.gh.state.branches[BRANCH]).toBeDefined();
+    expect(w.log).toContain(`session ${ID}: started on main, the fable task`);
+  });
+
+  it('the standing choice for the producer picks the task too; a session’s own wins', async () => {
+    const standing = world({
+      tasks: ['fable', 'sonnet'],
+      edit: (c) => {
+        c.models.roles.producer = 'sonnet';
+      },
+    });
+    standing.at(AT);
+    await standing.scheduler.tick();
+    expect(standing.tasks).toEqual(['sonnet']);
+
+    const own = world({
+      tasks: ['fable', 'sonnet'],
+      edit: (c) => {
+        c.models.roles.producer = 'sonnet';
+        producer('fable')(c);
+      },
+    });
+    own.at(AT);
+    await own.scheduler.tick();
+    expect(own.tasks).toEqual(['fable']);
+  });
+
+  it('nothing chosen, or only a role’s model: the default task', async () => {
+    const w = world({
+      tasks: ['fable'],
+      edit: (c) => {
+        (c.sessions.once.at(-1) as Record<string, unknown>).models = { 'lead-dev': 'fable' };
+      },
+    });
+    w.at(AT);
+    await w.scheduler.tick();
+    expect(w.tasks).toEqual(['default']);
+    expect(w.log).toContain(`session ${ID}: started on main`);
+  });
+
+  it('no task for the model: skipped with the reason, nothing claimed, never another model', async () => {
+    const w = world({ tasks: ['sonnet'], edit: producer('fable') });
+    w.at(AT + 5000);
+    await w.scheduler.tick();
+    expect(w.fired).toEqual([]);
+    expect(sessionBranches(w.gh)).toEqual([]);
+    expect(w.scheduler.decisions().get(ID)).toEqual({
+      kind: 'skipped',
+      why: 'no task for this model',
+    });
+    expect(w.log).toContain(`session ${ID}: skipped: no task for this model (fable)`);
+    // Decided once: not tried again, not started late.
+    for (const later of [MINUTE, 5 * MINUTE, 20 * MINUTE]) {
+      w.at(AT + later);
+      await w.scheduler.tick();
+    }
+    expect(w.fired).toEqual([]);
+    expect(w.log.filter((l) => l.includes(ID))).toHaveLength(1);
+  });
+
+  it('the calendar marks it as soon as it is scheduled, and says why once its time has passed', async () => {
+    const w = world({ tasks: ['sonnet'], edit: producer('fable') });
+    w.gh.state.files['steering/config.json'] = formatConfig({
+      ...(JSON.parse(w.gh.state.files['steering/config.json'] ?? '') as Record<string, unknown>),
+    });
+    const ctx = (on: boolean) => ({
+      pixellab: null,
+      scheduler: { on, why: null, models: on ? ['default', 'sonnet'] : [] },
+      decisions: () => w.scheduler.decisions(),
+      tidied: new Set<number>(),
+    });
+    const block = async (now: Date, on = true) => {
+      const cal = await calendar(w.gh, now, ctx(on), null);
+      return cal.days.flatMap((d) => d.blocks).find((b) => b.key === ID);
+    };
+    const before = await block(START);
+    expect(before).toMatchObject({ state: 'upcoming', noTask: true });
+    expect(before?.session?.models.producer).toBe('fable');
+    // Every other session asks for nothing: no mark. And none where the app starts nothing.
+    const cal = await calendar(w.gh, START, ctx(true), null);
+    expect(cal.days.flatMap((d) => d.blocks).filter((b) => b.noTask)).toHaveLength(1);
+    expect(await block(START, false)).toMatchObject({ noTask: false });
+
+    w.at(AT + 5000);
+    await w.scheduler.tick();
+    expect(await block(new Date(AT + 6000))).toMatchObject({
+      state: 'past',
+      noTask: false,
+      outcome: { kind: 'skipped', why: 'no task for this model' },
+    });
   });
 });
 
@@ -370,7 +487,7 @@ describe('which server starts the sessions', () => {
       const cal = (
         await off.app.inject({ url: '/api/calendar', headers: { host: HOST } })
       ).json<CalendarResponse>();
-      expect(cal.scheduler).toEqual({ on: false, why });
+      expect(cal.scheduler).toEqual({ on: false, why, models: [] });
     }
   });
 

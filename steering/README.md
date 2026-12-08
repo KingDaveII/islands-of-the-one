@@ -8,7 +8,8 @@ own branch can never change it, and the guard fails any `claude/…` PR that tou
 **How David changes it:** in the steering app's Calendar tab (`apps/steering`): drag light, normal
 or heavy onto a day to add a session, tap a session to change its weight, time or numbers (for a
 repeating one: only this one, or every week), skip or remove one, pause or bring back a role, pin
-or unpin a task (also from its card on the Board), or change the PixelLab floor. Each edit joins
+or unpin a task (also from its card on the Board), choose a model for a role or for one session,
+or change the PixelLab floor. Each edit joins
 the one pending change: a PR on a `steer/config-<UTC time>` branch that changes only this file,
 with auto-merge on, which lands once the required checks pass (usually under ten minutes; the tab
 draws what is pending hatched, and can withdraw it). The app reads `main` when a session is due,
@@ -37,6 +38,7 @@ of the session.
 | `sessions.once` | One-off sessions: `date` (`YYYY-MM-DD`), `at` and `preset`. |
 | `sessions.changed` | One occurrence of a repeating session, altered or skipped: `repeating` (that session's `id`), `date` (the day of the occurrence; it must fall on the session's weekday), then `at` and/or `preset` to change it, or `"skip": true`. |
 | `sessions.max_unreviewed` | How many session PRs may wait for David before the next session is skipped (default 7). |
+| `models` | Which model works: `allowed` lists the names that may be chosen (`default`, `opus`, `sonnet`, `haiku`, `fable`), `roles` holds the standing choice per role (see "Models" below). |
 | `roles_disabled` | Agents taken out of every session's `roles`, whatever the preset says (e.g. `["art-director"]` to pause art). |
 | `pins` | Issue numbers the producer takes first, before anything else, if their role works in that session. |
 | `pixellab.floor` | PixelLab paid calls are blocked, in a session or not, once the remaining generations are at or below this. |
@@ -52,6 +54,8 @@ A one-off heavy session with more art, and Wednesday's session moved and made li
 { "repeating": "wed-0207", "date": "2026-12-09", "at": "03:00", "preset": "light" }
 ```
 
+An entry may also carry `models`, a map of its own (see "Models").
+
 **A session's id** is its scheduled start in the config's time zone, `YYYY-MM-DD-HHMM`
 (`2026-12-10-1400`). It names everything: the branch `claude/session-<id>`, the report
 `docs/reports/<id>.md`, the PR "Session <id>".
@@ -59,7 +63,8 @@ A one-off heavy session with more art, and Wednesday's session moved and made li
 **The rules** (`scripts/steer-resolve.mjs` checks them; the app never writes a file that breaks
 one):
 
-- Known presets, roles and days; dates and times that exist. Any minute is accepted (02:07
+- Known presets, roles and days; a model only from `models.allowed`, for `producer` or a role;
+  dates and times that exist. Any minute is accepted (02:07
   stays); the app makes new sessions on a 15-minute grid.
 - No two sessions overlap. A session's length is its `wall_minutes`.
 - A `changed` entry names an existing repeating session and a date on its weekday, once.
@@ -75,9 +80,52 @@ set by David there, and clamp whatever this file says: `HARD_MAX_TASKS`, `HARD_W
 `PIXELLAB_HARD_NIGHT_MAX` (upper bounds; the last keeps its old name, it caps a session's
 `pixellab_cap`) and `PIXELLAB_HARD_FLOOR` (a lower bound on the floor).
 
-**A broken file** (does not parse, wrong `schema`, an unknown preset, role or day, a bad number,
+**A broken file** (does not parse, wrong `schema`, an unknown preset, role, day or model, a bad number,
 two sessions that overlap) has no sessions at all: nothing runs, `--session` gives the reason, the
 app's Calendar shows it, and the PixelLab cap is 0.
+
+## Models
+
+Who runs on which model. The keys are `producer` (the session itself) and the six role agents;
+the names are those in `models.allowed`. `default` means "no choice here", at every level.
+
+```json
+"models": {
+  "allowed": ["default", "opus", "sonnet", "haiku", "fable"],
+  "roles": { "lore-writer": "fable" }
+},
+"sessions": {
+  "once": [
+    { "date": "2026-12-13", "at": "14:00", "preset": "heavy",
+      "models": { "producer": "fable", "lore-writer": "fable" } }
+  ]
+}
+```
+
+For one task, the first of these that makes a choice decides:
+
+1. **The task's label.** An issue labelled `model:opus`, `model:sonnet` or `model:fable` (set it
+   on the card on the Board) asks for that model for that task. Honoured only on an issue opened
+   by David, only for a name in `models.allowed`, and only when it is the issue's one `model:`
+   label.
+2. **The session's own `models`** (a repeating, one-off or changed entry). A changed occurrence's
+   map is laid over its repeating entry's, role by role; `default` there takes the entry's choice
+   back for that one occurrence.
+3. **The standing choice**, `models.roles`.
+4. **The agent's own file** (`.claude/agents/<role>.md`: `lead-dev` and `reviewer` inherit the
+   producer's model, the others name Sonnet). For the producer: the default scheduled task's model.
+
+The resolver gives each session its `models` (all seven keys, after steps 2 and 3), `models_own`
+(step 2 alone) and `models_allowed`; `--task-model <role> --labels <a,b>` on a saved session
+prints the answer for one task. The producer passes a role's model with each call to that agent
+(the Agent tool's `model` parameter, which takes `opus`, `sonnet`, `haiku` or `fable`; checked
+against Claude Code's documentation on 2026-12-08). It cannot change its own: the steering app
+starts the scheduled task that has the producer's model (one task per model; `docs/DEPLOY.md` →
+"A session on another model"), and a session that asks for a producer model with no task is
+skipped, never run on another.
+
+Nothing can see how much usage of a model is left. A session on a model with none left fails or
+stalls; its report, or its absence, is how David finds out.
 
 ## The calendar it ships with
 
@@ -228,4 +276,5 @@ These exist in the repo already; the producer uses them as described.
 | `ask:david` | A ticket for David: one question or one action (see above). Closed by the producer once answered. |
 | `done` | Done in a build; waits for David to verify (the session's PR closes it with `Fixes #N` on merge). |
 | `role:dev`, `role:art`, `role:design`, `role:lore`, `role:ops`, `role:producer` | The owner: `lead-dev`, `art-director`, `game-designer`, `lore-writer`, `ops`, the producer itself. |
+| `model:opus`, `model:sonnet`, `model:fable` | Asks for that model for this one task, over the session's and the role's choice (see "Models"). At most one; set or cleared from the card on the Board. |
 | `size:s`, `size:m` | Fits well inside one session; about one session. Anything bigger is split, or `blocked:human`. |

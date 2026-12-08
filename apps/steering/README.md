@@ -47,6 +47,7 @@ environment once read; neither reaches the page, a log line or an error message.
 | `STEERING_PIXELLAB_TOKEN` | none | PixelLab's API token: the Calendar tab shows the balance (`GET https://api.pixellab.ai/v2/balance`, kept 5 minutes). Without it, or when PixelLab does not answer: the floor, the renewal date and "balance unknown". |
 | `STEERING_FIRE_URL` | none | The producer's scheduled task's Fire URL, from its API trigger (`https://api.anthropic.com/v1/claude_code/routines/<trig_…>/fire`; `https` only, or `http` to loopback). |
 | `STEERING_FIRE_TOKEN` | none | That trigger's token. With both, a login and a GitHub token the app starts the sessions on the calendar (the scheduler, below). With one of the two, or a URL that is not `https`, it warns at start and starts none. |
+| `STEERING_FIRE_URL_<NAME>`, `STEERING_FIRE_TOKEN_<NAME>` | none | A further scheduled task, the one whose model is `<name>` (`STEERING_FIRE_URL_FABLE` is the task for a `fable` producer); the two above stay the default task's. Always as a pair; half a pair, or a URL that is not `https`, warns at start and that model has no task. The staging compose file passes `FABLE`, `OPUS`, `SONNET` and `HAIKU`. |
 | `STEERING_REPO` | `KingDaveII/islands-of-the-one` | The repo, `owner/name`. |
 | `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Without a password hash only a loopback address runs the app (the start-up rules). |
 | `STEERING_PORT` | `5180` | The port. |
@@ -206,7 +207,9 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   Open a card for its body and comments, and act on it: **Approve for the nights** (adds
   `agent:ready`), **Take back** (removes it); on a To verify card **Verified** (closes it) or
   **Not fixed** (removes `done`, adds `agent:ready`, and posts your one line, with the build you
-  picked). On a phone the columns stack.
+  picked). **Model** (as usual, opus, sonnet, fable) sets or clears the card's `model:<name>`
+  label: that one task runs on that model, whatever the session and the role say. On a phone the
+  columns stack.
 - **Calendar.** A week, Monday to Sunday, in the config's time zone, 24 px an hour; `<` and `>`
   (or the arrow keys) go a week back or on, **today** returns. Each session is a block as long as
   its minutes, coloured by its weight (light, normal, heavy): a hollow mark repeats every week, a
@@ -216,9 +219,13 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   a weight and then a time (times snap to 15 minutes; two sessions never overlap; nothing is
   added in the past); drag an upcoming block to move it. **Tap a session** for the panel beside
   the week: its weight, tasks, minutes and PixelLab cap; for a repeating one **Only this one** or
-  **Every <day>**; the weight keys, **15 earlier**, **15 later**, **Options** (its own numbers
-  and which roles work in it), **Skip this one** / **Bring it back**, **As every week**, stop
-  repeating, and for a one-off **Remove** or **Repeat every <day>**. A session that starts in
+  **Every <day>**; the weight keys, **15 earlier**, **15 later**, **Options** (its own numbers,
+  which roles work in it, and **Models**: the producer and each role working in it, "as usual" or
+  a name from `models.allowed`), **Skip this one** / **Bring it back**, **As every week**, stop
+  repeating, and for a one-off **Remove** or **Repeat every <day>**. A session with a model of its own carries a two-bar
+  mark on its block, and its panel names them ("producer and lore-writer on fable"); one whose
+  producer model has no scheduled task is dashed and says "no task for this model" from the
+  moment it is on the calendar. A session that starts in
   under 15 minutes warns that a change may not land in time. **Run now** adds a one-off at the
   next quarter hour at least 10 minutes away. **History:** a past block says what came of it
   (running now, its work waits for you, taken in, turned away, found nothing to pick, started and
@@ -227,12 +234,13 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   **Still to come this week:** the sessions left, their hours and PixelLab generations at most,
   and whether the app starts them (or why not). **The change:** the pending change as old → new
   with its checks, **Rebuild** and **Withdraw**. Below, **Who works** (`roles_disabled`: Pause,
-  Bring back), **Pins** in order (Unpin; pin from a card on the Board, where a pinned card shows
+  Bring back; and each role's standing model, the producer's first, `models.roles`), **Pins** in order (Unpin; pin from a card on the Board, where a pinned card shows
   a small pin mark) and **PixelLab** (the meter: one cell per 5 % of the month's generations, the
   floor as ember cells, "N of M left", the days until renewal; **Change the floor**, after a
   confirm). On a phone the week scrolls sideways and the panels stack below it.
 - **Work.** The open session PRs, newest first (the pile), each with its checks, its files
-  counted by top-level folder, its report and a link to the diff. A session that started while
+  counted by top-level folder, its report, the models it ran on (the report's `Models:` line;
+  without one, "as usual") and a link to the diff. A session that started while
   earlier ones waited is built on them and says so ("Builds on #189, not yet taken in.").
   **Take it in** (a merge commit, only when GitHub says it is mergeable and the required checks
   passed, else disabled with the reason) takes in everything it builds on, after a confirm that
@@ -268,6 +276,11 @@ deletes the branch. Until then the week shows the change striped.
   for a hand merge. With no required checks GitHub reports the PR ready at once, and the app merges
   it (squash) straight away.
 
+**Models and usage.** The app cannot see how much usage of a model is left, and says so in one
+line under the Models selects: a session set to a model with no usage left fails or stalls, and
+its report (or its absence) is how you find out. The order of who decides a task's model, and
+the `model:` labels, are in `steering/README.md` → Models.
+
 ### The scheduler
 
 With both fire variables, a login and a GitHub token (never in demo mode), the server starts the
@@ -284,14 +297,21 @@ and asks the resolver (`scripts/steer-resolve.mjs`) which sessions are due. For 
    `YYYY-MM-DD-HHMM`), from the newest open session PR's head when earlier work waits, else from
    `main`. A branch that exists means the session was already started, so a start happens exactly
    once, across restarts too.
-3. **The start.** One POST to the scheduled task's Fire URL with the trigger's token as the bearer
+3. **The task.** The API trigger takes no model (its body is one optional `text`, and unknown
+   fields are ignored; the model is the scheduled task's own setting), so there is one scheduled
+   task per producer model. The session's `models.producer` picks it: `default` the task of
+   `STEERING_FIRE_URL`, `fable` that of `STEERING_FIRE_URL_FABLE`. With no task for that model
+   the session is skipped with "no task for this model", before any claim; it is never started
+   on another model.
+4. **The start.** One POST to that scheduled task's Fire URL with the trigger's token as the bearer
    (the request is in `src/server/fire.ts`, from the docs as read on 2026-12-08). If it fails, the
    claim is released and it tries again a minute later.
-4. **Missed.** A session more than 10 minutes past its start that was not started is skipped,
+5. **Missed.** A session more than 10 minutes past its start that was not started is skipped,
    never run late.
 
 Each decision is one log line with the session's id and the outcome ("session 2026-12-08-0207:
-started on main"), never a token or an address. A session PR's branch is deleted when its work is
+started on main", "… started on main, the fable task", "… skipped: no task for this model
+(fable)"), never a token or an address. A session PR's branch is deleted when its work is
 taken in or turned away in the app; one closed any other way (on GitHub, or the producer's
 "Session <id> (nothing to pick)") is deleted an hour after it closed, not sooner, because the
 branch is the claim.
@@ -342,7 +362,7 @@ branch is the claim.
 | `src/server/fixtures.ts` | The in-memory GitHub of demo mode and the tests. |
 | `src/client/` | The page (Preact, no other runtime dependency): `calendar.tsx` (the Calendar tab), `work.tsx` (the Work tab), `parts.tsx` (what the two share: checks, the change's table, the meter); and the login page (`login.html`, `login.ts`). |
 | `Dockerfile` | The image staging runs (protected like the other two). |
-| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the scheduler with a fake clock (`scheduler.test.ts`), the sessions' routes (`sessions-api.test.ts`), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
+| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the scheduler with a fake clock (`scheduler.test.ts`, also which task a session's model starts), the sessions' routes (`sessions-api.test.ts`), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
 
 ## Later slices
 

@@ -11,6 +11,7 @@ import type {
 import { buildApp } from '../src/server/app.js';
 import { parseRemark, PRODUCER_SIGNATURE } from '../src/server/bodies.js';
 import { createMemoryGitHub, demoSeed, type MemoryGitHub } from '../src/server/fixtures.js';
+import { ranOn } from '../src/server/views.js';
 
 const NOW = new Date('2026-12-07T15:00:00Z');
 const HOST = 'localhost:5180';
@@ -164,6 +165,16 @@ describe('the read routes (demo mode)', () => {
       'e2e-smoke',
       'guard',
     ]);
+    // The models a session ran on, from its report's "Models:" line; none named: as usual.
+    expect(body.prs[1]?.report?.models).toEqual([
+      { who: 'producer', model: 'fable', issue: null },
+      { who: 'lore-writer', model: 'fable', issue: null },
+      { who: 'lore-writer', model: 'opus', issue: 175 },
+    ]);
+    expect(body.prs[0]?.report?.models).toEqual([]);
+    expect(body.reports[0]?.models).toEqual([]);
+    // A report that is only linked was not read.
+    for (const r of body.reports) expect(r.models === null).toBe(r.html === null);
     expect(body.reports[0]?.name).toBe('2026-12-07.md');
     expect(body.reports[0]?.html).toContain(
       'href="https://github.com/KingDaveII/islands-of-the-one/blob/main/docs/reports/media/2026-12-07/holding.png"',
@@ -175,6 +186,32 @@ describe('the read routes (demo mode)', () => {
       version: 'dev',
       scheduler: 'off',
     });
+  });
+});
+
+describe('the models a report names', () => {
+  it('reads the "Models:" line: who, the model, the task it was for', () => {
+    expect(ranOn('# Session x\n\n## Summary\n\nDone.\n\nModels: producer fable.\n')).toEqual([
+      { who: 'producer', model: 'fable', issue: null },
+    ]);
+    // As a list item, bold, with code spans, "on", and a full model id.
+    expect(
+      ranOn('- **Models:** `producer` on `fable`, reviewer claude-opus-5-5; ops haiku (#12)\n'),
+    ).toEqual([
+      { who: 'producer', model: 'fable', issue: null },
+      { who: 'reviewer', model: 'claude-opus-5-5', issue: null },
+      { who: 'ops', model: 'haiku', issue: 12 },
+    ]);
+    // No line, or one that names nothing: none. Only the first line counts.
+    expect(ranOn('# Session x\n\nThe models of the boats are new.\n')).toEqual([]);
+    expect(ranOn('Models: as their files say.\n')).toEqual([]);
+    expect(ranOn('Models: ops fable.\nModels: ops opus.\n')).toEqual([
+      { who: 'ops', model: 'fable', issue: null },
+    ]);
+    // Nothing but names comes through: no markup, no link.
+    expect(ranOn('Models: <b>x</b> y, [a](http://x) b, ops fable.\n')).toEqual([
+      { who: 'ops', model: 'fable', issue: null },
+    ]);
   });
 });
 
@@ -325,6 +362,60 @@ describe('the board’s actions', () => {
     expect((await post(app, '/api/issues/172/not-fixed', {})).status).toBe(400);
     expect((await post(app, '/api/issues/176/verified')).status).toBe(409);
     expect((await post(app, '/api/issues/176/not-fixed', { note: 'x' })).status).toBe(409);
+  });
+
+  it('a task’s model: one model label, set, changed and cleared', async () => {
+    const { app, gh } = setup();
+    const detail = async () => (await get<IssueDetail>(app, '/api/issues/176')).body;
+    expect(await detail()).toMatchObject({
+      model: null,
+      modelChoices: ['opus', 'sonnet', 'fable'],
+    });
+    expect((await post(app, '/api/issues/176/model', { model: 'fable' })).status).toBe(200);
+    expect(issue(gh, 176).labels).toContain('model:fable');
+    expect((await detail()).model).toBe('fable');
+    // Another model replaces it: never two model labels.
+    expect((await post(app, '/api/issues/176/model', { model: 'opus' })).status).toBe(200);
+    expect(issue(gh, 176).labels.filter((l) => l.startsWith('model:'))).toEqual(['model:opus']);
+    // Setting it again changes nothing; `default` (or no model) clears it, with any stray one.
+    expect((await post(app, '/api/issues/176/model', { model: 'opus' })).status).toBe(200);
+    issue(gh, 176).labels.push('model:haiku');
+    expect((await detail()).model).toBeNull();
+    expect((await post(app, '/api/issues/176/model', { model: 'default' })).status).toBe(200);
+    expect(issue(gh, 176).labels.filter((l) => l.startsWith('model:'))).toEqual([]);
+    expect((await post(app, '/api/issues/176/model')).status).toBe(200);
+    expect((await detail()).model).toBeNull();
+    // The other labels are untouched.
+    expect(issue(gh, 176).labels).toEqual(['role:ops', 'size:m']);
+  });
+
+  it('a task’s model: only a name with a label that the config allows, only on an open task', async () => {
+    const { app, gh } = setup();
+    for (const model of ['haiku', 'gpt', 'model:fable', '', 7]) {
+      expect((await post(app, '/api/issues/176/model', { model })).status, String(model)).toBe(400);
+    }
+    expect((await post(app, '/api/issues/181/model', { model: 'fable' })).status).toBe(409);
+    expect((await post(app, '/api/issues/186/model', { model: 'fable' })).status).toBe(409);
+    expect((await post(app, '/api/issues/160/model', { model: 'fable' })).status).toBe(409);
+    expect((await post(app, '/api/issues/190/model', { model: 'fable' })).status).toBe(404);
+    expect(gh.state.issues.flatMap((i) => i.labels).filter((l) => l.startsWith('model:'))).toEqual(
+      [],
+    );
+    // A config that allows fewer names offers fewer.
+    const cfg = JSON.parse(gh.state.files['steering/config.json'] ?? '') as {
+      models: { allowed: string[] };
+    };
+    cfg.models.allowed = ['default', 'fable'];
+    gh.state.files['steering/config.json'] = JSON.stringify(cfg);
+    await post(app, '/api/refresh');
+    expect((await get<IssueDetail>(app, '/api/issues/176')).body.modelChoices).toEqual(['fable']);
+    expect((await post(app, '/api/issues/176/model', { model: 'opus' })).status).toBe(400);
+    expect((await post(app, '/api/issues/176/model', { model: 'fable' })).status).toBe(200);
+    // A remark or a ticket has no model.
+    expect((await get<IssueDetail>(app, '/api/issues/186')).body).toMatchObject({
+      model: null,
+      modelChoices: [],
+    });
   });
 
   it('acts only on tasks: not on remarks, tickets, closed or others’ issues', async () => {

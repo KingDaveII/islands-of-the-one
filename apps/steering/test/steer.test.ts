@@ -351,6 +351,209 @@ describe('each edit, a pure function from (config, edit, now) to config, read by
   });
 });
 
+describe('models: the standing choice per role and a session’s own', () => {
+  const ALLOWED = ['default', 'opus', 'sonnet', 'haiku', 'fable'];
+  const withModels = (roles: Json = {}): Json => ({
+    ...config(),
+    models: { allowed: ALLOWED, roles },
+  });
+  const ONCE = { date: '2026-12-10', at: '14:00' };
+  const ONCE_ID = '2026-12-10-1400';
+
+  it('a role’s standing model: set, changed, and back to as usual', () => {
+    let c = edit(withModels(), { kind: 'role-model', role: 'lore-writer', model: 'fable' });
+    c = edit(c, { kind: 'role-model', role: 'producer', model: 'opus' });
+    // Written in the order of the roles, whatever order they were set in.
+    expect(c.models).toEqual({
+      allowed: ALLOWED,
+      roles: { producer: 'opus', 'lore-writer': 'fable' },
+    });
+    for (const s of read(c)) {
+      expect(s.models).toMatchObject({ producer: 'opus', 'lore-writer': 'fable', ops: 'default' });
+    }
+    c = edit(c, { kind: 'role-model', role: 'lore-writer', model: 'sonnet' });
+    expect(one(c, ONCE_ID).models['lore-writer']).toBe('sonnet');
+    c = edit(c, { kind: 'role-model', role: 'lore-writer', model: 'default' });
+    c = edit(c, { kind: 'role-model', role: 'producer', model: 'default' });
+    expect(c).toEqual(withModels());
+    // As usual where nothing was chosen, and in a config from before models: nothing changes.
+    expect(edit(c, { kind: 'role-model', role: 'ops', model: 'default' })).toEqual(c);
+    expect(edit(config(), { kind: 'role-model', role: 'ops', model: 'default' })).toEqual(config());
+  });
+
+  it('a one-off’s own models: the whole map replaces them; as usual is not written', () => {
+    let c = edit(withModels({ 'lore-writer': 'sonnet' }), {
+      kind: 'change-once',
+      ...ONCE,
+      to: { models: { producer: 'fable', 'lore-writer': 'fable', reviewer: 'default' } },
+    });
+    expect(lists(c).once[0]).toEqual({
+      ...ONCE,
+      preset: 'light',
+      models: { producer: 'fable', 'lore-writer': 'fable' },
+    });
+    expect(one(c, ONCE_ID).models).toMatchObject({
+      producer: 'fable',
+      'lore-writer': 'fable',
+      reviewer: 'default',
+    });
+    // The other sessions keep the standing choice.
+    expect(one(c, '2026-12-12-0207').models).toMatchObject({
+      producer: 'default',
+      'lore-writer': 'sonnet',
+    });
+    // Its numbers and its models are set apart from each other.
+    c = edit(c, { kind: 'change-once', ...ONCE, to: { own: { max_tasks: 5 } } });
+    expect(lists(c).once[0]).toMatchObject({ max_tasks: 5, models: { producer: 'fable' } });
+    c = edit(c, { kind: 'change-once', ...ONCE, to: { models: { producer: 'fable' } } });
+    expect(one(c, ONCE_ID).models_own).toEqual({ producer: 'fable' });
+    expect(one(c, ONCE_ID).models['lore-writer']).toBe('sonnet');
+    c = edit(c, { kind: 'change-once', ...ONCE, to: { models: { producer: 'default' } } });
+    expect(lists(c).once[0]).toEqual({ ...ONCE, preset: 'light', max_tasks: 5 });
+    // It keeps them when it becomes a repeating one.
+    const repeat = edit(
+      edit(withModels(), { kind: 'change-once', ...ONCE, to: { models: { ops: 'haiku' } } }),
+      { kind: 'repeat-once', ...ONCE },
+    );
+    expect(lists(repeat).repeating.at(-1)).toMatchObject({ models: { ops: 'haiku' } });
+  });
+
+  it('only this one, of a repeating session: what differs from the entry, as usual included', () => {
+    const of = { repeating: 'tue-0207', date: '2026-12-15' };
+    const every = edit(withModels(), {
+      kind: 'change-repeating',
+      id: 'tue-0207',
+      to: { models: { producer: 'fable', 'lead-dev': 'fable' } },
+    });
+    expect(lists(every).repeating[0]).toMatchObject({
+      models: { producer: 'fable', 'lead-dev': 'fable' },
+    });
+    expect(one(every, '2026-12-15-0207').models_own).toEqual({
+      producer: 'fable',
+      'lead-dev': 'fable',
+    });
+    // This once: the producer as usual again, the reviewer on opus; lead-dev stays as the entry's.
+    const c = edit(every, {
+      kind: 'change-one',
+      ...of,
+      to: { models: { producer: 'default', 'lead-dev': 'fable', reviewer: 'opus' } },
+    });
+    expect(lists(c).changed).toEqual([
+      { ...of, models: { producer: 'default', reviewer: 'opus' } },
+    ]);
+    expect(one(c, '2026-12-15-0207')).toMatchObject({
+      changed: true,
+      models_own: { 'lead-dev': 'fable', reviewer: 'opus' },
+    });
+    expect(one(c, '2026-12-15-0207').models.producer).toBe('default');
+    // Back to what the entry says: nothing left to say.
+    const back = edit(c, {
+      kind: 'change-one',
+      ...of,
+      to: { models: { producer: 'fable', 'lead-dev': 'fable' } },
+    });
+    expect(lists(back).changed).toEqual([]);
+    // Every Tuesday, from the one that was changed: that one follows the entry again.
+    const all = edit(c, {
+      kind: 'change-repeating',
+      id: 'tue-0207',
+      to: { models: { producer: 'sonnet' } },
+      date: of.date,
+    });
+    expect(lists(all).changed).toEqual([]);
+    expect(lists(all).repeating[0]).toMatchObject({ models: { producer: 'sonnet' } });
+    expect(
+      lists(edit(all, { kind: 'change-repeating', id: 'tue-0207', to: { models: {} } }))
+        .repeating[0],
+    ).toEqual({ id: 'tue-0207', day: 'tue', at: '02:07', preset: 'normal' });
+  });
+
+  it('a name the config does not allow is refused in one line, and never written', () => {
+    const c = withModels();
+    const said = '"gpt" is not a model the config allows.';
+    expect(refusal(c, { kind: 'role-model', role: 'ops', model: 'gpt' }, NOW)).toBe(said);
+    expect(
+      refusal(c, { kind: 'change-once', ...ONCE, to: { models: { producer: 'gpt' } } }, NOW),
+    ).toBe(said);
+    expect(
+      refusal(
+        c,
+        {
+          kind: 'change-one',
+          repeating: 'tue-0207',
+          date: '2026-12-15',
+          to: { models: { ops: 'gpt' } },
+        },
+        NOW,
+      ),
+    ).toBe(said);
+    expect(
+      refusal(c, { kind: 'change-repeating', id: 'tue-0207', to: { models: { ops: 'gpt' } } }, NOW),
+    ).toBe(said);
+    expect(refusal(c, { kind: 'role-model', role: 'ops', model: 'fable' }, NOW)).toBeNull();
+    // A config from before models allows only `default`.
+    expect(refusal(config(), { kind: 'role-model', role: 'ops', model: 'fable' }, NOW)).toBe(
+      '"fable" is not a model the config allows.',
+    );
+    // And if it were applied all the same, the resolver refuses the file.
+    const written = applyEdit(c, { kind: 'role-model', role: 'ops', model: 'gpt' }, NOW);
+    expect(validate(formatConfig(written))).toMatch(/not in models\.allowed/);
+  });
+
+  it('in words: the edit, the change’s rows; a later choice for a role replaces the earlier', () => {
+    expect(describeEdit({ kind: 'role-model', role: 'lore-writer', model: 'fable' })).toBe(
+      'lore-writer on fable',
+    );
+    expect(describeEdit({ kind: 'role-model', role: 'producer', model: 'default' })).toBe(
+      'producer as usual',
+    );
+    expect(
+      describeEdit({
+        kind: 'change-once',
+        ...ONCE,
+        to: { models: { producer: 'fable', 'lore-writer': 'fable', ops: 'opus' } },
+      }),
+    ).toBe('2026-12-10 14:00: producer and lore-writer on fable, ops on opus');
+    expect(describeEdit({ kind: 'change-repeating', id: 'tue-0207', to: { models: {} } })).toBe(
+      'every tue-0207: models as usual',
+    );
+    const a: SteerEdit = { kind: 'role-model', role: 'ops', model: 'fable' };
+    const b: SteerEdit = { kind: 'role-model', role: 'ops', model: 'opus' };
+    const other: SteerEdit = { kind: 'role-model', role: 'producer', model: 'fable' };
+    expect(editKey(a)).toBe('model:ops');
+    expect(mergeEdits([a, other], [b])).toEqual([other, b]);
+    expect(effectiveEdits(withModels(), [a, { ...a, model: 'default' }], NOW)).toEqual([]);
+
+    const after = applyEdits(
+      withModels({ reviewer: 'opus' }),
+      [
+        { kind: 'role-model', role: 'lore-writer', model: 'fable' },
+        { kind: 'change-once', ...ONCE, to: { models: { producer: 'fable' } } },
+      ],
+      NOW,
+    );
+    expect(changeRows(withModels({ reviewer: 'opus' }), after)).toEqual([
+      { field: 'Models', old: 'reviewer on opus', new: 'lore-writer on fable, reviewer on opus' },
+      { field: 'Once, 2026-12-10', old: '14:00 light', new: '14:00 light, producer on fable' },
+    ]);
+    expect(
+      changeRows(
+        after,
+        applyEdit(after, { kind: 'role-model', role: 'reviewer', model: 'default' }, NOW),
+      ),
+    ).toEqual([
+      {
+        field: 'Models',
+        old: 'lore-writer on fable, reviewer on opus',
+        new: 'lore-writer on fable',
+      },
+    ]);
+    expect(changeRows(withModels(), withModels({ ops: 'haiku' }))).toEqual([
+      { field: 'Models', old: 'as usual', new: 'ops on haiku' },
+    ]);
+  });
+});
+
 describe('what is refused now, in one line', () => {
   const why = (e: SteerEdit, c = config(), now = NOW) => refusal(c, e, now);
 
@@ -699,6 +902,16 @@ describe('the guard and the file', () => {
       { kind: 'change-repeating', id: 'tue-0207', to: { own: { roles: [...AGENTS] } } },
       { kind: 'change-repeating', id: 'tue-0207', to: { at: '03:00' }, date: '2026-12-15' },
       { kind: 'stop-repeating', id: 'tue-0207' },
+      { kind: 'role-model', role: 'producer', model: 'fable' },
+      { kind: 'role-model', role: 'lore-writer', model: 'default' },
+      { kind: 'change-once', date: '2026-12-10', at: '14:00', to: { models: {} } },
+      {
+        kind: 'change-one',
+        repeating: 'tue-0207',
+        date: '2026-12-15',
+        to: { models: { producer: 'fable', ops: 'default' } },
+      },
+      { kind: 'change-repeating', id: 'tue-0207', to: { models: { reviewer: 'opus' } } },
     ];
     for (const e of good) expect(isEdit(e), JSON.stringify(e)).toBe(true);
   });
@@ -766,6 +979,13 @@ describe('the guard and the file', () => {
       { kind: 'change-repeating', id: 'tue-0207', to: { at: '03:00' }, date: 'tuesday' },
       { kind: 'stop-repeating', id: '' },
       { kind: 'stop-repeating', id: 'tue-0207', date: '2026-12-15' },
+      { kind: 'role-model', role: 'boss', model: 'fable' },
+      { kind: 'role-model', role: 'ops', model: 'Fable 5!' },
+      { kind: 'role-model', role: 'ops' },
+      { kind: 'role-model', role: 'ops', model: 'fable', extra: 1 },
+      { kind: 'change-once', date: '2026-12-10', at: '14:00', to: { models: { boss: 'fable' } } },
+      { kind: 'change-once', date: '2026-12-10', at: '14:00', to: { models: { ops: 1 } } },
+      { kind: 'change-once', date: '2026-12-10', at: '14:00', to: { models: ['fable'] } },
     ];
     for (const e of bad) expect(isEdit(e), JSON.stringify(e)).toBe(false);
   });
@@ -816,6 +1036,8 @@ describe('the live steering/config.json, whatever David has set in it', () => {
     { kind: 'pin', issue: 999_999 },
     { kind: 'unpin', issue: 999_999 },
     { kind: 'floor', value: 123 },
+    // `default` is the one model name every config allows.
+    { kind: 'role-model', role: 'lore-writer', model: 'default' },
     { kind: 'add-once', date: free, at: '12:00', preset: 'off' },
     ...(once === undefined
       ? []

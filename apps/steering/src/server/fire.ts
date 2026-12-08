@@ -16,6 +16,11 @@
  *   {"text": "…"}            (optional, free text handed to the run as untrusted data)
  *   200 {"type":"routine_fire","claude_code_session_id":"…","claude_code_session_url":"…"}
  *   429 when the task's hourly limit is reached.
+ *
+ * The body takes nothing but `text` ("Unknown fields in the body are ignored"), so a start
+ * cannot choose the run's model: a scheduled task's model is set on the task, in Claude Code.
+ * A session that asks for another producer model is therefore started through another task
+ * (one per model, STEERING_FIRE_URL_<NAME> and STEERING_FIRE_TOKEN_<NAME>; scheduler.ts picks).
  */
 
 const TIMEOUT_MS = 20_000;
@@ -46,7 +51,7 @@ export function isFireUrl(raw: string): boolean {
 
 export function createFire(options: { url: string; token: string; fetch?: typeof fetch }): Fire {
   const { url, token } = options;
-  if (!isFireUrl(url)) throw new Error('STEERING_FIRE_URL must be an https URL');
+  if (!isFireUrl(url)) throw new Error('a Fire URL must be an https URL');
   const doFetch = options.fetch ?? fetch;
   return {
     async start(text) {

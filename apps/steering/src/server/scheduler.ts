@@ -9,7 +9,10 @@
  *      PR's branch when earlier work still waits, else from main. Creating a branch that exists
  *      fails, which makes the start exactly-once across restarts: a failed claim means it was
  *      already started;
- *   3. starts the scheduled task through its API trigger (fire.ts);
+ *   3. starts the scheduled task through its API trigger (fire.ts): the task for the session's
+ *      producer model (`models.producer`; `default` is the usual task). A session that asks for
+ *      a model no task is configured for is skipped before anything is claimed, never started
+ *      on another model;
  *   4. if that fails, releases the claim and tries again a minute later, until 10 minutes past
  *      the start; then it gives up.
  *
@@ -17,7 +20,7 @@
  * id and the outcome, never a token or an address.
  */
 import { sessionById } from '../../../../scripts/steer-resolve.mjs';
-import type { Session } from '../shared/types.js';
+import { DEFAULT_MODEL, type Session } from '../shared/types.js';
 import { buildTicketBody } from './bodies.js';
 import type { Fire } from './fire.js';
 import { fireText } from './fire.js';
@@ -31,6 +34,8 @@ const CONFIG_MS = 60_000;
 const RETRY_MS = 60_000;
 const AHEAD_MS = 60 * 60_000;
 /** The ticket filed when the pile is full (one at a time: found again by this title). */
+/** Why a session whose producer model has no scheduled task is skipped (the calendar says the same). */
+export const NO_TASK = 'no task for this model';
 export const PILE_TICKET = 'Sessions wait for you: take them in or turn them away';
 
 /** What the scheduler did with a session whose time came. */
@@ -55,7 +60,8 @@ export interface Scheduler {
 export interface SchedulerOptions {
   /** GitHub without the cache: every decision is made on its state now. */
   github: GitHub;
-  fire: Fire;
+  /** The scheduled tasks by producer model; `default` is the usual one. */
+  fires: ReadonlyMap<string, Fire>;
   now: () => Date;
   log: (line: string) => void;
   /** After a write: the app's cache is out of date. */
@@ -66,7 +72,7 @@ const COUNT_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'
 const countWord = (n: number): string => COUNT_WORDS[n] ?? String(n);
 
 export function createScheduler(options: SchedulerOptions): Scheduler {
-  const { github: gh, fire, now, log } = options;
+  const { github: gh, fires, now, log } = options;
   const decided = new Map<string, Decision>();
   const tried = new Map<string, number>();
   const failed = new Set<string>();
@@ -146,6 +152,12 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       decide(id, { kind: 'already' }, 'already started (its branch exists)');
       return;
     }
+    const model = session.models.producer;
+    const fire = fires.get(model);
+    if (fire === undefined) {
+      decide(id, { kind: 'skipped', why: NO_TASK }, `skipped: ${NO_TASK} (${model})`);
+      return;
+    }
     const open = await gh.listPulls('open');
     const pile = pileOf(open);
     const parsed = JSON.parse(text ?? '{}') as { sessions?: { max_unreviewed?: number } };
@@ -177,7 +189,11 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const result = await fire.start(fireText(id));
     if (result.ok) {
       failed.delete(id);
-      decide(id, { kind: 'started', on }, `started on ${on}`);
+      decide(
+        id,
+        { kind: 'started', on },
+        `started on ${on}${model === DEFAULT_MODEL ? '' : `, the ${model} task`}`,
+      );
       return;
     }
     await gh.deleteBranch(branch);

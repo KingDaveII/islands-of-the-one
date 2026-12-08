@@ -8,8 +8,9 @@ import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp, buildUnconfiguredApp, type BaseOptions } from './app.js';
-import { isLoopback, loadConfig } from './config.js';
-import { createFire } from './fire.js';
+import { FIRE_NAMED_RE, isLoopback, loadConfig } from './config.js';
+import { createFire, type Fire } from './fire.js';
+import { DEFAULT_MODEL } from '../shared/types.js';
 import { createMemoryGitHub, demoSeed } from './fixtures.js';
 import { createRestGitHub } from './github.js';
 import { createPixelLab } from './pixellab.js';
@@ -22,9 +23,19 @@ delete process.env.STEERING_PASSWORD_HASH_B64;
 delete process.env.STEERING_PIXELLAB_TOKEN;
 delete process.env.STEERING_FIRE_TOKEN;
 delete process.env.STEERING_FIRE_URL;
+for (const key of Object.keys(process.env)) {
+  if (FIRE_NAMED_RE.test(key)) Reflect.deleteProperty(process.env, key);
+}
 const token = config.token;
 const pixellabToken = config.pixellabToken;
-const fireConfig = config.fire;
+// The scheduled tasks, by producer model: the default one, then one per further model.
+const fires: Map<string, Fire> | null =
+  config.fire === null
+    ? null
+    : new Map([
+        [DEFAULT_MODEL, createFire(config.fire)],
+        ...Object.entries(config.fires).map(([name, f]): [string, Fire] => [name, createFire(f)]),
+      ]);
 
 // dist/server/main.js finds the built client at ../client, src/server/main.ts at
 // ../../dist/client. A built client has an assets folder: src/client (the sources) has none.
@@ -59,7 +70,7 @@ const app =
             ? null
             : { passwordHash: config.passwordHash, secureCookie: !isLoopback(config.host) },
         pixellab: pixellabToken === null ? null : createPixelLab({ token: pixellabToken }),
-        fire: fireConfig === null ? null : createFire(fireConfig),
+        fire: fires,
         ...(clientDir === undefined ? {} : { clientDir }),
       });
 
