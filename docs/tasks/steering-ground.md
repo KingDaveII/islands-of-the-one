@@ -2,11 +2,14 @@
 
 The app's background is a set of drifting pale bands. David wants something more beautiful in the
 same language: an abstract landscape, the edge of an island with sand, and the foggy Hollow
-beyond it, animated. The scene is drawn: `docs/tasks/steering-ground/scene.svg` (480 × 270 units,
-the game's own UI grid; rectangles only, palette colours only). The design's prototype
-(`docs/tasks/steering-look/reference.dc.html`) shows it behind the app with its motion; the
-classes and keyframes are in that file's `<helmet>` block (`fogA` to `fogD`, `sb`, `sb2`, `fall`,
-`glint`).
+beyond it, animated. The scene is drawn: `docs/tasks/steering-ground/scene.svg` (960 × 540 units, so one
+unit is about 1.5 to 2 CSS px on a desktop window; rectangles and five two-pixel dither patterns
+only, palette colours only; each fog layer is drawn once and repeated with `<use>`). The design's
+prototype (`docs/tasks/steering-look/reference.dc.html`) shows it behind the app with its motion;
+the classes and keyframes are in that file's `<helmet>` block (`fogA` to `fogD`, `sb`, `sb2`,
+`fall`, `glint`). `docs/tasks/steering-ground/scene.py` is the script that drew it
+(`python3 scene.py out.svg out.inline`); change and rerun it rather than editing nine hundred
+rectangles by hand.
 
 This branch (`steering-ground`) is not `claude/…`: `apps/steering/` is protected.
 
@@ -18,25 +21,27 @@ This branch (`steering-ground`) is not `claude/…`: `apps/steering/` is protect
   `shape-rendering="crispEdges"`; hidden from screen readers; no pointer events.
 - Ship it as markup or as a file the app serves itself. The Content-Security-Policy does not
   change (no outside host, and prefer no `data:` image either).
-- **What it shows, back to front:** the pale Hollow with its lavender bands and two thin dusk
-  lines; far fog banks; three small shards hanging in the distance; nearer fog; fog lapping the
-  far edge of the beach; the island, a sand plain filling the lower left whose edge steps down to
-  the right with a thin rim of rock and shadow; specks, a few stones and three pieces of
-  sparkglass on the sand; fog creeping over the edge in front.
+- **What it shows, back to front:** the pale Hollow with lavender bands (dithered edges) and two
+  thin dusk lines; far fog banks; five small shards hanging in the distance; nearer fog; one
+  nearer shard in dusk with a sand cap, at the right; fog lapping the far edge of the beach; the
+  island, a sand plain filling the lower left whose edge winds down to the right with a rim of
+  rock, a shadow, and a face dithered into the fog; low dunes with dithered shade, ripples,
+  specks, a few stones and four pieces of sparkglass on the sand; fog creeping over the edge in
+  front. Fog banks have dithered undersides.
 - **Motion** (pixel motion only: `steps()`, whole units, blinking by visibility or by swapping
   fill; never opacity, blur or easing; all of it off under `prefers-reduced-motion`):
   - four fog layers slide left at different speeds and loop without a seam (each layer is drawn
-    twice, 480 units apart): about 240 s, 150 s, 96 s and 64 s per loop, the nearest fastest;
-  - the distant shards bob by one unit, out of step with each other;
-  - three grains of sand fall from the edge into the fog, one after another;
+    twice, 960 units apart): about 300 s, 190 s, 120 s and 80 s per loop, the nearest fastest;
+  - the shards bob by two units, out of step with each other;
+  - five grains of sand fall from the edge into the fog, one after another;
   - two pieces of sparkglass glint now and then.
 - **Performance:** it must cost nothing noticeable. Animate only `transform` (and the two fill
   swaps), promote the moving groups to their own layers only if a profile shows it helps, and
   pause every animation while the tab is hidden. Check CPU use with the page idle for a minute on
   a phone-class throttle and say what you measured in the PR.
 - **Readability comes first.** Text that sits directly on the ground (the header, the Board's
-  column heads, "Your word so far") is `hollow-deep`. It passes on the sky, the fog and the sand
-  (the sand is `sleeper-soil`), but not on the rock rim. Where such text can cross the rim or
+  column heads, "Your word so far") is `hollow-deep`. It passes on the sky, the fog, the sand
+  (`sleeper-soil`) and the dusk shards, but not on the rock rim. Where such text can cross the rim or
   anything darker than the sand at any window size or scroll position, give it a `hollow-light`
   backing plate two pixels larger than the text. Test contrast for each ground-text style against
   every colour in the scene it can meet, and add the scene's colours to the look test's palette
@@ -44,7 +49,6 @@ This branch (`steering-ground`) is not `claude/…`: `apps/steering/` is protect
   `spark-amber`, `spark-glow`).
 - The scene uses one region's colours (the Sleeper's soil and flesh) beside the Hollow's, which
   the design system allows; do not add a second region's.
-- `docs/tasks/steering-ground/scene.py` is the script that drew the scene (`python3 scene.py out.svg out.inline`); change and rerun it rather than editing nine hundred rectangles by hand.
 - You may redraw details where the scaling shows a flaw (a seam, a stray pixel), and you may make
   the scene a little richer if it stays calm behind text. Do not add characters, buildings, the
   Old Letters or anything that reads as a logo.
