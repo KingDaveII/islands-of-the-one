@@ -39,7 +39,7 @@ export interface Config {
   version: string;
   /** PixelLab's API token, for the balance; null: "balance unknown". */
   pixellabToken: string | null;
-  /** Run once more: the scheduled task's Fire URL and its token, both or neither. */
+  /** The scheduled task's trigger, for starting sessions: its Fire URL and token, both or neither. */
   fire: { url: string; token: string } | null;
   /** What was set but cannot be used (never quotes a secret), for the log at start. */
   warnings: string[];
@@ -111,9 +111,11 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   let fire: Config['fire'] = null;
   if (fireUrl !== '' || fireToken !== '') {
     if (fireUrl === '' || fireToken === '') {
-      warnings.push('run once more needs both STEERING_FIRE_URL and STEERING_FIRE_TOKEN: off');
+      warnings.push(
+        'starting sessions needs both STEERING_FIRE_URL and STEERING_FIRE_TOKEN: the app starts none',
+      );
     } else if (!isFireUrl(fireUrl)) {
-      warnings.push('STEERING_FIRE_URL is not an https URL: run once more is off');
+      warnings.push('STEERING_FIRE_URL is not an https URL: the app starts no sessions');
     } else {
       fire = { url: fireUrl, token: fireToken };
     }

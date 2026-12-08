@@ -20,15 +20,19 @@ import type {
 import {
   assertDeletableBranch,
   assertOwnBranch,
+  assertSessionBranch,
   assertWritableFile,
   combineRuns,
   GitHubError,
 } from './github.js';
 import { TRUSTED_AUTHOR } from './rules.js';
+import { localTime, occurrences } from '../../../../scripts/steer-resolve.mjs';
 
 /** A commit off main: its parent and every file as it is in it. */
 export interface Snapshot {
   parent: string | null;
+  /** A merge commit's other parent. */
+  merged?: string;
   message: string;
   files: Record<string, string>;
 }
@@ -72,6 +76,13 @@ export interface MemoryGitHub extends GitHub {
   finishChecks(sha: string, outcome: 'success' | 'failure'): void;
   /** Test hook: GitHub's auto-merge runs (every open auto-merge PR whose checks passed merges). */
   settle(): number[];
+  /**
+   * Test hook, a session at work: a commit on a branch that changes these files, its checks
+   * passed. Moves the branch and its open PR; returns the commit.
+   */
+  push(branch: string, files: Record<string, string>, message?: string): string;
+  /** Test hook: a pull request from a branch into main, as the producer opens it. */
+  openPull(input: { head: string; title: string; body?: string; draft?: boolean }): Pull;
 }
 
 /** The checks main requires, by their names (a new commit starts them, pending). */
@@ -130,6 +141,45 @@ export function createMemoryGitHub(
   const nextNumber = (): number =>
     1 + Math.max(0, ...state.issues.map((i) => i.number), ...state.pulls.map((p) => p.number));
 
+  /** A commit's parents: a snapshot's, or the next older commit on main. */
+  const parentsOf = (sha: string): string[] => {
+    const snap = state.snapshots[sha];
+    const out: string[] = [];
+    if (snap !== undefined) {
+      if (snap.parent !== null) out.push(snap.parent);
+      if (snap.merged !== undefined) out.push(snap.merged);
+    }
+    const i = state.commits.findIndex((c) => c.sha === sha);
+    const older = i < 0 ? undefined : state.commits[i + 1]?.sha;
+    if (older !== undefined && !out.includes(older)) out.push(older);
+    return out;
+  };
+  /** A commit and everything it is built on. */
+  const ancestors = (sha: string): Set<string> => {
+    const seen = new Set<string>();
+    const todo = [sha];
+    while (todo.length > 0) {
+      const next = todo.pop() as string;
+      if (seen.has(next)) continue;
+      seen.add(next);
+      todo.push(...parentsOf(next));
+    }
+    return seen;
+  };
+  /** The newest commit of main that a commit is built on, or null. */
+  const mainBase = (sha: string): string | null => {
+    const mine = ancestors(sha);
+    return state.commits.find((c) => mine.has(c.sha))?.sha ?? null;
+  };
+  /** The files a commit changes since the main it was built on. */
+  const changedSince = (sha: string): string[] => {
+    const files = state.snapshots[sha]?.files;
+    if (files === undefined) return [];
+    const base = mainBase(sha);
+    const before = base === null ? {} : (filesAt(base) ?? {});
+    return Object.keys(files).filter((f) => files[f] !== before[f]);
+  };
+
   function finishChecks(sha: string, outcome: 'success' | 'failure'): void {
     madeAt.delete(sha);
     state.checks[sha] = REQUIRED_CHECKS.map((name, i) => ({
@@ -146,12 +196,15 @@ export function createMemoryGitHub(
       return { mergeable: set === 'dirty' ? false : set === 'unknown' ? null : true, state: set };
     }
     if (pull.draft) return { mergeable: true, state: 'draft' };
-    const snap = state.snapshots[pull.headSha];
-    if (snap?.parent != null && snap.parent !== mainSha()) {
+    const base = mainBase(pull.headSha);
+    if (base !== null && base !== mainSha()) {
       // Built on an older main: a conflict if main has since changed a file the PR changes.
-      const before = filesAt(snap.parent) ?? {};
-      const changed = Object.keys(snap.files).filter((f) => snap.files[f] !== before[f]);
-      if (changed.some((f) => state.files[f] !== before[f])) {
+      const before = filesAt(base) ?? {};
+      // (Not if main changed it to what the PR has: the PR's own earlier commits, taken in.)
+      const mine = state.snapshots[pull.headSha]?.files ?? {};
+      const moved = (f: string): boolean =>
+        state.files[f] !== before[f] && state.files[f] !== mine[f];
+      if (changedSince(pull.headSha).some(moved)) {
         return { mergeable: false, state: 'dirty' };
       }
     }
@@ -163,25 +216,34 @@ export function createMemoryGitHub(
   }
 
   function merge(pull: Pull): void {
-    const snap = state.snapshots[pull.headSha];
-    if (snap !== undefined) {
-      const before = snap.parent === null ? {} : (filesAt(snap.parent) ?? {});
-      for (const [f, text] of Object.entries(snap.files)) {
-        if (before[f] !== text) state.files[f] = text;
-      }
-    }
     // main moves on: the older commits keep their files as snapshots.
     const old = mainSha();
-    state.snapshots[old] ??= { parent: null, message: '', files: { ...state.files } };
+    const before = { ...state.files };
+    const snap = state.snapshots[pull.headSha];
+    for (const f of changedSince(pull.headSha)) state.files[f] = snap?.files[f] ?? '';
+    const sha = newSha();
+    state.snapshots[old] ??= { parent: null, message: '', files: before };
+    state.snapshots[sha] = {
+      parent: old,
+      merged: pull.headSha,
+      message: pull.title,
+      files: { ...state.files },
+    };
     state.commits.unshift({
-      sha: newSha(),
+      sha,
       date: now().toISOString(),
       message: `${pull.title} (#${String(pull.number)})`,
     });
-    pull.state = 'closed';
-    pull.mergedAt = now().toISOString();
-    pull.closedAt = pull.mergedAt;
-    pull.autoMerge = false;
+    // Every open PR whose commits are now in main reads as merged, as on GitHub.
+    const inMain = ancestors(pull.headSha);
+    for (const p of state.pulls) {
+      if (p.state !== 'open' || p.base !== 'main') continue;
+      if (p !== pull && !(p.headSha in state.snapshots && inMain.has(p.headSha))) continue;
+      p.state = 'closed';
+      p.mergedAt = now().toISOString();
+      p.closedAt = p.mergedAt;
+      p.autoMerge = false;
+    }
   }
 
   function settle(): number[] {
@@ -332,10 +394,7 @@ export function createMemoryGitHub(
       const pull = pullOf('GET', number);
       const listed = state.pullFiles[number];
       if (listed !== undefined) return Promise.resolve([...listed]);
-      const snap = state.snapshots[pull.headSha];
-      if (snap === undefined) return Promise.resolve([]);
-      const before = snap.parent === null ? {} : (filesAt(snap.parent) ?? {});
-      return Promise.resolve(Object.keys(snap.files).filter((f) => snap.files[f] !== before[f]));
+      return Promise.resolve(changedSince(pull.headSha));
     },
 
     listChecks(sha) {
@@ -347,6 +406,75 @@ export function createMemoryGitHub(
     branchSha(branch) {
       if (branch === 'main') return Promise.resolve(mainSha());
       return Promise.resolve(state.branches[branch] ?? null);
+    },
+
+    listBranches(prefix) {
+      return Promise.resolve(
+        Object.entries(state.branches)
+          .filter(([name]) => name.startsWith(prefix))
+          .map(([name, sha]) => ({ name, sha }))
+          .sort((a, b) => a.name.localeCompare(b.name)),
+      );
+    },
+
+    compare(base, head) {
+      const [a, b] = [ancestors(base), ancestors(head)];
+      const [from, to] = [filesAt(base) ?? {}, filesAt(head) ?? {}];
+      return Promise.resolve({
+        ahead: [...b].filter((sha) => !a.has(sha)).length,
+        behind: [...a].filter((sha) => !b.has(sha)).length,
+        files: [...new Set([...Object.keys(from), ...Object.keys(to)])]
+          .filter((f) => from[f] !== to[f])
+          .sort(),
+      });
+    },
+
+    claimBranch(branch, sha) {
+      const refused = refusal(() => {
+        assertSessionBranch(branch);
+      });
+      if (refused) return refused;
+      if (state.branches[branch] !== undefined) return Promise.resolve(false);
+      if (filesAt(sha) === null) return Promise.reject(new GitHubError('POST', '/git/refs', 422));
+      state.branches[branch] = sha;
+      return Promise.resolve(true);
+    },
+
+    push(branch, files, message = 'work') {
+      const parent = state.branches[branch];
+      if (parent === undefined) throw new Error(`no branch ${branch}`);
+      const sha = newSha();
+      state.snapshots[sha] = { parent, message, files: { ...(filesAt(parent) ?? {}), ...files } };
+      finishChecks(sha, 'success');
+      state.branches[branch] = sha;
+      for (const p of state.pulls) {
+        if (p.state === 'open' && p.head === branch) p.headSha = sha;
+      }
+      return sha;
+    },
+
+    openPull({ head, title, body = '', draft = false }) {
+      const sha = state.branches[head];
+      if (sha === undefined) throw new Error(`no branch ${head}`);
+      const number = nextNumber();
+      const pull: Pull = {
+        number,
+        title,
+        url: url(`pull/${number}`),
+        head,
+        headSha: sha,
+        base: 'main',
+        body,
+        nodeId: `PR_${String(number)}`,
+        draft,
+        state: 'open',
+        autoMerge: false,
+        createdAt: now().toISOString(),
+        closedAt: null,
+        mergedAt: null,
+      };
+      state.pulls.push(pull);
+      return copy(pull);
     },
 
     commitFile({ parent, path, content, message }) {
@@ -460,8 +588,16 @@ export function createMemoryGitHub(
   };
 }
 
-/** The demo nightly PR's head commit. */
-export const NIGHTLY_SHA = 'abc1234def5678abc1234def5678abc1234def56';
+/** The demo's two waiting session PRs (#189, and #190 built on it) and their head commits. */
+export const SESSION_SHA = 'abc1234def5678abc1234def5678abc1234def56';
+export const STACKED_SHA = 'def5678abc1234def5678abc1234def5678abc12';
+
+interface Past {
+  id: string;
+  start: string;
+  branch: string;
+  report: string;
+}
 
 const SIGN = `\n\n---\n${PRODUCER_SIGNATURE} (Claude Code)_`;
 
@@ -677,43 +813,67 @@ export function demoSeed(
     ],
   };
 
-  const files: Record<string, string> = {
-    'steering/config.json': JSON.stringify(
-      {
-        schema: 'steer-config/v1',
-        presets: {
-          off: { max_tasks: 0, wall_minutes: 0, pixellab_night_cap: 0, roles: [] },
-          light: {
-            max_tasks: 2,
-            wall_minutes: 60,
-            pixellab_night_cap: 20,
-            roles: ['lead-dev', 'reviewer'],
-          },
-          normal: {
-            max_tasks: 4,
-            wall_minutes: 150,
-            pixellab_night_cap: 60,
-            roles: ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'reviewer'],
-          },
+  // The calendar: a session every night at 02:07, a light one tomorrow afternoon.
+  const zone = 'Europe/Berlin';
+  const tomorrow = localTime(zone, new Date(now.getTime() + 86_400_000)).date;
+  const configText = `${JSON.stringify(
+    {
+      schema: 'steer-config/v2',
+      timezone: zone,
+      presets: {
+        off: { max_tasks: 0, wall_minutes: 0, pixellab_cap: 0, roles: [] },
+        light: {
+          max_tasks: 3,
+          wall_minutes: 60,
+          pixellab_cap: 20,
+          roles: ['lead-dev', 'reviewer'],
         },
-        weekday_profile: {
-          mon: 'light',
-          tue: 'light',
-          wed: 'normal',
-          thu: 'normal',
-          fri: 'normal',
-          sat: 'normal',
-          sun: 'normal',
+        normal: {
+          max_tasks: 8,
+          wall_minutes: 150,
+          pixellab_cap: 60,
+          roles: ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'reviewer'],
         },
-        overrides: [],
-        skip_tonight: false,
-        roles_disabled: [],
-        pins: [170],
-        pixellab: { floor: 100, billing_anchor_day: 15 },
+        heavy: {
+          max_tasks: 14,
+          wall_minutes: 240,
+          pixellab_cap: 150,
+          roles: ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'ops', 'reviewer'],
+        },
       },
-      null,
-      2,
-    ),
+      sessions: {
+        repeating: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => ({
+          id: `${day}-0207`,
+          day,
+          at: '02:07',
+          preset: day === 'sun' || day === 'mon' ? 'heavy' : 'normal',
+        })),
+        once: [{ date: tomorrow, at: '14:00', preset: 'light' }],
+        changed: [],
+        max_unreviewed: 7,
+      },
+      roles_disabled: [],
+      pins: [170],
+      pixellab: { floor: 100, billing_anchor_day: 15 },
+      usage_week: { resets_day: 'mon', resets_at: '17:00' },
+    },
+    null,
+    2,
+  )}\n`;
+  // The four sessions before now: nothing to pick, taken in, and two that wait (one on the other).
+  const past = (
+    occurrences(configText, new Date(now.getTime() - 5 * 86_400_000), now, { env: {} }) as {
+      id: string;
+      start: string;
+      branch: string;
+      report: string;
+    }[]
+  ).slice(-4) as [Past, Past, Past, Past];
+  const [nothing, taken, first, second] = past;
+
+  const files: Record<string, string> = {
+    'steering/config.json': configText,
+    [`docs/reports/${taken.id}.md`]: `# Session ${taken.id}\n\n## Summary\n\nOne task done (#172), one remark read (#181), one question for David (#186).\n\n## Tasks\n\n- **#172 Station tooltips**: they stack now. Playtest: open the holding, hover two stations.\n`,
     'docs/reports/README.md': '# Nightly reports',
     'docs/reports/2026-12-06.md': '# Nightly 2026-12-06\n\nOlder.',
     'docs/reports/2026-12-07.md':
@@ -742,12 +902,61 @@ export function demoSeed(
     closedAt: null,
     mergedAt: null,
   });
+  const after = (start: string, minutes: number): string =>
+    new Date(Date.parse(start) + minutes * 60_000).toISOString();
+  const done = (p: Pull, closedAt: string, merged: boolean): Pull => ({
+    ...p,
+    state: 'closed',
+    closedAt,
+    mergedAt: merged ? closedAt : null,
+  });
+  const none = '0000000000000000000000000000000000000000';
   const pulls: Pull[] = [
-    pull(189, 'Nightly 2026-12-08', 'claude/nightly-2026-12-08', NIGHTLY_SHA, 8),
-    pull(185, 'Some other branch', 'feature/x', '0000000000000000000000000000000000000000', 60),
+    {
+      ...pull(189, `Session ${first.id}`, first.branch, SESSION_SHA, 0),
+      createdAt: after(first.start, 140),
+      body: 'Two tasks done.\n\nFixes #170\nFixes #175\n',
+    },
+    {
+      ...pull(190, `Session ${second.id}`, second.branch, STACKED_SHA, 0),
+      createdAt: after(second.start, 95),
+      body: `Builds on #189 (session ${first.id}), not yet taken in.\n\nFixes #172\n`,
+    },
+    pull(185, 'Some other branch', 'feature/x', none, 60),
+    done(
+      {
+        ...pull(183, `Session ${taken.id}`, taken.branch, none, 0),
+        createdAt: after(taken.start, 120),
+      },
+      after(taken.start, 400),
+      true,
+    ),
+    done(
+      {
+        ...pull(182, `Session ${nothing.id} (nothing to pick)`, nothing.branch, none, 0),
+        createdAt: after(nothing.start, 4),
+      },
+      after(nothing.start, 4),
+      false,
+    ),
+    // A run from before the calendar, at its real time.
+    done(pull(173, 'Nightly 2026-12-01', 'claude/nightly-2026-12-01', none, 150), at(140), true),
   ];
-  const report =
-    '# Nightly 2026-12-08\n\n## Summary\n\nTwo tasks done (#170, #175). The basket sits still now.\n\n## Tasks\n\n- **#170 Basket jumps**: fixed. Playtest: pick up the basket in the field.\n- **#175 Fishing spot names**: three names in the lore file.\n';
+  const report = `# Session ${first.id}\n\n## Summary\n\nTwo tasks done (#170, #175). The basket sits still now.\n\n## Tasks\n\n- **#170 Basket jumps**: fixed. Playtest: pick up the basket in the field.\n- **#175 Fishing spot names**: three names in the lore file.\n`;
+  const stacked = `# Session ${second.id}\n\nBuilds on #189 (session ${first.id}), not yet taken in.\n\n## Summary\n\nOne task done (#172).\n\n## Tasks\n\n- **#172 Station tooltips**: they no longer cover the station. Playtest: hover the loom.\n`;
+  const passed = (n: number): CheckView[] =>
+    REQUIRED_CHECKS.map((name) => ({
+      name,
+      state: 'success' as const,
+      url: `https://github.com/${repo}/pull/${String(n)}/checks`,
+    }));
+  const firstFiles = {
+    ...files,
+    'apps/client/src/holding/basket.ts': 'export const basket = 2;\n',
+    'apps/client/test/basket.test.ts': 'test\n',
+    'packages/shared/data/lore.json': '{}\n',
+    [first.report]: report,
+  };
 
   return {
     repo,
@@ -756,31 +965,25 @@ export function demoSeed(
     comments,
     files,
     pulls,
-    checks: {
-      [NIGHTLY_SHA]: ['check + build', 'e2e-smoke', 'guard'].map((name) => ({
-        name,
-        state: 'success' as const,
-        url: `https://github.com/${repo}/pull/189/checks`,
-      })),
-    },
-    branches: { 'claude/nightly-2026-12-08': NIGHTLY_SHA },
+    checks: { [SESSION_SHA]: passed(189), [STACKED_SHA]: passed(190) },
+    branches: { [first.branch]: SESSION_SHA, [second.branch]: STACKED_SHA },
     snapshots: {
-      [NIGHTLY_SHA]: {
-        parent: null,
-        message: 'Nightly 2026-12-08: report',
-        files: { ...files, 'docs/reports/2026-12-08.md': report },
+      [SESSION_SHA]: {
+        parent: commits[0]?.sha ?? null,
+        message: `Session ${first.id}: report`,
+        files: firstFiles,
+      },
+      [STACKED_SHA]: {
+        parent: SESSION_SHA,
+        message: `Session ${second.id}: report`,
+        files: {
+          ...firstFiles,
+          'apps/client/src/holding/tooltip.ts': 'export const tooltip = 1;\n',
+          [second.report]: stacked,
+        },
       },
     },
-    pullFiles: {
-      189: [
-        'apps/client/src/holding/basket.ts',
-        'apps/client/test/basket.test.ts',
-        'docs/design-book/workstreams.md',
-        'docs/reports/2026-12-08.md',
-        'packages/shared/data/lore.json',
-        'README.md',
-      ],
-    },
+    pullFiles: {},
     mergeableState: {},
     allowAutoMerge: true,
   };

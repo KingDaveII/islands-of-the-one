@@ -6,17 +6,21 @@ import type {
   ApiError,
   BoardResponse,
   BuildsResponse,
+  CalendarResponse,
   CreatedResponse,
   IssueDetail,
   MetaResponse,
   NewRemark,
-  NightsResponse,
+  NextResponse,
   OkResponse,
   PreviewResponse,
   RemarksResponse,
+  RunNowResponse,
   SetResponse,
   SteerEdit,
   TicketsResponse,
+  Weight,
+  WorkResponse,
 } from '../shared/types';
 
 export class ApiFailure extends Error {
@@ -73,13 +77,20 @@ export const api = {
   verified: (n: number) => post<OkResponse>(`issues/${n}/verified`),
   notFixed: (n: number, note: string, build: string | null) =>
     post<OkResponse>(`issues/${n}/not-fixed`, build === null ? { note } : { note, build }),
-  nights: () => get<NightsResponse>('nights'),
+  calendar: (week: string | null) =>
+    get<CalendarResponse>(week === null ? 'calendar' : `calendar?week=${week}`),
+  work: () => get<WorkResponse>('work'),
+  next: () => get<NextResponse>('next'),
   preview: (edits: SteerEdit[]) => post<PreviewResponse>('steer/preview', { edits }),
   set: (edits: SteerEdit[]) => post<SetResponse>('steer/set', { edits }),
   withdraw: (pr: number) => post<OkResponse>('steer/withdraw', { pr }),
-  takeIn: (n: number, sha: string) => post<OkResponse>(`nightly/${n}/take-in`, { sha }),
-  turnAway: (n: number, note: string) => post<OkResponse>(`nightly/${n}/turn-away`, { note }),
-  runOnceMore: () => post<{ ok: true; startedAt: string }>('run-once-more'),
+  runNow: (preset: Weight) => post<RunNowResponse>('steer/run-now', { preset }),
+  /** `also`: the sessions it builds on, as the confirm listed them. */
+  takeIn: (n: number, sha: string, also: number[]) =>
+    post<OkResponse>(`sessions/${n}/take-in`, { sha, also }),
+  /** `also`: the sessions built on it, as the confirm listed them. */
+  turnAway: (n: number, note: string, also: number[]) =>
+    post<OkResponse>(`sessions/${n}/turn-away`, { note, also }),
   refresh: () => post<OkResponse>('refresh'),
   logout: () => post<OkResponse>('logout'),
 };

@@ -15,6 +15,7 @@ import {
   WriteRefused,
 } from '../src/server/github.js';
 import { createPixelLab } from '../src/server/pixellab.js';
+import { createScheduler } from '../src/server/scheduler.js';
 import { BROKEN_ISSUE, startFakeGitHub, type FakeServer } from './fake-github-server.js';
 
 const NOW = new Date('2026-12-07T15:00:00Z');
@@ -132,13 +133,14 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
 
   it('reads files raw from a ref, lists folders, and says null / [] for what is not there', async () => {
     const { fake, github } = await start();
-    expect(await github.getFile('steering/config.json', 'main')).toContain('steer-config/v1');
+    expect(await github.getFile('steering/config.json', 'main')).toContain('steer-config/v2');
     expect(fake.requests.at(-1)).toMatchObject({
       url: '/repos/KingDaveII/islands-of-the-one/contents/steering/config.json?ref=main',
       accept: 'application/vnd.github.raw+json',
     });
     expect(await github.getFile('nope.md', 'main')).toBeNull();
     expect((await github.listDirectory('docs/reports', 'main')).sort()).toEqual([
+      '2026-12-05-0207.md',
       '2026-12-06.md',
       '2026-12-07.md',
       'README.md',
@@ -149,7 +151,7 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
   it('pulls and checks: a missing Checks permission reads as unknown', async () => {
     const { github } = await start();
     const pulls = await github.listPulls('open');
-    expect(pulls.map((p) => p.head)).toContain('claude/nightly-2026-12-08');
+    expect(pulls.map((p) => p.head)).toContain('claude/session-2026-12-06-0207');
     expect(pulls[0]).toMatchObject({ base: 'main', nodeId: 'PR_189', autoMerge: false });
     const runs = await github.listChecks('abc1234def5678abc1234def5678abc1234def56');
     expect(runs?.map((r) => r.state)).toEqual(['success', 'success', 'success']);
@@ -160,7 +162,7 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
       mergeable: true,
       mergeableState: 'clean',
     });
-    expect((await github.listPullFiles(189)).length).toBe(6);
+    expect((await github.listPullFiles(189)).length).toBe(4);
   });
 
   it('fails with the method, path and status only', async () => {
@@ -256,9 +258,9 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
     expect(res.body).not.toContain(TOKEN);
     const take = await app.inject({
       method: 'POST',
-      url: '/api/nightly/189/take-in',
+      url: '/api/sessions/189/take-in',
       headers: { host: HOST, origin: 'http://localhost:5180', 'content-type': 'application/json' },
-      payload: JSON.stringify({ sha: 'abc1234def5678abc1234def5678abc1234def56' }),
+      payload: JSON.stringify({ sha: 'abc1234def5678abc1234def5678abc1234def56', also: [] }),
     });
     expect(take.statusCode).toBe(200);
     const merge = fake.requests.find((r) => r.url.endsWith('/pulls/189/merge'));
@@ -268,7 +270,7 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
     });
     expect(fake.requests.at(-1)).toMatchObject({
       method: 'DELETE',
-      url: '/repos/KingDaveII/islands-of-the-one/git/refs/heads/claude/nightly-2026-12-08',
+      url: '/repos/KingDaveII/islands-of-the-one/git/refs/heads/claude/session-2026-12-06-0207',
     });
     await app.close();
   });
@@ -367,7 +369,10 @@ describe('the token never leaves the server', () => {
       '/api/board',
       '/api/issues/172',
       '/api/issues/186',
-      '/api/nights',
+      '/api/calendar',
+      '/api/calendar?week=2026-11-30',
+      '/api/work',
+      '/api/next',
       `/api/issues/${BROKEN_ISSUE}`,
       '/api/issues/9999',
       '/',
@@ -386,11 +391,19 @@ describe('the token never leaves the server', () => {
     await call('POST', `/api/tickets/${BROKEN_ISSUE}/answer`, { text: 'x' });
     await call('POST', '/api/steer/preview', { edits: [{ kind: 'pin', issue: 175 }] });
     await call('POST', '/api/steer/set', { edits: [{ kind: 'pin', issue: 175 }] });
-    await call('GET', '/api/nights');
+    await call('GET', '/api/calendar');
+    await call('POST', '/api/steer/run-now', { preset: 'light' });
     await call('POST', '/api/steer/withdraw', { pr: 191 });
-    await call('POST', '/api/nightly/189/turn-away', { note: 'not now' });
-    await call('POST', '/api/run-once-more');
+    await call('POST', '/api/sessions/189/turn-away', { note: 'not now', also: [190] });
     await call('POST', '/api/refresh');
+    // The scheduler, a minute into Tuesday's 02:07 session: it claims, and the trigger refuses.
+    const scheduler = createScheduler({
+      github,
+      fire: createFire({ url: `${fireServer.url}/fire`, token: FIRE_TOKEN }),
+      now: () => new Date('2026-12-08T01:08:00Z'),
+      log: (line) => logs.push(line),
+    });
+    await scheduler.tick();
     // The failing calls happened and were logged, and the token did reach GitHub.
     expect(seen.some((s) => s.startsWith('502'))).toBe(true);
     expect(logs.join('')).toContain('GitHub call failed');
@@ -398,7 +411,9 @@ describe('the token never leaves the server', () => {
     // The other two secrets reached their hosts, and nowhere else.
     expect(pixellab.seen[0]?.auth).toBe(`Bearer ${PIXELLAB_TOKEN}`);
     expect(fireServer.seen[0]?.auth).toBe(`Bearer ${FIRE_TOKEN}`);
-    expect(seen.some((s) => s.startsWith('502') && s.includes('did not start'))).toBe(true);
+    expect(logs).toContain(
+      'session 2026-12-08-0207: the start failed (the trigger answered 403); claim released, trying again in a minute',
+    );
     for (const s of [...seen, ...logs]) {
       expect(s).not.toContain(TOKEN);
       expect(s).not.toContain(PIXELLAB_TOKEN);
@@ -435,7 +450,7 @@ describe('the token never leaves the server', () => {
         STEERING_ALLOWED_HOSTS: 'Steering.WG, x',
       }),
     ).toMatchObject({ repo: 'a/b', port: 6000, allowedHosts: ['steering.wg', 'x'] });
-    // PixelLab and run once more: read once, trimmed; the fire key needs both variables.
+    // PixelLab and the trigger: read once, trimmed; the fire key needs both variables.
     const both = loadConfig({
       STEERING_PIXELLAB_TOKEN: ` ${PIXELLAB_TOKEN} `,
       STEERING_FIRE_URL: 'https://api.anthropic.com/v1/claude_code/routines/trig_01X/fire',
@@ -452,7 +467,7 @@ describe('the token never leaves the server', () => {
     const half = loadConfig({ STEERING_FIRE_TOKEN: FIRE_TOKEN });
     expect(half.fire).toBeNull();
     expect(half.warnings).toEqual([
-      'run once more needs both STEERING_FIRE_URL and STEERING_FIRE_TOKEN: off',
+      'starting sessions needs both STEERING_FIRE_URL and STEERING_FIRE_TOKEN: the app starts none',
     ]);
     const plain = loadConfig({
       STEERING_FIRE_URL: 'http://evil.example/fire',

@@ -1,8 +1,8 @@
 /**
- * "Run once more now": starts the nightly producer's scheduled task through its API trigger.
- * One POST from the server, the trigger's token as the bearer; at most one start per 30 minutes
- * (kept in memory: a restart allows one more). The token stays in this closure: never logged,
- * never in an error, never sent to the page.
+ * Starting a session: one POST to the nightly producer's scheduled task through its API
+ * trigger, the trigger's token as the bearer. The scheduler (scheduler.ts) decides when; a
+ * session is started at most once because its branch is claimed first. The token stays in this
+ * closure: never logged, never in an error, never sent to the page.
  *
  * The request, from Claude Code's documentation of scheduled tasks ("Automate work with
  * scheduled tasks", code.claude.com/docs/en/routines, and the API reference "Trigger a routine
@@ -18,20 +18,18 @@
  *   429 when the task's hourly limit is reached.
  */
 
-export const FIRE_INTERVAL_MS = 30 * 60_000;
 const TIMEOUT_MS = 20_000;
-export const FIRE_TEXT =
-  'Run once more, started by David from the steering app. Follow the producer prompt as for any run.';
 
-export type FireResult =
-  | { ok: true; startedAt: string }
-  | { ok: false; code: 'rate_limited'; nextAt: string }
-  | { ok: false; code: 'failed'; status: number };
+/** The text handed to the run: which session the app started, nothing else. */
+export const fireText = (id: string): string =>
+  `Session ${id}, started by the steering app's calendar. Follow the producer prompt as for any run.`;
+
+/** `status` is the trigger's answer (0: none). */
+export type FireResult = { ok: true } | { ok: false; status: number };
 
 export interface Fire {
-  /** The last start in the last 30 minutes, or null. */
-  last(): Date | null;
-  fire(): Promise<FireResult>;
+  /** Starts the scheduled task once, with this text. */
+  start(text: string): Promise<FireResult>;
 }
 
 /** Whether a Fire URL is one the server may call: https (http only to loopback, for tests). */
@@ -46,60 +44,31 @@ export function isFireUrl(raw: string): boolean {
   }
 }
 
-export function createFire(options: {
-  url: string;
-  token: string;
-  fetch?: typeof fetch;
-  now?: () => Date;
-}): Fire {
+export function createFire(options: { url: string; token: string; fetch?: typeof fetch }): Fire {
   const { url, token } = options;
   if (!isFireUrl(url)) throw new Error('STEERING_FIRE_URL must be an https URL');
   const doFetch = options.fetch ?? fetch;
-  const now = options.now ?? (() => new Date());
-  let lastAt: Date | null = null;
-  let running = false;
-
-  const recent = (): Date | null =>
-    lastAt !== null && now().getTime() - lastAt.getTime() < FIRE_INTERVAL_MS ? lastAt : null;
-
   return {
-    last: recent,
-    async fire() {
-      const prev = recent();
-      if (prev !== null || running) {
-        const from = prev ?? now();
-        return {
-          ok: false,
-          code: 'rate_limited',
-          nextAt: new Date(from.getTime() + FIRE_INTERVAL_MS).toISOString(),
-        };
-      }
-      running = true;
+    async start(text) {
+      let status = 0;
       try {
-        let status = 0;
-        try {
-          const res = await doFetch(url, {
-            method: 'POST',
-            headers: {
-              authorization: `Bearer ${token}`,
-              'anthropic-version': '2023-06-01',
-              'anthropic-beta': 'experimental-cc-routine-2026-04-01',
-              'content-type': 'application/json',
-            },
-            body: JSON.stringify({ text: FIRE_TEXT }),
-            signal: AbortSignal.timeout(TIMEOUT_MS),
-          });
-          status = res.status;
-          await res.body?.cancel();
-        } catch {
-          // The cause may quote the request: only the status (0, no answer) is kept.
-        }
-        if (status < 200 || status >= 300) return { ok: false, code: 'failed', status };
-        lastAt = now();
-        return { ok: true, startedAt: lastAt.toISOString() };
-      } finally {
-        running = false;
+        const res = await doFetch(url, {
+          method: 'POST',
+          headers: {
+            authorization: `Bearer ${token}`,
+            'anthropic-version': '2023-06-01',
+            'anthropic-beta': 'experimental-cc-routine-2026-04-01',
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify({ text }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        status = res.status;
+        await res.body?.cancel();
+      } catch {
+        // The cause may quote the request: only the status (0, no answer) is kept.
       }
+      return status >= 200 && status < 300 ? { ok: true } : { ok: false, status };
     },
   };
 }

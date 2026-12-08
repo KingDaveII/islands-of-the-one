@@ -11,7 +11,7 @@
  * exits 0 otherwise. `--list` prints the protected list, one entry per line.
  *
  * PROTECTED_LIST below is the one copy of the list: the guard workflow runs this
- * file from the base branch, and the nightly hook .claude/hooks/protect-paths.sh
+ * file from the base branch, and the sessions' hook .claude/hooks/protect-paths.sh
  * imports it, so the two can never drift. No dependencies: the guard runs it
  * without installing anything.
  */
@@ -30,13 +30,13 @@ export const PROTECTED_LIST = `
 .claude/agents/           # the role agents the nightly producer hands tasks to, and their tools
 .claude/prompts/          # the nightly producer's prompt
 scripts/cloud-setup.sh    # what every cloud session runs as it starts
-scripts/steer-resolve.mjs # how a night's settings are read from steering/config.json
+scripts/steer-resolve.mjs # how the sessions are read from steering/config.json
 docker/                   # the staging compose stack, Caddy and the deploy script
 apps/server/Dockerfile    # the server image staging runs
 apps/client/Dockerfile    # the client image staging runs
 apps/steering/Dockerfile  # the steering image staging runs (also under apps/steering/)
 apps/steering/            # David's control panel; it holds his GitHub token at runtime
-steering/                 # the nightly sessions' settings (the load dial)
+steering/                 # the calendar of sessions and their settings
 docs/DEPLOY.md            # how staging is deployed and which secrets it uses
 tools/guard-paths.mjs     # this list and the path match the guard runs
 `;

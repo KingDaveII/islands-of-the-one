@@ -7,13 +7,7 @@
  *
  * Every read here is fresh (not cached): a write is decided on GitHub's state as it is now.
  */
-import type {
-  ChangeRow,
-  NightSettings,
-  PreviewResponse,
-  SetResponse,
-  SteerEdit,
-} from '../shared/types.js';
+import type { ChangeRow, PreviewResponse, SetResponse, SteerEdit } from '../shared/types.js';
 import {
   isNotFound,
   WriteRefused,
@@ -22,24 +16,29 @@ import {
   type Pull,
 } from './github.js';
 import {
+  applyEdit,
   applyEdits,
   BASE_BRANCH,
   BRANCH_PREFIX,
   branchName,
   changeBody,
-  changeRows,
+  changesFrom,
   changeTitle,
   CONFIG_PATH,
   ConfigInvalid,
-  dropExpired,
+  dropOld,
   effectiveEdits,
   formatConfig,
   mergeEdits,
   parseChangeBody,
   parseConfig,
-  resolveText,
+  refusal,
   validate,
 } from './steer.js';
+
+/** The most edits one pending change carries (they are kept in its description). */
+export const MAX_EDITS = 60;
+type Json = Record<string, unknown>;
 
 /** A request the current state refuses (the API answers 409 with the message). */
 export class Conflict extends Error {
@@ -74,7 +73,6 @@ export async function writeConfig(
     branch: string;
     mode: 'create' | 'move';
     message: string;
-    now: Date;
   },
 ): Promise<string> {
   if (input.path !== CONFIG_PATH) {
@@ -83,7 +81,7 @@ export async function writeConfig(
   if (!input.branch.startsWith(BRANCH_PREFIX)) {
     throw new WriteRefused(`The app writes only to its own ${BRANCH_PREFIX}… branches.`);
   }
-  const why = validate(input.content, input.now);
+  const why = validate(input.content);
   if (why !== null) throw new ConfigInvalid(why);
   const sha = await gh.commitFile({
     parent: input.parent,
@@ -100,13 +98,13 @@ interface Main {
   config: Record<string, unknown>;
 }
 
-async function readMain(gh: GitHub, now: Date): Promise<Main> {
+async function readMain(gh: GitHub): Promise<Main> {
   const sha = await gh.branchSha(BASE_BRANCH);
   if (sha === null) throw new Conflict('There is no main branch.');
   const text = await gh.getFile(CONFIG_PATH, sha);
   if (text === null) throw new Conflict(`There is no ${CONFIG_PATH} on main.`);
   try {
-    return { sha, config: parseConfig(text, now) };
+    return { sha, config: parseConfig(text) };
   } catch (err) {
     if (err instanceof ConfigInvalid) {
       throw new Conflict(
@@ -128,6 +126,42 @@ function editsOf(pull: Pull): SteerEdit[] {
   return edits;
 }
 
+/** The resolver's refusal of two sessions in one slot, in the tab's words. */
+const slotTaken = (why: string | null): boolean => why?.startsWith('two sessions overlap') === true;
+
+/**
+ * The pending edits and the new ones as the one change they make on main: the edits that count,
+ * the config they give, and why a new edit is refused now (a time that has passed, a session
+ * that has started, a slot that is taken), if one is.
+ */
+function plan(
+  main: Json,
+  earlier: readonly SteerEdit[],
+  edits: readonly SteerEdit[],
+  now: Date,
+): { effective: SteerEdit[]; next: Json; refused: string | null } {
+  const base = dropOld(main, now);
+  let refused: string | null = null;
+  let current = effectiveEdits(base, earlier, now).reduce((c, e) => applyEdit(c, e, now), base);
+  const taken: SteerEdit[] = [];
+  for (const edit of edits) {
+    const why = refusal(current, edit, now);
+    if (why !== null) {
+      refused ??= why;
+      continue;
+    }
+    const after = applyEdit(current, edit, now);
+    if (slotTaken(validate(formatConfig(after)))) {
+      refused ??= 'That slot is taken.';
+      continue;
+    }
+    current = after;
+    taken.push(edit);
+  }
+  const effective = effectiveEdits(base, mergeEdits(earlier, taken), now);
+  return { effective, next: applyEdits(main, effective, now), refused };
+}
+
 /** What a Set with these edits would write: main → main + pending + these. */
 export async function preview(
   gh: GitHub,
@@ -139,41 +173,45 @@ export async function preview(
     gh.listPulls('open'),
   ]);
   if (mainText === null) throw new Conflict(`There is no ${CONFIG_PATH} on main.`);
-  let config: Record<string, unknown>;
+  let config: Json;
   try {
-    config = parseConfig(mainText, now);
+    config = parseConfig(mainText);
   } catch (err) {
-    if (err instanceof ConfigInvalid) {
-      return { edits: [], rows: [], settings: null, error: err.reason };
-    }
+    if (err instanceof ConfigInvalid) return { edits: [], rows: [], error: err.reason };
     throw err;
   }
   const pending = pendingOf(pulls);
-  const all = mergeEdits(pending === null ? [] : (parseChangeBody(pending.body) ?? []), edits);
-  const effective = effectiveEdits(dropExpired(config, now), all);
-  const next = applyEdits(config, effective, now);
-  const text = formatConfig(next);
+  const earlier = pending === null ? [] : (parseChangeBody(pending.body) ?? []);
+  const { effective, next, refused } = plan(config, earlier, edits, now);
   return {
     edits: effective,
-    rows: effective.length === 0 ? [] : changeRows(config, next),
-    settings: resolveText(text, now),
-    error: validate(text, now),
+    rows: effective.length === 0 ? [] : changesFrom(config, next, now),
+    error: refused ?? validate(formatConfig(next)),
   };
 }
 
 /**
  * Set: rebuilds the pending change (or opens it) from current main plus every edit, and turns
- * on auto-merge. With nothing left to change it withdraws the pending change.
+ * on auto-merge. With nothing left to change it withdraws the pending change. A new edit the
+ * calendar refuses now (the time has passed, the slot is taken) is a Conflict: nothing is written.
  */
 export async function setChange(
   gh: GitHub,
   edits: readonly SteerEdit[],
   now: Date,
 ): Promise<SetResponse> {
-  const [main, pulls] = await Promise.all([readMain(gh, now), gh.listPulls('open')]);
+  const [main, pulls] = await Promise.all([readMain(gh), gh.listPulls('open')]);
   const pending = pendingOf(pulls);
-  const all = mergeEdits(pending === null ? [] : editsOf(pending), edits);
-  const effective = effectiveEdits(dropExpired(main.config, now), all);
+  const { effective, next, refused } = plan(
+    main.config,
+    pending === null ? [] : editsOf(pending),
+    edits,
+    now,
+  );
+  if (refused !== null) throw new Conflict(refused);
+  if (effective.length > MAX_EDITS) {
+    throw new Conflict('Too many changes wait at once. Let them land first.');
+  }
 
   if (effective.length === 0) {
     if (pending === null) return { outcome: 'unchanged', autoMerge: null, pending: null };
@@ -182,8 +220,7 @@ export async function setChange(
     return { outcome: 'withdrawn', autoMerge: null, pending: null };
   }
 
-  const next = applyEdits(main.config, effective, now);
-  const rows: ChangeRow[] = changeRows(main.config, next);
+  const rows: ChangeRow[] = changesFrom(main.config, next, now);
   const title = changeTitle(effective);
   const body = changeBody(rows, effective);
   const branch = pending?.head ?? branchName(now);
@@ -194,7 +231,6 @@ export async function setChange(
     branch,
     mode: pending === null ? 'create' : 'move',
     message: title,
-    now,
   });
 
   let pull: Pull;
@@ -234,9 +270,4 @@ export async function withdraw(gh: GitHub, number: number): Promise<void> {
   if (pull.state !== 'open') throw new Conflict(`#${String(number)} is no longer open.`);
   await gh.closePull(number);
   await gh.deleteBranch(pull.head);
-}
-
-/** Tonight with the pending change, for "what tonight resolves to" beside main's. */
-export function settingsOf(text: string | null, now: Date): NightSettings | null {
-  return text === null ? null : resolveText(text, now);
 }

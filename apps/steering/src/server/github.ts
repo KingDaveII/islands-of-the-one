@@ -67,6 +67,17 @@ export interface PullDetail extends Pull {
   mergeableState: string;
 }
 
+export interface Branch {
+  name: string;
+  sha: string;
+}
+
+export interface Comparison {
+  ahead: number;
+  behind: number;
+  files: string[];
+}
+
 export type ChecksState = 'success' | 'failure' | 'pending' | 'unknown';
 
 export interface CheckRun {
@@ -118,6 +129,18 @@ export interface GitHub {
   listChecks(sha: string): Promise<CheckRun[] | null>;
   /** A branch's head commit, or null if there is no such branch. */
   branchSha(branch: string): Promise<string | null>;
+  /** The branches whose names start with a prefix, with their head commits. */
+  listBranches(prefix: string): Promise<Branch[]>;
+  /**
+   * How `head` stands to `base`: the commits it is ahead and behind, and the files that differ
+   * (up to 300). `behind` 0 means everything in `base` is in `head`.
+   */
+  compare(base: string, head: string): Promise<Comparison>;
+  /**
+   * Claims a session: creates its branch `claude/session-<id>` at a commit. False when the
+   * branch is already there (someone claimed it first). Only session branches.
+   */
+  claimBranch(branch: string, sha: string): Promise<boolean>;
   /**
    * A new commit on top of `parent` that changes one file, on no branch yet. Only the files in
    * WRITABLE_FILES: anything else is refused before GitHub is asked.
@@ -130,7 +153,7 @@ export interface GitHub {
   }): Promise<string>;
   /** Creates a branch at a commit, or moves one there (force). Only the app's own `steer/`. */
   setBranch(branch: string, sha: string, mode: 'create' | 'move'): Promise<void>;
-  /** Deletes a branch (gone already is fine). Only `steer/…` and `claude/nightly-…`. */
+  /** Deletes a branch (gone already is fine). Only `steer/…` and a session's branch. */
   deleteBranch(branch: string): Promise<void>;
   createPull(input: { title: string; body: string; head: string; base: string }): Promise<Pull>;
   updatePull(number: number, input: { title: string; body: string }): Promise<void>;
@@ -145,8 +168,11 @@ export interface GitHub {
 export const WRITABLE_FILES: readonly string[] = ['steering/config.json'];
 /** The app's own branches: the only ones it creates or moves. */
 export const OWN_BRANCH_PREFIX = 'steer/';
-/** The branches it may delete: its own, and a nightly branch once taken in. */
-const DELETABLE_PREFIXES = [OWN_BRANCH_PREFIX, 'claude/nightly-'];
+/** A session's branch, `claude/session-<id>`: the app creates it as its claim on the session. */
+export const SESSION_BRANCH_PREFIX = 'claude/session-';
+const SESSION_BRANCH_RE = /^claude\/session-\d{4}-\d{2}-\d{2}-\d{4}$/;
+/** The branches it may delete: its own, and a session's (or an old night's) once done with. */
+const DELETABLE_PREFIXES = [OWN_BRANCH_PREFIX, SESSION_BRANCH_PREFIX, 'claude/nightly-'];
 
 /** A write the app never makes, refused before GitHub is asked. */
 export class WriteRefused extends Error {
@@ -172,6 +198,13 @@ export function assertOwnBranch(branch: string): void {
   }
 }
 
+/** Throws unless the branch is a session's claim, `claude/session-YYYY-MM-DD-HHMM`. */
+export function assertSessionBranch(branch: string): void {
+  if (!SESSION_BRANCH_RE.test(branch)) {
+    throw new WriteRefused(`The app claims only ${SESSION_BRANCH_PREFIX}<id> branches.`);
+  }
+}
+
 /** Throws unless the app may delete the branch. */
 export function assertDeletableBranch(branch: string): void {
   if (
@@ -179,7 +212,7 @@ export function assertDeletableBranch(branch: string): void {
     branch.includes('..') ||
     !DELETABLE_PREFIXES.some((p) => branch.startsWith(p))
   ) {
-    throw new WriteRefused('The app deletes only its own branches and nightly branches.');
+    throw new WriteRefused('The app deletes only its own branches and sessions’ branches.');
   }
 }
 
@@ -525,6 +558,38 @@ export function createRestGitHub(options: RestOptions): GitHub {
         return raw.object.sha;
       } catch (err) {
         if (isNotFound(err)) return null;
+        throw err;
+      }
+    },
+
+    async listBranches(prefix) {
+      const raw = await paged<{ ref: string; object: { sha: string } }>(
+        `${repoPath}/git/matching-refs/heads/${refPath(prefix)}`,
+      );
+      return raw.map((r) => ({ name: r.ref.replace(/^refs\/heads\//, ''), sha: r.object.sha }));
+    },
+
+    async compare(base, head) {
+      const raw = await json<{
+        ahead_by: number;
+        behind_by: number;
+        files?: { filename: string }[];
+      }>('GET', `${repoPath}/compare/${enc(base)}...${enc(head)}?per_page=1`);
+      return {
+        ahead: raw.ahead_by,
+        behind: raw.behind_by,
+        files: (raw.files ?? []).map((f) => f.filename),
+      };
+    },
+
+    async claimBranch(branch, sha) {
+      assertSessionBranch(branch);
+      try {
+        await call('POST', `${repoPath}/git/refs`, { ref: `refs/heads/${branch}`, sha });
+        return true;
+      } catch (err) {
+        // 422: the reference already exists.
+        if (err instanceof GitHubError && err.status === 422) return false;
         throw err;
       }
     },

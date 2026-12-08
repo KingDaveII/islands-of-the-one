@@ -35,8 +35,8 @@ Before any work, read:
   Check the cost of each tool with `mcp__pixellab__search_help` (free) and the balance with
   `mcp__pixellab__get_balance` (free) first.
 - **The budget is enforced, not advisory.** Every paid PixelLab call passes the budget hook
-  (`.claude/hooks/pixellab-budget.sh`): at the floor or at tonight's cap it is blocked with a reason.
-  When that happens, stop generating for the night. Do not retry, split the call, or look for
+  (`.claude/hooks/pixellab-budget.sh`): at the floor or at the session's cap it is blocked with a reason.
+  When that happens, stop generating for this session. Do not retry, split the call, or look for
   another route; hand back what is done and what remains.
 - Generate through the PixelLab MCP tools only. Download every result at once (links expire) as raw
   1× files under `art/raw/<job>/` with a `manifest.json` (tool, parameters, seed, job id,
@@ -52,7 +52,7 @@ Before any work, read:
 
 - **Changed:** files and assets, with paths to `art/review/` boards David can look at.
 - **PixelLab:** each paid call (tool, generations charged, asset), so the producer can fill
-  `art/ledger.md` from `.claude/state/pixellab-night.json`; and what remains if the budget stopped you.
+  `art/ledger.md` from `.claude/state/pixellab-session.json`; and what remains if the budget stopped you.
 - **How to check it:** the review boards, and where the asset shows in the game.
 - **Decisions to log:** one line each (date, decision, area, role `ART DIRECTION`).
 - **For lead-dev:** engine and contract changes the art needs.

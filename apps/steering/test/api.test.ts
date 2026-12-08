@@ -4,7 +4,7 @@ import type {
   BoardResponse,
   IssueDetail,
   MetaResponse,
-  NightsResponse,
+  WorkResponse,
   RemarksResponse,
   TicketsResponse,
 } from '../src/shared/types.js';
@@ -146,73 +146,35 @@ describe('the read routes (demo mode)', () => {
     expect((await get(app, '/api/issues/abc')).status).toBe(400);
   });
 
-  it('nights: the resolved settings, the newest report, the open nightly PR with its checks', async () => {
+  it('work: the open session PRs with their checks, the reports; the old route is gone', async () => {
     const { app } = setup();
-    const { body } = await get<NightsResponse>(app, '/api/nights');
-    expect(body.settings).toMatchObject({
-      night: '2026-12-07',
-      weekday: 'mon',
-      preset: 'light',
-      max_tasks: 2,
-      pins: [170],
-    });
-    expect(body.report?.name).toBe('2026-12-07.md');
-    expect(body.report?.html).toContain(
-      'href="https://github.com/KingDaveII/islands-of-the-one/blob/main/docs/reports/media/2026-12-07/holding.png"',
-    );
-    expect(body.prs).toHaveLength(1);
-    expect(body.prs[0]).toMatchObject({
+    const { body } = await get<WorkResponse>(app, '/api/work');
+    expect(body.prs.map((p) => p.number)).toEqual([190, 189]);
+    expect(body.prs[1]).toMatchObject({
       number: 189,
-      title: 'Nightly 2026-12-08',
       url: 'https://github.com/KingDaveII/islands-of-the-one/pull/189',
       diffUrl: 'https://github.com/KingDaveII/islands-of-the-one/pull/189/files',
       draft: false,
       checks: 'success',
       mergeable: true,
       blocked: null,
-      files: 6,
-      folders: [
-        { folder: 'apps/', files: 2 },
-        { folder: 'docs/', files: 2 },
-        { folder: 'packages/', files: 1 },
-        { folder: 'README.md', files: 1 },
-      ],
     });
-    expect(body.prs[0]?.checkRuns?.map((c) => c.name)).toEqual([
+    expect(body.prs[1]?.checkRuns?.map((c) => c.name)).toEqual([
       'check + build',
       'e2e-smoke',
       'guard',
     ]);
-    expect(body.prs[0]?.report?.name).toBe('2026-12-08.md');
-    expect(body.prs[0]?.report?.html).toContain('The basket sits still now.');
-    expect(body.config).toEqual({
-      rolesDisabled: [],
-      pins: [170],
-      floor: 100,
-      billingAnchorDay: 15,
-      tonightRoles: ['lead-dev', 'reviewer'],
+    expect(body.reports[0]?.name).toBe('2026-12-07.md');
+    expect(body.reports[0]?.html).toContain(
+      'href="https://github.com/KingDaveII/islands-of-the-one/blob/main/docs/reports/media/2026-12-07/holding.png"',
+    );
+    expect((await get(app, '/api/nights')).status).toBe(404);
+    expect((await get(app, '/api/health')).body).toEqual({
+      ok: true,
+      mode: 'demo',
+      version: 'dev',
+      scheduler: 'off',
     });
-    expect(body.pending).toBeNull();
-    expect(body.pixellab).toEqual({
-      floor: 100,
-      anchorDay: 15,
-      renewsOn: '2026-12-15',
-      daysLeft: 8,
-      balance: null,
-    });
-    expect(body.fire).toEqual({ available: false, lastAt: null, nextAt: null });
-  });
-
-  it('nights: a broken config shows the resolver’s safe fallback and its error', async () => {
-    const { app, gh } = setup();
-    gh.state.files['steering/config.json'] = '{ not json';
-    const { body } = await get<NightsResponse>(app, '/api/nights');
-    expect(body.settings).toMatchObject({
-      source: 'fallback',
-      preset: 'light',
-      pixellab_night_cap: 0,
-    });
-    expect(body.settings?.error).toMatch(/does not parse/);
   });
 });
 

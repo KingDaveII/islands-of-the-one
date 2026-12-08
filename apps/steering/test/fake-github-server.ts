@@ -273,8 +273,36 @@ export async function startFakeGitHub(
         }
         if (req.method === 'POST' && p === `${repo}/git/refs`) {
           const b = body as { ref: string; sha: string };
-          await gh.setBranch(b.ref.replace(/^refs\/heads\//, ''), b.sha, 'create');
+          const branch = b.ref.replace(/^refs\/heads\//, '');
+          if (branch.startsWith('claude/session-')) {
+            return (await gh.claimBranch(branch, b.sha))
+              ? send(201, { ref: b.ref })
+              : send(422, { message: 'Reference already exists' });
+          }
+          await gh.setBranch(branch, b.sha, 'create');
           return send(201, { ref: b.ref });
+        }
+        if (
+          (r = m(/^\/repos\/[^/]+\/[^/]+\/git\/matching-refs\/heads\/(.+)$/)) &&
+          req.method === 'GET'
+        ) {
+          if (Number(q.get('page') ?? 1) > 1) return send(200, []);
+          const list = await gh.listBranches(decodeURIComponent(r[1] ?? ''));
+          return send(
+            200,
+            list.map((b) => ({ ref: `refs/heads/${b.name}`, object: { sha: b.sha } })),
+          );
+        }
+        if (
+          (r = m(/^\/repos\/[^/]+\/[^/]+\/compare\/([^/.]+)\.\.\.([^/.]+)$/)) &&
+          req.method === 'GET'
+        ) {
+          const c = await gh.compare(r[1] ?? '', r[2] ?? '');
+          return send(200, {
+            ahead_by: c.ahead,
+            behind_by: c.behind,
+            files: c.files.map((filename) => ({ filename })),
+          });
         }
         if ((r = m(/^\/repos\/[^/]+\/[^/]+\/git\/refs\/heads\/(.+)$/))) {
           const branch = decodeURIComponent(r[1] ?? '');

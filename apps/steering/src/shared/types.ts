@@ -41,6 +41,8 @@ export interface HealthResponse {
   mode: 'live' | 'demo' | 'unconfigured';
   /** The commit the image was built from (`dev` outside an image). */
   version: string;
+  /** Whether this server starts the sessions on the calendar. */
+  scheduler: 'on' | 'off';
 }
 
 export interface Build {
@@ -150,23 +152,7 @@ export interface IssueDetail {
   hiddenComments: number;
 }
 
-export interface NightSettings {
-  night: string;
-  weekday: string;
-  source: string;
-  preset: string;
-  skip: boolean;
-  max_tasks: number;
-  wall_minutes: number;
-  pixellab_night_cap: number;
-  pixellab_floor: number;
-  roles: string[];
-  pins: number[];
-  note?: string;
-  error?: string;
-}
-
-/** The role agents a night may run (scripts/steer-resolve.mjs `ROLES`, the same order). */
+/** The role agents a session may run (scripts/steer-resolve.mjs `ROLES`, the same order). */
 export const AGENTS = [
   'lead-dev',
   'game-designer',
@@ -177,16 +163,85 @@ export const AGENTS = [
 ] as const;
 export type Agent = (typeof AGENTS)[number];
 
+/** The weights the calendar adds: the presets of these names. */
+export const WEIGHTS = ['light', 'normal', 'heavy'] as const;
+export type Weight = (typeof WEIGHTS)[number];
+
+export const DAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+export type Day = (typeof DAYS)[number];
+
+/** Numbers and roles a session has of its own, where they differ from its preset's. */
+export interface Own {
+  max_tasks?: number;
+  wall_minutes?: number;
+  pixellab_cap?: number;
+  roles?: Agent[];
+}
+
+/** What an edit changes on a session: its time, its weight, its own numbers (`{}` clears them). */
+export interface SessionPatch {
+  at?: string;
+  preset?: string;
+  own?: Own;
+}
+
 /**
- * One change to steering/config.json, as the Nights tab and the Board make it. Every change
+ * One session, as scripts/steer-resolve.mjs `occurrences` gives it: `id` is its scheduled start
+ * in the config's time zone (`2026-12-10-1400`), `start` and `end` are instants, `date`, `at` and
+ * `day` are local.
+ */
+export interface Session {
+  id: string;
+  start: string;
+  end: string;
+  date: string;
+  at: string;
+  day: Day;
+  preset: string;
+  repeats: boolean;
+  /** The repeating entry it is an occurrence of. */
+  repeating?: string;
+  /** That one occurrence has a `changed` entry. */
+  changed?: boolean;
+  /** A `changed` entry skips it (listed only where asked for). */
+  skip?: boolean;
+  max_tasks: number;
+  wall_minutes: number;
+  pixellab_cap: number;
+  pixellab_floor: number;
+  roles: string[];
+  pins: number[];
+  branch: string;
+  report: string;
+}
+
+/**
+ * One change to steering/config.json, as the Calendar tab and the Board make it. Every change
  * goes through a pull request the app merges once the checks pass (src/server/steer.ts).
+ * A one-off session is named by its `date` and `at`, an occurrence of a repeating one by the
+ * entry's id (`repeating`) and its `date`.
  */
 export type SteerEdit =
   | { kind: 'pause-role'; role: Agent }
   | { kind: 'resume-role'; role: Agent }
   | { kind: 'pin'; issue: number }
   | { kind: 'unpin'; issue: number }
-  | { kind: 'floor'; value: number };
+  | { kind: 'floor'; value: number }
+  /** A new one-off session (its time on the 15-minute grid). */
+  | { kind: 'add-once'; date: string; at: string; preset: string }
+  | { kind: 'remove-once'; date: string; at: string }
+  /** A one-off session's weight, numbers or slot (`toDate` moves it to another day). */
+  | { kind: 'change-once'; date: string; at: string; to: SessionPatch; toDate?: string }
+  /** A one-off session, from now on every week on its day. */
+  | { kind: 'repeat-once'; date: string; at: string }
+  /** "Only this one": one occurrence of a repeating session. */
+  | { kind: 'change-one'; repeating: string; date: string; to: SessionPatch }
+  | { kind: 'skip-one'; repeating: string; date: string }
+  /** That occurrence as every week again (not skipped, not changed). */
+  | { kind: 'restore-one'; repeating: string; date: string }
+  /** "Every <day>": the repeating entry; `date` is the occurrence it was changed from. */
+  | { kind: 'change-repeating'; id: string; to: SessionPatch; date?: string }
+  | { kind: 'stop-repeating'; id: string };
 
 /** A line of "what would change": a field, its value on main and with the change. */
 export interface ChangeRow {
@@ -203,14 +258,24 @@ export interface CheckView {
   url: string;
 }
 
-/** steering/config.json on main, the parts the Nights tab sets. */
+/** One preset's numbers, before `roles_disabled` and any hard ceiling. */
+export interface PresetView {
+  max_tasks: number;
+  wall_minutes: number;
+  pixellab_cap: number;
+  roles: string[];
+}
+
+/** steering/config.json on main, the parts the Calendar tab sets or needs. */
 export interface SteerConfigView {
+  timezone: string;
+  presets: Record<string, PresetView>;
   rolesDisabled: string[];
   pins: number[];
   floor: number;
   billingAnchorDay: number | null;
-  /** Tonight's roles before `roles_disabled` is taken out (the preset's or the override's). */
-  tonightRoles: string[];
+  /** Open session PRs at which the next session is skipped. */
+  maxUnreviewed: number;
 }
 
 /**
@@ -230,10 +295,6 @@ export interface PendingView {
   state: 'waiting' | 'failed' | 'manual' | 'conflict';
   checks: ChecksState;
   checkRuns: CheckView[] | null;
-  /** What tonight resolves to once it lands. */
-  settings: NightSettings | null;
-  /** After 01:30 Berlin time: it may not land before tonight's run reads main. */
-  late: boolean;
 }
 
 /** A change that landed lately (merged within the last hour). */
@@ -244,8 +305,123 @@ export interface AppliedView {
   mergedAt: string;
 }
 
-export interface NightlyPrView {
+export interface PixelLabView {
+  floor: number;
+  /** The plan renews on this day of the month (`pixellab.billing_anchor_day`). */
+  anchorDay: number | null;
+  /** The next renewal, YYYY-MM-DD, and the days until it (dates in the config's time zone). */
+  renewsOn: string | null;
+  daysLeft: number | null;
+  /** From PixelLab, cached five minutes; null without the token or when the call failed. */
+  balance: { generations: number; total: number; usd: number | null } | null;
+}
+
+// --- the calendar ----------------------------------------------------------------------------
+
+/**
+ * What came of a session that has started:
+ * - running: its branch is claimed and its work is not finished;
+ * - waiting: its PR is open and waits for David (`draft`: it stopped before it finished);
+ * - taken-in / turned-away: its PR was merged / closed;
+ * - nothing: it ran and found nothing to pick;
+ * - stopped: it was started and left no PR;
+ * - missed: more than 10 minutes past its start and never started;
+ * - skipped: the app did not start it, and why.
+ */
+export type Outcome =
+  | { kind: 'running' }
+  | { kind: 'waiting'; pr: number; draft: boolean }
+  | { kind: 'taken-in'; pr: number }
+  | { kind: 'turned-away'; pr: number }
+  | { kind: 'nothing'; pr: number }
+  | { kind: 'stopped' }
+  | { kind: 'missed' }
+  | { kind: 'skipped'; why: string };
+
+/** One block on the calendar. */
+export interface BlockView {
+  /** Unique in the week: the session's id, or `nightly-<pr>` for a run from before the calendar. */
+  key: string;
+  /** The day column (a local date) and where it sits in it: minutes from midnight, and its length. */
+  date: string;
+  minute: number;
+  minutes: number;
+  /** `HH:MM`, and the weight (the preset's name; `null` when it is not known any more). */
+  at: string;
+  preset: string | null;
+  /** upcoming: can still be changed; running; past. */
+  state: 'upcoming' | 'running' | 'past';
+  /** As steering/config.json has it once the pending change lands; null for history alone. */
+  session: Session | null;
+  /**
+   * Not on main yet: `added` or `changed` by the pending change, or `removed` by it (still on
+   * main until the change lands). Drawn hatched.
+   */
+  pending: 'added' | 'changed' | 'removed' | null;
+  /** Skipped by a `changed` entry: drawn as an empty slot that can be brought back. */
+  skipped: boolean;
+  outcome: Outcome | null;
+  /** The session's id where it has one (its report is `docs/reports/<id>.md`), for the Work tab. */
+  work: string | null;
+  title: string;
+}
+
+export interface DayView {
+  date: string;
+  day: Day;
+  /** Day of the month. */
   number: number;
+  today: boolean;
+  /** PixelLab renews on this day. */
+  renews: boolean;
+  /** The weekly usage reset falls on this day, at this minute. */
+  resetAt: number | null;
+  /** Now, as a minute of this day (today only). */
+  nowAt: number | null;
+  blocks: BlockView[];
+}
+
+export interface CalendarResponse {
+  /** The server's clock: the page never uses its own for what is past. */
+  now: string;
+  /** steering/config.json on main does not validate: no session runs, and why. */
+  error: string | null;
+  /** The week shown: its Monday, the Mondays before and after, and whether it holds today. */
+  week: string;
+  earlier: string;
+  later: string;
+  current: boolean;
+  days: DayView[];
+  /** Still to come in the week shown. */
+  ahead: { sessions: number; minutes: number; pixellab: number };
+  config: SteerConfigView | null;
+  pending: PendingView | null;
+  applied: AppliedView | null;
+  pixellab: PixelLabView;
+  /** Whether this server starts the sessions, and why not. */
+  scheduler: { on: boolean; why: string | null };
+}
+
+/** The next session, for the header. */
+export interface NextResponse {
+  next: Pick<Session, 'id' | 'start' | 'day' | 'at' | 'preset'> | null;
+  error: string | null;
+}
+
+// --- the work --------------------------------------------------------------------------------
+
+export interface ReportView {
+  name: string;
+  url: string;
+  /** Rendered; null for the older ones, which are only linked. */
+  html: string | null;
+}
+
+/** An open session PR: one of the pile that waits for David. */
+export interface SessionPrView {
+  number: number;
+  /** The session's id, or null for a run from before the calendar (`claude/nightly-…`). */
+  session: string | null;
   title: string;
   url: string;
   diffUrl: string;
@@ -257,13 +433,17 @@ export interface NightlyPrView {
   mergeable: boolean;
   /** Why Take it in is disabled, or null. */
   blocked: string | null;
-  /** The changed files, counted by top-level folder (a file at the root counts as itself). */
+  /** The open session PRs it builds on (taking it in takes them in too), oldest first. */
+  buildsOn: { number: number; title: string }[];
+  /** The open session PRs built on it (turning it away turns them away too), oldest first. */
+  builtOn: { number: number; title: string }[];
+  /** What it adds on top of what it builds on: files, counted by top-level folder. */
   folders: { folder: string; files: number }[];
   files: number;
-  report: { name: string; url: string; html: string } | null;
+  report: ReportView | null;
 }
 
-/** A nightly PR merged lately: "Taken in. Staging is building it." for the first 30 minutes. */
+/** A session PR merged lately: "Taken in. Staging is building it." for the first 30 minutes. */
 export interface TakenView {
   number: number;
   title: string;
@@ -272,37 +452,12 @@ export interface TakenView {
   building: boolean;
 }
 
-export interface PixelLabView {
-  floor: number;
-  /** The plan renews on this day of the month (`pixellab.billing_anchor_day`). */
-  anchorDay: number | null;
-  /** The next renewal, YYYY-MM-DD, and the days until it (Berlin dates). */
-  renewsOn: string | null;
-  daysLeft: number | null;
-  /** From PixelLab, cached five minutes; null without the token or when the call failed. */
-  balance: { generations: number; total: number; usd: number | null } | null;
-}
-
-export interface FireView {
-  /** Run once more is set up (the two variables): the key is drawn. */
-  available: boolean;
-  /** The last start, if one was made in the last 30 minutes, and when the next may be. */
-  lastAt: string | null;
-  nextAt: string | null;
-}
-
-export interface NightsResponse {
-  settings: NightSettings | null;
-  settingsError: string | null;
-  report: { name: string; url: string; html: string } | null;
-  /** Every open nightly PR (`claude/nightly-…`), newest first. */
-  prs: NightlyPrView[];
+export interface WorkResponse {
+  /** The pile: every open session PR, oldest first. */
+  prs: SessionPrView[];
   taken: TakenView[];
-  config: SteerConfigView | null;
-  pending: PendingView | null;
-  applied: AppliedView | null;
-  pixellab: PixelLabView;
-  fire: FireView;
+  /** The reports on main, newest first; the newest few rendered. */
+  reports: ReportView[];
 }
 
 export interface PreviewRequest {
@@ -313,7 +468,6 @@ export interface PreviewRequest {
 export interface PreviewResponse {
   edits: SteerEdit[];
   rows: ChangeRow[];
-  settings: NightSettings | null;
   /** The resolver refuses the result (it is never written). */
   error: string | null;
 }
@@ -324,6 +478,13 @@ export interface SetResponse {
   /** On, merged at once (nothing to wait for), or refused (`not_allowed`: the repo setting). */
   autoMerge: 'enabled' | 'merged' | 'not_allowed' | 'failed' | null;
   pending: { number: number; url: string } | null;
+}
+
+/** Run now: the one-off session it added, and what became of the change. */
+export interface RunNowResponse extends SetResponse {
+  date: string;
+  at: string;
+  start: string;
 }
 
 export interface BoardPins {

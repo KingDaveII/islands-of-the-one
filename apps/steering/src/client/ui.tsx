@@ -5,9 +5,6 @@
  */
 import { useEffect, useState } from 'preact/hooks';
 
-/** When the nightly producer starts (Europe/Berlin): the schedule's, which the app does not read. */
-export const NIGHT_AT = '02:07';
-
 export type LampKind = 'glow' | 'ember' | 'amber' | 'pale' | 'dim' | 'deep';
 
 /**

@@ -1057,6 +1057,223 @@ a.card:focus-visible {
   animation-play-state: paused !important;
 }
 
+/* --- the calendar ------------------------------------------------------------------------ */
+
+.week-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.week-head h1 {
+  margin: 0 8px 0 0;
+}
+.week-name {
+  font: 16px/16px var(--label);
+  min-width: 136px;
+  text-align: center;
+}
+/* The week scrolls sideways inside its panel on a narrow screen. */
+.week-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.week-grid {
+  min-width: 720px;
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  gap: 0 4px;
+}
+.day-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 0 6px;
+  font: 16px/16px var(--label);
+  color: var(--ui-ink-muted);
+}
+.day-name.today {
+  color: var(--spark-glow);
+}
+.day-name .tag {
+  align-self: flex-start;
+  padding: 2px 4px;
+  background: var(--spark-ember);
+  color: var(--ui-outline);
+}
+.hours {
+  position: relative;
+  height: 576px;
+  font: 16px/16px var(--label);
+  color: var(--ui-ink-muted);
+}
+.hours span {
+  position: absolute;
+  right: 6px;
+}
+/* A day: 24 hours, 24 px each, a line every three. */
+.day {
+  position: relative;
+  height: 576px;
+  background: var(--ui-outline)
+    repeating-linear-gradient(180deg, var(--ui-outline) 0 70px, var(--ui-panel) 70px 72px);
+  box-shadow: inset 0 0 0 2px var(--ui-bevel);
+}
+.day.today {
+  box-shadow: inset 0 0 0 2px var(--spark-amber);
+}
+.placing .day {
+  cursor: copy;
+}
+.day .reset {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--spark-ember);
+  padding: 2px 4px;
+  font: 16px/16px var(--label);
+  color: var(--spark-amber);
+  pointer-events: none;
+}
+.day .now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--spark-glow);
+  pointer-events: none;
+}
+/* A session: its weight is its colour, its height its length. */
+.block {
+  --w: var(--husk-shell);
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 2px 4px;
+  border: 2px solid var(--ui-outline);
+  border-radius: 0;
+  background: var(--w);
+  color: var(--ui-outline);
+  font: 16px/16px var(--label);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+.w-light {
+  --w: var(--hollow-lavender);
+}
+.w-normal {
+  --w: var(--spark-amber);
+}
+.w-heavy {
+  --w: var(--spark-ember);
+}
+.key.weight {
+  --face: var(--w);
+  --lip: var(--w);
+  --ink: var(--ui-outline);
+  touch-action: none;
+}
+.key.weight[aria-pressed='true'] {
+  box-shadow:
+    var(--raised),
+    0 0 0 4px var(--spark-glow);
+}
+.key.weight:disabled {
+  --face: var(--w);
+  --ink: var(--ui-outline);
+  box-shadow: inset 0 0 0 2px var(--ui-outline);
+}
+.block.movable {
+  touch-action: none;
+  cursor: grab;
+}
+.block .at {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 0 2px;
+}
+.block.hatched .at {
+  background: var(--w);
+}
+/* Hollow: repeats every week. Full: this once. */
+.block .mark {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 4px;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.block .mark.full {
+  background: currentColor;
+}
+/* Already run: outlined in its weight on the dark. */
+.block.past {
+  background: var(--ui-panel);
+  border-color: var(--w);
+  color: var(--w);
+}
+/* Pending: hard-edged stripes until the change lands. */
+.block.hatched {
+  background: repeating-linear-gradient(135deg, var(--w) 0 6px, var(--hollow-light) 6px 12px);
+}
+/* Skipped this once, or going with the pending change: an empty slot. */
+.block.gone {
+  background: repeating-linear-gradient(135deg, var(--ui-panel) 0 6px, var(--ui-outline) 6px 12px);
+  border-color: var(--ui-bevel);
+  color: var(--ui-ink-muted);
+  text-decoration: line-through;
+}
+.block.sel {
+  box-shadow: 0 0 0 4px var(--spark-glow);
+  z-index: 1;
+}
+.block:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+  z-index: 2;
+}
+.block.preview {
+  background: var(--spark-glow);
+  border-style: dashed;
+  pointer-events: none;
+}
+.block.ghost {
+  position: fixed;
+  left: 0;
+  right: auto;
+  z-index: 10;
+  min-height: 24px;
+  pointer-events: none;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 8px;
+  border-top: 2px solid var(--ui-rim);
+  color: var(--ui-ink-muted);
+}
+.session .remove {
+  border-top: 2px solid var(--ui-bevel);
+  padding-top: 12px;
+}
+.ahead .numbers .n {
+  font: 32px/32px var(--label);
+}
+.own input {
+  width: 96px;
+}
+.work .list + .list {
+  margin-top: 8px;
+}
+
 /* --- phone ------------------------------------------------------------------------------- */
 
 @media (max-width: 1199px) {
