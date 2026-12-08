@@ -70,6 +70,7 @@ export function withCache(inner: GitHub, ttlMs = CACHE_MS, now = () => Date.now(
     closePull: write(g.closePull.bind(g)),
     mergePull: write(g.mergePull.bind(g)),
     enableAutoMerge: write(g.enableAutoMerge.bind(g)),
+    rerunFailedChecks: write(g.rerunFailedChecks.bind(g)),
     fresh: inner,
     clear: () => {
       entries.clear();

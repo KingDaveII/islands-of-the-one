@@ -149,6 +149,9 @@ Generate new token.
     in or turned away, or when a start failed).
   - **Checks:** Read-only, optional: the Work tab shows a session PR's checks with it, "checks
     unknown" without.
+  - **Actions:** Read and write, optional: **Run the check again** on a pending change whose
+    check failed starts that check's failed jobs again (GitHub's "Re-run failed jobs"). Without
+    it the tab says GitHub would not start them; Withdraw still works.
   - Metadata: Read-only (GitHub adds it).
 
 Keep it in your password manager or a local, untracked env file; never in the repo.
@@ -233,7 +236,8 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   from before the calendar (`claude/nightly-…`) are shown at the time their PR was opened.
   **Still to come this week:** the sessions left, their hours and PixelLab generations at most,
   and whether the app starts them (or why not). **The change:** the pending change as old → new
-  with its checks, **Rebuild** and **Withdraw**. Below, **Who works** (`roles_disabled`: Pause,
+  with its checks, **Run the check again** (when one failed), **Rebuild** and **Withdraw**.
+  Below, **Who works** (`roles_disabled`: Pause,
   Bring back; and each role's standing model, the producer's first, `models.roles`), **Pins** in order (Unpin; pin from a card on the Board, where a pinned card shows
   a small pin mark) and **PixelLab** (the meter: one cell per 5 % of the month's generations, the
   floor as ember cells, "N of M left", the days until renewal; **Change the floor**, after a
@@ -271,9 +275,12 @@ deletes the branch. Until then the week shows the change striped.
   new edit.
 - **Refused edits** change nothing and say why: "That slot is taken.", a time that has passed,
   a config the resolver would not accept.
-- **Checks failed:** the tab says so, links the checks and offers Withdraw. **Auto-merge refused**
-  ("Allow auto-merge" off): "Allow auto-merge is off in the repository settings", the PR left open
-  for a hand merge. With no required checks GitHub reports the PR ready at once, and the app merges
+- **Checks failed:** the tab says so, links the checks and offers **Run the check again** and
+  Withdraw. Run the check again re-runs the failed jobs of each failed GitHub Actions run on the
+  same commit (`rerun-failed-jobs`); auto-merge stays on, so the change lands once they pass. A
+  failed check from another app, or a run GitHub will not start again yet, is refused in one line.
+  **Auto-merge refused** ("Allow auto-merge" off): "Allow auto-merge is off in the repository
+  settings", the PR left open for a hand merge. With no required checks GitHub reports the PR ready at once, and the app merges
   it (squash) straight away.
 
 **Models and usage.** The app cannot see how much usage of a model is left, and says so in one

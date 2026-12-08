@@ -7,6 +7,7 @@ import { loadConfig } from '../src/server/config.js';
 import { demoSeed } from '../src/server/fixtures.js';
 import { createFire } from '../src/server/fire.js';
 import {
+  actionsRunId,
   classifyAutoMergeErrors,
   combineChecks,
   combineRuns,
@@ -245,6 +246,64 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
     await app.close();
   });
 
+  it('run the check again: rerun-failed-jobs once per failed Actions run of the repo, no other', async () => {
+    const { fake, github } = await start();
+    const app = buildApp({ github, demo: false, now: () => NOW });
+    const post = (url: string, payload: unknown) =>
+      app.inject({
+        method: 'POST',
+        url,
+        headers: {
+          host: HOST,
+          origin: 'http://localhost:5180',
+          'content-type': 'application/json',
+        },
+        payload: JSON.stringify(payload),
+      });
+    await post('/api/steer/set', { edits: [{ kind: 'pin', issue: 175 }] });
+    const pull = fake.gh.state.pulls.find((p) => p.head.startsWith('steer/config-'));
+    if (pull === undefined) throw new Error('no pending change');
+    const pr = pull.number;
+    // Nothing failed yet (the checks run): nothing to run again.
+    const early = await post('/api/steer/rerun', { pr });
+    expect(early.statusCode).toBe(409);
+    expect(early.json()).toMatchObject({ message: `No check of #${String(pr)} has failed.` });
+
+    fake.gh.finishChecks(pull.headSha, 'failure');
+    const runs = fake.gh.state.checks[pull.headSha] ?? [];
+    const failed = runs.find((r) => r.state === 'failure');
+    const id = actionsRunId(failed?.url ?? '', 'KingDaveII/islands-of-the-one');
+    expect(id).not.toBeNull();
+    fake.requests.length = 0;
+    expect((await post('/api/steer/rerun', { pr })).statusCode).toBe(200);
+    expect(
+      fake.requests
+        .filter((r) => r.method !== 'GET')
+        .map((r) => [r.method, r.url.replace('/repos/KingDaveII/islands-of-the-one', '')]),
+    ).toEqual([['POST', `/actions/runs/${String(id)}/rerun-failed-jobs`]]);
+    expect((await github.listChecks(pull.headSha))?.map((r) => r.state)).toEqual([
+      'pending',
+      'success',
+      'success',
+    ]);
+
+    // A failed check of another app, or a run in another repository: not the app's to start.
+    fake.gh.finishChecks(pull.headSha, 'failure');
+    const [first] = fake.gh.state.checks[pull.headSha] ?? [];
+    if (first === undefined) throw new Error('no checks');
+    first.url = 'https://ci.example.com/build/7';
+    expect(await github.rerunFailedChecks(pull.headSha)).toBe(0);
+    first.url = 'https://github.com/someone/else/actions/runs/7/job/8';
+    expect(await github.rerunFailedChecks(pull.headSha)).toBe(0);
+    fake.requests.length = 0;
+    const none = await post('/api/steer/rerun', { pr });
+    expect(none.statusCode).toBe(409);
+    expect(fake.requests.filter((r) => r.method !== 'GET')).toEqual([]);
+    // Only the app's own changes.
+    expect((await post('/api/steer/rerun', { pr: 189 })).statusCode).toBe(409);
+    await app.close();
+  });
+
   it('auto-merge refused by the repo setting: classified, the PR left open; merges with a merge commit', async () => {
     const { fake, github } = await start();
     fake.gh.state.allowAutoMerge = false;
@@ -302,6 +361,19 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
     expect(classifyAutoMergeErrors(['Resource not accessible by personal access token'])).toBe(
       'failed',
     );
+  });
+
+  it('finds an Actions check’s workflow run in its link, only in this repository', () => {
+    const repo = 'KingDaveII/islands-of-the-one';
+    const run = 'https://github.com/KingDaveII/islands-of-the-one/actions/runs/48121367363';
+    expect(actionsRunId(`${run}/job/147672552647`, repo)).toBe(48121367363);
+    expect(actionsRunId(run, repo)).toBe(48121367363);
+    expect(actionsRunId(`${run.toLowerCase()}?pr=193`, repo)).toBe(48121367363);
+    expect(actionsRunId('https://github.com/someone/else/actions/runs/1/job/2', repo)).toBeNull();
+    expect(actionsRunId(`https://github.com/${repo}/pull/193/checks`, repo)).toBeNull();
+    expect(actionsRunId(`https://github.com/${repo}/actions/runs/x/job/2`, repo)).toBeNull();
+    expect(actionsRunId(`https://github.com/${repo}-fork/actions/runs/1`, repo)).toBeNull();
+    expect(actionsRunId('', repo)).toBeNull();
   });
 
   it('combines check runs: any failure fails, anything running is pending', () => {

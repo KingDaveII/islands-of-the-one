@@ -22,6 +22,7 @@ import {
   assertOwnBranch,
   assertSessionBranch,
   assertWritableFile,
+  actionsRunId,
   combineRuns,
   GitHubError,
 } from './github.js';
@@ -77,6 +78,11 @@ export interface MemoryGitHub extends GitHub {
   /** Test hook: GitHub's auto-merge runs (every open auto-merge PR whose checks passed merges). */
   settle(): number[];
   /**
+   * GitHub's rerun-failed-jobs for one workflow run: its failed checks start again (pending).
+   * False when no commit has a check of that run.
+   */
+  rerunRun(runId: number): boolean;
+  /**
    * Test hook, a session at work: a commit on a branch that changes these files, its checks
    * passed. Moves the branch and its open PR; returns the commit.
    */
@@ -114,6 +120,19 @@ export function createMemoryGitHub(
     );
   let nextSha = 1;
   const madeAt = new Map<string, number>();
+  /** Each new commit's workflow runs: CI ("check + build", "e2e-smoke") and Guard. */
+  let nextRun = 48_000_000_000;
+  const runsOf = new Map<string, { ci: number; guard: number }>();
+  /** A required check's link, as GitHub gives an Actions job's. */
+  const checkUrl = (sha: string, name: string, i: number): string => {
+    let runs = runsOf.get(sha);
+    if (runs === undefined) {
+      runs = { ci: nextRun++, guard: nextRun++ };
+      runsOf.set(sha, runs);
+    }
+    const run = name === 'guard' ? runs.guard : runs.ci;
+    return url(`actions/runs/${String(run)}/job/${String(run * 10 + i)}`);
+  };
 
   const find = (method: string, number: number): Issue => {
     const issue = state.issues.find((i) => i.number === number);
@@ -185,8 +204,23 @@ export function createMemoryGitHub(
     state.checks[sha] = REQUIRED_CHECKS.map((name, i) => ({
       name,
       state: outcome === 'failure' && i === 0 ? 'failure' : 'success',
-      url: url(`commit/${sha}/checks`),
+      url: checkUrl(sha, name, i),
     }));
+  }
+
+  function rerunRun(runId: number): boolean {
+    let found = false;
+    for (const [sha, runs] of Object.entries(state.checks)) {
+      for (const r of runs) {
+        if (actionsRunId(r.url, state.repo) !== runId) continue;
+        found = true;
+        if (r.state !== 'failure') continue;
+        r.state = 'pending';
+        // Demo mode: they pass a while later, like a new commit's.
+        madeAt.set(sha, now().getTime());
+      }
+    }
+    return found;
   }
 
   /** GitHub's mergeable and mergeable_state for an open PR. */
@@ -283,6 +317,7 @@ export function createMemoryGitHub(
     state,
     finishChecks,
     settle,
+    rerunRun,
 
     listCommits(_branch, count) {
       return Promise.resolve(copy(state.commits.slice(0, count)));
@@ -488,10 +523,10 @@ export function createMemoryGitHub(
       }
       const sha = newSha();
       state.snapshots[sha] = { parent, message, files: { ...base, [path]: content } };
-      state.checks[sha] = REQUIRED_CHECKS.map((name) => ({
+      state.checks[sha] = REQUIRED_CHECKS.map((name, i) => ({
         name,
         state: 'pending',
-        url: url(`commit/${sha}/checks`),
+        url: checkUrl(sha, name, i),
       }));
       madeAt.set(sha, now().getTime());
       return Promise.resolve(sha);
@@ -575,6 +610,16 @@ export function createMemoryGitHub(
       }
       merge(pull);
       return Promise.resolve();
+    },
+
+    rerunFailedChecks(sha) {
+      const ids = new Set<number>();
+      for (const r of state.checks[sha] ?? []) {
+        const id = actionsRunId(r.url, state.repo);
+        if (r.state === 'failure' && id !== null) ids.add(id);
+      }
+      for (const id of ids) rerunRun(id);
+      return Promise.resolve(ids.size);
     },
 
     enableAutoMerge(nodeId): Promise<AutoMergeResult> {

@@ -86,6 +86,8 @@ export const api = {
   preview: (edits: SteerEdit[]) => post<PreviewResponse>('steer/preview', { edits }),
   set: (edits: SteerEdit[]) => post<SetResponse>('steer/set', { edits }),
   withdraw: (pr: number) => post<OkResponse>('steer/withdraw', { pr }),
+  /** Run the check again: the failed jobs of the pending change's checks start again. */
+  rerun: (pr: number) => post<OkResponse>('steer/rerun', { pr }),
   runNow: (preset: Weight) => post<RunNowResponse>('steer/run-now', { preset }),
   /** `also`: the sessions it builds on, as the confirm listed them. */
   takeIn: (n: number, sha: string, also: number[]) =>

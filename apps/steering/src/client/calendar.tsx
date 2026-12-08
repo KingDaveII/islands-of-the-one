@@ -139,9 +139,15 @@ export function CalendarTab({ shared }: { shared: Shared }) {
     };
   }, [waiting, cal.reload]);
 
-  // Earlier and later weeks with the arrow keys.
+  // Earlier and later weeks with the arrow keys, from the week on screen. The handler reads it
+  // from a ref set while rendering: an effect runs after the paint, so a handler bound to the
+  // data in an effect still held the week before for a moment, and a key pressed as a new week
+  // appeared stepped from the old one (and could land back on the week it left).
+  const shown = useRef(c);
+  shown.current = c;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const c = shown.current;
       if (c === null || e.altKey || e.ctrlKey || e.metaKey) return;
       const t = e.target;
       if (t instanceof HTMLElement && t.closest('input, select, textarea, [contenteditable]')) {
@@ -156,7 +162,7 @@ export function CalendarTab({ shared }: { shared: Shared }) {
     return () => {
       removeEventListener('keydown', onKey);
     };
-  }, [c]);
+  }, []);
 
   /** One write: a refusal (the time has passed, the slot is taken) is a toast, the rest stays. */
   async function act<T>(action: () => Promise<T>, said: string | ((r: T) => string)) {
@@ -1020,7 +1026,7 @@ function PendingBlock(props: { p: PendingView; c: CalendarResponse; busy: boolea
             <a href={`${p.url}/checks`} target="_blank" rel="noopener noreferrer">
               See it on GitHub
             </a>
-            , or withdraw it.
+            , run it again (a check can fail for no fault of the change), or withdraw it.
           </span>
         </p>
       )}
@@ -1048,6 +1054,21 @@ function PendingBlock(props: { p: PendingView; c: CalendarResponse; busy: boolea
       )}
       <Checks runs={p.checkRuns} />
       <div class="actions">
+        {p.state === 'failed' && (
+          <button
+            type="button"
+            class="key"
+            disabled={busy}
+            onClick={() =>
+              void act(
+                () => api.rerun(p.number),
+                'The failed checks run again. It lands once they pass.',
+              )
+            }
+          >
+            Run the check again
+          </button>
+        )}
         {p.state === 'conflict' && (
           <button
             type="button"

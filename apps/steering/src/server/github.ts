@@ -162,6 +162,12 @@ export interface GitHub {
   mergePull(number: number, input: { method: 'merge' | 'squash'; sha: string }): Promise<void>;
   /** Turns on auto-merge (squash): GraphQL's enablePullRequestAutoMerge, the one GraphQL call. */
   enableAutoMerge(nodeId: string): Promise<AutoMergeResult>;
+  /**
+   * Starts the failed jobs of a commit's failed GitHub Actions checks again (GitHub's
+   * rerun-failed-jobs, once per workflow run). The number of workflow runs started again: 0
+   * when no failed check is an Actions run of this repository.
+   */
+  rerunFailedChecks(sha: string): Promise<number>;
 }
 
 /** The only files the app ever writes. */
@@ -214,6 +220,18 @@ export function assertDeletableBranch(branch: string): void {
   ) {
     throw new WriteRefused('The app deletes only its own branches and sessions’ branches.');
   }
+}
+
+/**
+ * The workflow run an Actions check belongs to, from its link
+ * (`https://github.com/<repo>/actions/runs/<id>/job/<job>`), or null when the link is not one
+ * of this repository's runs.
+ */
+export function actionsRunId(url: string, repo: string): number | null {
+  const prefix = `https://github.com/${repo.toLowerCase()}/actions/runs/`;
+  if (!url.toLowerCase().startsWith(prefix)) return null;
+  const id = /^(\d{1,15})(?:[/?#]|$)/.exec(url.slice(prefix.length))?.[1];
+  return id === undefined ? null : Number(id);
 }
 
 /** GraphQL's refusal, classified without quoting GitHub's message (it may echo the request). */
@@ -547,6 +565,28 @@ export function createRestGitHub(options: RestOptions): GitHub {
         if (err instanceof GitHubError) return null;
         throw err;
       }
+    },
+
+    async rerunFailedChecks(sha) {
+      const raw = await json<{
+        check_runs: {
+          status: string;
+          conclusion: string | null;
+          details_url: string | null;
+          html_url: string | null;
+          app: { slug?: string } | null;
+        }[];
+      }>('GET', `${repoPath}/commits/${enc(sha)}/check-runs?per_page=100`);
+      const ids = new Set<number>();
+      for (const r of raw.check_runs) {
+        if (checkState(r) !== 'failure' || r.app?.slug !== 'github-actions') continue;
+        const id = actionsRunId(r.details_url ?? r.html_url ?? '', repo);
+        if (id !== null) ids.add(id);
+      }
+      for (const id of ids) {
+        await call('POST', `${repoPath}/actions/runs/${id}/rerun-failed-jobs`, {});
+      }
+      return ids.size;
     },
 
     async branchSha(branch) {

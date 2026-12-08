@@ -369,6 +369,37 @@ describe('the Calendar tab (demo mode)', () => {
     expect(problems).toEqual([]);
     await page.close();
   });
+
+  it('steps from the week on screen with a key pressed the moment it appears', async () => {
+    // Once in CI an arrow key right after "today" stepped from the week before (still held by
+    // the key handler until Preact's effects ran after the paint) and so stayed on this week.
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems);
+    await page.locator('.week-grid .block').first().waitFor();
+    const name = page.locator('.week-name');
+    const thisWeek = (await name.textContent()) ?? '';
+    await page.getByRole('button', { name: 'Earlier week' }).click();
+    await expect.poll(() => name.textContent(), SLOW).not.toBe(thisWeek);
+    const lastWeek = await name.textContent();
+    await page.getByRole('button', { name: 'today' }).click();
+    await expect.poll(() => name.textContent(), SLOW).toBe(thisWeek);
+    await nextWeek(page);
+
+    // ArrowLeft in the same task that draws this week again: before any effect can run.
+    await page.evaluate(`(() => {
+      const el = document.querySelector('.week-name');
+      const seen = new MutationObserver(() => {
+        if (el.textContent !== ${JSON.stringify(thisWeek)}) return;
+        seen.disconnect();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      });
+      seen.observe(el, { subtree: true, childList: true, characterData: true });
+    })()`);
+    await page.getByRole('button', { name: 'today' }).click();
+    await expect.poll(() => name.textContent(), SLOW).toBe(lastWeek);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
 });
 
 describe('the Calendar tab’s changes (demo mode, its own fake)', () => {
@@ -606,6 +637,39 @@ describe('the Calendar tab’s changes (demo mode, its own fake)', () => {
     await ops.getByRole('button', { name: 'Bring back' }).waitFor();
     await ops.getByText('paused for every session').waitFor();
     expect(await ops.locator('.changed').count()).toBe(0);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('a failed check: "Run the check again" starts it again, and the change waits once more', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, at, 'accept');
+    const reviewer = page.locator('.who [data-role="reviewer"]');
+    await reviewer.getByRole('button', { name: 'Pause' }).click();
+    const change = page.getByRole('article', { name: 'The change' });
+    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
+    const again = change.getByRole('button', { name: 'Run the check again' });
+    expect(await again.count()).toBe(0);
+
+    const pull = steerPull();
+    if (pull === undefined) throw new Error('no pending change');
+    fake.finishChecks(pull.headSha, 'failure');
+    await page.reload();
+    await change.getByText('A check failed, so it does not land.').waitFor();
+    await again.click();
+    await page.getByText('The failed checks run again. It lands once they pass.').waitFor();
+    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
+    expect(await again.count()).toBe(0);
+    expect(fake.state.checks[pull.headSha]?.map((r) => r.state)).toEqual([
+      'pending',
+      'success',
+      'success',
+    ]);
+    expect(steerPull()?.headSha).toBe(pull.headSha);
+
+    // Leave main as it was for the tests after this one.
+    await change.getByRole('button', { name: 'Withdraw' }).click();
+    await expect.poll(() => steerPull(), SLOW).toBeUndefined();
     expect(problems).toEqual([]);
     await page.close();
   });
