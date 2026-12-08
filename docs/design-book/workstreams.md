@@ -181,7 +181,7 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 - [x] Confirm on the Writ tablet art that one Writ line holds 12 Old Letters (LORE's lean-hand cap, 2026-10-15). MAIN has no engine limit; if the tablet fits a different number, say it before M2 Task 4. Closed 2026-10-18: ART left the number to LORE and GAME DESIGN, and Task 4a shipped 12 letters (\`writ.json\` lineLetters).
 - [x] Done 2026-12-08 (#152): Seal kit mock: `art/clean/seal-kit/kit.py` still draws the knots' 2×2 middle filled; the game already draws the hole. Promised to MAIN on 2026-10-19 for the next Task 5 PR.
 - [x] Done 2026-12-08 (#153): Sync `docs/design-system/tokens.json` with `palette.json`: it lacked `elements` and `remembranceOutfit`, including Wing's wheel-brass. Through an `art/` PR.
-- [ ] `art/jobs/README.md` still marks remembrance-sheathed as "(to run)"; it has run three times.
+- [x] `art/jobs/README.md` still marks remembrance-sheathed as "(to run)"; it has run three times. Done 2026-12-08: the row now reads #114 (prompt), #116, #118, #120 (raw runs), with the sheets #117, #119, #121.
 - [ ] The rest of Task 5's looks: the unnamed plot, the clay tile and the panel.
 - [ ] The M2 UI kit.
 - [ ] Later: the hung-weapon sprites drawn from the rack's peg points.
