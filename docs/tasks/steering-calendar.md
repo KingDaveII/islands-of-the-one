@@ -88,8 +88,8 @@ In `.claude/prompts/nightly-producer.md` (keep the file name; say "session" in t
   not started by the app: stop as above.
 - **Another run has it:** if a PR from that branch already exists (draft or not), stop. Remove the
   old rules about finishing a dead session's draft and about run numbers.
-- **Earlier work still waiting:** see section 6; the app decides this before it starts a run, the
-  producer does not.
+- **Earlier work still waiting:** the branch may start from an earlier session's branch, not
+  from `main` (section 6). Record the base and treat only `base..HEAD` as this session's work.
 - Everything else (trusted input, tickets and answers, splitting remarks, picking tasks, the
   reviewer, the report's sections, never merging) is unchanged. The report's title is "Session
   <id>" and says the weight and whether the session repeats.
@@ -160,17 +160,40 @@ The **Work** tab lists the sessions' reports and PRs, newest first, with slice 2
 "Turn it away". The read-only "tonight" block and the scope-reduced controls from slice 2 go.
 "Who works" (pausing a role) and the pins move under the Calendar tab's side panel.
 
-## 6. When earlier work is still waiting
+## 6. When earlier work is still waiting: build on top
 
-A session starts from `main`. If an earlier session's PR is still open, the new one would not see
-that work and would collide with it. Rule for this slice (David may change it later):
+David reviews like a reviewer who may be away for days; the sessions must keep going meanwhile. So
+a session whose predecessors are not yet taken in **builds on top of them**.
 
-- **A session does not start while an earlier session's PR is open.** The app marks it "skipped:
-  earlier work waits for you" and, if no such ticket is open, files one ticket for David ("Take in
-  or turn away the work of session <id>") so it shows under Needs you.
+- **The claim's starting point:** if session PRs are open, the app creates `claude/session-<id>`
+  from the head of the **newest open session branch**; otherwise from `main`'s head. The app
+  passes nothing else to the run.
+- **The producer** records `git rev-parse HEAD` at its start as the session's base
+  (`.claude/state/session-base`). "This session's work" is `base..HEAD` everywhere: the reviewer's
+  diff, the report, the PR body's list. Checks still run on the whole branch.
+- **The PR** targets `main`. Its body starts with "Builds on #N (session <id>), not yet taken in."
+  when it does, and lists only this session's tasks. The report says the same.
+- **Taking in** (slice 2's key): taking in a session takes in everything it builds on; the confirm
+  lists them ("This also takes in sessions …"). After the merge, the app closes nothing by hand:
+  GitHub marks the earlier PRs merged because their commits are in `main`. Taking in an earlier
+  one alone is allowed; the later ones stay open.
+- **Turning away** a session also turns away every session built on it; the confirm lists them.
+  For each turned-away PR the app closes it, deletes its branch, and resets its issues (the
+  `Fixes #n` lines): remove `done` and `agent:claimed`, add `agent:ready` back, and comment one
+  line saying which session's work was turned away. Remarks it acknowledged stay acknowledged; the
+  tasks they became are open again.
+- **A limit on the pile:** with `sessions.max_unreviewed` (default 7) open session PRs, the next
+  session is skipped ("skipped: seven sessions wait for you") and one ticket is filed if none is
+  open. This is the brake for a long absence, not the normal case.
 - **A session does not start while another is still running** (its branch exists with no PR yet,
   and it began less than its length plus 30 minutes ago): "skipped: the earlier session was still
   running".
+- **Staging** still deploys only from `main`, so stacked work is playable only once taken in. The
+  Work tab shows the pile oldest first, each with what it adds.
+- If a stacked branch no longer merges into `main` cleanly (David changed `main` by hand), the
+  producer's first step in the next session on top is to merge `origin/main` into its branch, fix
+  what conflicts in files its agents own, and say so in the report; a conflict it cannot resolve
+  becomes a ticket and the session does no other work.
 
 ## 7. Switching over
 
@@ -187,8 +210,9 @@ that work and would collide with it. Rule for this slice (David may change it la
 - Resolver: occurrences across a week, `changed` and skipped occurrences, overlap refusal, both
   daylight-saving cases, the 20-minute window, the fallback.
 - Scheduler, with a fake clock and the fake GitHub: starts once at the time, never twice after a
-  restart, skips a missed slot, both rules of section 6, a failed start releases its claim,
-  nothing in demo mode.
+  restart, skips a missed slot, a failed start releases its claim, nothing in demo mode; section
+  6: claims from the newest open session branch, the pile limit, the still-running rule.
+- Taking in a stacked session, turning one away with those built on it, and the label resets.
 - Calendar edits as pure functions from (config, action) to config, each validated.
 - Browser, demo mode with a fake clock: drag a heavy session onto a day, change one occurrence of
   a repeating session, skip one, see a pending change land, see history.
