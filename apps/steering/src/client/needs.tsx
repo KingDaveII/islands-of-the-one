@@ -12,7 +12,7 @@ export function NeedsTab({ shared }: { shared: Shared }) {
   const waiting = list.filter((t) => t.answered);
   return (
     <section class="narrow needs">
-      <h1>Needs you</h1>
+      <h1 class="plate">Needs you</h1>
       <Status loaded={tickets} />
       {tickets.data !== null && list.length === 0 && (
         <p class="tablet note">
@@ -23,7 +23,7 @@ export function NeedsTab({ shared }: { shared: Shared }) {
       {open.map((t) => (
         <TicketCard key={t.number} ticket={t} shared={shared} />
       ))}
-      {waiting.length > 0 && <h2>Answered, waiting for the next night</h2>}
+      {waiting.length > 0 && <h2 class="plate">Answered, waiting for the next night</h2>}
       {waiting.map((t) => (
         <TicketCard key={t.number} ticket={t} shared={shared} />
       ))}

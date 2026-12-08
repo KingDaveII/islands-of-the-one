@@ -228,6 +228,15 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - It files remarks in exactly the shape of `steering/README.md` (`src/server/bodies.ts`, tested
   against that file's examples): change the shape there and in the app together. Its comments never
   carry the producer's signature line. The game's palette and bitmap-font rules do not apply to it.
+- Its Nights tab changes `steering/config.json` (who works, pins, the PixelLab floor) only through a
+  PR on a `steer/config-<UTC time>` branch with auto-merge on, so a change lands only once the
+  required checks pass ("Allow auto-merge" must be on). It writes no other file and no other branch
+  (fenced in `src/server/github.ts`, tested); it touches a `claude/…` branch only to merge or close
+  the nightly PR. No test may depend on the values in `steering/config.json`, since David changes
+  it through the app and those PRs must pass CI: tests that pin values use a fixed fixture, and the
+  live file is only round-tripped and validated (`apps/steering/test/steer.test.ts`,
+  `tools/steer-resolve.test.mjs`). Optional variables: `STEERING_PIXELLAB_TOKEN` (the balance meter) and
+  `STEERING_FIRE_URL` + `STEERING_FIRE_TOKEN` ("Run once more", one start per 30 minutes).
 
 ## Environment notes
 

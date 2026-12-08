@@ -1,31 +1,96 @@
 /**
- * An in-memory GitHub: the read-only demo mode (no token) and the tests' fake. It holds a few
- * commits, remarks, tickets and tasks in every column, a nightly PR, a config and a report.
- * Writes change only this process's memory; nothing reaches GitHub.
+ * An in-memory GitHub: demo mode (no token) and the tests' fake. It holds a few commits,
+ * remarks, tickets and tasks in every column, a nightly PR, a config and a report, and enough of
+ * git and pull requests for the Nights tab's writes: commits on top of main, the app's branches,
+ * PRs with their checks, auto-merge and merging. Writes change only this process's memory;
+ * nothing reaches GitHub.
  */
+import type { CheckView } from '../shared/types.js';
 import { buildRemarkBody, buildTicketBody, PRODUCER_SIGNATURE } from './bodies.js';
-import type { ChecksState, Comment, Commit, GitHub, Issue, IssueQuery, Pull } from './github.js';
-import { GitHubError } from './github.js';
+import type {
+  AutoMergeResult,
+  Comment,
+  Commit,
+  GitHub,
+  Issue,
+  IssueQuery,
+  Pull,
+  PullDetail,
+} from './github.js';
+import {
+  assertDeletableBranch,
+  assertOwnBranch,
+  assertWritableFile,
+  combineRuns,
+  GitHubError,
+} from './github.js';
 import { TRUSTED_AUTHOR } from './rules.js';
+
+/** A commit off main: its parent and every file as it is in it. */
+export interface Snapshot {
+  parent: string | null;
+  message: string;
+  files: Record<string, string>;
+}
 
 export interface MemorySeed {
   repo: string;
+  /** main's history, newest first: commits[0] is main's head, whose files are `files`. */
   commits: Commit[];
   issues: Issue[];
   comments: Record<number, Comment[]>;
+  /** The files on main. */
   files: Record<string, string>;
   pulls: Pull[];
-  checks: Record<string, ChecksState>;
+  /** Each commit's check runs; a commit with none listed reads as "cannot be read". */
+  checks: Record<string, CheckView[]>;
+  /** Branches other than main: name → head commit. */
+  branches: Record<string, string>;
+  /** Commits off main (the app's, a nightly PR's head). */
+  snapshots: Record<string, Snapshot>;
+  /** A PR's changed files, where no snapshot says. */
+  pullFiles: Record<number, string[]>;
+  /** GitHub's mergeable_state for a PR, where it should not follow from its checks. */
+  mergeableState: Record<number, string>;
+  /** The repository setting "Allow auto-merge". */
+  allowAutoMerge: boolean;
+}
+
+export interface MemoryOptions {
+  /**
+   * Demo mode: a new commit's checks pass this long after it is made, and an auto-merge PR
+   * whose checks passed merges on the next read, as on GitHub. Unset (the tests): checks wait
+   * for `finishChecks` and merges for `settle`.
+   */
+  checksAfterMs?: number;
 }
 
 export interface MemoryGitHub extends GitHub {
   /** The current state, for tests to look at. */
   readonly state: MemorySeed;
+  /** Test hook: the checks on a commit finish. */
+  finishChecks(sha: string, outcome: 'success' | 'failure'): void;
+  /** Test hook: GitHub's auto-merge runs (every open auto-merge PR whose checks passed merges). */
+  settle(): number[];
+}
+
+/** The checks main requires, by their names (a new commit starts them, pending). */
+export const REQUIRED_CHECKS = ['check + build', 'e2e-smoke', 'guard'];
+
+/** A guard's refusal as a rejected promise, as the REST client gives it. */
+function refusal(check: () => void): Promise<never> | null {
+  try {
+    check();
+    return null;
+  } catch (err) {
+    return Promise.reject(err instanceof Error ? err : new Error(String(err)));
+  }
 }
 
 export function createMemoryGitHub(
   seed: MemorySeed,
   now: () => Date = () => new Date(),
+  options: MemoryOptions = {},
 ): MemoryGitHub {
   const state: MemorySeed = structuredClone(seed);
   let nextComment =
@@ -36,18 +101,126 @@ export function createMemoryGitHub(
         .flat()
         .map((c) => c.id),
     );
+  let nextSha = 1;
+  const madeAt = new Map<string, number>();
 
   const find = (method: string, number: number): Issue => {
     const issue = state.issues.find((i) => i.number === number);
     if (issue === undefined) throw new GitHubError(method, `/issues/${number}`, 404);
     return issue;
   };
+  const pullOf = (method: string, number: number): Pull => {
+    const pull = state.pulls.find((p) => p.number === number);
+    if (pull === undefined) throw new GitHubError(method, `/pulls/${number}`, 404);
+    return pull;
+  };
+  const isPull = (number: number): boolean => state.pulls.some((p) => p.number === number);
   const copy = <T>(v: T): T => structuredClone(v);
   const url = (path: string) => `https://github.com/${state.repo}/${path}`;
+  const mainSha = (): string => state.commits[0]?.sha ?? '';
+  const newSha = (): string =>
+    `${String(nextSha++).padStart(8, '0')}${now().getTime().toString(16)}`
+      .padEnd(40, 'a')
+      .slice(0, 40);
+  const filesAt = (ref: string): Record<string, string> | null => {
+    if (ref === 'main' || ref === mainSha()) return state.files;
+    const sha = state.branches[ref] ?? ref;
+    return state.snapshots[sha]?.files ?? null;
+  };
+  const nextNumber = (): number =>
+    1 + Math.max(0, ...state.issues.map((i) => i.number), ...state.pulls.map((p) => p.number));
+
+  function finishChecks(sha: string, outcome: 'success' | 'failure'): void {
+    madeAt.delete(sha);
+    state.checks[sha] = REQUIRED_CHECKS.map((name, i) => ({
+      name,
+      state: outcome === 'failure' && i === 0 ? 'failure' : 'success',
+      url: url(`commit/${sha}/checks`),
+    }));
+  }
+
+  /** GitHub's mergeable and mergeable_state for an open PR. */
+  function mergeability(pull: Pull): { mergeable: boolean | null; state: string } {
+    const set = state.mergeableState[pull.number];
+    if (set !== undefined) {
+      return { mergeable: set === 'dirty' ? false : set === 'unknown' ? null : true, state: set };
+    }
+    if (pull.draft) return { mergeable: true, state: 'draft' };
+    const snap = state.snapshots[pull.headSha];
+    if (snap?.parent != null && snap.parent !== mainSha()) {
+      // Built on an older main: a conflict if main has since changed a file the PR changes.
+      const before = filesAt(snap.parent) ?? {};
+      const changed = Object.keys(snap.files).filter((f) => snap.files[f] !== before[f]);
+      if (changed.some((f) => state.files[f] !== before[f])) {
+        return { mergeable: false, state: 'dirty' };
+      }
+    }
+    const checks = combineRuns(state.checks[pull.headSha] ?? null);
+    return {
+      mergeable: true,
+      state: checks === 'success' || checks === 'unknown' ? 'clean' : 'blocked',
+    };
+  }
+
+  function merge(pull: Pull): void {
+    const snap = state.snapshots[pull.headSha];
+    if (snap !== undefined) {
+      const before = snap.parent === null ? {} : (filesAt(snap.parent) ?? {});
+      for (const [f, text] of Object.entries(snap.files)) {
+        if (before[f] !== text) state.files[f] = text;
+      }
+    }
+    // main moves on: the older commits keep their files as snapshots.
+    const old = mainSha();
+    state.snapshots[old] ??= { parent: null, message: '', files: { ...state.files } };
+    state.commits.unshift({
+      sha: newSha(),
+      date: now().toISOString(),
+      message: `${pull.title} (#${String(pull.number)})`,
+    });
+    pull.state = 'closed';
+    pull.mergedAt = now().toISOString();
+    pull.closedAt = pull.mergedAt;
+    pull.autoMerge = false;
+  }
+
+  function settle(): number[] {
+    const merged: number[] = [];
+    for (const pull of state.pulls) {
+      if (pull.state !== 'open' || !pull.autoMerge) continue;
+      if (mergeability(pull).state === 'clean') {
+        merge(pull);
+        merged.push(pull.number);
+      }
+    }
+    return merged;
+  }
+
+  /** Demo mode: a commit's checks pass after a while, then auto-merge runs. */
+  function tick(): void {
+    const after = options.checksAfterMs;
+    if (after === undefined) return;
+    for (const [sha, at] of [...madeAt]) {
+      if (now().getTime() - at >= after) finishChecks(sha, 'success');
+    }
+    settle();
+  }
+
+  const detail = (pull: Pull): PullDetail => {
+    const m = pull.state === 'open' ? mergeability(pull) : { mergeable: null, state: 'unknown' };
+    return {
+      ...copy(pull),
+      merged: pull.mergedAt !== null,
+      mergeable: m.mergeable,
+      mergeableState: m.state,
+    };
+  };
 
   return {
     repo: state.repo,
     state,
+    finishChecks,
+    settle,
 
     listCommits(_branch, count) {
       return Promise.resolve(copy(state.commits.slice(0, count)));
@@ -71,13 +244,12 @@ export function createMemoryGitHub(
     },
 
     listComments(number) {
-      find('GET', number);
+      if (!isPull(number)) find('GET', number);
       return Promise.resolve(copy(state.comments[number] ?? []));
     },
 
     createIssue(input) {
-      const number =
-        1 + Math.max(0, ...state.issues.map((i) => i.number), ...state.pulls.map((p) => p.number));
+      const number = nextNumber();
       const issue: Issue = {
         number,
         title: input.title,
@@ -96,7 +268,8 @@ export function createMemoryGitHub(
     },
 
     createComment(number, body) {
-      const issue = find('POST', number);
+      // A pull request's comments go through the issues API too.
+      const issue = isPull(number) ? null : find('POST', number);
       const comment: Comment = {
         id: nextComment++,
         author: TRUSTED_AUTHOR,
@@ -105,7 +278,7 @@ export function createMemoryGitHub(
         url: url(`issues/${number}#issuecomment-${nextComment}`),
       };
       (state.comments[number] ??= []).push(comment);
-      issue.comments += 1;
+      if (issue !== null) issue.comments += 1;
       return Promise.resolve(copy(comment));
     },
 
@@ -128,28 +301,167 @@ export function createMemoryGitHub(
       return Promise.resolve();
     },
 
-    getFile(path) {
-      return Promise.resolve(state.files[path] ?? null);
+    getFile(path, ref) {
+      return Promise.resolve(filesAt(ref)?.[path] ?? null);
     },
 
-    listDirectory(path) {
+    listDirectory(path, ref) {
       const prefix = `${path.replace(/\/$/, '')}/`;
       return Promise.resolve(
-        Object.keys(state.files)
+        Object.keys(filesAt(ref) ?? {})
           .filter((f) => f.startsWith(prefix) && !f.slice(prefix.length).includes('/'))
           .map((f) => f.slice(prefix.length)),
       );
     },
 
-    listOpenPulls() {
-      return Promise.resolve(copy(state.pulls));
+    listPulls(which) {
+      tick();
+      const list = state.pulls.filter((p) => p.state === which);
+      if (which === 'closed') {
+        list.sort((a, b) => (b.closedAt ?? '').localeCompare(a.closedAt ?? ''));
+      }
+      return Promise.resolve(copy(list.slice(0, 100)));
     },
 
-    checksState(sha) {
-      return Promise.resolve(state.checks[sha] ?? 'unknown');
+    getPull(number) {
+      tick();
+      return Promise.resolve(detail(pullOf('GET', number)));
+    },
+
+    listPullFiles(number) {
+      const pull = pullOf('GET', number);
+      const listed = state.pullFiles[number];
+      if (listed !== undefined) return Promise.resolve([...listed]);
+      const snap = state.snapshots[pull.headSha];
+      if (snap === undefined) return Promise.resolve([]);
+      const before = snap.parent === null ? {} : (filesAt(snap.parent) ?? {});
+      return Promise.resolve(Object.keys(snap.files).filter((f) => snap.files[f] !== before[f]));
+    },
+
+    listChecks(sha) {
+      tick();
+      const runs = state.checks[sha];
+      return Promise.resolve(runs === undefined ? null : copy(runs));
+    },
+
+    branchSha(branch) {
+      if (branch === 'main') return Promise.resolve(mainSha());
+      return Promise.resolve(state.branches[branch] ?? null);
+    },
+
+    commitFile({ parent, path, content, message }) {
+      const refused = refusal(() => {
+        assertWritableFile(path);
+      });
+      if (refused) return refused;
+      const base = filesAt(parent);
+      if (base === null) {
+        return Promise.reject(new GitHubError('GET', `/git/commits/${parent}`, 404));
+      }
+      const sha = newSha();
+      state.snapshots[sha] = { parent, message, files: { ...base, [path]: content } };
+      state.checks[sha] = REQUIRED_CHECKS.map((name) => ({
+        name,
+        state: 'pending',
+        url: url(`commit/${sha}/checks`),
+      }));
+      madeAt.set(sha, now().getTime());
+      return Promise.resolve(sha);
+    },
+
+    setBranch(branch, sha, mode) {
+      const refused = refusal(() => {
+        assertOwnBranch(branch);
+      });
+      if (refused) return refused;
+      const exists = state.branches[branch] !== undefined;
+      if (mode === 'create' ? exists : !exists) {
+        return Promise.reject(
+          new GitHubError(mode === 'create' ? 'POST' : 'PATCH', '/git/refs', 422),
+        );
+      }
+      state.branches[branch] = sha;
+      for (const p of state.pulls) {
+        if (p.state === 'open' && p.head === branch) p.headSha = sha;
+      }
+      return Promise.resolve();
+    },
+
+    deleteBranch(branch) {
+      const refused = refusal(() => {
+        assertDeletableBranch(branch);
+      });
+      if (refused) return refused;
+      state.branches = Object.fromEntries(
+        Object.entries(state.branches).filter(([name]) => name !== branch),
+      );
+      return Promise.resolve();
+    },
+
+    createPull(input) {
+      const sha = state.branches[input.head];
+      if (sha === undefined) return Promise.reject(new GitHubError('POST', '/pulls', 422));
+      const number = nextNumber();
+      const pull: Pull = {
+        number,
+        title: input.title,
+        url: url(`pull/${number}`),
+        head: input.head,
+        headSha: sha,
+        base: input.base,
+        body: input.body,
+        nodeId: `PR_${String(number)}`,
+        draft: false,
+        state: 'open',
+        autoMerge: false,
+        createdAt: now().toISOString(),
+        closedAt: null,
+        mergedAt: null,
+      };
+      state.pulls.push(pull);
+      return Promise.resolve(copy(pull));
+    },
+
+    updatePull(number, input) {
+      const pull = pullOf('PATCH', number);
+      pull.title = input.title;
+      pull.body = input.body;
+      return Promise.resolve();
+    },
+
+    closePull(number) {
+      const pull = pullOf('PATCH', number);
+      pull.state = 'closed';
+      pull.closedAt = now().toISOString();
+      pull.autoMerge = false;
+      return Promise.resolve();
+    },
+
+    mergePull(number, { sha }) {
+      const pull = pullOf('PUT', number);
+      const path = `/pulls/${number}/merge`;
+      if (pull.state !== 'open') return Promise.reject(new GitHubError('PUT', path, 405));
+      if (pull.headSha !== sha) return Promise.reject(new GitHubError('PUT', path, 409));
+      if (!['clean', 'unstable', 'has_hooks'].includes(mergeability(pull).state)) {
+        return Promise.reject(new GitHubError('PUT', path, 405));
+      }
+      merge(pull);
+      return Promise.resolve();
+    },
+
+    enableAutoMerge(nodeId): Promise<AutoMergeResult> {
+      const pull = state.pulls.find((p) => p.nodeId === nodeId && p.state === 'open');
+      if (pull === undefined) return Promise.resolve('failed');
+      if (!state.allowAutoMerge) return Promise.resolve('not_allowed');
+      if (mergeability(pull).state === 'clean') return Promise.resolve('clean');
+      pull.autoMerge = true;
+      return Promise.resolve('enabled');
     },
   };
 }
+
+/** The demo nightly PR's head commit. */
+export const NIGHTLY_SHA = 'abc1234def5678abc1234def5678abc1234def56';
 
 const SIGN = `\n\n---\n${PRODUCER_SIGNATURE} (Claude Code)_`;
 
@@ -408,26 +720,34 @@ export function demoSeed(
       '# Nightly 2026-12-07\n\n## Summary\n\nOne task done (#172), one remark read (#181), one question for David (#186).\n\n## Tasks\n\n- **#172 Station tooltips**: they stack now. Playtest: open the holding, hover two stations.\n\n## Screenshots\n\n![The holding](media/2026-12-07/holding.png)\n',
   };
 
+  const pull = (
+    number: number,
+    title: string,
+    head: string,
+    headSha: string,
+    hoursAgo: number,
+  ): Pull => ({
+    number,
+    title,
+    url: `https://github.com/${repo}/pull/${number}`,
+    head,
+    headSha,
+    base: 'main',
+    body: '',
+    nodeId: `PR_${String(number)}`,
+    draft: false,
+    state: 'open',
+    autoMerge: false,
+    createdAt: at(hoursAgo),
+    closedAt: null,
+    mergedAt: null,
+  });
   const pulls: Pull[] = [
-    {
-      number: 189,
-      title: 'Nightly 2026-12-07',
-      url: `https://github.com/${repo}/pull/189`,
-      head: 'claude/nightly-2026-12-07',
-      headSha: 'abc1234def5678abc1234def5678abc1234def56',
-      draft: false,
-      createdAt: at(8),
-    },
-    {
-      number: 185,
-      title: 'Some other branch',
-      url: `https://github.com/${repo}/pull/185`,
-      head: 'feature/x',
-      headSha: '0000000000000000000000000000000000000000',
-      draft: false,
-      createdAt: at(60),
-    },
+    pull(189, 'Nightly 2026-12-08', 'claude/nightly-2026-12-08', NIGHTLY_SHA, 8),
+    pull(185, 'Some other branch', 'feature/x', '0000000000000000000000000000000000000000', 60),
   ];
+  const report =
+    '# Nightly 2026-12-08\n\n## Summary\n\nTwo tasks done (#170, #175). The basket sits still now.\n\n## Tasks\n\n- **#170 Basket jumps**: fixed. Playtest: pick up the basket in the field.\n- **#175 Fishing spot names**: three names in the lore file.\n';
 
   return {
     repo,
@@ -436,6 +756,32 @@ export function demoSeed(
     comments,
     files,
     pulls,
-    checks: { abc1234def5678abc1234def5678abc1234def56: 'success' },
+    checks: {
+      [NIGHTLY_SHA]: ['check + build', 'e2e-smoke', 'guard'].map((name) => ({
+        name,
+        state: 'success' as const,
+        url: `https://github.com/${repo}/pull/189/checks`,
+      })),
+    },
+    branches: { 'claude/nightly-2026-12-08': NIGHTLY_SHA },
+    snapshots: {
+      [NIGHTLY_SHA]: {
+        parent: null,
+        message: 'Nightly 2026-12-08: report',
+        files: { ...files, 'docs/reports/2026-12-08.md': report },
+      },
+    },
+    pullFiles: {
+      189: [
+        'apps/client/src/holding/basket.ts',
+        'apps/client/test/basket.test.ts',
+        'docs/design-book/workstreams.md',
+        'docs/reports/2026-12-08.md',
+        'packages/shared/data/lore.json',
+        'README.md',
+      ],
+    },
+    mergeableState: {},
+    allowAutoMerge: true,
   };
 }

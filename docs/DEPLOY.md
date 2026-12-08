@@ -58,8 +58,8 @@ should show the new SHA alone, and a `server` part means the two images are out 
   the workflow only uses `scp` and non-interactive `ssh host 'command'`.
 - SSH on a non-default port, reachable from GitHub-hosted runners.
 - `/opt/islands` owned by `deploy`, containing `.env` with `POSTGRES_PASSWORD=...` (`chmod 600`),
-  and, for the steering app, `STEERING_GITHUB_TOKEN` and `STEERING_PASSWORD_HASH_B64` (optional;
-  [The steering app](#the-steering-app)). The workflow never writes or reads this file; keep it out
+  and, for the steering app, `STEERING_GITHUB_TOKEN`, `STEERING_PASSWORD_HASH_B64` and the three
+  optional lines for PixelLab and "Run once more" ([The steering app](#the-steering-app)). The workflow never writes or reads this file; keep it out
   of git.
 - Ports 80/tcp, 443/tcp and 443/udp free for Caddy (nothing else in this stack publishes ports;
   Postgres is only reachable on the compose network).
@@ -163,14 +163,17 @@ the app's answers (no CORS headers, `Cross-Origin-Resource-Policy: same-origin`)
 the app's own `Origin`, the app answers only to its own name (the game's gets 421), and the session
 cookie is `__Host-steering`: host-only, `Secure`, `Path=/`, never sent to the game's name and not
 settable from it. It has a login of its own: one password, David's. What it needs from the VPS is
-two optional lines in `/opt/islands/.env`:
+these optional lines in `/opt/islands/.env`:
 
 | Line                           | What                                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------- |
 | `STEERING_PASSWORD_HASH_B64=…` | The login's password as an argon2id hash, base64url (printed by the CLI below).          |
 | `STEERING_GITHUB_TOKEN=…`      | David's fine-grained token ([the permissions](../apps/steering/README.md#the-token)).    |
+| `STEERING_PIXELLAB_TOKEN=…`    | PixelLab's API token: the Nights tab shows the balance (without it, "balance unknown").  |
+| `STEERING_FIRE_URL=…`          | The nightly scheduled task's fire URL (`https://api.anthropic.com/v1/claude_code/…`).    |
+| `STEERING_FIRE_TOKEN=…`        | That task's fire token. With both fire lines the Nights tab draws "Run once more".       |
 
-**The game never goes down because of it.** Both lines default to empty (never `:?`), Caddy does not
+**The game never goes down because of it.** Every line defaults to empty (never `:?`), Caddy does not
 depend on the service, and it is capped at 256 MB and half a CPU. Without the password hash it serves
 only a "Steering is not configured" page (and its health route): no demo, no token. With the hash but
 no token it serves the login and then the demo data, marked as demo. If the container is down, Caddy
@@ -183,8 +186,16 @@ The compose service sets the rest: `STEERING_BASE_PATH=/`, `STEERING_HOST=0.0.0.
 `STEERING_ALLOWED_HOSTS=steer.$STAGING_DOMAIN` (any other `Host`, the game's included, gets 421)
 and `STEERING_TRUST_PROXY=uniquelocal` (the login limits take the visitor's address from Caddy's
 `X-Forwarded-For`, trusted only from the compose network; the service publishes no port). Its logs
-carry no address, cookie, password or hash. Like the game's, the name is never printed by a
+carry no address, cookie, password, hash or token. Like the game's, the name is never printed by a
 workflow: it contains the masked domain.
+
+**Allow auto-merge must be on** (Settings → General → Pull Requests → "Allow auto-merge"). The
+Nights tab changes `steering/config.json` through a PR on a `steer/config-…` branch and turns on
+auto-merge, so it lands once the required checks on `main` pass. With the setting off the tab says
+"Allow auto-merge is off in the repository settings" and leaves the PR open for a hand merge. The
+change waits only for the checks the branch rule requires: with none required GitHub reports the PR
+as ready at once and the app merges it straight away. "Automatically delete head branches" is not
+needed: the app deletes its own branches after the merge.
 
 ### David's steps
 
@@ -211,15 +222,26 @@ workflow: it contains the masked domain.
    STEERING_GITHUB_TOKEN=github_pat_…
    ```
 
+   Optionally, for the PixelLab meter and the "Run once more" key, also (the fire URL and token
+   are shown once, when you add an API trigger to the nightly scheduled task at
+   claude.ai/code/routines):
+
+   ```text
+   STEERING_PIXELLAB_TOKEN=…
+   STEERING_FIRE_URL=https://api.anthropic.com/v1/claude_code/routines/trig_…/fire
+   STEERING_FIRE_TOKEN=sk-ant-oat01-…
+   ```
+
    ```bash
    chmod 600 .env
    ```
 
-3. Merge the PR; staging deploys. Open `https://steer.<the staging address>/` and log in. (If you
+3. On GitHub, turn on Settings → General → Pull Requests → **Allow auto-merge** (the Nights tab's
+   changes land through it). Merge the PR; staging deploys. Open `https://steer.<the staging address>/` and log in. (If you
    added the lines after the deploy, restart the service first, as in step 4. On the first deploy
    Caddy needs a moment for the new name's certificate.)
 
-4. To change the password or the token later: edit `.env` as in step 2, then recreate only that
+4. To change the password or a token later: edit `.env` as in step 2, then recreate only that
    service (it re-reads `.env`; the game is not touched). As the `deploy` user:
 
    ```bash

@@ -43,6 +43,9 @@ environment once read; neither reaches the page, a log line or an error message.
 | --- | --- | --- |
 | `STEERING_GITHUB_TOKEN` | none | David's fine-grained token (below). Without it: demo mode. |
 | `STEERING_PASSWORD_HASH_B64` | none | The login's password, as an argon2id hash, base64url (the CLI below prints the line). Set: every route needs a session. |
+| `STEERING_PIXELLAB_TOKEN` | none | PixelLab's API token: the Nights tab shows the balance (`GET https://api.pixellab.ai/v2/balance`, kept 5 minutes). Without it, or when PixelLab does not answer: the floor, the renewal date and "balance unknown". |
+| `STEERING_FIRE_URL` | none | The nightly scheduled task's fire URL (`https://api.anthropic.com/v1/claude_code/routines/<trig_…>/fire`; `https` only, or `http` to loopback). |
+| `STEERING_FIRE_TOKEN` | none | That task's fire token. With both fire variables the Nights tab draws **Run once more**; with one, it warns at start and draws nothing. |
 | `STEERING_REPO` | `KingDaveII/islands-of-the-one` | The repo, `owner/name`. |
 | `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Without a password hash only a loopback address runs the app (the start-up rules). |
 | `STEERING_PORT` | `5180` | The port. |
@@ -133,9 +136,11 @@ Generate new token.
 - **Repository access:** Only select repositories → `islands-of-the-one`.
 - **Repository permissions:**
   - **Issues:** Read and write (remarks, tickets, comments, labels, closing).
-  - **Pull requests:** Read and write (slice 1 only reads the nightly PR; slice 2 merges it).
-  - **Contents:** Read and write (slice 1 only reads `steering/config.json`, the commits and the
-    reports; slice 2 writes the config).
+  - **Pull requests:** Read and write (opens, updates and closes its own config PRs, turns on their
+    auto-merge, merges or closes the nightly PR, comments the "turned away" line).
+  - **Contents:** Read and write (reads `steering/config.json`, the commits and the reports; writes
+    the config to its own `steer/config-…` branches; merges; deletes its branches and the nightly
+    branch once it is merged).
   - **Checks:** Read-only, optional: the Nights tab shows the nightly PR's checks with it, "checks
     unknown" without.
   - Metadata: Read-only (GitHub adds it).
@@ -150,8 +155,8 @@ header. What you send changes only that memory, and a restart resets it. The tes
 
 ## The look
 
-The game's look (`docs/tasks/steering-look.md`, the design system's rules): the Hollow's pale
-bands as the ground, clay tablets and keys, Silkscreen and Tiny5 served from the app's own assets
+The game's look (`docs/tasks/steering-look.md`, the design system's rules): a drawn scene as the
+ground, clay tablets and keys, Silkscreen and Tiny5 served from the app's own assets
 (copied from `docs/design-system/fonts/`), and only the palette's colours, by token
 (`src/client/tokens.css`, checked against `docs/design-system/tokens.json` by `test/look.test.ts`,
 which also checks that the built page names no outside host). Glow means done, lit or yours; ember
@@ -159,6 +164,16 @@ means waiting or running out. The motion is stepped and stops under `prefers-red
 There is one look, no light and dark themes. The shared pieces are a handful of CSS classes in
 `src/client/style.css` (`tablet`, `rim`, `key`, `toggle`, `chip`, `lamp`, `toast`) and
 `src/client/ui.tsx`; slice 2's controls should use the same.
+
+The ground (`docs/tasks/steering-ground.md`) is the edge of an island over the Hollow, on every
+page: `tools/scene.py` draws it (`python3 apps/steering/tools/scene.py`, which writes
+`src/client/scene.svg` and its colours, `src/client/scene.css`; change the script, never the
+output), and the build puts it into each page's markup in place of `<!-- the ground -->`. It is
+four stacked SVG layers (still, moving, still, moving), fixed behind everything and hidden from
+screen readers. The motion (fog, bobbing shards, a falling grain, a glint) is in the scene's
+`data-` attributes and played by `src/client/ground.ts` with one timer, a step of whole units at
+a time; it stops while the tab is hidden and under reduced motion, and the "not configured" page,
+which has no script, keeps still. Text that sits on the ground goes on a hollow-light `plate`.
 
 ## The tabs
 
@@ -186,10 +201,50 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   `agent:ready`), **Take back** (removes it); on a To verify card **Verified** (closes it) or
   **Not fixed** (removes `done`, adds `agent:ready`, and posts your one line, with the build you
   picked). On a phone the columns stack.
-- **Nights** (read-only). Tonight's settings: `steering/config.json` on `main`, resolved by
-  `scripts/steer-resolve.mjs` itself (preset, tasks, minutes, roles, the PixelLab cap and floor,
-  pins); the cloud environment's hard ceilings may lower them further. The newest report in
-  `docs/reports/`, and the open nightly PR with its checks and a link.
+- **Nights.** **Tonight:** what tonight resolves to on `main` (`scripts/steer-resolve.mjs` itself:
+  preset, tasks, minutes, roles, the PixelLab cap and floor, pins; the cloud environment's hard
+  ceilings may lower them further) and, beside it, with the pending change. **Who works**
+  (`roles_disabled`: Pause, Bring back), **Pins** in order (Unpin; pin from a card on the Board,
+  where a pinned card shows a small pin mark), **PixelLab** (the meter: one cell per 5 % of the
+  month's generations, the floor as ember cells, "N of M left", the days until renewal; the floor
+  is editable under **Change the floor**, after a confirm) and **Run once more** (when configured).
+  **The change:** nothing is written before **Set**; until then it shows old → new and tonight with
+  it. Set opens a PR (below) and shows it pending with its checks; **Withdraw** closes it. **The
+  night's work:** every open nightly PR (`claude/nightly-…`) with its checks, its files counted by
+  top-level folder, its report and a link to the diff; **Take it in** (a merge commit, only when
+  GitHub says it is mergeable and the required checks passed, else disabled with the reason) and
+  **Turn it away** (closes it after a confirm, with one optional line posted as a comment). Below,
+  the newest report on `main`.
+
+### How a Set lands
+
+The server reads `steering/config.json` from `main`, applies the edits (pure functions in
+`src/server/steer.ts`; expired one-night overrides are dropped whenever it writes), validates the
+result with the resolver's own validation, and writes it, formatted as the repo's Prettier would,
+to a branch `steer/config-<UTC time>` in one commit ("Steering: pause ops, pin #170"). It opens a
+PR whose description is the change as a table, "Opened by the steering app for David." and the
+edits themselves in a hidden comment, then turns on auto-merge (squash) with the one GraphQL call,
+`enablePullRequestAutoMerge`. GitHub merges it once the required checks pass; the app then deletes
+the branch.
+
+- **One pending change at a time.** A second Set rebuilds the same branch from the current `main`
+  plus every pending edit (read back from the PR's description) and the new ones, a later edit on
+  the same thing replacing the earlier, so it never overwrites a change made on `main` meanwhile.
+  An edit that undoes a pending one cancels it; when nothing is left the PR is withdrawn. If `main`
+  changed the file underneath, **Rebuild** does the same with no new edit.
+- **Checks failed:** the tab says so, links the checks and offers Withdraw. **Auto-merge refused**
+  ("Allow auto-merge" off): "Allow auto-merge is off in the repository settings", the PR left open
+  for a hand merge. With no required checks GitHub reports the PR ready at once, and the app merges
+  it (squash) straight away.
+- **After 01:30 Berlin** a pending change says "May not land before tonight's run".
+
+### Run once more
+
+One POST to the scheduled task's fire URL with the token as a bearer (the request is in
+`src/server/fire.ts`, from the docs as read on 2026-12-08), at most one start per 30 minutes
+(counted on the server, a start that fails not counted), after a confirm that explains a second
+run: it uses tonight's settings again, starts only once the night's earlier PR is merged or closed,
+and makes no paid PixelLab call.
 
 ## What it trusts
 
@@ -204,6 +259,15 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   `done`, …).
 - The producer tells its own comments from David's by its signature line, `_Generated by the
   nightly producer`. The app refuses any text that holds it.
+- **What it writes to the repo** is fenced in `src/server/github.ts`, before any request: it
+  commits only `steering/config.json`, only to its own `steer/…` branches, and only content the
+  resolver accepts (`src/server/pending.ts`); it deletes only its own branches and a
+  `claude/nightly-…` branch after merging it; it merges or closes only its own config PRs and the
+  nightly PRs (checked against the PR as GitHub has it, the head commit included). The tests
+  check each refusal.
+- The PixelLab and fire tokens follow the GitHub token's rules: read once at start and removed from
+  the environment, sent only to their own host, never logged or answered (the leak test covers all
+  three).
 
 ## The code
 
@@ -214,6 +278,11 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
 | `src/server/rules.ts` | Trust, the issue kinds, the board's column, the answered-ticket rule, the newest report. |
 | `src/server/markdown.ts` | The sanitizing markdown renderer. |
 | `src/server/views.ts` | What each tab shows, read from GitHub. |
+| `src/server/steer.ts` | The Nights tab's edits as pure functions over the config, the resolver's validation, the Prettier-style formatter, the PR's title, table and stored edits, the branch name, Berlin time. |
+| `src/server/pending.ts` | The write path: preview, Set (the one pending change, rebuilt from `main`), withdraw. |
+| `src/server/nightly.ts` | The nightly PRs: why one cannot be taken in, files by folder, its report. |
+| `src/server/pixellab.ts` | The PixelLab balance, cached 5 minutes. |
+| `src/server/fire.ts` | Run once more: the request and the 30-minute limit. |
 | `src/server/app.ts` | The Fastify server: the API, the checks on every request, the login's hook and routes, the built page; and the "not configured" stand-in. |
 | `src/server/auth.ts` | The login: the argon2id hash, the sessions, the brute-force limits, the cookie. |
 | `src/server/config.ts` | The environment and the start-up rules. |
@@ -221,13 +290,14 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
 | `src/server/fixtures.ts` | The in-memory GitHub of demo mode and the tests. |
 | `src/client/` | The page (Preact, no other runtime dependency) and the login page (`login.html`, `login.ts`). |
 | `Dockerfile` | The image staging runs (protected like the other two). |
-| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test, the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
+| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
 
 ## Later slices
 
-- **Slice 2:** the Nights tab's controls (preset, a one-night override, skip, roles, pins, the
-  PixelLab cap and the live balance; writes `steering/config.json`), merge or close the nightly
-  PR, "extra session now", pin from the Board.
+- **Slice 2** (done): the Nights tab's controls for who works and pins (and the PixelLab floor),
+  through a PR the app merges; take in or turn away the nightly PR; the PixelLab meter; run once
+  more; pin from the Board. The preset, one-night overrides, skip and the cap stay hand edits (a PR
+  on `steering/config.json`) for now.
 - **Slice 3:** the Book tab (`docs/design-book/` and `docs/design-system/` rendered at the picked
   build's commit, with "comment on this section"), and a GitHub App in place of the token.
 - **Hosting** (done): the login and the staging service above replace the plan for WireGuard and
