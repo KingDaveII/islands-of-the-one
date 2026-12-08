@@ -180,7 +180,7 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 - [ ] Step 3: M2's art track, just ahead of each M2 task. It covers the starting holding, Kesh at B, the Writ tablet, the item icons (fixing the three that use #FFE7A3), the Clay, Tide and Wing sheets, and the M2 UI kit once GAME DESIGN's screen list is in. Done by 2026-10-18: the item icons (#77), the holding with both trees and the sheathed Kindled (#84, #87), Kesh and his rock (#93, #98). Still to come: the Clay, Tide and Wing sheets, the M2 UI kit, and the plot and upgrade-piece art before Tasks 5 and 6.
 - [x] Confirm on the Writ tablet art that one Writ line holds 12 Old Letters (LORE's lean-hand cap, 2026-10-15). MAIN has no engine limit; if the tablet fits a different number, say it before M2 Task 4. Closed 2026-10-18: ART left the number to LORE and GAME DESIGN, and Task 4a shipped 12 letters (\`writ.json\` lineLetters).
 - [x] Done 2026-12-08 (#152): Seal kit mock: `art/clean/seal-kit/kit.py` still draws the knots' 2×2 middle filled; the game already draws the hole. Promised to MAIN on 2026-10-19 for the next Task 5 PR.
-- [ ] Sync `docs/design-system/tokens.json` with `palette.json`: it lacks `elements` and `remembranceOutfit`, including Wing's wheel-brass. Through an `art/` PR.
+- [x] Done 2026-12-08 (#153): Sync `docs/design-system/tokens.json` with `palette.json`: it lacked `elements` and `remembranceOutfit`, including Wing's wheel-brass. Through an `art/` PR.
 - [ ] `art/jobs/README.md` still marks remembrance-sheathed as "(to run)"; it has run three times.
 - [ ] The rest of Task 5's looks: the unnamed plot, the clay tile and the panel.
 - [ ] The M2 UI kit.
@@ -469,3 +469,4 @@ G1.2c must merge before the finished kindled-ash. SS-01 (PR #34, art only) can r
 | 2026-10-08 | TypeScript stack (Phaser 3, Node, Fastify, Colyseus, Postgres) over Unity; all development on the web | Tech | MAIN |
 | 2026-09-24 | Browser game: idle skilling at home, action-roguelike encounters abroad, shared persistent world | Vision | MAIN |
 | 2026-12-08 | Seal kit mock (#152): `kit.py` leaves the band's 2×2 corner pixels unpainted so each knot's middle is open and shows the ground, exactly as `ringKnots` `hole` does in the game; `seals.png` regenerated. No generations. | Art | ART DIRECTION |
+| 2026-12-08 | tokens.json (#153): new `element` (earth, water, fire, air) and `remembranceOutfit` (clay, ash, tide, wing) groups in the token shape, each an alias of an existing raw colour (no 33rd colour, `color.tokens` untouched); all 32 raw colours already matched `palette.json`. | Design system | ART DIRECTION |
