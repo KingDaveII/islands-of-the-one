@@ -52,7 +52,7 @@ a{color:#f2b65a}a:hover{color:#ffe7a3}
 <option>20dbc32 today 14:57</option><option>58eb267 today 14:47</option><option>4c8c557 today 12:42</option>
 </select>
 <span class="blink" aria-hidden="true" style="width: 8px; height: 8px; background: #c9733a"></span>
-<span>Night at 02:07, {{presetName}}</span>
+<span>Next session {{nextUp}}</span>
 </div></div>
 </header>
 
@@ -143,6 +143,83 @@ a{color:#f2b65a}a:hover{color:#ffe7a3}
 </main>
 </sc-if>
 
+<sc-if value="{{isCal}}" hint-placeholder-val="{{false}}">
+<main style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+<section class="tb" style="flex: 999 1 640px; min-width: 0"><div class="fc rim" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<h1 style="margin: 0 8px 0 0; font: 24px/32px Silkscreen, monospace">Calendar</h1>
+<button class="key" onClick="{{weekBack}}" aria-label="Earlier week">&lt;</button>
+<span style="font: 16px/16px Silkscreen, monospace; min-width: 136px; text-align: center">{{weekName}}</span>
+<button class="key" onClick="{{weekOn}}" aria-label="Later week">&gt;</button>
+<span style="flex-grow: 1"></span>
+<span style="font: 16px/16px Silkscreen, monospace; color: #a99fc4">Drag onto a day</span>
+<sc-for list="{{weights}}" as="g" hint-placeholder-count="3">
+<button class="key" draggable="{{true}}" onDragStart="{{g.drag}}" onClick="{{g.hold}}" aria-pressed="{{g.on}}" style="background: {{g.bg}}; color: #1c2147; box-shadow: inset 0 0 0 2px #1c2147, 0 2px 0 #1c2147, 0 0 0 {{g.ring}} #ffe7a3">{{g.label}}</button>
+</sc-for>
+</div>
+<div style="overflow-x: auto">
+<div style="min-width: 720px; display: grid; grid-template-columns: 48px repeat(7, minmax(0, 1fr)); gap: 0 4px">
+<span></span>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div style="padding: 0 0 6px; font: 16px/16px Silkscreen, monospace; color: {{d.fg}}; display: flex; flex-direction: column; gap: 4px; min-height: 40px">{{d.name}}<sc-if value="{{d.tag}}" hint-placeholder-val="{{false}}"><span style="background: #c9733a; color: #1c2147; padding: 2px 4px; align-self: flex-start">{{d.tag}}</span></sc-if></div>
+</sc-for>
+<div aria-hidden="true" style="position: relative; height: 576px; font: 16px/16px Silkscreen, monospace; color: #a99fc4">
+<sc-for list="{{hours}}" as="h" hint-placeholder-count="8"><span style="position: absolute; right: 6px; top: {{h.top}}px">{{h.label}}</span></sc-for>
+</div>
+<sc-for list="{{days}}" as="d" hint-placeholder-count="7">
+<div onClick="{{d.place}}" onDragOver="{{allow}}" onDrop="{{d.drop}}" style="position: relative; height: 576px; background: #1c2147 repeating-linear-gradient(180deg, #1c2147 0 70px, #2a2540 70px 72px); box-shadow: inset 0 0 0 2px {{d.edge}}">
+<sc-if value="{{d.hasReset}}" hint-placeholder-val="{{false}}"><div style="position: absolute; left: 0; right: 0; top: 408px; border-top: 2px solid #c9733a; font: 16px/16px Silkscreen, monospace; color: #f2b65a; padding: 2px 4px">Usage resets</div></sc-if>
+<sc-if value="{{d.hasNow}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{d.nowTop}}px; height: 2px; background: #ffe7a3"></div></sc-if>
+<sc-for list="{{d.blocks}}" as="b" hint-placeholder-count="1">
+<button draggable="{{b.canDrag}}" onDragStart="{{b.drag}}" onClick="{{b.pick}}" aria-label="{{b.aria}}" class="in" style="position: absolute; left: 4px; right: 4px; top: {{b.top}}px; height: {{b.h}}px; box-sizing: border-box; border: 2px solid {{b.edge}}; background: {{b.bg}}; color: {{b.fg}}; font: 16px/16px Silkscreen, monospace; padding: 2px 4px; text-align: left; cursor: pointer; overflow: hidden; display: flex; gap: 4px; align-items: flex-start; box-shadow: 0 0 0 {{b.ring}} #ffe7a3"><span aria-hidden="true" class="{{b.lampCls}}" style="width: 6px; height: 6px; margin-top: 4px; flex: none; background: {{b.mark}}; box-shadow: inset 0 0 0 2px {{b.fg}}"></span>{{b.label}}</button>
+</sc-for>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px 16px; color: #a99fc4; border-top: 2px solid #f2b65a; padding-top: 8px">
+<span>Hollow mark: repeats every week.</span><span>Full mark: this once.</span><span>Outlined: already run.</span><span>Changes land in a few minutes.</span>
+</div>
+</div></section>
+
+<section style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{true}}">
+<article class="tb in"><div class="fc" style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font: 24px/32px Silkscreen, monospace">{{selTitle}}</h2>
+<p style="margin: 0; color: #a99fc4">{{selLine}}</p>
+<sc-if value="{{selOpen}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{selWeights}}" as="g" hint-placeholder-count="3"><button class="key" onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="background: {{g.bg}}; color: {{g.fg}}">{{g.label}}</button></sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button class="key" onClick="{{selEarlier}}">15 earlier</button><button class="key" onClick="{{selLater}}">15 later</button>
+</div>
+<sc-if value="{{selRepeats}}" hint-placeholder-val="{{true}}">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<span style="font: 16px/16px Silkscreen, monospace; color: #a99fc4">Change</span>
+<sc-for list="{{scopes}}" as="g" hint-placeholder-count="2"><button class="key" onClick="{{g.pick}}" aria-pressed="{{g.on}}" style="background: {{g.bg}}; color: {{g.fg}}">{{g.label}}</button></sc-for>
+</div>
+</sc-if>
+<div style="border-top: 2px solid #5b5478; padding-top: 12px; display: flex; flex-wrap: wrap; gap: 8px"><button class="key" onClick="{{selRemove}}">{{removeLabel}}</button></div>
+</sc-if>
+</div></article>
+</sc-if>
+<sc-if value="{{noSel}}" hint-placeholder-val="{{false}}">
+<article class="tb"><div class="fc"><h2 style="margin: 0 0 8px; font: 16px/24px Silkscreen, monospace">No session picked</h2><p style="margin: 0; color: #a99fc4">Tap a session to change it. Drag light, normal or heavy onto a day to add one. Times snap to 15 minutes, and two sessions never overlap.</p></div></article>
+</sc-if>
+<article class="tb"><div class="fc" style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font: 16px/24px Silkscreen, monospace">Still to come this week</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+<div><div style="font: 32px/32px Silkscreen, monospace; color: #ffe7a3">{{sumCount}}</div><div style="color: #a99fc4">sessions</div></div>
+<div><div style="font: 32px/32px Silkscreen, monospace; color: #ffe7a3">{{sumHours}}</div><div style="color: #a99fc4">hours at most</div></div>
+<div><div style="font: 32px/32px Silkscreen, monospace; color: #ffe7a3">{{sumCap}}</div><div style="color: #a99fc4">PixelLab at most</div></div>
+</div>
+<p style="margin: 0; color: #a99fc4">The app starts each session at its time. A slot missed while the app was down is skipped.</p>
+</div></article>
+</section>
+</main>
+</sc-if>
+
 <sc-if value="{{isNights}}" hint-placeholder-val="{{false}}">
 <main style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
 <section class="tb" style="flex: 999 1 520px; min-width: 0"><div class="fc rim" style="display: flex; flex-direction: column; gap: 16px">
@@ -207,7 +284,11 @@ a{color:#f2b65a}a:hover{color:#ffe7a3}
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1080}}'>
 class Component extends DCLogic {
   state = {
-    tab: 'comments', text: '', tags: {}, role: 'all', preset: 'light', skipped: false, prMerged: false, toast: '',
+    tab: 'comments', text: '', tags: {}, role: 'all', preset: 'normal', skipped: false, prMerged: false, toast: '',
+    week: 0, held: '', sel: '', scope: 'one', nextId: 3,
+    rules: [{ min: 127, w: 'heavy' }, { min: 127, w: 'normal' }, { min: 127, w: 'normal' }, { min: 127, w: 'normal' }, { min: 127, w: 'normal' }, { min: 127, w: 'normal' }, { min: 127, w: 'heavy' }],
+    once: { 'r|2026-12-07': { gone: true }, 'r|2026-12-08': { w: 'light', ran: 'Ran light. Nothing it could pick: every approved task belonged to a role that was off.' } },
+    extra: [{ id: 'x|1', date: '2026-12-07', min: 831, w: 'light', ran: 'Ran light. Its work, #173, was taken in.' }, { id: 'x|2', date: '2026-12-08', min: 593, w: 'normal', running: true }],
     comments: [{ id: 1, state: 'Read', build: '4c8c557', text: 'The counter and the tap-again line swap cleanly now.\nAbout the art, the design system README should say generated Names never hold yod-he or yod-yod.\nThe room banner hangs a bit long after a room clears.', points: [
       { area: 'dev', text: 'The room counter fix feels right.', became: 'Closes #166.' },
       { area: 'art', text: 'README wording on generated Names.', became: 'A new task, ready for art.' },
@@ -239,7 +320,7 @@ class Component extends DCLogic {
     const s = this.state, on = { bg: '#f2b65a', fg: '#2a2540' }, off = { bg: '#5b5478', fg: '#f4efe6' };
     const tint = { dev: '#d9d2e9', art: '#f2b65a', design: '#e3c29e', lore: '#c98f78', ops: '#e8e2d6' };
     const open = s.tickets.filter((k) => !k.said).length;
-    const tabs = [['comments', 'Word'], ['needs', 'Needs you'], ['board', 'Board'], ['nights', 'Nights']].map(([id, label]) => ({
+    const tabs = [['comments', 'Word'], ['needs', 'Needs you'], ['board', 'Board'], ['cal', 'Calendar'], ['nights', 'Nights']].map(([id, label]) => ({
       label, on: s.tab === id, ...(s.tab === id ? on : off), badge: id === 'needs' && open ? String(open) : '', pick: () => this.setState({ tab: id }) }));
     const areas = Object.keys(tint).map((a) => ({ label: a, on: !!s.tags[a], bg: s.tags[a] ? tint[a] : '#5b5478', fg: s.tags[a] ? '#2a2540' : '#f4efe6',
       pick: () => this.setState({ tags: { ...s.tags, [a]: !s.tags[a] } }) }));
@@ -265,10 +346,80 @@ class Component extends DCLogic {
     const roles = ['all', ...Object.keys(tint)].map((r) => ({ label: r, on: s.role === r, bg: s.role === r ? (tint[r] || '#f2b65a') : '#5b5478', fg: s.role === r ? '#2a2540' : '#f4efe6', pick: () => this.setState({ role: r }) }));
     const dial = { off: [0, 0, 0, []], light: [2, 60, 20, ['lead-dev', 'reviewer']], normal: [4, 150, 60, ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'reviewer']],
       heavy: [7, 240, 150, ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'ops', 'reviewer']] };
+
+    // The calendar: sessions per day, 0.4 px a minute (24 px an hour), times snapped to 15 minutes.
+    const PX = 0.4, len = { light: 60, normal: 150, heavy: 240 }, capOf = { light: 20, normal: 60, heavy: 150 };
+    const paint = { light: '#d9d2e9', normal: '#f2b65a', heavy: '#c9733a' };
+    const names = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], TODAY = '2026-12-08', NOW = 601;
+    const iso = (i) => new Date(Date.UTC(2026, 11, 7 + s.week * 7 + i)).toISOString().slice(0, 10);
+    const hhmm = (m) => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    const sessionsOn = (i) => { const date = iso(i), id = 'r|' + date, o = s.once[id] || {}, out = [];
+      if (!o.gone && date >= '2026-12-08') out.push({ id, date, day: i, repeats: true, min: o.min ?? s.rules[i].min, w: o.w ?? s.rules[i].w, ran: o.ran });
+      s.extra.filter((x) => x.date === date).forEach((x) => out.push({ ...x, day: i }));
+      return out.map((x) => ({ ...x, past: !!x.ran || (!x.running && (x.date < TODAY || (x.date === TODAY && x.min < NOW))) })); };
+    const all = names.flatMap((_, i) => sessionsOn(i));
+    const sel = all.find((x) => x.id === s.sel);
+    const free = (date, min, w, skip) => all.every((x) => x.id === skip || x.date !== date || min + len[w] <= x.min || x.min + len[x.w] <= min);
+    const snap = (e, w) => { const r = e.currentTarget.getBoundingClientRect();
+      return Math.max(0, Math.min(1440 - len[w], Math.round((e.clientY - r.top) / PX / 15) * 15)); };
+    const landed = 'Set. It lands in a few minutes.';
+    const add = (i, min, w) => { const date = iso(i);
+      if (date < TODAY || (date === TODAY && min < NOW)) return this.say('That time has passed.');
+      if (!free(date, min, w)) return this.say('That slot is taken.');
+      const id = 'x|' + s.nextId; this.setState({ extra: [...s.extra, { id, date, min, w }], nextId: s.nextId + 1, sel: id, held: '' }); this.say(landed); };
+    const shift = (x, i, min) => { const date = iso(i);
+      if (date < TODAY || (date === TODAY && min < NOW)) return this.say('That time has passed.');
+      if (!free(date, min, x.w, x.id)) return this.say('That slot is taken.');
+      if (x.repeats) { if (date !== x.date) return this.say('A repeating session stays on its day. Change its time here, or add one.');
+        this.setState({ once: { ...s.once, [x.id]: { ...s.once[x.id], min } } }); }
+      else this.setState({ extra: s.extra.map((y) => (y.id === x.id ? { ...y, date, min } : y)) });
+      this.say(landed); };
+    const days = names.map((n, i) => { const date = iso(i), today = date === TODAY;
+      return { name: n + ' ' + Number(date.slice(8)), fg: today ? '#ffe7a3' : '#f4efe6', edge: today ? '#f2b65a' : '#1c2147', tag: date.slice(8) === '15' ? 'PixelLab renews' : '',
+        hasReset: i === 0, hasNow: today, nowTop: Math.round(NOW * PX),
+        place: (e) => { if (s.held) add(i, snap(e, s.held), s.held); else this.setState({ sel: '' }); },
+        drop: (e) => { e.preventDefault(); const d = this.dragged; this.dragged = null; if (!d) return;
+          if (d.w) return add(i, snap(e, d.w), d.w); const x = all.find((y) => y.id === d.id); if (x) shift(x, i, snap(e, x.w)); },
+        blocks: sessionsOn(i).map((x) => ({ id: x.id, top: Math.round(x.min * PX), h: Math.max(24, Math.round(len[x.w] * PX)), label: hhmm(x.min),
+          bg: x.past ? '#2a2540' : paint[x.w], fg: x.past ? paint[x.w] : '#1c2147', edge: x.past ? paint[x.w] : '#1c2147', mark: x.repeats ? 'transparent' : (x.past ? paint[x.w] : '#1c2147'),
+          lampCls: x.running ? 'blink' : '', ring: s.sel === x.id ? '2px' : '0', canDrag: !x.past && !x.running,
+          aria: n + ' ' + hhmm(x.min) + ', ' + x.w + (x.repeats ? ', repeats' : ''),
+          drag: () => { this.dragged = { id: x.id }; }, pick: (e) => { e.stopPropagation(); this.setState({ sel: x.id, scope: 'one' }); } })) }; });
+    const change = (patch) => { if (!sel) return; const min = patch.min ?? sel.min, w = patch.w ?? sel.w;
+      if (min < 0 || min + len[w] > 1440) return this.say('It would run past the day.');
+      if (!free(sel.date, min, w, sel.id)) return this.say('That slot is taken.');
+      if (sel.date === TODAY && min < NOW) return this.say('That time has passed.');
+      if (!sel.repeats) this.setState({ extra: s.extra.map((y) => (y.id === sel.id ? { ...y, ...patch } : y)) });
+      else if (s.scope === 'all') { const o = { ...s.once[sel.id] }; Object.keys(patch).forEach((k) => delete o[k]);
+        this.setState({ rules: s.rules.map((r, i) => (i === sel.day ? { ...r, ...patch } : r)), once: { ...s.once, [sel.id]: o } }); }
+      else this.setState({ once: { ...s.once, [sel.id]: { ...s.once[sel.id], ...patch } } });
+      this.say(landed); };
+    const ahead = all.filter((x) => !x.past && !x.running);
+    const nextOne = [...ahead].sort((a, b) => (a.date + hhmm(a.min) < b.date + hhmm(b.min) ? -1 : 1))[0];
+    const calendar = { days, nextUp: nextOne ? names[nextOne.day] + ' ' + hhmm(nextOne.min) + ', ' + nextOne.w : 'none set', allow: (e) => e.preventDefault(), isCal: s.tab === 'cal',
+      hours: [0, 3, 6, 9, 12, 15, 18, 21].map((h) => ({ label: String(h).padStart(2, '0'), top: h * 24 })),
+      weekName: Number(iso(0).slice(8)) + ' to ' + Number(iso(6).slice(8)) + (iso(6).slice(5, 7) === '12' ? ' Dec' : ' Jan'),
+      weekBack: () => this.setState({ week: Math.max(0, s.week - 1), sel: '' }), weekOn: () => this.setState({ week: Math.min(2, s.week + 1), sel: '' }),
+      weights: Object.keys(len).map((w) => ({ label: w, bg: paint[w], on: s.held === w, ring: s.held === w ? '2px' : '0',
+        drag: () => { this.dragged = { w }; }, hold: () => { this.setState({ held: s.held === w ? '' : w }); if (s.held !== w) this.say('Now tap a time on a day.'); } })),
+      hasSel: !!sel, noSel: !sel, selTitle: sel ? names[sel.day] + ' ' + hhmm(sel.min) + ', ' + sel.w : '',
+      selLine: !sel ? '' : sel.running ? 'Running now. Its work shows under Nights when it is done.' : sel.ran ? sel.ran
+        : 'Up to ' + ({ light: 2, normal: 4, heavy: 7 })[sel.w] + ' tasks in ' + len[sel.w] + ' minutes, PixelLab cap ' + capOf[sel.w] + (sel.repeats ? '. Repeats every ' + names[sel.day] + '.' : '. This once.'),
+      selOpen: !!sel && !sel.past && !sel.running, selRepeats: !!sel && !!sel.repeats,
+      selWeights: Object.keys(len).map((w) => ({ label: w, on: !!sel && sel.w === w, bg: sel && sel.w === w ? paint[w] : '#5b5478', fg: sel && sel.w === w ? '#1c2147' : '#f4efe6', pick: () => change({ w }) })),
+      selEarlier: () => change({ min: sel.min - 15 }), selLater: () => change({ min: sel.min + 15 }),
+      scopes: [['one', 'Only this one'], ['all', 'Every ' + (sel ? names[sel.day] : '')]].map(([id, label]) => ({ label, on: s.scope === id, ...(s.scope === id ? on : off), pick: () => this.setState({ scope: id }) })),
+      removeLabel: sel && sel.repeats ? (s.scope === 'all' ? 'Stop repeating on ' + names[sel.day] : 'Skip this one') : 'Remove',
+      selRemove: () => { if (!sel) return;
+        if (!sel.repeats) this.setState({ extra: s.extra.filter((y) => y.id !== sel.id), sel: '' });
+        else if (s.scope === 'all') return this.say('In the app this ends the ' + names[sel.day] + ' session for good. Left alone in this mock.');
+        else this.setState({ once: { ...s.once, [sel.id]: { gone: true } }, sel: '' });
+        this.say(landed); },
+      sumCount: String(ahead.length), sumHours: String(Math.round(ahead.reduce((a, x) => a + len[x.w], 0) / 60)), sumCap: String(ahead.reduce((a, x) => a + capOf[x.w], 0)) };
     const now = s.skipped ? dial.off : dial[s.preset];
     const presets = Object.keys(dial).map((p) => ({ label: p, on: s.preset === p, ...(s.preset === p ? on : off), pick: () => { this.setState({ preset: p, skipped: false }); this.say('Tonight is ' + p + '.'); } }));
     const crew = dial.heavy[3].map((w) => ({ label: w, bg: now[3].includes(w) ? '#ffe7a3' : '#1c2147', fg: now[3].includes(w) ? '#2a2540' : '#a99fc4' }));
-    return { tabs, areas, lamps, comments, send, tickets, columns, roles, presets, crew,
+    return { ...calendar, tabs, areas, lamps, comments, send, tickets, columns, roles, presets, crew,
       isComments: s.tab === 'comments', isNeeds: s.tab === 'needs', isBoard: s.tab === 'board', isNights: s.tab === 'nights',
       text: s.text, onText: (e) => this.setState({ text: e.target.value }), toast: s.toast, presetName: s.skipped ? 'skipped' : s.preset,
       tasks: String(now[0]), minutes: String(now[1]), cap: String(now[2]), marks: Array.from({ length: now[0] }, () => ({})),
