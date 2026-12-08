@@ -47,15 +47,12 @@ there, and clamp whatever this file says: `HARD_MAX_TASKS`, `HARD_WALL_MINUTES`,
 stops a night or lets it run big: it resolves to `light` with a PixelLab cap of 0, and the report
 quotes the `error`.
 
-## First week
+## The weekday profile
 
-Every weekday is `light` for the first week of nights. The profile to switch to once the nights
-look right:
-
-```json
-"weekday_profile": { "mon": "light", "tue": "light", "wed": "normal", "thu": "normal",
-                     "fri": "normal", "sat": "heavy", "sun": "heavy" }
-```
+Monday to Friday nights are `normal` (every role but `ops`), Saturday and Sunday nights are `heavy`
+(the two nights before the weekly usage reset on Monday 17:00). `light` runs only `lead-dev` and
+the reviewer, so it does nothing on a night whose approved tasks all belong to other roles: use it
+for a quiet night, not as the default. The first nights (2026-12-07) ran on `light` as a trial.
 
 ## Playtest remarks: the issue body
 

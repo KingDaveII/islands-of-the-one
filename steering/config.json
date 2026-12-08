@@ -22,13 +22,13 @@
     }
   },
   "weekday_profile": {
-    "mon": "light",
-    "tue": "light",
-    "wed": "light",
-    "thu": "light",
-    "fri": "light",
-    "sat": "light",
-    "sun": "light"
+    "mon": "normal",
+    "tue": "normal",
+    "wed": "normal",
+    "thu": "normal",
+    "fri": "normal",
+    "sat": "heavy",
+    "sun": "heavy"
   },
   "overrides": [],
   "skip_tonight": false,
