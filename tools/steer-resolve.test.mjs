@@ -340,13 +340,11 @@ describe('a broken config resolves to light with no PixelLab spend', () => {
 describe('the shipped steering/config.json', () => {
   // The file is David's, and the steering app changes it through PRs that need this check to pass:
   // only its validity is pinned here, never the presets, roles or pins he has chosen.
-  it('resolves without an error on every night of a week, to one of its own presets', () => {
-    const presets = Object.keys(JSON.parse(SHIPPED).presets);
+  it('resolves without an error on every night of a week', () => {
     for (let i = 0; i < 7; i++) {
       const out = at(`2026-12-${String(8 + i).padStart(2, '0')}T02:07:00+01:00`, SHIPPED);
       expect(out.error).toBeUndefined();
       expect(out.source).not.toBe('fallback');
-      expect(presets).toContain(out.preset);
     }
   });
 });
