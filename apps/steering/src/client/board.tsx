@@ -9,9 +9,9 @@ import {
 } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
-import { PinMark } from './nights';
+import { PinMark } from './parts';
 import { setSaid } from './steer';
-import { Lamp, NIGHT_AT, toast, type LampKind } from './ui';
+import { Lamp, toast, type LampKind } from './ui';
 import { Html, message, Status, useLoad, when } from './util';
 
 const COLUMN_NAMES: Record<Column, string> = {
@@ -35,7 +35,7 @@ const COLUMN_LAMPS: Record<Column, LampKind> = {
 
 const COLUMN_EMPTY: Record<Column, string> = {
   'needs-you': 'Nothing waits on you.',
-  tonight: `Nothing claimed. The night starts at ${NIGHT_AT}.`,
+  tonight: 'Nothing claimed. The next session picks from Ready.',
   'to-verify': 'Nothing waits on your eyes.',
   ready: 'Nothing approved.',
   backlog: 'Empty.',

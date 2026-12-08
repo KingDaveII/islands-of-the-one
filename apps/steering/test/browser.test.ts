@@ -1,6 +1,7 @@
 /**
  * The page in a real browser, in demo mode: each tab renders, a remark is typed and sent to the
- * fake, a ticket is answered. The client is built into a temporary folder first. CHROME_PATH
+ * fake, a ticket is answered, sessions are added and changed on the calendar and their work is
+ * taken in or turned away. The client is built into a temporary folder first. CHROME_PATH
  * picks the browser; else the usual install paths (CI's runner has Google Chrome).
  */
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
@@ -110,6 +111,9 @@ async function open(
   return page;
 }
 
+/** A poll waits on a fetch: under a loaded CI runner a second is not enough. */
+const SLOW = { timeout: 10_000 };
+
 describe('the steering page in a browser (demo mode)', () => {
   it('renders each tab', async () => {
     const problems: string[] = [];
@@ -144,9 +148,24 @@ describe('the steering page in a browser (demo mode)', () => {
     expect(await page.locator('.detail script').count()).toBe(0);
     await page.locator('.detail').getByText('1 comment by other accounts not shown').waitFor();
 
-    await page.click('a.tab[href="#/nights"]');
-    await page.getByRole('heading', { name: 'Tonight', exact: true }).waitFor();
-    await page.getByText('Nightly 2026-12-07', { exact: true }).first().waitFor();
+    // The header says when the next session is, and what the tabs are called.
+    expect(await page.locator('header .night').textContent()).toMatch(
+      /^Next session (Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d, (light|normal|heavy)$/,
+    );
+    await page.getByText('Steering. The sessions read what you leave here.').waitFor();
+    expect(await page.locator('nav.tabs a.tab').allTextContents()).toEqual([
+      expect.stringMatching(/^Word/),
+      expect.stringMatching(/^Needs you/),
+      'Board',
+      'Calendar',
+      'Work',
+    ]);
+
+    await page.click('a.tab[href="#/calendar"]');
+    await page.getByRole('heading', { name: 'Calendar', exact: true }).waitFor();
+    await page.locator('.week-grid .block').first().waitFor();
+    await page.click('a.tab[href="#/work"]');
+    await page.getByRole('heading', { name: 'Work', exact: true }).waitFor();
     await page.locator('[data-pr="189"]').getByText('checks passed').waitFor();
     expect(problems).toEqual([]);
     await page.close();
@@ -160,7 +179,7 @@ describe('the steering page in a browser (demo mode)', () => {
     await page.locator('.remark-form .toggle', { hasText: 'art' }).click();
     await page.fill('input[name="where"]', 'the harbour');
     await page.reload();
-    await expect.poll(() => box.inputValue()).toContain('The gulls flicker.');
+    await expect.poll(() => box.inputValue(), SLOW).toContain('The gulls flicker.');
     expect(
       await page.locator('.remark-form .toggle', { hasText: 'art' }).getAttribute('aria-pressed'),
     ).toBe('true');
@@ -192,7 +211,7 @@ describe('the steering page in a browser (demo mode)', () => {
     await card.getByRole('button', { name: 'Answer' }).click();
     await card.getByText('The next night reads it and lets the work go on.').waitFor();
     expect(gh.state.comments[186]?.at(-1)?.body).toBe('Yes, until the first hit.');
-    await expect.poll(() => page.locator('.tab .badge').textContent()).toBe('1');
+    await expect.poll(() => page.locator('.tab .badge').textContent(), SLOW).toBe('1');
     // Answered cards come after the unanswered one.
     const order = await page
       .locator('[data-ticket]')
@@ -205,58 +224,391 @@ describe('the steering page in a browser (demo mode)', () => {
   });
 });
 
-describe('the Nights tab (demo mode, its own fake)', () => {
+/** A server of its own with its own fake: for tests that change main or the pile. */
+async function serve(): Promise<{
+  fake: MemoryGitHub;
+  at: string;
+  close: () => Promise<void>;
+}> {
+  const fake = createMemoryGitHub(demoSeed(NOW));
+  const own = buildApp({ github: fake, demo: true, clientDir: outDir, cacheMs: 0 });
+  await own.listen({ host: '127.0.0.1', port: 0 });
+  return {
+    fake,
+    at: `http://localhost:${String((own.server.address() as AddressInfo).port)}/`,
+    close: async () => {
+      await own.close();
+    },
+  };
+}
+
+interface DemoConfig {
+  sessions: {
+    repeating: { id: string; day: string; at: string; preset: string }[];
+    once: { date: string; at: string; preset: string }[];
+    changed: { repeating: string; date: string; preset?: string; skip?: boolean }[];
+  };
+  roles_disabled: string[];
+}
+
+/** An hour is 24 px on the calendar. */
+const HOUR = 24;
+
+/** The top left of a day column (0 = Monday) in the week shown. */
+async function dayBox(page: Page, index: number): Promise<{ x: number; y: number; date: string }> {
+  const day = page.locator('.week-grid .day').nth(index);
+  await day.scrollIntoViewIfNeeded();
+  const box = await day.boundingBox();
+  const date = await day.getAttribute('data-date');
+  if (box === null || date === null) throw new Error('no day column');
+  return { x: box.x, y: box.y, date };
+}
+
+/** Drags a weight from the top onto a day at an hour, with the mouse. */
+async function dragWeight(
+  page: Page,
+  weight: string,
+  index: number,
+  hour: number,
+): Promise<string> {
+  const day = await dayBox(page, index);
+  const key = await page.locator(`.week-head .weight.w-${weight}`).boundingBox();
+  if (key === null) throw new Error('no weight key');
+  await page.mouse.move(key.x + key.width / 2, key.y + key.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(day.x + 30, day.y + hour * HOUR - 40, { steps: 4 });
+  await page.mouse.move(day.x + 30, day.y + hour * HOUR, { steps: 4 });
+  await page.mouse.up();
+  return day.date;
+}
+
+/** The week after this one: every slot in it is still to come. */
+async function nextWeek(page: Page): Promise<void> {
+  const name = page.locator('.week-name');
+  const before = await name.textContent();
+  await page.getByRole('button', { name: 'Later week' }).click();
+  await expect.poll(() => name.textContent(), SLOW).not.toBe(before);
+  await page.locator('.week-grid .block').first().waitFor();
+}
+
+describe('the Calendar tab (demo mode)', () => {
+  it('shows a week, moves between weeks, and says what came of a past session', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems);
+    await page.locator('.week-grid .block').first().waitFor();
+    expect(await page.locator('.week-grid .day[data-date]').count()).toBe(7);
+    expect(await page.locator('.day-name.today').count()).toBe(1);
+    expect(await page.locator('.day .now').count()).toBe(1);
+    // The one-off light session tomorrow may be in next week; a session every day is not.
+    const states = await page
+      .locator('.week-grid .block')
+      .evaluateAll((els: { getAttribute(name: string): string | null }[]) =>
+        els.map(
+          (e) => `${e.getAttribute('data-block') ?? ''} ${e.getAttribute('data-state') ?? ''}`,
+        ),
+      );
+    expect(states.length).toBeGreaterThanOrEqual(7);
+    for (const s of states)
+      expect(s).toMatch(/^(\d{4}-\d\d-\d\d-\d{4}|nightly-\d+) (upcoming|past|running)$/);
+
+    const numbers = await page.locator('.ahead .numbers .n').allTextContents();
+    expect(numbers).toHaveLength(3);
+    for (const n of numbers) expect(n).toMatch(/^\d+(\.\d)?$/);
+    await page
+      .locator('[data-scheduler="off"]')
+      .getByText('The demo starts no sessions.')
+      .waitFor();
+    await page.getByText('No session picked').waitFor();
+
+    // Weeks: the keys and the arrow keys; "today" jumps back.
+    const name = page.locator('.week-name');
+    const thisWeek = await name.textContent();
+    expect(await page.getByRole('button', { name: 'today' }).count()).toBe(0);
+    let renews = await page.locator('.day-name .tag').count();
+    for (let i = 0; i < 6 && renews === 0; i++) {
+      const before = await name.textContent();
+      await page.keyboard.press('ArrowRight');
+      await expect.poll(() => name.textContent(), SLOW).not.toBe(before);
+      await page.locator('.week-grid .day').first().waitFor();
+      renews = await page.locator('.day-name .tag').count();
+    }
+    // The demo's plan renews on the 15th: within six weeks a week holds it.
+    expect(renews).toBe(1);
+    await page.locator('.day-name .tag', { hasText: 'PixelLab renews' }).waitFor();
+    if ((await name.textContent()) !== thisWeek) {
+      await page.getByRole('button', { name: 'today' }).click();
+    }
+    await expect.poll(() => name.textContent(), SLOW).toBe(thisWeek);
+    await page.keyboard.press('ArrowLeft');
+    await expect.poll(() => name.textContent(), SLOW).not.toBe(thisWeek);
+    await page.getByRole('button', { name: 'today' }).click();
+    await expect.poll(() => name.textContent(), SLOW).toBe(thisWeek);
+
+    // History: the session whose work waits as #189, in this week or the one before.
+    const id = gh.state.pulls.find((p) => p.number === 189)?.head.replace('claude/session-', '');
+    if (id === undefined) throw new Error('no session PR in the demo');
+    const block = page.locator(`.block[data-block="${id}"]`);
+    await page.locator('.week-grid .block').first().waitFor();
+    if ((await block.count()) === 0) {
+      await page.getByRole('button', { name: 'Earlier week' }).click();
+    }
+    await block.waitFor();
+    expect(await block.getAttribute('data-state')).toBe('past');
+    expect(await block.getAttribute('class')).toContain('past');
+    await block.click();
+    const panel = page.locator('.session');
+    await panel.locator('[data-outcome="waiting"]').getByText('its work waits for you.').waitFor();
+    await panel.getByText('#189').waitFor();
+    // A past session has no keys that change it.
+    expect(await panel.getByRole('button').count()).toBe(0);
+    await panel.getByRole('link', { name: 'Its report, under Work' }).click();
+    await page.waitForURL((url) => url.hash === `#/work/${id}`);
+    await page.locator(`[data-pr="189"][data-session="${id}"]`).waitFor();
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+});
+
+describe('the Calendar tab’s changes (demo mode, its own fake)', () => {
   // Its own server: these tests change main, which the tests above read.
-  let nights: ReturnType<typeof buildApp> | null = null;
+  let own: Awaited<ReturnType<typeof serve>> | null = null;
   let fake: MemoryGitHub;
   let at = '';
   beforeAll(async () => {
-    fake = createMemoryGitHub(demoSeed(NOW));
-    nights = buildApp({ github: fake, demo: true, clientDir: outDir, cacheMs: 0 });
-    await nights.listen({ host: '127.0.0.1', port: 0 });
-    at = `http://localhost:${(nights.server.address() as AddressInfo).port}/`;
+    own = await serve();
+    ({ fake, at } = own);
   });
   afterAll(async () => {
-    await nights?.close();
+    await own?.close();
   });
   const steerPull = () =>
     fake.state.pulls.find((p) => p.head.startsWith('steer/config-') && p.state === 'open');
-
-  it('pauses a role: shown pending with its checks, then applied once the fake merges it', async () => {
-    const problems: string[] = [];
-    const page = await open('#/nights', problems, at);
-    const ops = page.locator('.who [data-role="ops"]');
-    await ops.getByRole('button', { name: 'Pause' }).click();
-    // Nothing is written before Set: the draft shows old → new and tonight with it.
-    await ops.getByText('(not set yet)').waitFor();
-    const change = page.getByRole('article', { name: 'The change' });
-    await change.getByText('Not set yet').waitFor();
-    await change.locator('table.changes').getByText('ops').waitFor();
-    expect(steerPull()).toBeUndefined();
-
-    await change.getByRole('button', { name: 'Set', exact: true }).click();
-    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
-    await ops.getByText('(pending)').waitFor();
+  const configOf = (text: string | undefined): DemoConfig => JSON.parse(text ?? '{}') as DemoConfig;
+  const mainConfig = () => configOf(fake.state.files['steering/config.json']);
+  /** steering/config.json as the pending change has it. */
+  const pendingConfig = (): DemoConfig => {
     const pull = steerPull();
-    expect(pull?.autoMerge).toBe(true);
-    expect(fake.state.files['steering/config.json']).toContain('"roles_disabled": []');
-
-    // The test hook: the checks pass and auto-merge runs.
+    if (pull === undefined) throw new Error('no pending change');
+    return configOf(fake.state.snapshots[pull.headSha]?.files['steering/config.json']);
+  };
+  /** The test hook: the pending change's checks pass and auto-merge runs. */
+  const land = (): void => {
+    const pull = steerPull();
     if (pull === undefined) throw new Error('no pending change');
     fake.finishChecks(pull.headSha, 'success');
     expect(fake.settle()).toEqual([pull.number]);
-    await page.reload();
-    await change.getByText('Set. The settings on main are the new ones').waitFor();
-    expect(fake.state.files['steering/config.json']).toContain('"roles_disabled": ["ops"]');
-    await ops.getByRole('button', { name: 'Bring back' }).waitFor();
-    expect(await ops.locator('.changed').count()).toBe(0);
-    // The branch goes once the nights read sees the merge.
-    await expect.poll(() => fake.state.branches[pull.head]).toBeUndefined();
+  };
+
+  it('adds a session by dragging a weight onto a day, and by tapping a weight and then a time', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, at);
+    await page.locator('.week-grid .block').first().waitFor();
+    await nextWeek(page);
+    expect(steerPull()).toBeUndefined();
+
+    // Heavy onto Wednesday at noon.
+    const wed = await dragWeight(page, 'heavy', 2, 12);
+    const added = page.locator(`.block.hatched[data-pending="added"][data-block="${wed}-1200"]`);
+    await added.waitFor();
+    await page.getByText('Set. It lands in a few minutes.').first().waitFor();
+    expect(await added.getAttribute('class')).toContain('w-heavy');
+    const pull = steerPull();
+    expect(pull?.autoMerge).toBe(true);
+    expect(pendingConfig().sessions.once).toContainEqual({
+      date: wed,
+      at: '12:00',
+      preset: 'heavy',
+    });
+    // Not on main until it lands.
+    expect(mainConfig().sessions.once).not.toContainEqual({
+      date: wed,
+      at: '12:00',
+      preset: 'heavy',
+    });
+    await page
+      .getByRole('article', { name: 'The change' })
+      .getByText('Pending', { exact: true })
+      .waitFor();
+
+    // The tap way: light, then a time on Thursday (18:00).
+    await page.locator('.week-head .weight.w-light').click();
+    await page.getByText('Now tap a time on a day.').waitFor();
+    expect(await page.locator('.week-head .weight.w-light').getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+    const thu = await dayBox(page, 3);
+    await page.mouse.click(thu.x + 30, thu.y + 18 * HOUR);
+    await page.locator(`.block.hatched[data-block="${thu.date}-1800"]`).waitFor();
+    expect(pendingConfig().sessions.once).toContainEqual({
+      date: thu.date,
+      at: '18:00',
+      preset: 'light',
+    });
+    // One pending change at a time: the same pull request.
+    expect(steerPull()?.number).toBe(pull?.number);
+
+    // The new one-off is picked by a tap; its panel has the keys.
+    await added.click();
+    const panel = page.locator('.session');
+    await panel.getByText('heavy, this once.', { exact: false }).waitFor();
+    await panel.getByText('Pending: not on main until the change lands.').waitFor();
+    await panel.getByRole('button', { name: '15 later' }).click();
+    await page.locator(`.block[data-block="${wed}-1215"]`).waitFor();
+    expect(pendingConfig().sessions.once).toContainEqual({
+      date: wed,
+      at: '12:15',
+      preset: 'heavy',
+    });
     expect(problems).toEqual([]);
     await page.close();
   });
 
-  it('pins a task from the Board: a pin mark on its card, listed on the Nights tab', async () => {
+  it('changes one occurrence, skips one, and changes every one of a repeating session', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, at);
+    await page.locator('.week-grid .block').first().waitFor();
+    await nextWeek(page);
+    const panel = page.locator('.session');
+    const repeatingBlock = async (index: number) => {
+      const day = await dayBox(page, index);
+      return { date: day.date, block: page.locator(`.block[data-block="${day.date}-0207"]`) };
+    };
+
+    // Only this one: Tuesday's becomes light.
+    const tue = await repeatingBlock(1);
+    await tue.block.click();
+    await panel.getByText('normal, every Tuesday.', { exact: false }).waitFor();
+    expect(
+      await panel.getByRole('button', { name: 'Only this one' }).getAttribute('aria-pressed'),
+    ).toBe('true');
+    await panel.locator('.weights .w-light').click();
+    await page
+      .locator(`.block.hatched.w-light[data-pending="changed"][data-block="${tue.date}-0207"]`)
+      .waitFor();
+    expect(pendingConfig().sessions.changed).toContainEqual({
+      repeating: 'tue-0207',
+      date: tue.date,
+      preset: 'light',
+    });
+    expect(pendingConfig().sessions.repeating.find((r) => r.id === 'tue-0207')?.preset).toBe(
+      'normal',
+    );
+
+    // Skip this one: Saturday's is an empty slot that can be brought back.
+    const sat = await repeatingBlock(5);
+    await sat.block.click();
+    await panel.getByRole('button', { name: 'Skip this one' }).click();
+    await page.locator(`.block.gone[data-block="${sat.date}-0207"]`).waitFor();
+    expect(pendingConfig().sessions.changed).toContainEqual({
+      repeating: 'sat-0207',
+      date: sat.date,
+      skip: true,
+    });
+    await panel.getByText('Skipped this once.').waitFor();
+    await panel.getByRole('button', { name: 'Bring it back' }).waitFor();
+
+    // Every Friday: the repeating entry itself.
+    const fri = await repeatingBlock(4);
+    await fri.block.click();
+    await panel.getByRole('button', { name: 'Every Friday' }).click();
+    await panel.locator('.weights .w-heavy').click();
+    await page.locator(`.block.hatched.w-heavy[data-block="${fri.date}-0207"]`).waitFor();
+    const pending = pendingConfig();
+    expect(pending.sessions.repeating.find((r) => r.id === 'fri-0207')?.preset).toBe('heavy');
+    expect(pending.sessions.changed.some((c) => c.repeating === 'fri-0207')).toBe(false);
+    // Stop repeating asks first; the confirm is dismissed, so nothing goes.
+    await panel.getByRole('button', { name: 'Stop repeating on Friday' }).click();
+    expect(pendingConfig().sessions.repeating.some((r) => r.id === 'fri-0207')).toBe(true);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('a pending change lands: the stripes go and main has it', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, at);
+    await page.locator('.week-grid .block').first().waitFor();
+    await nextWeek(page);
+    await page.locator('.block.hatched').first().waitFor();
+    const change = page.getByRole('article', { name: 'The change' });
+    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
+    const pull = steerPull();
+    if (pull === undefined) throw new Error('no pending change');
+    const expected = pendingConfig();
+
+    land();
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await change.getByText('Set. The calendar on main is the new one').waitFor();
+    await expect.poll(() => page.locator('.block.hatched').count(), SLOW).toBe(0);
+    expect(await page.locator('.block[data-pending]').count()).toBe(0);
+    expect(mainConfig().sessions).toEqual(expected.sessions);
+    expect(mainConfig().sessions.repeating.find((r) => r.id === 'fri-0207')?.preset).toBe('heavy');
+    // Still there, solid now; the skipped one stays an empty slot.
+    expect(await page.locator('.block.w-heavy:not(.hatched)').count()).toBeGreaterThan(0);
+    expect(await page.locator('.block.gone').count()).toBe(1);
+    // The branch goes once a read sees the merge.
+    await expect.poll(() => fake.state.branches[pull.head], SLOW).toBeUndefined();
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('refuses a time that has passed and a slot that is taken, in one line', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, at);
+    await page.locator('.week-grid .block').first().waitFor();
+    const pulls = fake.state.pulls.length;
+
+    // Last week has passed, whatever today is.
+    const name = page.locator('.week-name');
+    const thisWeek = await name.textContent();
+    await page.getByRole('button', { name: 'Earlier week' }).click();
+    await expect.poll(() => name.textContent(), SLOW).not.toBe(thisWeek);
+    await page.locator('.week-grid .day').first().waitFor();
+    await dragWeight(page, 'normal', 3, 12);
+    await page.locator('.toast').getByText('That time has passed.').waitFor();
+
+    // Next week, onto the session that is there at 02:07.
+    await page.getByRole('button', { name: 'today' }).click();
+    await expect.poll(() => name.textContent(), SLOW).toBe(thisWeek);
+    await nextWeek(page);
+    await dragWeight(page, 'normal', 1, 2);
+    await page.locator('.toast').getByText('That slot is taken.').waitFor();
+
+    expect(fake.state.pulls.length).toBe(pulls);
+    expect(steerPull()).toBeUndefined();
+    expect(await page.locator('.block.hatched').count()).toBe(0);
+    // A refusal is a toast, not an error left in the panel.
+    expect(await page.locator('.week [role="alert"]').count()).toBe(0);
+    expect(
+      problems.filter((p) => !p.includes('409')),
+      'only the two refused writes',
+    ).toEqual([]);
+    await page.close();
+  });
+
+  it('pauses a role: pending with its checks, then applied once the fake merges it', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, at);
+    const ops = page.locator('.who [data-role="ops"]');
+    await ops.getByRole('button', { name: 'Pause' }).click();
+    const change = page.getByRole('article', { name: 'The change' });
+    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
+    await change.locator('table.changes').getByText('ops').first().waitFor();
+    await ops.getByText('(pending)').waitFor();
+    expect(steerPull()?.autoMerge).toBe(true);
+    expect(mainConfig().roles_disabled).toEqual([]);
+
+    land();
+    await page.reload();
+    await change.getByText('Set. The calendar on main is the new one').waitFor();
+    expect(mainConfig().roles_disabled).toEqual(['ops']);
+    await ops.getByRole('button', { name: 'Bring back' }).waitFor();
+    await ops.getByText('paused for every session').waitFor();
+    expect(await ops.locator('.changed').count()).toBe(0);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('pins a task from the Board: a pin mark on its card, listed on the Calendar tab', async () => {
     const problems: string[] = [];
     const page = await open('#/board', problems, at);
     const card = page.locator('[data-card="172"]');
@@ -266,38 +618,96 @@ describe('the Nights tab (demo mode, its own fake)', () => {
     await page.locator('.detail').getByRole('button', { name: 'Unpin' }).waitFor();
     await card.locator('.pinned[data-pin="pinning"]').waitFor();
 
-    await page.click('a.tab[href="#/nights"]');
+    await page.click('a.tab[href="#/calendar"]');
     await page.locator('.pins [data-pin="172"]').waitFor();
     await page.locator('.pins').getByText('(pending)').first().waitFor();
-    const pull = steerPull();
-    if (pull === undefined) throw new Error('no pending change');
-    fake.finishChecks(pull.headSha, 'success');
-    fake.settle();
+    land();
     await page.click('a.tab[href="#/board"]');
     await page.reload();
     await card.locator('.pinned[data-pin="pinned"]').waitFor();
     expect(problems).toEqual([]);
     await page.close();
   });
+});
 
-  it('takes the night’s work in once it is mergeable', async () => {
+describe('the Work tab (demo mode, a fake for each test)', () => {
+  const sessionOf = (fake: MemoryGitHub, number: number): string =>
+    fake.state.pulls.find((p) => p.number === number)?.head.replace('claude/session-', '') ?? '';
+
+  it('lists the pile newest first; taking one in takes in what it builds on', async () => {
+    const own = await serve();
     const problems: string[] = [];
-    const page = await open('#/nights', problems, at, 'accept');
-    const pr = page.locator('[data-pr="189"]');
-    await pr.getByText('checks passed').waitFor();
-    await pr
-      .locator('.pr .md, .md')
-      .getByText('The basket sits still now', { exact: false })
-      .waitFor();
-    await pr.getByRole('link', { name: 'The diff on GitHub' }).waitFor();
-    await pr.getByRole('button', { name: 'Take it in' }).click();
+    const page = await open('#/work', problems, own.at, 'accept');
+    const asked: string[] = [];
+    page.on('dialog', (d) => asked.push(d.message()));
+    const top = page.locator('[data-pr="190"]');
+    const below = page.locator('[data-pr="189"]');
+    await top.getByText('checks passed').waitFor();
+    expect(
+      await page
+        .locator('[data-pr]')
+        .evaluateAll((els: { getAttribute(name: string): string | null }[]) =>
+          els.map((e) => e.getAttribute('data-pr')),
+        ),
+    ).toEqual(['190', '189']);
+    await page.getByText('2 sessions wait for you', { exact: false }).waitFor();
+    await top.getByText('Builds on #189, not yet taken in.').waitFor();
+    expect(await below.locator('.builds-on').count()).toBe(0);
+    // Each says what it adds, not the pile's whole diff again.
+    await top.getByText('It adds 2 files', { exact: false }).waitFor();
+    await below.getByText('4 files', { exact: false }).waitFor();
+    await below.getByRole('link', { name: 'The diff on GitHub' }).waitFor();
+    await below.locator('summary').click();
+    await below.locator('.md').getByText('The basket sits still now', { exact: false }).waitFor();
+    // The reports on main, the newest open.
+    await page.locator('.reports [data-report]').first().waitFor();
+
+    await top.getByRole('button', { name: 'Take it in' }).click();
     await page.getByText('Taken in. Staging is building it.').first().waitFor();
-    const merged = fake.state.pulls.find((p) => p.number === 189);
-    expect(merged?.mergedAt).not.toBeNull();
-    expect(fake.state.branches['claude/nightly-2026-12-08']).toBeUndefined();
-    expect(fake.state.files['docs/reports/2026-12-08.md']).toContain('The basket sits still now');
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toContain('This also takes in sessions #189');
+    for (const n of [189, 190]) {
+      const pull = own.fake.state.pulls.find((p) => p.number === n);
+      expect(pull?.state, String(n)).toBe('closed');
+      expect(pull?.mergedAt, String(n)).not.toBeNull();
+    }
+    expect(own.fake.state.files[`docs/reports/${sessionOf(own.fake, 189)}.md`]).toContain(
+      'The basket sits still now',
+    );
+    expect(own.fake.state.files[`docs/reports/${sessionOf(own.fake, 190)}.md`]).toBeDefined();
+    await expect.poll(() => page.locator('[data-pr]').count(), SLOW).toBe(0);
+    expect(await page.locator('[data-taken]').count()).toBe(2);
     expect(problems).toEqual([]);
     await page.close();
+    await own.close();
+  });
+
+  it('turning one away turns away what is built on it, and says so first', async () => {
+    const own = await serve();
+    const problems: string[] = [];
+    const page = await open('#/work', problems, own.at);
+    const below = page.locator('[data-pr="189"]');
+    await below.getByText('checks passed').waitFor();
+    const main = own.fake.state.commits[0]?.sha;
+    await below.getByRole('button', { name: 'Turn it away' }).click();
+    const form = below.locator('form.turn-away');
+    await form.getByText('This also turns away sessions #190, which are built on it.').waitFor();
+    await form.locator('input[name="note"]').fill('The basket still jumps.');
+    await form.getByRole('button', { name: 'Turn it away' }).click();
+    await page.getByText('Turned away, with what was built on it.', { exact: false }).waitFor();
+    for (const n of [189, 190]) {
+      const pull = own.fake.state.pulls.find((p) => p.number === n);
+      expect(pull?.state, String(n)).toBe('closed');
+      expect(pull?.mergedAt, String(n)).toBeNull();
+      expect(own.fake.state.branches[pull?.head ?? ''], String(n)).toBeUndefined();
+    }
+    expect(own.fake.state.comments[189]?.at(-1)?.body).toBe('Turned away: The basket still jumps.');
+    // Nothing was taken in.
+    expect(own.fake.state.commits[0]?.sha).toBe(main);
+    await page.getByText('No session waits for you.').waitFor();
+    expect(problems).toEqual([]);
+    await page.close();
+    await own.close();
   });
 });
 
@@ -334,21 +744,20 @@ describe('the look', () => {
       ['comments', 'Leave word'],
       ['needs', 'Should the room banner stay up'],
       ['board', 'To verify'],
-      ['nights', 'Nightly 2026-12-07'],
+      ['calendar', 'Still to come this week'],
+      ['work', 'Reports'],
     ] as const) {
       await page.goto(`${base}/#/${tab}`);
-      await page
-        .getByText(text, { exact: tab === 'nights' })
-        .first()
-        .waitFor();
+      await page.getByText(text).first().waitFor();
       const width = await page.evaluate(
         () =>
           (globalThis as unknown as { document: { documentElement: { scrollWidth: number } } })
             .document.documentElement.scrollWidth,
       );
       expect(width, tab).toBeLessThanOrEqual(360);
+      // A session's block is as tall as it is long (24 px at least): it is not a key.
       const short = await page
-        .locator('button, select, input, textarea, a.key')
+        .locator('button:not(.block), select, input, textarea, a.key')
         .evaluateAll((els: { getBoundingClientRect(): { height: number }; outerHTML: string }[]) =>
           els
             .filter((e) => e.getBoundingClientRect().height > 0)
@@ -356,6 +765,16 @@ describe('the look', () => {
             .map((e) => e.outerHTML.slice(0, 80)),
         );
       expect(short, tab).toEqual([]);
+      if (tab === 'calendar') {
+        // The week keeps its width and scrolls sideways inside its panel.
+        const week = await page.locator('.week-scroll').evaluate((el) => {
+          const e = el as unknown as { scrollWidth: number; clientWidth: number };
+          return [e.scrollWidth, e.clientWidth];
+        });
+        expect(week[0]).toBeGreaterThanOrEqual(720);
+        expect(week[1]).toBeLessThan(360);
+        expect(await page.locator('.week-grid .day').count()).toBe(7);
+      }
     }
     expect(problems).toEqual([]);
     await page.close();
@@ -558,13 +977,11 @@ describe('the ground', () => {
         ['#/needs', 'Answered, waiting for the next night'],
         ['#/board', 'To verify'],
         ['#/board/172', 'Two tooltips draw on top of each other.'],
-        ['#/nights', 'Nightly 2026-12-07'],
+        ['#/calendar', 'Still to come this week'],
+        ['#/work', 'Reports'],
       ] as const) {
         await page.goto(`${base}/${path}`);
-        await page
-          .getByText(text, { exact: path === '#/nights' })
-          .first()
-          .waitFor();
+        await page.getByText(text).first().waitFor();
         const found = await page.evaluate(() => {
           const w = (
             globalThis as unknown as { window: Win & { NodeFilter: { SHOW_TEXT: number } } }

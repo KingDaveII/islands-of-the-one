@@ -4,301 +4,517 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { FALLBACK, nightKey, resolve, weekdayOf } from '../scripts/steer-resolve.mjs';
+import {
+  instantOf,
+  load,
+  localTime,
+  occurrences,
+  sessionById,
+  sessionFor,
+  validate,
+  wallTime,
+} from '../scripts/steer-resolve.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, '../scripts/steer-resolve.mjs');
 const SHIPPED = readFileSync(join(HERE, '../steering/config.json'), 'utf8');
 
-/** The config with the profile from the task (light early in the week, heavy at the weekend). */
-function config(patch = {}) {
+const LIGHT = ['lead-dev', 'reviewer'];
+const NORMAL = ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'reviewer'];
+const HEAVY = ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'ops', 'reviewer'];
+
+/** A fixed calendar: 02:07 every day (heavy on Sunday and Monday), never the shipped file. */
+function config(patch = {}, sessions = {}) {
   return {
-    schema: 'steer-config/v1',
+    schema: 'steer-config/v2',
+    timezone: 'Europe/Berlin',
     presets: {
-      off: { max_tasks: 0, wall_minutes: 0, pixellab_night_cap: 0, roles: [] },
-      light: {
-        max_tasks: 2,
-        wall_minutes: 60,
-        pixellab_night_cap: 20,
-        roles: ['lead-dev', 'reviewer'],
-      },
-      normal: {
-        max_tasks: 4,
-        wall_minutes: 150,
-        pixellab_night_cap: 60,
-        roles: ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'reviewer'],
-      },
-      heavy: {
-        max_tasks: 7,
-        wall_minutes: 240,
-        pixellab_night_cap: 150,
-        roles: ['lead-dev', 'art-director', 'game-designer', 'lore-writer', 'ops', 'reviewer'],
-      },
+      off: { max_tasks: 0, wall_minutes: 0, pixellab_cap: 0, roles: [] },
+      light: { max_tasks: 2, wall_minutes: 60, pixellab_cap: 20, roles: LIGHT },
+      normal: { max_tasks: 4, wall_minutes: 150, pixellab_cap: 60, roles: NORMAL },
+      heavy: { max_tasks: 7, wall_minutes: 240, pixellab_cap: 150, roles: HEAVY },
     },
-    weekday_profile: {
-      mon: 'light',
-      tue: 'light',
-      wed: 'normal',
-      thu: 'normal',
-      fri: 'normal',
-      sat: 'heavy',
-      sun: 'heavy',
+    sessions: {
+      repeating: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => ({
+        id: `${day}-0207`,
+        day,
+        at: '02:07',
+        preset: day === 'sun' || day === 'mon' ? 'heavy' : 'normal',
+      })),
+      once: [],
+      changed: [],
+      ...sessions,
     },
-    overrides: [],
-    skip_tonight: false,
     roles_disabled: [],
     pins: [],
     pixellab: { floor: 100, billing_anchor_day: 15 },
+    usage_week: { resets_day: 'mon', resets_at: '17:00' },
     ...patch,
   };
 }
 
-/** Resolve a config object at a time, with no hard ceilings unless given. */
-function at(now, cfg = config(), env = {}) {
-  return resolve(typeof cfg === 'string' ? cfg : JSON.stringify(cfg), { now: new Date(now), env });
+/** The sessions of a config (an object or text) between two times, with no hard ceilings. */
+function between(from, to, cfg = config(), options = {}) {
+  return occurrences(
+    typeof cfg === 'string' ? cfg : JSON.stringify(cfg),
+    new Date(from),
+    new Date(to),
+    { env: {}, ...options },
+  );
 }
 
-// Friday night: the run at 02:07 on Saturday 2026-12-12 (CET).
-const FRI_NIGHT = '2026-12-12T02:07:00+01:00';
+/** The week of Monday 2026-12-07, in Berlin (CET). */
+const WEEK = ['2026-12-07T00:00:00+01:00', '2026-12-14T00:00:00+01:00'];
+const brief = (list) => list.map((s) => `${s.id} ${s.preset}${s.repeats ? '' : ' once'}`);
 
-describe('the night key', () => {
-  it('a run after midnight belongs to the night before', () => {
-    expect(nightKey(new Date('2026-12-12T02:07:00+01:00'))).toBe('2026-12-11');
-    expect(nightKey(new Date('2026-12-12T04:37:00+01:00'))).toBe('2026-12-11');
-    expect(nightKey(new Date('2026-12-11T23:30:00+01:00'))).toBe('2026-12-11');
-    expect(nightKey(new Date('2026-12-12T00:00:00+01:00'))).toBe('2026-12-11');
+describe('occurrences', () => {
+  it('a week of the repeating pattern: one a day at 02:07, each with its weight', () => {
+    const week = between(...WEEK);
+    expect(brief(week)).toEqual([
+      '2026-12-07-0207 heavy',
+      '2026-12-08-0207 normal',
+      '2026-12-09-0207 normal',
+      '2026-12-10-0207 normal',
+      '2026-12-11-0207 normal',
+      '2026-12-12-0207 normal',
+      '2026-12-13-0207 heavy',
+    ]);
+    expect(week[0]).toEqual({
+      id: '2026-12-07-0207',
+      date: '2026-12-07',
+      at: '02:07',
+      day: 'mon',
+      preset: 'heavy',
+      repeats: true,
+      repeating: 'mon-0207',
+      max_tasks: 7,
+      wall_minutes: 240,
+      pixellab_cap: 150,
+      pixellab_floor: 100,
+      roles: HEAVY,
+      pins: [],
+      start: '2026-12-07T01:07:00.000Z',
+      end: '2026-12-07T05:07:00.000Z',
+      branch: 'claude/session-2026-12-07-0207',
+      report: 'docs/reports/2026-12-07-0207.md',
+    });
   });
 
-  it('the night ends at 06:00 Berlin time', () => {
-    expect(nightKey(new Date('2026-12-12T05:59:59+01:00'))).toBe('2026-12-11');
-    expect(nightKey(new Date('2026-12-12T06:00:00+01:00'))).toBe('2026-12-12');
+  it('the same config and times give the same sessions (a replay)', () => {
+    const text = JSON.stringify(
+      config({}, { once: [{ date: '2026-12-10', at: '14:00', preset: 'light' }] }),
+    );
+    const a = occurrences(text, new Date(WEEK[0]), new Date(WEEK[1]), { env: {} });
+    const b = occurrences(text, new Date(WEEK[0]), new Date(WEEK[1]), { env: {} });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    // And a parsed config gives what its text gives.
+    expect(
+      occurrences(load(text).config, new Date(WEEK[0]), new Date(WEEK[1]), { env: {} }),
+    ).toEqual(a);
   });
 
-  it('uses Berlin time, not the machine clock or UTC', () => {
-    // 23:30 UTC on the 11th is 00:30 on the 12th in Berlin: still Friday night.
-    expect(nightKey(new Date('2026-12-11T23:30:00Z'))).toBe('2026-12-11');
-    // 05:30 UTC is 06:30 in Berlin: Saturday's night has begun (its day, really).
-    expect(nightKey(new Date('2026-12-12T05:30:00Z'))).toBe('2026-12-12');
+  it('from is inside, to is outside', () => {
+    expect(brief(between('2026-12-08T02:07:00+01:00', '2026-12-09T02:07:00+01:00'))).toEqual([
+      '2026-12-08-0207 normal',
+    ]);
   });
 
-  it('across the spring change (2026-03-29, 02:00 CET → 03:00 CEST)', () => {
-    // 02:07 does not exist that night; the scheduler's 03:07 CEST still belongs to Saturday.
-    expect(nightKey(new Date('2026-03-29T01:30:00+01:00'))).toBe('2026-03-28');
-    expect(nightKey(new Date('2026-03-29T03:07:00+02:00'))).toBe('2026-03-28');
-    expect(nightKey(new Date('2026-03-29T04:37:00+02:00'))).toBe('2026-03-28');
-    // Six real hours back from 07:00 CEST is midnight CET: the new day.
-    expect(nightKey(new Date('2026-03-29T06:59:00+02:00'))).toBe('2026-03-28');
-    expect(nightKey(new Date('2026-03-29T07:00:00+02:00'))).toBe('2026-03-29');
+  it('a one-off session, with numbers and roles of its own', () => {
+    const cfg = config(
+      {},
+      {
+        once: [
+          { date: '2026-12-10', at: '14:00', preset: 'heavy' },
+          {
+            date: '2026-12-11',
+            at: '20:15',
+            preset: 'light',
+            max_tasks: 5,
+            wall_minutes: 30,
+            pixellab_cap: 0,
+            roles: ['art-director'],
+          },
+        ],
+      },
+    );
+    const once = between(...WEEK, cfg).filter((s) => !s.repeats);
+    expect(once[0]).toMatchObject({
+      id: '2026-12-10-1400',
+      day: 'thu',
+      preset: 'heavy',
+      repeats: false,
+      max_tasks: 7,
+      wall_minutes: 240,
+      start: '2026-12-10T13:00:00.000Z',
+      end: '2026-12-10T17:00:00.000Z',
+      branch: 'claude/session-2026-12-10-1400',
+    });
+    expect(once[0].repeating).toBeUndefined();
+    expect(once[1]).toMatchObject({
+      id: '2026-12-11-2015',
+      preset: 'light',
+      max_tasks: 5,
+      wall_minutes: 30,
+      pixellab_cap: 0,
+      roles: ['art-director'],
+      end: '2026-12-11T19:45:00.000Z',
+    });
   });
 
-  it('across the autumn change (2026-10-25, 03:00 CEST → 02:00 CET)', () => {
-    // 02:07 happens twice that night; both belong to Saturday.
-    expect(nightKey(new Date('2026-10-25T02:07:00+02:00'))).toBe('2026-10-24');
-    expect(nightKey(new Date('2026-10-25T02:07:00+01:00'))).toBe('2026-10-24');
-    expect(nightKey(new Date('2026-10-25T04:59:00+01:00'))).toBe('2026-10-24');
-    expect(nightKey(new Date('2026-10-25T05:00:00+01:00'))).toBe('2026-10-25');
+  it('a changed occurrence: another time and weight, that one day only', () => {
+    const cfg = config(
+      {},
+      { changed: [{ repeating: 'wed-0207', date: '2026-12-09', at: '03:00', preset: 'light' }] },
+    );
+    const two = between('2026-12-09T00:00:00+01:00', '2026-12-17T00:00:00+01:00', cfg).filter(
+      (s) => s.day === 'wed',
+    );
+    expect(two[0]).toMatchObject({
+      id: '2026-12-09-0300',
+      at: '03:00',
+      preset: 'light',
+      repeats: true,
+      repeating: 'wed-0207',
+      changed: true,
+      max_tasks: 2,
+      wall_minutes: 60,
+    });
+    expect(two[1]).toMatchObject({ id: '2026-12-16-0207', preset: 'normal' });
+    expect(two[1].changed).toBeUndefined();
   });
 
-  it('names the weekday of a night', () => {
-    expect(weekdayOf('2026-12-11')).toBe('fri');
-    expect(weekdayOf('2026-12-13')).toBe('sun');
-    expect(weekdayOf('2026-12-14')).toBe('mon');
+  it('a changed occurrence keeps what it does not name, and may carry its own numbers', () => {
+    const cfg = config(
+      {},
+      { changed: [{ repeating: 'thu-0207', date: '2026-12-10', pixellab_cap: 5 }] },
+    );
+    expect(between(...WEEK, cfg)[3]).toMatchObject({
+      id: '2026-12-10-0207',
+      preset: 'normal',
+      max_tasks: 4,
+      pixellab_cap: 5,
+      changed: true,
+    });
+  });
+
+  it('a skipped occurrence is not there, unless asked for', () => {
+    const cfg = config(
+      {},
+      { changed: [{ repeating: 'thu-0207', date: '2026-12-10', skip: true }] },
+    );
+    expect(brief(between(...WEEK, cfg))).not.toContain('2026-12-10-0207 normal');
+    expect(between(...WEEK, cfg)).toHaveLength(6);
+    const all = between(...WEEK, cfg, { skipped: true });
+    expect(all).toHaveLength(7);
+    expect(all[3]).toMatchObject({ id: '2026-12-10-0207', skip: true, repeating: 'thu-0207' });
+  });
+
+  it('roles_disabled is taken out of every session, a one-off with its own roles included', () => {
+    const cfg = config(
+      { roles_disabled: ['art-director', 'lore-writer'] },
+      {
+        once: [
+          { date: '2026-12-10', at: '14:00', preset: 'light', roles: ['art-director', 'ops'] },
+        ],
+      },
+    );
+    const week = between(...WEEK, cfg);
+    expect(week[0].roles).toEqual(['lead-dev', 'game-designer', 'ops', 'reviewer']);
+    expect(week.find((s) => !s.repeats).roles).toEqual(['ops']);
+  });
+
+  it('passes the pins and the floor through', () => {
+    const s = between(...WEEK, config({ pins: [12, 40], pixellab: { floor: 250 } }))[0];
+    expect(s.pins).toEqual([12, 40]);
+    expect(s.pixellab_floor).toBe(250);
+  });
+
+  it('uses the config’s time zone', () => {
+    const s = between(...WEEK, config({ timezone: 'America/New_York' }))[0];
+    expect(s).toMatchObject({ id: '2026-12-07-0207', start: '2026-12-07T07:07:00.000Z' });
   });
 });
 
-describe('precedence', () => {
-  it('the weekday profile: Friday night is normal, even though the run is on Saturday', () => {
-    const out = at(FRI_NIGHT);
-    expect(out).toMatchObject({
-      night: '2026-12-11',
-      weekday: 'fri',
-      source: 'weekday_profile',
-      preset: 'normal',
-      max_tasks: 4,
-      wall_minutes: 150,
-      pixellab_night_cap: 60,
-      pixellab_floor: 100,
-      skip: false,
+describe('daylight saving', () => {
+  it('a time that does not exist runs at the next valid minute (2026-03-29, 02:00 → 03:00)', () => {
+    const day = between('2026-03-29T00:00:00+01:00', '2026-03-30T00:00:00+02:00');
+    expect(day).toHaveLength(1);
+    // 02:07 is skipped: it runs at 03:00 CEST, and keeps the id of its scheduled time.
+    expect(day[0]).toMatchObject({
+      id: '2026-03-29-0207',
+      at: '02:07',
+      start: '2026-03-29T01:00:00.000Z',
     });
-    expect(out.error).toBeUndefined();
-    expect(at('2026-12-13T02:07:00+01:00').preset).toBe('heavy'); // Saturday night
-    expect(at('2026-12-15T02:07:00+01:00').preset).toBe('light'); // Monday night
+    expect(localTime('Europe/Berlin', new Date(day[0].start)).at).toBe('03:00');
+    // The days around it are as ever.
+    expect(between('2026-03-28T00:00:00+01:00', '2026-03-29T00:00:00+01:00')[0].start).toBe(
+      '2026-03-28T01:07:00.000Z',
+    );
+    expect(between('2026-03-30T00:00:00+02:00', '2026-03-31T00:00:00+02:00')[0].start).toBe(
+      '2026-03-30T00:07:00.000Z',
+    );
   });
 
-  it('a day missing from the profile falls back to normal', () => {
-    const cfg = config({ weekday_profile: { mon: 'light' } });
-    expect(at(FRI_NIGHT, cfg)).toMatchObject({ source: 'default', preset: 'normal', max_tasks: 4 });
-    expect(at(FRI_NIGHT, config({ weekday_profile: undefined })).preset).toBe('normal');
+  it('a time that happens twice runs the first time only (2026-10-25, 03:00 → 02:00)', () => {
+    const day = between('2026-10-25T00:00:00+02:00', '2026-10-26T00:00:00+01:00');
+    expect(day).toHaveLength(1);
+    // The first 02:07 is CEST (00:07 UTC), not the second (01:07 UTC).
+    expect(day[0]).toMatchObject({ id: '2026-10-25-0207', start: '2026-10-25T00:07:00.000Z' });
+    expect(
+      sessionFor(config(), new Date('2026-10-25T02:10:00+02:00'), { env: {} }).session.id,
+    ).toBe('2026-10-25-0207');
+    expect(sessionFor(config(), new Date('2026-10-25T02:10:00+01:00'), { env: {} }).session).toBe(
+      null,
+    );
   });
 
-  it('an override for tonight replaces the profile, field by field', () => {
-    const cfg = config({
-      overrides: [
-        {
-          night: '2026-12-11',
-          preset: 'heavy',
-          pixellab_night_cap: 200,
-          max_tasks: 6,
-          expires: '2026-12-12T09:00:00+01:00',
-          note: 'end of the usage week',
-        },
-      ],
+  it('instantOf: plain, skipped and doubled times', () => {
+    const at = (date, time) =>
+      new Date(instantOf('Europe/Berlin', wallTime(date, time))).toISOString();
+    expect(at('2026-12-10', '14:00')).toBe('2026-12-10T13:00:00.000Z');
+    expect(at('2026-07-10', '14:00')).toBe('2026-07-10T12:00:00.000Z');
+    expect(at('2026-03-29', '02:00')).toBe('2026-03-29T01:00:00.000Z');
+    expect(at('2026-03-29', '02:59')).toBe('2026-03-29T01:00:00.000Z');
+    expect(at('2026-03-29', '03:00')).toBe('2026-03-29T01:00:00.000Z');
+    expect(at('2026-03-29', '01:59')).toBe('2026-03-29T00:59:00.000Z');
+    expect(at('2026-10-25', '02:30')).toBe('2026-10-25T00:30:00.000Z');
+    expect(at('2026-10-25', '03:00')).toBe('2026-10-25T02:00:00.000Z');
+  });
+});
+
+describe('the session that is starting now', () => {
+  const at = (now, cfg = config(), env = {}) =>
+    sessionFor(typeof cfg === 'string' ? cfg : JSON.stringify(cfg), new Date(now), { env });
+
+  it('from its start until 20 minutes after', () => {
+    expect(at('2026-12-12T02:07:00+01:00').session).toMatchObject({ id: '2026-12-12-0207' });
+    expect(at('2026-12-12T02:27:00+01:00').session).toMatchObject({ id: '2026-12-12-0207' });
+    expect(at('2026-12-12T02:27:01+01:00').session).toBe(null);
+    expect(at('2026-12-12T02:06:59+01:00').session).toBe(null);
+  });
+
+  it('none says why', () => {
+    const none = at('2026-12-12T12:00:00+01:00');
+    expect(none.session).toBe(null);
+    expect(none.reason).toContain('no session starts');
+  });
+
+  it('a skipped occurrence is none; a changed one is found at its new time', () => {
+    const cfg = config(
+      {},
+      {
+        changed: [
+          { repeating: 'thu-0207', date: '2026-12-10', skip: true },
+          { repeating: 'wed-0207', date: '2026-12-09', at: '03:00', preset: 'light' },
+        ],
+      },
+    );
+    expect(at('2026-12-10T02:10:00+01:00', cfg).session).toBe(null);
+    expect(at('2026-12-09T02:10:00+01:00', cfg).session).toBe(null);
+    expect(at('2026-12-09T03:10:00+01:00', cfg).session).toMatchObject({
+      id: '2026-12-09-0300',
+      preset: 'light',
     });
-    expect(at(FRI_NIGHT, cfg)).toMatchObject({
-      source: 'override',
+  });
+
+  it('by its id, hours later', () => {
+    const text = JSON.stringify(config());
+    expect(sessionById(text, '2026-12-13-0207', { env: {} })).toMatchObject({
       preset: 'heavy',
-      max_tasks: 6,
-      wall_minutes: 240,
-      pixellab_night_cap: 200,
-      note: 'end of the usage week',
+      pixellab_cap: 150,
     });
-  });
-
-  it('an override without a preset changes only its fields on top of the profile', () => {
-    const cfg = config({
-      overrides: [
-        { night: '2026-12-11', pixellab_night_cap: 0, expires: '2026-12-12T09:00:00+01:00' },
-      ],
-    });
-    expect(at(FRI_NIGHT, cfg)).toMatchObject({
-      source: 'override',
-      preset: 'normal',
-      max_tasks: 4,
-      pixellab_night_cap: 0,
-    });
-  });
-
-  it('the newest (last) unexpired override for tonight wins', () => {
-    const cfg = config({
-      overrides: [
-        { night: '2026-12-11', preset: 'heavy', expires: '2026-12-12T09:00:00+01:00' },
-        { night: '2026-12-11', preset: 'light', expires: '2026-12-12T09:00:00+01:00' },
-        { night: '2026-12-11', preset: 'off', expires: '2026-12-12T01:00:00+01:00' }, // expired
-        { night: '2026-12-12', preset: 'off', expires: '2026-12-13T09:00:00+01:00' }, // another night
-      ],
-    });
-    expect(at(FRI_NIGHT, cfg)).toMatchObject({ source: 'override', preset: 'light', max_tasks: 2 });
-  });
-
-  it('an expired override is ignored', () => {
-    const cfg = config({
-      overrides: [{ night: '2026-12-11', preset: 'heavy', expires: '2026-12-12T02:00:00+01:00' }],
-    });
-    expect(at(FRI_NIGHT, cfg)).toMatchObject({ source: 'weekday_profile', preset: 'normal' });
-  });
-
-  it('skip_tonight beats every override and the profile', () => {
-    const cfg = config({
-      skip_tonight: true,
-      overrides: [{ night: '2026-12-11', preset: 'heavy', expires: '2026-12-12T09:00:00+01:00' }],
-    });
-    expect(at(FRI_NIGHT, cfg)).toMatchObject({
-      source: 'skip_tonight',
-      skip: true,
-      max_tasks: 0,
-      wall_minutes: 0,
-      pixellab_night_cap: 0,
-      roles: [],
-    });
-  });
-
-  it('roles_disabled is taken out of the roles last, overrides included', () => {
-    const cfg = config({
-      roles_disabled: ['art-director', 'lore-writer'],
-      overrides: [{ night: '2026-12-11', preset: 'heavy', expires: '2026-12-12T09:00:00+01:00' }],
-    });
-    expect(at(FRI_NIGHT, cfg).roles).toEqual(['lead-dev', 'game-designer', 'ops', 'reviewer']);
-  });
-
-  it('passes the pins through', () => {
-    expect(at(FRI_NIGHT, config({ pins: [12, 40] })).pins).toEqual([12, 40]);
+    expect(sessionById(text, '2026-12-13-0300', { env: {} })).toBe(null);
+    expect(sessionById(text, 'tonight', { env: {} })).toBe(null);
+    expect(sessionById('{', '2026-12-13-0207', { env: {} })).toBe(null);
   });
 });
 
 describe('hard ceilings from the environment', () => {
-  const heavy = config({
-    overrides: [
-      {
-        night: '2026-12-11',
-        preset: 'heavy',
-        pixellab_night_cap: 500,
-        max_tasks: 20,
-        wall_minutes: 600,
-        expires: '2026-12-12T09:00:00+01:00',
-      },
-    ],
-    pixellab: { floor: 10 },
-  });
+  const big = config(
+    { pixellab: { floor: 10 } },
+    {
+      once: [
+        {
+          date: '2026-12-10',
+          at: '14:00',
+          preset: 'heavy',
+          max_tasks: 20,
+          wall_minutes: 600,
+          pixellab_cap: 500,
+        },
+      ],
+      repeating: [],
+    },
+  );
   const env = {
     HARD_MAX_TASKS: '8',
     HARD_WALL_MINUTES: '240',
     PIXELLAB_HARD_NIGHT_MAX: '200',
     PIXELLAB_HARD_FLOOR: '100',
   };
+  const one = (cfg, e) => between(...WEEK, cfg, { env: e })[0];
 
   it('clamp the result: upper bounds on tasks, minutes and the cap; a lower bound on the floor', () => {
-    expect(at(FRI_NIGHT, heavy, env)).toMatchObject({
+    expect(one(big, env)).toMatchObject({
       max_tasks: 8,
       wall_minutes: 240,
-      pixellab_night_cap: 200,
+      pixellab_cap: 200,
       pixellab_floor: 100,
+      end: '2026-12-10T17:00:00.000Z',
     });
   });
 
   it('values inside the ceilings stay as they are', () => {
-    expect(at(FRI_NIGHT, config(), env)).toMatchObject({
-      max_tasks: 4,
-      wall_minutes: 150,
-      pixellab_night_cap: 60,
+    expect(one(config(), env)).toMatchObject({
+      max_tasks: 7,
+      wall_minutes: 240,
+      pixellab_cap: 150,
       pixellab_floor: 100,
     });
-    expect(at(FRI_NIGHT, config({ pixellab: { floor: 300 } }), env).pixellab_floor).toBe(300);
+    expect(one(config({ pixellab: { floor: 300 } }), env).pixellab_floor).toBe(300);
   });
 
   it('an unset (or empty) ceiling does not clamp', () => {
-    expect(at(FRI_NIGHT, heavy, {})).toMatchObject({
+    expect(one(big, {})).toMatchObject({
       max_tasks: 20,
       wall_minutes: 600,
-      pixellab_night_cap: 500,
+      pixellab_cap: 500,
       pixellab_floor: 10,
     });
-    expect(at(FRI_NIGHT, heavy, { HARD_MAX_TASKS: '' }).max_tasks).toBe(20);
+    expect(one(big, { HARD_MAX_TASKS: '' }).max_tasks).toBe(20);
   });
 
   it('a ceiling that is set but not a whole number clamps to 0', () => {
-    expect(at(FRI_NIGHT, heavy, { PIXELLAB_HARD_NIGHT_MAX: 'lots' }).pixellab_night_cap).toBe(0);
-  });
-
-  it('clamp the fallback too', () => {
-    expect(at(FRI_NIGHT, '{', { HARD_MAX_TASKS: '1', PIXELLAB_HARD_FLOOR: '150' })).toMatchObject({
-      max_tasks: 1,
-      pixellab_floor: 150,
-    });
+    expect(one(big, { PIXELLAB_HARD_NIGHT_MAX: 'lots' }).pixellab_cap).toBe(0);
   });
 });
 
-describe('a broken config resolves to light with no PixelLab spend', () => {
+describe('sessions never overlap', () => {
+  const why = (sessions) => validate(JSON.stringify(config({}, sessions)));
+
+  it('a one-off inside a repeating session is refused, naming both', () => {
+    // Thursday's 02:07 runs 150 minutes, to 04:37.
+    const bad = why({ once: [{ date: '2026-12-10', at: '04:00', preset: 'light' }] });
+    expect(bad).toContain('overlap');
+    expect(bad).toContain('2026-12-10-0207');
+    expect(bad).toContain('2026-12-10-0400');
+    expect(why({ once: [{ date: '2026-12-10', at: '04:37', preset: 'light' }] })).toBe(null);
+  });
+
+  it('a one-off that runs into the next session is refused', () => {
+    expect(why({ once: [{ date: '2026-12-10', at: '01:30', preset: 'light' }] })).toContain(
+      'overlap',
+    );
+    expect(why({ once: [{ date: '2026-12-10', at: '01:07', preset: 'light' }] })).toBe(null);
+  });
+
+  it('its own wall_minutes decide its length', () => {
+    const once = { date: '2026-12-10', at: '01:30', preset: 'light' };
+    expect(why({ once: [{ ...once, wall_minutes: 30 }] })).toBe(null);
+    expect(why({ once: [{ ...once, at: '00:00', wall_minutes: 130 }] })).toContain('overlap');
+  });
+
+  it('across midnight', () => {
+    expect(why({ once: [{ date: '2026-12-09', at: '23:30', preset: 'heavy' }] })).toContain(
+      '2026-12-10-0207',
+    );
+  });
+
+  it('two repeating sessions on a day, and from Sunday into Monday', () => {
+    const rep = (id, day, at, preset) => ({ id, day, at, preset });
+    expect(
+      why({ repeating: [rep('a', 'mon', '02:00', 'normal'), rep('b', 'mon', '04:00', 'light')] }),
+    ).toContain('overlap');
+    expect(
+      why({ repeating: [rep('a', 'sun', '23:00', 'heavy'), rep('b', 'mon', '02:00', 'light')] }),
+    ).toContain('overlap');
+    expect(
+      why({ repeating: [rep('a', 'mon', '02:00', 'normal'), rep('b', 'mon', '04:30', 'light')] }),
+    ).toBe(null);
+  });
+
+  it('a changed occurrence moved onto another session is refused; a skipped one frees its slot', () => {
+    const once = [{ date: '2026-12-10', at: '05:00', preset: 'light' }];
+    expect(
+      why({ once, changed: [{ repeating: 'thu-0207', date: '2026-12-10', at: '03:00' }] }),
+    ).toContain('overlap');
+    const inside = [{ date: '2026-12-10', at: '03:00', preset: 'light' }];
+    expect(why({ once: inside })).toContain('overlap');
+    expect(
+      why({ once: inside, changed: [{ repeating: 'thu-0207', date: '2026-12-10', skip: true }] }),
+    ).toBe(null);
+  });
+
+  it('two sessions at the same minute, even of no length', () => {
+    const once = { date: '2026-12-10', at: '12:00', preset: 'off' };
+    expect(why({ once: [once, once] })).toContain('overlap');
+  });
+});
+
+describe('a config that does not validate has no sessions, and says why', () => {
+  const rep = config().sessions.repeating;
   const broken = {
     'JSON that does not parse': '{"schema": ',
-    'a wrong schema': JSON.stringify(config({ schema: 'steer-config/v2' })),
-    'an unknown preset in the profile': JSON.stringify(
-      config({ weekday_profile: { ...config().weekday_profile, fri: 'huge' } }),
+    'the old schema': JSON.stringify(config({ schema: 'steer-config/v1' })),
+    'no time zone': JSON.stringify(config({ timezone: undefined })),
+    'an unknown time zone': JSON.stringify(config({ timezone: 'Europe/Atlantis' })),
+    'an unknown preset in a repeating session': JSON.stringify(
+      config({}, { repeating: [{ id: 'mon-0207', day: 'mon', at: '02:07', preset: 'huge' }] }),
     ),
-    'an unknown preset in an override': JSON.stringify(
-      config({
-        overrides: [{ night: '2026-12-11', preset: 'huge', expires: '2026-12-12T09:00:00+01:00' }],
-      }),
+    'an unknown preset in a one-off': JSON.stringify(
+      config({}, { once: [{ date: '2026-12-10', at: '14:00', preset: 'huge' }] }),
     ),
-    'an override with no expiry': JSON.stringify(
-      config({ overrides: [{ night: '2026-12-11', preset: 'heavy' }] }),
+    'an unknown day': JSON.stringify(
+      config({}, { repeating: [{ id: 'x', day: 'monday', at: '02:07', preset: 'light' }] }),
+    ),
+    'a time that is not one': JSON.stringify(
+      config({}, { once: [{ date: '2026-12-10', at: '24:00', preset: 'light' }] }),
+    ),
+    'a date that is not one': JSON.stringify(
+      config({}, { once: [{ date: '2026-02-30', at: '14:00', preset: 'light' }] }),
+    ),
+    'two repeating sessions with one id': JSON.stringify(
+      config({}, { repeating: [rep[0], { ...rep[0], day: 'tue' }] }),
+    ),
+    'a change to a session that does not exist': JSON.stringify(
+      config({}, { changed: [{ repeating: 'wed-0900', date: '2026-12-09', skip: true }] }),
+    ),
+    'a change on the wrong weekday': JSON.stringify(
+      config({}, { changed: [{ repeating: 'wed-0207', date: '2026-12-10', skip: true }] }),
+    ),
+    'two changes to one occurrence': JSON.stringify(
+      config(
+        {},
+        {
+          changed: [
+            { repeating: 'wed-0207', date: '2026-12-09', at: '03:00' },
+            { repeating: 'wed-0207', date: '2026-12-09', skip: true },
+          ],
+        },
+      ),
     ),
     'a negative number in a preset': JSON.stringify(
       config({
         presets: { ...config().presets, normal: { ...config().presets.normal, max_tasks: -1 } },
       }),
     ),
+    'a bad number in a one-off': JSON.stringify(
+      config(
+        {},
+        { once: [{ date: '2026-12-10', at: '14:00', preset: 'light', wall_minutes: 1.5 }] },
+      ),
+    ),
     'an unknown role': JSON.stringify(config({ roles_disabled: ['producer'] })),
+    'an unknown role in a one-off': JSON.stringify(
+      config({}, { once: [{ date: '2026-12-10', at: '14:00', preset: 'light', roles: ['dev'] }] }),
+    ),
     'a missing floor': JSON.stringify(config({ pixellab: {} })),
+    'no sessions': JSON.stringify(config({ sessions: undefined })),
+    'a pile limit of none': JSON.stringify(config({}, { max_unreviewed: 0 })),
+    'a usage week without a time': JSON.stringify(config({ usage_week: { resets_day: 'mon' } })),
+    'overlapping sessions': JSON.stringify(
+      config({}, { once: [{ date: '2026-12-10', at: '03:00', preset: 'light' }] }),
+    ),
     null: 'null',
     'a list': '[]',
     'a string': '"light"',
@@ -307,45 +523,82 @@ describe('a broken config resolves to light with no PixelLab spend', () => {
 
   for (const [what, text] of Object.entries(broken)) {
     it(what, () => {
-      const out = at(FRI_NIGHT, text);
-      expect(out).toMatchObject({
-        night: '2026-12-11',
-        source: 'fallback',
-        preset: 'light',
-        max_tasks: FALLBACK.max_tasks,
-        wall_minutes: FALLBACK.wall_minutes,
-        pixellab_night_cap: 0,
-        roles: ['lead-dev', 'reviewer'],
-      });
-      expect(typeof out.error).toBe('string');
-      expect(out.error.length).toBeGreaterThan(0);
+      const why = validate(text);
+      expect(typeof why).toBe('string');
+      expect(why.length).toBeGreaterThan(0);
+      expect(load(text).config).toBe(null);
+      expect(between(...WEEK, text)).toEqual([]);
+      const none = sessionFor(text, new Date('2026-12-12T02:07:00+01:00'), { env: {} });
+      expect(none.session).toBe(null);
+      expect(none.reason).toContain(why);
     });
   }
 
   it('no config at all', () => {
-    const out = resolve(null, { now: new Date(FRI_NIGHT), env: {} });
-    expect(out).toMatchObject({
-      preset: 'light',
-      pixellab_night_cap: 0,
-      error: 'no config could be read',
-    });
+    expect(validate(null)).toBe('no config could be read');
+    expect(occurrences(null, new Date(WEEK[0]), new Date(WEEK[1]), { env: {} })).toEqual([]);
   });
 
   it('says why', () => {
-    expect(at(FRI_NIGHT, broken['a wrong schema']).error).toContain('steer-config/v2');
-    expect(at(FRI_NIGHT, broken['an unknown preset in the profile']).error).toContain('huge');
+    expect(validate(broken['the old schema'])).toContain('steer-config/v1');
+    expect(validate(broken['an unknown preset in a one-off'])).toContain('huge');
+    expect(validate(broken['a change on the wrong weekday'])).toContain('wed');
+  });
+
+  it('accepts any minute, and a config with no optional part', () => {
+    const cfg = config(
+      { usage_week: undefined, roles_disabled: undefined, pins: undefined },
+      {
+        once: [{ date: '2026-12-10', at: '13:53', preset: 'light' }],
+        changed: undefined,
+      },
+    );
+    expect(validate(JSON.stringify(cfg))).toBe(null);
   });
 });
 
 describe('the shipped steering/config.json', () => {
-  // The file is David's, and the steering app changes it through PRs that need this check to pass:
-  // only its validity is pinned here, never the presets, roles or pins he has chosen.
-  it('resolves without an error on every night of a week', () => {
-    for (let i = 0; i < 7; i++) {
-      const out = at(`2026-12-${String(8 + i).padStart(2, '0')}T02:07:00+01:00`, SHIPPED);
-      expect(out.error).toBeUndefined();
-      expect(out.source).not.toBe('fallback');
+  it('is valid', () => {
+    expect(validate(SHIPPED)).toBe(null);
+  });
+
+  // The file is David's, and the steering app changes it through PRs that need this check to
+  // pass: its sessions, presets, roles and pins are never pinned here. The calendar it shipped
+  // with (02:07 every day, heavy on Sunday and Monday) is pinned on a copy below.
+  it('has sessions only where its own lists put them', () => {
+    const cfg = JSON.parse(SHIPPED);
+    const week = between(...WEEK, SHIPPED, { skipped: true });
+    for (const s of week) {
+      expect(s.repeats ? cfg.sessions.repeating.some((r) => r.id === s.repeating) : true).toBe(
+        true,
+      );
     }
+  });
+
+  it('the calendar it shipped with: exactly one session a day at 02:07, heavy on Sunday and Monday', () => {
+    const cfg = JSON.parse(SHIPPED);
+    const shipped = {
+      ...cfg,
+      roles_disabled: [],
+      pins: [],
+      sessions: {
+        repeating: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => ({
+          id: `${day}-0207`,
+          day,
+          at: '02:07',
+          preset: day === 'sun' || day === 'mon' ? 'heavy' : 'normal',
+        })),
+        once: [],
+        changed: [],
+      },
+    };
+    const month = between('2026-12-01T00:00:00+01:00', '2027-01-01T00:00:00+01:00', shipped);
+    expect(month).toHaveLength(31);
+    for (const s of month) {
+      expect(s.at).toBe('02:07');
+      expect(s.preset).toBe(s.day === 'sun' || s.day === 'mon' ? 'heavy' : 'normal');
+    }
+    expect(new Set(month.map((s) => s.date)).size).toBe(31);
   });
 });
 
@@ -359,35 +612,60 @@ describe('the command line', () => {
     });
     return { code: res.status, out: res.stdout.trim(), err: res.stderr };
   }
+  const NOW = '2026-12-12T02:10:00+01:00';
 
-  it('reads a config from stdin and prints the settings as JSON', () => {
-    const { code, out } = cli(['--now', FRI_NIGHT], JSON.stringify(config()));
+  it('--session reads a config from stdin and prints the session as JSON', () => {
+    const { code, out } = cli(['--session', '--now', NOW], JSON.stringify(config()));
     expect(code).toBe(0);
-    expect(JSON.parse(out)).toMatchObject({ night: '2026-12-11', preset: 'normal' });
+    expect(JSON.parse(out)).toMatchObject({
+      id: '2026-12-12-0207',
+      preset: 'normal',
+      repeats: true,
+      branch: 'claude/session-2026-12-12-0207',
+    });
+  });
+
+  it('--session with nothing on the calendar now prints a null session and the reason', () => {
+    const { code, out } = cli(
+      ['--session', '--now', '2026-12-12T12:00:00+01:00'],
+      JSON.stringify(config()),
+    );
+    expect(code).toBe(0);
+    const none = JSON.parse(out);
+    expect(none.session).toBe(null);
+    expect(none.reason).toContain('no session starts');
   });
 
   it('reads a path and prints one field', () => {
     const dir = mkdtempSync(join(tmpdir(), 'steer-resolve-'));
     const path = join(dir, 'config.json');
     writeFileSync(path, JSON.stringify(config()));
-    expect(cli([path, '--now', FRI_NIGHT, '--field', 'max_tasks']).out).toBe('4');
-    expect(cli([path, '--now', FRI_NIGHT, '--field', 'night']).out).toBe('2026-12-11');
-    expect(JSON.parse(cli([path, '--now', FRI_NIGHT, '--field', 'roles']).out)).toEqual([
-      'lead-dev',
-      'art-director',
-      'game-designer',
-      'lore-writer',
-      'reviewer',
-    ]);
+    expect(cli([path, '--session', '--now', NOW, '--field', 'max_tasks']).out).toBe('4');
+    expect(cli([path, '--session', '--now', NOW, '--field', 'id']).out).toBe('2026-12-12-0207');
+    expect(JSON.parse(cli([path, '--now', NOW, '--field', 'roles']).out)).toEqual(NORMAL);
+    expect(cli([path, '--now', '2026-12-12T12:00:00+01:00', '--field', 'pixellab_cap']).out).toBe(
+      'null',
+    );
     rmSync(dir, { recursive: true, force: true });
   });
 
+  it('--upcoming prints the next seven days', () => {
+    const { out } = cli(['--upcoming', '--now', NOW], JSON.stringify(config()));
+    const next = JSON.parse(out);
+    expect(next.sessions).toHaveLength(7);
+    expect(next.sessions[0].id).toBe('2026-12-13-0207');
+    expect(next.error).toBeUndefined();
+  });
+
   it('never fails on a broken or missing config', () => {
-    expect(cli(['--now', FRI_NIGHT, '--field', 'pixellab_night_cap'], 'nope')).toMatchObject({
-      code: 0,
-      out: '0',
-    });
-    expect(cli(['/no/such/config.json', '--field', 'error']).out).toBe('no config could be read');
+    const broken = cli(['--session', '--now', NOW], 'nope');
+    expect(broken.code).toBe(0);
+    expect(JSON.parse(broken.out).session).toBe(null);
+    expect(JSON.parse(broken.out).reason).toContain('does not parse');
+    expect(cli(['/no/such/config.json', '--field', 'reason']).out).toContain(
+      'no config could be read',
+    );
+    expect(JSON.parse(cli(['--upcoming'], 'nope').out)).toMatchObject({ sessions: [] });
   });
 
   it('refuses a --now that is not a time', () => {

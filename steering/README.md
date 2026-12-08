@@ -1,64 +1,112 @@
-# Steering: the nightly load dial
+# Steering: the calendar of sessions
 
-`config.json` decides how much the nightly producer does and how many PixelLab generations it may
-spend. The producer and the PixelLab budget hook read it **from `main` only**
-(`git show origin/main:steering/config.json`), so a night's own branch can never change it, and the
-guard fails any `claude/…` PR that touches this folder.
+`config.json` holds the calendar: when the nightly producer runs, how much each session does and
+how many PixelLab generations it may spend. The steering app, the producer and the PixelLab budget
+hook read it **from `main` only** (`git show origin/main:steering/config.json`), so a session's
+own branch can never change it, and the guard fails any `claude/…` PR that touches this folder.
 
-**How David changes it:** in the steering app's Nights tab (`apps/steering`): pause or bring back
-a role, pin or unpin a task (also from its card on the Board), or change the PixelLab floor, then
-**Set**. The app opens a PR on a `steer/config-<UTC time>` branch that changes only this file, turns
-on auto-merge, and the PR lands once the required checks pass (usually under ten minutes; the tab
-shows it pending, with its checks, and can withdraw it). The next night reads `main` at its start,
-so a change set after about 01:30 Berlin may land too late for tonight. The fallback, for any other
-field or without the app: edit the file on GitHub (the pencil icon), choose "Create a new branch
-for this commit and start a pull request", and merge the PR once its checks pass. To check what a
-night will get:
+**How David changes it:** in the steering app's Calendar tab (`apps/steering`): drag light, normal
+or heavy onto a day to add a session, tap a session to change its weight, time or numbers (for a
+repeating one: only this one, or every week), skip or remove one, pause or bring back a role, pin
+or unpin a task (also from its card on the Board), or change the PixelLab floor. Each edit joins
+the one pending change: a PR on a `steer/config-<UTC time>` branch that changes only this file,
+with auto-merge on, which lands once the required checks pass (usually under ten minutes; the tab
+draws what is pending hatched, and can withdraw it). The app reads `main` when a session is due,
+so a change made less than about 15 minutes before a session may land too late for it. The
+fallback, without the app: edit the file on GitHub (the pencil icon), choose "Create a new branch
+for this commit and start a pull request", and merge the PR once its checks pass. To check by
+hand what is on the calendar:
 
 ```bash
-git fetch origin main && git show origin/main:steering/config.json | node scripts/steer-resolve.mjs
+git fetch origin main && git show origin/main:steering/config.json | node scripts/steer-resolve.mjs --upcoming
 ```
 
-`--now 2026-12-12T02:07:00+01:00` resolves for another time, `--field max_tasks` prints one value.
+`--upcoming` prints the next seven days' sessions; `--session` prints the session that is starting
+now (its start is at most 20 minutes ago), or `{"session": null, "reason": "…"}`;
+`--now 2026-12-12T02:07:00+01:00` asks for another time, and `--field max_tasks` prints one value
+of the session.
 
 ## The fields
 
 | Field | What it does |
 | --- | --- |
-| `schema` | Always `"steer-config/v1"`. Anything else and the night runs the safe fallback (below). |
-| `presets` | Named sizes of a night. Each has `max_tasks` (tasks started), `wall_minutes` (no new task after this), `pixellab_night_cap` (generations tonight) and `roles` (agents allowed to work). |
-| `weekday_profile` | The preset for each night, `mon` … `sun`. A night is named by the evening it starts: the run at 02:07 on Saturday is Friday's night (`fri`). A missing day uses `normal`. |
-| `overrides` | One-night changes, newest last. Each needs `night` (`YYYY-MM-DD`, the evening's date) and `expires` (an ISO time); `preset`, `max_tasks`, `wall_minutes`, `pixellab_night_cap`, `roles` and `note` are optional and replace the preset's values. Expired ones are ignored; delete them whenever. |
-| `skip_tonight` | `true`: the next night writes a one-line report and does nothing else. Set it back to `false` yourself. |
-| `roles_disabled` | Agents taken out of every night's `roles`, whatever the preset says (e.g. `["art-director"]` to pause art). |
-| `pins` | Issue numbers the producer takes first, before anything else, if their role works tonight. |
-| `pixellab.floor` | PixelLab paid calls are blocked, nightly or not, once the remaining generations are at or below this. |
-| `pixellab.billing_anchor_day` | The day of the month the plan renews (the 15th). The report uses it to say how much of the period is left. |
+| `schema` | Always `"steer-config/v2"`. Anything else and no session runs (see "A broken file"). |
+| `timezone` | The time zone every date and time below is in: `"Europe/Berlin"`. |
+| `presets` | Named weights of a session: `off`, `light`, `normal`, `heavy`. Each has `max_tasks` (tasks started), `wall_minutes` (no new task after this; also the session's length on the calendar), `pixellab_cap` (generations this session may spend) and `roles` (agents allowed to work). |
+| `sessions.repeating` | The standing pattern. Each entry has an `id` (a short name, e.g. `mon-0207`), `day` (`mon` … `sun`: the calendar day the session **starts** on, so the run at 02:07 on Tuesday is `tue`), `at` (`HH:MM`) and `preset`. |
+| `sessions.once` | One-off sessions: `date` (`YYYY-MM-DD`), `at` and `preset`. |
+| `sessions.changed` | One occurrence of a repeating session, altered or skipped: `repeating` (that session's `id`), `date` (the day of the occurrence; it must fall on the session's weekday), then `at` and/or `preset` to change it, or `"skip": true`. |
+| `sessions.max_unreviewed` | How many session PRs may wait for David before the next session is skipped (default 7). |
+| `roles_disabled` | Agents taken out of every session's `roles`, whatever the preset says (e.g. `["art-director"]` to pause art). |
+| `pins` | Issue numbers the producer takes first, before anything else, if their role works in that session. |
+| `pixellab.floor` | PixelLab paid calls are blocked, in a session or not, once the remaining generations are at or below this. |
+| `pixellab.billing_anchor_day` | The day of the month the plan renews (the 15th). The calendar tags that day, and the report uses it to say how much of the period is left. |
+| `usage_week` | When the weekly usage resets: `resets_day` (`mon` … `sun`) and `resets_at` (`HH:MM`). The calendar draws a line there; nothing else reads it. |
 
-An override example (Friday night heavy, more art, expiring Saturday morning):
+An entry in `repeating`, `once` or `changed` may also carry `max_tasks`, `wall_minutes`,
+`pixellab_cap` and `roles` of its own; they replace its preset's values (the calendar's "options").
+A one-off heavy session with more art, and Wednesday's session moved and made light for one week:
 
 ```json
-{ "night": "2026-12-11", "preset": "heavy", "pixellab_night_cap": 200, "max_tasks": 6,
-  "expires": "2026-12-12T09:00:00+01:00", "note": "end of the usage week" }
+{ "date": "2026-12-10", "at": "14:00", "preset": "heavy", "pixellab_cap": 200 }
+{ "repeating": "wed-0207", "date": "2026-12-09", "at": "03:00", "preset": "light" }
 ```
 
-**Precedence:** `skip_tonight` → the newest unexpired override for tonight → the weekday profile →
-`normal`; then `roles_disabled` is removed from `roles`.
+**A session's id** is its scheduled start in the config's time zone, `YYYY-MM-DD-HHMM`
+(`2026-12-10-1400`). It names everything: the branch `claude/session-<id>`, the report
+`docs/reports/<id>.md`, the PR "Session <id>".
 
-**Hard ceilings** are environment variables of the scheduled task's cloud environment, set by David
-there, and clamp whatever this file says: `HARD_MAX_TASKS`, `HARD_WALL_MINUTES`,
-`PIXELLAB_HARD_NIGHT_MAX` (upper bounds) and `PIXELLAB_HARD_FLOOR` (a lower bound on the floor).
+**The rules** (`scripts/steer-resolve.mjs` checks them; the app never writes a file that breaks
+one):
 
-**A broken file** (does not parse, wrong `schema`, an unknown preset or role, a bad number) never
-stops a night or lets it run big: it resolves to `light` with a PixelLab cap of 0, and the report
-quotes the `error`.
+- Known presets, roles and days; dates and times that exist. Any minute is accepted (02:07
+  stays); the app makes new sessions on a 15-minute grid.
+- No two sessions overlap. A session's length is its `wall_minutes`.
+- A `changed` entry names an existing repeating session and a date on its weekday, once.
+- Whenever the app writes the file it drops `once` and `changed` entries older than 14 days.
 
-## The weekday profile
+**Daylight saving:** a time that does not exist on a day (the spring change) runs at the next valid
+minute, keeping the id of its scheduled time; a time that happens twice (the autumn change) runs
+the first time only.
 
-Monday to Friday nights are `normal` (every role but `ops`), Saturday and Sunday nights are `heavy`
-(the two nights before the weekly usage reset on Monday 17:00). `light` runs only `lead-dev` and
-the reviewer, so it does nothing on a night whose approved tasks all belong to other roles: use it
-for a quiet night, not as the default. The first nights (2026-12-07) ran on `light` as a trial.
+**A session's numbers:** the entry's own, else its preset's; then `roles_disabled` is removed from
+`roles`. **Hard ceilings** are environment variables of the scheduled task's cloud environment,
+set by David there, and clamp whatever this file says: `HARD_MAX_TASKS`, `HARD_WALL_MINUTES`,
+`PIXELLAB_HARD_NIGHT_MAX` (upper bounds; the last keeps its old name, it caps a session's
+`pixellab_cap`) and `PIXELLAB_HARD_FLOOR` (a lower bound on the floor).
+
+**A broken file** (does not parse, wrong `schema`, an unknown preset, role or day, a bad number,
+two sessions that overlap) has no sessions at all: nothing runs, `--session` gives the reason, the
+app's Calendar shows it, and the PixelLab cap is 0.
+
+## The calendar it ships with
+
+One session a day at 02:07: `heavy` on Sunday and Monday (the two runs before the weekly usage
+reset on Monday 17:00), `normal` (every role but `ops`) on the other five. `light` runs only
+`lead-dev` and the reviewer, so it does nothing when the approved tasks all belong to other roles:
+use it for a quiet session, not as the default.
+
+## Who starts a session
+
+The steering app's scheduler (`apps/steering`), not a timer in Claude Code. When a session's time
+has come it:
+
+1. **claims it** by creating the branch `claude/session-<id>`: from `main`, or, when earlier
+   sessions' PRs are still open, from the newest of those branches, so the new session builds on
+   top of work David has not taken in yet. A branch that already exists means the session was
+   already started; that makes a start happen exactly once;
+2. starts the scheduled task through its API trigger. If that fails it releases the claim and
+   tries again once a minute.
+
+A slot missed by more than 10 minutes (the app was down, the trigger kept failing) is skipped,
+never run late; the calendar shows it as missed. With `sessions.max_unreviewed` session PRs open,
+the next session is skipped and one ticket is filed (the open PRs of the older
+`claude/nightly-…` runs count too); a session also does not start while the earlier one is still
+running, which means: it was claimed and has no PR yet, or only a draft one, and its minutes plus
+30 have not passed. Without the trigger's two variables the app starts nothing and the
+Calendar says so. The producer, once started, asks `--session` which session it is, checks out the
+claimed branch and never creates one; started by hand with nothing on the calendar, it writes one
+line and stops.
 
 ## Playtest remarks: the issue body
 
@@ -157,7 +205,7 @@ answer would lead to.
 | Context | free text |
 | Blocks | the issues that wait for it (they carry `blocked:human`), comma-separated; `none` if it blocks nothing |
 
-**Answering:** David comments on the ticket (for an action, "done"). The next night reads his
+**Answering:** David comments on the ticket (for an action, "done"). The next session reads his
 comment, does what it decides, takes `blocked:human` off the blocked issues, says in a comment what
 it understood, and closes the ticket. If the answer leaves something open, the ticket stays open
 with the one thing still missing. The producer's sessions post as `KingDaveII` too; its own
@@ -174,10 +222,10 @@ These exist in the repo already; the producer uses them as described.
 | `triage:new` → `triage:ack` | Not yet read by the producer → read and understood; swapped only after the commit that carries its effect is pushed. |
 | `absorbed` | A remark with a point written into the book or a role file. |
 | `planned` | A remark with a point turned into a task (the new issue is linked in the producer's comment). A remark can carry both. |
-| `agent:ready` | Approved by David for the nightly agents (the producer sets it only for an unambiguous bug fix). |
-| `agent:claimed` | An agent session is working on it tonight; removed when the night ends. |
+| `agent:ready` | Approved by David for the sessions' agents (the producer sets it only for an unambiguous bug fix). |
+| `agent:claimed` | An agent session is working on it; removed when the session ends. |
 | `blocked:human` | A task that waits on David. Its question or action is in a ticket (`ask:david`) that lists it under Blocks. |
 | `ask:david` | A ticket for David: one question or one action (see above). Closed by the producer once answered. |
-| `done` | Done in a build; waits for David to verify (the night's PR closes it with `Fixes #N` on merge). |
+| `done` | Done in a build; waits for David to verify (the session's PR closes it with `Fixes #N` on merge). |
 | `role:dev`, `role:art`, `role:design`, `role:lore`, `role:ops`, `role:producer` | The owner: `lead-dev`, `art-director`, `game-designer`, `lore-writer`, `ops`, the producer itself. |
 | `size:s`, `size:m` | Fits well inside one session; about one session. Anything bigger is split, or `blocked:human`. |

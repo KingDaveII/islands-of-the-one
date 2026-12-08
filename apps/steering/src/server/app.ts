@@ -29,9 +29,12 @@ import {
   type Kind,
   type MetaResponse,
   type OkResponse,
+  type RunNowResponse,
   type Scope,
   type SetResponse,
   type SteerEdit,
+  WEIGHTS,
+  type Weight,
 } from '../shared/types.js';
 import {
   checkPassword,
@@ -48,11 +51,22 @@ import { buildRemarkBody, hasSignature, isBuild, remarkTitle } from './bodies.js
 import { withCache, type CachedGitHub } from './cache.js';
 import type { Fire } from './fire.js';
 import { GitHubError, WriteRefused, type GitHub, type Issue, type PullDetail } from './github.js';
-import { blockedReason, isNightly } from './nightly.js';
 import { Conflict, preview, setChange, withdraw } from './pending.js';
 import type { PixelLab } from './pixellab.js';
 import { isTrusted, kindOf, LABEL, TRUSTED_AUTHOR } from './rules.js';
-import { ConfigInvalid, isEdit } from './steer.js';
+import { createScheduler, type Scheduler } from './scheduler.js';
+import { blockedReason, builtOn, fixesOf, isSessionPull, pileOf, sessionIdOf } from './sessions.js';
+import {
+  BASE_BRANCH,
+  ConfigInvalid,
+  CONFIG_PATH,
+  GRID_MINUTES,
+  instant,
+  isEdit,
+  local,
+  parseConfig,
+  zoneOf,
+} from './steer.js';
 import * as views from './views.js';
 
 /** What the logs may say: level and, for tests, where they go. Never a header, body or address. */
@@ -94,7 +108,10 @@ export interface AppOptions extends BaseOptions {
   cacheMs?: number;
   /** STEERING_PIXELLAB_TOKEN's balance reader; null or omitted: "balance unknown". */
   pixellab?: PixelLab | null;
-  /** Run once more (STEERING_FIRE_URL and STEERING_FIRE_TOKEN); null or omitted: no key. */
+  /**
+   * The scheduled task's trigger (STEERING_FIRE_URL and STEERING_FIRE_TOKEN). With it, a login
+   * and a real GitHub, the app starts the sessions on the calendar; null or omitted: it starts none.
+   */
   fire?: Fire | null;
 }
 
@@ -195,11 +212,14 @@ function edits(b: Record<string, unknown>): SteerEdit[] {
   if (!Array.isArray(raw) || raw.length > LIMITS.edits || !raw.every(isEdit)) {
     throw new BadRequest(
       'bad_body',
-      `edits must be a list of at most ${String(LIMITS.edits)} changes the Nights tab makes.`,
+      `edits must be a list of at most ${String(LIMITS.edits)} changes the Calendar tab makes.`,
     );
   }
   return raw;
 }
+
+const isDay = (v: string): boolean =>
+  /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`));
 
 function issueNumber(req: FastifyRequest): number {
   const raw = (req.params as { n?: string }).n ?? '';
@@ -356,7 +376,12 @@ export function buildUnconfiguredApp(
       ?.data.toString('utf8')
       .replaceAll('"./assets/', `"${b}assets/`) ?? UNCONFIGURED_PAGE;
   app.get(`${b}api/health`, (): Promise<HealthResponse> =>
-    Promise.resolve({ ok: true, mode: 'unconfigured', version: options.version ?? 'dev' }),
+    Promise.resolve({
+      ok: true,
+      mode: 'unconfigured',
+      version: options.version ?? 'dev',
+      scheduler: 'off',
+    }),
   );
   app.all('/*', async (req, reply) => {
     const path = pathOf(req.url);
@@ -380,7 +405,12 @@ export type SteeringApp = FastifyInstance & {
   github: CachedGitHub;
   routes: RouteInfo[];
   sessions: Sessions | null;
+  /** Starts the sessions on the calendar; null where this server starts none. */
+  scheduler: Scheduler | null;
 };
+
+/** Run now starts at the next 15-minute mark at least this far away. */
+export const RUN_NOW_LEAD_MS = 10 * 60_000;
 
 export function buildApp(options: AppOptions): SteeringApp {
   const now = options.now ?? (() => new Date());
@@ -398,6 +428,36 @@ export function buildApp(options: AppOptions): SteeringApp {
   const sessions = auth === null ? null : new Sessions(() => now().getTime());
   const limiter = auth === null ? null : new LoginLimiter(auth.limits, () => now().getTime());
   const cookie: CookieSpec | null = auth === null ? null : cookieSpec(b, auth.secureCookie);
+
+  // --- the scheduler: only with the trigger, a login and a real GitHub ------------------------
+
+  const fire = options.fire ?? null;
+  const schedulerOff = options.demo
+    ? 'The demo starts no sessions.'
+    : fire === null
+      ? 'The app cannot start sessions: the trigger is not set.'
+      : auth === null
+        ? 'The app starts sessions only where it has a login.'
+        : null;
+  const scheduler: Scheduler | null =
+    fire === null || schedulerOff !== null
+      ? null
+      : createScheduler({
+          // Without the cache: a start is decided on GitHub's state now.
+          github: options.github,
+          fire,
+          now,
+          log: (line) => {
+            app.log.info(line);
+          },
+          changed: () => {
+            gh.clear();
+          },
+        });
+  app.addHook('onClose', () => {
+    scheduler?.stop();
+    return Promise.resolve();
+  });
 
   /**
    * What answers without a session. Exact paths only (no prefix match beyond the assets'
@@ -550,6 +610,7 @@ export function buildApp(options: AppOptions): SteeringApp {
       ok: true,
       mode: options.demo ? 'demo' : 'live',
       version: options.version ?? 'dev',
+      scheduler: scheduler === null ? 'off' : 'on',
     }),
   );
 
@@ -574,12 +635,21 @@ export function buildApp(options: AppOptions): SteeringApp {
     if (detail === null) throw new BadRequest('not_found', 'Not listed here.', 404);
     return detail;
   });
-  const nightsContext: views.NightsContext = {
+  const sessionsContext: views.SessionsContext = {
     pixellab: options.pixellab ?? null,
-    fire: options.fire ?? null,
+    scheduler: { on: scheduler !== null, why: schedulerOff },
+    decisions: () => scheduler?.decisions() ?? new Map(),
     tidied: new Set(),
   };
-  app.get(r('api/nights'), async () => views.nights(gh, now(), nightsContext));
+  app.get(r('api/calendar'), async (req) => {
+    const week = (req.query as { week?: unknown }).week;
+    if (week !== undefined && (typeof week !== 'string' || !isDay(week))) {
+      throw new BadRequest('bad_week', 'week must be a date, YYYY-MM-DD.');
+    }
+    return views.calendar(gh, now(), sessionsContext, week ?? null);
+  });
+  app.get(r('api/work'), async () => views.work(gh, now(), sessionsContext));
+  app.get(r('api/next'), async () => views.next(gh, now()));
 
   // --- writes --------------------------------------------------------------------------------
 
@@ -698,6 +768,7 @@ export function buildApp(options: AppOptions): SteeringApp {
       return await fn(gh.fresh);
     } finally {
       gh.clear();
+      scheduler?.invalidate();
     }
   }
 
@@ -717,10 +788,38 @@ export function buildApp(options: AppOptions): SteeringApp {
     return ok();
   });
 
-  // --- the night's work -----------------------------------------------------------------------
+  /**
+   * Run now: a one-off session at the next 15-minute mark at least 10 minutes away (the one
+   * after, while that slot is taken). Like every change it lands through the pending change.
+   */
+  app.post(r('api/steer/run-now'), async (req): Promise<RunNowResponse> => {
+    const preset = oneOf<Weight>(body(req), 'preset', WEIGHTS, 'normal');
+    const text = await gh.fresh.getFile(CONFIG_PATH, BASE_BRANCH);
+    if (text === null) throw new Conflict(`There is no ${CONFIG_PATH} on main.`);
+    const zone = zoneOf(parseConfig(text));
+    const grid = GRID_MINUTES * 60_000;
+    let at = Math.ceil((now().getTime() + RUN_NOW_LEAD_MS) / grid) * grid;
+    for (let tries = 0; ; tries++, at += grid) {
+      const slot = local(zone, new Date(at));
+      // A local time the clock skips or repeats does not name this instant: the next mark.
+      if (instant(zone, slot.date, slot.at).getTime() !== at) continue;
+      try {
+        const set = await steering((g) =>
+          setChange(g, [{ kind: 'add-once', date: slot.date, at: slot.at, preset }], now()),
+        );
+        return { ...set, date: slot.date, at: slot.at, start: new Date(at).toISOString() };
+      } catch (err) {
+        if (!(err instanceof Conflict) || err.message !== 'That slot is taken.' || tries >= 12) {
+          throw err;
+        }
+      }
+    }
+  });
 
-  /** An open nightly PR as GitHub has it now. */
-  async function nightlyPull(n: number): Promise<PullDetail> {
+  // --- the sessions' work ---------------------------------------------------------------------
+
+  /** An open session PR as GitHub has it now. */
+  async function sessionPull(n: number): Promise<PullDetail> {
     let pull: PullDetail;
     try {
       pull = await gh.fresh.getPull(n);
@@ -730,21 +829,42 @@ export function buildApp(options: AppOptions): SteeringApp {
       }
       throw err;
     }
-    if (!isNightly(pull)) throw new BadRequest('wrong_kind', `#${n} is not a nightly PR.`, 409);
+    if (!isSessionPull(pull))
+      throw new BadRequest('wrong_kind', `#${n} is not a session's PR.`, 409);
     if (pull.state !== 'open') throw new BadRequest('closed', `#${n} is no longer open.`, 409);
     return pull;
   }
 
-  app.post(r('api/nightly/:n/take-in'), async (req) => {
+  /** The PR numbers David confirmed with the key, which must be what the pile says now. */
+  function confirmed(b: Record<string, unknown>, numbers: readonly number[], what: string): void {
+    const also = b.also ?? [];
+    if (
+      !Array.isArray(also) ||
+      also.length > 50 ||
+      !also.every((n) => Number.isInteger(n) && (n as number) > 0)
+    ) {
+      throw new BadRequest('bad_body', 'also must be a list of pull request numbers.');
+    }
+    const same =
+      also.length === numbers.length && numbers.every((n) => (also as number[]).includes(n));
+    if (!same) throw new BadRequest('moved', `${what} has changed since you looked: refresh.`, 409);
+  }
+
+  /** Taking a session in takes in everything it builds on: its head holds their commits. */
+  app.post(r('api/sessions/:n/take-in'), async (req) => {
     const n = issueNumber(req);
-    const sha = body(req).sha;
+    const b = body(req);
+    const sha = b.sha;
     if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) {
       throw new BadRequest('bad_body', 'sha must be the commit you looked at.');
     }
-    const pull = await nightlyPull(n);
+    const pull = await sessionPull(n);
     if (pull.headSha !== sha) {
       throw new BadRequest('moved', `#${n} has new commits since you looked: refresh.`, 409);
     }
+    const pile = pileOf(await gh.fresh.listPulls('open'));
+    const stack = await views.stackFor(gh.fresh, pile);
+    confirmed(b, stack.get(n) ?? [], `What #${n} builds on`);
     const why = blockedReason(pull, await gh.fresh.listChecks(pull.headSha));
     if (why !== null) throw new BadRequest('not_mergeable', why, 409);
     try {
@@ -755,38 +875,61 @@ export function buildApp(options: AppOptions): SteeringApp {
       }
       throw err;
     }
+    // Nothing else is closed by hand: GitHub marks the earlier PRs merged, and their branches
+    // (the claims) are tidied away later.
     await gh.deleteBranch(pull.head);
+    gh.clear();
     return ok();
   });
 
-  app.post(r('api/nightly/:n/turn-away'), async (req) => {
+  /**
+   * Turning a session away also turns away every session built on it. Each PR is closed, its
+   * branch deleted and its issues (its `Fixes #n` lines) put back in the queue.
+   */
+  app.post(r('api/sessions/:n/turn-away'), async (req) => {
     const n = issueNumber(req);
-    const note = text(body(req), 'note', LIMITS.note, { oneLine: true });
-    await nightlyPull(n);
-    // A comment first, so the next night's report can read why.
-    if (note !== '') await gh.createComment(n, `Turned away: ${note}`);
-    await gh.closePull(n);
+    const b = body(req);
+    const note = text(b, 'note', LIMITS.note, { oneLine: true });
+    await sessionPull(n);
+    const pile = pileOf(await gh.fresh.listPulls('open'));
+    const stack = await views.stackFor(gh.fresh, pile);
+    const above = builtOn(stack, n);
+    confirmed(b, above, `What is built on #${n}`);
+    // The newest first, so nothing is left open on top of work that is gone.
+    const away = pile.filter((p) => p.number === n || above.includes(p.number)).reverse();
+    const reopened = new Set<number>();
+    for (const pull of away) {
+      const id = sessionIdOf(pull.head);
+      const name = id === null ? `#${String(pull.number)}` : `session ${id}`;
+      // A comment first, so the next session's report can read why.
+      if (pull.number !== n) {
+        await gh.createComment(pull.number, `Turned away with #${n}, which it builds on.`);
+      } else if (note !== '') await gh.createComment(n, `Turned away: ${note}`);
+      await gh.closePull(pull.number);
+      await gh.deleteBranch(pull.head);
+      for (const issue of fixesOf(pull.body)) {
+        if (reopened.has(issue)) continue;
+        reopened.add(issue);
+        let task: Issue;
+        try {
+          task = await gh.fresh.getIssue(issue);
+        } catch (err) {
+          if (err instanceof GitHubError && err.status === 404) continue;
+          throw err;
+        }
+        if (!isTrusted(task) || kindOf(task) !== 'task' || task.state !== 'open') continue;
+        for (const label of [LABEL.done, LABEL.claimed]) {
+          if (task.labels.includes(label)) await gh.removeLabel(issue, label);
+        }
+        if (!task.labels.includes(LABEL.ready)) await gh.addLabels(issue, [LABEL.ready]);
+        await gh.createComment(
+          issue,
+          `The work of ${name} on this was turned away (#${String(pull.number)}): it is open again.`,
+        );
+      }
+    }
+    gh.clear();
     return ok();
-  });
-
-  app.post(r('api/run-once-more'), async (req, reply) => {
-    body(req);
-    const fire = options.fire ?? null;
-    if (fire === null) {
-      throw new BadRequest('not_configured', 'Run once more is not set up on this server.', 404);
-    }
-    const result = await fire.fire();
-    if (result.ok) return { ok: true, startedAt: result.startedAt };
-    if (result.code === 'rate_limited') {
-      return reply.code(429).send({
-        error: 'rate_limited',
-        message: `A run was started less than 30 minutes ago; the next may start at ${result.nextAt}.`,
-      } satisfies ApiError);
-    }
-    return reply.code(502).send({
-      error: 'fire_failed',
-      message: `The scheduled task did not start (it answered ${result.status === 0 ? 'nothing' : String(result.status)}).`,
-    } satisfies ApiError);
   });
 
   // --- the client ----------------------------------------------------------------------------
@@ -811,5 +954,5 @@ export function buildApp(options: AppOptions): SteeringApp {
     return reply.type(file.type).send(file.data);
   });
 
-  return Object.assign(app, { github: gh, sessions });
+  return Object.assign(app, { github: gh, sessions, scheduler });
 }
