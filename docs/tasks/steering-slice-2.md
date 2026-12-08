@@ -47,6 +47,12 @@ tonight's run").
 
 ## 2. What the Nights tab can set
 
+**Scope change (2026-12-08): build only "Who works" and "Pins" from this section.** The next
+slice replaces the weekday pattern with a calendar of sessions (`docs/tasks/steering-look/reference.dc.html`
+now has its Calendar tab), so tonight's size, tonight's numbers, skip tonight and the week are
+**not built** here. The read-only "what tonight resolves to" stays as it is today. Everything in
+section 1 is still needed, exercised by "Who works", "Pins" and the PixelLab floor.
+
 All of these are edits to `steering/config.json`, in the file's documented shape. Tonight means
 the night the resolver names for "now" (`night`), shown with its date and weekday.
 
@@ -131,8 +137,8 @@ For the open nightly PR (`claude/nightly-…`):
 - API against the fake GitHub: the whole pending flow (branch, commit, PR, auto-merge call,
   withdraw, merged, checks failed, auto-merge refused), take it in, turn it away, pins, the write
   path's refusals, the rate limit on run once more, both secrets in the leak test.
-- Browser, demo mode: change tonight to heavy and see it pending then applied (the fake merges on
-  a test hook), skip and un-skip, pin from the Board, take the night's work in.
+- Browser, demo mode: pause a role and see it pending then applied (the fake merges on a test
+  hook), pin from the Board, take the night's work in.
 - `pnpm check` green; `pnpm test:e2e:smoke` once.
 
 ## 9. The PR
