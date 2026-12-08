@@ -9,6 +9,7 @@
  */
 import type { ChangeRow, PreviewResponse, SetResponse, SteerEdit } from '../shared/types.js';
 import {
+  GitHubError,
   isNotFound,
   WriteRefused,
   type AutoMergeResult,
@@ -255,8 +256,8 @@ export async function setChange(
   return { outcome, autoMerge: result, pending: { number: pull.number, url: pull.url } };
 }
 
-/** Withdraw: closes the pending change's PR and deletes its branch. */
-export async function withdraw(gh: GitHub, number: number): Promise<void> {
+/** One of the app's own changes, still open; Conflict otherwise. */
+async function ownOpenPull(gh: GitHub, number: number): Promise<Pull> {
   let pull: Pull;
   try {
     pull = await gh.getPull(number);
@@ -268,6 +269,45 @@ export async function withdraw(gh: GitHub, number: number): Promise<void> {
     throw new Conflict(`#${String(number)} is not a change the steering app made.`);
   }
   if (pull.state !== 'open') throw new Conflict(`#${String(number)} is no longer open.`);
+  return pull;
+}
+
+/** Withdraw: closes the pending change's PR and deletes its branch. */
+export async function withdraw(gh: GitHub, number: number): Promise<void> {
+  const pull = await ownOpenPull(gh, number);
   await gh.closePull(number);
   await gh.deleteBranch(pull.head);
+}
+
+/**
+ * Run the check again: the failed jobs of the change's failed checks start again on the same
+ * commit (a check that failed for no fault of the change, a flaky test, need not cost a
+ * withdraw and a new change). Auto-merge stays on, so it lands once they pass. The number of
+ * workflow runs started again.
+ */
+export async function rerunChecks(gh: GitHub, number: number): Promise<number> {
+  const pull = await ownOpenPull(gh, number);
+  const runs = await gh.listChecks(pull.headSha);
+  if (runs === null) {
+    throw new Conflict('The checks cannot be read: the token has no Checks permission.');
+  }
+  if (!runs.some((r) => r.state === 'failure')) {
+    throw new Conflict(`No check of #${String(number)} has failed.`);
+  }
+  let started: number;
+  try {
+    started = await gh.rerunFailedChecks(pull.headSha);
+  } catch (err) {
+    // 403: the token may not (no Actions write), or the run has not finished; 404/409/422 alike.
+    if (err instanceof GitHubError && [403, 404, 409, 422].includes(err.status)) {
+      throw new Conflict(
+        'GitHub would not start the checks again: the run may not have finished, or the token lacks Actions: Read and write. See it on GitHub.',
+      );
+    }
+    throw err;
+  }
+  if (started === 0) {
+    throw new Conflict('No failed check is a GitHub Actions run the app can start again.');
+  }
+  return started;
 }

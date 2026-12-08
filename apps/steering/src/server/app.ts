@@ -52,7 +52,7 @@ import { buildRemarkBody, hasSignature, isBuild, remarkTitle } from './bodies.js
 import { withCache, type CachedGitHub } from './cache.js';
 import type { Fire } from './fire.js';
 import { GitHubError, WriteRefused, type GitHub, type Issue, type PullDetail } from './github.js';
-import { Conflict, preview, setChange, withdraw } from './pending.js';
+import { Conflict, preview, rerunChecks, setChange, withdraw } from './pending.js';
 import type { PixelLab } from './pixellab.js';
 import { isTrusted, kindOf, LABEL, MODEL_LABEL, TRUSTED_AUTHOR } from './rules.js';
 import { createScheduler, type Scheduler } from './scheduler.js';
@@ -810,12 +810,25 @@ export function buildApp(options: AppOptions): SteeringApp {
     return steering((g) => setChange(g, list, now()));
   });
 
-  app.post(r('api/steer/withdraw'), async (req) => {
+  /** The `pr` of a write on the pending change. */
+  function prOf(req: FastifyRequest): number {
     const n = body(req).pr;
     if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) {
       throw new BadRequest('bad_body', 'pr must be a pull request number.');
     }
+    return n;
+  }
+
+  app.post(r('api/steer/withdraw'), async (req) => {
+    const n = prOf(req);
     await steering((g) => withdraw(g, n));
+    return ok();
+  });
+
+  /** Run the check again: the failed jobs of the pending change's checks start again. */
+  app.post(r('api/steer/rerun'), async (req) => {
+    const n = prOf(req);
+    await steering((g) => rerunChecks(g, n));
     return ok();
   });
 

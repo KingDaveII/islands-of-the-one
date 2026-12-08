@@ -1026,7 +1026,7 @@ function PendingBlock(props: { p: PendingView; c: CalendarResponse; busy: boolea
             <a href={`${p.url}/checks`} target="_blank" rel="noopener noreferrer">
               See it on GitHub
             </a>
-            , or withdraw it.
+            , run it again (a check can fail for no fault of the change), or withdraw it.
           </span>
         </p>
       )}
@@ -1054,6 +1054,21 @@ function PendingBlock(props: { p: PendingView; c: CalendarResponse; busy: boolea
       )}
       <Checks runs={p.checkRuns} />
       <div class="actions">
+        {p.state === 'failed' && (
+          <button
+            type="button"
+            class="key"
+            disabled={busy}
+            onClick={() =>
+              void act(
+                () => api.rerun(p.number),
+                'The failed checks run again. It lands once they pass.',
+              )
+            }
+          >
+            Run the check again
+          </button>
+        )}
         {p.state === 'conflict' && (
           <button
             type="button"

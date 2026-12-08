@@ -24,7 +24,7 @@ import {
   STACKED_SHA,
   type MemoryGitHub,
 } from '../src/server/fixtures.js';
-import { WriteRefused } from '../src/server/github.js';
+import { GitHubError, WriteRefused } from '../src/server/github.js';
 import { writeConfig } from '../src/server/pending.js';
 import { createPixelLab } from '../src/server/pixellab.js';
 import { ConfigInvalid, formatConfig, parseConfig } from '../src/server/steer.js';
@@ -313,6 +313,42 @@ describe('a change: a PR the app merges once the checks pass', () => {
     const cal = await get<CalendarResponse>(app, '/api/calendar');
     expect(cal.pending).toMatchObject({ state: 'failed', checks: 'failure' });
     expect(mainConfig(gh).pins).toEqual([170]);
+  });
+
+  it('run the check again: the failed checks start again, and the change lands once they pass', async () => {
+    const { app, gh } = setup();
+    await post(app, '/api/steer/set', { edits: [{ kind: 'pin', issue: 175 }] });
+    const pull = steerPulls(gh)[0];
+    if (pull === undefined) throw new Error('no pending change');
+    const pr = pull.number;
+    expect((await post(app, '/api/steer/rerun', { pr })).status).toBe(409); // nothing failed
+    gh.finishChecks(pull.headSha, 'failure');
+    expect((await post(app, '/api/steer/rerun', { pr: 'x' })).status).toBe(400);
+    expect((await post(app, '/api/steer/rerun', { pr: 189 })).status).toBe(409); // a session's PR
+    expect((await post(app, '/api/steer/rerun', { pr: 9999 })).status).toBe(409);
+    expect((await post(app, '/api/steer/rerun', { pr })).status).toBe(200);
+    const cal = await get<CalendarResponse>(app, '/api/calendar');
+    expect(cal.pending).toMatchObject({ number: pr, state: 'waiting', checks: 'pending' });
+    expect(cal.pending?.checkRuns?.map((r) => r.state)).toEqual(['pending', 'success', 'success']);
+    // The same commit: auto-merge is still on, so it lands once they pass.
+    gh.finishChecks(pull.headSha, 'success');
+    expect(gh.settle()).toEqual([pr]);
+    expect(mainConfig(gh).pins).toEqual([170, 175]);
+    expect((await post(app, '/api/steer/rerun', { pr })).status).toBe(409); // no longer open
+  });
+
+  it('run the check again refused by GitHub (no Actions permission, a run still going): says so', async () => {
+    const { app, gh } = setup();
+    await post(app, '/api/steer/set', { edits: [{ kind: 'pin', issue: 175 }] });
+    const pull = steerPulls(gh)[0];
+    if (pull === undefined) throw new Error('no pending change');
+    gh.finishChecks(pull.headSha, 'failure');
+    gh.rerunFailedChecks = () =>
+      Promise.reject(new GitHubError('POST', '/repos/x/y/actions/runs/1/rerun-failed-jobs', 403));
+    const res = await post<{ message: string }>(app, '/api/steer/rerun', { pr: pull.number });
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/^GitHub would not start the checks again/);
+    expect((await get<CalendarResponse>(app, '/api/calendar')).pending?.state).toBe('failed');
   });
 
   it('auto-merge refused (the repo setting is off): the PR stays open, the tab says merge by hand', async () => {

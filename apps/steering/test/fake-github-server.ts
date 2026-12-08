@@ -338,7 +338,7 @@ export async function startFakeGitHub(
         }
         if ((r = m(/^\/repos\/[^/]+\/[^/]+\/commits\/([^/]+)\/check-runs$/))) {
           // Like a token without the optional Checks permission, quoting the credentials.
-          if (r[1]?.startsWith('0000')) return echo(403);
+          if (/^0+$/.test(r[1] ?? '')) return echo(403);
           const runs = (await gh.listChecks(r[1] ?? '')) ?? [];
           return send(200, {
             total_count: runs.length,
@@ -347,8 +347,17 @@ export async function startFakeGitHub(
               status: c.state === 'pending' ? 'in_progress' : 'completed',
               conclusion: c.state === 'pending' ? null : c.state,
               html_url: c.url,
+              details_url: c.url,
+              app: { slug: c.url.includes('/actions/runs/') ? 'github-actions' : 'other-app' },
             })),
           });
+        }
+        if (
+          req.method === 'POST' &&
+          (r = m(/^\/repos\/[^/]+\/[^/]+\/actions\/runs\/(\d+)\/rerun-failed-jobs$/))
+        ) {
+          if (!gh.rerunRun(Number(r[1]))) return send(404, { message: 'Not Found' });
+          return send(201, {});
         }
         return send(404, { message: 'Not Found' });
       } catch (err) {

@@ -641,6 +641,39 @@ describe('the Calendar tab’s changes (demo mode, its own fake)', () => {
     await page.close();
   });
 
+  it('a failed check: "Run the check again" starts it again, and the change waits once more', async () => {
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, at, 'accept');
+    const reviewer = page.locator('.who [data-role="reviewer"]');
+    await reviewer.getByRole('button', { name: 'Pause' }).click();
+    const change = page.getByRole('article', { name: 'The change' });
+    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
+    const again = change.getByRole('button', { name: 'Run the check again' });
+    expect(await again.count()).toBe(0);
+
+    const pull = steerPull();
+    if (pull === undefined) throw new Error('no pending change');
+    fake.finishChecks(pull.headSha, 'failure');
+    await page.reload();
+    await change.getByText('A check failed, so it does not land.').waitFor();
+    await again.click();
+    await page.getByText('The failed checks run again. It lands once they pass.').waitFor();
+    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
+    expect(await again.count()).toBe(0);
+    expect(fake.state.checks[pull.headSha]?.map((r) => r.state)).toEqual([
+      'pending',
+      'success',
+      'success',
+    ]);
+    expect(steerPull()?.headSha).toBe(pull.headSha);
+
+    // Leave main as it was for the tests after this one.
+    await change.getByRole('button', { name: 'Withdraw' }).click();
+    await expect.poll(() => steerPull(), SLOW).toBeUndefined();
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
   it('pins a task from the Board: a pin mark on its card, listed on the Calendar tab', async () => {
     const problems: string[] = [];
     const page = await open('#/board', problems, at);
