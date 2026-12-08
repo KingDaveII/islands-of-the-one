@@ -109,7 +109,7 @@ export function App() {
       <header class="top">
         <div class="brand">
           <Shard />
-          <div>
+          <div class="plate">
             <p class="title">Islands of the One</p>
             <p>Steering. The nights read what you leave here.</p>
           </div>

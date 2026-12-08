@@ -67,7 +67,7 @@ export function BoardTab({ shared, card }: { shared: Shared; card: number | null
   return (
     <section class="stack board">
       <div class="board-head">
-        <h1>Board</h1>
+        <h1 class="plate">Board</h1>
         <div class="chips" role="group" aria-label="Filter by role">
           {(['all', ...ROLES, 'none'] as Filter[]).map((r) => (
             <button
@@ -98,12 +98,12 @@ export function BoardTab({ shared, card }: { shared: Shared; card: number | null
           const inCol = cards.filter((c) => c.column === col);
           return (
             <section key={col} class={`column col-${col}`} data-column={col}>
-              <h2>
+              <h2 class="plate">
                 <Lamp kind={COLUMN_LAMPS[col]} blink={col === 'needs-you'} ringed />
                 {COLUMN_NAMES[col]} <span class="count">{inCol.length}</span>
               </h2>
               {board.data !== null && inCol.length === 0 && (
-                <p class="empty">{COLUMN_EMPTY[col]}</p>
+                <p class="empty plate">{COLUMN_EMPTY[col]}</p>
               )}
               {inCol.map((c) => (
                 <CardTile key={c.number} card={c} pin={pinState(c.number, pins, pendingPins)} />

@@ -230,7 +230,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
       </form>
 
       <section class="side">
-        <h2>Your word so far</h2>
+        <h2 class="plate">Your word so far</h2>
         <Status loaded={remarks} />
         {remarks.data?.remarks.length === 0 && <p class="tablet note">Nothing yet.</p>}
         <ul class="list">
