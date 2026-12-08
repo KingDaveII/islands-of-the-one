@@ -1,28 +1,9 @@
 /**
- * The Nights tab's draft: edits made in the page and not set yet. The server decides what a Set
- * writes (src/server/steer.ts); this only shows the roles, pins and floor as they would be.
+ * What the page works out about steering/config.json for itself: the roles, pins and floor as
+ * they will be once the pending change lands, and the toast after a Set. The server decides what
+ * a Set writes (src/server/steer.ts).
  */
 import type { SteerEdit } from '../shared/types';
-
-const key = (e: SteerEdit): string =>
-  e.kind === 'pause-role' || e.kind === 'resume-role'
-    ? `role:${e.role}`
-    : e.kind === 'floor'
-      ? 'floor'
-      : `pin:${String(e.issue)}`;
-
-/** A later edit on the same thing replaces the earlier (as the server merges them). */
-export function mergeEdits(
-  earlier: readonly SteerEdit[],
-  later: readonly SteerEdit[],
-): SteerEdit[] {
-  let out = [...earlier];
-  for (const e of later) {
-    out = out.filter((x) => key(x) !== key(e));
-    out.push(e);
-  }
-  return out;
-}
 
 export interface Dial {
   rolesDisabled: string[];
@@ -58,7 +39,5 @@ export function setSaid(r: {
   if (r.autoMerge === 'merged') return 'Set. It is on main now.';
   if (r.autoMerge === 'not_allowed') return 'Opened. Allow auto-merge is off: merge it by hand.';
   if (r.autoMerge === 'failed') return 'Opened, but auto-merge did not turn on: merge it by hand.';
-  return r.outcome === 'updated'
-    ? 'Added to the pending change. It lands once the checks pass.'
-    : 'Set. It lands once the checks pass.';
+  return 'Set. It lands in a few minutes.';
 }

@@ -3,24 +3,32 @@ import type { Build, MetaResponse } from '../shared/types';
 import { api } from './api';
 import { BoardTab } from './board';
 import { CommentsTab } from './comments';
+import { CalendarTab, DAY_NAMES } from './calendar';
 import { NeedsTab } from './needs';
-import { NightsTab } from './nights';
-import { Lamp, NIGHT_AT, Shard, toast, Toaster } from './ui';
+import { Lamp, Shard, toast, Toaster } from './ui';
+import { WorkTab } from './work';
 import { message, readStore, useLoad, when, writeStore } from './util';
 
-export type Tab = 'comments' | 'needs' | 'board' | 'nights';
+export type Tab = 'comments' | 'needs' | 'board' | 'calendar' | 'work';
 
 export interface Route {
   tab: Tab;
   card: number | null;
+  /** `#/work/<session id>`: the session whose work to show. */
+  session: string | null;
 }
 
-/** `#/comments`, `#/needs`, `#/board`, `#/board/123`, `#/nights`. */
+/** `#/comments`, `#/needs`, `#/board`, `#/board/123`, `#/calendar`, `#/work`, `#/work/<id>`. */
 export function parseRoute(hash: string): Route {
   const [, tab = '', id = ''] = hash.replace(/^#/, '').split('/');
-  if (tab === 'needs' || tab === 'nights') return { tab, card: null };
-  if (tab === 'board') return { tab, card: /^\d+$/.test(id) ? Number(id) : null };
-  return { tab: 'comments', card: null };
+  const route = { card: null, session: null };
+  if (tab === 'needs' || tab === 'calendar') return { ...route, tab };
+  // `#/nights`: the tab's name before the calendar.
+  if (tab === 'work' || tab === 'nights') {
+    return { ...route, tab: 'work', session: /^\d{4}-\d{2}-\d{2}-\d{4}$/.test(id) ? id : null };
+  }
+  if (tab === 'board') return { ...route, tab, card: /^\d+$/.test(id) ? Number(id) : null };
+  return { ...route, tab: 'comments' };
 }
 
 const BUILD_KEY = 'steering.build';
@@ -54,7 +62,7 @@ export function App() {
   const meta = useLoad<MetaResponse>(api.meta, 0);
   const builds = useLoad(api.builds, version);
   const tickets = useLoad(api.tickets, version);
-  const nights = useLoad(api.nights, version);
+  const next = useLoad(api.next, version);
 
   const list = builds.data?.builds ?? null;
   const build = list === null ? null : (list.find((b) => b.sha === picked) ?? list[0] ?? null);
@@ -99,10 +107,18 @@ export function App() {
     ['comments', 'Word'],
     ['needs', 'Needs you'],
     ['board', 'Board'],
-    ['nights', 'Nights'],
+    ['calendar', 'Calendar'],
+    ['work', 'Work'],
   ];
-  const settings = nights.data?.settings ?? null;
-  const preset = settings === null ? '' : settings.skip ? ', skipped' : `, ${settings.preset}`;
+  const ahead = next.data?.next ?? null;
+  const nextUp =
+    next.data === null
+      ? ''
+      : next.data.error !== null
+        ? 'No session runs'
+        : ahead === null
+          ? 'No session set'
+          : `Next session ${DAY_NAMES[ahead.day]} ${ahead.at}, ${ahead.preset}`;
 
   return (
     <>
@@ -111,7 +127,7 @@ export function App() {
           <Shard />
           <div class="plate">
             <p class="title">Islands of the One</p>
-            <p>Steering. The nights read what you leave here.</p>
+            <p>Steering. The sessions read what you leave here.</p>
           </div>
         </div>
         <nav class="tabs" aria-label="Tabs">
@@ -153,9 +169,8 @@ export function App() {
             ))}
           </select>
           <span class="night">
-            <Lamp kind="ember" blink />
-            Night at {NIGHT_AT}
-            {preset}
+            <Lamp kind="ember" blink={ahead !== null} />
+            {nextUp}
           </span>
           <span class="grow" />
           {meta.data && (
@@ -188,7 +203,8 @@ export function App() {
         {route.tab === 'comments' && <CommentsTab shared={shared} />}
         {route.tab === 'needs' && <NeedsTab shared={shared} />}
         {route.tab === 'board' && <BoardTab shared={shared} card={route.card} />}
-        {route.tab === 'nights' && <NightsTab shared={shared} />}
+        {route.tab === 'calendar' && <CalendarTab shared={shared} />}
+        {route.tab === 'work' && <WorkTab shared={shared} session={route.session} />}
       </main>
       <Toaster />
     </>

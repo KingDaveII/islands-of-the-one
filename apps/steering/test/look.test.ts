@@ -75,7 +75,7 @@ describe('the palette', () => {
         rest = rest
           .replace(/repeating-linear-gradient\(|[()]/g, ' ')
           .replace(/-?\d*\.?\d+(px|deg|%|em)?\b/g, ' ')
-          .replace(/\b(none|inset|solid|dark|inherit|currentcolor|!important)\b/gi, ' ')
+          .replace(/\b(none|inset|solid|dashed|dark|inherit|currentcolor|!important)\b/gi, ' ')
           .replace(/[,\s]+/g, '');
         expect(rest, `${file}: ${prop}: ${value.trim()}`).toBe('');
       }
@@ -86,7 +86,14 @@ describe('the palette', () => {
     for (const file of readdirSync(CLIENT).filter((f) => /\.(tsx?|html)$/.test(f))) {
       const text = read(file);
       expect(text, file).not.toMatch(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?![/\w])/i);
-      expect(text, file).not.toMatch(/\bstyle=/);
+      // An inline style places a thing on the Calendar's grid and nothing else.
+      for (const [, body = ''] of text.matchAll(/\bstyle=\{\{([^{}]*)\}\}/g)) {
+        const props = [...body.matchAll(/(\w+):/g)].map(([, name]) => name);
+        expect(props.length, `${file}: style={{${body}}}`).toBeGreaterThan(0);
+        for (const name of props)
+          expect(['top', 'left', 'height'], `${file}: ${body}`).toContain(name);
+      }
+      expect(text.replace(/\bstyle=\{\{[^{}]*\}\}/g, ''), file).not.toMatch(/\bstyle=/);
     }
   });
 });

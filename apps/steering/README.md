@@ -1,11 +1,12 @@
 # The steering app
 
-David's control panel for the nightly development: he writes remarks, answers the producer's
-tickets, approves and verifies tasks and sees what tonight will do, without opening GitHub. GitHub
-stays the store underneath (`steering/README.md` documents the shapes and labels the nightly
-producer reads): remarks, tickets and tasks are issues, the load dial is `steering/config.json`,
-a night's work is a pull request. The app has no database: every list is read from GitHub on
-request, kept in memory for about 30 s; **Refresh** in the header reads it all again.
+David's control panel for the sessions: he writes remarks, answers the producer's tickets,
+approves and verifies tasks, puts sessions on a calendar and takes their work in, without opening
+GitHub. The app also starts each session at its time (the scheduler, below). GitHub stays the
+store underneath (`steering/README.md` documents the shapes and labels the producer reads):
+remarks, tickets and tasks are issues, the calendar is `steering/config.json`, a session's work is
+a pull request. The app has no database: every list is read from GitHub on request, kept in
+memory for about 30 s; **Refresh** in the header reads it all again.
 
 It runs in two places: on David's machine (localhost, no login) and on staging beside the game,
 on a host name of its own, `https://steer.<the staging address>/`, behind a login (one password,
@@ -13,7 +14,7 @@ David's). The start-up
 rules below decide which.
 
 This folder is a protected path (`tools/guard-paths.mjs`): it holds David's GitHub token at
-runtime, so the nightly agents cannot change it.
+runtime, so the sessions' agents cannot change it.
 
 ## Run it on your machine
 
@@ -43,9 +44,9 @@ environment once read; neither reaches the page, a log line or an error message.
 | --- | --- | --- |
 | `STEERING_GITHUB_TOKEN` | none | David's fine-grained token (below). Without it: demo mode. |
 | `STEERING_PASSWORD_HASH_B64` | none | The login's password, as an argon2id hash, base64url (the CLI below prints the line). Set: every route needs a session. |
-| `STEERING_PIXELLAB_TOKEN` | none | PixelLab's API token: the Nights tab shows the balance (`GET https://api.pixellab.ai/v2/balance`, kept 5 minutes). Without it, or when PixelLab does not answer: the floor, the renewal date and "balance unknown". |
-| `STEERING_FIRE_URL` | none | The nightly scheduled task's fire URL (`https://api.anthropic.com/v1/claude_code/routines/<trig_…>/fire`; `https` only, or `http` to loopback). |
-| `STEERING_FIRE_TOKEN` | none | That task's fire token. With both fire variables the Nights tab draws **Run once more**; with one, it warns at start and draws nothing. |
+| `STEERING_PIXELLAB_TOKEN` | none | PixelLab's API token: the Calendar tab shows the balance (`GET https://api.pixellab.ai/v2/balance`, kept 5 minutes). Without it, or when PixelLab does not answer: the floor, the renewal date and "balance unknown". |
+| `STEERING_FIRE_URL` | none | The producer's scheduled task's Fire URL, from its API trigger (`https://api.anthropic.com/v1/claude_code/routines/<trig_…>/fire`; `https` only, or `http` to loopback). |
+| `STEERING_FIRE_TOKEN` | none | That trigger's token. With both, a login and a GitHub token the app starts the sessions on the calendar (the scheduler, below). With one of the two, or a URL that is not `https`, it warns at start and starts none. |
 | `STEERING_REPO` | `KingDaveII/islands-of-the-one` | The repo, `owner/name`. |
 | `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Without a password hash only a loopback address runs the app (the start-up rules). |
 | `STEERING_PORT` | `5180` | The port. |
@@ -115,7 +116,8 @@ To try the login locally: `STEERING_PASSWORD_HASH_B64=… pnpm --filter @iot/ste
 ### Health
 
 `GET <base>api/health` answers without a session: `{ "ok": true, "mode": "live" | "demo" |
-"unconfigured", "version": "<commit>" }`, nothing else. The image's `HEALTHCHECK` and the
+"unconfigured", "version": "<commit>", "scheduler": "on" | "off" }`, nothing else (`scheduler`
+says whether this server starts the sessions). The image's `HEALTHCHECK` and the
 staging deploy ask it.
 
 ## Hosted, on staging
@@ -135,13 +137,16 @@ Generate new token.
 - **Resource owner:** KingDaveII. **Expiration:** your choice (90 days is a fair rhythm).
 - **Repository access:** Only select repositories → `islands-of-the-one`.
 - **Repository permissions:**
-  - **Issues:** Read and write (remarks, tickets, comments, labels, closing).
+  - **Issues:** Read and write (remarks, tickets, comments, labels, closing; the scheduler's one
+    ticket when too many sessions wait; the labels and the comment on a task whose work was
+    turned away).
   - **Pull requests:** Read and write (opens, updates and closes its own config PRs, turns on their
-    auto-merge, merges or closes the nightly PR, comments the "turned away" line).
+    auto-merge, merges or closes a session's PR, comments the "turned away" line).
   - **Contents:** Read and write (reads `steering/config.json`, the commits and the reports; writes
-    the config to its own `steer/config-…` branches; merges; deletes its branches and the nightly
-    branch once it is merged).
-  - **Checks:** Read-only, optional: the Nights tab shows the nightly PR's checks with it, "checks
+    the config to its own `steer/config-…` branches; creates a `claude/session-<id>` branch as a
+    session's claim; merges; deletes its branches and a session's branch once its work is taken
+    in or turned away, or when a start failed).
+  - **Checks:** Read-only, optional: the Work tab shows a session PR's checks with it, "checks
     unknown" without.
   - Metadata: Read-only (GitHub adds it).
 
@@ -150,8 +155,8 @@ Keep it in your password manager or a local, untracked env file; never in the re
 ### Demo mode
 
 Without a token (and where the start-up rules let the app run) the server reads and writes an in-memory set of fixtures (a few commits, remarks,
-tickets, tasks in every column, a nightly PR, a config and a report) and says so in the page's
-header. What you send changes only that memory, and a restart resets it. The tests use it too.
+tickets, tasks in every column, a calendar, two open session PRs (one built on the other), a
+few past sessions and a report) and says so in the page's header. The demo starts no sessions. What you send changes only that memory, and a restart resets it. The tests use it too.
 
 ## The look
 
@@ -163,7 +168,8 @@ which also checks that the built page names no outside host). Glow means done, l
 means waiting or running out. The motion is stepped and stops under `prefers-reduced-motion`.
 There is one look, no light and dark themes. The shared pieces are a handful of CSS classes in
 `src/client/style.css` (`tablet`, `rim`, `key`, `toggle`, `chip`, `lamp`, `toast`) and
-`src/client/ui.tsx`; slice 2's controls should use the same.
+`src/client/ui.tsx`; the Calendar's weights are `hollow-lavender` (light), `spark-amber` (normal)
+and `spark-ember` (heavy).
 
 The ground (`docs/tasks/steering-ground.md`) is the edge of an island over the Hollow, on every
 page: `tools/scene.py` draws it (`python3 apps/steering/tools/scene.py`, which writes
@@ -178,7 +184,7 @@ which has no script, keeps still. Text that sits on the ground goes on a hollow-
 ## The tabs
 
 The header on every page: the build you played (the recent commits on `main`, newest first; the
-choice is remembered in the browser), the next night's time and preset, the repo, a badge with the
+choice is remembered in the browser), the next session ("Next session Tue 02:07, normal"), the repo, a badge with the
 number of unanswered tickets on **Needs you**, **Refresh**, and with a login **Log out**. A write
 that succeeds says so in a toast at the bottom left for 3 s; an error stays where it happened.
 
@@ -192,7 +198,7 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
 - **Needs you.** The open tickets (`ask:david`), oldest first: the ask in large type, the context,
   the issues it blocks. Write an answer and **Answer** (a comment); for an action, **Done** posts
   "done" with your note, if any, and **Send note** posts the note alone. An answered ticket moves
-  below the others, shows what you said and "The next night reads it and lets the work go on." **Drop** closes a ticket without an answer, after a confirm; what
+  below the others, shows what you said and "The next session reads it and lets the work go on." **Drop** closes a ticket without an answer, after a confirm; what
   it blocked stays blocked.
 - **Board.** The open tasks (not remarks, not tickets) and those closed in the last 14 days, in
   columns from their labels, first match wins: Needs you (`blocked:human`), Tonight
@@ -201,50 +207,94 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   `agent:ready`), **Take back** (removes it); on a To verify card **Verified** (closes it) or
   **Not fixed** (removes `done`, adds `agent:ready`, and posts your one line, with the build you
   picked). On a phone the columns stack.
-- **Nights.** **Tonight:** what tonight resolves to on `main` (`scripts/steer-resolve.mjs` itself:
-  preset, tasks, minutes, roles, the PixelLab cap and floor, pins; the cloud environment's hard
-  ceilings may lower them further) and, beside it, with the pending change. **Who works**
-  (`roles_disabled`: Pause, Bring back), **Pins** in order (Unpin; pin from a card on the Board,
-  where a pinned card shows a small pin mark), **PixelLab** (the meter: one cell per 5 % of the
-  month's generations, the floor as ember cells, "N of M left", the days until renewal; the floor
-  is editable under **Change the floor**, after a confirm) and **Run once more** (when configured).
-  **The change:** nothing is written before **Set**; until then it shows old → new and tonight with
-  it. Set opens a PR (below) and shows it pending with its checks; **Withdraw** closes it. **The
-  night's work:** every open nightly PR (`claude/nightly-…`) with its checks, its files counted by
-  top-level folder, its report and a link to the diff; **Take it in** (a merge commit, only when
-  GitHub says it is mergeable and the required checks passed, else disabled with the reason) and
-  **Turn it away** (closes it after a confirm, with one optional line posted as a comment). Below,
-  the newest report on `main`.
+- **Calendar.** A week, Monday to Sunday, in the config's time zone, 24 px an hour; `<` and `>`
+  (or the arrow keys) go a week back or on, **today** returns. Each session is a block as long as
+  its minutes, coloured by its weight (light, normal, heavy): a hollow mark repeats every week, a
+  full mark runs this once, an outlined block has already run, a striped one is pending. A line
+  marks now; "PixelLab renews" marks the renewal day and "Usage resets" the weekly reset
+  (`usage_week`). **Add** a session by dragging light, normal or heavy onto a day, or by tapping
+  a weight and then a time (times snap to 15 minutes; two sessions never overlap; nothing is
+  added in the past); drag an upcoming block to move it. **Tap a session** for the panel beside
+  the week: its weight, tasks, minutes and PixelLab cap; for a repeating one **Only this one** or
+  **Every <day>**; the weight keys, **15 earlier**, **15 later**, **Options** (its own numbers
+  and which roles work in it), **Skip this one** / **Bring it back**, **As every week**, stop
+  repeating, and for a one-off **Remove** or **Repeat every <day>**. A session that starts in
+  under 15 minutes warns that a change may not land in time. **Run now** adds a one-off at the
+  next quarter hour at least 10 minutes away. **History:** a past block says what came of it
+  (running now, its work waits for you, taken in, turned away, found nothing to pick, started and
+  left no pull request, missed, or skipped and why) and links to its work under Work; the runs
+  from before the calendar (`claude/nightly-…`) are shown at the time their PR was opened.
+  **Still to come this week:** the sessions left, their hours and PixelLab generations at most,
+  and whether the app starts them (or why not). **The change:** the pending change as old → new
+  with its checks, **Rebuild** and **Withdraw**. Below, **Who works** (`roles_disabled`: Pause,
+  Bring back), **Pins** in order (Unpin; pin from a card on the Board, where a pinned card shows
+  a small pin mark) and **PixelLab** (the meter: one cell per 5 % of the month's generations, the
+  floor as ember cells, "N of M left", the days until renewal; **Change the floor**, after a
+  confirm). On a phone the week scrolls sideways and the panels stack below it.
+- **Work.** The open session PRs, newest first (the pile), each with its checks, its files
+  counted by top-level folder, its report and a link to the diff. A session that started while
+  earlier ones waited is built on them and says so ("Builds on #189, not yet taken in.").
+  **Take it in** (a merge commit, only when GitHub says it is mergeable and the required checks
+  passed, else disabled with the reason) takes in everything it builds on, after a confirm that
+  names them. **Turn it away** (one optional line, posted as a comment) closes it and every
+  session built on it, deletes their branches and reopens their tasks: each open task in a PR's
+  `Fixes #n` lines loses `done` and `agent:claimed`, gets `agent:ready` and one comment. If the
+  pile changed since the page was read, either is refused ("… has changed since you looked:
+  refresh."). Below, what was taken in in the last 12 hours, and the reports on `main`, newest
+  first. `#/work/<session id>` opens that session's work.
 
-### How a Set lands
+### How a change lands
 
-The server reads `steering/config.json` from `main`, applies the edits (pure functions in
-`src/server/steer.ts`; expired one-night overrides are dropped whenever it writes), validates the
+Every edit on the Calendar tab is sent at once; there is no draft in the page. The server reads
+`steering/config.json` from `main`, applies the edits (pure functions in `src/server/steer.ts`;
+one-offs and changed occurrences older than 14 days are dropped whenever it writes), validates the
 result with the resolver's own validation, and writes it, formatted as the repo's Prettier would,
-to a branch `steer/config-<UTC time>` in one commit ("Steering: pause ops, pin #170"). It opens a
-PR whose description is the change as a table, "Opened by the steering app for David." and the
-edits themselves in a hidden comment, then turns on auto-merge (squash) with the one GraphQL call,
-`enablePullRequestAutoMerge`. GitHub merges it once the required checks pass; the app then deletes
-the branch.
+to a branch `steer/config-<UTC time>` in one commit. It opens a PR whose description is the
+change as a table, "Opened by the steering app for David." and the edits themselves in a hidden
+comment, then turns on auto-merge (squash) with the one GraphQL call,
+`enablePullRequestAutoMerge`. GitHub merges it once the required checks pass; the app then
+deletes the branch. Until then the week shows the change striped.
 
-- **One pending change at a time.** A second Set rebuilds the same branch from the current `main`
-  plus every pending edit (read back from the PR's description) and the new ones, a later edit on
-  the same thing replacing the earlier, so it never overwrites a change made on `main` meanwhile.
-  An edit that undoes a pending one cancels it; when nothing is left the PR is withdrawn. If `main`
-  changed the file underneath, **Rebuild** does the same with no new edit.
+- **One pending change at a time.** A further edit rebuilds the same branch from the current
+  `main` plus every pending edit (read back from the PR's description, at most 60) and the new
+  one, a later edit on the same thing replacing the earlier, so it never overwrites a change
+  made on `main` meanwhile. An edit that undoes a pending one cancels it; when nothing is left
+  the PR is withdrawn. If `main` changed the file underneath, **Rebuild** does the same with no
+  new edit.
+- **Refused edits** change nothing and say why: "That slot is taken.", a time that has passed,
+  a config the resolver would not accept.
 - **Checks failed:** the tab says so, links the checks and offers Withdraw. **Auto-merge refused**
   ("Allow auto-merge" off): "Allow auto-merge is off in the repository settings", the PR left open
   for a hand merge. With no required checks GitHub reports the PR ready at once, and the app merges
   it (squash) straight away.
-- **After 01:30 Berlin** a pending change says "May not land before tonight's run".
 
-### Run once more
+### The scheduler
 
-One POST to the scheduled task's fire URL with the token as a bearer (the request is in
-`src/server/fire.ts`, from the docs as read on 2026-12-08), at most one start per 30 minutes
-(counted on the server, a start that fails not counted), after a confirm that explains a second
-run: it uses tonight's settings again, starts only once the night's earlier PR is merged or closed,
-and makes no paid PixelLab call.
+With both fire variables, a login and a GitHub token (never in demo mode), the server starts the
+sessions; otherwise the Calendar tab says why not ("The demo starts no sessions.", "The app
+cannot start sessions: the trigger is not set.", "The app starts sessions only where it has a
+login."). Every 20 seconds it reads `steering/config.json` on `main` (kept for at most a minute)
+and asks the resolver (`scripts/steer-resolve.mjs`) which sessions are due. For each:
+
+1. **The checks.** No start while `sessions.max_unreviewed` (default 7) session PRs wait for
+   David: it files one ticket ("Sessions wait for you: take them in or turn them away") unless one
+   is open. No start while an earlier session is still running: a claimed session with no PR, or
+   only a draft PR, within its minutes plus 30.
+2. **The claim.** It creates the branch `claude/session-<id>` (the id is the scheduled start,
+   `YYYY-MM-DD-HHMM`), from the newest open session PR's head when earlier work waits, else from
+   `main`. A branch that exists means the session was already started, so a start happens exactly
+   once, across restarts too.
+3. **The start.** One POST to the scheduled task's Fire URL with the trigger's token as the bearer
+   (the request is in `src/server/fire.ts`, from the docs as read on 2026-12-08). If it fails, the
+   claim is released and it tries again a minute later.
+4. **Missed.** A session more than 10 minutes past its start that was not started is skipped,
+   never run late.
+
+Each decision is one log line with the session's id and the outcome ("session 2026-12-08-0207:
+started on main"), never a token or an address. A session PR's branch is deleted when its work is
+taken in or turned away in the app; one closed any other way (on GitHub, or the producer's
+"Session <id> (nothing to pick)") is deleted an hour after it closed, not sooner, because the
+branch is the claim.
 
 ## What it trusts
 
@@ -261,10 +311,11 @@ and makes no paid PixelLab call.
   nightly producer`. The app refuses any text that holds it.
 - **What it writes to the repo** is fenced in `src/server/github.ts`, before any request: it
   commits only `steering/config.json`, only to its own `steer/…` branches, and only content the
-  resolver accepts (`src/server/pending.ts`); it deletes only its own branches and a
-  `claude/nightly-…` branch after merging it; it merges or closes only its own config PRs and the
-  nightly PRs (checked against the PR as GitHub has it, the head commit included). The tests
-  check each refusal.
+  resolver accepts (`src/server/pending.ts`); it creates no other branch but a session's claim,
+  `claude/session-<id>`; it deletes only its own branches and sessions' branches
+  (`claude/session-…`, and the older `claude/nightly-…`). The routes merge or close only its own
+  config PRs and open session PRs into `main` (checked against the PR as GitHub has it, the head
+  commit and the PRs it builds on included). The tests check each refusal.
 - The PixelLab and fire tokens follow the GitHub token's rules: read once at start and removed from
   the environment, sent only to their own host, never logged or answered (the leak test covers all
   three).
@@ -278,27 +329,28 @@ and makes no paid PixelLab call.
 | `src/server/rules.ts` | Trust, the issue kinds, the board's column, the answered-ticket rule, the newest report. |
 | `src/server/markdown.ts` | The sanitizing markdown renderer. |
 | `src/server/views.ts` | What each tab shows, read from GitHub. |
-| `src/server/steer.ts` | The Nights tab's edits as pure functions over the config, the resolver's validation, the Prettier-style formatter, the PR's title, table and stored edits, the branch name, Berlin time. |
-| `src/server/pending.ts` | The write path: preview, Set (the one pending change, rebuilt from `main`), withdraw. |
-| `src/server/nightly.ts` | The nightly PRs: why one cannot be taken in, files by folder, its report. |
+| `src/server/steer.ts` | The calendar's edits as pure functions over the config, the resolver's validation and sessions, the Prettier-style formatter, the PR's title, table and stored edits, the branch name, the time zone. |
+| `src/server/pending.ts` | The write path: which edits are allowed, the one pending change (rebuilt from `main`), withdraw. |
+| `src/server/sessions.ts` | The sessions' branches and PRs: the pile, what came of a session, which PR builds on which, the `Fixes #n` lines, why one cannot be taken in, files by folder, its report. |
+| `src/server/scheduler.ts` | The scheduler: what is due, the checks, the claim, the start, the retries. |
 | `src/server/pixellab.ts` | The PixelLab balance, cached 5 minutes. |
-| `src/server/fire.ts` | Run once more: the request and the 30-minute limit. |
+| `src/server/fire.ts` | The request that starts the scheduled task. |
 | `src/server/app.ts` | The Fastify server: the API, the checks on every request, the login's hook and routes, the built page; and the "not configured" stand-in. |
 | `src/server/auth.ts` | The login: the argon2id hash, the sessions, the brute-force limits, the cookie. |
 | `src/server/config.ts` | The environment and the start-up rules. |
 | `src/server/hash-password.ts` | The `hash-password` CLI. |
 | `src/server/fixtures.ts` | The in-memory GitHub of demo mode and the tests. |
-| `src/client/` | The page (Preact, no other runtime dependency) and the login page (`login.html`, `login.ts`). |
+| `src/client/` | The page (Preact, no other runtime dependency): `calendar.tsx` (the Calendar tab), `work.tsx` (the Work tab), `parts.tsx` (what the two share: checks, the change's table, the meter); and the login page (`login.html`, `login.ts`). |
 | `Dockerfile` | The image staging runs (protected like the other two). |
-| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
+| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the scheduler with a fake clock (`scheduler.test.ts`), the sessions' routes (`sessions-api.test.ts`), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
 
 ## Later slices
 
-- **Slice 2** (done): the Nights tab's controls for who works and pins (and the PixelLab floor),
-  through a PR the app merges; take in or turn away the nightly PR; the PixelLab meter; run once
-  more; pin from the Board. The preset, one-night overrides, skip and the cap stay hand edits (a PR
-  on `steering/config.json`) for now.
-- **Slice 3:** the Book tab (`docs/design-book/` and `docs/design-system/` rendered at the picked
+- **Slice 2** (done): who works, pins and the PixelLab floor through a PR the app merges; take in
+  or turn away a night's PR; the PixelLab meter; pin from the Board.
+- **Slice 3** (done, `docs/tasks/steering-calendar.md`): the calendar of sessions, the scheduler,
+  stacked sessions, the Work tab. It replaces the Nights tab and "Run once more".
+- **Later:** the Book tab (`docs/design-book/` and `docs/design-system/` rendered at the picked
   build's commit, with "comment on this section"), and a GitHub App in place of the token.
 - **Hosting** (done): the login and the staging service above replace the plan for WireGuard and
   Caddy basic auth.

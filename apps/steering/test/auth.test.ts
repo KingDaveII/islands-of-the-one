@@ -312,7 +312,12 @@ for (const base of ['/', '/steer/']) {
       expect(page.statusCode).toBe(200);
       expect(page.body).toContain('<title>login</title>');
       const health = await send(app, 'GET', `${base}api/health`);
-      expect(health.json()).toEqual({ ok: true, mode: 'demo', version: 'dev' });
+      expect(health.json()).toEqual({
+        ok: true,
+        mode: 'demo',
+        version: 'dev',
+        scheduler: 'off',
+      });
       // A path that only looks like an asset is not public.
       for (const sneaky of [
         `${base}assets/../api/meta`,
@@ -654,7 +659,12 @@ describe('unconfigured (no password hash, not on loopback)', () => {
       open.push(app as SteeringApp);
       const health = await send(app as SteeringApp, 'GET', `${base}api/health`);
       expect(health.statusCode).toBe(200);
-      expect(health.json()).toEqual({ ok: true, mode: 'unconfigured', version: 'abc1234' });
+      expect(health.json()).toEqual({
+        ok: true,
+        mode: 'unconfigured',
+        version: 'abc1234',
+        scheduler: 'off',
+      });
       const page = await send(app as SteeringApp, 'GET', base);
       expect(page.statusCode).toBe(503);
       expect(page.body).toContain('Steering is not configured');

@@ -13,6 +13,7 @@ import { createFire } from './fire.js';
 import { createMemoryGitHub, demoSeed } from './fixtures.js';
 import { createRestGitHub } from './github.js';
 import { createPixelLab } from './pixellab.js';
+import type { Scheduler } from './scheduler.js';
 
 const config = loadConfig(process.env);
 // Read once: the token and the hash live on only in this process's closures, not its environment.
@@ -63,6 +64,13 @@ const app =
       });
 
 await app.listen({ host: config.host, port: config.port });
+const scheduler = 'scheduler' in app ? (app.scheduler as Scheduler | null) : null;
+scheduler?.start();
+app.log.info(
+  scheduler === null
+    ? 'the calendar: this server starts no sessions'
+    : 'the calendar: this server starts the sessions',
+);
 if (process.env.STEERING_ALLOW_REMOTE !== undefined) {
   app.log.warn('STEERING_ALLOW_REMOTE is gone and ignored: set STEERING_PASSWORD_HASH_B64 instead');
 }
