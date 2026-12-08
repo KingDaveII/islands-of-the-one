@@ -12,6 +12,6 @@ started at 04:37 the same morning; a session at 06:00 or later belongs to the ne
 David merged or closed the earlier PR, writes `<night>-2.md` (then `-3`, …) on
 `claude/nightly-<night>-2`.
 
-The sections, in order: Summary (three lines), Your remarks, Tasks, Not done and why, PixelLab,
+The sections, in order: Summary (three lines), Your remarks, Tasks, Not done and why, Found on the way (each with the issue opened for it), PixelLab,
 Decisions made, Questions for David (each with its ticket, an issue labelled `ask:david`), Checks,
 Screenshots.
