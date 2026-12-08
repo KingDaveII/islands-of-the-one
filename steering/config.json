@@ -39,7 +39,10 @@
     "changed": [],
     "max_unreviewed": 7
   },
-  "models": { "allowed": ["default", "opus", "sonnet", "haiku", "fable"], "roles": {} },
+  "models": {
+    "allowed": ["default", "opus", "sonnet", "haiku", "fable"],
+    "roles": { "producer": "fable" }
+  },
   "roles_disabled": [],
   "pins": [],
   "pixellab": { "floor": 100, "billing_anchor_day": 15 },
