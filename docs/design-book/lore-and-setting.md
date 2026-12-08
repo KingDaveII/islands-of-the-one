@@ -216,7 +216,7 @@ Every holding is held by a **Writ**: a palm-sized tablet of fired clay, set into
 2. **The aleph dims.** At zero charge the aleph goes dark and the Writ reads מת. The holding is "dead to the Hollow": production pauses, but the island still remembers itself. The Scattered say a dead-named island keeps its shape for two days (proposal: a grace period matching the 48-hour offline cap).
 3. **Lines unremember.** After the grace period the outermost Writ line dims, and the plots it names fade into haze together, with their buildings, stock and decorations frozen as they were. One more line goes each day (proposal), from the outside in. The Writ post's own plot never fades.
 4. **Re-remembering.** The moment any Sparkglass touches the Writ, the aleph relights. Faded lines come back one after another within minutes, each plot visibly remembering itself. Nothing is lost, and coming back never feels like a punishment.
-5. **While faded.** A faded plot is not idle in the lore: its forgotten self wanders the haze, and neighbours sometimes find guestbook entries in its hand (Layer 4).
+5. **While faded.** A faded plot is not idle in the lore: its forgotten self wanders the haze, and neighbours sometimes find guestbook entries in its hand (Layer 4). A Kindled with no neighbour near enough is the nearest reader, and finds them in their own guestbook (§14.30).
 
 ### 4.3 Sparkglass
 
@@ -824,7 +824,8 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 - [x] **Kesh's old hand (for David):** the first cave already holds a pre-dated trace in Kesh's hand ("the ribs go all the way down", §14.5). Early enough to plant, or too early? Decided by David, 2026-12-07: early enough; plant it.
 - [x] **Kindled clay tones: **decided 2026-10-11: a family of clay tones (grey-ochre the most common, then pale, red and river-dark) replaces the one skin, chosen at creation, cosmetic only; the matte clay finish and light-freckles stay the Kindled tell, and every Writ stays grey-ochre (§7, §14.0, R29). Flagged to ART DIRECTION, GAME DESIGN & COMBAT and MAIN.
 - [x] **First weapon**: decided by GAME DESIGN: the wreck's rack, then the weapon rack at the holding (§14.5, §16.5).
-- [ ] **Script to continue (LORE):** the first two hours are done (§14.0–14.23); next: Yesod after the Beacon, the Remembrance threads, the first death and the first faded return; plus the missing Narrator lines (§15.1) and the other NPC voices (§15.5).
+- [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, the memory flashes for Clay, Tide and Wing at the blank tablet (§14.1), and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
+- [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (§14.24); whether Heralds on the ת road stay silent while the Beacon burns (§14.24, §14.26); whether Remembrance step 5 needs another player's page (§14.28); which plots fade first on a one-line Writ (§14.30).
 
 ## 11. The player's journey
 
@@ -944,7 +945,7 @@ Rule (decided): Mercy cities hold Sleepers, Severity cities Watchers, Balance ci
 | City | Meaning | Ring | Pillar | Who is held there | Note |
 | --- | --- | --- | --- | --- | --- |
 | Malkhut | the Kingdom | I | Wheel | A lesser Ophan whose eyes blink in sequence | Start city; its eyes turn at L6 |
-| Yesod | Foundation | II | Wheel | A cracked Wheel, half sunk | Opened by the first Work, the Tav Beacon |
+| Yesod | Foundation | II | Wheel | A cracked Wheel, half sunk | Opened by the first Work, the Tav Beacon; first business: the rim-eye (§14.27) |
 | Hod | Splendor | II | Watcher | **Penemue**, the Ink-Bound | Scribing; the L3 reveal |
 | Netzach | Victory | II | Sleeper | Almoni (אלמוני), the nameless giant | The easiest dream-caves |
 | Tiferet | Beauty | III | Wheel | The great Wheel; the Menders' hall | Heart of the Tree |
@@ -1028,7 +1029,7 @@ The **Aleph route** joins Chesed and Gevurah, Mercy and Severity, at the heart o
 
 The first hour as it plays, scene by scene, written from a walkthrough with David on 2026-10-10. Every quote, tooltip, hint and item card below is final text for the game; GAME DESIGN can take it word for word. Scene paragraphs are briefs for ART DIRECTION: what is on screen, its light, color and sound.
 
-**Save point:** the first two hours are scripted in full (§14.0–14.23). The next walkthrough starts after the first haze-dive. The script continues from there.
+**Save point:** the first two hours are scripted in full (§14.0–14.23), and the hours after them as far as the first death and the first faded return (§14.24–14.30: the Beacon lit, the road and Yesod, the Remembrance threads, death, return). Scenes from §14.24 on are written from the book, not from a walkthrough; the next walkthrough with David starts at §14.24. The raid (M6) is still to script.
 
 **How to read it.**
 
@@ -1078,6 +1079,12 @@ Refused: That name won't hold. Try another. (There is no Writ in this scene yet;
 **Scene.** The screen fades in from the Remembrance's color (Ash: orange) to white. The player lies on a raft of curved pale shell plates lashed with rope. No wind, no water: below and around is a sea of soft white light, churning slowly and silently like milk stirred into tea, brightest at the horizon and darkest straight beneath the raft. The player's hands are clay, matte and dry-looking in the tone chosen at creation, with a few points of light under the skin, like freckles. Ash: the cloak's hem is singed and smells of smoke. A warm palm-sized clay tablet lies in the player's lap. Far off, a small dark rock with a few twisted trees rises out of the haze.
 
 **Narrator (Ash):** *Fire, then nothing. That's what you kept, little light: a tower burning, and the heat of it on your face. Wake up now. You're cold.*
+
+**Narrator (Clay):** *Mud, then nothing. That's what you kept, little light: a riverbank, and your hands deep in it, making something. Wake up now. Your hands are dry.*
+
+**Narrator (Tide):** *Light, then nothing. That's what you kept, little light: light pouring into water, and the water closing over it. Wake up now. You've been under a long time.*
+
+**Narrator (Wing):** *Wind, then nothing. That's what you kept, little light: falling, and the sound of it. Wake up now. You've stopped.*
 
 **Narrator (the island appears):** *An island. A small one, a lucky one. Nobody's claimed it yet. Paddle, little light.*
 
@@ -1328,7 +1335,7 @@ While the player types, the letters are cut on the tablet as the Name sounds (§
 
 - **Narrator:** *The crew left these, little light. Or the crew didn't need them any more. Take one.*
 - Hint: Your weapon decides how you fight. The others go home with you; choose one at your rack before you set out.
-- **Narrator (on taking the Hookblade):** *A hook and a cord. Good for a sailor. Good for pulling things out of the dark.* *(lines for the Sling and Keelmaul still to write)*
+- **Narrator (on taking the Hookblade):** *A hook and a cord. Good for a sailor. Good for pulling things out of the dark.* **(on taking the Sling):** *Stones and a strap. Patient, little light. Good for things that would rather you didn't get close.* **(on taking the Keelmaul):** *A ship's keel with a head on it. Heavy. It will want to be swung. Let it.*
 
 **The cave mouth.** A low arch in the black rock; cold air breathes out of it in slow pulses. Scratched beside it, quick and messy, in another Kindled's hand, with a tiny doodled sail: *eels come UP out of the floor in room 2. watch the cracks*
 
@@ -1835,7 +1842,172 @@ UI lines for sleep and the While you were away card (M2 Task 7, decided 2026-10-
 
 **Place:** the haze-bank. **Interactables:** Use: a find (take, up to three) · Inspect: the fog, the player's light, each sound · walking back to the boat surfaces the player. Noted for GAME DESIGN: the three scripted finds, the unreachable pouring sound and the grey figure are proposals for the first dive; the finds list per ring is theirs.
 
-The script of the first two hours ends here. Still to script: Yesod's first business after the Beacon; the Remembrance threads; the first death and waking at the post; the first return to a faded holding; the raid (M6).
+The script of the first two hours ends here. What follows (§14.24–14.30) is the next stretch: the Beacon lit, Yesod, the Remembrance threads, the first death and the first faded return. Still to script: the raid (M6) and everything after Yesod's first business.
+
+### 14.24 The Beacon is lit
+
+**Scene.** The full of the tide, after the Recital, once the crier has read the Board. He reaches the Works column and stops, because the tablet has changed under his hand: the carved line marked enough has been crossed, and the clerk has pressed the last stroke past it. "The Tav Beacon is lit! Every hand that raised it is on the tablet. The road to Yesod is open to every sail!" The square turns toward the breakwater. Far out, the footing is now a tall doorway of black stone, a lintel on two legs (the shape of the letter tav), and across it hangs a curtain of warm light that does not flicker. The whole harbour throws a second shadow. For the first time the hearth leans toward the sea instead of the ziggurat.
+
+- Toast: The Tav Beacon is lit. Your chart has its first line.
+- Tooltip: The Tav Beacon: A doorway of black stone with a light in it. It marks the road, and the road is open.
+- Tooltip: The Board of Works (Beacon): Lit. Every stone counted, every hand on the tablet. (Your name is among the givers when true; never spoken.)
+- Tooltip: The Herald (Beacon lit): It is facing the light. It is not saying anything.
+- Board, Petitions (new, after the Beacon): "The Qof Span: A road to Hod, the Ink-Bound's city. Wanted at the breakwater: black stone, and glass, sealed or wild. When it is raised, the road to Hod opens to every sail." (a proposal for the next Work; see questions)
+- Codex, Works (a new line): The first Work is lit. The Board already has the next.
+- Tally (companion): "We did that. Two strokes of it. Count them with me." (Rival: "My strokes are the tall ones. Look for the tall ones.")
+- Narrator: *It's lit, little light, and everybody built it, and everybody is proud. Enjoy that. It's a good feeling, and it's meant to be.*
+
+**Place:** Hearth Square at the full of the tide, then the breakwater. **Interactables:** the lighting (a shared scene; the Beacon's line is declared here, as the Board closes its tide) · Board: the Board of Works · Talk: the crier (his line plays on approach), Tally · Inspect: the Beacon, the Herald. Noted for GAME DESIGN: the Beacon is declared finished at the lighting after it crosses its line (game-design, the Board closes its tide); the Qof Span is a proposal for the next Work.
+
+### 14.25 The road to Yesod
+
+**Scene.** Out through the Beacon's doorway: the skiff passes under the lintel, and the ת stitched in the Veil after the boat's Name flares gold for as long as it is in the light. Beyond it the haze opens along one straight line, and the player knows it at once: the long groove of light that drifted past the raft on the first morning (§14.1), now lit from end to end like a laid cable. Other sails on it, names over their bows, all heading the same way. Malkhut's Wheel shrinks astern; ahead, low and grey, the first haze-banks of the Near Deep, thicker and slower than the ones by the island, and above them, very far, a tilted ring of brass.
+
+- Tooltip: The road: A groove of light laid in the Hollow. It stays where it is. All you have to do is stay on it.
+- Tooltip: Your Veil (with ת): A letter taken from the road-stone, stitched after the Name. The boat knows this road.
+- Tooltip: Haze (Ring II): Thicker than the haze at home. It keeps more.
+- Hint: Set a course along the lit road. Your boat keeps to it, even if you close the game, and drops anchor if danger finds it.
+- Hint: Off the road the Hollow is deeper. Your Veil has only one letter.
+- Narrator: *Remember the groove of light on your first morning, little light? It was always here. Someone only had to light it.*
+
+**Place:** the Hollow map. **Interactables:** Inspect on hover: the road, the Veil, the haze-banks, the other sails, the brass ring ahead · setting a course (the boat sails; the scene ends at Yesod's harbour). Noted for GAME DESIGN: the lit road as the only way across Ring II's edge with a one-letter Veil is what "opens to every sail" means here; the numbers are theirs.
+
+### 14.26 Arriving at Yesod (save point)
+
+**Scene.** Yesod, the Foundation. A cracked Wheel of brass as wide as a harbour rises out of the Hollow, tilted, its lower half sunk and showing as a dark ring under the light. The city clings to the rim and to terraces of brass scaffold on the inner spokes. Eyes are carved everywhere: on rails, on steps, on door-lintels, on the cobbles, so that nothing in the city is ever quite unwatched. Nothing is ever quite still either: once a minute the whole floor lifts a finger's width, creaks, and sets down, as if the Wheel were trying to turn and failing. Concord seals hang on the lintels, but the ziggurat look is gone; this is the brass, gyroscopic look that begins here (§17.1). Scattered in verdigris-green wrap move along tilted quays. Sound: a long, low creak a half-step under Malkhut's hum; hot oil; gulls that are not gulls. The lower harbour, half under water, is the **Sunk Quay**; boats tie to spokes. At the harbour mouth stands the second ת stele, its Herald silent, its face turned south toward the Beacon's light.
+
+- Tooltip: The Wheel (Yesod): A ring of brass as wide as a harbour, tilted, with its lower half in the Hollow. It tries to turn. You can feel it in your feet.
+- Tooltip: The eyes: On every rail and every step. Some of them are watching you. Some are only carved.
+- Tooltip: The Sunk Quay: The part of the harbour the Wheel took down with it. Boats tie to spokes here.
+- Tooltip: The ת stele (Yesod): The road's other end. Its Herald is turned toward the light, saying nothing.
+- Hint: Your counting bead works here. Yesod has a hearth, a Board and counters, like the Kingdom.
+- Codex (a new line): Yesod: The Foundation. The second city on the Kingdom's road; its Wheel is cracked and half sunk.
+- Narrator: *Yesod, little light. The Foundation. Everything bound for the Kingdom passes through here first, and the thing holding it up is cracked. Don't tell the clerks you noticed.*
+
+**Place:** Yesod, the harbour (a Pillared City). **Interactables:** Inspect: the Wheel, the eyes, the Sunk Quay, the stele and its Herald · Board: Yesod's Board of Works (the Qof Span, the Petitions: the wardens' rim-eye, §14.27) · Talk: Gugal Enlil-bani (§14.27) · the hearth at the full of the tide, as in §14.21.
+
+### 14.27 Yesod's first business: the rim-eye
+
+**Scene.** At the head of the Sunk Quay, a wardens' hut of riveted brass with a wall of tiny brass eyes stacked like pigeonholes, one for each eye on the Wheel's rim, each with a tally stroke under it. **Gugal Enlil-bani**, canal-warden of Yesod: old, ink to the knuckles, three keys on a cord at his belt, a lamp-keeper's patience.
+
+**Gugal.** "A bead, and a boat off the Kingdom road. So the Beacon's lit. I heard the cheering from here." (dry) "Gugal Enlil-bani, canal-warden. The Wheel is mine to count, and the count is wrong."
+
+- Topic, the Wheel: "It hasn't turned since my grandmother's grandmother. Cracked, they say, in the Breaking. The Concord says it's resting." / "It tries. Once a tide, at the full, the whole city lifts a finger's width and sets down. Don't be alarmed. That's the Wheel remembering where it was going." / "Malkhut's Wheel turns. Ours doesn't. Ask yourself why the Foundation is the broken one."
+- Topic, the eyes: "A hundred and forty-four on the rim, and when I was a boy a hundred and forty-three were looking. One dropped under the sunk half. The Ensi's clerks say leave it: only an eye." / "The Wheel's blind on that side. Ships come in on that side." / "The haze under the Sunk Quay keeps everything that falls from the Wheel. Bring it up and the wardens pay."
+- Topic, the next road: "Qof, to Hod. The Board has it. Mind Hod. They write everything down there, and they write it true."
+- Tooltip: The wardens' wall: A hundred and forty-four little eyes of brass in a wall of drawers. One drawer is empty, and its stroke is crossed out.
+- Tooltip: Gugal's keys: Three keys. One of them is for the Wheel. He says he has never used it.
+- Board, Petitions (Yesod): "Wanted by the wardens of Yesod: a rim-eye, fallen under the sunk half. Paid in gin."
+- Journal, Errands: The wardens of Yesod want a rim-eye from the haze under the Sunk Quay.
+
+**The dive.** From the Sunk Quay, the skiff noses into the haze that hangs under the Wheel's sunk half. In the fog the light is the colour of lamp oil; the floor gives under the foot like sand that isn't there, and it tilts. Sounds: a slow tick like a great clock; a long creak; far off, water pouring. Shapes: a bent brass spoke the length of a boat, a heap of rivets, a spoon, a sack. Finds (the first Yesod dive, scripted; three at most):
+
+- **The rim-eye.** A brass eye the size of a plate, lid shut, warm to the hand. When it is lifted, the lid opens a crack and looks at the player. Card: Rim-eye: A brass eye the size of a plate, lid shut. When you lift it, it opens a crack and looks at you. A word is cut in the lid. Tooltip: The lid (עמוק): Deep. The word is cut small and old in the brass. (Reading it gives the word tile עמוק, deep; §4.5.)
+- **A bent spoke-tooth.** Card: Wheel-tooth: A tooth of brass from the Wheel's inner rim, bent. The wardens buy these for scrap, and for luck.
+- **A lost sack.** Card: Lost sack: Wild glass and black stone. Somebody's, once. (what a player lost on death in this ring)
+- Hint: Words cut into things are tiles. Read one and you know it for good.
+- Narrator (in the fog): *It's looking at you, little light. A hundred and forty-three of its brothers on the rim, and this one's been looking at the dark for a long time.*
+
+**Gugal, rim-eye in hand.** "Gently. Thumb under the lid. There." He sets it in the empty socket on the Wheel's rim, reaching out over the Sunk Quay on a brass catwalk. The lid opens. The whole city lifts a finger's width, off the full of the tide, creaks, and sets down in a slightly different place. Every eye on the Wheel turns north for a heartbeat and comes back. "...A hundred and forty-four." (a long pause) "It looked at you first. They don't do that. Not at the Scattered." / "Did you see the rim turn? North, and back. I didn't see that. Neither did you." / (paying, in sealed gin) "That's the Concord's. The thanks are mine. The Wheel's, if it can talk."
+
+- Tooltip: The rim (restored): A hundred and forty-four eyes, all open. They turned once, north, and came back.
+- Hint: Wardens' work is done. Ask Gugal about the Qof Span when you want a longer road.
+- Codex (a new line): The Wheel of Yesod: A hundred and forty-four eyes on its rim. It has not turned since anyone counted. It tries once a tide.
+- Narrator: *It looked at you, little light. A hundred and forty-four eyes, and the first to look back was the one that had been in the dark. Don't ask what it saw.*
+
+**Place:** Yesod, the Sunk Quay, then a haze-bank. **Interactables:** Talk: Gugal (topics: the Wheel, the eyes, the next road) · Board: the Petitions · Inspect: the wardens' wall, the keys · Board: the skiff to the haze-bank under the Sunk Quay (Use: a find, take up to three; Inspect: the fog, the sounds) · Use: the empty socket on the Wheel's rim (hand in the rim-eye). Noted for GAME DESIGN: the three scripted finds are a proposal for the first Ring II dive; the finds list per ring is theirs; the rim-eye turning in is a petition turned in like any other, and the pay is theirs.
+
+### 14.28 The Remembrance threads
+
+Every Kindled has one thread, five steps long, in the Remembrance they chose (§7). The four threads have the same shape so players can compare: a flash, a thing, an entry, a trace, the mirror. Steps 1 and 2 fall in the first rings; step 3 comes with the Youth's weekly guestbook entries (§8, §15.9); step 4 at a cave mouth or wreck deeper in, in a pre-dated hand; step 5 at the mirror at the bottom of Da'at (§12.1, Layer 9). The pace after step 2 is GAME DESIGN's. Each step is pressed into the journal as a page under the Remembrance, and it never changes anything but what the player knows.
+
+Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Different thing, same ache. We should compare when we've both got the lot." (Rival: "Mine came back first. It's not a race. It's a race.") Tooltip: Journal, Remembrances compared: A page for each of the four. Yours is the one you carried. The others are with other hands.
+
+**Step 1: the image comes back** (first time the player stands under Yesod's Wheel, §14.26; a half-second of the Remembrance's colour, then the line).
+
+- Clay: *Wet clay to the elbow. You're pressing a brick square, and it's for something tall. A voice behind you says: higher. You can't tell if it's yours.*
+- Ash: *The tower again, closer. You're inside the wall, on a stair, and the stair is warm and going up.*
+- Tide: *Light, poured. You're under the water, looking up, and the light isn't falling. It's being tipped, slowly, by someone careful.*
+- Wing: *The wind is a hand on your back. Below you the ground comes apart in pieces, slowly, like bread.*
+
+**Step 2: the thing** (a find in a Ring II haze-bank; item text).
+
+- Clay: Brick, thumbed. *A fired brick, half washed. There's a thumb pressed into one face. It fits yours.*
+- Ash: Scorched cylinder seal. *A cylinder seal gone black with soot. Roll it and it prints a tower in square tiers, every tier lit from inside. It's the Concord's tower, without the bowls.*
+- Tide: Bowl-sherd. *A curve of pale glass-clay with half a letter at its edge. Warm on one side and wet on the other.*
+- Wing: Harness buckle. *Bronze, hook-shaped, made for someone who was carried. The strap is torn clean through.*
+
+**Step 3: the Youth** (a guestbook entry, signed the Youth, in the hand of the rim-letters, §8).
+
+- Clay: "Your clay was dug from a bank, and the bank was shaped by hands. Whose, do you suppose? I counted the bricks once. - the Youth"
+- Ash: "It burned from the top down, the way a candle does. Anyone who says it burned from the foot wasn't there. - the Youth"
+- Tide: "It was not a flood. It was a gift too big for the cup. I held it as long as I could. - the Youth"
+- Wing: "The falling is the part everyone remembers. Ask yourself what you were holding. - the Youth"
+
+**Step 4: a pre-dated trace** (scratched at a cave mouth or wreck, in a hand from an earlier Telling).
+
+- Clay: *bricks stamped with one word. everyone's. nobody asked what it said.*
+- Ash: *the stair had no landings. we climbed. we weren't told why.*
+- Tide: *we drank what we could. then we couldn't tell whose light was whose.*
+- Wing: *i was holding a name. i dropped it somewhere over a field. someone below must have caught it.*
+
+**Step 5: the mirror** (the player's own sprite with the Firstborn Form's eyes, at the bottom of Da'at; Layer 9; the moment, in the Remembrance's colour).
+
+- Clay: *Hands in the mud, and you are not the only pair. A hundred, a thousand, all pressing the same word into the same brick, and the tower rising on it, and you looking up to see how far it still has to go. Then the light comes down to meet it.*
+- Ash: *Up a stair with no landing, and at the top no roof, only a bowl of light close enough to warm your face. The wall cracks like a bell. You don't run. You reach.*
+- Tide: *Light, poured. Not a fall: a pour, from a bowl held tilted by a hand you can't see. Below it, a tower leaning up to meet it, and between them, you. The bowl tips further. Someone is saying: it is all right. Let it.*
+- Wing: *You fall with the ground. Every piece of it has a name on it, and the names are coming off in the wind like flakes of paint. A tower below, a bowl above, a hole between: the way you fell was the only way down. Something caught you. You don't know what.*
+
+- Journal, after step 5: **The moment.** *Four Kindled, four corners of one hour: a tower reaching, a bowl pouring, a stair burning, the ground letting go. You were all there. You are all here.* (Narrator and the page speak only once all five are pressed.)
+- Narrator (after step 5): *Four of you, little light, each holding one corner. That's the trouble with a moment. It needs everyone who was in it to be told the same thing.*
+
+**Place:** the player's journal; the scenes where each step falls (§14.26 under Yesod's Wheel; a Ring II haze-bank; the Youth's guestbook; a cave mouth or wreck; the mirror in Da'at). **Interactables:** Inspect: the step's thing (card) · Sign: the guestbook entry (read) · Inspect: the pre-dated trace · Use: the mirror. Noted for GAME DESIGN: each step is a page in the journal; the order is fixed (1 to 5), the triggers and pacing after step 2 are theirs. Step 5 is the only one that needs the late game, and the other three corners are shown only as a hint in the journal page; whether it takes another player's page is an open question.
+
+### 14.29 The first death
+
+**Scene.** The last moments: the light-freckles under the player's skin gutter, one by one, then the screen narrows to a ring that closes. The Remembrance colours the last sensation: Ash: the heat, once, like an open door. Clay: wet cold, up to the elbow. Tide: the Hollow closing like water. Wing: the ground, at last, and then not. The Narrator is silent here, on purpose.
+
+**Waking.** A long slow fade in: first a hum, the Writ's, steady and gold; then the post, the skiff anchored at the island's edge; then the player's own hands, clay, light-freckles coming back one at a time like a held breath let go. It hurts. The pack is lighter by half the glass and raw materials, and the Hollow's edge on the horizon looks a shade nearer than it did.
+
+- Hint: You woke at your Writ. Your gear and your gin are safe. Half the glass and materials you carried sank into the haze. A diver can bring them up.
+- Tooltip: The haze (where you fell): The nearest haze-bank to where you fell. What you dropped is in there, not forgotten yet.
+- Journal, Deaths: 1. (Tally keeps a mark for it too.)
+- Tooltip: The Writ post (after death): Warm. It was waiting.
+- Kesh (calling across the water): "Back, are you. Good. Sit a minute. It doesn't get easier. It gets quicker." / "Rack's where you left it. Glass is where the haze keeps it. Go and get it back, or leave it for someone who'll need it more. That's what the haze is for."
+- Tally (next time they meet): "One? Welcome to the tally. Want me to scratch it on my rail? Only if you want." (Rival: "One. Hah. Mine's higher, and I'm not proud of it, and I am.")
+- Tooltip: Tally's rail (with the player's mark): A new scratch among hers. It is the shortest.
+- Narrator (on waking): *It hurts, little light. It will, every time. That's how you'll know it's you who came back. Something called you home. Look at the post and ask what.*
+- Later, in the haze-bank where the glass sank: Card: Lost sack (yours): Half of what you were carrying. The knot is yours. (If the sack is another Kindled's: Lost sack: Wild glass and black stone. Somebody's, once.) Narrator: silent here, on purpose.
+
+**Place:** own holding (the Writ post), then a haze-bank. **Interactables:** Use: the Writ post · Talk: Kesh (new topic, death) · Inspect: the skiff, the haze, Tally's rail (in a city) · Use: a lost sack (in the haze-bank). Noted for GAME DESIGN: the fade-in, the hum and the lost-sack rule (half the wild glass and unprocessed materials, rounded down, to the nearest haze-bank of the ring) are theirs and quoted so the lines stay true; whether a Kindled can tell their own sack from another's is a proposal.
+
+### 14.30 The first return to a faded holding
+
+**Scene.** After a long absence (more than the grace, so that a line has faded). The skiff comes in on the map: the player's island looks smaller than remembered, smudged at the edges like chalk, the outer plots gone to haze. The post is a dull gold pinprick; the Writ doesn't hum. On the island, the sand is cold under the foot. The second field and its signpost stand in haze, frozen as they were, the pale shoots grey and still. Over the second field a faint grey figure the shape of a Kindled walks the plot's edge slowly, as if looking for a way in. The Writ's brow reads מת, the aleph dark. The post's own plot is untouched.
+
+- Toast: While you were away: (GAME DESIGN's offline summary; the Writ-dark lines in §14.22).
+- Tooltip: The Writ (dark): The aleph has gone out. It reads מת. It still remembers everything.
+- Tooltip: The second field (faded): Frozen as you left it. The haze keeps it, and everything on it.
+- Tooltip: The grey figure: A plot, forgotten, wandering its own edge. It's looking for whoever named it.
+- Hint: Feed the Writ and it remembers. The lines come back one after another.
+- Kesh (across the water): "Dark a while, was it. Feed it. It isn't angry. It's confused."
+
+**The feeding.** A sliver goes onto the Writ. The aleph relights in a flash of gold; אמת again; the hum rises through the sand. The outer line comes back letter by letter; the haze draws back off the second field like fog off a window, pale shoots standing up and leaning toward the post; the grey figure turns, steps into the field, and is a field. The figure's footprints in the sand stay a moment and go.
+
+- Tooltip: The Writ (relit): אמת, and your island's Name. Nothing was lost. It was waiting.
+- Hint: Faded lines come back within minutes. Nothing you built was lost.
+- Narrator: *Forgotten for a day or two, little light, and look: it still knew you. Don't test it.*
+
+**The guestbook.** On the post, the guestbook has a new entry in a hand that is not the player's and not anyone's: small, round, the strokes taking a moment to settle, like writing in sand. A faded plot writes to whoever is nearest, and the nearest to this one was the player.
+
+- Sign: the guestbook (new entry). *I was Old. I kept my name warm by saying it. It helped, a little. Everyone I was waiting for had gone quiet, and the quiet had edges. I'd like to thank whoever came back. - the one who was the Old field* (the entry is signed with the plot's label, §14.22; a plot with no Virtue signs Field)
+- Tooltip: The guestbook (faded entry): Written in sand-light, as if the plot were a person. It doesn't know it was away.
+- Codex, Fading (a new line): A faded plot isn't gone. It waits in the haze, and sometimes it writes.
+- Narrator: silent here, on purpose.
+
+**Place:** own holding. **Interactables:** Use: the Writ post (feed glass; its brow: the aleph) · Station: the second field (faded; relights) · Sign: the guestbook · Talk: Kesh (a new topic, fading: "It isn't angry. It's confused.") · Inspect: the grey figure, the haze on the plot, the sand. Noted for GAME DESIGN: which plots fade first (a one-line Writ has the second field outermost here) is theirs; the guestbook entry is lore text for one case, and a template for the other plot labels (Field, Old field and so on) is theirs to take.
+
+Hour three ends here. Still to script: the raid (M6), Hod and the Qof Span, and the Scriptorium's answer to the Unpicked Veil-strip.
 
 ## 15. Voices
 
@@ -1900,7 +2072,9 @@ The First Who Fled (§1, §8). Players are never told who she is until the end o
 | The Wet House | The Scriptorium, little light. They tell the truth more often than the Concord does. They just never tell all of it. |
 | Kallistos | He knows more than he sells, little light. Everyone in this city does. |
 
-**Still to write:** the Clay, Tide and Wing waking lines; Sling and Keelmaul pickup lines; first death and waking back home; first return after a break (a faded holding); the first Work; the first haze-dive.
+| Hour three (§14.24–14.30) | All lines are in their scenes: the Beacon lit, the road, Yesod, the rim-eye, the four Remembrance threads (and the moment), the first death and waking, the faded holding. The Clay, Tide and Wing waking lines are in §14.1; the Sling and Keelmaul pickup lines in §14.5. |
+
+**Still to write:** lines for the raid (M6), Hod and the Qof Span, and the first meeting with the Menders.
 
 ### 15.2 Old Kesh
 
@@ -1956,10 +2130,11 @@ The First Who Fled (§1, §8). Players are never told who she is until the end o
 - The hearth-speaker: speaks only the Recital, at every lighting.
 - The crier (§14.10): loud, cheerful, Concord to the bone; "Every hand counted!"
 - The mason foreman (§14.12): practical, wary of bone-streak.
+- Gugal Enlil-bani (§14.27): the canal-warden of Yesod, a Concord office in the Sumerian style; dry, old, counts the Wheel's eyes by hand and says "the count is wrong" about more than the Wheel; never says it out loud that he doubts the Concord's word, only that the Wheel "is resting".
 
 ### 15.9 Still to write
 
-Ensi Šu-Kalamma, Šangû Nabi-Kalam, Puzur-Amurri, Ret and the Youth (§11.2), as the script reaches them.
+Ensi Šu-Kalamma, Šangû Nabi-Kalam, Puzur-Amurri, Ret and the Youth (§11.2), as the script reaches them. The Youth's first four guestbook entries are in §14.28 (one per Remembrance; short, an adult's patience, never says whether he warns or recruits).
 
 ## 16. Item library
 
@@ -2020,7 +2195,8 @@ Odd catches
 
 - Spec: things from deep-casting and haze-diving that were somebody's once (a spoon, a bell, a shoe, a tile with half a letter). Kesh trades one word tile for one, once a tide.
 - Card (the bell): Odd catch, a bell: A bell with no tongue. It rang once, for someone.
-- Card (a lost sack): Lost sack: Wild glass and black stone. Somebody's, once.
+- Card (a lost sack): Lost sack: Wild glass and black stone. Somebody's, once. (A Kindled's own: Lost sack (yours): Half of what you were carrying. The knot is yours. §14.29.)
+- Also in the script, with their cards inline: the Rim-eye and the Wheel-tooth (§14.27) and the four Remembrance things: Brick, thumbed; Scorched cylinder seal; Bowl-sherd; Harness buckle (§14.28).
 
 Glowing Shell (unbroken)
 
