@@ -825,7 +825,7 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 - [x] **Kindled clay tones: **decided 2026-10-11: a family of clay tones (grey-ochre the most common, then pale, red and river-dark) replaces the one skin, chosen at creation, cosmetic only; the matte clay finish and light-freckles stay the Kindled tell, and every Writ stays grey-ochre (§7, §14.0, R29). Flagged to ART DIRECTION, GAME DESIGN & COMBAT and MAIN.
 - [x] **First weapon**: decided by GAME DESIGN: the wreck's rack, then the weapon rack at the holding (§14.5, §16.5).
 - [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, the memory flashes for Clay, Tide and Wing at the blank tablet (§14.1), and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
-- [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (§14.24); whether Heralds on the ת road stay silent while the Beacon burns (§14.24, §14.26); whether Remembrance step 5 needs another player's page (§14.28); which plots fade first on a one-line Writ (§14.30).
+- [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (§14.24); whether Heralds on the ת road stay silent while the Beacon burns (§14.24, §14.26); whether Remembrance step 5 needs another player's page (§14.28). (Settled: a whole line fades, and with one line all plots fade together when the grace ends; §14.30 is written to it.)
 
 ## 11. The player's journey
 
@@ -1874,7 +1874,7 @@ The script of the first two hours ends here. What follows (§14.24–14.30) is t
 
 ### 14.26 Arriving at Yesod (save point)
 
-**Scene.** Yesod, the Foundation. A cracked Wheel of brass as wide as a harbour rises out of the Hollow, tilted, its lower half sunk and showing as a dark ring under the light. The city clings to the rim and to terraces of brass scaffold on the inner spokes. Eyes are carved everywhere: on rails, on steps, on door-lintels, on the cobbles, so that nothing in the city is ever quite unwatched. Nothing is ever quite still either: once a minute the whole floor lifts a finger's width, creaks, and sets down, as if the Wheel were trying to turn and failing. Concord seals hang on the lintels, but the ziggurat look is gone; this is the brass, gyroscopic look that begins here (§17.1). Scattered in verdigris-green wrap move along tilted quays. Sound: a long, low creak a half-step under Malkhut's hum; hot oil; gulls that are not gulls. The lower harbour, half under water, is the **Sunk Quay**; boats tie to spokes. At the harbour mouth stands the second ת stele, its Herald silent, its face turned south toward the Beacon's light.
+**Scene.** Yesod, the Foundation. A cracked Wheel of brass as wide as a harbour rises out of the Hollow, tilted, its lower half sunk and showing as a dark ring under the light. The city clings to the rim and to terraces of brass scaffold on the inner spokes. Eyes are carved everywhere: on rails, on steps, on door-lintels, on the cobbles, so that nothing in the city is ever quite unwatched. Nothing is ever quite still either: once a tide, at the full, the whole floor lifts a finger's width, creaks, and sets down, as if the Wheel were trying to turn and failing. Concord seals hang on the lintels, but the ziggurat look is gone; this is the brass, gyroscopic look that begins here (§17.1). Scattered in verdigris-green wrap move along tilted quays. Sound: a long, low creak a half-step under Malkhut's hum; hot oil; gulls that are not gulls. The lower harbour, half under water, is the **Sunk Quay**; boats tie to spokes. At the harbour mouth stands the second ת stele, its Herald silent, its face turned south toward the Beacon's light.
 
 - Tooltip: The Wheel (Yesod): A ring of brass as wide as a harbour, tilted, with its lower half in the Hollow. It tries to turn. You can feel it in your feet.
 - Tooltip: The eyes: On every rail and every step. Some of them are watching you. Some are only carved.
@@ -1884,7 +1884,7 @@ The script of the first two hours ends here. What follows (§14.24–14.30) is t
 - Codex (a new line): Yesod: The Foundation. The second city on the Kingdom's road; its Wheel is cracked and half sunk.
 - Narrator: *Yesod, little light. The Foundation. Everything bound for the Kingdom passes through here first, and the thing holding it up is cracked. Don't tell the clerks you noticed.*
 
-**Place:** Yesod, the harbour (a Pillared City). **Interactables:** Inspect: the Wheel, the eyes, the Sunk Quay, the stele and its Herald · Board: Yesod's Board of Works (the Qof Span, the Petitions: the wardens' rim-eye, §14.27) · Talk: Gugal Enlil-bani (§14.27) · the hearth at the full of the tide, as in §14.21.
+**Place:** Yesod, the harbour (a Pillared City). **Interactables:** Inspect: the Wheel, the eyes, the Sunk Quay, the stele and its Herald · Board: Yesod's Board of Works (the Qof Span, the Petitions: the wardens' rim-eye, §14.27) · Talk: Gugal Enlil-bani (§14.27) · Remembrance step 1 triggers here, at the Wheel (§14.28) · the hearth at the full of the tide, as in §14.21.
 
 ### 14.27 Yesod's first business: the rim-eye
 
@@ -1895,7 +1895,7 @@ The script of the first two hours ends here. What follows (§14.24–14.30) is t
 - Topic, the Wheel: "It hasn't turned since my grandmother's grandmother. Cracked, they say, in the Breaking. The Concord says it's resting." / "It tries. Once a tide, at the full, the whole city lifts a finger's width and sets down. Don't be alarmed. That's the Wheel remembering where it was going." / "Malkhut's Wheel turns. Ours doesn't. Ask yourself why the Foundation is the broken one."
 - Topic, the eyes: "A hundred and forty-four on the rim, and when I was a boy a hundred and forty-three were looking. One dropped under the sunk half. The Ensi's clerks say leave it: only an eye." / "The Wheel's blind on that side. Ships come in on that side." / "The haze under the Sunk Quay keeps everything that falls from the Wheel. Bring it up and the wardens pay."
 - Topic, the next road: "Qof, to Hod. The Board has it. Mind Hod. They write everything down there, and they write it true."
-- Tooltip: The wardens' wall: A hundred and forty-four little eyes of brass in a wall of drawers. One drawer is empty, and its stroke is crossed out.
+- Tooltip: The wardens' wall: A hundred and forty-four drawers, a little brass eye in each but one. The empty drawer's stroke is crossed out.
 - Tooltip: Gugal's keys: Three keys. One of them is for the Wheel. He says he has never used it.
 - Board, Petitions (Yesod): "Wanted by the wardens of Yesod: a rim-eye, fallen under the sunk half. Paid in gin."
 - Journal, Errands: The wardens of Yesod want a rim-eye from the haze under the Sunk Quay.
@@ -1983,20 +1983,20 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 
 ### 14.30 The first return to a faded holding
 
-**Scene.** After a long absence (more than the grace, so that a line has faded). The skiff comes in on the map: the player's island looks smaller than remembered, smudged at the edges like chalk, the outer plots gone to haze. The post is a dull gold pinprick; the Writ doesn't hum. On the island, the sand is cold under the foot. The second field and its signpost stand in haze, frozen as they were, the pale shoots grey and still. Over the second field a faint grey figure the shape of a Kindled walks the plot's edge slowly, as if looking for a way in. The Writ's brow reads מת, the aleph dark. The post's own plot is untouched.
+**Scene.** After a long absence (the Writ dark for more than its two days' grace, so that its line has faded; a young holding has one line, so all four plots fade together, as the rule is in §4.2). The skiff comes in on the map: the player's island looks smaller than remembered, smudged at the edges like chalk, every plot but the post's own gone to haze. The post is a dull gold pinprick; the Writ doesn't hum. On the island, the sand is cold under the foot. The four plots and their signposts stand in haze, frozen as they were, the pale shoots in the second field grey and still. Over the second field a faint grey figure the shape of a Kindled walks the plot's edge slowly, as if looking for a way in. The Writ's brow reads מת, the aleph dark. The post's own plot is untouched.
 
 - Toast: While you were away: (GAME DESIGN's offline summary; the Writ-dark lines in §14.22).
 - Tooltip: The Writ (dark): The aleph has gone out. It reads מת. It still remembers everything.
-- Tooltip: The second field (faded): Frozen as you left it. The haze keeps it, and everything on it.
+- Tooltip: The second field (faded): Frozen as you left it, like every plot on the line. The haze keeps it, and everything on it.
 - Tooltip: The grey figure: A plot, forgotten, wandering its own edge. It's looking for whoever named it.
 - Hint: Feed the Writ and it remembers. The lines come back one after another.
 - Kesh (across the water): "Dark a while, was it. Feed it. It isn't angry. It's confused."
 
-**The feeding.** A sliver goes onto the Writ. The aleph relights in a flash of gold; אמת again; the hum rises through the sand. The outer line comes back letter by letter; the haze draws back off the second field like fog off a window, pale shoots standing up and leaning toward the post; the grey figure turns, steps into the field, and is a field. The figure's footprints in the sand stay a moment and go.
+**The feeding.** A sliver goes onto the Writ. The aleph relights in a flash of gold; אמת again; the hum rises through the sand. The line comes back letter by letter; the haze draws back off every plot like fog off a window, and in the second field the pale shoots standing up and leaning toward the post; the grey figure turns, steps into the field, and is a field. The figure's footprints in the sand stay a moment and go.
 
 - Tooltip: The Writ (relit): אמת, and your island's Name. Nothing was lost. It was waiting.
 - Hint: Faded lines come back within minutes. Nothing you built was lost.
-- Narrator: *Forgotten for a day or two, little light, and look: it still knew you. Don't test it.*
+- Narrator: *Forgotten for a few days, little light, and look: it still knew you. Don't test it.*
 
 **The guestbook.** On the post, the guestbook has a new entry in a hand that is not the player's and not anyone's: small, round, the strokes taking a moment to settle, like writing in sand. A faded plot writes to whoever is nearest, and the nearest to this one was the player.
 
@@ -2005,7 +2005,7 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 - Codex, Fading (a new line): A faded plot isn't gone. It waits in the haze, and sometimes it writes.
 - Narrator: silent here, on purpose.
 
-**Place:** own holding. **Interactables:** Use: the Writ post (feed glass; its brow: the aleph) · Station: the second field (faded; relights) · Sign: the guestbook · Talk: Kesh (a new topic, fading: "It isn't angry. It's confused.") · Inspect: the grey figure, the haze on the plot, the sand. Noted for GAME DESIGN: which plots fade first (a one-line Writ has the second field outermost here) is theirs; the guestbook entry is lore text for one case, and a template for the other plot labels (Field, Old field and so on) is theirs to take.
+**Place:** own holding. **Interactables:** Use: the Writ post (feed glass; its brow: the aleph) · Station: the four plots (faded together; relight), the second field among them · Sign: the guestbook · Talk: Kesh (a new topic, fading: "It isn't angry. It's confused.") · Inspect: the grey figure, the haze on the plot, the sand. Noted for GAME DESIGN: the scene is written to the shipped rule (a whole line fades together, and with one line every plot fades when the grace ends; with more lines the outermost goes first, a day apart); the guestbook entry is lore text for one case, and a template for the other plot labels (Field, Old field and so on) is theirs to take.
 
 Hour three ends here. Still to script: the raid (M6), Hod and the Qof Span, and the Scriptorium's answer to the Unpicked Veil-strip.
 
@@ -2071,7 +2071,6 @@ The First Who Fled (§1, §8). Players are never told who she is until the end o
 | The first stone for the Beacon | Stone by stone, little light. You'd almost think you were stitching something. |
 | The Wet House | The Scriptorium, little light. They tell the truth more often than the Concord does. They just never tell all of it. |
 | Kallistos | He knows more than he sells, little light. Everyone in this city does. |
-
 | Hour three (§14.24–14.30) | All lines are in their scenes: the Beacon lit, the road, Yesod, the rim-eye, the four Remembrance threads (and the moment), the first death and waking, the faded holding. The Clay, Tide and Wing waking lines are in §14.1; the Sling and Keelmaul pickup lines in §14.5. |
 
 **Still to write:** lines for the raid (M6), Hod and the Qof Span, and the first meeting with the Menders.
