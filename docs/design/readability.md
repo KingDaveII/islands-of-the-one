@@ -126,6 +126,30 @@ particles, text, dev panels):
   would be 3.75 device pixels and 1 px strokes would come out 3 or 4 wide at random, which is
   what made the start screen's text look wrong in Playtest 2.
 
+## 2a. Which grid draws what (ART's answers to #32, 2026-12-08)
+
+One rule: **anything that is a thing in the world is on the world grid, anything the player operates is
+on the UI grid.** Each of the five calls MAIN raised on the G1.5 engine PR follows from it.
+
+1. **Engine drawings at half M1's size beside v1 sprites: moot.** The v1 sheets are retired (G1.5g);
+   every sheet and every engine world drawing is at 1 world px per pixel, so there is no mixed density
+   to judge. Keep it that way: a new engine drawing is made in world px at the sheet's density, never
+   scaled.
+2. **Chests as room art, pickups as engine drawings: moot.** Both are ART's sheets now (`prop-chest`,
+   `prop-sparkglass`, [`sprites.md`](sprites.md) §4) drawn as sprites with the prop shadow. The
+   Sparkglass chip's engine drawing is only the fallback while its sheet is missing; the engine keeps
+   the fly-out, the magnet motion and the shadow, and the glint is the sheet's.
+3. **Reticles: keep.** The mouse reticle is the cursor, so it sits on the UI grid (UI px, UI camera)
+   and stays one size at any zoom. The pad reticle is a mark in the world (out along the aim,
+   snapping to the soft-locked Husk), so it is on the world grid at 1 world px per pixel. Same
+   four-broken-rims-around-a-spark drawing in both; do not merge the grids.
+4. **Hit flash follows the sheet's density: keep.** It is a fill tint of the sprite (`setTintFill`
+   with `signal-hit`), so it is exactly the sprite's own pixels at whatever density the sheet has;
+   the engine adds no flash shape. It stays `juice.hitFlashFrames` during hitstop (section 1).
+5. **Interact prompt on the UI grid: keep.** The prompt is text and a controller glyph, and text is
+   UI-grid BitmapText. It is placed over the target by converting the target's world position once
+   (`toUi`), so it is crisp and the same size at any zoom and never scales with the world camera.
+
 ## 3. HUD
 
 HUD elements sit in the **four corners of the world view** (its rectangle in UI px, rounded
