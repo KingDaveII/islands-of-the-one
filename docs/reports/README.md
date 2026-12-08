@@ -17,6 +17,11 @@ or was set this once. A session whose predecessors David has not taken in yet bu
 them: its report then says "Builds on #N (session <id>), not yet taken in." and covers only its
 own work. A session with nothing to pick writes the one line `# Session <id>: nothing to pick`.
 
+When anyone ran on a model other than its agent's own file names, the Summary carries one more
+line, in exactly this shape: `Models: producer fable, lore-writer fable, lore-writer opus (#170).`
+(`<who> <model>`, comma-separated, `(#<n>)` after an entry that held for one task). The steering
+app's Work tab reads it; without the line it says "as usual".
+
 The sections, in order: Summary (three lines), Your remarks, Tasks, Not done and why, Found on the way (each with the issue opened for it), PixelLab,
 Decisions made, Questions for David (each with its ticket, an issue labelled `ask:david`), Checks,
 Screenshots.

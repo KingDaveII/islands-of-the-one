@@ -254,6 +254,13 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   trigger. It is on only with `STEERING_FIRE_URL` + `STEERING_FIRE_TOKEN`, a login and a GitHub
   token, never in demo mode; `<base>api/health` says `scheduler: "on" | "off"`. A slot missed by
   more than 10 minutes is skipped, never run late. "Run now" adds a one-off session to the calendar.
+- Models (`steering/README.md` → Models): `models` in the config names a model per role (standing)
+  and per session, for `producer` and the six agents; a `model:<name>` label on David's issue
+  names one for that task. Label over session over role over the agent's own file; only names in
+  `models.allowed`; `default` means no choice. The producer passes a role's model with each Agent
+  call and never changes an agent file for it. Its own model is its scheduled task's: one task per
+  producer model, `STEERING_FIRE_URL_<NAME>` + `STEERING_FIRE_TOKEN_<NAME>` beside the default
+  pair, and a session whose producer model has no task is skipped, never run on another.
   Optional: `STEERING_PIXELLAB_TOKEN` (the balance meter).
 
 ## Environment notes
