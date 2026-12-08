@@ -30,6 +30,8 @@ import {
   type MetaResponse,
   type OkResponse,
   type Scope,
+  type SetResponse,
+  type SteerEdit,
 } from '../shared/types.js';
 import {
   checkPassword,
@@ -44,8 +46,13 @@ import {
 } from './auth.js';
 import { buildRemarkBody, hasSignature, isBuild, remarkTitle } from './bodies.js';
 import { withCache, type CachedGitHub } from './cache.js';
-import { GitHubError, type GitHub, type Issue } from './github.js';
+import type { Fire } from './fire.js';
+import { GitHubError, WriteRefused, type GitHub, type Issue, type PullDetail } from './github.js';
+import { blockedReason, isNightly } from './nightly.js';
+import { Conflict, preview, setChange, withdraw } from './pending.js';
+import type { PixelLab } from './pixellab.js';
 import { isTrusted, kindOf, LABEL, TRUSTED_AUTHOR } from './rules.js';
+import { ConfigInvalid, isEdit } from './steer.js';
 import * as views from './views.js';
 
 /** What the logs may say: level and, for tests, where they go. Never a header, body or address. */
@@ -85,6 +92,10 @@ export interface AppOptions extends BaseOptions {
   clientDir?: string;
   now?: () => Date;
   cacheMs?: number;
+  /** STEERING_PIXELLAB_TOKEN's balance reader; null or omitted: "balance unknown". */
+  pixellab?: PixelLab | null;
+  /** Run once more (STEERING_FIRE_URL and STEERING_FIRE_TOKEN); null or omitted: no key. */
+  fire?: Fire | null;
 }
 
 /** A route as registered: what the auth test walks. */
@@ -93,7 +104,13 @@ export interface RouteInfo {
   url: string;
 }
 
-export const LIMITS = { text: 20_000, where: 200, note: 500, answer: 10_000 } as const;
+export const LIMITS = {
+  text: 20_000,
+  where: 200,
+  note: 500,
+  answer: 10_000,
+  edits: 20,
+} as const;
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
 
@@ -171,6 +188,17 @@ function oneOf<T extends string>(
     throw new BadRequest('bad_body', `${key} must be one of ${values.join(', ')}.`);
   }
   return v as T;
+}
+
+function edits(b: Record<string, unknown>): SteerEdit[] {
+  const raw = b.edits;
+  if (!Array.isArray(raw) || raw.length > LIMITS.edits || !raw.every(isEdit)) {
+    throw new BadRequest(
+      'bad_body',
+      `edits must be a list of at most ${String(LIMITS.edits)} changes the Nights tab makes.`,
+    );
+  }
+  return raw;
 }
 
 function issueNumber(req: FastifyRequest): number {
@@ -414,6 +442,17 @@ export function buildApp(options: AppOptions): SteeringApp {
         .code(err.status)
         .send({ error: err.code, message: err.message } satisfies ApiError);
     }
+    if (err instanceof Conflict) {
+      return reply.code(409).send({ error: 'conflict', message: err.message } satisfies ApiError);
+    }
+    if (err instanceof ConfigInvalid) {
+      return reply
+        .code(422)
+        .send({ error: 'invalid_config', message: err.message } satisfies ApiError);
+    }
+    if (err instanceof WriteRefused) {
+      return reply.code(403).send({ error: 'refused', message: err.message } satisfies ApiError);
+    }
     if (err instanceof GitHubError) {
       req.log.warn(
         { status: err.status, method: err.method, path: err.path },
@@ -526,13 +565,21 @@ export function buildApp(options: AppOptions): SteeringApp {
   app.get(r('api/builds'), async () => ({ builds: await views.builds(gh) }));
   app.get(r('api/remarks'), async () => ({ remarks: await views.remarks(gh) }));
   app.get(r('api/tickets'), async () => views.tickets(gh));
-  app.get(r('api/board'), async () => ({ cards: await views.board(gh, now()) }));
+  app.get(r('api/board'), async () => {
+    const [cards, pins] = await Promise.all([views.board(gh, now()), views.boardPins(gh, now())]);
+    return { cards, ...pins };
+  });
   app.get(r('api/issues/:n'), async (req) => {
     const detail = await views.issueDetail(gh, issueNumber(req));
     if (detail === null) throw new BadRequest('not_found', 'Not listed here.', 404);
     return detail;
   });
-  app.get(r('api/nights'), async () => views.nights(gh, now()));
+  const nightsContext: views.NightsContext = {
+    pixellab: options.pixellab ?? null,
+    fire: options.fire ?? null,
+    tidied: new Set(),
+  };
+  app.get(r('api/nights'), async () => views.nights(gh, now(), nightsContext));
 
   // --- writes --------------------------------------------------------------------------------
 
@@ -641,6 +688,105 @@ export function buildApp(options: AppOptions): SteeringApp {
       `Not fixed${build === '' ? '' : ` in build ${build.slice(0, 7)}`}: ${note}`,
     );
     return ok();
+  });
+
+  // --- the Nights tab: steering/config.json through a PR the app merges ---------------------
+
+  /** Reads fresh, then the cache is cleared whatever happened (the writes went to `fresh`). */
+  async function steering<T>(fn: (g: GitHub) => Promise<T>): Promise<T> {
+    try {
+      return await fn(gh.fresh);
+    } finally {
+      gh.clear();
+    }
+  }
+
+  app.post(r('api/steer/preview'), async (req) => preview(gh, edits(body(req)), now()));
+
+  app.post(r('api/steer/set'), async (req): Promise<SetResponse> => {
+    const list = edits(body(req));
+    return steering((g) => setChange(g, list, now()));
+  });
+
+  app.post(r('api/steer/withdraw'), async (req) => {
+    const n = body(req).pr;
+    if (typeof n !== 'number' || !Number.isInteger(n) || n <= 0) {
+      throw new BadRequest('bad_body', 'pr must be a pull request number.');
+    }
+    await steering((g) => withdraw(g, n));
+    return ok();
+  });
+
+  // --- the night's work -----------------------------------------------------------------------
+
+  /** An open nightly PR as GitHub has it now. */
+  async function nightlyPull(n: number): Promise<PullDetail> {
+    let pull: PullDetail;
+    try {
+      pull = await gh.fresh.getPull(n);
+    } catch (err) {
+      if (err instanceof GitHubError && err.status === 404) {
+        throw new BadRequest('not_found', `There is no pull request #${n}.`, 404);
+      }
+      throw err;
+    }
+    if (!isNightly(pull)) throw new BadRequest('wrong_kind', `#${n} is not a nightly PR.`, 409);
+    if (pull.state !== 'open') throw new BadRequest('closed', `#${n} is no longer open.`, 409);
+    return pull;
+  }
+
+  app.post(r('api/nightly/:n/take-in'), async (req) => {
+    const n = issueNumber(req);
+    const sha = body(req).sha;
+    if (typeof sha !== 'string' || !/^[0-9a-f]{40}$/.test(sha)) {
+      throw new BadRequest('bad_body', 'sha must be the commit you looked at.');
+    }
+    const pull = await nightlyPull(n);
+    if (pull.headSha !== sha) {
+      throw new BadRequest('moved', `#${n} has new commits since you looked: refresh.`, 409);
+    }
+    const why = blockedReason(pull, await gh.fresh.listChecks(pull.headSha));
+    if (why !== null) throw new BadRequest('not_mergeable', why, 409);
+    try {
+      await gh.mergePull(n, { method: 'merge', sha });
+    } catch (err) {
+      if (err instanceof GitHubError && (err.status === 405 || err.status === 409)) {
+        throw new BadRequest('not_mergeable', `GitHub refused to merge #${n} just now.`, 409);
+      }
+      throw err;
+    }
+    await gh.deleteBranch(pull.head);
+    return ok();
+  });
+
+  app.post(r('api/nightly/:n/turn-away'), async (req) => {
+    const n = issueNumber(req);
+    const note = text(body(req), 'note', LIMITS.note, { oneLine: true });
+    await nightlyPull(n);
+    // A comment first, so the next night's report can read why.
+    if (note !== '') await gh.createComment(n, `Turned away: ${note}`);
+    await gh.closePull(n);
+    return ok();
+  });
+
+  app.post(r('api/run-once-more'), async (req, reply) => {
+    body(req);
+    const fire = options.fire ?? null;
+    if (fire === null) {
+      throw new BadRequest('not_configured', 'Run once more is not set up on this server.', 404);
+    }
+    const result = await fire.fire();
+    if (result.ok) return { ok: true, startedAt: result.startedAt };
+    if (result.code === 'rate_limited') {
+      return reply.code(429).send({
+        error: 'rate_limited',
+        message: `A run was started less than 30 minutes ago; the next may start at ${result.nextAt}.`,
+      } satisfies ApiError);
+    }
+    return reply.code(502).send({
+      error: 'fire_failed',
+      message: `The scheduled task did not start (it answered ${result.status === 0 ? 'nothing' : String(result.status)}).`,
+    } satisfies ApiError);
   });
 
   // --- the client ----------------------------------------------------------------------------

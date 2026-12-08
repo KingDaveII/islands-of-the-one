@@ -124,7 +124,7 @@ export interface CardView {
   closedAt: string | null;
 }
 
-export interface BoardResponse {
+export interface BoardResponse extends BoardPins {
   cards: CardView[];
 }
 
@@ -166,17 +166,171 @@ export interface NightSettings {
   error?: string;
 }
 
+/** The role agents a night may run (scripts/steer-resolve.mjs `ROLES`, the same order). */
+export const AGENTS = [
+  'lead-dev',
+  'game-designer',
+  'lore-writer',
+  'art-director',
+  'ops',
+  'reviewer',
+] as const;
+export type Agent = (typeof AGENTS)[number];
+
+/**
+ * One change to steering/config.json, as the Nights tab and the Board make it. Every change
+ * goes through a pull request the app merges once the checks pass (src/server/steer.ts).
+ */
+export type SteerEdit =
+  | { kind: 'pause-role'; role: Agent }
+  | { kind: 'resume-role'; role: Agent }
+  | { kind: 'pin'; issue: number }
+  | { kind: 'unpin'; issue: number }
+  | { kind: 'floor'; value: number };
+
+/** A line of "what would change": a field, its value on main and with the change. */
+export interface ChangeRow {
+  field: string;
+  old: string;
+  new: string;
+}
+
+export type ChecksState = 'success' | 'failure' | 'pending' | 'unknown';
+
+export interface CheckView {
+  name: string;
+  state: 'success' | 'failure' | 'pending' | 'skipped';
+  url: string;
+}
+
+/** steering/config.json on main, the parts the Nights tab sets. */
+export interface SteerConfigView {
+  rolesDisabled: string[];
+  pins: number[];
+  floor: number;
+  billingAnchorDay: number | null;
+  /** Tonight's roles before `roles_disabled` is taken out (the preset's or the override's). */
+  tonightRoles: string[];
+}
+
+/**
+ * The one change waiting to land: an open PR from a `steer/config-…` branch.
+ * - waiting: auto-merge is on, the checks run;
+ * - failed: a check failed (Withdraw, or fix it on GitHub);
+ * - manual: auto-merge is off (the repository does not allow it): merge it by hand;
+ * - conflict: steering/config.json changed on main since; Rebuild makes it again from main.
+ */
+export interface PendingView {
+  number: number;
+  url: string;
+  title: string;
+  /** The edits it carries; null when its description cannot be read (Withdraw still works). */
+  edits: SteerEdit[] | null;
+  rows: ChangeRow[];
+  state: 'waiting' | 'failed' | 'manual' | 'conflict';
+  checks: ChecksState;
+  checkRuns: CheckView[] | null;
+  /** What tonight resolves to once it lands. */
+  settings: NightSettings | null;
+  /** After 01:30 Berlin time: it may not land before tonight's run reads main. */
+  late: boolean;
+}
+
+/** A change that landed lately (merged within the last hour). */
+export interface AppliedView {
+  number: number;
+  url: string;
+  title: string;
+  mergedAt: string;
+}
+
+export interface NightlyPrView {
+  number: number;
+  title: string;
+  url: string;
+  diffUrl: string;
+  headSha: string;
+  draft: boolean;
+  checks: ChecksState;
+  checkRuns: CheckView[] | null;
+  /** Take it in is allowed (GitHub says mergeable, the required checks passed). */
+  mergeable: boolean;
+  /** Why Take it in is disabled, or null. */
+  blocked: string | null;
+  /** The changed files, counted by top-level folder (a file at the root counts as itself). */
+  folders: { folder: string; files: number }[];
+  files: number;
+  report: { name: string; url: string; html: string } | null;
+}
+
+/** A nightly PR merged lately: "Taken in. Staging is building it." for the first 30 minutes. */
+export interface TakenView {
+  number: number;
+  title: string;
+  url: string;
+  mergedAt: string;
+  building: boolean;
+}
+
+export interface PixelLabView {
+  floor: number;
+  /** The plan renews on this day of the month (`pixellab.billing_anchor_day`). */
+  anchorDay: number | null;
+  /** The next renewal, YYYY-MM-DD, and the days until it (Berlin dates). */
+  renewsOn: string | null;
+  daysLeft: number | null;
+  /** From PixelLab, cached five minutes; null without the token or when the call failed. */
+  balance: { generations: number; total: number; usd: number | null } | null;
+}
+
+export interface FireView {
+  /** Run once more is set up (the two variables): the key is drawn. */
+  available: boolean;
+  /** The last start, if one was made in the last 30 minutes, and when the next may be. */
+  lastAt: string | null;
+  nextAt: string | null;
+}
+
 export interface NightsResponse {
   settings: NightSettings | null;
   settingsError: string | null;
   report: { name: string; url: string; html: string } | null;
-  pr: {
-    number: number;
-    title: string;
-    url: string;
-    draft: boolean;
-    checks: 'success' | 'failure' | 'pending' | 'unknown';
-  } | null;
+  /** Every open nightly PR (`claude/nightly-…`), newest first. */
+  prs: NightlyPrView[];
+  taken: TakenView[];
+  config: SteerConfigView | null;
+  pending: PendingView | null;
+  applied: AppliedView | null;
+  pixellab: PixelLabView;
+  fire: FireView;
+}
+
+export interface PreviewRequest {
+  edits: SteerEdit[];
+}
+
+/** What a Set would do: main → main with the pending change and these edits. */
+export interface PreviewResponse {
+  edits: SteerEdit[];
+  rows: ChangeRow[];
+  settings: NightSettings | null;
+  /** The resolver refuses the result (it is never written). */
+  error: string | null;
+}
+
+export interface SetResponse {
+  /** opened a PR; updated the pending one; withdrew it (nothing left to change); unchanged. */
+  outcome: 'opened' | 'updated' | 'withdrawn' | 'unchanged';
+  /** On, merged at once (nothing to wait for), or refused (`not_allowed`: the repo setting). */
+  autoMerge: 'enabled' | 'merged' | 'not_allowed' | 'failed' | null;
+  pending: { number: number; url: string } | null;
+}
+
+export interface BoardPins {
+  /** Pinned on main, in order. */
+  pins: number[];
+  /** Pinned once the pending change lands; null when nothing is pending. */
+  pendingPins: number[] | null;
 }
 
 export interface OkResponse {

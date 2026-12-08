@@ -119,6 +119,8 @@ describe('the read routes (demo mode)', () => {
   it('board: tasks only (no remarks, tickets or others’ issues), closed only from the last 14 days', async () => {
     const { app } = setup();
     const { body } = await get<BoardResponse>(app, '/api/board');
+    expect(body.pins).toEqual([170]);
+    expect(body.pendingPins).toBeNull();
     const byNumber = Object.fromEntries(body.cards.map((c) => [c.number, c.column]));
     expect(byNumber).toEqual({
       160: 'closed',
@@ -158,13 +160,47 @@ describe('the read routes (demo mode)', () => {
     expect(body.report?.html).toContain(
       'href="https://github.com/KingDaveII/islands-of-the-one/blob/main/docs/reports/media/2026-12-07/holding.png"',
     );
-    expect(body.pr).toEqual({
+    expect(body.prs).toHaveLength(1);
+    expect(body.prs[0]).toMatchObject({
       number: 189,
-      title: 'Nightly 2026-12-07',
+      title: 'Nightly 2026-12-08',
       url: 'https://github.com/KingDaveII/islands-of-the-one/pull/189',
+      diffUrl: 'https://github.com/KingDaveII/islands-of-the-one/pull/189/files',
       draft: false,
       checks: 'success',
+      mergeable: true,
+      blocked: null,
+      files: 6,
+      folders: [
+        { folder: 'apps/', files: 2 },
+        { folder: 'docs/', files: 2 },
+        { folder: 'packages/', files: 1 },
+        { folder: 'README.md', files: 1 },
+      ],
     });
+    expect(body.prs[0]?.checkRuns?.map((c) => c.name)).toEqual([
+      'check + build',
+      'e2e-smoke',
+      'guard',
+    ]);
+    expect(body.prs[0]?.report?.name).toBe('2026-12-08.md');
+    expect(body.prs[0]?.report?.html).toContain('The basket sits still now.');
+    expect(body.config).toEqual({
+      rolesDisabled: [],
+      pins: [170],
+      floor: 100,
+      billingAnchorDay: 15,
+      tonightRoles: ['lead-dev', 'reviewer'],
+    });
+    expect(body.pending).toBeNull();
+    expect(body.pixellab).toEqual({
+      floor: 100,
+      anchorDay: 15,
+      renewsOn: '2026-12-15',
+      daysLeft: 8,
+      balance: null,
+    });
+    expect(body.fire).toEqual({ available: false, lastAt: null, nextAt: null });
   });
 
   it('nights: a broken config shows the resolver’s safe fallback and its error', async () => {

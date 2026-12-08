@@ -1,14 +1,61 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { Writable } from 'node:stream';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/server/app.js';
 import { loadConfig } from '../src/server/config.js';
 import { demoSeed } from '../src/server/fixtures.js';
-import { combineChecks, createRestGitHub, GitHubError } from '../src/server/github.js';
+import { createFire } from '../src/server/fire.js';
+import {
+  classifyAutoMergeErrors,
+  combineChecks,
+  combineRuns,
+  createRestGitHub,
+  GitHubError,
+  WriteRefused,
+} from '../src/server/github.js';
+import { createPixelLab } from '../src/server/pixellab.js';
 import { BROKEN_ISSUE, startFakeGitHub, type FakeServer } from './fake-github-server.js';
 
 const NOW = new Date('2026-12-07T15:00:00Z');
 const TOKEN = 'github_pat_11TESTTOKENdoNotLeak_0123456789abcdefSECRET';
 const HOST = 'localhost:5180';
+const PIXELLAB_TOKEN = 'pl_TESTTOKEN_doNotLeak_PIXELLAB_9876543210';
+const FIRE_TOKEN = 'sk-ant-oat01-TESTTOKEN_doNotLeak_FIRE_0123456789';
+
+/** A stand-in for PixelLab and the fire endpoint: answers `status`, echoing the credentials. */
+async function echoServer(status: () => number, okBody: string) {
+  const seen: { url: string; auth: string | undefined; body: string }[] = [];
+  const server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on('data', (c: Buffer) => chunks.push(c));
+    req.on('end', () => {
+      seen.push({
+        url: req.url ?? '',
+        auth: req.headers.authorization,
+        body: Buffer.concat(chunks).toString(),
+      });
+      const code = status();
+      res.writeHead(code, { 'content-type': 'application/json' });
+      res.end(
+        code === 200
+          ? okBody
+          : JSON.stringify({ error: `bad token ${req.headers.authorization ?? ''}` }),
+      );
+    });
+  });
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+  return {
+    url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    seen,
+    close: () =>
+      new Promise<void>((done) =>
+        server.close(() => {
+          done();
+        }),
+      ),
+  };
+}
 
 let fake: FakeServer | null = null;
 afterEach(async () => {
@@ -101,10 +148,19 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
 
   it('pulls and checks: a missing Checks permission reads as unknown', async () => {
     const { github } = await start();
-    const pulls = await github.listOpenPulls();
-    expect(pulls.map((p) => p.head)).toContain('claude/nightly-2026-12-07');
-    expect(await github.checksState('abc1234def5678abc1234def5678abc1234def56')).toBe('success');
-    expect(await github.checksState('0000000000000000000000000000000000000000')).toBe('unknown');
+    const pulls = await github.listPulls('open');
+    expect(pulls.map((p) => p.head)).toContain('claude/nightly-2026-12-08');
+    expect(pulls[0]).toMatchObject({ base: 'main', nodeId: 'PR_189', autoMerge: false });
+    const runs = await github.listChecks('abc1234def5678abc1234def5678abc1234def56');
+    expect(runs?.map((r) => r.state)).toEqual(['success', 'success', 'success']);
+    expect(combineRuns(runs)).toBe('success');
+    expect(await github.listChecks('0000000000000000000000000000000000000000')).toBeNull();
+    expect(await github.getPull(189)).toMatchObject({
+      merged: false,
+      mergeable: true,
+      mergeableState: 'clean',
+    });
+    expect((await github.listPullFiles(189)).length).toBe(6);
   });
 
   it('fails with the method, path and status only', async () => {
@@ -116,6 +172,132 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
     );
     expect(JSON.stringify(err)).not.toContain(TOKEN);
     expect(String((err as Error).stack)).not.toContain(TOKEN);
+  });
+
+  it('the write path, as GitHub documents it: tree, commit, branch, PR, auto-merge by GraphQL', async () => {
+    const { fake, github } = await start();
+    const app = buildApp({ github, demo: false, now: () => NOW });
+    const post = (url: string, payload: unknown) =>
+      app.inject({
+        method: 'POST',
+        url,
+        headers: {
+          host: HOST,
+          origin: 'http://localhost:5180',
+          'content-type': 'application/json',
+        },
+        payload: JSON.stringify(payload),
+      });
+    const res = await post('/api/steer/set', { edits: [{ kind: 'pause-role', role: 'ops' }] });
+    expect(res.json()).toMatchObject({ outcome: 'opened', autoMerge: 'enabled' });
+    const writes = fake.requests
+      .filter((r) => r.method !== 'GET')
+      .map((r) => [r.method, r.url.replace('/repos/KingDaveII/islands-of-the-one', '')]);
+    expect(writes).toEqual([
+      ['POST', '/git/trees'],
+      ['POST', '/git/commits'],
+      ['POST', '/git/refs'],
+      ['POST', '/pulls'],
+      ['POST', '/graphql'],
+    ]);
+    const tree = fake.requests.find((r) => r.url.endsWith('/git/trees'))?.body as {
+      tree: { path: string; mode: string; content: string }[];
+    };
+    expect(tree.tree.map((t) => [t.path, t.mode])).toEqual([['steering/config.json', '100644']]);
+    expect(tree.tree[0]?.content).toContain('"roles_disabled": ["ops"]');
+    expect(fake.requests.find((r) => r.url.endsWith('/git/refs'))?.body).toMatchObject({
+      ref: 'refs/heads/steer/config-20261207T150000Z',
+    });
+    const gql = fake.requests.find((r) => r.url === '/graphql')?.body as { query: string };
+    expect(gql.query).toContain('enablePullRequestAutoMerge');
+    expect(gql.query).toContain('mergeMethod: SQUASH');
+
+    // A second Set moves the same branch (force) and updates the PR; withdraw closes and deletes.
+    fake.requests.length = 0;
+    await post('/api/steer/set', { edits: [{ kind: 'pin', issue: 175 }] });
+    expect(
+      fake.requests
+        .filter((r) => r.method !== 'GET')
+        .map((r) => [r.method, r.url.replace('/repos/KingDaveII/islands-of-the-one', '')]),
+    ).toEqual([
+      ['POST', '/git/trees'],
+      ['POST', '/git/commits'],
+      ['PATCH', '/git/refs/heads/steer/config-20261207T150000Z'],
+      ['PATCH', '/pulls/191'],
+    ]);
+    expect(
+      fake.requests.find((r) => r.method === 'PATCH' && r.url.includes('/git/refs/'))?.body,
+    ).toMatchObject({ force: true });
+    fake.requests.length = 0;
+    expect((await post('/api/steer/withdraw', { pr: 191 })).statusCode).toBe(200);
+    expect(
+      fake.requests
+        .filter((r) => r.method !== 'GET')
+        .map((r) => [r.method, r.url.replace('/repos/KingDaveII/islands-of-the-one', ''), r.body]),
+    ).toEqual([
+      ['PATCH', '/pulls/191', { state: 'closed' }],
+      ['DELETE', '/git/refs/heads/steer/config-20261207T150000Z', undefined],
+    ]);
+    await app.close();
+  });
+
+  it('auto-merge refused by the repo setting: classified, the PR left open; merges with a merge commit', async () => {
+    const { fake, github } = await start();
+    fake.gh.state.allowAutoMerge = false;
+    const app = buildApp({ github, demo: false, now: () => NOW });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/steer/set',
+      headers: { host: HOST, origin: 'http://localhost:5180', 'content-type': 'application/json' },
+      payload: JSON.stringify({ edits: [{ kind: 'pin', issue: 175 }] }),
+    });
+    expect(res.json()).toMatchObject({ outcome: 'opened', autoMerge: 'not_allowed' });
+    // GitHub's message quoted the credentials; the answer does not.
+    expect(res.body).not.toContain(TOKEN);
+    const take = await app.inject({
+      method: 'POST',
+      url: '/api/nightly/189/take-in',
+      headers: { host: HOST, origin: 'http://localhost:5180', 'content-type': 'application/json' },
+      payload: JSON.stringify({ sha: 'abc1234def5678abc1234def5678abc1234def56' }),
+    });
+    expect(take.statusCode).toBe(200);
+    const merge = fake.requests.find((r) => r.url.endsWith('/pulls/189/merge'));
+    expect(merge).toMatchObject({
+      method: 'PUT',
+      body: { merge_method: 'merge', sha: 'abc1234def5678abc1234def5678abc1234def56' },
+    });
+    expect(fake.requests.at(-1)).toMatchObject({
+      method: 'DELETE',
+      url: '/repos/KingDaveII/islands-of-the-one/git/refs/heads/claude/nightly-2026-12-08',
+    });
+    await app.close();
+  });
+
+  it('refuses to write any other file or branch before asking GitHub', async () => {
+    const { fake, github } = await start();
+    await expect(
+      github.commitFile({
+        parent: 'abc',
+        path: '.github/workflows/ci.yml',
+        content: 'x',
+        message: 'm',
+      }),
+    ).rejects.toThrow(WriteRefused);
+    await expect(github.setBranch('main', 'abc', 'move')).rejects.toThrow(WriteRefused);
+    await expect(github.setBranch('steer/../main', 'abc', 'move')).rejects.toThrow(WriteRefused);
+    await expect(github.deleteBranch('main')).rejects.toThrow(WriteRefused);
+    await expect(github.deleteBranch('feature/x')).rejects.toThrow(WriteRefused);
+    expect(fake.requests).toEqual([]);
+  });
+
+  it('classifies GraphQL’s refusals without quoting them', () => {
+    expect(
+      classifyAutoMergeErrors(['Pull request Auto merge is not allowed for this repository']),
+    ).toBe('not_allowed');
+    expect(classifyAutoMergeErrors(['Pull request Pull request is in clean status'])).toBe('clean');
+    expect(classifyAutoMergeErrors(['Resource not accessible by personal access token'])).toBe(
+      'failed',
+    );
   });
 
   it('combines check runs: any failure fails, anything running is pending', () => {
@@ -151,11 +333,16 @@ describe('the token never leaves the server', () => {
         done();
       },
     });
+    // PixelLab and the fire endpoint: both fail, echoing the credentials they were sent.
+    const pixellab = await echoServer(() => 401, '{}');
+    const fireServer = await echoServer(() => 403, '{}');
     const app = buildApp({
       github,
       demo: false,
       now: () => NOW,
       logger: { level: 'trace', stream },
+      pixellab: createPixelLab({ token: PIXELLAB_TOKEN, url: `${pixellab.url}/v2/balance` }),
+      fire: createFire({ url: `${fireServer.url}/fire`, token: FIRE_TOKEN }),
     });
     const seen: string[] = [];
     const call = async (method: 'GET' | 'POST', url: string, payload?: unknown) => {
@@ -197,14 +384,30 @@ describe('the token never leaves the server', () => {
     await call('POST', '/api/issues/172/not-fixed', { note: 'still broken' });
     await call('POST', '/api/issues/175/verified');
     await call('POST', `/api/tickets/${BROKEN_ISSUE}/answer`, { text: 'x' });
+    await call('POST', '/api/steer/preview', { edits: [{ kind: 'pin', issue: 175 }] });
+    await call('POST', '/api/steer/set', { edits: [{ kind: 'pin', issue: 175 }] });
+    await call('GET', '/api/nights');
+    await call('POST', '/api/steer/withdraw', { pr: 191 });
+    await call('POST', '/api/nightly/189/turn-away', { note: 'not now' });
+    await call('POST', '/api/run-once-more');
     await call('POST', '/api/refresh');
     // The failing calls happened and were logged, and the token did reach GitHub.
     expect(seen.some((s) => s.startsWith('502'))).toBe(true);
     expect(logs.join('')).toContain('GitHub call failed');
     expect(fake.requests.every((r) => r.auth === `Bearer ${TOKEN}`)).toBe(true);
-    for (const s of [...seen, ...logs]) expect(s).not.toContain(TOKEN);
+    // The other two secrets reached their hosts, and nowhere else.
+    expect(pixellab.seen[0]?.auth).toBe(`Bearer ${PIXELLAB_TOKEN}`);
+    expect(fireServer.seen[0]?.auth).toBe(`Bearer ${FIRE_TOKEN}`);
+    expect(seen.some((s) => s.startsWith('502') && s.includes('did not start'))).toBe(true);
+    for (const s of [...seen, ...logs]) {
+      expect(s).not.toContain(TOKEN);
+      expect(s).not.toContain(PIXELLAB_TOKEN);
+      expect(s).not.toContain(FIRE_TOKEN);
+    }
     expect(JSON.stringify(github)).not.toContain(TOKEN);
     await app.close();
+    await pixellab.close();
+    await fireServer.close();
   });
 
   it('is read from the environment once, trimmed; without it the server runs the demo', () => {
@@ -221,6 +424,9 @@ describe('the token never leaves the server', () => {
       allowedHosts: [],
       trustProxy: false,
       version: 'dev',
+      pixellabToken: null,
+      fire: null,
+      warnings: [],
     });
     expect(
       loadConfig({
@@ -229,6 +435,40 @@ describe('the token never leaves the server', () => {
         STEERING_ALLOWED_HOSTS: 'Steering.WG, x',
       }),
     ).toMatchObject({ repo: 'a/b', port: 6000, allowedHosts: ['steering.wg', 'x'] });
+    // PixelLab and run once more: read once, trimmed; the fire key needs both variables.
+    const both = loadConfig({
+      STEERING_PIXELLAB_TOKEN: ` ${PIXELLAB_TOKEN} `,
+      STEERING_FIRE_URL: 'https://api.anthropic.com/v1/claude_code/routines/trig_01X/fire',
+      STEERING_FIRE_TOKEN: FIRE_TOKEN,
+    });
+    expect(both).toMatchObject({
+      pixellabToken: PIXELLAB_TOKEN,
+      fire: {
+        url: 'https://api.anthropic.com/v1/claude_code/routines/trig_01X/fire',
+        token: FIRE_TOKEN,
+      },
+      warnings: [],
+    });
+    const half = loadConfig({ STEERING_FIRE_TOKEN: FIRE_TOKEN });
+    expect(half.fire).toBeNull();
+    expect(half.warnings).toEqual([
+      'run once more needs both STEERING_FIRE_URL and STEERING_FIRE_TOKEN: off',
+    ]);
+    const plain = loadConfig({
+      STEERING_FIRE_URL: 'http://evil.example/fire',
+      STEERING_FIRE_TOKEN: FIRE_TOKEN,
+    });
+    expect(plain.fire).toBeNull();
+    expect(JSON.stringify(plain.warnings)).not.toContain(FIRE_TOKEN);
+    // Not used when the app does not start.
+    expect(
+      loadConfig({
+        STEERING_HOST: '0.0.0.0',
+        STEERING_PIXELLAB_TOKEN: PIXELLAB_TOKEN,
+        STEERING_FIRE_URL: 'https://x.example/fire',
+        STEERING_FIRE_TOKEN: FIRE_TOKEN,
+      }),
+    ).toMatchObject({ mode: 'unconfigured', pixellabToken: null, fire: null });
     expect(() => loadConfig({ STEERING_REPO: 'nope' })).toThrow(/STEERING_REPO/);
     expect(() => loadConfig({ STEERING_PORT: '99999' })).toThrow(/STEERING_PORT/);
   });

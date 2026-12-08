@@ -5,9 +5,15 @@ spend. The producer and the PixelLab budget hook read it **from `main` only**
 (`git show origin/main:steering/config.json`), so a night's own branch can never change it, and the
 guard fails any `claude/…` PR that touches this folder.
 
-**How David changes it:** edit `steering/config.json` on GitHub, on `main` (the pencil icon, then
-"Commit directly to the main branch"). The next night reads it at its start. To check what a night
-will get:
+**How David changes it:** in the steering app's Nights tab (`apps/steering`): pause or bring back
+a role, pin or unpin a task (also from its card on the Board), or change the PixelLab floor, then
+**Set**. The app opens a PR on a `steer/config-<UTC time>` branch that changes only this file, turns
+on auto-merge, and the PR lands once the required checks pass (usually under ten minutes; the tab
+shows it pending, with its checks, and can withdraw it). The next night reads `main` at its start,
+so a change set after about 01:30 Berlin may land too late for tonight. The fallback, for any other
+field or without the app: edit the file on GitHub (the pencil icon), choose "Create a new branch
+for this commit and start a pull request", and merge the PR once its checks pass. To check what a
+night will get:
 
 ```bash
 git fetch origin main && git show origin/main:steering/config.json | node scripts/steer-resolve.mjs

@@ -86,8 +86,16 @@ afterAll(async () => {
   if (outDir !== '') rmSync(outDir, { recursive: true, force: true });
 });
 
-/** A fresh page that fails the test on any console error, page error or dialog but a confirm. */
-async function open(path: string, problems: string[], at = `${base}/`): Promise<Page> {
+/**
+ * A fresh page that fails the test on any console error, page error or dialog but a confirm,
+ * which it dismisses, or accepts with `confirms: 'accept'`.
+ */
+async function open(
+  path: string,
+  problems: string[],
+  at = `${base}/`,
+  confirms: 'dismiss' | 'accept' = 'dismiss',
+): Promise<Page> {
   if (browser === null) throw new Error('no browser');
   const page = await browser.newPage({ viewport: { width: 1200, height: 900 } });
   page.on('console', (m) => {
@@ -96,7 +104,7 @@ async function open(path: string, problems: string[], at = `${base}/`): Promise<
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('dialog', (d) => {
     if (d.type() !== 'confirm') problems.push(`dialog: ${d.type()} ${d.message()}`);
-    void d.dismiss();
+    void (d.type() === 'confirm' && confirms === 'accept' ? d.accept() : d.dismiss());
   });
   await page.goto(`${at}${path}`);
   return page;
@@ -139,7 +147,7 @@ describe('the steering page in a browser (demo mode)', () => {
     await page.click('a.tab[href="#/nights"]');
     await page.getByRole('heading', { name: 'Tonight', exact: true }).waitFor();
     await page.getByText('Nightly 2026-12-07', { exact: true }).first().waitFor();
-    await page.getByText('checks passed').waitFor();
+    await page.locator('[data-pr="189"]').getByText('checks passed').waitFor();
     expect(problems).toEqual([]);
     await page.close();
   });
@@ -192,6 +200,102 @@ describe('the steering page in a browser (demo mode)', () => {
         els.map((e) => e.getAttribute('data-ticket')),
       );
     expect(order[0]).toBe('187');
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+});
+
+describe('the Nights tab (demo mode, its own fake)', () => {
+  // Its own server: these tests change main, which the tests above read.
+  let nights: ReturnType<typeof buildApp> | null = null;
+  let fake: MemoryGitHub;
+  let at = '';
+  beforeAll(async () => {
+    fake = createMemoryGitHub(demoSeed(NOW));
+    nights = buildApp({ github: fake, demo: true, clientDir: outDir, cacheMs: 0 });
+    await nights.listen({ host: '127.0.0.1', port: 0 });
+    at = `http://localhost:${(nights.server.address() as AddressInfo).port}/`;
+  });
+  afterAll(async () => {
+    await nights?.close();
+  });
+  const steerPull = () =>
+    fake.state.pulls.find((p) => p.head.startsWith('steer/config-') && p.state === 'open');
+
+  it('pauses a role: shown pending with its checks, then applied once the fake merges it', async () => {
+    const problems: string[] = [];
+    const page = await open('#/nights', problems, at);
+    const ops = page.locator('.who [data-role="ops"]');
+    await ops.getByRole('button', { name: 'Pause' }).click();
+    // Nothing is written before Set: the draft shows old → new and tonight with it.
+    await ops.getByText('(not set yet)').waitFor();
+    const change = page.getByRole('article', { name: 'The change' });
+    await change.getByText('Not set yet').waitFor();
+    await change.locator('table.changes').getByText('ops').waitFor();
+    expect(steerPull()).toBeUndefined();
+
+    await change.getByRole('button', { name: 'Set', exact: true }).click();
+    await change.getByText('Waits for the checks, usually under ten minutes.').waitFor();
+    await ops.getByText('(pending)').waitFor();
+    const pull = steerPull();
+    expect(pull?.autoMerge).toBe(true);
+    expect(fake.state.files['steering/config.json']).toContain('"roles_disabled": []');
+
+    // The test hook: the checks pass and auto-merge runs.
+    if (pull === undefined) throw new Error('no pending change');
+    fake.finishChecks(pull.headSha, 'success');
+    expect(fake.settle()).toEqual([pull.number]);
+    await page.reload();
+    await change.getByText('Set. The settings on main are the new ones').waitFor();
+    expect(fake.state.files['steering/config.json']).toContain('"roles_disabled": ["ops"]');
+    await ops.getByRole('button', { name: 'Bring back' }).waitFor();
+    expect(await ops.locator('.changed').count()).toBe(0);
+    // The branch goes once the nights read sees the merge.
+    await expect.poll(() => fake.state.branches[pull.head]).toBeUndefined();
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('pins a task from the Board: a pin mark on its card, listed on the Nights tab', async () => {
+    const problems: string[] = [];
+    const page = await open('#/board', problems, at);
+    const card = page.locator('[data-card="172"]');
+    expect(await card.locator('.pinned').count()).toBe(0);
+    await card.click();
+    await page.locator('.detail').getByRole('button', { name: 'Pin', exact: true }).click();
+    await page.locator('.detail').getByRole('button', { name: 'Unpin' }).waitFor();
+    await card.locator('.pinned[data-pin="pinning"]').waitFor();
+
+    await page.click('a.tab[href="#/nights"]');
+    await page.locator('.pins [data-pin="172"]').waitFor();
+    await page.locator('.pins').getByText('(pending)').first().waitFor();
+    const pull = steerPull();
+    if (pull === undefined) throw new Error('no pending change');
+    fake.finishChecks(pull.headSha, 'success');
+    fake.settle();
+    await page.click('a.tab[href="#/board"]');
+    await page.reload();
+    await card.locator('.pinned[data-pin="pinned"]').waitFor();
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('takes the night’s work in once it is mergeable', async () => {
+    const problems: string[] = [];
+    const page = await open('#/nights', problems, at, 'accept');
+    const pr = page.locator('[data-pr="189"]');
+    await pr.getByText('checks passed').waitFor();
+    await pr
+      .locator('.pr .md, .md')
+      .getByText('The basket sits still now', { exact: false })
+      .waitFor();
+    await pr.getByRole('link', { name: 'The diff on GitHub' }).waitFor();
+    await pr.getByRole('button', { name: 'Take it in' }).click();
+    await page.getByText('Taken in. Staging is building it.').first().waitFor();
+    const merged = fake.state.pulls.find((p) => p.number === 189);
+    expect(merged?.mergedAt).not.toBeNull();
+    expect(fake.state.branches['claude/nightly-2026-12-08']).toBeUndefined();
+    expect(fake.state.files['docs/reports/2026-12-08.md']).toContain('The basket sits still now');
     expect(problems).toEqual([]);
     await page.close();
   });

@@ -12,7 +12,10 @@ import type {
   NewRemark,
   NightsResponse,
   OkResponse,
+  PreviewResponse,
   RemarksResponse,
+  SetResponse,
+  SteerEdit,
   TicketsResponse,
 } from '../shared/types';
 
@@ -71,6 +74,12 @@ export const api = {
   notFixed: (n: number, note: string, build: string | null) =>
     post<OkResponse>(`issues/${n}/not-fixed`, build === null ? { note } : { note, build }),
   nights: () => get<NightsResponse>('nights'),
+  preview: (edits: SteerEdit[]) => post<PreviewResponse>('steer/preview', { edits }),
+  set: (edits: SteerEdit[]) => post<SetResponse>('steer/set', { edits }),
+  withdraw: (pr: number) => post<OkResponse>('steer/withdraw', { pr }),
+  takeIn: (n: number, sha: string) => post<OkResponse>(`nightly/${n}/take-in`, { sha }),
+  turnAway: (n: number, note: string) => post<OkResponse>(`nightly/${n}/turn-away`, { note }),
+  runOnceMore: () => post<{ ok: true; startedAt: string }>('run-once-more'),
   refresh: () => post<OkResponse>('refresh'),
   logout: () => post<OkResponse>('logout'),
 };
