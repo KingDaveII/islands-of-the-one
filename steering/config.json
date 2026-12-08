@@ -32,7 +32,7 @@
   },
   "overrides": [],
   "skip_tonight": false,
-  "roles_disabled": ["lore-writer"],
+  "roles_disabled": [],
   "pins": [],
   "pixellab": { "floor": 100, "billing_anchor_day": 15 }
 }
