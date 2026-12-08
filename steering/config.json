@@ -32,7 +32,7 @@
       { "id": "sat-0207", "day": "sat", "at": "02:07", "preset": "normal" },
       { "id": "sun-0207", "day": "sun", "at": "02:07", "preset": "heavy" }
     ],
-    "once": [],
+    "once": [{ "date": "2026-12-08", "at": "19:00", "preset": "light" }],
     "changed": [],
     "max_unreviewed": 7
   },
