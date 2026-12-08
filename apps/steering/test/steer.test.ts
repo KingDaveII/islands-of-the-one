@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import type { SteerEdit } from '../src/shared/types.js';
+import { AGENTS, type SteerEdit } from '../src/shared/types.js';
 import {
   applyEdit,
   applyEdits,
@@ -23,10 +23,55 @@ import {
   validate,
 } from '../src/server/steer.js';
 
-const SHIPPED = readFileSync(new URL('../../../steering/config.json', import.meta.url), 'utf8');
-// Tuesday 2026-12-08, 15:00 Berlin: tonight is Tuesday's night (`normal` in the shipped config).
+/**
+ * A fixed config, written as the repo's Prettier writes it. The tests below pin values, so they
+ * read this and never the live `steering/config.json`: David changes that file through the app,
+ * and those PRs must pass CI whatever he sets.
+ */
+const FIXTURE = `{
+  "schema": "steer-config/v1",
+  "presets": {
+    "off": { "max_tasks": 0, "wall_minutes": 0, "pixellab_night_cap": 0, "roles": [] },
+    "light": {
+      "max_tasks": 3,
+      "wall_minutes": 60,
+      "pixellab_night_cap": 20,
+      "roles": ["lead-dev", "reviewer"]
+    },
+    "normal": {
+      "max_tasks": 8,
+      "wall_minutes": 150,
+      "pixellab_night_cap": 60,
+      "roles": ["lead-dev", "art-director", "game-designer", "lore-writer", "reviewer"]
+    },
+    "heavy": {
+      "max_tasks": 14,
+      "wall_minutes": 240,
+      "pixellab_night_cap": 150,
+      "roles": ["lead-dev", "art-director", "game-designer", "lore-writer", "ops", "reviewer"]
+    }
+  },
+  "weekday_profile": {
+    "mon": "normal",
+    "tue": "normal",
+    "wed": "normal",
+    "thu": "normal",
+    "fri": "normal",
+    "sat": "heavy",
+    "sun": "heavy"
+  },
+  "overrides": [],
+  "skip_tonight": false,
+  "roles_disabled": [],
+  "pins": [],
+  "pixellab": { "floor": 100, "billing_anchor_day": 15 }
+}
+`;
+/** The live file: only round-tripped and validated, never read for its values. */
+const LIVE = readFileSync(new URL('../../../steering/config.json', import.meta.url), 'utf8');
+// Tuesday 2026-12-08, 15:00 Berlin: tonight is Tuesday's night (`normal` in the fixture).
 const NOW = new Date('2026-12-08T14:00:00Z');
-const config = () => parseConfig(SHIPPED, NOW);
+const config = () => parseConfig(FIXTURE, NOW);
 /** Through the resolver, as the night will read it. */
 const tonight = (c: Record<string, unknown>, now = NOW) => {
   const text = formatConfig(c);
@@ -210,14 +255,18 @@ describe('the guard and the file', () => {
     }
   });
 
-  it('writes the file as the repo’s Prettier does: the shipped file comes back byte for byte', () => {
-    expect(formatConfig(config())).toBe(SHIPPED);
+  it('writes the file as the repo’s Prettier does: the fixture comes back byte for byte', () => {
+    expect(formatConfig(config())).toBe(FIXTURE);
     const paused = formatConfig(applyEdit(config(), { kind: 'pause-role', role: 'ops' }));
     expect(paused).toContain('  "roles_disabled": ["ops"],\n');
     // Only that line differs.
-    const a = SHIPPED.split('\n');
+    const a = FIXTURE.split('\n');
     const b = paused.split('\n');
     expect(b.filter((line, i) => line !== a[i])).toEqual(['  "roles_disabled": ["ops"],']);
+  });
+
+  it('the live file comes back byte for byte (whatever it holds)', () => {
+    expect(formatConfig(parseConfig(LIVE, NOW))).toBe(LIVE);
   });
 
   it('a config the resolver refuses is ConfigInvalid', () => {
@@ -225,6 +274,33 @@ describe('the guard and the file', () => {
     expect(() => parseConfig(JSON.stringify({ ...config(), pins: ['x'] }), NOW)).toThrow(
       /pins is not a list/,
     );
+  });
+});
+
+describe('the live steering/config.json, whatever David has set in it', () => {
+  // Each kind of edit the app makes, applied in memory to the file on this branch. Nothing is
+  // asserted about the file or the result but that the resolver's validation accepts it, so this
+  // holds for any valid config and fails only if an edit could make the app write an invalid one.
+  const live = (): Record<string, unknown> => parseConfig(LIVE, NOW);
+  const edits: SteerEdit[] = [
+    ...AGENTS.flatMap((role): SteerEdit[] => [
+      { kind: 'pause-role', role },
+      { kind: 'resume-role', role },
+    ]),
+    { kind: 'pin', issue: 1 },
+    { kind: 'pin', issue: 999_999_999 },
+    { kind: 'unpin', issue: 1 },
+    { kind: 'floor', value: 0 },
+    { kind: 'floor', value: 250 },
+    { kind: 'floor', value: 100_000 },
+  ];
+
+  it.each(edits.map((e) => [JSON.stringify(e), e] as const))('%s stays valid', (_, edit) => {
+    expect(validate(formatConfig(applyEdits(live(), [edit], NOW)), NOW)).toBeNull();
+  });
+
+  it('all of them at once stay valid', () => {
+    expect(validate(formatConfig(applyEdits(live(), edits, NOW)), NOW)).toBeNull();
   });
 });
 

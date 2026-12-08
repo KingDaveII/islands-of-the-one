@@ -232,8 +232,10 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   PR on a `steer/config-<UTC time>` branch with auto-merge on, so a change lands only once the
   required checks pass ("Allow auto-merge" must be on). It writes no other file and no other branch
   (fenced in `src/server/github.ts`, tested); it touches a `claude/…` branch only to merge or close
-  the nightly PR. `tools/steer-resolve.test.mjs` checks the shipped config only for validity, since
-  the app changes it. Optional variables: `STEERING_PIXELLAB_TOKEN` (the balance meter) and
+  the nightly PR. No test may depend on the values in `steering/config.json`, since David changes
+  it through the app and those PRs must pass CI: tests that pin values use a fixed fixture, and the
+  live file is only round-tripped and validated (`apps/steering/test/steer.test.ts`,
+  `tools/steer-resolve.test.mjs`). Optional variables: `STEERING_PIXELLAB_TOKEN` (the balance meter) and
   `STEERING_FIRE_URL` + `STEERING_FIRE_TOKEN` ("Run once more", one start per 30 minutes).
 
 ## Environment notes
