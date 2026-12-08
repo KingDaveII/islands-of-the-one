@@ -12,7 +12,7 @@ const ROOT = join(HERE, '..');
 const HOOK = join(ROOT, '.claude/hooks/protect-paths.sh');
 
 /** The context the hook builds, on this repo, with a given current branch. */
-const ctx = (branch = 'claude/nightly-2026-12-11', cwd = ROOT) => ({
+const ctx = (branch = 'claude/session-2026-12-11-0207', cwd = ROOT) => ({
   projectDir: ROOT,
   cwd,
   entries: PROTECTED,
@@ -85,7 +85,7 @@ describe('edits to protected paths', () => {
       'docs/design-book/workstreams.md',
       'CLAUDE.md',
       '.claude/settings.local.json',
-      '.claude/state/pixellab-night.json',
+      '.claude/state/pixellab-session.json',
       'steering-notes.md',
       'scripts/other.mjs',
       'art/ledger.md',
@@ -136,13 +136,13 @@ describe('Bash writes to protected paths', () => {
     'a string that mentions one': 'echo "remember to edit .github/workflows/ci.yml > later"',
     'a commit message that names one': 'git commit -m "rm steering/config.json is not allowed"',
     'reading one': 'cat steering/config.json && grep -n steering/ CLAUDE.md',
-    'resolving the settings':
-      'git show origin/main:steering/config.json | node scripts/steer-resolve.mjs',
+    'resolving the session':
+      'git show origin/main:steering/config.json | node scripts/steer-resolve.mjs --session',
     'copying one away': 'cp steering/config.json /tmp/config.json',
     'a redirection elsewhere':
-      'node scripts/steer-resolve.mjs steering/config.json > /tmp/tonight.json',
+      'node scripts/steer-resolve.mjs steering/config.json > /tmp/session.json',
     'reading through <': 'node x.mjs < steering/config.json',
-    'git checkout of a branch': 'git checkout -b claude/nightly-2026-12-11 origin/main',
+    'git checkout of a branch': 'git checkout -b claude/session-2026-12-11-0207 origin/main',
     'git diff': 'git diff origin/main...HEAD -- .github/',
     'the checks': 'pnpm check && pnpm test:e2e:smoke',
     'a comment': 'pnpm check # then rm -rf docker/ — no, never',
@@ -156,8 +156,8 @@ describe('Bash writes to protected paths', () => {
 
 describe('git push', () => {
   it('lets a push to a claude/ branch through', () => {
-    expect(bash('git push -u origin claude/nightly-2026-12-11')).toBeNull();
-    expect(bash('git push origin HEAD:refs/heads/claude/nightly-2026-12-11')).toBeNull();
+    expect(bash('git push -u origin claude/session-2026-12-11-0207')).toBeNull();
+    expect(bash('git push origin HEAD:refs/heads/claude/session-2026-12-11-0207')).toBeNull();
     expect(bash('git push')).toBeNull(); // the current branch is claude/…
     expect(bash('git push origin HEAD')).toBeNull();
     expect(bash('git -C /tmp/x push origin claude/a')).toBeNull();

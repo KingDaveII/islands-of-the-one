@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The nightly sessions' path guard: a PreToolUse hook (run by protect-paths.sh) on
+ * The producer's sessions' path guard: a PreToolUse hook (run by protect-paths.sh) on
  * Edit|Write|NotebookEdit and on Bash. It does nothing unless IOT_NIGHTLY=1.
  *
  * It blocks (exit 2, the reason on stderr):
@@ -229,7 +229,7 @@ export function checkEdit(input, ctx) {
   const path = input?.file_path ?? input?.notebook_path ?? input?.path;
   const entry = protectedEntry(path, ctx);
   return entry
-    ? `protect-paths: ${path} is a protected path (${entry}). Nightly sessions never change it; ` +
+    ? `protect-paths: ${path} is a protected path (${entry}). The producer's sessions never change it; ` +
         'write what should change in the report for David instead.'
     : null;
 }
@@ -255,7 +255,7 @@ function checkShell(command, ctx, depth) {
 }
 
 const blocked = (what, path, entry) =>
-  `protect-paths: ${what} writes to ${path}, a protected path (${entry}). Nightly sessions never ` +
+  `protect-paths: ${what} writes to ${path}, a protected path (${entry}). The producer's sessions never ` +
   'change it; write what should change in the report for David instead.';
 
 function checkCommand({ words, redirects }, ctx, depth) {
@@ -357,10 +357,10 @@ export function checkPush(args, ctx) {
       break;
     }
     if (/^--(force|force-with-lease|force-if-includes)(=|$)/.test(a)) {
-      return `protect-paths: git push ${a} is a force-push; nightly sessions never force-push.`;
+      return `protect-paths: git push ${a} is a force-push; the producer's sessions never force-push.`;
     }
     if (/^-[a-zA-Z]*f/.test(a) && !a.startsWith('--')) {
-      return `protect-paths: git push ${a} is a force-push; nightly sessions never force-push.`;
+      return `protect-paths: git push ${a} is a force-push; the producer's sessions never force-push.`;
     }
     if (a === '--mirror' || a === '--all' || a === '--tags' || a === '--branches') {
       return `protect-paths: git push ${a} pushes more than one claude/ branch; push only claude/… branches.`;
@@ -376,7 +376,7 @@ export function checkPush(args, ctx) {
   if (refspecs.length === 0) refspecs.push('HEAD');
   for (const spec of refspecs) {
     if (spec.startsWith('+')) {
-      return `protect-paths: git push ${spec} is a force-push (a + refspec); nightly sessions never force-push.`;
+      return `protect-paths: git push ${spec} is a force-push (a + refspec); the producer's sessions never force-push.`;
     }
     // `src:dst` pushes to dst, `name` to name, `HEAD` (or nothing) to the current branch, and
     // `:dst` deletes dst: each must be a claude/ branch.
@@ -387,7 +387,7 @@ export function checkPush(args, ctx) {
     dest = dest.replace(/^refs\/heads\//, '');
     if (!dest.startsWith('claude/')) {
       return (
-        `protect-paths: git push to "${dest || 'an unknown branch'}" is blocked: nightly sessions push ` +
+        `protect-paths: git push to "${dest || 'an unknown branch'}" is blocked: the producer's sessions push ` +
         'only to branches that start with claude/.'
       );
     }

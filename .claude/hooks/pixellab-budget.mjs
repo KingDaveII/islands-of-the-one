@@ -8,21 +8,26 @@
  *     always:              blocks when the remaining generations are at or below the floor,
  *                          max(config pixellab.floor, PIXELLAB_HARD_FLOOR). USD credits never
  *                          count as available.
- *     only IOT_NIGHTLY=1:  blocks when tonight's spend has reached the cap,
- *                          min(tonight's pixellab_night_cap, PIXELLAB_HARD_NIGHT_MAX). Spend is
- *                          the balance at the night's first paid call minus the balance now, kept
- *                          in .claude/state/pixellab-start-<night>.json.
+ *     only IOT_NIGHTLY=1:  blocks when the session's spend has reached its cap,
+ *                          min(the session's pixellab_cap, PIXELLAB_HARD_NIGHT_MAX). Spend is
+ *                          the balance at the session's first paid call minus the balance now,
+ *                          kept in .claude/state/pixellab-start-<session id>.json. Every session
+ *                          has its own cap; no session means a cap of 0.
+ * - Which session this is: the id the producer wrote to .claude/state/session.json at its start
+ *   (the output of `steer-resolve.mjs --session`), looked up again in the config on origin/main
+ *   and accepted only within 24 hours of its start; without that file, the session that is
+ *   starting now. The state file only names the session: its cap always comes from origin/main.
  * - The config and the resolver that reads it come from origin/main
  *   (`git show origin/main:steering/config.json`, `…:scripts/steer-resolve.mjs`), never from the
- *   working tree, so a night's branch cannot raise its own cap. If they cannot be read, the cap
+ *   working tree, so a session's branch cannot raise its own cap. If they cannot be read, the cap
  *   is 0; a config that cannot be read or parsed blocks every paid call.
  * - Fail closed: no token, no balance, no config, a parse error or a timeout (15 s) blocks.
- * - Each paid call it lets through rewrites .claude/state/pixellab-night.json (the night, the
- *   starting balance, the balance now, the spend, and every call so far tonight) for the report
- *   and art/ledger.md. The balance is read before the call, so a call's own cost shows at the
- *   next one.
+ * - Each paid call it lets through rewrites .claude/state/pixellab-session.json (the session, the
+ *   starting balance, the balance now, the spend, and every call so far) for the report and
+ *   art/ledger.md. The balance is read before the call, so a call's own cost shows at the next
+ *   one.
  *
- * What this is: a stop against a night overspending by accident. It can overshoot by at most
+ * What this is: a stop against a session overspending by accident. It can overshoot by at most
  * one call's cost (the last call that started under the cap). What it is not: proof against a
  * session that edits this hook or calls the API another way; protect-paths.sh and the guard make
  * that harder, and the plan's monthly quota with zero USD credit is the final ceiling.
@@ -44,6 +49,8 @@ import { fileURLToPath } from 'node:url';
 export const BALANCE_URL = process.env.PIXELLAB_BALANCE_URL ?? 'https://api.pixellab.ai/v2/balance';
 
 const PREFIX = 'mcp__pixellab__';
+/** A session's id in .claude/state/session.json counts for this long after its start. */
+const SESSION_MAX_AGE_MS = 24 * 3_600_000;
 /** Seconds to wait for the balance: 15, or less with PIXELLAB_BALANCE_TIMEOUT_S (tests), never more. */
 const TIMEOUT_S = Math.min(15, Math.max(1, Number(process.env.PIXELLAB_BALANCE_TIMEOUT_S) || 15));
 
@@ -171,7 +178,9 @@ async function loadResolver(projectDir) {
   try {
     const src = git(projectDir, ['show', 'origin/main:scripts/steer-resolve.mjs']);
     const mod = await import(`data:text/javascript;base64,${Buffer.from(src).toString('base64')}`);
-    return typeof mod.resolve === 'function' ? mod : null;
+    return typeof mod.sessionById === 'function' && typeof mod.sessionFor === 'function'
+      ? mod
+      : null;
   } catch {
     return null;
   }
@@ -226,12 +235,24 @@ export async function decide(input, projectDir) {
   const floor = Math.max(configFloor, hardFloor ?? 0);
   const hardNightMax = envCount('PIXELLAB_HARD_NIGHT_MAX');
 
-  // Tonight's settings, with the resolver from origin/main too.
+  // This session, with the resolver from origin/main too.
+  const stateDir = join(projectDir, '.claude/state');
+  const now = new Date();
   const resolver = await loadResolver(projectDir);
-  const tonight = resolver
-    ? resolver.resolve(configText, { now: new Date(), env: process.env })
-    : null;
-  const night = typeof tonight?.night === 'string' ? tonight.night : null;
+  let session = null;
+  if (resolver) {
+    const claimed = readJson(join(stateDir, 'session.json'))?.id;
+    if (typeof claimed === 'string') {
+      const found = resolver.sessionById(configText, claimed, { env: process.env });
+      const age = found ? now.getTime() - Date.parse(found.start) : -1;
+      if (age >= 0 && age <= SESSION_MAX_AGE_MS) session = found;
+    } else {
+      session = resolver.sessionFor(configText, now, { env: process.env }).session;
+    }
+  }
+  const id = typeof session?.id === 'string' ? session.id : null;
+  // Outside a session (a manual run), spend is counted by UTC day.
+  const key = id ?? `day-${now.toISOString().slice(0, 10)}`;
 
   const remaining = readBalance();
   if (remaining <= floor) {
@@ -241,54 +262,50 @@ export async function decide(input, projectDir) {
     );
   }
 
-  const stateDir = join(projectDir, '.claude/state');
   mkdirSync(stateDir, { recursive: true });
 
-  // The balance at the night's first paid call. A higher balance now means the plan renewed.
-  let start = null;
-  if (night !== null) {
-    const startFile = join(stateDir, `pixellab-start-${night}.json`);
-    const saved = readJson(startFile);
-    start = typeof saved?.start === 'number' ? saved.start : null;
-    if (start === null || remaining > start) {
-      start = remaining;
-      writeJson(startFile, { night, start, at: new Date().toISOString() });
-    }
+  // The balance at the session's first paid call. A higher balance now means the plan renewed.
+  const startFile = join(stateDir, `pixellab-start-${key}.json`);
+  const saved = readJson(startFile);
+  let start = typeof saved?.start === 'number' ? saved.start : null;
+  if (start === null || remaining > start) {
+    start = remaining;
+    writeJson(startFile, { session: id, start, at: now.toISOString() });
   }
-  const spend = start === null ? null : start - remaining;
+  const spend = start - remaining;
 
   let cap = null;
   if (nightly) {
-    if (!tonight || night === null) {
+    if (id === null) {
       cap = 0;
     } else {
-      const resolved = Number.isInteger(tonight.pixellab_night_cap)
-        ? tonight.pixellab_night_cap
-        : 0;
+      const resolved = Number.isInteger(session.pixellab_cap) ? session.pixellab_cap : 0;
       cap = Math.max(0, Math.min(resolved, hardNightMax ?? resolved));
     }
-    if (spend === null || spend >= cap) {
-      const why = !tonight
-        ? 'the night settings could not be resolved from origin/main, so the cap is 0'
-        : `tonight (${night}) has spent ${spend ?? 0} of its cap of ${cap} generations`;
-      block(`${why}. PixelLab generation stops for the night; say in the report what remains.`);
+    if (spend >= cap) {
+      const why = !resolver
+        ? 'the session could not be resolved from origin/main, so the cap is 0'
+        : id === null
+          ? 'no session on the calendar is running here, so the cap is 0'
+          : `session ${id} has spent ${spend} of its cap of ${cap} generations`;
+      block(`${why}. PixelLab generation stops for this session; say in the report what remains.`);
     }
   }
 
   // The record for the report and art/ledger.md.
-  const nightFile = join(stateDir, 'pixellab-night.json');
-  const previous = readJson(nightFile);
-  const calls = previous?.night === night && Array.isArray(previous?.calls) ? previous.calls : [];
-  calls.push({ at: new Date().toISOString(), tool: name, balance_before: remaining });
-  writeJson(nightFile, {
-    night,
+  const recordFile = join(stateDir, 'pixellab-session.json');
+  const previous = readJson(recordFile);
+  const calls = previous?.key === key && Array.isArray(previous?.calls) ? previous.calls : [];
+  calls.push({ at: now.toISOString(), tool: name, balance_before: remaining });
+  writeJson(recordFile, {
+    session: id,
+    key,
     nightly,
     start_balance: start,
     balance_now: remaining,
     spend,
     cap,
     floor,
-    error: tonight?.error,
     calls,
   });
   return (
