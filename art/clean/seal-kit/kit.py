@@ -98,7 +98,23 @@ def signpost(faded=False):
 
 
 # --- the drawing the code does, spelled out for the mock -------------------------------------------
+class _Skip:
+    """A pixel-access wrapper that ignores writes to the open cells."""
+
+    def __init__(self, px, skip):
+        self.px, self.skip = px, skip
+
+    def __setitem__(self, k, v):
+        if k not in self.skip:
+            self.px[k] = v
+
+
 def ring(px, x, y, w, h, color, width=2):
+    corners = ((x, y), (x + w - 2, y), (x, y + h - 2), (x + w - 2, y + h - 2))
+    # the knots' 2 x 2 middles are open (plotView.ts ringKnots `hole`): the band's corner pixels are left
+    # unpainted, so the ground shows through, as the game clears them
+    hole = {(cx + dx, cy + dy) for cx, cy in corners for dx in (0, 1) for dy in (0, 1)}
+    px = _Skip(px, hole)
     for i in range(width):
         for xx in range(x + i, x + w - i):
             px[xx, y + i] = color
@@ -107,7 +123,7 @@ def ring(px, x, y, w, h, color, width=2):
             px[x + i, yy] = color
             px[x + w - 1 - i, yy] = color
     # the corner knots: 6 x 6 centred on the band's corner, the middle 2 x 2 open
-    for cx, cy in ((x, y), (x + w - 2, y), (x, y + h - 2), (x + w - 2, y + h - 2)):
+    for cx, cy in corners:
         for dy in range(-2, 4):
             for dx in range(-2, 4):
                 if dx in (0, 1) and dy in (0, 1):
