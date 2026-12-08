@@ -1213,6 +1213,32 @@ a.card:focus-visible {
 .block .mark.full {
   background: currentColor;
 }
+/* Not on the usual model: two short bars at the block's right. */
+.model {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 3px;
+  border-top: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+.block .model {
+  margin-left: auto;
+}
+/* No scheduled task for its producer's model: it will not start. */
+.block.notask {
+  border-style: dashed;
+}
+.rows select,
+.card-model select {
+  width: auto;
+  flex: 0 1 168px;
+}
+.card-model {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
 /* Already run: outlined in its weight on the dark. */
 .block.past {
   background: var(--ui-panel);

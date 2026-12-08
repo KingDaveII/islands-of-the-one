@@ -3,7 +3,13 @@
  * a pull request, the table of a change, the pin mark and the PixelLab meter.
  */
 import { useState } from 'preact/hooks';
-import type { ChangeRow, CheckView, ChecksState, PixelLabView } from '../shared/types';
+import {
+  DEFAULT_MODEL,
+  type ChangeRow,
+  type CheckView,
+  type ChecksState,
+  type PixelLabView,
+} from '../shared/types';
 import type { Shared } from './app';
 import { Lamp, toast, type LampKind } from './ui';
 import { message } from './util';
@@ -42,6 +48,52 @@ export function useAction(shared: Shared) {
     }
   }
   return { busy, error, run };
+}
+
+/** The one thing to know about choosing a model, under every set of Models selects. */
+export const USAGE_NOTE =
+  'The app cannot see how much usage of a model is left. A session on a model with none left fails or stalls: its report, or its absence, tells you.';
+
+/**
+ * One model choice: the names the config allows, `default` shown as "as usual" (with what the
+ * usual is, where something stands behind it).
+ */
+export function ModelSelect(props: {
+  name: string;
+  label: string;
+  value: string;
+  choices: readonly string[];
+  /** What "as usual" comes to, when that is a model of its own. */
+  usual?: string | undefined;
+  disabled: boolean;
+  onPick: (model: string) => void;
+}) {
+  const { value, usual } = props;
+  // A name no longer offered (set by hand) stays visible while it is the value.
+  const choices = [DEFAULT_MODEL, ...props.choices.filter((m) => m !== DEFAULT_MODEL)];
+  if (!choices.includes(value)) choices.push(value);
+  return (
+    <select
+      name={props.name}
+      aria-label={props.label}
+      value={value}
+      disabled={props.disabled}
+      onChange={(e) => {
+        const picked = e.currentTarget.value;
+        if (picked !== value) props.onPick(picked);
+      }}
+    >
+      {choices.map((m) => (
+        <option key={m} value={m}>
+          {m !== DEFAULT_MODEL
+            ? m
+            : usual === undefined || usual === DEFAULT_MODEL
+              ? 'as usual'
+              : `as usual (${usual})`}
+        </option>
+      ))}
+    </select>
+  );
 }
 
 const ordinal = (n: number): string => {

@@ -2,7 +2,9 @@
  * What each tab shows, read from GitHub on request (through the cache): only issues opened by
  * the trusted account, every text rendered by markdown.ts.
  */
-import { sessionById } from '../../../../scripts/steer-resolve.mjs';
+import { allowedModels, sessionById } from '../../../../scripts/steer-resolve.mjs';
+import { chosen } from '../shared/models.js';
+import { LABEL_MODELS } from '../shared/types.js';
 import type {
   AppliedView,
   BlockView,
@@ -17,6 +19,7 @@ import type {
   Outcome,
   PendingView,
   PresetView,
+  RanOn,
   RemarkView,
   ReportView,
   Session,
@@ -74,6 +77,7 @@ import {
   isTrusted,
   kindOf,
   LABEL,
+  modelOf,
   roleOf,
   sizeOf,
   ticketAnswers,
@@ -226,14 +230,23 @@ function commentView(c: Comment): CommentView {
   };
 }
 
+/** The models a card's select offers: those with a label that main's config allows. */
+export async function modelChoices(gh: GitHub): Promise<string[]> {
+  const allowed = allowedModels(configOf(await gh.getFile(CONFIG_PATH, MAIN))) as string[];
+  return LABEL_MODELS.filter((m) => allowed.includes(m));
+}
+
 /** One trusted issue with its body and its trusted comments, or null if it is not listed. */
 export async function issueDetail(gh: GitHub, number: number): Promise<IssueDetail | null> {
   const issue = await gh.getIssue(number);
   if (!isTrusted(issue)) return null;
+  const choices = await modelChoices(gh);
   const comments = issue.comments > 0 ? await gh.listComments(number) : [];
   const trusted = comments.filter((c) => c.author === TRUSTED_AUTHOR);
   const kind = kindOf(issue);
   return {
+    model: kind === 'task' ? modelOf(issue.labels) : null,
+    modelChoices: kind === 'task' ? choices : [],
     number,
     title: issue.title,
     url: issue.url,
@@ -251,7 +264,7 @@ export async function issueDetail(gh: GitHub, number: number): Promise<IssueDeta
 export interface SessionsContext {
   pixellab: PixelLab | null;
   /** Whether this server starts the sessions, and why not. */
-  scheduler: { on: boolean; why: string | null };
+  scheduler: { on: boolean; why: string | null; models: string[] };
   /** What the scheduler decided since this process started (a skipped or missed session). */
   decisions: () => ReadonlyMap<string, Decision>;
   /** The merged or closed branches already deleted (or tried) by this process. */
@@ -308,6 +321,10 @@ function configView(main: Config): SteerConfigView {
     floor: numberOr(pixellab.floor, 0),
     billingAnchorDay: numberOr(pixellab.billing_anchor_day, null),
     maxUnreviewed: numberOr(sessions.max_unreviewed, 7),
+    models: {
+      allowed: allowedModels(main) as string[],
+      roles: chosen(isObject(main.models) && isObject(main.models.roles) ? main.models.roles : {}),
+    },
   };
 }
 
@@ -397,7 +414,15 @@ const WORDS: Record<Outcome['kind'], string> = {
 const slotOf = (s: Session): string =>
   s.repeating === undefined ? `once@${s.date}@${s.at}` : `${s.repeating}@${s.date}`;
 const shapeOf = (s: Session): string =>
-  JSON.stringify([s.at, s.preset, s.max_tasks, s.wall_minutes, s.pixellab_cap, s.skip === true]);
+  JSON.stringify([
+    s.at,
+    s.preset,
+    s.max_tasks,
+    s.wall_minutes,
+    s.pixellab_cap,
+    s.skip === true,
+    s.models,
+  ]);
 
 /**
  * One week of the calendar: the sessions as steering/config.json has them once the pending
@@ -480,6 +505,11 @@ export async function calendar(
       pending: started ? null : pendingMark,
       skipped: session.skip === true,
       outcome,
+      noTask:
+        !started &&
+        session.skip !== true &&
+        ctx.scheduler.on &&
+        !ctx.scheduler.models.includes(session.models.producer),
       work: hasTrace ? session.id : null,
       title: `${session.at} ${session.preset}${outcome === null ? '' : `, ${WORDS[outcome.kind]}`}`,
     });
@@ -528,6 +558,7 @@ export async function calendar(
       pending: null,
       skipped: false,
       outcome,
+      noTask: false,
       work: id,
       title: `${at}, ${WORDS[outcome.kind]}`,
     });
@@ -550,6 +581,7 @@ export async function calendar(
       pending: null,
       skipped: false,
       outcome,
+      noTask: false,
       work: null,
       title: `${opened.at}, ${WORDS[outcome.kind]}`,
     });
@@ -661,7 +693,29 @@ function reportView(gh: GitHub, name: string, ref: string, text: string | null):
     name,
     url: `${folder}${name}`,
     html: text === null ? null : renderFile(text, { linkBase: folder }),
+    models: text === null ? null : ranOn(text),
   };
+}
+
+/**
+ * The models a session ran on, from its report's line `Models: producer fable, lore-writer
+ * fable, lore-writer opus (#170).` (docs/reports/README.md; the producer writes it only when a
+ * model differed from an agent's file). The first such line counts; what does not read as
+ * "<who> <model>" is left out.
+ */
+export function ranOn(report: string): RanOn[] {
+  const line = /^(?:[-*]\s+)?\**Models:?\**:?\s*(.+)$/im.exec(report)?.[1];
+  if (line === undefined) return [];
+  const out: RanOn[] = [];
+  for (const part of line.replace(/\.\s*$/, '').split(/[,;]/)) {
+    const m =
+      /^\s*`?([a-z][a-z-]{1,30})`?\s+(?:on\s+)?`?([a-z0-9][a-z0-9.-]{0,39})`?(?:\s+\(#(\d{1,9})\))?\s*$/.exec(
+        part,
+      );
+    if (m?.[1] === undefined || m[2] === undefined) continue;
+    out.push({ who: m[1], model: m[2], issue: m[3] === undefined ? null : Number(m[3]) });
+  }
+  return out.slice(0, 20);
 }
 
 async function sessionPr(

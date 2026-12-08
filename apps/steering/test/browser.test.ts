@@ -337,6 +337,8 @@ describe('the Calendar tab (demo mode)', () => {
     await page.locator('.day-name .tag', { hasText: 'PixelLab renews' }).waitFor();
     if ((await name.textContent()) !== thisWeek) {
       await page.getByRole('button', { name: 'today' }).click();
+      // This week's own data, not the renewal week's still on screen: "earlier" is taken from it.
+      await expect.poll(() => page.locator('.day-name .tag').count(), SLOW).toBe(0);
     }
     await expect.poll(() => name.textContent(), SLOW).toBe(thisWeek);
     await page.keyboard.press('ArrowLeft');
@@ -627,6 +629,131 @@ describe('the Calendar tab’s changes (demo mode, its own fake)', () => {
     await card.locator('.pinned[data-pin="pinned"]').waitFor();
     expect(problems).toEqual([]);
     await page.close();
+  });
+});
+
+describe('models (demo mode, its own fake)', () => {
+  interface WithModels {
+    models: { allowed: string[]; roles: Record<string, string> };
+    sessions: { changed: { repeating: string; date: string; models?: Record<string, string> }[] };
+  }
+  const NOTE = 'The app cannot see how much usage of a model is left.';
+
+  it('a role’s standing model, a Fable producer for one session, a card’s model label', async () => {
+    const own = await serve();
+    const { fake } = own;
+    const pending = (): WithModels => {
+      const pull = fake.state.pulls.find(
+        (p) => p.head.startsWith('steer/config-') && p.state === 'open',
+      );
+      if (pull === undefined) throw new Error('no pending change');
+      return JSON.parse(
+        fake.state.snapshots[pull.headSha]?.files['steering/config.json'] ?? '{}',
+      ) as WithModels;
+    };
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems, own.at);
+    await page.locator('.week-grid .block').first().waitFor();
+    // Nothing chosen yet: no session carries the mark.
+    expect(await page.locator('.block .model').count()).toBe(0);
+
+    // The standing side: the lore writer on fable, for every session.
+    const who = page.locator('.who');
+    await who.getByText(NOTE, { exact: false }).waitFor();
+    const lore = who.locator('[data-role="lore-writer"]');
+    expect(await lore.locator('select').inputValue()).toBe('default');
+    expect(await lore.locator('select option').allTextContents()).toEqual([
+      'as usual',
+      'opus',
+      'sonnet',
+      'haiku',
+      'fable',
+    ]);
+    await lore.locator('select').selectOption('fable');
+    await lore.getByText('(pending)').waitFor();
+    const change = page.getByRole('article', { name: 'The change' });
+    await change.locator('table.changes').getByText('lore-writer on fable').waitFor();
+    expect(pending().models.roles).toEqual({ 'lore-writer': 'fable' });
+    expect(await lore.locator('select').inputValue()).toBe('fable');
+    // The producer has a standing model too, and no Pause key.
+    expect(await who.locator('[data-role="producer"] select').inputValue()).toBe('default');
+    expect(await who.locator('[data-role="producer"] button').count()).toBe(0);
+
+    // One session: Wednesday's of next week gets a Fable producer, only this one.
+    await nextWeek(page);
+    const day = await dayBox(page, 2);
+    const block = page.locator(`.block[data-block="${day.date}-0207"]`);
+    // The lore writer works in it (normal), so it already carries the mark.
+    await block.locator('.model').waitFor();
+    await block.click();
+    const panel = page.locator('.session');
+    await panel.locator('.models-line').getByText('lore-writer on fable.').waitFor();
+    await panel.locator('summary', { hasText: 'Models' }).click();
+    await panel.getByText(NOTE, { exact: false }).waitFor();
+    // The producer first, then the roles working in it; ops does not work in a normal session.
+    expect(
+      await Promise.all(
+        (await panel.locator('.models [data-model-of]').all()).map((row) =>
+          row.getAttribute('data-model-of'),
+        ),
+      ),
+    ).toEqual(['producer', 'lead-dev', 'game-designer', 'lore-writer', 'art-director', 'reviewer']);
+    expect(
+      await panel.locator('[data-model-of="lore-writer"] select option').first().textContent(),
+    ).toBe('as usual (fable)');
+    await panel.locator('[data-model-of="producer"] select').selectOption('fable');
+    await panel
+      .locator('.models-line')
+      .getByText('producer and lore-writer on fable.')
+      .waitFor(SLOW);
+    expect(pending().sessions.changed).toContainEqual({
+      repeating: 'wed-0207',
+      date: day.date,
+      models: { producer: 'fable' },
+    });
+    expect(await block.getAttribute('aria-label')).toContain('producer and lore-writer on fable');
+    expect(await panel.locator('[data-model-of="producer"] select').inputValue()).toBe('fable');
+    // The demo starts no sessions, so nothing is said about a missing task.
+    expect(await page.locator('.no-task').count()).toBe(0);
+    // Thursday's is as before: only the standing choice.
+    const thu = await dayBox(page, 3);
+    await page.locator(`.block[data-block="${thu.date}-0207"]`).click();
+    await panel.locator('.models-line').getByText('lore-writer on fable.').waitFor();
+
+    // A card's model: the label is set, then cleared.
+    await page.click('a.tab[href="#/board"]');
+    await page.locator('[data-card="176"]').click();
+    const detail = page.locator('.detail');
+    const select = detail.locator('select[name="model"]');
+    await select.waitFor();
+    expect(await select.locator('option').allTextContents()).toEqual([
+      'as usual',
+      'opus',
+      'sonnet',
+      'fable',
+    ]);
+    const labels = () => fake.state.issues.find((i) => i.number === 176)?.labels ?? [];
+    await select.selectOption('fable');
+    await detail.locator('.chip', { hasText: 'model:fable' }).waitFor(SLOW);
+    expect(labels()).toContain('model:fable');
+    expect(await select.inputValue()).toBe('fable');
+    await select.selectOption('default');
+    await expect.poll(labels, SLOW).not.toContain('model:fable');
+    await expect.poll(() => detail.locator('.chip', { hasText: 'model:' }).count(), SLOW).toBe(0);
+
+    // The Work tab: the models a session ran on, from its report.
+    await page.click('a.tab[href="#/work"]');
+    await page
+      .locator('[data-pr="189"] .ran-on')
+      .getByText('Models: producer and lore-writer on fable, lore-writer on opus for #175.')
+      .waitFor();
+    await page
+      .locator('[data-pr="190"] .ran-on')
+      .getByText('Models: as usual (the report names none).')
+      .waitFor();
+    expect(problems).toEqual([]);
+    await page.close();
+    await own.close();
   });
 });
 

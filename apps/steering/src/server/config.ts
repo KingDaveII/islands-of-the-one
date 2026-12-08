@@ -41,6 +41,11 @@ export interface Config {
   pixellabToken: string | null;
   /** The scheduled task's trigger, for starting sessions: its Fire URL and token, both or neither. */
   fire: { url: string; token: string } | null;
+  /**
+   * Further scheduled tasks that differ only in their model, by model name (lower case):
+   * STEERING_FIRE_URL_<NAME> and STEERING_FIRE_TOKEN_<NAME>. Used only beside `fire`.
+   */
+  fires: Record<string, { url: string; token: string }>;
   /** What was set but cannot be used (never quotes a secret), for the log at start. */
   warnings: string[];
 }
@@ -74,6 +79,9 @@ function parseTrustProxy(value: string | undefined): boolean | string {
   if (v === 'true') return true;
   return v;
 }
+
+/** `STEERING_FIRE_URL_FABLE`, `STEERING_FIRE_TOKEN_FABLE`: a further task, named by its model. */
+export const FIRE_NAMED_RE = /^STEERING_FIRE_(URL|TOKEN)_([A-Z0-9][A-Z0-9_]*)$/;
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
   const token = env.STEERING_GITHUB_TOKEN?.trim() ?? '';
@@ -120,6 +128,35 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       fire = { url: fireUrl, token: fireToken };
     }
   }
+  // One scheduled task per producer model: STEERING_FIRE_URL_FABLE + STEERING_FIRE_TOKEN_FABLE.
+  const fires: Config['fires'] = {};
+  const named = new Set<string>();
+  for (const key of Object.keys(env)) {
+    const m = FIRE_NAMED_RE.exec(key);
+    if (m?.[2] !== undefined && (env[key]?.trim() ?? '') !== '') named.add(m[2]);
+  }
+  for (const NAME of [...named].sort()) {
+    const url = env[`STEERING_FIRE_URL_${NAME}`]?.trim() ?? '';
+    const secret = env[`STEERING_FIRE_TOKEN_${NAME}`]?.trim() ?? '';
+    const name = NAME.toLowerCase().replaceAll('_', '-');
+    if (url === '' || secret === '') {
+      warnings.push(
+        `the ${name} task needs both STEERING_FIRE_URL_${NAME} and STEERING_FIRE_TOKEN_${NAME}: no session starts on ${name}`,
+      );
+    } else if (!isFireUrl(url)) {
+      warnings.push(`STEERING_FIRE_URL_${NAME} is not an https URL: no session starts on ${name}`);
+    } else if (name === 'default') {
+      warnings.push(
+        'the default task is STEERING_FIRE_URL and STEERING_FIRE_TOKEN, without _DEFAULT',
+      );
+    } else if (fire === null) {
+      warnings.push(
+        `the ${name} task is set without the default one (STEERING_FIRE_URL and STEERING_FIRE_TOKEN): the app starts no sessions`,
+      );
+    } else {
+      fires[name] = { url, token: secret };
+    }
+  }
 
   return {
     mode,
@@ -142,6 +179,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     // Like the GitHub token: never used when the app does not start.
     pixellabToken: mode === 'unconfigured' || pixellabToken === '' ? null : pixellabToken,
     fire: mode === 'unconfigured' ? null : fire,
+    fires: mode === 'unconfigured' ? {} : fires,
     warnings,
   };
 }

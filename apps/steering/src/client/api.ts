@@ -77,6 +77,8 @@ export const api = {
   verified: (n: number) => post<OkResponse>(`issues/${n}/verified`),
   notFixed: (n: number, note: string, build: string | null) =>
     post<OkResponse>(`issues/${n}/not-fixed`, build === null ? { note } : { note, build }),
+  /** `default` clears the task's model label. */
+  setModel: (n: number, model: string) => post<OkResponse>(`issues/${n}/model`, { model }),
   calendar: (week: string | null) =>
     get<CalendarResponse>(week === null ? 'calendar' : `calendar?week=${week}`),
   work: () => get<WorkResponse>('work'),
