@@ -11,6 +11,7 @@
  *   .lamp, .toast.
  */
 @import './tokens.css';
+@import './scene.css';
 
 @font-face {
   font-family: Silkscreen;
@@ -79,22 +80,54 @@ h2 {
   font: 16px/24px var(--label);
 }
 
-/* --- the ground: the Hollow, pale bands with hard edges drifting down in steps ------------- */
+/* --- the ground: the island's edge, its sand, and the foggy Hollow beyond ------------------- */
 
+/*
+ * The scene (src/client/scene.svg, drawn by tools/scene.py, put into every page by
+ * vite.config.ts) is fixed behind the content and covers the window; `xMidYMax slice` keeps the
+ * island's edge at the bottom and cuts the sky on wide or short windows. Its colours are in
+ * scene.css, from the same script. Its motion (the fog drifts left in four layers, the shards
+ * bob, a grain falls from the rim, a piece of sparkglass glints) is in its markup and played by
+ * ground.ts, a step at a time, not by CSS animations: Chrome composites a transform animation of
+ * an SVG part and blurs its pixels.
+ */
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--hollow-light)
-    repeating-linear-gradient(
-      180deg,
-      var(--hollow-light) 0 96px,
-      var(--hollow-lavender) 96px 144px,
-      var(--hollow-light) 144px 216px,
-      var(--hollow-lavender) 216px 228px,
-      var(--hollow-dusk) 228px 232px,
-      var(--hollow-lavender) 232px 288px
-    );
-  animation: drift 16s steps(48) infinite;
+}
+.ground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ground svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+/*
+ * Text straight on the ground (hollow-deep) reads on the sky, the fog, the sand and the dusk
+ * shards, but not on the rock rim, the shards' tips, the stones or the sparkglass's dark foot,
+ * and with the scene fixed and the page scrolling any of it can meet any of those. So it sits on
+ * a hollow-light plate two pixels (4 px) larger than the text: the line's own leading above and
+ * below, a 4 px shadow at each side (all round for the brand, whose title has no leading).
+ * test/look.test.ts holds the contrast, test/browser.test.ts that every ground text has one.
+ */
+.plate {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--hollow-light);
+  box-shadow:
+    -4px 0 0 var(--hollow-light),
+    4px 0 0 var(--hollow-light);
+}
+.brand .plate {
+  box-shadow: 0 0 0 4px var(--hollow-light);
 }
 
 a {
@@ -980,11 +1013,6 @@ a.card:focus-visible {
 .in {
   animation: drop 0.32s steps(4);
 }
-@keyframes drift {
-  to {
-    background-position: 0 288px;
-  }
-}
 @keyframes bob {
   50% {
     transform: translateY(4px);
@@ -1021,6 +1049,12 @@ a.card:focus-visible {
   *::after {
     animation: none !important;
   }
+}
+/* While the tab is hidden (ground.ts sets it, and stops the ground's own steps). */
+.away *,
+.away *::before,
+.away *::after {
+  animation-play-state: paused !important;
 }
 
 /* --- phone ------------------------------------------------------------------------------- */

@@ -60,3 +60,7 @@ This branch (`steering-ground`) is not `claude/…`: `apps/steering/` is protect
   from outside, the animations are off under reduced motion), `pnpm test:e2e:smoke` once.
 - New screenshots of each tab and the login at desktop and phone width, replacing the old ones.
 - One decision-log row; a line in the app's README under "The look".
+
+Done on 2026-12-08: the live script is `apps/steering/tools/scene.py` (it now draws the dithers
+as dashed lines and the scene as four layers, with the motion in data attributes); the files in
+`docs/tasks/steering-ground/` stay as the task's input, as drawn.

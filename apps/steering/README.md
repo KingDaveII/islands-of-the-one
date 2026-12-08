@@ -155,8 +155,8 @@ header. What you send changes only that memory, and a restart resets it. The tes
 
 ## The look
 
-The game's look (`docs/tasks/steering-look.md`, the design system's rules): the Hollow's pale
-bands as the ground, clay tablets and keys, Silkscreen and Tiny5 served from the app's own assets
+The game's look (`docs/tasks/steering-look.md`, the design system's rules): a drawn scene as the
+ground, clay tablets and keys, Silkscreen and Tiny5 served from the app's own assets
 (copied from `docs/design-system/fonts/`), and only the palette's colours, by token
 (`src/client/tokens.css`, checked against `docs/design-system/tokens.json` by `test/look.test.ts`,
 which also checks that the built page names no outside host). Glow means done, lit or yours; ember
@@ -164,6 +164,16 @@ means waiting or running out. The motion is stepped and stops under `prefers-red
 There is one look, no light and dark themes. The shared pieces are a handful of CSS classes in
 `src/client/style.css` (`tablet`, `rim`, `key`, `toggle`, `chip`, `lamp`, `toast`) and
 `src/client/ui.tsx`; slice 2's controls should use the same.
+
+The ground (`docs/tasks/steering-ground.md`) is the edge of an island over the Hollow, on every
+page: `tools/scene.py` draws it (`python3 apps/steering/tools/scene.py`, which writes
+`src/client/scene.svg` and its colours, `src/client/scene.css`; change the script, never the
+output), and the build puts it into each page's markup in place of `<!-- the ground -->`. It is
+four stacked SVG layers (still, moving, still, moving), fixed behind everything and hidden from
+screen readers. The motion (fog, bobbing shards, a falling grain, a glint) is in the scene's
+`data-` attributes and played by `src/client/ground.ts` with one timer, a step of whole units at
+a time; it stops while the tab is hidden and under reduced motion, and the "not configured" page,
+which has no script, keeps still. Text that sits on the ground goes on a hollow-light `plate`.
 
 ## The tabs
 

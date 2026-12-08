@@ -362,6 +362,256 @@ describe('the look', () => {
   });
 });
 
+describe('the ground', () => {
+  // No DOM types in the tests' tsconfig: the little these need, typed by hand.
+  interface Box {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }
+  interface El {
+    getBoundingClientRect(): Box;
+    getAttribute(name: string): string | null;
+    getAnimations(options?: { subtree: boolean }): { playState: string }[];
+    classList: { contains(name: string): boolean };
+    closest(sel: string): El | null;
+    parentElement: El | null;
+    tagName: string;
+  }
+  interface Doc {
+    querySelector(sel: string): El | null;
+    querySelectorAll(sel: string): Iterable<El>;
+    elementFromPoint(x: number, y: number): El | null;
+    documentElement: El;
+    body: El;
+  }
+  interface Win {
+    document: Doc;
+    innerWidth: number;
+    innerHeight: number;
+    getComputedStyle(el: El): Record<string, string>;
+  }
+  /** Where the ground is and how it is drawn, as the page has it. */
+  const ground = (page: Page) =>
+    page.evaluate(() => {
+      const w = (globalThis as unknown as { window: Win }).window;
+      const div = w.document.querySelector('div.ground');
+      if (div === null) return null;
+      const style = w.getComputedStyle(div);
+      const r = div.getBoundingClientRect();
+      const layers = [...w.document.querySelectorAll('div.ground > svg')].map((svg) => {
+        const b = svg.getBoundingClientRect();
+        return {
+          kind: svg.getAttribute('class'),
+          box: [b.x, b.y, b.width, b.height],
+          aspect: svg.getAttribute('preserveAspectRatio'),
+          shapes: svg.getAttribute('shape-rendering'),
+        };
+      });
+      // A point on the ground with nothing over it: the bottom right corner.
+      const hit = w.document.elementFromPoint(w.innerWidth - 1, w.innerHeight - 1);
+      return {
+        box: [r.x, r.y, r.width, r.height],
+        window: [w.innerWidth, w.innerHeight],
+        position: style.position,
+        zIndex: style.zIndex,
+        pointerEvents: style.pointerEvents,
+        ariaHidden: div.getAttribute('aria-hidden'),
+        layers,
+        hitsGround: hit === null || hit.closest('div.ground') !== null,
+        // The ground moves by script, never by a CSS animation.
+        animations: div.getAnimations({ subtree: true }).length,
+      };
+    });
+  /** Where each moving part of the ground stands now: its transform and visibility. */
+  const pose = (page: Page) =>
+    page.evaluate(() =>
+      [...(globalThis as unknown as Win).document.querySelectorAll('.ground [data-period]')].map(
+        (el) => `${el.getAttribute('transform') ?? ''} ${el.getAttribute('visibility') ?? ''}`,
+      ),
+    );
+  // The nearest fog steps every 167 ms, so in a second something has moved.
+  const settle = (page: Page) => page.waitForTimeout(1000);
+
+  it('is behind the app and the login, fixed and covering the window, with nothing fetched for it', async () => {
+    if (browser === null) throw new Error('no browser');
+    const problems: string[] = [];
+    for (const [width, height] of [
+      [1200, 900],
+      [360, 780],
+      [1920, 600],
+    ] as const) {
+      for (const at of [`${base}/#/board`, `${steer}login`]) {
+        const page = await browser.newPage({ viewport: { width, height } });
+        page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+        const requests: string[] = [];
+        page.on('request', (r) => requests.push(`${r.resourceType()} ${r.url()}`));
+        await page.goto(at);
+        await page.waitForLoadState('networkidle');
+        const g = await ground(page);
+        const layer = (kind: string) => ({
+          kind,
+          box: [0, 0, width, height],
+          aspect: 'xMidYMax slice',
+          shapes: 'crispEdges',
+        });
+        expect(g, at).toEqual({
+          box: [0, 0, width, height],
+          window: [width, height],
+          position: 'fixed',
+          zIndex: '-1',
+          pointerEvents: 'none',
+          ariaHidden: 'true',
+          layers: [layer('still'), layer('moving'), layer('still'), layer('moving')],
+          // Nothing on the ground takes a click: the point falls through to the page.
+          hitsGround: false,
+          animations: 0,
+        });
+        const origin = new URL(at).origin;
+        expect(
+          requests.filter((r) => !r.split(' ')[1]?.startsWith(origin)),
+          at,
+        ).toEqual([]);
+        expect(
+          requests.filter((r) => r.startsWith('image ')),
+          at,
+        ).toEqual([]);
+        await page.close();
+      }
+    }
+    expect(problems).toEqual([]);
+  });
+
+  it('steps in whole units, stops while the tab is hidden, and keeps still under reduced motion', async () => {
+    if (browser === null) throw new Error('no browser');
+    const problems: string[] = [];
+    const page = await open('#/comments', problems);
+    await page.getByText('Leave word').waitFor();
+
+    // It moves, a whole number of units at a time.
+    const first = await pose(page);
+    expect(first).toHaveLength(9);
+    await settle(page);
+    const later = await pose(page);
+    expect(later).not.toEqual(first);
+    for (const p of [...first, ...later])
+      expect(p).toMatch(/^translate\(-?\d+ -?\d+\) ?(visible|hidden)?$/);
+
+    // The tab goes to the background and comes back.
+    const hide = (hidden: boolean) =>
+      page.evaluate((hidden) => {
+        const doc = (globalThis as unknown as { document: Doc & EventTarget }).document;
+        Object.defineProperty(doc, 'visibilityState', {
+          configurable: true,
+          get: () => (hidden ? 'hidden' : 'visible'),
+        });
+        doc.dispatchEvent(new Event('visibilitychange'));
+      }, hidden);
+    const away = () =>
+      page.evaluate(() =>
+        (globalThis as unknown as Win).document.documentElement.classList.contains('away'),
+      );
+    await hide(true);
+    expect(await away()).toBe(true);
+    const stopped = await pose(page);
+    await settle(page);
+    expect(await pose(page)).toEqual(stopped);
+    await hide(false);
+    expect(await away()).toBe(false);
+    await settle(page);
+    expect(await pose(page)).not.toEqual(stopped);
+
+    // Under reduced motion nothing in the page moves: every part at its first frame, and still
+    // there.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const first9 = Array(9).fill('translate(0 0)');
+    await expect
+      .poll(async () => (await pose(page)).map((p) => p.split(' ').slice(0, 2).join(' ')))
+      .toEqual(first9);
+    const still = await pose(page);
+    await settle(page);
+    expect(await pose(page)).toEqual(still);
+    expect((await ground(page))?.position).toBe('fixed');
+    const anyMoving = await page.evaluate(
+      () =>
+        (
+          globalThis as unknown as { document: { getAnimations(): unknown[] } }
+        ).document.getAnimations().length,
+    );
+    expect(anyMoving).toBe(0);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('carries no text bare: what sits on it is hollow-deep on a hollow-light plate', async () => {
+    if (browser === null) throw new Error('no browser');
+    const problems: string[] = [];
+    for (const [width, height] of [
+      [1440, 900],
+      [360, 780],
+    ] as const) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+      for (const [path, text] of [
+        ['#/comments', 'Your word so far'],
+        ['#/needs', 'Answered, waiting for the next night'],
+        ['#/board', 'To verify'],
+        ['#/board/172', 'Two tooltips draw on top of each other.'],
+        ['#/nights', 'Nightly 2026-12-07'],
+      ] as const) {
+        await page.goto(`${base}/${path}`);
+        await page
+          .getByText(text, { exact: path === '#/nights' })
+          .first()
+          .waitFor();
+        const found = await page.evaluate(() => {
+          const w = (
+            globalThis as unknown as { window: Win & { NodeFilter: { SHOW_TEXT: number } } }
+          ).window;
+          const doc = w.document as Doc & {
+            createTreeWalker(
+              root: El,
+              what: number,
+            ): { nextNode(): unknown; currentNode: { textContent: string; parentElement: El } };
+          };
+          const bare: string[] = [];
+          const plated: string[] = [];
+          const walk = doc.createTreeWalker(doc.body, w.NodeFilter.SHOW_TEXT);
+          while (walk.nextNode()) {
+            const node = walk.currentNode;
+            const el = node.parentElement;
+            if (node.textContent.trim() === '') continue;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0 || r.height === 0) continue;
+            // The nearest box behind the text that paints a background.
+            let behind: El | null = el;
+            while (behind !== null && behind !== doc.body) {
+              const bg = w.getComputedStyle(behind).backgroundColor;
+              if (bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') break;
+              behind = behind.parentElement;
+            }
+            const what = `${el.tagName.toLowerCase()} "${node.textContent.trim().slice(0, 32)}"`;
+            if (behind === null || behind === doc.body) bare.push(what);
+            else if (behind.classList.contains('plate')) {
+              const bg = w.getComputedStyle(behind).backgroundColor;
+              const ink = w.getComputedStyle(el).color;
+              plated.push(`${bg} ${ink}`);
+            }
+          }
+          return { bare, plated };
+        });
+        expect(found.bare, `${path} at ${width}`).toEqual([]);
+        expect(found.plated.length, `${path} at ${width}`).toBeGreaterThan(0);
+        // hollow-light behind, hollow-deep ink.
+        for (const p of found.plated) expect(p).toBe('rgb(244, 239, 230) rgb(42, 37, 64)');
+      }
+      await page.close();
+    }
+    expect(problems).toEqual([]);
+  });
+});
+
 /** At the login page (a redirect keeps the fragment: `/login#/board`). */
 const atLogin = (url: URL): boolean =>
   url.hostname === 'steer.localhost' && url.pathname === '/login';

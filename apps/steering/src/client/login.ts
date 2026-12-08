@@ -4,7 +4,10 @@
  * to the app.
  */
 import type { ApiError } from '../shared/types';
+import { startGround } from './ground';
 import './style.css';
+
+startGround();
 
 const form = document.getElementById('login') as HTMLFormElement | null;
 const field = document.getElementById('password') as HTMLInputElement | null;
