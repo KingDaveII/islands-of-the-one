@@ -369,6 +369,37 @@ describe('the Calendar tab (demo mode)', () => {
     expect(problems).toEqual([]);
     await page.close();
   });
+
+  it('steps from the week on screen with a key pressed the moment it appears', async () => {
+    // Once in CI an arrow key right after "today" stepped from the week before (still held by
+    // the key handler until Preact's effects ran after the paint) and so stayed on this week.
+    const problems: string[] = [];
+    const page = await open('#/calendar', problems);
+    await page.locator('.week-grid .block').first().waitFor();
+    const name = page.locator('.week-name');
+    const thisWeek = (await name.textContent()) ?? '';
+    await page.getByRole('button', { name: 'Earlier week' }).click();
+    await expect.poll(() => name.textContent(), SLOW).not.toBe(thisWeek);
+    const lastWeek = await name.textContent();
+    await page.getByRole('button', { name: 'today' }).click();
+    await expect.poll(() => name.textContent(), SLOW).toBe(thisWeek);
+    await nextWeek(page);
+
+    // ArrowLeft in the same task that draws this week again: before any effect can run.
+    await page.evaluate(`(() => {
+      const el = document.querySelector('.week-name');
+      const seen = new MutationObserver(() => {
+        if (el.textContent !== ${JSON.stringify(thisWeek)}) return;
+        seen.disconnect();
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true }));
+      });
+      seen.observe(el, { subtree: true, childList: true, characterData: true });
+    })()`);
+    await page.getByRole('button', { name: 'today' }).click();
+    await expect.poll(() => name.textContent(), SLOW).toBe(lastWeek);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
 });
 
 describe('the Calendar tab’s changes (demo mode, its own fake)', () => {
