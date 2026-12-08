@@ -422,12 +422,252 @@ Noted by GAME DESIGN and not yet decided (handover, 2026-12-07). Each is somethi
 
 ### Enemy mechanics per family
 
+Four families, each with its own way of asking the player a question. The table is the one-line version; the specs below it say how each enemy behaves, with numbers proposed for `tuning.json` (a spec's numbers are proposals until `lead-dev` applies them; the Husks' are as built, in `docs/design/combat.md` §8).
+
 | Family | Signature mechanic | Drops |
 | --- | --- | --- |
 | Husks | Shell is armor-poise: break it before core damage lands; drawn to Sparkglass you carry. Elites from Ring II: the Storm-Husk (air; pulls you in, flings Peelings, core shows when it stops), the Cloud-Husk (water; a fog bank hatching Peelings, core glints before it strikes), the Fire-Husk (fire; collapses inward and bursts if not broken first). The Glowing Shell attacks only when struck or when you carry more than 20 wild glass; broken it drops double, carried unbroken in a Veil-cloth bag it sells to the Wet House for triple | Sparkglass |
 | The Unwritten | Fast boarding, steal Sparkglass before killing; Veil-Cutters cut letters out of the Veil; Choristers erase buffs; Figureheads (heavy) grab a player and drag them toward the rail, and are stunned 3 s by reading their ship's name back (a Scribing rubbing, used as a consumable); some surrender and leave messages | Stolen goods, messages |
 | Choirs | Pattern-based constructs. Ophanim come in fours and never turn as they move (Ezekiel 1:17): step out of their lines and close their eyes by hitting them. Seraphim shift through 3 phases, each announced by a three-beat "Holy, holy, holy". Cherubim sweep the room with the turning sword. Malakhim carry Enochian warnings and sometimes deliver lore instead of attacking | Construct parts, lore |
 | Dream-Spawn | Floors rearrange and enemies "re-dream" with mutated stats if you linger; content shifts with finished Works | Dream materials, prophetic murals |
+
+#### How a spec reads, and the rules every enemy keeps
+
+A spec gives, per enemy: **role**, **weight class**, **movement**, **attacks** (startup = the telegraph, active, recovery, in ms, as in the player's timing model), **poise** (the shell or plating layers, as in `shell: [...]`), the **perfect-dodge window**, and what makes it different to fight. Poise works as for Husks: the outermost layer holds (the enemy keeps attacking, knockback reduced), a break staggers it and interrupts any wind-up, and only `shellBreakCoreFactor` of that hit's core damage lands. Choir plating and Unwritten armor are the same bar under other names; plating never regrows, and only the Nutshell-style inner layer does where a spec says so.
+
+The Husks as built, for scale (damage is HP of the player's 100):
+
+| Enemy | Weight | Speed | Poise / core | Attack (startup / active / recovery) | Tracks for | Damage |
+| --- | --- | --- | --- | --- | --- | --- |
+| Peeling | light | 72 | 8 / 16 | Lunge 450 / 170 / 500 | 280 ms | 12 |
+| Nutshell | heavy | 34 | 30 + 20 / 50 | Slam 900 / 70 / 700 | 360 ms | 24 |
+
+**Four rules for every new attack** (a test in `packages/shared` can check all of them from the data):
+
+1. **Telegraph floor.** Any attack that can hurt has a startup of at least 400 ms, in the telegraph color, with a ground decal if it covers an area. The Peeling's 450 ms is the shortest in the game; nothing is shorter.
+2. **Lock lead.** An attack follows the player only for `trackMs`, then locks, and the lock comes at least 170 ms before the active frames (a human's reaction, with the dodge's own 0 ms startup). If you saw it, you can dodge it.
+3. **Dodge cadence.** The dodge's start-to-start time is 640 ms (210 active + 50 recovery + 380 cooldown). Two hits that the same dodge position must answer are at least 640 ms apart; patterns use 700. Hits in different places that one step answers (rain, spread shots) may be closer if no two areas overlap.
+4. **Damage budget.** A light enemy's hit takes 6–12 HP, a medium one's 14–20, a heavy one's 20–26, a boss pattern's up to 26; no single hit takes a quarter of the bar except a boss's, and nothing ever takes more. A grab's damage is its hit plus its finish, and the pair stays under 30.
+
+**Perfect dodge, everywhere.** The window is the tuned `perfectDodge.windowMs` (130 ms), measured to the moment the attack would connect: the start of the active frames for a strike, the arrival of the leading edge within `marginPx` for a projectile, a beam, a ring or a sweeping blade. An attack that stays dangerous for many ticks (a beam, a ring, a blade) pays out **once per attack instance, never per tick**; a volley of projectiles pays once. Each family adds one **rider** to the perfect dodge, so the move teaches the family's lesson (keys in each family's block, all proposals): the Unwritten overreach, the Choirs open, the Dream-Spawn lose their clock.
+
+**Weight and the Haul.** Light enemies are pulled the whole way, medium half, heavy not at all (the player is pulled to it). Nothing in the three families below has a weight the Haul cannot answer: a light thief can be hooked back, a medium captain pulled half, a heavy wheel or giant reached.
+
+**Aggro.** Only Husks are drawn to the Sparkglass you carry. The Unwritten go for whoever carries the most wild glass in the party; the Choirs ignore glass and follow their pattern; the Dream-Spawn eat glass lying on the floor (the Hungerling).
+
+**Party scaling** is the book's: count and HP scale with party size. Nothing below changes a timing with party size.
+
+#### The Unwritten
+
+Raiders who struck the aleph from their own Writs (Lore §6.2). They fight on ships and in wrecks, in boarding fights of one to three rooms, and come to the player: they are fast, they go for Sparkglass first and for the Kindled second, and the fight is a chase as much as a brawl. Where a Husk wants you, an Unwritten wants what you carry. Weapons: the Hookblade's Haul is the answer to a thief running; the Sling and the Keelmaul are named for Choristers and Blank Captains.
+
+| Enemy | Role | Weight | Poise / core | Speed |
+| --- | --- | --- | --- | --- |
+| **Scratcher** | Grunt and thief | light | 6 / 14 | 88 |
+| **Veil-Cutter** | Flanker; frays the Veil | light | 10 / 24 | 80 |
+| **Chorister of the Fled** | Support: erases buffs, re-armors allies | light | 14 / 20 | 60 |
+| **Figurehead** | Heavy: grabs and drags to the rail | heavy | 60 / 70 | 34 |
+| **Blank Captain** | Commander: a three-stroke duel, calls the crew | medium | 40 / 90 | 58 |
+
+Scratchers outrun a Kindled who backs away at 0.85 × 100 = 85 px/s; that is deliberate (they are on you), and the Haul and a dodge answer it. Watch it in playtests.
+
+**Scratcher.** Moves straight at the carrier of the most wild glass; circles at the edge of its range while its attack cools down, as the Peeling does. *Snatch*: a short lunge, 450 ms wind-up (it crouches, pink, one arm out), 140 ms active, 450 ms recovery; 6 damage and, on a hit, it takes up to 2 wild glass from the run's pack and **flees** at 110 px/s toward the nearest spawn point (`S`), leaving the map after 4 s with what it took. Staggering it (the Haul, a shell break) or killing it drops everything it carries where it stands. Only one steal per Scratcher. Perfect dodge on the Snatch: voided, and the Scratcher overreaches and stands staggered for 300 ms. A Scratcher whose shell is broken and whose core is under 25% surrenders 15% of the time (seeded): it kneels, stops being hostile (the room can turn Calm), drops a handful of glass and leaves a message, a trace-like line in the pool LORE writes.
+
+**Veil-Cutter.** Approaches by the flank, aiming for the side opposite your aim (135° off it), so it punishes retreating and backing into a corner. *Cut*: a two-stroke X drawn as one telegraph (the crossed pink lines on the ground, an arc of 100° and 32 px reach), 520 ms wind-up, 120 ms active, 600 ms recovery; 8 damage and **Frayed** for 6 s: you take 25% more damage from everything. Frayed does not stack; another cut restarts it. A Live Coal, a status draught or a helmet that blocks a status clears or stops it. Perfect dodge on the Cut: voided, and any Frayed on you ends (the Veil holds again).
+
+**Chorister of the Fled.** Keeps 120 px from you and backs off when you come within 60. *Chant* ("Unsung"): she stands still for 1,200 ms with a pink ring of 96 px filling in on the ground around her, then pulses: every player buff inside the ring ends (the Keelmaul's Ballast, a timed run-seal effect; never the seal itself, a ration's heal or a food buff), and every Unwritten inside has its outermost shell layer restored by 50% of that layer's maximum (a broken layer stays broken). Cooldown 6 s. She cannot be perfect-dodged (the chant does no damage): the answer is to break her. A stagger or a shell break during the chant stops it, staggers her 600 ms and starts the cooldown. Between chants she throws scrap (*Cast-off*, a slow projectile, 600 ms wind-up, 7 damage) so she is never idle. She is why the Sling and the Haul exist.
+
+**Figurehead.** A carved saint on rope legs, slow; it advances while its arm of rope winds up. *Grab*: 800 ms wind-up (a pink line 56 px long on the ground; it follows you for 320 ms and then locks), 120 ms active, 900 ms recovery. Armored from the wind-up on. On a hit: 12 damage and you are **held**: you cannot move or dodge, but you can attack and use abilities; it walks you at 50 px/s toward the nearest wall (the rail, on a ship), you trailing 24 px behind it on the rope (inside the Hook-thrust's reach), for at most 2.5 s; at the wall it slams you for 14 and lets go. The hold ends early if the Figurehead is staggered (an outer-layer break), stunned or killed; its shell is 60, so two charged thrusts or a light-heavy-light break it. **Reading its ship's name back** (a Scribing rubbing, a consumable) stuns it for 3 s, and in that time it takes no more than normal damage and stays where it stands. Perfect dodge on the Grab: voided, the rope snaps and it is staggered 600 ms.
+
+**Blank Captain.** A duelist who fights a count: three strokes, each its own arc and its own telegraph (110° arc, 36 px reach). Stroke 1 has a 520 ms wind-up; strokes 2 and 3 follow 500 ms after the last one's recovery; hits are 700 ms apart (the dodge cadence), so each can be answered. Damage 10, 10, 16; 800 ms recovery after the third. Tracks only 300 ms per stroke. **Rally**: at 50% core it sounds a horn (1,000 ms, armored) and calls two Scratchers from the spawn points, once. Medium weight: the Haul pulls it half way. Perfect dodge on any stroke is the usual; on the **third** it opens the Captain: 1,200 ms of stagger with no poise needed, the duel's reward. The Keelmaul's Ram stopping it, and the Catch's 250 ms window on stroke 3, are the intended answers.
+
+**What is different about the family.** Husks come at you; the Unwritten come for your pack. The fight has a clock (4 s to hook a thief), a priority (the Chorister before the others), a status (Frayed) and a few moments where control is taken (the Figurehead's rope). They are fast and fragile where the Husks are slow and armored: poise is small, cores are small, mistakes are expensive.
+
+**Proposed numbers** (new top-level block `unwritten` in `packages/shared/data/tuning.json`; same keys and units as `husks.peeling`; shared rules reuse `husks.weightClasses` and `husks.knockbackMs`):
+
+```json
+"unwritten": {
+  "stealGlassMax": 2, "fleeSpeed": 110, "fleeMs": 4000, "surrenderPermille": 150, "surrenderCoreBelowPermille": 250,
+  "frayedMs": 6000, "frayedDamageFactor": 1.25,
+  "perfectDodgeOverreachMs": 300,
+  "scratcher": { "radiusPx": 6, "shell": [6], "core": 14, "speed": 88, "acceleration": 800, "friction": 1200, "mass": 0.7,
+    "weightClass": "light", "attackRangePx": 30, "attack": { "startupMs": 450, "activeMs": 140, "recoveryMs": 450 },
+    "trackMs": 260, "cooldownMs": 1000, "cooldownJitterMs": 500, "damage": 6, "hitstopMs": 50, "shake": 2,
+    "staggerMs": 380, "flinchMs": 200, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 1, "spawnMs": 500, "lungeSpeed": 240 },
+  "veilCutter": { "radiusPx": 6, "shell": [10], "core": 24, "speed": 80, "acceleration": 800, "friction": 1200, "mass": 0.8,
+    "weightClass": "light", "attackRangePx": 34, "attack": { "startupMs": 520, "activeMs": 120, "recoveryMs": 600 },
+    "trackMs": 300, "cooldownMs": 1400, "cooldownJitterMs": 600, "damage": 8, "hitstopMs": 60, "shake": 2,
+    "staggerMs": 400, "flinchMs": 220, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 1, "spawnMs": 500,
+    "cutArcDeg": 100, "cutReachPx": 32, "flankFromAimDeg": 135 },
+  "chorister": { "radiusPx": 6, "shell": [14], "core": 20, "speed": 60, "acceleration": 700, "friction": 1200, "mass": 0.7,
+    "weightClass": "light", "keepDistancePx": 120, "retreatWithinPx": 60,
+    "attack": { "startupMs": 1200, "activeMs": 100, "recoveryMs": 700 }, "trackMs": 0, "cooldownMs": 6000, "cooldownJitterMs": 1500,
+    "chantRadiusPx": 96, "shellRestoreFraction": 0.5, "interruptStaggerMs": 600,
+    "castOff": { "startupMs": 600, "activeMs": 80, "recoveryMs": 700, "trackMs": 300, "damage": 7, "projectileSpeed": 150, "rangePx": 140 },
+    "hitstopMs": 40, "shake": 1, "staggerMs": 400, "flinchMs": 220, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 2, "spawnMs": 500 },
+  "figurehead": { "radiusPx": 12, "shell": [60], "core": 70, "speed": 34, "acceleration": 300, "friction": 700, "mass": 3,
+    "weightClass": "heavy", "attackRangePx": 56, "attack": { "startupMs": 800, "activeMs": 120, "recoveryMs": 900 },
+    "trackMs": 320, "cooldownMs": 2200, "cooldownJitterMs": 800, "damage": 12, "hitstopMs": 80, "shake": 4,
+    "dragSpeed": 50, "dragMaxMs": 2500, "ropeLengthPx": 24, "railSlamDamage": 14, "nameStunMs": 3000, "perfectDodgeStaggerMs": 600,
+    "staggerMs": 700, "flinchMs": 150, "armoredKnockbackFactor": 0.3, "sparkglassDrop": 3, "spawnMs": 800 },
+  "blankCaptain": { "radiusPx": 9, "shell": [40], "core": 90, "speed": 58, "acceleration": 500, "friction": 1000, "mass": 1.6,
+    "weightClass": "medium", "attackRangePx": 36, "attack": { "startupMs": 520, "activeMs": 100, "recoveryMs": 100 },
+    "strokes": 3, "chainStartupMs": 500, "chainRecoveryMs": 800, "strokeDamage": [10, 10, 16], "strokeArcDeg": 110,
+    "trackMs": 300, "cooldownMs": 1800, "cooldownJitterMs": 600, "hitstopMs": 70, "shake": 3,
+    "rallyAtCoreFraction": 0.5, "rallyStartupMs": 1000, "rallyCount": 2, "openingMs": 1200,
+    "staggerMs": 600, "flinchMs": 150, "armoredKnockbackFactor": 0.3, "sparkglassDrop": 4, "spawnMs": 700 }
+}
+```
+
+#### The Choirs
+
+Constructs of the Throne-Chariot, still carrying out their last orders (Lore §6.3): *guard the way, let none reach the center*. They keep to ruins, Wheel-Pillar halls and deep dungeons, they are never in a hurry and they do not want anything from you. A Choir fight is **a rhythm, not a brawl**. Every Choir attack starts on a beat of the family's clock (`choirs.beatMs`, 600 ms, a slow pulse the audio keeps), they track you not at all (`trackMs` 0: the pattern is the telegraph), and nothing is random inside a fight: the seed picks which pattern a room starts with, and from then on it repeats. Learn the pattern, find the safe place, strike on the rest beats. Choirs ignore the Sparkglass you carry, and no Choir has jitter in its cooldowns.
+
+| Enemy | Role | Weight | Poise / core | Speed |
+| --- | --- | --- | --- | --- |
+| **Malakh** | Herald: warns, or fights if struck | light | 12 / 20 | 70 |
+| **Ophan** (always four) | Beam lines; closing eyes | heavy | 24 plating + 4 eyes of 10 / 40 | 28 |
+| **Seraph** | Three-phase elite, announced by the chant | heavy | 40 face plating / 120 | 40 grounded, 90 winged |
+| **Cherub** | Boss-tier door guard: four faces and the turning sword | heavy | 4 × 24 face plates / 160 | 30 |
+
+**Malakh.** Walks the ruin with its staff and does nothing until you are within 48 px, or until it is struck. Whether it delivers or fights is decided at room generation (60% deliver, seeded): a delivering Malakh stops, the Herald line is drawn (Combat is not entered, it is not hostile), and it offers the Choirs' word once. A fighting Malakh is a light melee enemy: *Strike*, 600 ms wind-up (it raises the staff, pink, and its warning glyphs flare), 100 ms active, 600 ms recovery; 10 damage. A struck delivering Malakh fights from then on and the encounter's offered word is lost. Perfect dodge is the usual. It is the one Choir that can be killed in a few hits; killing it drops lore, not parts.
+
+**Ophan.** A wheel of two rings; four of them come as one formation, a 2 × 2 square about 80 px apart, and they **never turn**: the formation slides along the four compass lines only, switching direction every 4 beats. Each wheel has four eyes at north, east, south and west. On each of its own beats an eye opens (the formation staggers them, one wheel per beat), and 700 ms later it fires a beam along that compass line: 10 px wide, 160 px long, 150 ms active, 16 damage. The open eye glows telegraph pink as it widens and the beam's line is drawn dithered on the ground at once. A hit on the wheel from the side an open eye faces lands on that eye (poise 10: one light hit shuts it, and it cannot open again for 5 s); any other hit chips the 24-point plating, which staggers the wheel 700 ms when it breaks. **All four eyes shut: blind**, staggered 2,500 ms with the core exposed. The beams make a grid on the floor; the cells between them are safe; closing an eye means standing in its line while it winds up, so the risk is the player's choice. Perfect dodge on a beam: the line's first tick within the margin; one reward per beam.
+
+**Seraph.** An elite alone in its room, never in a crowd. Its three phases are announced by the **chant**: three beats (0, 600, 1,200 ms) of "Holy, holy, holy" (ΑΓΙΟΣ) and a pulse of fire at 1,800 ms, a ring growing to 72 px from the 1,200 ms mark (the telegraph), 18 damage. It cannot be hurt during a chant.
+- **Phase 1, the face veiled.** Core invulnerable; only the 40-point face plating takes damage. It casts *Ring of fire*: a decal fills at its feet for 700 ms, then a ring expands at 80 px/s, 10 px thick, up to 120 px (about 125 ms to cross a place), 14 damage, every 2.6 s. Ends when the plating breaks (and it staggers 700 ms) or after 14 s, whichever first, so the phase cannot be waited out.
+- **Phase 2, grounded.** Core takes damage; it walks at 40. *Stomp* (800 ms wind-up, 100 active, 700 recovery, 36 px around it, 20 damage) and *Flame columns*: three columns, one at your place when cast, then at two later positions, 900 ms apart, each marked 500 ms before it erupts (the first follows you 400 ms), 14 damage. Ends at 50% core.
+- **Phase 3, winged.** It hovers around the room and cannot be targeted. *Dive*: a pink line 140 px long on the ground, 800 ms wind-up (it follows 400 ms), a dive of 200 ms at 320 px/s, a landing blast of 28 px (20 damage), then it stands grounded and vulnerable for 2,000 ms; dives are 3.5 s apart.
+- **Perfect dodge on the chant's pulse** staggers it 1,500 ms at the start of the next phase (the "opening").
+
+**Cherub.** The door-guard: it stands before an exit seal and the way opens when it falls. It has an orbiting sword, always turning (a blade 8 px wide on a 40–76 px reach, one turn in 5,000 ms, so it crosses any given place once every 5 s, 18 damage), and **four faces**, one toward you at a time, taken in order (human, lion, ox, eagle), each with its own pattern, each lasting one pattern and 1,400 ms of rest in between. Hits that reach it land on the **plate of the face showing** (24 poise each); the core takes nothing until all four are broken. A broken plate staggers it 700 ms and **that face's pattern is gone for the fight**, and the sword turns 15% faster for each face lost; with all four gone the sword is 60% faster and it is the only danger left, with the core exposed.
+- **Human:** the sword's direction reverses every 2 beats for 4 beats (the dodge the player expects fails once).
+- **Lion:** 900 ms wind-up (it paws, pink line 140 px, locks after 400 ms), a lunge at 220 px/s, 26 damage, then 1,000 ms recovery. Hitting a wall staggers it 1,500 ms.
+- **Ox:** 900 ms wind-up, then a shockwave ring expanding at 90 px/s to 130 px, 12 px thick, 18 damage; 900 ms recovery.
+- **Eagle:** the sword is thrown out along a pink line, 800 ms wind-up (it follows 400 ms), 700 ms out to 112 px, 700 ms back, 20 damage each pass; the orbit pauses while it is away.
+- Perfect dodge works against the blade, the lunge, the ring and the thrown sword; the face's **opening** is 1,200 ms of stagger after the third perfect dodge of that face's pattern in one pass (the rider here is *per face*).
+
+**What is different about the family.** No chase and no thieves: the room is a puzzle with a rhythm, and a mistake costs one hit rather than a swarm. Plating is the Choir's poise, it never regrows, and the heavy class means a Haul brings you to them. The Keelmaul and the Hook-thrust break plate; lights are for the core once it shows.
+
+**Proposed numbers** (new top-level block `choirs`):
+
+```json
+"choirs": {
+  "beatMs": 600, "perfectDodgeOpeningMs": 1200, "cooldownJitterMs": 0,
+  "malakh": { "radiusPx": 6, "shell": [12], "core": 20, "speed": 70, "acceleration": 700, "friction": 1200, "mass": 0.8,
+    "weightClass": "light", "attackRangePx": 30, "attack": { "startupMs": 600, "activeMs": 100, "recoveryMs": 600 },
+    "trackMs": 300, "cooldownMs": 1200, "damage": 10, "hitstopMs": 50, "shake": 2, "staggerMs": 400, "flinchMs": 200,
+    "armoredKnockbackFactor": 0.5, "sparkglassDrop": 0, "spawnMs": 500, "deliverPermille": 600, "readRangePx": 48 },
+  "ophan": { "radiusPx": 12, "shell": [24], "core": 40, "speed": 28, "acceleration": 200, "friction": 600, "mass": 4,
+    "weightClass": "heavy", "formation": 4, "formationSpacingPx": 80, "slideBeats": 4,
+    "eyes": { "count": 4, "poise": 10, "closedMs": 5000, "openLeadMs": 700 },
+    "beam": { "startupMs": 700, "activeMs": 150, "recoveryMs": 450, "widthPx": 10, "lengthPx": 160, "damage": 16 },
+    "trackMs": 0, "blindMs": 2500, "hitstopMs": 70, "shake": 3, "staggerMs": 700, "flinchMs": 150,
+    "armoredKnockbackFactor": 0.3, "sparkglassDrop": 0, "spawnMs": 900 },
+  "seraph": { "radiusPx": 14, "shell": [40], "core": 120, "speed": 40, "wingedSpeed": 90, "acceleration": 300, "friction": 700, "mass": 5,
+    "weightClass": "heavy", "trackMs": 0, "hitstopMs": 90, "shake": 5, "staggerMs": 700, "flinchMs": 150, "armoredKnockbackFactor": 0.3,
+    "chant": { "beats": 3, "pulseRadiusPx": 72, "pulseTelegraphMs": 600, "pulseDamage": 18 },
+    "phase1": { "maxMs": 14000, "ring": { "startupMs": 700, "speed": 80, "maxRadiusPx": 120, "thicknessPx": 10, "damage": 14, "cooldownMs": 2600 } },
+    "phase2": { "endsAtCoreFraction": 0.5,
+      "stomp": { "startupMs": 800, "activeMs": 100, "recoveryMs": 700, "radiusPx": 36, "damage": 20 },
+      "columns": { "count": 3, "gapMs": 900, "telegraphMs": 500, "trackMs": 400, "radiusPx": 20, "damage": 14 } },
+    "phase3": { "dive": { "startupMs": 800, "trackMs": 400, "lengthPx": 140, "speed": 320, "landingRadiusPx": 28, "damage": 20, "groundedMs": 2000, "cooldownMs": 3500 } },
+    "sparkglassDrop": 0, "spawnMs": 1000 },
+  "cherub": { "radiusPx": 16, "shell": [24, 24, 24, 24], "core": 160, "speed": 30, "acceleration": 250, "friction": 700, "mass": 6,
+    "weightClass": "heavy", "trackMs": 0, "restMs": 1400, "hitstopMs": 100, "shake": 6, "staggerMs": 700, "flinchMs": 150, "armoredKnockbackFactor": 0.3,
+    "sword": { "reachFromPx": 40, "reachToPx": 76, "widthPx": 8, "turnMs": 5000, "damage": 18, "speedUpPerFacePermille": 150 },
+    "human": { "reverseEveryBeats": 2, "beats": 4 },
+    "lion": { "startupMs": 900, "trackMs": 400, "lengthPx": 140, "speed": 220, "damage": 26, "recoveryMs": 1000, "wallStaggerMs": 1500 },
+    "ox": { "startupMs": 900, "ringSpeed": 90, "ringMaxRadiusPx": 130, "ringThicknessPx": 12, "damage": 18, "recoveryMs": 900 },
+    "eagle": { "startupMs": 800, "trackMs": 400, "outMs": 700, "backMs": 700, "rangePx": 112, "widthPx": 10, "damage": 20 },
+    "sparkglassDrop": 0, "spawnMs": 1200 }
+}
+```
+
+Choirs drop construct parts, not Sparkglass: a `drops` entry in the loot data (LORE names the parts), not in `tuning.json`; the `sparkglassDrop: 0` above is deliberate.
+
+#### The Dream-Spawn
+
+The giants' dreams, pooled in the caves under Sleeper Shards and given shape (Lore §6.4). They are wrong-scaled and warm, and the floor they stand on is not trustworthy. The family's mechanic is **the dream clock**: a room's clock starts when its first enemy wakes. At 45 s the mural brightens and a low sound plays (the "stir"); at 60 s, if any Dream-Spawn is still alive, the room **re-dreams**: every living Dream-Spawn in it is replaced at full poise and core with **one mutation each**, drawn by the seed, and the walls shift to another template of the same room (it moves nothing the player holds). At most twice a room. Fast play never sees it; lingering does. Reading a mural (the rite) shows which mutation a floor's rooms will carry and costs a few seconds of the clock, never more than it gives back. A perfect dodge **stops the clock for 5 s** (the rider). The dream also changes with finished Works: each Work adds one mutation to the pool (and the pool, not the timing, is what changes).
+
+| Mutation | What it does |
+| --- | --- |
+| **Swollen** | Core × 1.5, speed × 0.8 |
+| **Hasty** | Speed × 1.3, wind-ups × 0.85 (never under the 400 ms floor) |
+| **Doubled** | On death it splits into two at half core |
+| **Wrong-scaled** | Radius × 1.4, damage × 1.3, weight one class heavier |
+
+| Enemy | Role | Weight | Poise / core | Speed |
+| --- | --- | --- | --- | --- |
+| **Hungerling** | Swarmer that eats dropped glass and grows | light, medium when fed 3 times | 10 / 18 | 66 |
+| **Felled Gardener** | Zone control: pruning hook and thorn beds | medium | 18 / 40 | 50 |
+| **Tablet-Wraith** | Caster that washes away as it fights | light | 8 / 30 | 54 |
+| **Mahaway** | Winged mini-boss | medium | 36 + 24 tablet / 110 | 70, dive 300 |
+| **Dream-lord** | Dungeon boss, one per Sleeper | heavy | 40 + 30 / 220 | 36 |
+
+**Hungerling.** Chases the nearest **dropped** Sparkglass on the floor, then you. Within 14 px of dropped glass it eats it (a meal): +25% damage and radius, three meals at most; at three it counts as medium. What it ate drops again when it dies. *Bite*: 420 ms wind-up (the lowest in the family, its jaw drawn, pink), 120 ms active, 520 ms recovery; 10 damage. Perfect dodge: voided. Different from a Peeling: it is drawn to the floor, so picking up what drops (and dropping nothing) is part of the fight.
+
+**Felled Gardener.** A tall wrong-scaled figure with a pruning hook, from the dream of the garden destroyed. *Prune*: a wide cleave, 180° and 36 px, 650 ms wind-up, 120 ms active, 650 ms recovery; 18 damage; locks 300 ms before it lands. *Sow*: every 5 s it plants a **bed** (a 20 px ring) at its feet or near you, up to three; after a 3 s grow (the ring dithers in) it **blooms** into thorns for 200 ms, 10 damage; any hit on a bed before then (one strike) wilts it. The beds make the Gardener a place-the-fight enemy: move it, cut beds, step past.
+
+**Tablet-Wraith.** A pale thing holding a dripping tablet, ignoring other bodies. Keeps 110 px away and backs off at 70. *Cast*: three tablets in a 24° fan, 110 px/s, 150 px, 8 each, 600 ms wind-up (locks 300 ms before it fires), 700 ms recovery, every 2.2 s. **Every cast costs it 20% of its core**: the names wash off and it dissolves after the fifth, dropping nothing, and what it drops when killed is scaled by the core left. So you may dodge and wait, or rush in for the full drop. Perfect dodge on a fan: one reward.
+
+**Mahaway.** The winged giant who carried the dreams between Sleepers; the mini-boss of a Sleeper's upper floors. *Dive*: a 120 px line, 800 ms wind-up (follows 400 ms), a 250 ms dive at 300 px/s, 900 ms recovery, 20 damage. *Tablet rain*: five tablets land in a loose line over 1,200 ms, each a 14 px circle marked 900 ms ahead, no two overlapping, 12 damage each. His second layer, a tablet (24 poise), is **refilled** at one of three tablet stacks in the room: he lands there for 1,500 ms to do it, vulnerable and interruptible by a stagger. Medium weight; flies (walls never stop him; the Sling and the Haul reach him, nothing else does).
+
+**Dream-lord.** The Sleeper's own dream, at the bottom of its dungeon (one for Ohya, one for Hahya, and the lesser giant's; their names and looks are LORE's). One template here: *Reach* (a giant hand: a 36 px circle marked 1,000 ms, three in a row 700 ms apart, 20 damage), *Yawn* (a 90° cone, 100 px, 1,200 ms wind-up, follows 500 ms, 22 damage, pushes you), and three Hungerlings called now and again. At 66% and 33% core the arena **re-dreams** (shifts to another template, with a chant-like beat), and the room's mutation pool applies to what it summons. The per-Sleeper patterns are written with the dungeon pass.
+
+**What is different about the family.** The fight does not hold still: waiting is paid for by mutations, and the floor and the foe change. Where the Choirs reward patience and the Unwritten punish it with theft, the Dream-Spawn punish it with the clock. Their drops are dream materials (loot data).
+
+**Proposed numbers** (new top-level block `dreamSpawn`):
+
+```json
+"dreamSpawn": {
+  "stirMs": 45000, "redreamMs": 60000, "redreamMax": 2, "perfectDodgeClockStopMs": 5000,
+  "mutations": {
+    "swollen": { "coreFactor": 1.5, "speedFactor": 0.8 },
+    "hasty": { "speedFactor": 1.3, "startupFactor": 0.85 },
+    "doubled": { "splitCoreFraction": 0.5 },
+    "wrongScaled": { "radiusFactor": 1.4, "damageFactor": 1.3, "weightStep": 1 }
+  },
+  "hungerling": { "radiusPx": 6, "shell": [10], "core": 18, "speed": 66, "acceleration": 600, "friction": 1100, "mass": 0.7,
+    "weightClass": "light", "attackRangePx": 28, "attack": { "startupMs": 420, "activeMs": 120, "recoveryMs": 520 },
+    "trackMs": 240, "cooldownMs": 900, "cooldownJitterMs": 500, "damage": 10, "hitstopMs": 50, "shake": 2,
+    "staggerMs": 380, "flinchMs": 200, "armoredKnockbackFactor": 0.4, "sparkglassDrop": 1, "spawnMs": 500, "lungeSpeed": 230,
+    "eatRangePx": 14, "mealGrowthPermille": 250, "mealsMax": 3 },
+  "gardener": { "radiusPx": 9, "shell": [18], "core": 40, "speed": 50, "acceleration": 450, "friction": 900, "mass": 1.6,
+    "weightClass": "medium", "attackRangePx": 36, "attack": { "startupMs": 650, "activeMs": 120, "recoveryMs": 650 },
+    "pruneArcDeg": 180, "trackMs": 350, "cooldownMs": 1600, "cooldownJitterMs": 700, "damage": 18, "hitstopMs": 80, "shake": 3,
+    "sow": { "everyMs": 5000, "bedRadiusPx": 20, "growMs": 3000, "bloomMs": 200, "damage": 10, "bedsMax": 3 },
+    "staggerMs": 600, "flinchMs": 180, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 2, "spawnMs": 700 },
+  "wraith": { "radiusPx": 7, "shell": [8], "core": 30, "speed": 54, "acceleration": 500, "friction": 1000, "mass": 0.5,
+    "weightClass": "light", "passThroughBodies": true, "keepDistancePx": 110, "retreatWithinPx": 70,
+    "cast": { "startupMs": 600, "activeMs": 80, "recoveryMs": 700, "trackMs": 300, "count": 3, "spreadDeg": 24, "projectileSpeed": 110, "rangePx": 150, "damage": 8 },
+    "cooldownMs": 2200, "cooldownJitterMs": 800, "washPerCastPermille": 200, "hitstopMs": 40, "shake": 1,
+    "staggerMs": 380, "flinchMs": 200, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 2, "spawnMs": 600 },
+  "mahaway": { "radiusPx": 11, "shell": [36, 24], "core": 110, "speed": 70, "acceleration": 500, "friction": 900, "mass": 1.5,
+    "weightClass": "medium", "flies": true,
+    "dive": { "startupMs": 800, "activeMs": 250, "recoveryMs": 900, "trackMs": 400, "lengthPx": 120, "speed": 300, "damage": 20 },
+    "rain": { "startupMs": 900, "durationMs": 1200, "count": 5, "radiusPx": 14, "damage": 12 },
+    "tabletRefillMs": 1500, "tabletStacks": 3, "cooldownMs": 1800, "cooldownJitterMs": 700, "hitstopMs": 80, "shake": 4,
+    "staggerMs": 800, "flinchMs": 150, "armoredKnockbackFactor": 0.3, "sparkglassDrop": 3, "spawnMs": 900 },
+  "dreamLord": { "radiusPx": 18, "shell": [40, 30], "core": 220, "speed": 36, "acceleration": 250, "friction": 700, "mass": 8,
+    "weightClass": "heavy", "reach": { "startupMs": 1000, "radiusPx": 36, "count": 3, "gapMs": 700, "damage": 20 },
+    "yawn": { "startupMs": 1200, "trackMs": 500, "rangePx": 100, "coneDeg": 90, "damage": 22, "pushPx": 40 },
+    "summonCount": 3, "redreamAtCoreFractions": [0.66, 0.33], "hitstopMs": 100, "shake": 6,
+    "staggerMs": 800, "flinchMs": 150, "armoredKnockbackFactor": 0.2, "sparkglassDrop": 0, "spawnMs": 1200 }
+}
+```
+
+**Shared proposal** (new top-level block `enemyRules`, so one test checks every enemy): `telegraphFloorMs` 400, `lockLeadMs` 170, `dodgeCadenceMs` 640.
+
+#### Questions for David (enemy specs)
+
+1. A third status: may the Veil-Cutter's **Frayed** (+25% damage taken for 6 s, cured by a Live Coal or a draught) exist beside the Seal and the Ballast? The Veil-Cutter waits on this.
+2. When a Scratcher gets away, are the (up to 2) wild glass it took **gone for good**, or **recoverable** (they sink into the nearest haze-bank like a death's)? Proposed: gone, it is the cost of not hooking it.
+3. May a Kindled kill a Scratcher that has surrendered (kneeling, not hostile), and does it cost anything (a trace, a title)?
+4. Does a finished Work make the dream **gentler or stranger**? Proposed: stranger (one more mutation per Work); the lore says only that it changes.
+5. Do you want the Cherub as the door-guard of every Choir ruin, or only in deep dungeons and Wheel-Pillar halls? (It sets how many boss-tier fights there are before the alpha.)
+6. The Choir beat is a slow 600 ms pulse and the audio must keep it: are you happy for the music to be tied to a combat clock?
+7. May the **Figurehead hold** take your dodge away while you are gripped? Proposed: yes, for at most 2.5 s, since you can still fight; the alternative is a dodge that breaks the rope.
 
 ### Party play
 
