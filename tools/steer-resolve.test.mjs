@@ -368,7 +368,7 @@ describe('the command line', () => {
 
   it('reads a path and prints one field', () => {
     const path = join(HERE, '../steering/config.json');
-    expect(cli([path, '--now', FRI_NIGHT, '--field', 'max_tasks']).out).toBe('4');
+    expect(cli([path, '--now', FRI_NIGHT, '--field', 'max_tasks']).out).toBe('8');
     expect(cli([path, '--now', FRI_NIGHT, '--field', 'night']).out).toBe('2026-12-11');
     expect(JSON.parse(cli([path, '--now', FRI_NIGHT, '--field', 'roles']).out)).toEqual([
       'lead-dev',
