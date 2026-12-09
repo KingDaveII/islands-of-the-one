@@ -650,16 +650,18 @@ export function isWeaponAvailable(t: Tuning, weaponId: string): boolean {
   return t.weaponRoster.some((w) => w.id === weaponId && !w.locked) && weaponId in t.weapons;
 }
 
-/** Convert tuning (human units) into integer sim parameters for one weapon. */
 /**
- * The consumables a run knows, compiled from the tuning (no weapon needed):
- * the server reads a slot's cap (`stackMax`) here when it fills the slots
- * at the start of a run.
+ * The consumables a run knows, compiled from the tuning (no weapon needed).
+ * Each slot is capped at `stackMax` = max(1, round(tuning stackMax)). The
+ * server fills the slots with `slotCap` from @iot/shared, which uses the
+ * same rounding (apps/server/test/runs.test.ts checks they agree); if they
+ * ever differed, the sim's cap wins, since `createRun` caps what it is given.
  */
 export function consumableKinds(t: Tuning): Consumable[] {
   return [consumable('ration', t.consumables.ration)];
 }
 
+/** Convert tuning (human units) into integer sim parameters for one weapon. */
 export function compileTuning(t: Tuning, weaponId: string): Params {
   const weapon = t.weapons[weaponId];
   if (!weapon) throw new Error(`unknown weapon "${weaponId}"`);

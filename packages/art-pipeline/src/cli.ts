@@ -23,7 +23,16 @@ function main(argv: string[]): number {
     }
     let failed = 0;
     const all = rest.includes('--all');
-    if (all || sheets.includes(ICON_BOARD_NAME)) console.log(`${ICON_BOARD_NAME}: → ${writeIconBoard(REPO_ROOT).join(', ')}`);
+    if (all || sheets.includes(ICON_BOARD_NAME)) {
+      try {
+        console.log(`${ICON_BOARD_NAME}: → ${writeIconBoard(REPO_ROOT).join(', ')}`);
+      } catch (e) {
+        if (!(e instanceof PipelineError)) throw e;
+        failed++;
+        console.error(`${ICON_BOARD_NAME}: build failed`);
+        for (const p of e.problems) console.error(`  ${p}`);
+      }
+    }
     for (const sheet of sheets.filter((s) => s !== ICON_BOARD_NAME)) {
       try {
         const r = buildAndWrite(sheet);

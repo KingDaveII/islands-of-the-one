@@ -13,12 +13,16 @@ import { itemDef } from './items.js';
 /** How many consumable slots there are (tuning.json `consumables.slots`). */
 export const CONSUMABLE_SLOT_COUNT: number = Math.max(1, Math.trunc(defaultTuning.consumables.slots));
 
-/** The most of a consumable one slot holds (its tuning's `stackMax`), or 0 for an item the run doesn't know. */
+/**
+ * The most of a consumable one slot holds, or 0 for an item the run doesn't
+ * know. The sim's rounding (`consumableKinds` in @iot/sim: max(1, round(stackMax))),
+ * so the count the server fills a slot with is the count the sim keeps.
+ */
 export function slotCap(itemId: string): number {
   const entry: unknown = (defaultTuning.consumables as Record<string, unknown>)[itemId];
   if (typeof entry !== 'object' || entry === null) return 0;
   const cap = (entry as { stackMax?: unknown }).stackMax;
-  return typeof cap === 'number' && Number.isFinite(cap) ? Math.max(0, Math.trunc(cap)) : 0;
+  return typeof cap === 'number' && Number.isFinite(cap) ? Math.max(1, Math.round(cap)) : 0;
 }
 
 /** An item a slot can hold: of kind `consumable`, and one the run knows (a cap in the tuning). */
