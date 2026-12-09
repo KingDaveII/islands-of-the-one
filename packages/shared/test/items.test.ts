@@ -68,7 +68,7 @@ describe('items.json', () => {
 
   it('uses no retired glossary word and no banned name in any id, name or card text', () => {
     for (const item of ITEMS) {
-      for (const text of [item.id, item.name, item.description]) {
+      for (const text of [item.id, item.name, item.description, item.from ?? '']) {
         expect(BANNED.test(text), text).toBe(false);
         const words = text.toLowerCase().split(/[^a-z]+/);
         for (const retired of RETIRED_WORDS) expect(words, text).not.toContain(retired);
@@ -81,7 +81,7 @@ describe('items.json', () => {
     const lacking: string[] = [];
     for (const item of ITEMS) {
       expect(item.description.trim(), item.id).not.toBe('');
-      for (const ch of `${item.name}${item.description}`)
+      for (const ch of `${item.name}${item.description}${item.from ?? ''}`)
         if (!DRAWABLE_CHARS.has(ch))
           lacking.push(`${item.id}: "${ch}" (U+${ch.codePointAt(0)?.toString(16)})`);
     }
@@ -111,6 +111,9 @@ describe('items.json', () => {
     expect(itemDef('ration')?.description).toBe(
       "Hard bread wrapped in sailcloth, from a sailor's pack. Nobody came back for it. It tastes of little and fills you up.",
     );
+    // Its tooltip's From line (GAME DESIGN, The Ration; #271): data, not client code.
+    expect(itemDef('ration')?.from).toBe('cooked from pale grain; chests');
+    expect(itemDef('black-stone')?.from).toBeNull();
     expect(SKILL_NAMES.cooking).toBe('Cooking');
     expect(itemDef('wild-sliver')?.skill).toBeNull();
     expect(ITEM_KINDS).toEqual(['currency', 'sparkglass', 'material', 'consumable', 'lore', 'weapon']);
@@ -189,6 +192,10 @@ describe('validateItemsData', () => {
       expect(problemsOf([{ ...good, stackLimit }]), String(stackLimit)).toHaveLength(1);
     expect(problemsOf([{ ...good, description: 7 }])).toHaveLength(1);
     expect(problemsOf([{ ...good, description: 'Stone \u05d0' }])).toHaveLength(1);
+    expect(problemsOf([{ ...good, from: 'chests' }])).toEqual([]);
+    expect(problemsOf([{ ...good, from: '' }])).toHaveLength(1);
+    expect(problemsOf([{ ...good, from: 7 }])).toHaveLength(1);
+    expect(problemsOf([{ ...good, from: 'chests \u05d0' }])).toHaveLength(1);
     expect(problemsOf([{ ...good, skill: 'smithing' }])).toHaveLength(1);
     expect(problemsOf([{ ...good, skill: null }])).toHaveLength(1);
     expect(problemsOf([{ ...good, rarity: 'rare' }])).toEqual([

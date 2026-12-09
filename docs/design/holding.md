@@ -325,7 +325,8 @@ the Kindled and stops at the layout's edges.
 **Touch** (M2 Task 10, [controls.md](controls.md) §6): the left stick roams (walk, then run, as the pad). The
 action cluster holds the USE button alone, over the pack button, whenever a prompt is up (the prompt shows its verb
 alone on touch); the **gear**, top right, is the `menu` binding: it closes what is open, else leaves for the start
-screen, as `back()` does. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
+left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control
@@ -373,7 +374,8 @@ panel at the three window sizes.
   line: GAME DESIGN's list of M2 toast kinds doesn't include them, and they are panel lines in its screen list
   (Task 7 told GAME DESIGN so).
 - **Task 8, the weapon rack:** done (§14). What stays for later: ART's `prop-weapon-rack` sheet replaces the placeholder
-  box when it lands (the contract is written); the hung sprites at the pegs, the Sling's and the Keelmaul's combat,
+  box when it lands (the contract is written); the Sling's and the Keelmaul's combat (the hung sprites at the pegs are
+  drawn, #256),
   and M3's wreck, which takes the kit's place (`m2Scaffold`); the Forge's rusted-weapon state (`NEEDS_SMITH`).
 - **Boats:** the `landing` on the south shore.
 - **Task 7, sleep, the away card and toasts:** done (§13). What stays for later: ART's `sit` row on the sheathed
@@ -619,7 +621,7 @@ first and the tide's on the same day, `not-due`, `pack-full` keeping it due, the
 `POST /api/kesh/sliver` racing give exactly one sliver); `apps/client/src/game/keshTalk.test.ts` (the flows
 as a state machine: the menu, each topic's steps, the first-sliver step present or absent, the due toss
 before the menu, Close at any step), `render/keshToss.test.ts` (the release frame, the arc's start at the
-`hand` point, whole-pixel flight), `render/keshFraming.test.ts` (the camera margin, above) and
+`hand` point, whole-pixel flight, the clay tile's turn), `render/keshFraming.test.ts` (the camera margin, above) and
 `game/holdingView.test.ts` (`nearKesh`, `hudRects`). `tools/screenshots-m2-4b.mjs` runs it end to end;
 shots: `docs/screenshots/m2-4b/`.
 
@@ -719,8 +721,12 @@ style by element (`sigilStyle`: earth heavy and straight, water a long wave, fir
 is passed through; only earth is drawn in M2.
 
 **The client.** Plots draw on the world camera (`render/plots.ts`, with ART's seal kit, #125, and field ground,
-#123; the unnamed plot and the clay tile are still placeholders in palette tokens): nothing before the Name; an unnamed plot
-as a faint dotted outline (`plotOutline`) with the USE prompt at its interact point and LORE's tooltip "Ground,
+#123, and plot looks, #156): nothing before the Name; an unnamed plot from ART's plot looks (`plot-looks.png` +
+`plot-looks.json`, drawn untinted): a grey cairn at each corner (`corner`, the north-west one as drawn, flipped on
+X, Y or both for the others), the 8 × 2 `dash` end to end along each side between them (transposed on the west and
+east sides; `unnamedOutline`), both at 2 world px per sheet px (`PLOT_OUTLINE_SCALE`, ART 2026-12-09: a 24 px cairn,
+a 16 × 4 dash, nine a side on a 192 px plot), and the seamless 64 px `pebbles` at 1 world px per sheet px, like the
+field ground, tiled over the whole plot from its corner, under the outline, with the USE prompt at its interact point and LORE's tooltip "Ground,
 but not yet ground for anything. Give it a word."; a named plot with its ground inside (ART's
 field ground, #123: `field-ground-64px.png` + `field-ground.json`, one seamless 64 px cell per state, `unsown` until
 the field is sown, `sown`, and `faded` once its line has faded, sown or not (`fieldGroundCell`), drawn untinted and
@@ -765,8 +771,10 @@ every 12 min" (the cycle at its real length, §12; with ישן, "+3% for keeping
 every 20 s" in its place while working here), the basket count, "Next in 12 min" (`nextInLine`, rounded up to the
 minute; "Resting while your Writ is dark." while dark), Farming's level and XP to the next, and WORK HERE / STOP
 WORKING, TAKE ALL, BUILD HERE (§12), RENAME; faded, "Faded into the haze with your Writ's first line. Feed your
-Writ and it will remember." and no buttons. **Kesh's tosses** (§10): the `word` toss flies a placeholder clay
-tile (`clayTile`, a small rectangle drawn as a sprite texture) and lands showing the word's letters from the
+Writ and it will remember." and no buttons. **Kesh's tosses** (§10): the `word` toss flies ART's clay tile
+(plot looks, #156) at 2 world px per sheet px (`CLAY_TILE_SCALE`, 24 × 18, centred on the release frame's `hand`),
+turning as it flies: `clay-tile`, `clay-tile-tilt`, `clay-tile-edge`, the tilt mirrored, one frame
+every `kesh.wordSpinFrameMs` (75) from the launch (`clayTileFrameAt`), and lands showing the word's letters from the
 letter sheet for a float's time; the `seeds` toss flies the `grey-seeds` item icon and floats "+4". **The
 Words tab** of the inventory ([inventory.md](inventory.md)) lists every known tile.
 
@@ -782,7 +790,8 @@ from the store then the pack, work and take at a field, the trickle: 15 min give
 more, dark mid-stretch, the relight's fresh clock, three days online, no XP, the ref paying once, the trees'
 one log every 20 min and nothing for the outcrop, ישן's bonus with the faded span at a relight, `holding:away`,
 the CLIs, migration 0007) and `holding.postgres.test.ts` (settles racing credit each cycle once; two names
-racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts`, `holdingView.test.ts` (the
+racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts` (with the unnamed outline), `packages/shared/test/sheets.test.ts` (the
+plot-looks sheet), `holdingView.test.ts` (the
 field's lines lit, dark and faded; "Next in …"), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
 and `inventoryView.test.ts` (the Words tab). `tools/screenshots-m2-5.mjs` runs it end to end; shots:
 `docs/screenshots/m2-5/`.
@@ -1104,8 +1113,12 @@ never allows; the guard `isRackView` holds it to that). `PROTOCOL_VERSION` 8.
 point (16, 13)) is no longer reserved: its tiles carry `K`, solid for the sim like the post's, and it is actionless like
 the post and the store (Use opens the panel). Its prop is `prop-weapon-rack` ([sprites.md](sprites.md) §4 "The weapon
 rack": optional, a 64×72 cell with the origin (32, 64) on the bottom centre of its rect, `idle` alone with the prop rule's
-shadow, the three optional peg points reserved for the hung sprites to come); until ART's sheet lands the holding draws a
-placeholder box of its rect in the piece tokens, the pieces' fallback.
+shadow, the three peg points); until ART's sheet lands the holding draws a placeholder box of its rect in the piece
+tokens, the pieces' fallback. **The hung weapons** (#256): every owned weapon but the taken one hangs on the rack, weapon
+i of `rack.weapons` (roster order) on `peg_i`, from ART's `hung-weapons` sheet ([sprites.md](sprites.md) "The pegs";
+`hungWeapons` in `game/rackView.ts`), redrawn from each holding answer, so TAKE moves the weapons on the pegs once the
+answer comes; nothing hangs on the placeholder box. In M2 the rack shows bare pegs: the Hookblade is the one weapon,
+taken.
 
 **The panel** (Use on the rack; `ui/rackPanel.ts`, its logic pure in `game/rackView.ts`; GAME DESIGN's row with LORE's
 words): the title `Weapon rack`, then LORE's tooltip line, muted: `Every weapon you own hangs here. Take one out with you;
@@ -1134,6 +1147,21 @@ roster's first weapon that can fight, as before, and the line says nothing (`sta
 START RUN stays on the start screen until boats (M3) give the holding its landing (GAME DESIGN); nothing on the holding
 starts a run.
 
+**The run takes the weapon taken** (#272; CLAUDE.md, Authority). `POST /api/run/start` checks the weapon the client
+sends against the rack, under the Kindled's lock, after the sim check (`bad-request` for a weapon that can't fight):
+first the kit is given to a Kindled who owns no weapon, exactly as a holding request gives it (`giveKit`, the same
+refs, so a START RUN pressed before the start screen's holding answer came back, or a playtest's `__iot.startRun`
+without the holding, still finds the Hookblade on the rack); then `runWeaponRefusal` in `holding/rack.ts` refuses a
+weapon not on the rack (`not-owned`, 409, `RACK_TEXT.NOT_OWNED`) and one on the rack that isn't the weapon taken, the
+choice resolved as the holding answers it (`resolveChosen`; `not-taken`, 409, `RACK_TEXT.NOT_TAKEN`, MAIN's plain
+line for LORE to confirm: "That isn't the weapon you took from your rack."). Refused, no run is recorded and an open
+run stays open; the one write a refused start may make is the kit given just before the check, which is due anyway
+and given once by its ref, so it stays given. In M2 only the Hookblade fights and the kit always hangs it, so no player sees either refusal.
+The start screen keeps a rack refusal on screen (`serverRuns.begin` answers a `RackRefusal`): it reads the holding again
+for the weapon taken and shows the server's line where "Taken from your weapon rack." stood; START RUN then takes the
+weapon read. Any other refusal of a start plays the run on its own, as before. A new error code, not a breaking change:
+`PROTOCOL_VERSION` stays 9.
+
 **Tests:** `packages/shared/test/items.test.ts` (the weapons' cards word for word, the kit in the validator, every weapon
 item named by the roster or the tuning's weapons, the roster renamed), `rack.test.ts` (`RACK_TEXT`'s lines drawable and
 clear of the banned names, the kit ref, the rows and the resolved choice, the guards for `rack` in the answer and the
@@ -1141,9 +1169,10 @@ choose body), `places.test.ts` (the `rack` place), `kesh.test.ts` (the topic and
 (the sheet contract: `PROP_CELLS`, the optional sheet, the pegs allowed on this prop alone); `apps/server/test/rack.test.ts`
 on PGlite (the kit given once and never with the scaffold off, `inventory.apply` refusing a weapon off the rack, a
 material on it and a second Hookblade, choose: ok, `not-owned`, `not-ready`, `bad-request` and the guards, `chosen`
-resolved when null or stale, migration 0010, the inventory view without weapons) and `holding.postgres.test.ts` (first
+resolved when null or stale, migration 0010, the inventory view without weapons, `runWeaponRefusal`'s not-owned and
+not-taken), `runs.test.ts` (a run's start gives the kit once and refuses a weapon off the rack, recording no run and writing no more than the kit) and `holding.postgres.test.ts` (first
 requests racing give the kit once); `apps/client/src/game/rackView.test.ts` (the rows and their states, the focus, the
-start screen's weapon from an answer and its fallback), `keshTalk.test.ts` (the topic in the menu).
+start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
 `tools/screenshots-m2-8.mjs` runs it end to end (shots: `docs/screenshots/m2-8/`): the rack beside the post with the Use
 prompt, the panel with the Hookblade Taken and its kit line, a refusal in the footer (`keelmaul` chosen: `not-owned`), the
 start screen with the chosen weapon and "Taken from your weapon rack.", Kesh's "The rack" topic, and a run started from it

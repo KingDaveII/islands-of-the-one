@@ -1,0 +1,40 @@
+{
+ "image": "station-icons-16px.png",
+ "cell": 16,
+ "meta": {
+  "version": "2",
+  "pixelScale": 1,
+  "tinted": false
+ },
+ "cells": [
+  {
+   "name": "field",
+   "x": 0,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  {
+   "name": "trees",
+   "x": 16,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  {
+   "name": "outcrop",
+   "x": 32,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  {
+   "name": "forge",
+   "x": 48,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  }
+ ],
+ "notes": "ART's station icons for the active-action chip (#243), 16 x 16 UI px, drawn in colour (never tinted), one cell per station with an active action, named by its kind: field (plot kind), trees and outcrop (station kinds), forge (plot kind, later). The post, store and rack have none. Draw at 1 UI px per px, centred in the chip's icon box."
+}

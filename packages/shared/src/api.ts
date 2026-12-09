@@ -113,6 +113,8 @@ export const ApiErrorCode = {
   // The weapon rack (docs/design/holding.md "The weapon rack", M2 Task 8).
   NotOwned: 'not-owned',
   NotReady: 'not-ready',
+  // A run's start with a weapon on the rack that isn't the one taken (#272); one not on the rack is `not-owned`.
+  NotTaken: 'not-taken',
   // Runs (docs/design/inventory.md "Runs"): a run id that isn't this Kindled's; a log longer than the time since its start.
   NoRun: 'no-run',
   RunTooFast: 'run-too-fast',

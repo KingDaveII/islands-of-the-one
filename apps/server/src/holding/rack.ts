@@ -76,3 +76,25 @@ export async function chooseWeaponIn(tx: Transaction, k: Pick<KindledRow, 'id'>,
   await tx.update(kindled).set({ runWeapon: weaponId }).where(eq(kindled.id, k.id));
   return { ok: true };
 }
+
+/** Why a run can't start with a weapon (#272): not on the rack, or on it but not the one taken. */
+export type TakenRefusal = { error: 'not-owned' | 'not-taken'; message: string };
+
+/**
+ * Whether a run may start with `weaponId` (#272; CLAUDE.md, Authority): it
+ * must hang on the Kindled's rack (`not-owned`) and be the weapon taken, the
+ * choice resolved as the holding answers it (`resolveChosen` over the owned
+ * weapons that can fight; `not-taken`). Null: it may. `ready` is the sim's
+ * readiness; tests pass their own to reach a second weapon that can fight.
+ */
+export function runWeaponRefusal(
+  held: readonly Holding[],
+  runWeapon: string | null,
+  weaponId: string,
+  ready: (weaponId: string) => boolean = weaponReady,
+): TakenRefusal | null {
+  const owned = ownedWeapons(held);
+  if (!owned.includes(weaponId)) return { error: 'not-owned', message: RACK_TEXT.NOT_OWNED };
+  if (resolveChosen(rackWeapons(owned, ready), runWeapon) !== weaponId) return { error: 'not-taken', message: RACK_TEXT.NOT_TAKEN };
+  return null;
+}

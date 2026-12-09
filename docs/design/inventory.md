@@ -18,6 +18,7 @@ on load (`validateItemsData`; a bad file throws, and `packages/shared/test/items
 | `stackLimit`  | the most of the item one place holds (a positive integer), or `"unlimited"`; see "Places" for which apply |
 | `description` | LORE's card text, word for word, only characters the game can draw                                        |
 | `skill`       | optional: `woodcutting`, `mining`, `farming` (the gathering skills, `GATHERING_SKILLS`, which have XP) or `cooking` (the skill that makes the item; no station or XP yet) (`ITEM_SKILLS`); the tooltip's kind line names it |
+| `from`        | optional: where the item comes from, the tooltip's last line after "From: " (GAME DESIGN, Item tooltip; the Ration's `cooked from pale grain; chests`), non-empty text the game can draw; left out until written, and then the tooltip has no From line |
 | `kit`         | a weapon's moves in input order, as the rack shows them (GAME DESIGN; M2 Task 8): the Hookblade's `["Arc", "Hook-thrust", "Haul"]`. Required and non-empty on a weapon that can fight (`weaponCanFight`: unlocked in `tuning.json`'s `weaponRoster` with data in `weapons`), allowed empty on a locked one, allowed on no other kind |
 
 No id or name may use a word the glossary retires (`RETIRED_WORDS`: void, island, tether, crystal,
@@ -196,7 +197,7 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | `GET /api/inventory`       |                                  | `200` `{ purse, pack, store, baskets }` · `401` not-signed-in · `404` no-kindled                                         |
 | `POST /api/inventory/move` | `{ itemId, from, to, quantity }` | `200` the new inventory · `400` bad-request · `409` pack-full / stack-limit / insufficient / wrong-place · `401` · `404` |
 | `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
-| `POST /api/run/start`      | `{ seed, weapon, rooms? }`       | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; `rooms` in production, or an unknown one) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
+| `POST /api/run/start`      | `{ seed, weapon, rooms? }`       | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
 | `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
@@ -231,7 +232,10 @@ grants anything), for the consumables first. The sim never reads the inventory, 
 (`apps/server/src/runs/`):
 
 - **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`) and the room
-  names (playtests only, refused in production; default every template), fills the slots from the pack (`fillSlots`) and stores the run
+  names (playtests only, refused in production; default every template); then, under the Kindled's lock, that the
+  weapon is the one taken from the rack ([holding.md](holding.md) §14 "The run takes the weapon taken"; `not-owned` /
+  `not-taken`, 409: no run recorded and an open run left open; the one write a refused start may make is the kit,
+  given first to a Kindled who owns no weapon, which is due anyway and given once by its ref); then it fills the slots from the pack (`fillSlots`) and stores the run
   (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011). The answer's `slots` become the
   run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
   in the pack. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
@@ -335,6 +339,16 @@ initials for an item the sheet lacks.
   slots but they still take their room.
 - **The header** shows the purse (gin) and the Sparkglass totals across the pack and the store: wild
   slivers, humming glass, deep glass.
+- **SORT** (#245; GAME DESIGN, M2 screens → Inventory, UI kit gap G3): a button at the right end of the tab row
+  orders both panes **by kind, then name** (`sortEntries`): kinds in the tabs' order (materials, Sparkglass,
+  consumables, lore objects), names case-insensitive, ties by id; an item this build doesn't know sorts with the
+  materials, as its tab does. A click or a tap, **R** on the keyboard, **R3** on the pad (not Triangle, which toggles a
+  consumable's slot here). R is also the build's `rotate`, which is allowed: the holding pauses under the inventory
+  (its build ghost closed first), so only the screen's own keys and the window-level F2 / F3 can fire. It is a toggle: on, "KIND, NAME" sits muted beside it and the panes stay sorted as items
+  come and go; off, they keep the server's order (items.json's). It changes only the drawing order: the pack has no
+  slot positions on the server (its slots are derived), and a move names an item and a quantity, never a cell, so the
+  server is never asked. The choice is remembered on the device (`localStorage` `iot.inventory.sort`, like the pad
+  preset), not on the profile (MAIN 2026-12-09). Hidden on the Words tab.
 - **The two consumable slots** (Q / F, the `item1` and `item2` bindings) sit under the pack, drawn as the
   HUD draws them: the icon and the count the next run takes (`slotViews`), sunken when unassigned or when the pack
   has none. A click or a tap on a slot cycles it through the consumables held (pack or store) and back to empty
@@ -344,7 +358,7 @@ initials for an item the sheet lacks.
 - **Moving items** goes to the other pane: mouse, click moves the cell's stack, right-click moves one,
   drag to the other pane moves the stack; pad, Cross moves the stack, Square moves one, the D-pad or
   the left stick moves the focus, L1/R1 switch tabs; touch, tap moves the stack, long-press moves one;
-  keyboard, the arrows or WASD move the focus, Enter moves the stack, Tab switches tabs. Every move is
+  keyboard, the arrows or WASD move the focus, Enter moves the stack, Tab switches tabs, R sorts. Every move is
   a `POST /api/inventory/move`; the screen redraws from the answer, never optimistically, and takes no
   other move while one is in flight. A refusal shows its reason in one line, right-aligned in the
   header row of the pane the move went to (the store's limit in the store's header; over the holding a full pack is
@@ -358,7 +372,10 @@ initials for an item the sheet lacks.
   shows its key hints.
 - **The tooltip** (hover with the mouse, focus on the pad) takes no input: the name, the kind line
   (`Material · Mining`, or just the kind), the card text muted under a 1 px divider, the count in
-  this pane.
+  this pane, then for a consumable its number line from `tuning.json`'s `consumables.<id>` (the
+  Ration's "Heals 30% of your health over 5 s": `healFraction` as a whole percent, rounded as the sim's
+  permille, and `durationMs` in seconds; read from the live tuning, so an F2 edit shows; never a number
+  in the code; `effectLine`), and last "From: " and the item's `from` when it has one (#271).
 - **Nothing can be destroyed**: there is no delete or drop anywhere.
 
 ## Testing
@@ -379,7 +396,10 @@ racing for the pack's last slots (exactly one wins) and one ref sent many times 
 has a Postgres service for it and fails without it; `scripts/cloud-setup.sh` creates `game_test` for
 Claude Code on the web; elsewhere the suite only runs when the variable is set.
 `apps/client/src/game/inventoryView.test.ts` covers the screen's layout logic: the pack slots from an
-inventory answer, the tab filters, the header, the tooltip lines, the grid navigation and the consumable slots.
+inventory answer, the tab filters, the header, the tooltip lines, the grid navigation, the consumable slots and SORT
+(the order in both panes and per tab, independent of the answer's order, its memory, its key and button clear of the
+screen's others: every keyboard binding in `controls.json` sorted into the screen's own, the window-level ones and
+the paused or stopped scene's under it, so a new binding has to be placed; every preset's inventory button).
 `apps/server/test/runs.test.ts` plays runs with the sim as the client would and checks the server's replay: the slot
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
 run, a second end changing nothing, a full pack sending the found ones to the store, death keeping them, an abandoned

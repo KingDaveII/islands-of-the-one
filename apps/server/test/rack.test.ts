@@ -17,8 +17,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../src/app.js';
 import { createDb, type DbHandle } from '../src/db/client.js';
 import { accounts, kindled } from '../src/db/schema.js';
-import { createHolding, giveKit, rackViewOf, weaponReady, type Holding } from '../src/holding/index.js';
-import { createInventory, type Inventory } from '../src/inventory/index.js';
+import { createHolding, giveKit, rackViewOf, runWeaponRefusal, weaponReady, type Holding } from '../src/holding/index.js';
+import { createInventory, type Holding as Stack, type Inventory } from '../src/inventory/index.js';
 
 /**
  * The weapon rack on in-memory PGlite (docs/design/holding.md "The weapon
@@ -189,6 +189,28 @@ describe('the choice', () => {
     await handle.db.update(kindled).set({ runWeapon: 'sling' }).where(eq(kindled.id, k));
     expect((await inv.apply([{ kindledId: k, itemId: 'sling', place: 'rack', delta: 1 }], InventoryReason.Admin)).ok).toBe(true);
     expect(value(await holding.view(k, at(2))).rack.chosen).toBe('hookblade');
+  });
+});
+
+describe('the run\'s weapon (#272)', () => {
+  const onRack = (...ids: string[]): Stack[] => ids.map((itemId) => ({ itemId, place: 'rack', quantity: 1 }));
+  // A tuning where the Sling fights too, so a second weapon can be owned, ready and not taken.
+  const slingToo = (id: string): boolean => id === 'hookblade' || id === 'sling';
+
+  it('a run may take only the weapon taken from the rack: not on it is not-owned, on it but not taken is not-taken', () => {
+    expect(runWeaponRefusal(onRack('hookblade'), null, 'hookblade')).toBeNull();
+    expect(runWeaponRefusal(onRack('hookblade'), 'hookblade', 'hookblade')).toBeNull();
+    expect(runWeaponRefusal([], null, 'hookblade')).toEqual({ error: 'not-owned', message: RACK_TEXT.NOT_OWNED });
+    expect(runWeaponRefusal(onRack('hookblade'), null, 'sling')).toEqual({ error: 'not-owned', message: RACK_TEXT.NOT_OWNED });
+    // A weapon in the pack or the store (never allowed by inventory.apply) or with no count is not on the rack.
+    expect(runWeaponRefusal([{ itemId: 'hookblade', place: 'store', quantity: 1 }], null, 'hookblade')?.error).toBe('not-owned');
+    expect(runWeaponRefusal([{ itemId: 'hookblade', place: 'rack', quantity: 0 }], null, 'hookblade')?.error).toBe('not-owned');
+    // Two that fight: the stored choice is taken, the other is refused; a null choice takes the first in roster order.
+    expect(runWeaponRefusal(onRack('hookblade', 'sling'), 'sling', 'sling', slingToo)).toBeNull();
+    expect(runWeaponRefusal(onRack('hookblade', 'sling'), 'sling', 'hookblade', slingToo)).toEqual({ error: 'not-taken', message: RACK_TEXT.NOT_TAKEN });
+    expect(runWeaponRefusal(onRack('hookblade', 'sling'), null, 'sling', slingToo)?.error).toBe('not-taken');
+    // A stored choice that can't fight resolves to the first that can, as the holding answers it.
+    expect(runWeaponRefusal(onRack('hookblade', 'sling'), 'sling', 'hookblade')).toBeNull();
   });
 });
 

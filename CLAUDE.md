@@ -38,7 +38,10 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - `pnpm --filter @iot/server db:generate` — generate a migration after editing `src/db/schema.ts`.
 - `pnpm --filter @iot/server db:migrate` — apply migrations to `DATABASE_URL` (or PGlite).
 - `pnpm art:build <sheet>` / `pnpm art:build --all` — build sprite sheets and `art/review/` from recipes.
-- `pnpm art:check` — rebuild every recipe in memory; fails if a committed output differs (also run by `pnpm check`).
+- `pnpm art:check` — rebuild every recipe in memory and check the hand-drawn sheets' lock; fails if a committed output
+  differs or a drawing script, its inputs or its outputs changed without a new pin (also run by `pnpm check`).
+- `pnpm art:pin <script|folder>` / `--all` — rerun ART's Python drawing scripts under `art/clean/` (python3 + Pillow) and
+  pin their inputs and outputs in `packages/art-pipeline/hand-drawn.lock.json`; commit the lock with the outputs.
 
 ## Design references
 

@@ -76,6 +76,27 @@
    "y": 0,
    "w": 16,
    "h": 16
+  },
+  {
+   "name": "hookblade",
+   "x": 160,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  {
+   "name": "sling",
+   "x": 176,
+   "y": 0,
+   "w": 16,
+   "h": 16
+  },
+  {
+   "name": "keelmaul",
+   "x": 192,
+   "y": 0,
+   "w": 16,
+   "h": 16
   }
  ],
  "notes": "ART's M2 item icons, one per item id in items.json, 16 x 16 UI px, drawn in colour (never tinted). Draw at 1 UI px per px, centred in the 24 px inventory cell; the count sits over the bottom right."

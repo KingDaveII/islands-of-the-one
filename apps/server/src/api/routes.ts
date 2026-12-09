@@ -377,6 +377,8 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
     if (result.ok) return reply.send(result.value);
     if (result.error === 'no-run') return fail(reply, 404, ApiErrorCode.NoRun, result.message);
     if (result.error === 'too-fast') return fail(reply, 409, ApiErrorCode.RunTooFast, result.message);
+    if (result.error === 'not-owned') return fail(reply, 409, ApiErrorCode.NotOwned, result.message);
+    if (result.error === 'not-taken') return fail(reply, 409, ApiErrorCode.NotTaken, result.message);
     return fail(reply, 400, ApiErrorCode.BadRequest, result.message);
   };
 

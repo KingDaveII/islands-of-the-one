@@ -30,6 +30,11 @@ export const RACK_TEXT = {
   /** The server's `not-owned` refusal (the panel's footer): a weapon chosen that doesn't hang on the rack (LORE, Lore §14.15, 2026-10-19). */
   NOT_OWNED: "That one isn't hanging on your rack.",
   /**
+   * The server's `not-taken` refusal of a run's start (#272): the weapon sent is on the rack but isn't the one taken.
+   * MAIN's plain line, confirmed by LORE (Lore §14.15); the start screen shows it under the weapon's name.
+   */
+  NOT_TAKEN: "That isn't the weapon you took from your rack.",
+  /**
    * GAME DESIGN's Found-weapons line, for a *rusted* weapon of a kind the game can't play yet: kept for the
    * state that comes with the Forge, not drawn on the rack (MAIN; both asked to confirm on the Task 8 PR).
    */

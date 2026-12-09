@@ -5,6 +5,7 @@ import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
+import { tuningStore } from '../game/tuningStore.js';
 import {
   buttonsFor,
   connectedPad,
@@ -18,6 +19,7 @@ import {
 import {
   CONSUMABLE_SLOTS,
   cycleSlot,
+  defaultSortStorage,
   EMPTY_INVENTORY,
   headerLine,
   headerTotals,
@@ -32,11 +34,14 @@ import {
   PACK_ROWS,
   packCells,
   packUsed,
+  readSort,
   REFUSAL_LIFE_MS,
   refusalPane,
   refusalVisible,
   scrollToShow,
   slotViews,
+  SORT_KEY,
+  SORTED_LINE,
   storeCells,
   TAB_LABELS,
   toggleAssign,
@@ -45,6 +50,7 @@ import {
   wordLine,
   wordRows,
   wordTooltipLines,
+  writeSort,
   type Cell,
   type Direction,
   type Focus,
@@ -57,16 +63,16 @@ import { Palette } from '../palette.js';
 import { glyphs, HintRow, word, type HintItem } from '../render/hint.js';
 import { loadLetterSheet, plotLetters, type LetterSheet } from '../render/letters.js';
 import { menuCursor, menuGlyph, padFamilyNow, touchBackButton } from '../render/menus.js';
-import { ITEM_ICON_TEXTURE, preloadSheets, registerSheetFrames } from '../render/sheets.js';
+import { ITEM_ICON, itemIconImage } from '../render/itemIcon.js';
+import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { body, label, place, preloadFonts, registerFonts, type Text } from '../render/text.js';
-import { abilitySlot, divider, panel } from '../render/ui.js';
+import { divider, ITEM_SLOT, itemSlot, panel } from '../render/ui.js';
+import { BUTTON_H, button, type Button } from '../render/button.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { menuCamera } from '../render/cameras.js';
 
 /** Cells are 24 px on a 26 px pitch; a pane is its panel, a title row and its grid. */
 const CELL = 24;
-/** ART's item icons are 16 px (#77). */
-const ICON = 16;
 const PITCH = 26;
 const PANE_PAD = 7;
 const GRID_Y = 18;
@@ -80,15 +86,18 @@ const STORE_W = PANE_PAD * 2 + STORE_COLS * PITCH - (PITCH - CELL);
 const PANE_H = GRID_Y + PACK_ROWS * PITCH - (PITCH - CELL) + PANE_PAD;
 const HEADER_Y = 28;
 const TABS_Y = 42;
+/** SORT (#245) sits at the right end of the tab row, over the store's right edge; its "KIND, NAME" line left of it while on. */
+const SORT_Y = TABS_Y - Math.floor((BUTTON_H - 8) / 2);
 const ITEMS_Y = PANE_Y + PANE_H + 8;
-/** The consumable slots' key glyphs sit centred under them, as the HUD shows its key hints. */
-const ITEM_SLOT = 14;
+/** The consumable slots (render/ui.ts `itemSlot`, 20 px, as the HUD's); their key glyphs sit centred under them, as the HUD shows its key hints. */
 const ITEM_SLOT_X = PACK_X + 44;
 const ITEM_SLOT_GAP = 44;
 /** The pane header row: the pane's title left, the refusal line or the store's page counter right. */
 const HEADER_ROW_Y = PANE_Y + 6;
 const TOOLTIP_W = 150;
 const TIP_DEPTH = 10;
+/** The consumable slots' counts and their backing sit over the slots' icons. */
+const SLOT_COUNT_DEPTH = 1;
 /** The Words tab (M2 Task 5): one panel over both panes' room, a row per known tile: its letters at 2 UI px per sheet px, then its lines. */
 const WORDS_X = PACK_X;
 const WORDS_W = STORE_X + STORE_W - PACK_X;
@@ -154,9 +163,14 @@ export class InventoryScene extends Phaser.Scene {
   /** The store's page counter with the page glyphs on either side. */
   private pager!: HintRow;
   private tabTexts: Text[] = [];
+  /** SORT (#245): the button, the line beside it while on, and whether it is on (remembered on this device). */
+  private sortButton!: Button;
+  private sortNote!: Text;
+  private sorted = false;
   private cellTexts: Text[] = [];
   /** ART's item icons in the cells (#77); the initials stand in for an item without one. */
   private cellIcons: Phaser.GameObjects.Image[] = [];
+  private slotOver!: Phaser.GameObjects.Graphics;
   private tipTexts: Text[] = [];
   /** The Words tab: the known tiles from the holding's answer, their rows' texts, letters and zones, the hovered and the focused row. */
   private words: WordRow[] = [];
@@ -243,6 +257,8 @@ export class InventoryScene extends Phaser.Scene {
     const cx = UI_W / 2;
 
     this.g = this.add.graphics();
+    // The consumable slots' count backing, over their icons (which are over `g`) and under their counts.
+    this.slotOver = this.add.graphics().setDepth(SLOT_COUNT_DEPTH);
     this.wordLetters = this.add.graphics();
     // The tooltip sits over everything else (the cells' texts are made after it).
     this.tip = this.add.graphics().setDepth(TIP_DEPTH);
@@ -279,9 +295,24 @@ export class InventoryScene extends Phaser.Scene {
       x += Math.round(t.width) + 12;
     }
 
+    // SORT (#245): by kind, then name, in both panes; a click or a tap, R on the keyboard, R3 on the pad.
+    this.sorted = readSort(defaultSortStorage());
+    const sortRight = STORE_X + STORE_W;
+    this.sortButton = button(this, 0, SORT_Y, 'SORT', false, () => {
+      this.toggleSort();
+    });
+    this.sortButton.container.setX(sortRight - this.sortButton.width);
+    this.sortNote = place(
+      label(this, 0, 0, SORTED_LINE, Palette.uiInkMuted),
+      sortRight - this.sortButton.width - 4,
+      TABS_Y,
+      1,
+    );
+
     // The consumable slots (Q / F): a choice saved on the profile. A click or tap cycles a slot through the consumables
-    // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it.
-    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + 3);
+    // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it
+    // (which is why SORT is R3 on the pad, not Triangle).
+    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + Math.floor((ITEM_SLOT - 8) / 2));
     this.itemHints = CONSUMABLE_SLOTS.map(() => new HintRow(this));
     CONSUMABLE_SLOTS.forEach((_action, i) => {
       this.add
@@ -390,6 +421,9 @@ export class InventoryScene extends Phaser.Scene {
     kb?.on('keydown-TAB', (e: KeyboardEvent) => {
       this.cycleTab(e.shiftKey ? -1 : 1);
     });
+    kb?.on(`keydown-${SORT_KEY}`, () => {
+      this.toggleSort();
+    });
 
     this.sync();
     this.syncHints();
@@ -445,6 +479,14 @@ export class InventoryScene extends Phaser.Scene {
     this.tab = tab;
     this.scrollRow = 0;
     this.wordHover = null;
+    this.sync();
+  }
+
+  /** SORT on or off: only the drawing order changes, so nothing is asked of the server; the choice is remembered on this device. */
+  private toggleSort(): void {
+    if (this.tab === 'words') return;
+    this.sorted = !this.sorted;
+    writeSort(defaultSortStorage(), this.sorted);
     this.sync();
   }
 
@@ -546,8 +588,8 @@ export class InventoryScene extends Phaser.Scene {
   /** Redraw everything from the inventory and the tab. */
   private sync(): void {
     this.cells = {
-      pack: packCells(this.inventory, this.tab),
-      store: storeCells(this.inventory, this.tab),
+      pack: packCells(this.inventory, this.tab, this.sorted),
+      store: storeCells(this.inventory, this.tab, this.sorted),
     };
     const max = maxScroll(this.cells.store.length, STORE_COLS, STORE_ROWS);
     this.scrollRow = Math.min(this.scrollRow, max);
@@ -564,6 +606,7 @@ export class InventoryScene extends Phaser.Scene {
 
     const g = this.g;
     g.clear();
+    this.slotOver.clear();
     for (const t of this.cellTexts) t.destroy();
     this.cellTexts = [];
     for (const icon of this.cellIcons) icon.destroy();
@@ -572,6 +615,10 @@ export class InventoryScene extends Phaser.Scene {
     const showFocus = deviceStore.get() === 'gamepad' || this.keyNav;
     this.packTitle.setVisible(this.tab !== 'words');
     this.storeTitle.setVisible(this.tab !== 'words');
+    // The Words tab has nothing to sort: SORT hides there (and takes no presses).
+    this.sortButton.container.setVisible(this.tab !== 'words');
+    for (const o of this.sortButton.container.list) if (o.input) o.input.enabled = this.tab !== 'words';
+    this.sortNote.setVisible(this.tab !== 'words' && this.sorted);
     if (this.tab === 'words') {
       this.syncWords(showFocus);
       this.pager.setVisible(false);
@@ -618,17 +665,8 @@ export class InventoryScene extends Phaser.Scene {
       );
       if (!cell) return;
       // ART's 16 px icon centred in the cell's 20 px inside; the initials only for an item without one.
-      if (this.textures.get(ITEM_ICON_TEXTURE).has(cell.itemId))
-        this.cellIcons.push(
-          this.add
-            .image(
-              at.x + (CELL - ICON) / 2,
-              at.y + (CELL - ICON) / 2,
-              ITEM_ICON_TEXTURE,
-              cell.itemId,
-            )
-            .setOrigin(0, 0),
-        );
+      const img = itemIconImage(this, at.x + (CELL - ITEM_ICON) / 2, at.y + (CELL - ITEM_ICON) / 2, cell.itemId);
+      if (img) this.cellIcons.push(img);
       else
         this.cellTexts.push(
           place(label(this, 0, 0, initials(cell.itemId), Palette.uiInk), at.x + 3, at.y + 3),
@@ -664,22 +702,19 @@ export class InventoryScene extends Phaser.Scene {
     this.syncTip();
   }
 
-  /** The two consumable slots, as the HUD draws them: the icon and the count the next run takes; sunken when empty. */
+  /** The two consumable slots, as the HUD draws them: ART's icon and the count the next run takes; lit while the slot has some, sunken when unassigned or none are left (the icon stays). */
   private drawItemSlots(): void {
     slotViews(this.inventory).forEach((slot, i) => {
       const x = ITEM_SLOT_X + i * ITEM_SLOT_GAP;
       const empty = slot.itemId === null || slot.count === 0;
-      abilitySlot(this.g, x, ITEMS_Y, {
-        icon: 'ration',
-        cooldown: 0,
-        locked: false,
-        ready: false,
-        small: true,
-        empty,
-      });
-      if (slot.itemId === null || empty) return;
+      itemSlot(this.g, x, ITEMS_Y, { empty, ready: false });
+      if (slot.itemId === null) return;
+      const img = itemIconImage(this, x + (ITEM_SLOT - ITEM_ICON) / 2, ITEMS_Y + (ITEM_SLOT - ITEM_ICON) / 2, slot.itemId);
+      if (img) this.cellIcons.push(img);
+      if (empty) return;
       const count = place(label(this, 0, 0, String(slot.count), Palette.uiInk), x + ITEM_SLOT - 1, ITEMS_Y + ITEM_SLOT - 7, 1);
-      this.g.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y - 1, count.width + 2, 9);
+      count.setDepth(SLOT_COUNT_DEPTH);
+      this.slotOver.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y - 1, count.width + 2, 9);
       this.cellTexts.push(count);
     });
   }
@@ -829,7 +864,8 @@ export class InventoryScene extends Phaser.Scene {
       (at.pane === 'pack' ? this.inventory.pack : this.inventory.store).find(
         (e) => e.itemId === cell.itemId,
       )?.quantity ?? 0;
-    const lines = tooltipLines(cell.itemId, inPane, at.pane);
+    // The number line reads the live tuning (F2), the values the next run takes.
+    const lines = tooltipLines(cell.itemId, inPane, at.pane, tuningStore.get());
     const x = pos.x + CELL + 4 + TOOLTIP_W <= UI_W - 4 ? pos.x + CELL + 4 : pos.x - 4 - TOOLTIP_W;
     this.drawTip(lines, { x, y: pos.y });
   }
@@ -843,7 +879,14 @@ export class InventoryScene extends Phaser.Scene {
     const text = body(this, 0, 0, lines.text, Palette.uiInkMuted, inner);
     // The count line wraps too: a word's is LORE's two sentences ("A word, not an item. Once learned, …").
     const count = body(this, 0, 0, lines.count, Palette.uiInk, inner);
-    const h = PANE_PAD + 10 + 11 + 4 + 1 + 4 + Math.round(text.height) + 4 + Math.max(11, Math.round(count.height)) + PANE_PAD;
+    // Then what it does (a consumable's heal) and where it comes from, each wrapped, only when there is one.
+    const after = [lines.effect, lines.from]
+      .filter((l): l is string => l !== null)
+      .map((l) => body(this, 0, 0, l, Palette.uiInk, inner));
+    const lineH = (t: { height: number }): number => Math.max(11, Math.round(t.height));
+    const h =
+      PANE_PAD + 10 + 11 + 4 + 1 + 4 + Math.round(text.height) + 4 + lineH(count) +
+      after.reduce((sum, t) => sum + lineH(t), 0) + PANE_PAD;
     const y = Math.max(2, Math.min(UI_H - 2 - h, pos.y));
     panel(this.tip, x, y, TOOLTIP_W, h, { plain: true });
     let ly = y + PANE_PAD;
@@ -856,7 +899,12 @@ export class InventoryScene extends Phaser.Scene {
     place(text, x + PANE_PAD, ly);
     ly += Math.round(text.height) + 4;
     place(count, x + PANE_PAD, ly);
-    this.tipTexts.push(name, kind, text, count);
+    ly += lineH(count);
+    for (const t of after) {
+      place(t, x + PANE_PAD, ly);
+      ly += lineH(t);
+    }
+    this.tipTexts.push(name, kind, text, count, ...after);
     for (const t of this.tipTexts) t.setDepth(TIP_DEPTH);
   }
 
@@ -888,6 +936,8 @@ export class InventoryScene extends Phaser.Scene {
           word('tabs  ·'),
           ...glyphs([menuGlyph(MENU_BUTTONS.controls)], this.family),
           word('slot  ·'),
+          ...glyphs([menuGlyph(MENU_BUTTONS.sort)], this.family),
+          word('sort  ·'),
           ...glyphs([menuGlyph(MENU_BUTTONS.back), ...glyphsFor(preset, 'inventory')], this.family),
           word('back'),
         ]
@@ -900,6 +950,8 @@ export class InventoryScene extends Phaser.Scene {
           word('tabs  ·'),
           ...glyphs([keyboardBinding('item1'), keyboardBinding('item2')], 'keyboard'),
           word('slot  ·'),
+          ...glyphs([SORT_KEY], 'keyboard'),
+          word('sort  ·'),
           ...glyphs([keyboardBinding('menu'), keyboardBinding('inventory')], 'keyboard'),
           word('back'),
         ];
@@ -960,6 +1012,7 @@ export class InventoryScene extends Phaser.Scene {
     else if (edges.includes(MENU_BUTTONS.one)) this.moveFocused(false);
     else if (edges.includes(MENU_BUTTONS.tabPrev)) this.cycleTab(-1);
     else if (edges.includes(MENU_BUTTONS.tabNext)) this.cycleTab(1);
+    else if (edges.includes(MENU_BUTTONS.sort)) this.toggleSort();
     const dpad: [number, Direction][] = [
       [MENU_BUTTONS.up, 'up'],
       [MENU_BUTTONS.down, 'down'],

@@ -1,6 +1,20 @@
-import { RUN_MAX_TICKS } from '@iot/shared';
+import { RACK_TEXT, RUN_MAX_TICKS } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { logToSend, rationLine } from './serverRun.js';
+import { beginOutcome, isRackRefusal, logToSend, rationLine } from './serverRun.js';
+
+describe("a run start's answer (#272)", () => {
+  it('is the run when started; a rack refusal (not-owned, not-taken) stops it; any other refusal plays it on its own', () => {
+    const run = { runId: 'r', slots: [] };
+    expect(beginOutcome({ ok: true, value: run })).toBe(run);
+    expect(beginOutcome({ ok: false, error: 'not-owned', message: RACK_TEXT.NOT_OWNED })).toEqual({ refused: RACK_TEXT.NOT_OWNED });
+    expect(beginOutcome({ ok: false, error: 'not-taken', message: RACK_TEXT.NOT_TAKEN })).toEqual({ refused: RACK_TEXT.NOT_TAKEN });
+    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' })).toBeNull();
+    expect(beginOutcome({ ok: false, error: 'unreachable', message: '' })).toBeNull();
+    expect(isRackRefusal({ refused: 'x' })).toBe(true);
+    expect(isRackRefusal(run)).toBe(false);
+    expect(isRackRefusal(null)).toBe(false);
+  });
+});
 
 describe('the log a run sends', () => {
   it('is all of it under the cap', () => {

@@ -1,4 +1,4 @@
-<!-- @dsCard group="Game UI" height=420 -->
+<!-- @dsCard group="Game UI" height=560 -->
 <!doctype html>
 <html>
 <head><meta charset="utf-8"><title>Toast — preview</title>
@@ -14,6 +14,8 @@
   (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Hearth-warm"; c.appendChild(p); c.appendChild(U.Toast({ kind: "ember", text: "Hearth-warm until the next lighting." })); root.appendChild(c); })();
   (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Danger: anchor"; c.appendChild(p); c.appendChild(U.Toast({ kind: "anchor", text: "Your boat has dropped anchor." })); root.appendChild(c); })();
   (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "The full of the tide"; c.appendChild(p); c.appendChild(U.Toast({ kind: "bell", text: "The full of the tide. The hearth is being lit in Hearth Square." })); root.appendChild(c); })();
+  (function(){ var h = document.createElement("p"); h.className = "cap"; h.style.width = "100%"; h.textContent = "Texts the client posts in M2 (glyphs here are the nearest of this set; the client uses its own 12 px sheet)"; root.appendChild(h); })();
+  [["Skill level","tablet","Woodcutting 7."],["Writ low","ember","Your Writ has about a day left."],["Store full","chart","Store: twisted logs full."],["Pack full","anchor","Pack full."]].forEach(function(t){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = t[0]; c.appendChild(p); c.appendChild(U.Toast({ kind: t[1], text: t[2] })); root.appendChild(c); });
 </script>
 </body>
 </html>

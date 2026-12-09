@@ -1,10 +1,14 @@
 import { PipelineError } from './errors.js';
-import { ICON_BOARD_NAME, writeIconBoard } from './icons.js';
+import { HAND_DRAWN_LOCK, pin, readLock, resolveTargets } from './handDrawn.js';
+import { ICON_BOARD_NAME, STATION_ICON_BOARD_NAME, writeIconBoard } from './icons.js';
 import { buildAndWrite, checkAll, recipeNames, REPO_ROOT } from './sheets.js';
 
 /**
  * pnpm art:build <sheet> | --all   build recipes and write their outputs
- * pnpm art:check                   rebuild every recipe in memory, fail on any difference
+ * pnpm art:check                   rebuild every recipe in memory, fail on any difference, and check
+ *                                  the hand-drawn sheets against their pins
+ * pnpm art:pin <script> | --all    rerun ART's drawing scripts under art/clean/ (python3 + Pillow)
+ *                                  and pin what they read and wrote (handDrawn.ts)
  */
 function main(argv: string[]): number {
   const [command, ...rest] = argv;
@@ -12,7 +16,9 @@ function main(argv: string[]): number {
     const problems = checkAll();
     for (const p of problems) console.error(p);
     if (problems.length) return 1;
-    console.log(`art:check: ${recipeNames().length} recipes and the item-icon board, every output matches`);
+    console.log(
+      `art:check: ${recipeNames().length} recipes, the icon boards and the hand-drawn sheets, every output matches`,
+    );
     return 0;
   }
   if (command === 'build') {
@@ -23,7 +29,7 @@ function main(argv: string[]): number {
     }
     let failed = 0;
     const all = rest.includes('--all');
-    if (all || sheets.includes(ICON_BOARD_NAME)) {
+    if (all || sheets.includes(ICON_BOARD_NAME) || sheets.includes(STATION_ICON_BOARD_NAME)) {
       try {
         console.log(`${ICON_BOARD_NAME}: → ${writeIconBoard(REPO_ROOT).join(', ')}`);
       } catch (e) {
@@ -33,7 +39,7 @@ function main(argv: string[]): number {
         for (const p of e.problems) console.error(`  ${p}`);
       }
     }
-    for (const sheet of sheets.filter((s) => s !== ICON_BOARD_NAME)) {
+    for (const sheet of sheets.filter((s) => s !== ICON_BOARD_NAME && s !== STATION_ICON_BOARD_NAME)) {
       try {
         const r = buildAndWrite(sheet);
         const t = r.report.totals;
@@ -51,7 +57,26 @@ function main(argv: string[]): number {
     }
     return failed ? 1 : 0;
   }
-  console.error('usage: art-pipeline build <sheet>... | --all, or art-pipeline check');
+  if (command === 'pin') {
+    try {
+      const targets = resolveTargets(rest, REPO_ROOT, readLock(REPO_ROOT));
+      if (!targets.length) {
+        console.error('usage: pnpm art:pin <script or art/clean folder> [...] | --all');
+        return 2;
+      }
+      const r = pin(REPO_ROOT, targets);
+      console.log(`art:pin: ${r.pinned.length} scripts pinned in ${HAND_DRAWN_LOCK}`);
+      if (r.libraries.length) console.log(`  imported by them: ${r.libraries.join(', ')}`);
+      if (r.changed.length) console.log(`  files that differ from git now (review and commit them):\n    ${r.changed.join('\n    ')}`);
+      return 0;
+    } catch (e) {
+      if (!(e instanceof PipelineError)) throw e;
+      console.error('art:pin failed');
+      for (const p of e.problems) console.error(`  ${p}`);
+      return 1;
+    }
+  }
+  console.error('usage: art-pipeline build <sheet>... | --all, art-pipeline check, or art-pipeline pin <script>... | --all');
   return 2;
 }
 

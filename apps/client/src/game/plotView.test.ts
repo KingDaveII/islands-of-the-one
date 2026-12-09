@@ -47,6 +47,8 @@ import {
   sigilOrigin,
   sigilPoint,
   slotChoices,
+  PLOT_OUTLINE_SCALE,
+  unnamedOutline,
   WORLD_SCALE,
 } from './plotView.js';
 
@@ -174,6 +176,68 @@ describe('the seal scene', () => {
     expect(sealPhase(t, 5000, 4, 4)).toMatchObject({ ring: 1, letters: 4, sigil: 3, ground: 1, done: true });
     // A one-letter sentence has no segment to trace.
     expect(sealPhase(t, 5000, 1, 1).sigil).toBe(0);
+  });
+});
+
+describe("the unnamed plot's outline (ART's plot looks, #156)", () => {
+  const pieces = unnamedOutline(plot1);
+  const r = plotWorldRect(plot1);
+
+  it('draws the cairns and dashes at 2x (ART, fe7095f)', () => {
+    expect(PLOT_OUTLINE_SCALE).toBe(2);
+    for (const p of pieces) expect(p.scale).toBe(2);
+  });
+
+  it('puts a 24 px corner cairn at each corner, flipped for all but the north-west', () => {
+    const corners = pieces.filter((p) => p.frame === 'corner');
+    expect(corners.map((p) => [p.x - r.x, p.y - r.y, p.w, p.h, p.flipX, p.flipY])).toEqual([
+      [0, 0, 24, 24, false, false],
+      [168, 0, 24, 24, true, false],
+      [0, 168, 24, 24, false, true],
+      [168, 168, 24, 24, true, true],
+    ]);
+  });
+
+  it('runs the dashes end to end along each side between the corners, the west and east ones transposed', () => {
+    const dashes = pieces.filter((p) => p.frame === 'dash');
+    // (192 - 2 × 24) / 16 = 9 a side, end to end between the cairns.
+    expect(dashes).toHaveLength(4 * 9);
+    for (const d of dashes) {
+      expect(d.transposed).toBe(d.x === r.x || d.x === r.x + r.w - 4);
+      expect([d.w, d.h]).toEqual(d.transposed ? [4, 16] : [16, 4]);
+    }
+    const north = dashes.filter((d) => !d.transposed && d.y === r.y).map((d) => d.x - r.x);
+    expect(north[0]).toBe(24);
+    expect(north[north.length - 1]).toBe(152);
+    const west = dashes.filter((d) => d.transposed && d.x === r.x).map((d) => d.y - r.y);
+    expect(west[0]).toBe(24);
+    expect(west[west.length - 1]).toBe(152);
+  });
+
+  it('keeps every centre on a whole pixel, so the flips and the quarter turn stay inside the box', () => {
+    for (const p of pieces) {
+      expect(Number.isInteger(p.x + p.w / 2)).toBe(true);
+      expect(Number.isInteger(p.y + p.h / 2)).toBe(true);
+    }
+  });
+
+  it('lays the sheet as drawn at 1x when asked', () => {
+    const at1 = unnamedOutline(plot1, undefined, 1);
+    expect(at1.filter((p) => p.frame === 'dash')).toHaveLength(4 * 21);
+    expect(at1.find((p) => p.frame === 'corner')).toMatchObject({ w: 12, h: 12, scale: 1 });
+  });
+
+  it('keeps every piece inside the plot', () => {
+    for (const b of pieces) {
+      expect(b.x).toBeGreaterThanOrEqual(r.x);
+      expect(b.y).toBeGreaterThanOrEqual(r.y);
+      expect(b.x + b.w).toBeLessThanOrEqual(r.x + r.w);
+      expect(b.y + b.h).toBeLessThanOrEqual(r.y + r.h);
+    }
+  });
+
+  it('draws nothing on a sheet without the cells', () => {
+    expect(unnamedOutline(plot1, { image: 'none.png', cells: [] })).toEqual([]);
   });
 });
 

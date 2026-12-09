@@ -153,6 +153,8 @@ export class GameScene extends Phaser.Scene {
       layer: this.hudLayer,
       uiZoom: () => this.uiFit.zU,
       avoid: () => Object.values(this.hud.panelRects()),
+      // With a mouse or a pad the gear sits left of the room counter, top right (#244).
+      gearAnchor: () => this.hud.panelRects().tr,
       // Only the unlocked abilities show on touch; the arc grows as they unlock (GAME DESIGN, 2026-10-21).
       abilities: ABILITY_CONTROLS.filter((_, i) => {
         const a = this.session.run.params.weapon.abilities[i];
@@ -165,13 +167,15 @@ export class GameScene extends Phaser.Scene {
         this.tapAt(x, y);
       },
       onControl: (id) => {
-        // The gear is the menu: a run has no pause yet, so it leaves for the start screen, on a second tap within
-        // `leaveConfirmMs` (GAME DESIGN, 2026-10-21: a stray thumb never ends a run).
+        // The gear (a tap, or a click on every device) is the menu: a run has no pause yet, so it leaves for the start
+        // screen, on a second tap or click within `leaveConfirmMs` (GAME DESIGN, 2026-10-21: a stray thumb never ends a run).
         if (id === 'gear' && this.leaveRun.tap(this.time.now)) this.scene.start('start');
       },
       state: (id) => this.touchState(id),
     });
     this.controls.touch = this.touch.input;
+    // A click on the gear is the gear's, never LIGHT (the left mouse button).
+    this.controls.pointerTaken = (p) => this.touch.hits(p);
 
     // Two cameras on two grids (game/view.ts): the world's (main) at zW, the UI's over it at zU.
     this.uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height);
@@ -534,7 +538,7 @@ export class GameScene extends Phaser.Scene {
     this.fx.update(dtWorld, delta);
     this.updatePrompt();
     this.drawCursor();
-    // The gear's tap-again line covers the room counter's row: the counter hides exactly while it shows
+    // The gear's tap-again line, on every device; on touch it covers the room counter's row, so the counter hides exactly while it shows
     // (ART on #136). `touch.update` below reads the same device this frame, so the two never disagree.
     const leaving = leaveRunView(this.leaveRun, this.time.now, deviceStore.get() === 'touch');
     this.hud.roomHidden = leaving.roomHidden;

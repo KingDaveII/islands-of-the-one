@@ -41,21 +41,23 @@ describe('the room counter hides exactly while the tap-again line shows (ART on 
     expect(leaveRunView(gear, 1500, true)).toEqual(shown);
   });
 
-  it('shows the counter when the touch layer does not draw (switched to keys or a pad while armed)', () => {
+  it('keeps the line but shows the counter with a mouse or a pad (the gear beside the counter, #244)', () => {
     const gear = new TapAgain(2000);
+    expect(leaveRunView(gear, 0, false)).toEqual(shown);
     gear.tap(1000);
-    expect(leaveRunView(gear, 1200, false)).toEqual(shown);
+    expect(leaveRunView(gear, 1200, false)).toEqual({ note: LEAVE_RUN_AGAIN, roomHidden: false });
     expect(leaveRunView(gear, 1300, true)).toEqual(leaving);
+    expect(leaveRunView(gear, 3001, false)).toEqual(shown);
   });
 
-  it('never lets the line and the counter disagree', () => {
+  it('never lets the line and the counter disagree on touch, and shows the line on every device', () => {
     const gear = new TapAgain(2000);
     for (let now = 0; now <= 8000; now += 50) {
       if (now === 1000 || now === 2500 || now === 5000) gear.tap(now);
-      for (const touchShown of [true, false]) {
-        const v = leaveRunView(gear, now, touchShown);
-        expect(v.roomHidden, `${now} ${touchShown}`).toBe(v.note !== null);
-        expect(v.roomHidden).toBe(touchShown && gear.armed(now));
+      for (const touch of [true, false]) {
+        const v = leaveRunView(gear, now, touch);
+        expect(v.note !== null, `${now} ${touch}`).toBe(gear.armed(now));
+        expect(v.roomHidden, `${now} ${touch}`).toBe(touch && v.note !== null);
       }
     }
   });

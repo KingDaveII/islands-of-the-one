@@ -110,6 +110,8 @@ export class Controls {
   gamepadConnected = false;
   /** The touch layer's input (ui/touchControls.ts), read like a pad while touch is the active device (M2 Task 10). */
   touch: TouchInput | null = null;
+  /** Whether a mouse press belongs to the UI instead (a click on the menu gear, #244): it is no mouse button for the sim. */
+  pointerTaken: ((pointer: Phaser.Input.Pointer) => boolean) | null = null;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -140,7 +142,7 @@ export class Controls {
     scene.input.mouse?.disableContextMenu();
     // A touch is the touch layer's (it reaches the sim through `touch`), never a mouse button.
     scene.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.wasTouch) return;
+      if (p.wasTouch || this.pointerTaken?.(p)) return;
       const binding = mouseBindingFor(p.button);
       const side = binding ? MOUSE_BUTTONS[binding] : undefined;
       if (!binding || !side) return;

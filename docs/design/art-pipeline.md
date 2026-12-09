@@ -17,9 +17,40 @@ canvas, the animation table, facings) and `palette.json` from `@iot/shared`, so 
 | `pnpm art:build --all` | Builds every recipe in `art/sheets/`. |
 | `pnpm art:check` | Rebuilds every recipe in memory and fails if any committed output differs byte for byte, or is missing. |
 | `pnpm art:build item-icons` | Rebuilds the item-icon review board, `art/review/item-icons.png`, from the committed icon sheet (below). |
+| `pnpm art:pin <script>` / `--all` | Reruns ART's drawing scripts under `art/clean/` and pins what they read and wrote ("Hand-drawn sheets" below). Needs `python3` with Pillow (`PYTHON` picks another). |
 
 `pnpm check` runs the same check as a test (`packages/art-pipeline/test/check.test.ts`), so a hand-edited
 sheet, review image or report fails CI. Change the recipe or the source files and rebuild instead.
+
+## Hand-drawn sheets
+
+Some sheets, frames and review images are drawn by ART's Python scripts under `art/clean/` rather than built
+from a recipe: `field-ground/ground.py`, `plot-looks/looks.py`, `hung-weapons/hung.py`, the icon sheets'
+`icons.py`, the glyph sheets, the composed tiles, the props and the cleaned Kindled frames, every `.py` there.
+CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinned by hash (#255):
+
+- `pnpm art:pin <script>` reruns the script (a path, or a folder under `art/clean/` for all its scripts) with
+  an audit hook that records every file it opens (`packages/art-pipeline/py/trace.py`), then writes, in
+  `packages/art-pipeline/hand-drawn.lock.json`, the sha256 of every repo file it read (the script itself, the
+  modules it imports, `palette.json`, `items.json`, raw frames, built sheets) and of every committed file it
+  wrote. It also reruns the pinned scripts that read what it wrote (`seal-kit/kit.py` reads the field ground),
+  in dependency order. It prints the files that now differ from git: review them and commit them with the
+  lock. `--all` reruns every script.
+- `pnpm art:check` (and so `pnpm check`) compares those hashes with the files, without Python. It fails when a
+  script changed and was not rerun, when a file a script read changed under it (a palette colour, a new item in
+  `items.json`, a rebuilt sheet it draws on), when a drawn file was edited by hand or is missing, and when a
+  script under `art/clean/` is neither pinned, imported by a pinned one, nor in the lock's `skip` list.
+- `skip` (edited by hand, kept by `art:pin`) lists the scripts that cannot be rerun as they are, each with its
+  reason: the one-off passes over raw frames that take folders as arguments (`kindled-ash/_scripts/blade_ew.py`
+  and its kin; their output is cleaned frames, which the recipe downstream checks), and report-only tools.
+- Two scripts that patch the same file in place (`controller-glyphs/key_r.py` and `touchpad.py` both edit
+  `controller-glyphs-12px.png`) both pin its final hash; re-pinning one reruns the other too.
+- Text inputs (`.py`, `.json`, …) are hashed with CRLF read as LF, so a checkout that converts line endings
+  (Windows with `core.autocrlf`) still passes; PNGs are hashed byte for byte.
+- Every `.py` under `art/clean/` counts, tracked or not: an untracked scratch script there fails a local
+  `pnpm check` with "is not pinned". Keep scratch files outside `art/clean/`, or pin or skip them.
+- A script that draws its sheet the same way every run is what makes this work: seed any randomness (as
+  `ground.py` and `looks.py` do) and write PNGs with Pillow's defaults.
 
 ## Outputs
 
@@ -52,9 +83,14 @@ sheet, review image or report fails CI. Change the recipe or the source files an
   lit slot (hollow-below, top) and a sunken one (hollow-deep, bottom). The icon sheet itself is drawn by
   `python3 art/clean/item-icons/icons.py` (its `ORDER` lists the cells; it must hold every item of `items.json`
   but the weapons, which `packages/shared/test/sheets.test.ts` also checks). After a change to the icons or to
-  `ORDER` (a new item, such as the Ration's 10th cell in #204): run `icons.py`, then `pnpm art:build item-icons`,
-  and commit the sheet, its JSON and the board together. `pnpm art:check` rebuilds the board in memory and fails
+  `ORDER` (a new item, such as the Ration's 10th cell in #204): run `pnpm art:pin item-icons` (it reruns `icons.py`),
+  then `pnpm art:build item-icons`, and commit the sheet, its JSON, the board and the lock together. `pnpm art:check` rebuilds the board in memory and fails
   when the committed one is stale or missing, like any other output.
+- **`art/review/station-icons.png`** (same code, `icons.ts`): the same board for
+  `packages/shared/assets/station-icons-16px.png` + `station-icons.json` (#243), drawn by
+  `python3 art/clean/station-icons/icons.py` (its `ORDER`: `field`, `trees`, `outcrop`, `forge`, named by
+  station or plot kind). Rebuilt with `pnpm art:build station-icons` (which writes both icon boards) and
+  checked by `pnpm art:check` like the item-icon board.
 - **The sheet**: frames packed row-major in the contract's order (animation as in the table, then facing
   `S, SE, E, NE, N, NW, W, SW`, then frame), as many cells per row as fit in 2048 px. The PNG is 8-bit
   RGBA with no metadata, written by the pipeline's own encoder so it is the same bytes on every machine.
@@ -548,6 +584,14 @@ unless the message says otherwise; read failures give the file's own.
 | `<output> is missing: run pnpm art:build <sheet>` | Build and commit the output. |
 | `<output> differs from what art/sheets/<sheet>.json builds: run pnpm art:build <sheet> (never edit a built file)` | Rebuild and commit. If you edited a built file by hand, move that change into the recipe or into a cleaned source file. |
 | `<sheet>: <any build failure>` | The recipe no longer builds (a source moved, the palette or contract changed). Fix it as above. |
+| `<script> changed since it was pinned: run pnpm art:pin <script> and commit what it writes` | Rerun it with `pnpm art:pin` and commit the lock and the files it lists. |
+| `<file>, read by <script>, changed since the script was pinned: …` | Something the script draws from changed (the palette, `items.json`, a raw frame, a sheet it reads). Rerun it the same way; if its output changes, check it. |
+| `<file>, read by <script>, is missing: …` | Restore the file, or change the script so it no longer reads it, and rerun. |
+| `<file> differs from what <script> draws: … (never edit a drawn file by hand)` / `<file> is missing: run pnpm art:pin <script> …` | The drawn file was edited or deleted. Move the change into the script and rerun it. |
+| `<script> is not pinned: run pnpm art:pin <script> and commit packages/art-pipeline/hand-drawn.lock.json, or add it to its skip list with the reason` | A new script under `art/clean/`: pin it, or skip it with the reason if it takes arguments or only reports. |
+| `<script> is pinned in … but no longer exists` / `<script> is in the skip list of … but no longer exists: remove it` | A script was moved or deleted: `pnpm art:pin --all`, or remove its `skip` line. |
+| `<script> wrote no committed file: …` (from `art:pin`) | The script wrote nothing tracked by git and nothing imports it: skip it with the reason. |
+| `<script> failed (exit <n>): …` (from `art:pin`) | The script itself failed; its last lines of output follow. |
 
 ## The first recipes (G1.2)
 

@@ -1,6 +1,7 @@
-import { PACK_SLOTS, type InventoryResponse } from '@iot/shared';
+import { controlsData, defaultTuning, PACK_SLOTS, slotsFor, type ControlAction, type InventoryResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  effectLine,
   cycleSlot,
   EMPTY_INVENTORY,
   filterTab,
@@ -21,9 +22,13 @@ import {
   REFUSAL_LIFE_MS,
   refusalPane,
   refusalVisible,
+  readSort,
   scrollToShow,
   slotCandidates,
   slotViews,
+  SORT_KEY,
+  SORT_STORAGE_KEY,
+  sortEntries,
   storeCells,
   TAB_LABELS,
   toggleAssign,
@@ -32,7 +37,11 @@ import {
   wordLine,
   wordRows,
   wordTooltipLines,
+  writeSort,
+  type SortStorage,
 } from './inventoryView.js';
+import { buttonsFor, MENU_BUTTONS } from './gamepad.js';
+import { KEYBOARD_ACTIONS, keyboardKeys } from './keyboard.js';
 
 const inventory: InventoryResponse = {
   purse: [{ itemId: 'sealed-gin', quantity: 120 }],
@@ -158,6 +167,8 @@ describe('the inventory screen layout', () => {
       kind: 'Material · Mining',
       text: 'Heavy, dense and faintly warm. Good for walls, hearths and anything that has to stay put.',
       count: '50 in pack',
+      effect: null,
+      from: null,
     });
     expect(tooltipLines('wild-sliver', 3, 'store')).toMatchObject({
       kind: 'Sparkglass',
@@ -169,6 +180,8 @@ describe('the inventory screen layout', () => {
       kind: '',
       text: '',
       count: '1 in store',
+      effect: null,
+      from: null,
     });
   });
 
@@ -320,6 +333,8 @@ describe('the Words tab (M2 Task 5)', () => {
       kind: 'Ground · Earth',
       text: '"Tilled ground." Ground that\'s ready to be worked. Earth.',
       count: "A word, not an item. Once learned, it's yours for good.",
+      effect: null,
+      from: null,
     });
   });
 });
@@ -367,5 +382,190 @@ describe('the consumable slots', () => {
 
   it("the Ration's tooltip names Cooking on its kind line", () => {
     expect(tooltipLines('ration', 2, 'pack')).toMatchObject({ name: 'Ration', kind: 'Consumable · Cooking', count: '2 in pack' });
+  });
+
+  it("the Ration's tooltip has its heal line from the tuning and its From line from items.json (#271)", () => {
+    const { healFraction, durationMs } = defaultTuning.consumables.ration;
+    const percent = Math.round(healFraction * 100);
+    expect(tooltipLines('ration', 2, 'pack')).toMatchObject({
+      effect: `Heals ${percent}% of your health over ${durationMs / 1000} s`,
+      from: 'From: cooked from pale grain; chests',
+    });
+    // GAME DESIGN's shipped values read as their spec says.
+    expect(effectLine('ration')).toBe('Heals 30% of your health over 5 s');
+    // The numbers follow the tuning (an F2 edit), never a number in the code.
+    const edited = structuredClone(defaultTuning);
+    edited.consumables.ration = { ...edited.consumables.ration, healFraction: 0.45, durationMs: 2500 };
+    expect(tooltipLines('ration', 1, 'store', edited).effect).toBe('Heals 45% of your health over 2.5 s');
+    // Not a consumable, or no heal in the tuning: no number line.
+    expect(effectLine('black-stone')).toBeNull();
+    expect(effectLine('later-thing')).toBeNull();
+    expect(tooltipLines('black-stone', 1, 'pack').from).toBeNull();
+  });
+});
+
+describe('SORT (#245): by kind, then name', () => {
+  // Every pane-able M2 item, in an order that is neither items.json's nor the sorted one.
+  const mixed: InventoryResponse = {
+    ...EMPTY_INVENTORY,
+    pack: [
+      { itemId: 'ration', quantity: 3 },
+      { itemId: 'wild-sliver', quantity: 4 },
+      { itemId: 'twisted-log', quantity: 150 },
+      { itemId: 'glass-chip', quantity: 2 },
+      { itemId: 'black-stone', quantity: 5 },
+      { itemId: 'pale-grain', quantity: 6 },
+      { itemId: 'deep-glass', quantity: 1 },
+      { itemId: 'streaked-stone', quantity: 7 },
+      { itemId: 'grey-seeds', quantity: 8 },
+    ],
+    store: [
+      { itemId: 'wild-sliver', quantity: 40 },
+      { itemId: 'ration', quantity: 2 },
+      { itemId: 'twisted-log', quantity: 9 },
+      { itemId: 'black-stone', quantity: 3 },
+    ],
+  };
+  const SORTED = [
+    'black-stone', // materials first (the tabs' order), by name: Black stone, Grey seeds, Pale grain, Streaked stone, Twisted log
+    'grey-seeds',
+    'pale-grain',
+    'streaked-stone',
+    ...Array.from({ length: slotsFor('twisted-log', 150) }, () => 'twisted-log'), // 150 logs take more than one pack slot, side by side
+    'deep-glass', // then Sparkglass: Deep glass, Humming glass (glass-chip), Wild sliver
+    'glass-chip',
+    'wild-sliver',
+    'ration', // then consumables
+  ];
+
+  it('orders the pack by kind in the tabs\' order, then by name (not by id), splitting stacks in place', () => {
+    const cells = packCells(mixed, 'all', true);
+    expect(cells.slice(0, SORTED.length).map((c) => c?.itemId)).toEqual(SORTED);
+    const logs = cells.filter((c) => c?.itemId === 'twisted-log');
+    expect(logs.length).toBeGreaterThan(1);
+    expect(logs.reduce((n, c) => n + (c?.quantity ?? 0), 0)).toBe(150);
+    expect(cells.slice(SORTED.length).every((c) => c === null)).toBe(true);
+    expect(cells).toHaveLength(PACK_SLOTS);
+  });
+
+  it('orders the store the same way', () => {
+    expect(storeCells(mixed, 'all', true).map((c) => c.itemId)).toEqual([
+      'black-stone',
+      'twisted-log',
+      'wild-sliver',
+      'ration',
+    ]);
+  });
+
+  it('off, the panes keep the server\'s order; on, the order never depends on the answer\'s', () => {
+    expect(packCells(mixed, 'all').map((c) => c?.itemId).slice(0, 3)).toEqual(['ration', 'wild-sliver', 'twisted-log']);
+    const reversed = { ...mixed, pack: [...mixed.pack].reverse(), store: [...mixed.store].reverse() };
+    expect(packCells(reversed, 'all', true)).toEqual(packCells(mixed, 'all', true));
+    expect(storeCells(reversed, 'all', true)).toEqual(storeCells(mixed, 'all', true));
+  });
+
+  it('keeps a tab\'s filter: only that kind, by name', () => {
+    expect(packCells(mixed, 'sparkglass', true).filter((c) => c !== null).map((c) => c.itemId)).toEqual([
+      'deep-glass',
+      'glass-chip',
+      'wild-sliver',
+    ]);
+    expect(storeCells(mixed, 'words', true)).toEqual([]);
+  });
+
+  it('puts an item this build does not know with the materials (its kind fallback), by its id, and never changes quantities', () => {
+    const entries = [
+      { itemId: 'wild-sliver', quantity: 1 },
+      { itemId: 'later-thing', quantity: 7 },
+      { itemId: 'twisted-log', quantity: 2 },
+      { itemId: 'black-stone', quantity: 3 },
+    ];
+    expect(sortEntries(entries)).toEqual([
+      { itemId: 'black-stone', quantity: 3 },
+      { itemId: 'later-thing', quantity: 7 },
+      { itemId: 'twisted-log', quantity: 2 },
+      { itemId: 'wild-sliver', quantity: 1 },
+    ]);
+    expect(entries[0]?.itemId).toBe('wild-sliver');
+  });
+
+  it('is remembered on the device, off without storage or a record, and survives a broken store', () => {
+    const map = new Map<string, string>();
+    const storage: SortStorage = {
+      getItem: (k) => map.get(k) ?? null,
+      setItem: (k, v) => {
+        map.set(k, v);
+      },
+    };
+    expect(readSort(null)).toBe(false);
+    expect(readSort(storage)).toBe(false);
+    writeSort(storage, true);
+    expect(map.get(SORT_STORAGE_KEY)).toBe('kind-name');
+    expect(readSort(storage)).toBe(true);
+    writeSort(storage, false);
+    expect(readSort(storage)).toBe(false);
+    const broken: SortStorage = {
+      getItem: () => {
+        throw new Error('blocked');
+      },
+      setItem: () => {
+        throw new Error('blocked');
+      },
+    };
+    expect(readSort(broken)).toBe(false);
+    expect(() => {
+      writeSort(broken, true);
+    }).not.toThrow();
+  });
+
+  it('is R on the keyboard and R3 on the pad, clear of every other key and button the inventory screen reads', () => {
+    expect(SORT_KEY).toBe('R');
+    // Every keyboard binding in controls.json, sorted by whether it can fire while the inventory is open. A new
+    // binding must be placed in one of these, so the check can't miss it.
+    // The screen's own: Esc / I close it, Q / F put the pointed item in a slot (scenes/InventoryScene.ts).
+    const own: ControlAction[] = ['menu', 'inventory', 'item1', 'item2'];
+    // Window-level in main.ts (the tuning panel, the debug overlay): they fire over any scene.
+    const global: ControlAction[] = ['tuning', 'debug'];
+    // Bound by the scene under the inventory, which never reads them while it is open: the holding pauses under it
+    // (HoldingScene.openInventory closes the build ghost, then scene.pause()) and the start screen is stopped (it
+    // scene.start()s the inventory). The run never opens the inventory. So R may also be the build's `rotate`.
+    const under: ControlAction[] = [
+      'light',
+      'heavy',
+      'dodge',
+      'ability1',
+      'ability2',
+      'ability3',
+      'interact',
+      'rotate',
+      'chartPeek',
+      'journal',
+      'controls',
+    ];
+    expect([...own, ...global, ...under].sort()).toEqual([...KEYBOARD_ACTIONS].sort());
+    // The screen's keys not in controls.json: the arrows and WASD move the focus, Enter moves the stack, Tab the tab.
+    const fixed = ['Up', 'Down', 'Left', 'Right', 'W', 'A', 'S', 'D', 'Enter', 'Tab'];
+    const live = [...fixed, ...[...own, ...global].flatMap((a) => keyboardKeys(a))];
+    expect(live).not.toContain(SORT_KEY);
+    // Any binding SORT shares is one the scene under the inventory holds, paused or stopped.
+    const sharing = KEYBOARD_ACTIONS.filter((a) => keyboardKeys(a).includes(SORT_KEY));
+    expect(sharing.filter((a) => !under.includes(a))).toEqual([]);
+    expect(MENU_BUTTONS.sort).toBe(11);
+    // Triangle (MENU_BUTTONS.controls) toggles a consumable's slot here (#204), so SORT is not Triangle.
+    const others = [
+      ...MENU_BUTTONS.confirm,
+      MENU_BUTTONS.back,
+      MENU_BUTTONS.controls,
+      MENU_BUTTONS.one,
+      MENU_BUTTONS.tabPrev,
+      MENU_BUTTONS.tabNext,
+      MENU_BUTTONS.up,
+      MENU_BUTTONS.down,
+      MENU_BUTTONS.left,
+      MENU_BUTTONS.right,
+      // Every preset's inventory binding (the Touchpad) closes the screen.
+      ...controlsData.presets.flatMap((p) => buttonsFor(p, 'inventory', 'calm')),
+    ];
+    expect(others).not.toContain(MENU_BUTTONS.sort);
   });
 });

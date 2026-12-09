@@ -799,6 +799,23 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 | **the harbour board** | Malkhut's wall of name tiles: every Kindled, by the tide they arrived on | §14.8 |
 | **the Concord seal band** | Tower, ten bowls, cupped hands, closed circle, rolled on every Writ and sealed bead | §16.1 |
 | **Old Kesh**, **Tally** | The hermit beside the starting island; the Kindled who wakes the same tide as the player | §15.2, §15.3 |
+| **Yesod** | The Foundation: the Wheel-Pillar's Pillared City in Ring II, built on a cracked, half-sunk brass Wheel; the second city on the Kingdom's road | §12.3, §14.26 |
+| **the Wheel** (of a city) | A Pillared City's own Wheel, as the people there say it: Malkhut's turns, Yesod's is cracked and half sunk. Not the Pillar kind (**Wheel-Pillar**, `wheel`), which is the type of Pillar it is | §14.26–14.27 |
+| **Gugal Enlil-bani** | Canal-warden of Yesod, a Concord office in the Sumerian style (gugal, canal-inspector); counts the Wheel's eyes by hand | §14.27, §15 |
+| **Wheel-tooth** | A bent tooth of brass from the Wheel's inner rim, found in the haze under the Sunk Quay; the wardens buy it for scrap and for luck | §14.27 |
+
+### Glossary proposals for `docs/design/glossary.md` (MAIN copies; #252)
+
+For the Yesod section there, beside the Sunk Quay and rim-eye. Nothing is in code yet; the last column is the form to use when it is.
+
+| Term | Meaning | How to write it | In code |
+| --- | --- | --- | --- |
+| Yesod | The Foundation, the Wheel-Pillar's Pillared City in Ring II: a cracked brass Wheel, half sunk, with the city on its rim. Second city on the Kingdom's road; reached by the ת route once the Tav Beacon is lit. | Proper noun, always "Yesod". Its epithet is "the Foundation" (capital F). The name is Hebrew, so it is not a banned name. | `yesod` (city id); place `yesod` |
+| the Wheel (of a city) | The great brass ring a Pillared City is built on, as the townsfolk say it: "the Wheel of Yesod", "Malkhut's Wheel". Yesod's is cracked, half sunk, and tries to turn once a tide. It is a Wheel-Pillar's body, not a second kind of thing. | Capital W when it means a city's Wheel; "the Wheel of Yesod" in cards and codex, "the Wheel" in the city's own speech. Never "the wheel" for it. The Pillar kind is always hyphenated and capitalized: Wheel-Pillar. The Ophanim are "Wheels" only in lore text about Choirs, never in UI. | `wheel` stays the Pillar kind (`pillar` kind `wheel`). A city's Wheel is a place or prop: `yesodWheel`, place `yesod-wheel`; never reuse the bare `wheel` for it |
+| Gugal Enlil-bani | Canal-warden of Yesod, who owns the count of the Wheel's 144 rim eyes and sets the wardens' petitions. A Concord office in the Sumerian style: "gugal" is the office, "Enlil-bani" the man's name ("Enlil built"). | Full name "Gugal Enlil-bani" on first mention and in the name plate; "Gugal" alone in dialogue and tags. Always hyphenated, E capital, b lowercase. Not a banned name: Enlil is a Mesopotamian god. | NPC id `gugal-enlil-bani`; speaker tag `gugal`; `gugalEnlilBani` as an identifier |
+| Wheel-tooth | A tooth of brass from the Wheel's inner rim, bent; a scrap-and-luck item found in the haze under the Sunk Quay (§14.27). | Hyphenated, W capital; lowercase mid-sentence ("a wheel-tooth"); "Wheel-tooth" as a card title. Plural "Wheel-teeth". | item `wheel-tooth`; `wheelTooth` as an identifier |
+
+Notes for MAIN. The entry for the Sunk Quay says boats tie to "its spokes", so a city's Wheel has spokes as well as eyes; keep that. "Wheel" with no "Pillar" is a place word; code and data that mean the Pillar kind keep `wheel` and the glossary's existing row. No Old Letters sequence is introduced by these four terms. The word tile on the rim-eye's lid (עמוק) is already in §14.27 and was checked when written.
 
 ## 10. Open questions (lore)
 
@@ -1624,6 +1641,8 @@ Weapon rack lines (M2 Task 8, decided 2026-10-19):
 - Kesh, topic "the rack" (in M2 already): "Pick one before you go. One blade, one trip. Nobody fights with a rack on their back." / "Hook for close. Sling for far. The maul for anything that won't get out of the way." / "Get yourself killed out there and you'll wake by your post, and it'll be hanging right here. What's yours finds its way home. Glass doesn't, not all of it."
 
 Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on the rack (not reachable through the panel in M2): That one isn't hanging on your rack.
+
+Run refusal (#272, 2026-12-09): a run started with a weapon that hangs on the rack but isn't the one taken (`RACK_TEXT.NOT_TAKEN`, shown on the start screen under the weapon's name). Confirmed as written: That isn't the weapon you took from your rack. It says "took" like the Taken mark, "your rack" like its sibling, and blames no one. One line, plain characters only.
 
 ### 14.16 Charting the shallows (beat 10)
 

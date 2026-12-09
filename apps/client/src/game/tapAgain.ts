@@ -41,12 +41,13 @@ export interface LeaveRunView {
 }
 
 /**
- * The gear's line and the room counter from one decision, so the counter hides exactly while the line
- * shows (ART on #136, decided by David 2026-12-07): the line covers the counter's row. `touchShown` is
- * whether the touch layer draws this frame; when it doesn't (the player switched to keys or a pad while
- * the gear was armed) there is no line, so the counter shows. Both switch in one frame, never a fade.
+ * The gear's line and the room counter from one decision (ART on #136, decided by David 2026-12-07). The gear shows
+ * on every device (#244), so the line shows from a first tap or click to the end of the window whatever the device.
+ * On touch the line sits on the room counter's row and covers it, so the counter hides exactly while it shows; with a
+ * mouse or a pad the gear sits left of the counter's panel and the line left of the gear, so the counter stays.
+ * `touch` is whether the touch layer draws this frame. Both switch in one frame, never a fade.
  */
-export function leaveRunView(gear: TapAgain, now: number, touchShown: boolean): LeaveRunView {
-  const leaving = touchShown && gear.armed(now);
-  return { note: leaving ? LEAVE_RUN_AGAIN : null, roomHidden: leaving };
+export function leaveRunView(gear: TapAgain, now: number, touch: boolean): LeaveRunView {
+  const armed = gear.armed(now);
+  return { note: armed ? LEAVE_RUN_AGAIN : null, roomHidden: touch && armed };
 }

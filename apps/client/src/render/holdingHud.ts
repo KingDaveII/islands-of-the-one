@@ -127,6 +127,11 @@ export class HoldingHud {
     ]);
   }
 
+  /** The purse's panel drawn last frame (UI px): the menu gear sits beside it on every device (#244). */
+  get purseRect(): UiRect {
+    return this.lastRects.purse;
+  }
+
   /** The panels drawn last frame (UI px; an empty one is not drawn): the touch layer keeps clear of them (M2 Task 10). */
   panelRects(): UiRect[] {
     return Object.values(this.lastRects).filter((r) => r.w > 0 && r.h > 0).map((r) => ({ ...r, h: r.h + 1 }));

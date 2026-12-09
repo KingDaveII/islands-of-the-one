@@ -196,8 +196,65 @@ ICONS["ration"] = [
 # The Ration (#205, CV1 c-ration, Lore 14.17): hard bread (soil, ochre) wrapped in sailcloth (paper, eye-white)
 # with a bronze cord. Bread end left, cloth right: reads on a lit and on a sunken slot (dark outline all round).
 
+# The rack's weapons (#247): drawn like the rest, a dark outline all round, light from the top left.
+ICONS["hookblade"] = [
+    "................",
+    "........ooo.....",
+    ".......oLPPo....",
+    "......oLPiio....",
+    "......oPio.oo...",
+    "......oPio.oio..",
+    ".....oLPio..oo..",
+    ".....oPiio......",
+    "....oLPio.......",
+    "...oWWio........",
+    "..oWbWo.........",
+    ".oWbWo..........",
+    "oBWbo...........",
+    "oBbBo...........",
+    ".ooo............",
+    "................",
+]
+ICONS["sling"] = [
+    "................",
+    "..oooo..........",
+    ".osqqso.........",
+    ".oqooqo.........",
+    ".osooqo.........",
+    "..oooqo.........",
+    ".....oqo........",
+    "......oqo.......",
+    ".......oqooo....",
+    "........oosqoo..",
+    ".......ooqsqqso.",
+    "......oqsqqsqqo.",
+    "......osqqPqqso.",
+    ".......oosqqoo..",
+    ".........ooo....",
+    "................",
+]
+ICONS["keelmaul"] = [
+    "................",
+    "...oooooooo.....",
+    "..oWWWWWWWWo....",
+    "..oWbWbWbWbo....",
+    "..oiWWWWWWio....",
+    "..oiWbWbWbio....",
+    "..oiiiiiiiio....",
+    "...ooosqooo.....",
+    "......osqo......",
+    "......osqo......",
+    "......osqo......",
+    "......osso......",
+    "......osso......",
+    ".....obbbbo.....",
+    ".....oooooo.....",
+    "................",
+]
+
 ORDER = ["sealed-gin", "wild-sliver", "glass-chip", "deep-glass", "twisted-log", "black-stone",
-         "streaked-stone", "grey-seeds", "pale-grain", "ration"]
+         "streaked-stone", "grey-seeds", "pale-grain", "ration",
+         "hookblade", "sling", "keelmaul"]
 # "ration" joined ORDER with the item in items.json (#204).
 
 
@@ -207,7 +264,7 @@ def rgb(name):
 
 
 def main():
-    items = [it["id"] for it in json.loads((ROOT / "packages/shared/data/items.json").read_text())["items"] if it.get("kind") != "weapon"]
+    items = [it["id"] for it in json.loads((ROOT / "packages/shared/data/items.json").read_text())["items"]]
     assert sorted(items) == sorted(ORDER), (items, ORDER)
     img = Image.new("RGBA", (S * len(ORDER), S), (0, 0, 0, 0))
     cells = []

@@ -6,6 +6,9 @@ import {
   isRunStartResponse,
   roomTemplates,
   foundPerTide,
+  InventoryReason,
+  kitRef,
+  RACK_TEXT,
   nextFullOfTide,
   RUN_MAX_TICKS,
   RUN_PACE_SLACK_MS,
@@ -298,6 +301,32 @@ describe('a run', () => {
     await bad(ApiRoute.RunEnd, { runId: started.runId, inputs: new Array<number>(RUN_MAX_TICKS + 1).fill(0) }, 400, 'bad-request');
     // Still open after the refusals: an empty log ends it with nothing to settle.
     expect((await end(cookie, started.runId, [])).items).toEqual([]);
+  });
+
+  it('a start takes only the weapon taken from the rack (#272): the kit is given first, a weapon not on the rack is not-owned, and a refusal records no run', async () => {
+    // A fresh Kindled who never asked for the holding: the start gives the kit (once) and takes the Hookblade.
+    const { cookie, kindledId } = await player();
+    await start(cookie);
+    expect((await inv.holdings(kindledId)).filter((h) => h.place === 'rack')).toEqual([{ itemId: 'hookblade', place: 'rack', quantity: 1 }]);
+    await start(cookie);
+    expect((await inv.holdings(kindledId)).filter((h) => h.place === 'rack')).toEqual([{ itemId: 'hookblade', place: 'rack', quantity: 1 }]);
+    // The Hookblade off the rack: the kit is never given twice, and a run can't take what isn't hanging there.
+    expect((await inv.apply([{ kindledId, itemId: 'hookblade', place: 'rack', delta: -1 }], InventoryReason.Admin)).ok).toBe(true);
+    const before = await handle.db.select({ id: runs.id }).from(runs).where(eq(runs.kindledId, kindledId));
+    const ledgerBefore = (await inv.ledger(kindledId)).length;
+    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: SEED, weapon: 'hookblade' } });
+    expect(res.statusCode).toBe(409);
+    expect(res.json()).toEqual({ error: 'not-owned', message: RACK_TEXT.NOT_OWNED });
+    // Refused: no run recorded, the open one not abandoned.
+    const after = await handle.db.select({ id: runs.id, endedAt: runs.endedAt }).from(runs).where(eq(runs.kindledId, kindledId));
+    expect(after).toHaveLength(before.length);
+    expect(after.filter((r) => r.endedAt === null)).toHaveLength(1);
+    // The only ledger write a refused start may make is the kit (due anyway, given once by its ref); this Kindled
+    // already had it, so the refusal wrote nothing at all and the rack stays empty.
+    const written = (await inv.ledger(kindledId)).slice(ledgerBefore);
+    expect(written.filter((r) => r.reason !== InventoryReason.Kit || r.ref !== kitRef(kindledId, r.itemId))).toEqual([]);
+    expect(written).toEqual([]);
+    expect((await inv.holdings(kindledId)).filter((h) => h.place === 'rack')).toEqual([]);
   });
 
   it('a start with rooms plays those templates (the server replays the same rooms)', async () => {

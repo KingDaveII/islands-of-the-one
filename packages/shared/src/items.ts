@@ -48,6 +48,12 @@ export interface ItemDef {
   /** The skill the tooltip's kind line names (a gathering skill, or the one that makes it), or null. */
   skill: ItemSkill | null;
   /**
+   * Where the item comes from, the tooltip's last line after "From: " (GAME
+   * DESIGN, Item tooltip; the Ration's "cooked from pale grain; chests"), or
+   * null while nobody has written it.
+   */
+  from: string | null;
+  /**
    * A weapon's moves in input order, as the rack shows them (M2 Task 8; GAME
    * DESIGN): the Hookblade's Arc, Hook-thrust, Haul. Empty on a weapon whose
    * combat hasn't landed (locked in the roster); null on every other kind.
@@ -66,7 +72,7 @@ export const MAX_QUANTITY = Number.MAX_SAFE_INTEGER;
 export const RETIRED_WORDS = ['void', 'island', 'tether', 'crystal', 'fishing', 'shard'] as const;
 
 const ITEM_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-const ITEM_KEYS = ['id', 'name', 'plural', 'kind', 'stackLimit', 'description', 'skill', 'kit'];
+const ITEM_KEYS = ['id', 'name', 'plural', 'kind', 'stackLimit', 'description', 'skill', 'from', 'kit'];
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -91,7 +97,7 @@ export function validateItemsData(
       problems.push(`${at}: not an object`);
       return;
     }
-    const { id, name, plural, kind, stackLimit, description, skill, kit } = entry;
+    const { id, name, plural, kind, stackLimit, description, skill, from, kit } = entry;
     const extra = Object.keys(entry).filter((k) => !ITEM_KEYS.includes(k));
     if (extra.length > 0) problems.push(`${at}: unknown field(s) ${extra.join(', ')}`);
     if (typeof id !== 'string' || !ITEM_ID.test(id)) {
@@ -122,6 +128,8 @@ export function validateItemsData(
       problems.push(`${where}: description must be text the game can draw (may be empty)`);
     if (skill !== undefined && !(ITEM_SKILLS as readonly string[]).includes(skill as string))
       problems.push(`${where}: skill must be one of ${ITEM_SKILLS.join(', ')} (or left out)`);
+    if (from !== undefined && (typeof from !== 'string' || from.trim() === '' || !isDrawable(from)))
+      problems.push(`${where}: from must be non-empty text the game can draw (or left out)`);
     // A weapon (M2 Task 8): an id the tuning names, one of each on the rack, no skill, and its kit: the moves in
     // input order, non-empty once the sim can run it. Only a weapon carries a kit.
     if (kind === 'weapon') {
@@ -141,6 +149,7 @@ export function validateItemsData(
       stackLimit: stackLimit === 'unlimited' ? null : (stackLimit as number),
       description: description as string,
       skill: skill === undefined ? null : (skill as ItemSkill),
+      from: from === undefined ? null : (from as string),
       kit: kind === 'weapon' ? [...(kit as string[])] : null,
     });
   });

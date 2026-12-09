@@ -3,6 +3,7 @@ import {
   holdingTemplate,
   KESH_ROCK_SHEET,
   KESH_SHEET,
+  RACK_SHEET,
   SPARKGLASS_SHEET,
   spriteSheets,
   STATION_SHEETS,
@@ -11,6 +12,7 @@ import {
   type Remembrance,
   type HoldingLayout,
   type KeshTuning,
+  type RackView,
   SPRITE_FACINGS,
   type SpriteSheet,
   type SpriteSheetName,
@@ -25,16 +27,17 @@ import {
   propIdlePlays,
   standsOnGround,
 } from '../game/holdingView.js';
+import { hungWeapons, type HungWeapon } from '../game/rackView.js';
 import { RoamGaitClock, roamPose, sheetFacing, type KindledPose } from './animState.js';
 import { PLAYER_SHEATHED_SHEET, sheathedSheetFor } from './characters.js';
 import { DEPTH } from './depth.js';
 import { bodyDepth, PLAYER_FEET } from './feet.js';
-import { tossPoint, tossReleaseFrame, tossReleasePoint } from './keshToss.js';
+import { CLAY_TILE_SCALE, clayTileFrameAt, tossPoint, tossReleaseFrame, tossReleasePoint } from './keshToss.js';
 import { pickupFrameAt } from './pickupSprites.js';
 import { shadowEllipse } from './pixels.js';
 import { propShadowSizes, type ShadowSize } from './propShadow.js';
 import { HOLDING_SHEET, TileRoom } from './roomTiles.js';
-import { ITEM_ICON_TEXTURE } from './sheets.js';
+import { HUNG_WEAPONS_TEXTURE, ITEM_ICON_TEXTURE, PLOT_LOOKS_TEXTURE } from './sheets.js';
 import { Palette } from '../palette.js';
 import { snapToArt } from './scale.js';
 import { animKey, optionalSheet, sheetNamed, texturePixels, toneTextureKey } from './spriteSheets.js';
@@ -59,7 +62,7 @@ const SHADOW_H = 6;
 /** Kesh's rows (sprites.md §4 "Old Kesh"): `fish` loops by default, `talk` while his line is open, `toss` once, then `fish`. */
 export type KeshRow = 'fish' | 'talk' | 'toss';
 
-/** What Kesh throws (kesh.json `toss`): a sliver from `prop-sparkglass`, the clay tile (a placeholder texture), the seeds' item icon. */
+/** What Kesh throws (kesh.json `toss`): a sliver from `prop-sparkglass`, the clay tile from ART's plot looks (#156), the seeds' item icon. */
 export type TossKind = 'sliver' | 'word' | 'seeds';
 
 /** The thrown thing in the air: from the hand to the feet over `tossMs`, drawn from its own sprite. */
@@ -72,13 +75,9 @@ interface Flight {
   onLand: () => void;
 }
 
-/** The clay tile's placeholder texture (M2 Task 5): a small rectangle in two tokens, drawn once as a sprite texture. */
-export const CLAY_TILE_TEXTURE = 'clay-tile';
 /** A prop's placeholder box (M2 Task 8: the weapon rack until ART's sheet lands), keyed by its footprint; its rise over the footprint, world px, as the pieces' box. */
 export const PLACEHOLDER_TEXTURE = 'placeholder';
 const PLACEHOLDER_RISE = 10;
-const CLAY_TILE_W = 10;
-const CLAY_TILE_H = 7;
 
 /** A prop standing in the world: a station part's, or Kesh's rock; its image's origin is the line under its base. */
 interface Prop {
@@ -137,6 +136,9 @@ export class HoldingWorld {
   private tossReleasedAt = false;
   private flight: Flight | null = null;
   private keshTop = 0;
+  /** The weapons hung on the rack's pegs (ART's hung-weapons, #256), as drawn, and the key of what they show. */
+  private hung: { weapon: HungWeapon; image: Phaser.GameObjects.Image }[] = [];
+  private hungKey = '';
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -298,25 +300,43 @@ export class HoldingWorld {
     this.props.push({ stationId, rect, image, sheet: key, grounded: false });
   }
 
-  /** The clay tile's texture, made on first use: a `clayTile` face with a `clayTileEdge` 1 px rim and the player outline. */
-  private clayTileTexture(): string | null {
-    if (this.scene.textures.exists(CLAY_TILE_TEXTURE)) return CLAY_TILE_TEXTURE;
-    const canvas = this.scene.textures.createCanvas(
-      CLAY_TILE_TEXTURE,
-      CLAY_TILE_W + 2,
-      CLAY_TILE_H + 2,
-    );
-    const ctx = canvas?.getContext();
-    if (!canvas || !ctx) return null;
-    const hex = (c: number): string => `#${c.toString(16).padStart(6, '0')}`;
-    ctx.fillStyle = hex(Palette.playerOutline);
-    ctx.fillRect(0, 0, CLAY_TILE_W + 2, CLAY_TILE_H + 2);
-    ctx.fillStyle = hex(Palette.clayTileEdge);
-    ctx.fillRect(1, 1, CLAY_TILE_W, CLAY_TILE_H);
-    ctx.fillStyle = hex(Palette.clayTile);
-    ctx.fillRect(2, 2, CLAY_TILE_W - 2, CLAY_TILE_H - 2);
-    canvas.refresh();
-    return CLAY_TILE_TEXTURE;
+  /**
+   * The weapons on the rack's pegs from the holding answer's `rack`
+   * (`hungWeapons`: the owned ones in roster order, peg i for weapon i, the
+   * taken one's peg bare), each the hung-weapons cell with its `hang` point
+   * on the peg, drawn just after the rack (a fraction of a depth step above
+   * it, under anything standing a pixel in front). Nothing hangs on the
+   * placeholder box, without the hung-weapons texture, or without an answer.
+   * Redrawn only when what hangs changes.
+   */
+  setRack(rack: RackView | null): void {
+    const prop = this.props.find((p) => p.sheet === RACK_SHEET);
+    const rackSheet = sheetData(RACK_SHEET);
+    const weapons =
+      prop && rackSheet && this.scene.textures.exists(HUNG_WEAPONS_TEXTURE)
+        ? hungWeapons(rack, rackSheet, { x: prop.image.x, y: prop.image.y })
+        : [];
+    const key = weapons.map((w) => `${w.itemId}@${w.x},${w.y}`).join(';');
+    if (key === this.hungKey) return;
+    this.hungKey = key;
+    for (const h of this.hung) h.image.destroy();
+    this.hung = [];
+    if (!prop) return;
+    const texture = this.scene.textures.get(HUNG_WEAPONS_TEXTURE);
+    for (const weapon of weapons) {
+      if (!texture.has(weapon.itemId)) continue;
+      const image = this.scene.add
+        .image(weapon.x, weapon.y, HUNG_WEAPONS_TEXTURE, weapon.itemId)
+        .setOrigin(0, 0)
+        .setDepth(prop.image.depth + DEPTH.perPixel / 8);
+      this.layer.add(image);
+      this.hung.push({ weapon, image });
+    }
+  }
+
+  /** The weapons hung on the rack as drawn: item id, peg, the cell's top-left (world px) and depth (playtests). */
+  hungFrames(): { itemId: string; peg: string; x: number; y: number; depth: number }[] {
+    return this.hung.map(({ weapon, image }) => ({ itemId: weapon.itemId, peg: weapon.peg, x: image.x, y: image.y, depth: image.depth }));
   }
 
   /** The texture and frame a toss flies as, or null when the client lacks it (the flight is then skipped). */
@@ -326,10 +346,11 @@ export class HoldingWorld {
         return optionalSheet(SPARKGLASS_SHEET) && this.scene.textures.exists(SPARKGLASS_SHEET)
           ? { key: SPARKGLASS_SHEET, frame: 'idle_0' }
           : null;
-      case 'word': {
-        const key = this.clayTileTexture();
-        return key ? { key, frame: undefined } : null;
-      }
+      case 'word':
+        // ART's clay tile (#156), turning through its frames as it flies (`clayTileFrameAt`).
+        return this.scene.textures.exists(PLOT_LOOKS_TEXTURE) && this.scene.textures.get(PLOT_LOOKS_TEXTURE).has('clay-tile')
+          ? { key: PLOT_LOOKS_TEXTURE, frame: 'clay-tile' }
+          : null;
       case 'seeds':
         return this.scene.textures.exists(ITEM_ICON_TEXTURE) &&
           this.scene.textures.get(ITEM_ICON_TEXTURE).has(SEEDS_ITEM)
@@ -341,7 +362,7 @@ export class HoldingWorld {
   /**
    * Launches the thrown thing from the release frame's `hand` point to the
    * Kindled's feet (sim px) in the arc from tuning: a sliver from
-   * `prop-sparkglass`'s `idle`, the clay tile from its placeholder texture,
+   * `prop-sparkglass`'s `idle`, the clay tile from ART's plot looks (turning),
    * the seeds from their 16 px item icon (M2 Task 5); `onLand` fires where it
    * lands. Without the texture the flight is skipped and `onLand` fires at
    * once.
@@ -357,6 +378,8 @@ export class HoldingWorld {
     this.flight?.image.destroy();
     const image = this.scene.add
       .image(from.x, from.y, texture.key, texture.frame)
+      // The clay tile at ×2 (ART, fe7095f); the sliver's sheet and the seeds' icon at 1×.
+      .setScale(kind === 'word' ? CLAY_TILE_SCALE : 1)
       .setDepth(DEPTH.fx);
     this.layer.add(image);
     this.flight = { image, kind, from, to, startMs: this.scene.time.now, onLand };
@@ -396,10 +419,15 @@ export class HoldingWorld {
     }
     const f = this.flight;
     if (!f) return;
-    const { tossMs, tossArcPx } = this.keshTuning();
+    const { tossMs, tossArcPx, wordSpinFrameMs } = this.keshTuning();
     const t = (this.scene.time.now - f.startMs) / Math.max(1, tossMs);
     const sheet = f.kind === 'sliver' ? optionalSheet(SPARKGLASS_SHEET) : undefined;
     if (sheet) f.image.setFrame(pickupFrameAt(sheet, this.scene.time.now));
+    if (f.kind === 'word') {
+      const spin = clayTileFrameAt(this.scene.time.now - f.startMs, wordSpinFrameMs);
+      if (f.image.frame.name !== spin.frame) f.image.setFrame(spin.frame);
+      f.image.setFlipX(spin.flipX);
+    }
     const p = tossPoint(f.from, f.to, t, tossArcPx);
     f.image.setPosition(p.x, p.y);
     if (t >= 1) {

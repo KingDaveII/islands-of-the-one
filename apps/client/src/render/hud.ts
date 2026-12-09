@@ -4,6 +4,7 @@ import { TICK_HZ, type Run } from '@iot/sim';
 import type { Controls } from '../game/controls.js';
 import {
   RUN_HUD_INSET as INSET,
+  RUN_HUD_ITEM as ITEM,
   RUN_HUD_PAD as PAD,
   RUN_HUD_SLOT as SLOT,
   RUN_HUD_SLOT_GAP as SLOT_GAP,
@@ -13,8 +14,10 @@ import {
 import { Palette } from '../palette.js';
 import { chargeStage } from './charge.js';
 import { HintRow } from './hint.js';
+import { ITEM_ICON, showItemIcon } from './itemIcon.js';
+import { ITEM_ICON_TEXTURE } from './sheets.js';
 import { label, place, type Text } from './text.js';
-import { abilitySlot, healthBar, icon, panel, tierPips, type IconKind } from './ui.js';
+import { abilitySlot, healthBar, icon, itemSlot, panel, tierPips, type IconKind } from './ui.js';
 
 /** The inset, padding and slot sizes (UI px) are the pure layout's (game/runHud.ts `runHudRects`). */
 const READY_FLASH_MS = 200;
@@ -24,7 +27,6 @@ const ABILITY_ICONS: Record<string, IconKind> = {
   'the-catch': 'catch',
   'turning-blade': 'sweep',
 };
-const ITEM_ICONS: Record<string, IconKind> = { ration: 'ration' };
 
 export type Corner = 'tl' | 'tr' | 'bl' | 'br';
 const CORNERS: Corner[] = ['tl', 'tr', 'bl', 'br'];
@@ -80,6 +82,10 @@ export class Hud {
   private readonly dodgeKey: HintRow;
   private readonly itemKeys: HintRow[];
   private readonly itemCounts: Text[];
+  /** ART's 16 px icon of each consumable slot's item (render/itemIcon.ts), over the corner's Graphics. */
+  private readonly itemIcons: Phaser.GameObjects.Image[];
+  /** The counts' dark backing, over the icons and under the counts. */
+  private readonly itemOver: Phaser.GameObjects.Graphics;
   private readonly room: Text;
   /** The room counter hides while the gear's tap-again line covers its row (ART on #136); both leave on the same frame. */
   roomHidden = false;
@@ -124,8 +130,12 @@ export class Hud {
     this.secs = abilities.map(() => label(scene, 0, 0, ''));
     this.itemKeys = run.state.player.items.map(() => new HintRow(scene));
     this.itemCounts = run.state.player.items.map(() => label(scene, 0, 0, ''));
+    this.itemIcons = run.state.player.items.map(() => scene.add.image(0, 0, ITEM_ICON_TEXTURE).setOrigin(0, 0).setVisible(false));
+    this.itemOver = scene.add.graphics();
     layer.add([
       ...CORNERS.map((c) => this.g[c]),
+      ...this.itemIcons,
+      this.itemOver,
       this.hpText,
       this.dodgeKey.container,
       this.room,
@@ -233,6 +243,7 @@ export class Hud {
     const P = run.params;
     const p = s.player;
     for (const c of CORNERS) this.g[c].clear();
+    this.itemOver.clear();
     let g = this.g.tl;
     const { x: L, y: T } = this.frame;
 
@@ -257,11 +268,14 @@ export class Hud {
     healthBar(g, L + INSET + PAD, T + INSET + PAD, p.hp, P.player.maxHp, this.lagHp);
     place(this.hpText, L + INSET + PAD + 66 + 3, T + INSET + PAD);
     const rowY = T + INSET + PAD + 11;
+    // The dodge slot sits on the consumable slots' bottom line; every key hint is under that line.
+    const dodgeY = rowY + Math.max(0, ITEM - SMALL);
+    const hintY = rowY + Math.max(ITEM, SMALL) + 1;
     const dodging = p.action === 'dodge';
     const dodgeCd = dodging ? 1 : P.dodge.cooldown > 0 ? p.dodgeCooldown / P.dodge.cooldown : 0;
     const dodgeReady = this.ready(3, dodging ? 1 : p.dodgeCooldown);
     let x = L + INSET + PAD;
-    abilitySlot(g, x, rowY, {
+    abilitySlot(g, x, dodgeY, {
       icon: 'dodge',
       cooldown: dodgeCd,
       locked: false,
@@ -269,32 +283,27 @@ export class Hud {
       small: true,
       active: dodging,
     });
-    this.dodgeKey.place(x + SMALL / 2, rowY + SMALL + 1, 0.5);
+    this.dodgeKey.place(x + SMALL / 2, hintY, 0.5);
     x += SMALL + 3 + Math.round(this.dodgeKey.width / 2) + 6;
-    // Consumable slots: icon, count and key hint; empty slots are sunken.
+    // Consumable slots: ART's icon, the count and the key hint; lit while holding some, sunken when empty
+    // (the icon stays, in its own colours), the frame in focus while a Ration heals.
     p.items.forEach((item, i) => {
       const empty = item.count === 0;
       const healing = p.healLeft > 0 && item.id === 'ration';
-      abilitySlot(g, x, rowY, {
-        icon: ITEM_ICONS[item.id] ?? 'ration',
-        cooldown: 0,
-        locked: false,
-        ready: healing,
-        small: true,
-        empty,
-      });
+      itemSlot(g, x, rowY, { empty, ready: healing });
+      const img = this.itemIcons[i];
+      if (img) showItemIcon(img, item.id, x + (ITEM - ITEM_ICON) / 2, rowY + (ITEM - ITEM_ICON) / 2);
       const count = this.itemCounts[i];
       if (count) {
         const t = empty ? '' : String(item.count);
         if (count.text !== t) count.setText(t);
         if (t) {
-          place(count, x + SMALL - 1, rowY + SMALL - 7, 1);
-          g.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y - 1, count.width + 2, 9);
-          count.setText(t);
+          place(count, x + ITEM - 1, rowY + ITEM - 7, 1);
+          this.itemOver.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y - 1, count.width + 2, 9);
         }
       }
-      this.itemKeys[i]?.place(x + SMALL / 2, rowY + SMALL + 1, 0.5);
-      x += SMALL + SLOT_GAP + 2;
+      this.itemKeys[i]?.place(x + ITEM / 2, hintY, 0.5);
+      x += ITEM + SLOT_GAP + 2;
     });
 
     // --- Top right: room counter ----------------------------------------

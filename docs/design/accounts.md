@@ -132,7 +132,12 @@ text and the banned names). The logic is `apps/client/src/game/creationView.ts`,
    twice the size, turning through the 8 facings (`idle` S, SE, E, NE, N, NW, W, SW, each held `turnMs`, 600 ms).
    The step has two focus rows, the tones and the figure: on the figure row Left/Right (the D-pad) turn it one
    facing, and a drag across it (mouse or touch) turns it one facing per 24 UI px; either pauses the turning
-   until the player leaves the step. Left/Right on the tones row choose the tone.
+   until the player leaves the step. Left/Right on the tones row choose the tone. **RANDOM** (#246), a button under
+   the tooltip and a focus row between the tones and the figure, picks a tone at random among the offered ones
+   (`CREATION_CLAY_TONES`), never the one already chosen, so every press shows a change (`randomTone`); it changes
+   only the tone. A click or a tap, R on the keyboard, Square on the pad, or Enter / Cross while it has the focus;
+   off the Appearance step it does nothing (R types into the name on the Name step). The pick is the client's like a
+   swatch's, and the server checks the tone as it checks any (`isClayTone`).
 4. **Name**: the step's line, the DOM name field and the figure standing south. CONFIRM checks the name here
    (the same validator the server runs) and then `POST /api/kindled`; a refusal shows under the field in the
    error token until the next CONFIRM, and the step stays.
@@ -142,9 +147,9 @@ Each step has BACK and NEXT (the Name step's NEXT reads CONFIRM); BACK is greyed
 focus. The choices (the Remembrance, the tone, the typed name) are kept across BACK and NEXT. The figure wears the
 Remembrance's sheathed sheet once it is on disk, else Ash's (`sheathedSheetFor`, [sprites](sprites.md) §4), in the
 chosen tone. Keyboard: Left/Right step through the choices (or turn the figure, or move between BACK and NEXT),
-Up/Down and Tab/Shift+Tab move the focus between the rows and the buttons, Enter is NEXT (BACK when BACK has the
-focus), Esc is BACK, typing goes to the name field on the Name step. Pad (`MENU_BUTTONS`): the D-pad the same,
-Cross NEXT, Circle BACK; the name still needs the keyboard. Mouse and touch: a click or tap on a card or swatch
+Up/Down and Tab/Shift+Tab move the focus between the rows and the buttons, Enter is NEXT (BACK or RANDOM when that
+has the focus), R is RANDOM on the Appearance step, Esc is BACK, typing goes to the name field on the Name step. Pad (`MENU_BUTTONS`): the D-pad the same,
+Cross NEXT, Circle BACK, Square RANDOM on the Appearance step; the name still needs the keyboard. Mouse and touch: a click or tap on a card or swatch
 chooses it, the buttons move. The Narrator's line ([readability](readability.md) §4) is the moment's: the opening
 and closing lines on black, the Remembrance line while a card is hovered or the cards have the focus, the clay
 line while a swatch is hovered or the tones have the focus, the empty-field line while the name is empty,

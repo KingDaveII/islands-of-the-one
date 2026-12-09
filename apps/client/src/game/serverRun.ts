@@ -1,4 +1,5 @@
 import {
+  ApiErrorCode,
   RUN_MAX_TICKS,
   type RunEndResponse,
   type RunSettledItem,
@@ -53,6 +54,27 @@ export function logToSend(inputs: readonly number[]): { inputs: number[]; cut: b
   return { inputs: inputs.slice(0, RUN_MAX_TICKS), cut: inputs.length >= RUN_MAX_TICKS };
 }
 
+/**
+ * A run's start the rack refused (#272): the weapon sent isn't on the rack (`not-owned`) or isn't the one taken
+ * (`not-taken`). The run does not play: the start screen shows the line and stays.
+ */
+export interface RackRefusal {
+  refused: string;
+}
+
+/** The codes of a run start's refusal that keep the player on the start screen; any other plays the run on its own. */
+const RACK_REFUSALS: ReadonlySet<string> = new Set([ApiErrorCode.NotOwned, ApiErrorCode.NotTaken]);
+
+/** What a run start's answer means for the client: the server's run, a rack refusal, or null (play on its own). */
+export function beginOutcome(res: { ok: true; value: RunStartResponse } | { ok: false; error: string; message: string }): RunStartResponse | RackRefusal | null {
+  if (res.ok) return res.value;
+  return RACK_REFUSALS.has(res.error) ? { refused: res.message } : null;
+}
+
+export function isRackRefusal(value: RunStartResponse | RackRefusal | null): value is RackRefusal {
+  return value !== null && 'refused' in value;
+}
+
 function inTurn<T>(job: () => Promise<T>): Promise<T> {
   const next = queue.then(job, job);
   queue = next.catch(() => undefined);
@@ -60,13 +82,16 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
 }
 
 export const serverRuns = {
-  /** Start a run on the server; null when signed out or refused (the run then plays on its own). */
-  begin(req: RunStartRequest): Promise<RunStartResponse | null> {
+  /**
+   * Start a run on the server; null when signed out or refused for another reason (the run then plays on its own);
+   * a RackRefusal when the weapon isn't the one taken from the rack (the run must not play).
+   */
+  begin(req: RunStartRequest): Promise<RunStartResponse | RackRefusal | null> {
     if (!accountStore.current?.kindled) return Promise.resolve(null);
     return inTurn(async () => {
       const res = await api.runStart(req);
       if (!res.ok) console.warn(`run start: ${res.message}`);
-      return res.ok ? res.value : null;
+      return beginOutcome(res);
     });
   },
   /** Send a run's input log; the server's answer (also kept as `last`), or null. */

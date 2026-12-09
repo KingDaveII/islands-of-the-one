@@ -27,7 +27,7 @@ import { TestScene } from './scenes/TestScene.js';
 import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
-import { serverRuns } from './game/serverRun.js';
+import { isRackRefusal, serverRuns } from './game/serverRun.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
 import { DebugOverlay } from './ui/debugOverlay.js';
@@ -168,7 +168,10 @@ function startGame(): void {
     async startRun(seed: number, weapon = 'hookblade', rooms?: string[]): Promise<void> {
       // Stopping a run's scene sends its log to the server; the start below waits its turn behind it.
       game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
-      const serverRun = await serverRuns.begin(rooms ? { seed, weapon, rooms } : { seed, weapon });
+      const begun = await serverRuns.begin(rooms ? { seed, weapon, rooms } : { seed, weapon });
+      // The rack refused the weapon (#272): no run plays, and the playtest fails loudly.
+      if (isRackRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
+      const serverRun = begun;
       const data: GameData = { seed, weapon, ...(rooms ? { rooms } : {}), ...(serverRun ? { serverRun } : {}) };
       game.scene.start('game', data);
     },

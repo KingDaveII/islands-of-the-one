@@ -7,7 +7,7 @@ import { controlsStore } from '../game/controlsStore.js';
 import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
-import { serverRuns } from '../game/serverRun.js';
+import { isRackRefusal, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
@@ -340,8 +340,26 @@ export class StartScene extends Phaser.Scene {
     // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
     void serverRuns.begin({ seed, weapon }).then((serverRun) => {
       if (!this.scene.isActive()) return;
+      if (isRackRefusal(serverRun)) {
+        this.refuseStart(serverRun.refused);
+        return;
+      }
       const data: GameData = serverRun ? { seed, weapon, serverRun } : { seed, weapon };
       this.scene.start('game', data);
+    });
+  }
+
+  /**
+   * The rack refused the weapon (#272): the screen stays, reads the rack again so the next START RUN takes the weapon
+   * taken, and shows the server's line where LORE's "Taken from your weapon rack." stood until then.
+   */
+  private refuseStart(line: string): void {
+    void api.holding().then((res) => {
+      if (!this.alive) return;
+      this.setWeapon(startWeapon(res.ok ? res.value : null, tuningStore.get()));
+      this.weaponNote.setText(line);
+      place(this.weaponNote, UI_W / 2, WEAPON_Y + 24, 0.5);
+      this.starting = false;
     });
   }
 

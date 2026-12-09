@@ -595,9 +595,9 @@ Hour two, plus the three held scenes revised under Game design's interaction mod
 
 **CV2-I01 Hour-two items.** Lore §16.1, §4.5. The Ration reuses the CV1 consumable icon. The Catch icon carries no letters; חכה is the label beside the slot. The Shamur's example Name is כוכב. The rim-band Writ is shown as the full WritBar; a rim state on the Writ tablet is a pending DS addition.
 
-![Toasts: the seven kinds plus the five-minute bell warning; the While you were away card; Herald subtitles traced, partly resolved and fully inked with the dotted plain line under; the waymark small print; the interact prompts for the six verbs drawn so far (Look, Talk, Use, Work, Board, Sign; Take, the seventh, is still to be added, #274)](media/art-43-toasts-the-seven-kinds-plus-the-five-minute-bell.png)
+![Toasts: the seven kinds plus the five-minute bell warning; the While you were away card; Herald subtitles traced, partly resolved and fully inked with the dotted plain line under; the waymark small print; the interact prompts for the seven verbs (Look, Talk, Use, Work, Board, Sign, Take)](media/art-43-toasts-the-seven-kinds-plus-the-five-minute-bell.png)
 
-**CV2-U01 Toasts, the away card, Herald subtitles, the prompt.** Game design UI toasts and Herald subtitles as DS components: `Toast` (kinds chart, foot, scratch, tablet, ember, anchor, bell), `Panel` for the card, `Inscription` script choir with `resolved` indices (resolved letters ink, the rest stay pale gold; the plain line under carries a middle dot per unresolved letter), `Prompt` (key, verb, name) for Look, Talk, Use, Work, Board, Sign. Design system v13.
+**CV2-U01 Toasts, the away card, Herald subtitles, the prompt.** Game design UI toasts and Herald subtitles as DS components: `Toast` (kinds chart, foot, scratch, tablet, ember, anchor, bell), `Panel` for the card, `Inscription` script choir with `resolved` indices (resolved letters ink, the rest stay pale gold; the plain line under carries a middle dot per unresolved letter), `Prompt` (key, verb, name) for Look, Talk, Use, Work, Board, Sign, Take (a pickup; added #274). Design system v13.
 
 ## Concept art v3 · combat pass
 
