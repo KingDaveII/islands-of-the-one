@@ -824,8 +824,8 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 - [x] **Kesh's old hand (for David):** the first cave already holds a pre-dated trace in Kesh's hand ("the ribs go all the way down", §14.5). Early enough to plant, or too early? Decided by David, 2026-12-07: early enough; plant it.
 - [x] **Kindled clay tones: **decided 2026-10-11: a family of clay tones (grey-ochre the most common, then pale, red and river-dark) replaces the one skin, chosen at creation, cosmetic only; the matte clay finish and light-freckles stay the Kindled tell, and every Writ stays grey-ochre (§7, §14.0, R29). Flagged to ART DIRECTION, GAME DESIGN & COMBAT and MAIN.
 - [x] **First weapon**: decided by GAME DESIGN: the wreck's rack, then the weapon rack at the holding (§14.5, §16.5).
-- [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, the memory flashes for Clay, Tide and Wing at the blank tablet (§14.1), and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
-- [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (§14.24); whether Heralds on the ת road stay silent while the Beacon burns (§14.24, §14.26); whether Remembrance step 5 needs another player's page (§14.28). (Settled: a whole line fades, and with one line all plots fade together when the grace ends; §14.30 is written to it.)
+- [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
+- [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (ticket #210, §14.24); whether Heralds on the ת road stay silent while the Beacon burns (ticket #211, §14.24, §14.26). Answered by GAME DESIGN, pending David's confirmation in a ticket the producer is opening: Remembrance step 5 needs no other player's page (game-design.md, Social mechanics → Remembrance threads, Comparing notes; §14.28). (Settled: a whole line fades, and with one line all plots fade together when the grace ends; §14.30 is written to it.)
 
 ## 11. The player's journey
 
@@ -1091,6 +1091,9 @@ Refused: That name won't hold. Try another. (There is no Writ in this scene yet;
 **The tablet.** Close-up of the grey-ochre tablet in clay hands. Item card in §16.1 (Warm clay tablet / Blank Writ). Its back carries the Concord seal band (§16.1).
 
 - **Memory flash (Ash):** half a second of orange: *The burning tower. Its walls weren't stone. They were this clay, stacked high and baked hard, and you remember it cracking in the heat with a sound like a bell.*
+- **Memory flash (Clay):** half a second of red-brown: *A riverbank, and your hands in it to the wrists. You were pressing a line into a tablet like this one, and someone behind you said "Again, smaller." You never saw their face. You remember the clay was cold, and that you were proud.*
+- **Memory flash (Tide):** half a second of blue-green: *Light pouring down through water onto a tablet like this one, sinking. It lay on the bottom, and the signs on it went on shining a moment after the water closed. You remember wanting to swim down after it.*
+- **Memory flash (Wing):** half a second of pale sky: *Something square and warm clutched against your chest all the way down, the wind tearing at it, and your arms refusing to let go. A tablet like this one. You remember the sound of the fall, and nothing at the end of it.*
 - **Narrator:** *Keep it close, little light. Out here, a thing with no name doesn't stay a thing for long. Neither do you.*
 - **Hint (trying to use it):** Nothing to press it into. You need ground.
 
@@ -1107,7 +1110,7 @@ Refused: That name won't hold. Try another. (There is no Writ in this scene yet;
 - **Hint:** Don't touch the Hollow. It doesn't hurt. It just takes.
 - **Narrator:** *The scholars call it the Tehiru, little light; sailors call it the Hollow. It's what was left when the One stepped back to make room for everything else. Beautiful, isn't it? Don't fall in.*
 
-**Place:** the Hollow map (the raft drifts; the player steers it to the island). **Interactables:** Inspect the tablet (card, memory flash, Narrator; Use it → the "nothing to press it into" hint) · Inspect the scratched line (Trace tooltip, hint, Narrator) · Inspect the sea (the Hollow tooltip; reaching toward it dims the freckles and gives its hint; Narrator) · the island, once in view (Narrator line; steering there ends the scene).
+**Place:** the Hollow map (the raft drifts; the player steers it to the island). **Interactables:** Inspect the tablet (card, the memory flash of the chosen Remembrance, Narrator; Use it → the "nothing to press it into" hint) · Inspect the scratched line (Trace tooltip, hint, Narrator) · Inspect the sea (the Hollow tooltip; reaching toward it dims the freckles and gives its hint; Narrator) · the island, once in view (Narrator line; steering there ends the scene).
 
 ### 14.2 The first island
 
@@ -1701,7 +1704,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 - Tooltip: Hollow Storm: The void remembering being full. Husks are born in it.
 - Narrator: *Look, little light. For a moment it remembers what it was. Then it forgets again.*
 
-**Places:** the wild Shard (Inspect: the two traces; Sign: a trace spot by the mouth; entering starts the encounter) · the encounter, three rooms (the pack is a chest; loot and traces open on contact; the Glowing Shell is struck or picked up) · the Hollow map (the storm; Inspect on hover). Noted for GAME DESIGN: the Ration from a sailor's pack as the first consumable, the Glowing Shell as a carryable unbroken item with its own slot, and the scripted first storm are proposals.
+**Places:** the wild Shard (Inspect: the two traces; Sign: a trace spot by the mouth; entering starts the encounter) · the encounter, three rooms (the pack is a chest; loot and traces open on contact; the Glowing Shell is struck or picked up) · the Hollow map (the storm; Inspect on hover). Noted for GAME DESIGN: the Ration from a sailor's pack is the first consumable (decided); the Glowing Shell as a carryable unbroken item with its own slot, and the scripted first storm, are proposals.
 
 ### 14.18 Back to Malkhut: the Weighing (beat 12)
 
@@ -1915,7 +1918,7 @@ The script of the first two hours ends here. What follows (§14.24–14.30) is t
 - Codex (a new line): The Wheel of Yesod: A hundred and forty-four eyes on its rim. It has not turned since anyone counted. It tries once a tide.
 - Narrator: *It looked at you, little light. A hundred and forty-four eyes, and the first to look back was the one that had been in the dark. Don't ask what it saw.*
 
-**Place:** Yesod, the Sunk Quay, then a haze-bank. **Interactables:** Talk: Gugal (topics: the Wheel, the eyes, the next road) · Board: the Petitions · Inspect: the wardens' wall, the keys · Board: the skiff to the haze-bank under the Sunk Quay (Use: a find, take up to three; Inspect: the fog, the sounds) · Use: the empty socket on the Wheel's rim (hand in the rim-eye). Noted for GAME DESIGN: the three scripted finds are a proposal for the first Ring II dive; the finds list per ring is theirs; the rim-eye turning in is a petition turned in like any other, and the pay is theirs.
+**Place:** Yesod, the Sunk Quay, then a haze-bank. **Interactables:** Talk: Gugal (topics: the Wheel, the eyes, the next road) · Board: the Petitions · Inspect: the wardens' wall, the keys · Board: the skiff to the haze-bank under the Sunk Quay (Use: a find, take up to three; Inspect: the fog, the sounds) · Use: the empty socket on the Wheel's rim (hand in the rim-eye). Accepted by GAME DESIGN (game-design.md, Encounters & dungeons → Haze-diving, "The first Yesod dive"): the three finds are exactly the three hands. The rim-eye is once per account, always in the fog, instanced per player, and stays in the bank until taken; a Wheel-tooth is scrap that the wardens pay 2 gin for; the lost sack is a real one from Ring II if any, else a scripted one. The rim-eye's petition pays 12 sealed gin (a starting value). The finds list per ring is theirs.
 
 ### 14.28 The Remembrance threads
 
@@ -1961,7 +1964,7 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 - Journal, after step 5: **The moment.** *Four Kindled, four corners of one hour: a tower reaching, a bowl pouring, a stair burning, the ground letting go. You were all there. You are all here.* (Narrator and the page speak only once all five are pressed.)
 - Narrator (after step 5): *Four of you, little light, each holding one corner. That's the trouble with a moment. It needs everyone who was in it to be told the same thing.*
 
-**Place:** the player's journal; the scenes where each step falls (§14.26 under Yesod's Wheel; a Ring II haze-bank; the Youth's guestbook; a cave mouth or wreck; the mirror in Da'at). **Interactables:** Inspect: the step's thing (card) · Sign: the guestbook entry (read) · Inspect: the pre-dated trace · Use: the mirror. Noted for GAME DESIGN: each step is a page in the journal; the order is fixed (1 to 5), the triggers and pacing after step 2 are theirs. Step 5 is the only one that needs the late game, and the other three corners are shown only as a hint in the journal page; whether it takes another player's page is an open question.
+**Place:** the player's journal; the scenes where each step falls (§14.26 under Yesod's Wheel; a Ring II haze-bank; the Youth's guestbook; a cave mouth or wreck; the mirror in Da'at). **Interactables:** Inspect: the step's thing (card) · Sign: the guestbook entry (read) · Inspect: the pre-dated trace · Use: the mirror. Answered by GAME DESIGN (game-design.md, Social mechanics → Remembrance threads): each step is a page in the journal; the order is fixed (1 to 5); the triggers and pacing are in their table (step 4 is marked on the chart with a pale ember point; steps 1 to 4 fall within about ten tides of arriving in Yesod). Step 5 is the only one that needs the late game, and the other three corners are shown only as a hint in the journal page. It needs no other player's page (pending David's confirmation in a ticket). Whether all four threads end with the Kindled present at the Breaking is ticket #212, and only the mirror's text depends on it.
 
 ### 14.29 The first death
 
@@ -1979,7 +1982,7 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 - Narrator (on waking): *It hurts, little light. It will, every time. That's how you'll know it's you who came back. Something called you home. Look at the post and ask what.*
 - Later, in the haze-bank where the glass sank: Card: Lost sack (yours): Half of what you were carrying. The knot is yours. (If the sack is another Kindled's: Lost sack: Wild glass and black stone. Somebody's, once.) Narrator: silent here, on purpose.
 
-**Place:** own holding (the Writ post), then a haze-bank. **Interactables:** Use: the Writ post · Talk: Kesh (new topic, death) · Inspect: the skiff, the haze, Tally's rail (in a city) · Use: a lost sack (in the haze-bank). Noted for GAME DESIGN: the fade-in, the hum and the lost-sack rule (half the wild glass and unprocessed materials, rounded down, to the nearest haze-bank of the ring) are theirs and quoted so the lines stay true; whether a Kindled can tell their own sack from another's is a proposal.
+**Place:** own holding (the Writ post), then a haze-bank. **Interactables:** Use: the Writ post · Talk: Kesh (new topic, death) · Inspect: the skiff, the haze, Tally's rail (in a city) · Use: a lost sack (in the haze-bank). Noted for GAME DESIGN: the fade-in, the hum and the lost-sack rule (half the wild glass and unprocessed materials, rounded down, to the nearest haze-bank of the ring) are theirs and quoted so the lines stay true. Decided by GAME DESIGN (game-design.md, Haze-diving, "Your own sack"): the owner sees the shape tied with a knot of their own Veil-strip thread and the card "Lost sack (yours)"; every other diver sees the anonymous card and a plain knot; the owner has no first claim.
 
 ### 14.30 The first return to a faded holding
 
@@ -2133,7 +2136,7 @@ The First Who Fled (§1, §8). Players are never told who she is until the end o
 
 ### 15.9 Still to write
 
-Ensi Šu-Kalamma, Šangû Nabi-Kalam, Puzur-Amurri, Ret and the Youth (§11.2), as the script reaches them. The Youth's first four guestbook entries are in §14.28 (one per Remembrance; short, an adult's patience, never says whether he warns or recruits).
+Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§11.2), as the script reaches them. Puzur-Amurri speaks in §14.18: a cheerful, coaxing fence ("Come, come"), prices in gin, lowers his voice to say "between us", weighs "fair, fairer than them"; the Narrator asks why he wears so many beads. The Youth's first four guestbook entries are in §14.28 (one per Remembrance; short, an adult's patience, never says whether he warns or recruits).
 
 ## 16. Item library
 
@@ -2254,6 +2257,7 @@ Card text grows more personal the deeper the glass comes from (§8).
 | **Grey seeds** | *Small, hard and grey. They don't look alive. They are.* | Kesh's gift; Farming |
 | **Pale shoots** (growing) | *Barely green. They lean toward the post, the way plants lean toward a window.* |  |
 | **Pale grain** (from pale barley) | *Grain the color of old paper. It tastes of nothing and fills you up.* | For Cooking |
+| **Ration** (plural: rations) | *Hard bread wrapped in sailcloth, from a sailor's pack. Nobody came back for it.* / *It tastes of little and fills you up.* | The first consumable (decided; game-design, Combat, The Ration). From the sailor's pack (§14.17); card cited as CV2-I01. Plural for the float: +2 rations |
 
 ### 16.4 Ships and sailing gear
 
@@ -2354,7 +2358,7 @@ More build mode lines (M2 Task 6, #104; decided 2026-10-19):
 - Moving or taking down a piece that isn't there: That piece isn't standing here.
 - After "That doesn't fit there.", the reason: It has to stand inside the plot's ring. / It's on top of the signpost. / It's on top of another piece. / It would block the way to the signpost.
 - Touch button: TURN.
-- Taking down: one float per item, with its plural from items.json: +300 twisted logs, then +150 black stone. Never a bare total. Plurals (confirmed 2026-10-19): sealed gin, wild slivers, humming glass, deep glass, twisted logs, black stone, streaked stone, grey seeds, pale grain; the mass nouns don't change (40 black stone).
+- Taking down: one float per item, with its plural from items.json: +300 twisted logs, then +150 black stone. Never a bare total. Plurals (confirmed 2026-10-19): sealed gin, wild slivers, humming glass, deep glass, twisted logs, black stone, streaked stone, grey seeds, pale grain, rations (added 2026-12-09); the mass nouns don't change (40 black stone).
 
 ## 17. Locations
 

@@ -68,7 +68,7 @@ export class GameScene extends Phaser.Scene {
   private tint!: Phaser.GameObjects.Rectangle;
   /** The mouse reticle: the cursor in a run, on the UI grid at the pointer. */
   private cursor!: Phaser.GameObjects.Graphics;
-  /** The interact prompt (Calm only) over the nearest interactable in reach; nothing in M1 needs one. */
+  /** The interact prompt (Calm only) over the nearest interactable in reach; none are listed yet (game/interact.ts). */
   private prompt!: HintRow;
   private seed = 0;
   private weapon = 'hookblade';
@@ -385,8 +385,9 @@ export class GameScene extends Phaser.Scene {
   /**
    * The interact prompt: the interact glyph and the target's word over the
    * nearest interactable within reach, in Calm only (docs/design/controls.md).
-   * Chests open on contact and never prompt; M1 has no interactable, so this
-   * shows nothing yet.
+   * Chests, loot and traces open on contact and never prompt. The targets come
+   * from `interactables()` in game/interact.ts, which lists none yet (the first
+   * is the Glowing Shell pickup), so today this always hides the prompt.
    */
   private updatePrompt(): void {
     const s = this.session.state;
