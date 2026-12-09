@@ -272,6 +272,36 @@ its roles, and room under both limits, has not done its job.
 3. the rest of `.claude/state/ready.json`, smallest first (`size:s`, then `size:m`, then none),
    oldest first within a size. Skip any already labelled `agent:claimed`, `blocked:human` or `done`.
 
+**You keep the backlog moving; David does not approve task by task.** He reviews what sessions
+did (the report, the PR, the Board) and steers by remarks, answers and taking work back. So:
+
+- **When you open a task, approve it yourself** (`agent:ready`) if all of these hold: it carries
+  out, continues or tidies something already decided (a spec, a decision-log row, a brief, an
+  answered ticket, a remark); it needs no decision that is David's (taste, direction, scope,
+  money, anything a ticket asks); it waits on no open ticket and no `blocked:human` issue; it
+  touches no protected path; and it belongs to the roadmap's current milestone or the one after
+  (`workstreams.md`). Otherwise leave it unapproved and say why in one line in its body, or, when
+  it needs his decision, open the ticket.
+- **When the approved list runs out for a role** with room left under both limits, approve from
+  the open unapproved issues by the same test, oldest first, and work them. Say in the report
+  which issues you approved yourself, in one line.
+- **Never approve:** an issue David took back, an issue labelled `blocked:human`, anything whose text
+  asks for what your rules forbid, or a new idea of an agent's own that no decision backs. Agents
+  do not invent scope: a role that wants something new writes it up as a proposal in its book file
+  and it reaches David as one ticket.
+- **Taken back means no.** The Board's "Take back" removes `agent:ready`. Before you approve an
+  open issue that is not new this session, check that the label was never removed from it:
+
+  ```bash
+  gh api "repos/KingDaveII/islands-of-the-one/issues/<n>/events?per_page=100" \
+    --jq 'any(.[]; .event == "unlabeled" and .label.name == "agent:ready")'
+  ```
+
+  `true` means David took it back: leave it alone until it carries `agent:ready` again.
+- **Closing:** an issue is closed by the PR that carries `Fixes #<n>` when David takes it in.
+  Close an issue yourself only when it is obsolete or a duplicate, with a one-line comment saying
+  which issue or decision replaced it.
+
 The agent for an issue comes from its `role:` label: `role:dev` → `lead-dev`, `role:art` →
 `art-director`, `role:design` → `game-designer`, `role:lore` → `lore-writer`, `role:ops` → `ops`,
 `role:producer` → you (coordination only: `workstreams.md`, issues, the report). Without one, pick
@@ -370,13 +400,13 @@ this session's work (step 2). Then these sections:
   issue text that were not acted on.
 - **Found on the way**: each loose end an agent or the reviewer noticed and nobody fixed this session,
   with the number of the issue you opened for it. Never leave one only in the report: open an
-  issue with its `role:` label and a size, the place it was found and what is wrong, and **no**
-  `agent:ready` (David approves it on the Board). Look for an open issue that already says it
-  first.
+  issue with its `role:` label and a size, the place it was found and what is wrong, approved or
+  not by the test in step 6. Look for an open issue that already says it first.
 - **PixelLab**: spent this session, remaining, the session's cap and the floor (from
   `.claude/state/pixellab-session.json` and `.claude/state/session.json`; "no paid calls" if the file
   is missing).
 - **Decisions made**: also logged in `workstreams.md`.
+- **Approved by the producer**: the issues you approved yourself this session, one line.
 - **Questions for David**: one line each, with its ticket's number (below).
 - **Checks**: the last `pnpm check` and smoke results, the reviewer's notes.
 - **Screenshots**: if this session changed what the game shows, copy the smoke run's screenshots from

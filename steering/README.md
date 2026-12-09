@@ -270,7 +270,7 @@ These exist in the repo already; the producer uses them as described.
 | `triage:new` → `triage:ack` | Not yet read by the producer → read and understood; swapped only after the commit that carries its effect is pushed. |
 | `absorbed` | A remark with a point written into the book or a role file. |
 | `planned` | A remark with a point turned into a task (the new issue is linked in the producer's comment). A remark can carry both. |
-| `agent:ready` | Approved by David for the sessions' agents (the producer sets it only for an unambiguous bug fix). |
+| `agent:ready` | Approved for the sessions' agents. The producer approves tasks itself when they carry out something already decided and need no decision of David's; David approves or takes back on the Board, and an issue he took back is never re-approved by the producer. |
 | `agent:claimed` | An agent session is working on it; removed when the session ends. |
 | `blocked:human` | A task that waits on David. Its question or action is in a ticket (`ask:david`) that lists it under Blocks. |
 | `ask:david` | A ticket for David: one question or one action (see above). Closed by the producer once answered. |

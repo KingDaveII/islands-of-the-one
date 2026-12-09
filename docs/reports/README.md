@@ -23,7 +23,7 @@ line, in exactly this shape: `Models: producer fable, lore-writer fable, lore-wr
 app's Work tab reads it; without the line it says "as usual".
 
 The sections, in order: Summary (three lines), Your remarks, Tasks, Not done and why, Found on the way (each with the issue opened for it), PixelLab,
-Decisions made, Questions for David (each with its ticket, an issue labelled `ask:david`), Checks,
+Decisions made, Approved by the producer (the issues it approved itself), Questions for David (each with its ticket, an issue labelled `ask:david`), Checks,
 Screenshots.
 
 Reports from before the calendar (up to 2026-12-08) are named by their night, `<night>.md` (the
