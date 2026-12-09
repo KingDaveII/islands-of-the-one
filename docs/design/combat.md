@@ -337,8 +337,12 @@ start as the run config's `items` say (one `{ id, count }` per slot, capped at `
 empty): the server fills them from the pack at the run's start, and the sim never reads the
 inventory ([inventory.md](inventory.md) "Runs"; the record carries `items`, so a replay starts the
 same). Items found in chests go onto a stack of the same item first (capped at its `stackMax`), else
-into an empty slot; the chest's `chestOpened` event says what went in (`count`) and what it held
-(`found`): the rest waits in the run's loot and is settled by the server after the run.
+into an empty slot; the chest's `chestOpened` event says what went in (`count`), what it held
+(`found`; the rest waits in the run's loot) and whether its room was Calm, fully cleared, at the
+opening tick (`roomCleared`). The server settles the finds after the run: a left run keeps only
+those of chests opened with `roomCleared`, and found Rations are credited up to 5 a tide
+([inventory.md](inventory.md) "Runs"). The flag is an event field only, so no run's state hash
+changed.
 
 - **Ration** (`consumables.ration`; the item `ration` in `items.json` carries its name and card):
   heals `healFraction` of max HP spread evenly over `durationMs` (the heal pauses with hitstop, like

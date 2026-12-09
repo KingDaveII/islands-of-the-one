@@ -1,4 +1,10 @@
-import { RUN_MAX_TICKS, type RunEndResponse, type RunStartRequest, type RunStartResponse } from '@iot/shared';
+import {
+  RUN_MAX_TICKS,
+  type RunEndResponse,
+  type RunSettledItem,
+  type RunStartRequest,
+  type RunStartResponse,
+} from '@iot/shared';
 import { accountStore, api } from '../api.js';
 
 /**
@@ -19,6 +25,24 @@ let queue: Promise<unknown> = Promise.resolve();
 let last: RunEndResponse | null = null;
 /** The server's refusal of a run's end, by run id: the results screen shows it. */
 const refusals = new Map<string, string>();
+/** The server's settle of a run, by run id: the results screen's Rations line. */
+const settles = new Map<string, RunEndResponse>();
+
+/**
+ * The results screen's Rations line (GAME DESIGN, The Ration, "What the results screen says"):
+ * `USED 2  FOUND 1  TO STORE 1`, each part left out when 0, null when nothing moved. FOUND is what the
+ * settle credited (a left run's finds from cleared rooms, under the per-tide cap); TO STORE the finds
+ * that went to the store.
+ */
+export function rationLine(items: readonly RunSettledItem[]): string | null {
+  const r = items.find((i) => i.itemId === 'ration');
+  if (!r) return null;
+  const parts: string[] = [];
+  if (r.used > 0) parts.push(`USED ${r.used}`);
+  if (r.found > 0) parts.push(`FOUND ${r.found}`);
+  if (r.store > 0) parts.push(`TO STORE ${r.store}`);
+  return parts.length > 0 ? parts.join('  ') : null;
+}
 
 /**
  * The log a run sends: all of it up to RUN_MAX_TICKS (20 minutes), which the
@@ -55,8 +79,13 @@ export const serverRuns = {
         return null;
       }
       last = res.value;
+      settles.set(runId, res.value);
       return res.value;
     });
+  },
+  /** The server's settle of a run, or null before it answered (or when it refused). */
+  settle(runId: string): RunEndResponse | null {
+    return settles.get(runId) ?? null;
   },
   /** Why the server refused a run's end (its message), or null. */
   refusal(runId: string): string | null {

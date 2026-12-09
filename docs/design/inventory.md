@@ -250,20 +250,36 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   `NODE_ENV=production`), with `rooms`, so the smoke and the screenshot tools work at `setSpeed(5)`.
 - **Cost and limits.** The replay runs on the server's one event loop: about 10 µs a tick, so a 20-minute log holds it
   for about 0.7 s (more with a crowded room). The run routes are rate-limited per session (the cookie's token, not the
-  address): 10 starts and 20 ends a minute (`DEFAULT_RATE_LIMITS`). Together with the pace this bounds what a script
-  can take from the first chest, but does not remove it: a real-time loop still gets its Rations (2 a run); see the
-  open question to GAME DESIGN in #204's report. The server replays it from
-  what it stored, with its own tuning and rooms (never the client's; live F2 edits are not replayed), and reads the
-  slots at the end and every chest's `chestOpened` event (`count` into the slots, `found` what it held; the rest
-  waited in the run's loot). Per consumable: used = start + taken − end; found = what the chests held; the pack's net
-  change is found − used. One `inventory.apply` (reason `run`, ref `run:<runId>`, in the end's transaction with
-  `overfillStore`) puts a gain into the pack while it has slots and the rest into the store (past its 999 if need
-  be: the design says a run's end loses and refuses nothing, so the store's cap does not bound a run's settle; the
-  pace and the rate limits are what bound how fast it can grow), and takes a loss off
-  the pack, then the store if the pack no longer has them (moved during the run), never below zero. The answer is
-  the replay's status (`cleared`, `dead`, or `left` before either), ticks and state hash (the client's own hash for
-  the same log: the smoke compares them), what was settled, and the inventory. A second end answers the stored
-  result and changes nothing.
+  address): 10 starts and 20 ends a minute (`DEFAULT_RATE_LIMITS`). The pace and the limits bound the work a script
+  can make the server do; what a loop of short runs can take is bounded by the two rules below (a left run's finds,
+  the per-tide cap).
+- **Settle.** The server replays the log from what it stored, with its own tuning and rooms (never the client's;
+  live F2 edits are not replayed), and reads the slots at the end and every chest's `chestOpened` event (`count` into
+  the slots, `found` what it held, the rest having waited in the run's loot; `roomCleared`, whether its room was Calm,
+  fully cleared, at the opening tick). Per consumable (`apps/server/src/runs/settle.ts`):
+  - used = start + taken − end, `taken` counting every chest;
+  - **found counts by outcome** (GAME DESIGN, The Ration, "Into a run and out of it"; `keepsFinds`): a cleared run
+    and a death keep every chest's finds; a **left** run only those of chests opened with `roomCleared`, so leaving
+    right after the first chest of a room still fighting gains nothing; the Rations used are still taken (never
+    below zero, as below). An abandoned run is never replayed and settles nothing;
+  - **the per-tide cap** (GAME DESIGN, "Found"; `capFinds`): found is credited only up to what is left of the
+    item's `foundPerTide` (`inventory.json` `consumables.ration.foundPerTide`, 5; `foundPerTide()` in
+    `packages/shared/src/places.ts`) after the finds credited by the Kindled's runs settled in the running tide. The
+    tide is the holding's (`tideIndex` of the settle's time, `packages/shared/src/tide.ts`, the full of the tide in
+    `data/tide.json`, the same tide as Kesh's sliver). Each settled run stores its tide (`runs.tide`, migration 0012)
+    and its credited finds (`result.items[].found`); the cap sums those. Chests past the cap still open in the run
+    and show their float; the surplus is not added;
+  - the pack's net change is credited found − used.
+
+  One `inventory.apply` (reason `run`, ref `run:<runId>`, in the end's transaction with `overfillStore`) puts a gain
+  into the pack while it has slots and the rest into the store (past its 999 if need be: the design says a run's end
+  loses and refuses nothing, so the store's cap does not bound a run's settle; the per-tide cap bounds how fast finds
+  arrive), and takes a loss off the pack, then the store if the pack no longer has them (moved during the run), never
+  below zero. The answer is the replay's status (`cleared`, `dead`, or `left` before either), ticks and state hash
+  (the client's own hash for the same log: the smoke compares them), what was settled (`items[].found` is the
+  credited number), and the inventory. A second end answers the stored result and changes nothing. The results screen
+  shows `RATIONS  USED 2  FOUND 1  TO STORE 1` under the panel, each part only when not 0 and the line only when
+  something moved (`rationLine`); FOUND is the credited number.
 - **Death takes no Rations** (GAME DESIGN: processed goods, like gear; the run's own are kept). Ticket #209 asks David
   to confirm; the rule is one constant, `DEATH_TAKES_CONSUMABLES` in `apps/server/src/runs/settle.ts` (true: a death
   takes off the pack what the slots started with and keeps nothing found).
