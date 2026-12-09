@@ -76,14 +76,21 @@ export interface ApiOptions {
   /** Mark the session cookie Secure (everywhere but local dev). */
   secureCookies: boolean;
   now: Clock;
-  rateLimit: { register: RateWindow; login: RateWindow };
+  /** Per-IP limits of the account routes; per-session limits of the run routes (default DEFAULT_RATE_LIMITS'). */
+  rateLimit: { register: RateWindow; login: RateWindow; runStart?: RateWindow; runEnd?: RateWindow };
+  /** Playtests (outside production): runs may name rooms and skip the pace check (runs/runs.ts). */
+  playtestRuns?: boolean;
   /** The per-username login throttle (beside the per-IP limits). */
   loginThrottle: LoginThrottleOptions;
 }
 
-export const DEFAULT_RATE_LIMITS: ApiOptions['rateLimit'] = {
+export const DEFAULT_RATE_LIMITS: Required<ApiOptions['rateLimit']> = {
   login: { max: 10, timeWindowMs: 60_000 },
   register: { max: 10, timeWindowMs: 60 * 60_000 },
+  // Per session. A run's end replays it on the shared event loop (up to ~1 s for a 20-minute log); a start
+  // allows a run, and its first chest's Rations: 10 a minute is above any play (start, fall, start again).
+  runStart: { max: 10, timeWindowMs: 60_000 },
+  runEnd: { max: 20, timeWindowMs: 60_000 },
 };
 
 /** Request bodies are a few short strings. */
@@ -128,7 +135,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   const { db, now } = opts;
   const inventory = createInventory(db);
   const holding = createHolding(db, inventory);
-  const runs = createRuns(db, inventory);
+  const runs = createRuns(db, inventory, { playtest: opts.playtestRuns ?? false });
   const throttle = new LoginThrottle(opts.loginThrottle);
 
   await app.register(rateLimit, {
@@ -201,6 +208,14 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   };
 
   const limit = (w: RateWindow) => ({ rateLimit: { max: w.max, timeWindow: w.timeWindowMs } });
+  /** A limit per session (the cookie's token), not per IP: the run routes cost a replay each. */
+  const perSession = (w: RateWindow) => ({
+    rateLimit: {
+      max: w.max,
+      timeWindow: w.timeWindowMs,
+      keyGenerator: (req: FastifyRequest) => `session:${tokenFromCookieHeader(req.headers.cookie) ?? req.ip}`,
+    },
+  });
 
   app.post(
     path(ApiRoute.Register),
@@ -361,6 +376,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   const runReply = <T>(reply: FastifyReply, result: RunResult<T>): FastifyReply => {
     if (result.ok) return reply.send(result.value);
     if (result.error === 'no-run') return fail(reply, 404, ApiErrorCode.NoRun, result.message);
+    if (result.error === 'too-fast') return fail(reply, 409, ApiErrorCode.RunTooFast, result.message);
     return fail(reply, 400, ApiErrorCode.BadRequest, result.message);
   };
 
@@ -376,7 +392,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   });
 
   // A run starts: the server records its seed, weapon and rooms and fills the slots from the pack.
-  app.post(path(ApiRoute.RunStart), { bodyLimit: BODY_LIMIT }, async (req, reply) => {
+  app.post(path(ApiRoute.RunStart), { bodyLimit: BODY_LIMIT, config: perSession(opts.rateLimit.runStart ?? DEFAULT_RATE_LIMITS.runStart) }, async (req, reply) => {
     const account = await signedIn(req, reply);
     if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
     const k = await findKindled(account.id);
@@ -388,7 +404,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   });
 
   // A run ends: the server replays the input log and settles the consumables in one inventory.apply.
-  app.post(path(ApiRoute.RunEnd), { bodyLimit: RUN_END_BODY_LIMIT }, async (req, reply) => {
+  app.post(path(ApiRoute.RunEnd), { bodyLimit: RUN_END_BODY_LIMIT, config: perSession(opts.rateLimit.runEnd ?? DEFAULT_RATE_LIMITS.runEnd) }, async (req, reply) => {
     const account = await signedIn(req, reply);
     if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
     const k = await findKindled(account.id);

@@ -113,8 +113,9 @@ export const ApiErrorCode = {
   // The weapon rack (docs/design/holding.md "The weapon rack", M2 Task 8).
   NotOwned: 'not-owned',
   NotReady: 'not-ready',
-  // Runs (docs/design/inventory.md "Runs"): a run id that isn't this Kindled's.
+  // Runs (docs/design/inventory.md "Runs"): a run id that isn't this Kindled's; a log longer than the time since its start.
   NoRun: 'no-run',
+  RunTooFast: 'run-too-fast',
 } as const;
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
 
@@ -202,13 +203,32 @@ export interface InventorySlotRequest {
   itemId: string | null;
 }
 
-/** The most ticks a run's input log may carry (20 minutes at 60 Hz): a longer one is refused, not cut. */
+/**
+ * The most ticks a run's input log may carry (20 minutes at 60 Hz). The server refuses a longer one; the client
+ * sends the log at the cap when a run reaches it, and the run settles as left there.
+ */
 export const RUN_MAX_TICKS = 60 * 60 * 20;
 
 /**
+ * A run's log may not be longer than the real time since its start allows: ticks / 60 at most
+ * elapsed × RUN_PACE_FACTOR + RUN_PACE_SLACK_MS. Both times are the server's (its start and its end), and
+ * the client's sim never runs ahead of real time (at most 250 ms a frame; slow-mo only makes a log
+ * shorter), so a played run always fits; the factor and the second cover timer jitter. A log sent
+ * faster than it could be played (a script looping to the first chest) is refused. Off for playtests
+ * outside production (the smoke plays at `setSpeed(5)`).
+ */
+export const RUN_PACE_FACTOR = 1.25;
+export const RUN_PACE_SLACK_MS = 1000;
+
+/** Whether `ticks` of log fit in `elapsedMs` since the run's start (RUN_PACE_FACTOR, RUN_PACE_SLACK_MS). */
+export function runPaceOk(ticks: number, elapsedMs: number): boolean {
+  return (ticks * 1000) / 60 <= Math.max(0, elapsedMs) * RUN_PACE_FACTOR + RUN_PACE_SLACK_MS;
+}
+
+/**
  * POST /api/run/start: the run's seed (the start screen's), weapon and,
- * for playtests, the room templates by name (default: every one). The
- * server fills the slots from the pack and remembers all of it.
+ * for playtests, the room templates by name (default: every one; refused in
+ * production). The server fills the slots from the pack and remembers all of it.
  */
 export interface RunStartRequest {
   seed: number;

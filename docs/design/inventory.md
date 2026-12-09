@@ -196,8 +196,8 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | `GET /api/inventory`       |                                  | `200` `{ purse, pack, store, baskets }` · `401` not-signed-in · `404` no-kindled                                         |
 | `POST /api/inventory/move` | `{ itemId, from, to, quantity }` | `200` the new inventory · `400` bad-request · `409` pack-full / stack-limit / insufficient / wrong-place · `401` · `404` |
 | `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
-| `POST /api/run/start`      | `{ seed, weapon, rooms? }`       | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight, an unknown room template) · `401` · `404` no-kindled |
-| `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `401` |
+| `POST /api/run/start`      | `{ seed, weapon, rooms? }`       | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; `rooms` in production, or an unknown one) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
+| `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
 `baskets` is keyed by station id; `slots` is the consumable slots' choice, one entry per slot, an item id or null
@@ -231,18 +231,35 @@ grants anything), for the consumables first. The sim never reads the inventory, 
 (`apps/server/src/runs/`):
 
 - **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`) and the room
-  names (playtests only; default every template), fills the slots from the pack (`fillSlots`) and stores the run
+  names (playtests only, refused in production; default every template), fills the slots from the pack (`fillSlots`) and stores the run
   (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011). The answer's `slots` become the
   run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
   in the pack. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
   nothing; its end answers `no-run`.
 - **End** (`POST /api/run/end`). The client sends the whole input log (at most `RUN_MAX_TICKS`, 20 minutes; the body
-  limit fits it) when the run ends or when the player leaves it (the gear, a new run). The server replays it from
+  limit fits it) when the run ends or when the player leaves it (the gear, a new run). A run that reaches the cap
+  sends its log then (`logToSend` in `apps/client/src/game/serverRun.ts`), and it settles as `left` at the cap: the
+  sim has no clean mid-run end, so the run plays on and what comes after counts for nothing; the banner says "TIME ·
+  ONLY THE FIRST 20 MINUTES COUNT". A refused end shows on the results screen ("Not counted: …"), never only in the
+  console.
+- **Pace.** A log longer than the server's clock allows since the run's start is refused (`run-too-fast`, 409; the
+  run stays open): ticks / 60 at most elapsed × 1.25 + 1 s (`runPaceOk`, `RUN_PACE_FACTOR`, `RUN_PACE_SLACK_MS`).
+  Both times are the server's, and the client's sim never runs ahead of real time (at most 250 ms a frame; slow-mo
+  only shortens a log), so a played run always fits; a script looping start → a log to the first chest → end at once
+  does not. Playtests outside production skip it (`playtestRuns`, `Config.playtestRuns`: everywhere but
+  `NODE_ENV=production`), with `rooms`, so the smoke and the screenshot tools work at `setSpeed(5)`.
+- **Cost and limits.** The replay runs on the server's one event loop: about 10 µs a tick, so a 20-minute log holds it
+  for about 0.7 s (more with a crowded room). The run routes are rate-limited per session (the cookie's token, not the
+  address): 10 starts and 20 ends a minute (`DEFAULT_RATE_LIMITS`). Together with the pace this bounds what a script
+  can take from the first chest, but does not remove it: a real-time loop still gets its Rations (2 a run); see the
+  open question to GAME DESIGN in #204's report. The server replays it from
   what it stored, with its own tuning and rooms (never the client's; live F2 edits are not replayed), and reads the
   slots at the end and every chest's `chestOpened` event (`count` into the slots, `found` what it held; the rest
   waited in the run's loot). Per consumable: used = start + taken − end; found = what the chests held; the pack's net
   change is found − used. One `inventory.apply` (reason `run`, ref `run:<runId>`, in the end's transaction with
-  `overfillStore`) puts a gain into the pack while it has slots and the rest into the store, and takes a loss off
+  `overfillStore`) puts a gain into the pack while it has slots and the rest into the store (past its 999 if need
+  be: the design says a run's end loses and refuses nothing, so the store's cap does not bound a run's settle; the
+  pace and the rate limits are what bound how fast it can grow), and takes a loss off
   the pack, then the store if the pack no longer has them (moved during the run), never below zero. The answer is
   the replay's status (`cleared`, `dead`, or `left` before either), ticks and state hash (the client's own hash for
   the same log: the smoke compares them), what was settled, and the inventory. A second end answers the stored

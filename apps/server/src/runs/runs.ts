@@ -7,6 +7,7 @@ import {
   normalizeSlots,
   roomTemplates,
   runItems,
+  runPaceOk,
   type InventoryResponse,
   type RunEndResponse,
   type RunEndStatus,
@@ -46,7 +47,9 @@ export type RunError =
   /** A weapon the sim can't run, or a room template that isn't in rooms.json, or a slot or item that can't be. */
   | 'bad-request'
   /** No open or settled run with that id for this Kindled. */
-  | 'no-run';
+  | 'no-run'
+  /** A log longer than the real time since the run's start allows (runPaceOk); the run stays open. */
+  | 'too-fast';
 
 export type RunResult<T> = { ok: true; value: T } | { ok: false; error: RunError; message: string };
 
@@ -105,7 +108,15 @@ export function replay(row: Pick<RunRow, 'seed' | 'weapon' | 'rooms' | 'slots'>,
   return { run, status, ticks: s.endTick || s.tick, hash: hashRunState(s), chests };
 }
 
-export function createRuns(db: Database, inventory: Inventory): Runs {
+export interface RunsOptions {
+  /**
+   * Playtests (outside production only): accept `rooms` from the client and skip the pace check, so
+   * the smoke and the screenshot tools can pick rooms and play at `setSpeed(5)`. Off in production.
+   */
+  playtest?: boolean;
+}
+
+export function createRuns(db: Database, inventory: Inventory, { playtest = false }: RunsOptions = {}): Runs {
   const lockKindled = async (tx: Transaction, kindledId: string) => {
     const [row] = await tx.select().from(kindled).where(eq(kindled.id, kindledId)).for('no key update');
     return row;
@@ -115,6 +126,8 @@ export function createRuns(db: Database, inventory: Inventory): Runs {
     async start(kindledId, req, now) {
       if (!isWeaponAvailable(TUNING, req.weapon))
         return { ok: false, error: 'bad-request', message: `The weapon ${req.weapon} can't fight yet.` };
+      if (req.rooms && !playtest)
+        return { ok: false, error: 'bad-request', message: 'Room templates are for playtests.' };
       const rooms = req.rooms ? [...new Set(req.rooms)] : null;
       if (rooms && (rooms.some((n) => !roomTemplates.some((t) => t.name === n)) || templatesOf(rooms).length === 0))
         return { ok: false, error: 'bad-request', message: 'No such room template.' };
@@ -154,6 +167,9 @@ export function createRuns(db: Database, inventory: Inventory): Runs {
           if (!isStoredResult(row.result)) return noRun;
           return { ok: true, value: { ...row.result, inventory: await inventory.view(k.id, tx) } };
         }
+        // A log longer than the clock allows was not played (a scripted loop to a chest): refused, the run stays open.
+        if (!playtest && !runPaceOk(req.inputs.length, now.getTime() - row.startedAt.getTime()))
+          return { ok: false, error: 'too-fast', message: 'That run is longer than the time since it started.' };
         const { run, status, ticks, hash, chests } = replay(row, req.inputs);
         const tallies = tallyRun(row.slots, run.state.player.items, chests).filter((t) => isSlotItem(t.itemId));
         const before = await inventory.view(k.id, tx);

@@ -16,6 +16,7 @@ const app = await createApp({
   version: config.version,
   secureCookies: config.secureCookies,
   trustProxy: config.trustProxy,
+  playtestRuns: config.playtestRuns,
 });
 const address = await app.listen(config.port, config.host);
 app.http.log.info(`server ${config.version} listening on ${address} (db: ${db.kind})`);

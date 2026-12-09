@@ -6,7 +6,9 @@ import {
   isRunStartResponse,
   roomTemplates,
   RUN_MAX_TICKS,
+  RUN_PACE_SLACK_MS,
   runItems,
+  slotCap,
   SESSION_COOKIE,
   type InventoryResponse,
   type RunEndResponse,
@@ -14,7 +16,9 @@ import {
 } from '@iot/shared';
 import {
   atan2,
+  autopilot,
   Button,
+  consumableKinds,
   createRun,
   encodeInput,
   hashRunState,
@@ -51,7 +55,11 @@ let inv: Inventory;
 let app: App;
 const clock = { t: T0 };
 
-const call = (url: string, auth: string, { method = 'POST', body }: { method?: 'GET' | 'POST'; body?: unknown } = {}) => {
+const call = (
+  url: string,
+  auth: string,
+  { method = 'POST', body, on = app }: { method?: 'GET' | 'POST'; body?: unknown; on?: App } = {},
+) => {
   const opts: InjectOptions = {
     method,
     url,
@@ -62,7 +70,7 @@ const call = (url: string, auth: string, { method = 'POST', body }: { method?: '
     },
   };
   if (method === 'POST') opts.payload = JSON.stringify(body ?? {});
-  return app.http.inject(opts);
+  return on.http.inject(opts);
 };
 const sessionFrom = (res: LightMyRequestResponse): string => {
   const h = res.headers['set-cookie'];
@@ -136,7 +144,9 @@ beforeAll(async () => {
   handle = await createDb();
   await handle.migrate();
   inv = createInventory(handle.db);
-  app = await createApp({ db: handle, now: () => new Date(clock.t) });
+  // Playtest runs (as outside production): the runs below are played in no time on a still clock.
+  const open = { max: 1000, timeWindowMs: 60_000 };
+  app = await createApp({ db: handle, now: () => new Date(clock.t), playtestRuns: true, rateLimit: { login: open, register: open } });
 });
 afterAll(async () => {
   await app.close();
@@ -292,7 +302,94 @@ describe('a run', () => {
   });
 });
 
+describe('a run in production (no playtest runs)', () => {
+  let prod: App;
+  const pclock = { t: T0 };
+  beforeAll(async () => {
+    prod = await createApp({
+      db: handle,
+      now: () => new Date(pclock.t),
+      rateLimit: {
+        login: { max: 100, timeWindowMs: 60_000 },
+        register: { max: 100, timeWindowMs: 60_000 },
+        runStart: { max: 3, timeWindowMs: 60_000 },
+        runEnd: { max: 100, timeWindowMs: 60_000 },
+      },
+    });
+  });
+  afterAll(async () => {
+    // Only the HTTP side: the Colyseus matchmaker is process-wide and the main app's close shuts it down.
+    await prod.http.close();
+  });
+  const startOn = async (cookie: string) => {
+    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: SEED, weapon: 'hookblade' }, on: prod });
+    const json: unknown = res.json();
+    if (!isRunStartResponse(json)) throw new Error(res.body);
+    return json;
+  };
+
+  it('refuses a log longer than the time since the start allows (a scripted loop to a chest), and takes it once that time has passed', async () => {
+    const { cookie } = await player();
+    const started = await startOn(cookie);
+    const run = play(started, [{ policy: toChest, until: firstChestOpen }]);
+    const ticks = run.record.inputs.length;
+    expect(ticks * (1000 / 60)).toBeGreaterThan(RUN_PACE_SLACK_MS);
+    // At once: refused, nothing settled, the run still open.
+    const fast = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: run.record.inputs }, on: prod });
+    expect(fast.statusCode).toBe(409);
+    expect(fast.json()).toMatchObject({ error: 'run-too-fast' });
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(0);
+    // The run's real length later (a 1.25 factor and 5 s of slack): settled.
+    pclock.t += Math.ceil((ticks * (1000 / 60)) / 1.25);
+    const ok = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: run.record.inputs }, on: prod });
+    expect(ok.statusCode).toBe(200);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds);
+  });
+
+  it('refuses room templates from the client', async () => {
+    const { cookie } = await player();
+    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', rooms: [roomTemplates[0]?.name ?? ''] }, on: prod });
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toMatchObject({ error: 'bad-request' });
+  });
+
+  it('limits run starts per session, not per address', async () => {
+    const a = await player();
+    const b = await player();
+    for (let i = 0; i < 3; i++) await startOn(a.cookie);
+    const over = await call(ApiRoute.RunStart, a.cookie, { body: { seed: SEED, weapon: 'hookblade' }, on: prod });
+    expect(over.statusCode).toBe(429);
+    expect(over.json()).toMatchObject({ error: 'rate-limited' });
+    // Another account from the same address still starts.
+    expect((await startOn(b.cookie)).runId).toBeTruthy();
+  });
+});
+
+describe('a run at the 20-minute cap', () => {
+  it('a log of exactly RUN_MAX_TICKS settles as left at the cap (the client cuts there); one tick more is refused', async () => {
+    const { cookie } = await player();
+    const started = await start(cookie);
+    // Clear the first room (the autopilot), open its chest, then stand there, never taking the door, until the cap.
+    const run = play(started, [
+      { policy: (r) => autopilot(r.state, r.params, {}), until: (r) => r.state.room.phase === 'cleared' },
+      { policy: toChest, until: firstChestOpen },
+      { policy: still, until: (r) => r.state.tick >= RUN_MAX_TICKS },
+    ]);
+    expect(run.state.status).toBe('playing');
+    expect(run.record.inputs).toHaveLength(RUN_MAX_TICKS);
+    const over = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: [...run.record.inputs, 0] } });
+    expect(over.statusCode).toBe(400);
+    const settled = await end(cookie, started.runId, run.record.inputs);
+    expect(settled.ticks).toBe(RUN_MAX_TICKS);
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, pack: firstChestHolds, store: 0 }]);
+  }, 60_000);
+});
+
 describe('the settle arithmetic', () => {
+  it("the server's slot cap is the sim's (shared slotCap and consumableKinds agree)", () => {
+    for (const kind of consumableKinds(TUNING)) expect(slotCap(kind.id), kind.id).toBe(kind.stackMax);
+  });
+
   const tally = (t: Partial<Tally>): Tally => ({ itemId: 'ration', start: 0, end: 0, found: 0, taken: 0, ...t });
 
   it('tallies start and end slots and the chests; used is what the slots had and took in, less what is left', () => {
