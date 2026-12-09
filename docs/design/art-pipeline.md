@@ -16,6 +16,7 @@ canvas, the animation table, facings) and `palette.json` from `@iot/shared`, so 
 | `pnpm art:build <sheet>` | Builds `art/sheets/<sheet>.json` and writes its outputs. Several names may follow. |
 | `pnpm art:build --all` | Builds every recipe in `art/sheets/`. |
 | `pnpm art:check` | Rebuilds every recipe in memory and fails if any committed output differs byte for byte, or is missing. |
+| `pnpm art:build item-icons` | Rebuilds the item-icon review board, `art/review/item-icons.png`, from the committed icon sheet (below). |
 
 `pnpm check` runs the same check as a test (`packages/art-pipeline/test/check.test.ts`), so a hand-edited
 sheet, review image or report fails CI. Change the recipe or the source files and rebuild instead.
@@ -46,6 +47,14 @@ sheet, review image or report fails CI. Change the recipe or the source files an
   missing. Two
   lists for writing `remap` rules: what each rule took, per animation, and the top 20 off-palette source
   colours the snap moved, with where each went and that colour's ramp (see "Remap").
+- **`art/review/item-icons.png`** (no recipe; `packages/art-pipeline/src/icons.ts`): every cell of
+  `packages/shared/assets/item-icons-16px.png`, laid out by `item-icons.json`, at 6×, one column per icon, on a
+  lit slot (hollow-below, top) and a sunken one (hollow-deep, bottom). The icon sheet itself is drawn by
+  `python3 art/clean/item-icons/icons.py` (its `ORDER` lists the cells; it must hold every item of `items.json`
+  but the weapons, which `packages/shared/test/sheets.test.ts` also checks). After a change to the icons or to
+  `ORDER` (a new item, such as the Ration's 10th cell in #204): run `icons.py`, then `pnpm art:build item-icons`,
+  and commit the sheet, its JSON and the board together. `pnpm art:check` rebuilds the board in memory and fails
+  when the committed one is stale or missing, like any other output.
 - **The sheet**: frames packed row-major in the contract's order (animation as in the table, then facing
   `S, SE, E, NE, N, NW, W, SW`, then frame), as many cells per row as fit in 2048 px. The PNG is 8-bit
   RGBA with no metadata, written by the pipeline's own encoder so it is the same bytes on every machine.

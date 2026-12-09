@@ -332,13 +332,18 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
 ## 10. Consumables
 
 Two item slots (`consumables.slots`), keyboard Q and F, gamepad D-pad left/right. Using an item is
-instant (no move, not buffered, any time but dead); a press on an empty slot does nothing. Items
-only come from chests for now, and they go onto a stack of the same item first (capped at its
-`stackMax`), else into an empty slot.
+instant (no move, not buffered, any time but dead); a press on an empty slot does nothing. The slots
+start as the run config's `items` say (one `{ id, count }` per slot, capped at `stackMax`; absent,
+empty): the server fills them from the pack at the run's start, and the sim never reads the
+inventory ([inventory.md](inventory.md) "Runs"; the record carries `items`, so a replay starts the
+same). Items found in chests go onto a stack of the same item first (capped at its `stackMax`), else
+into an empty slot; the chest's `chestOpened` event says what went in (`count`) and what it held
+(`found`): the rest waits in the run's loot and is settled by the server after the run.
 
-- **Ration** (`consumables.ration`): heals `healFraction` of max HP spread evenly over `durationMs`
-  (the heal pauses with hitstop, like everything else), never past max HP. Using another while one
-  runs adds its heal to the pool and restarts the clock. Stacks to `stackMax` (5).
+- **Ration** (`consumables.ration`; the item `ration` in `items.json` carries its name and card):
+  heals `healFraction` of max HP spread evenly over `durationMs` (the heal pauses with hitstop, like
+  everything else), never past max HP. Using another while one runs adds its heal to the pool and
+  restarts the clock. A slot holds up to `stackMax` (5), the slot's cap, not the item's.
 
 ## 11. Feel toolkit (presentation)
 

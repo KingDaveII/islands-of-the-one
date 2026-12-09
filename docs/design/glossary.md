@@ -142,7 +142,7 @@ is in code yet; the "In code" column is the form to use when it is.
 | Haul          | Ability slot 1: the hook on its chain, which pulls by weight class.           | `haul`                    |
 | The Catch     | Ability slot 2 (locked placeholder).                                          | `the-catch`               |
 | Turning Blade | Ability slot 3 (locked placeholder).                                          | `turning-blade`           |
-| Ration        | The consumable: heals over time. Found in chests.                             | `ration`, `consumables`   |
+| Ration        | The first consumable item: heals over time. Cooked from pale grain (Cooking, at the Kitchen, later); found in chests; sold by Puzur-Amurri (from M4). | `ration`, `consumables`   |
 | chest         | Opens on contact; scripted contents.                                          | `chest`, tile `C`         |
 | Combat        | Input context: a hostile in the room is awake ([`controls.md`](controls.md)). | `combat`, `InputContext`  |
 | Calm          | Input context otherwise; set `input.calmDelayMs` after the last hostile dies. | `calm`                    |
