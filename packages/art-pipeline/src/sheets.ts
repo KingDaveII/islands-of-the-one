@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildRecipe, type BuildResult } from './build.js';
+import { checkHandDrawn } from './handDrawn.js';
 import { checkIconBoard } from './icons.js';
 import { PipelineError } from './errors.js';
 import { parseRecipe, type Recipe } from './recipe.js';
@@ -81,5 +82,6 @@ export function checkAll(root = REPO_ROOT): string[] {
     }
   }
   problems.push(...checkIconBoard(root));
+  problems.push(...checkHandDrawn(root));
   return problems;
 }
