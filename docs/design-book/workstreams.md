@@ -97,7 +97,7 @@ GAME DESIGN's spec first, then MAIN's dev tasks and ART's art track side by side
 - [x] Task 6, playtest 2 polish: new DualSense default (R1 light, R2 heavy, L2 Haul, L1 dodge), Haul on the middle mouse button, the light chain delay, Haul radius 5 px, an aim reticle on the gamepad, hints and cursor that follow the last-used device, legible weapon-screen text, HUD that never hides the room. Closes M1.
 - [x] Task 7 (PR #17, merged): sprites to ART's answers in sprites.md (Husk spawn, haul\_recover, two-frame hit, Nutshell walk and slam); C and F3 shown as key glyphs.
 - [x] Task 8, pixel text: draw all text from pre-rendered bitmap fonts instead of the browser's font rasterizer, which mangles 8 px Silkscreen/Tiny5 on David's machine ("BREAK" reads "BRBAK"); text over the world sits on a dark chip instead of a 1 px rim. Closes M1.
-- [ ] Content pipeline (before M2; the plan is `docs/tasks/content-pipeline.md`, CP1–CP5 #257–#260 and #262, waiting on David's approval, #261): data formats and validation for items, scenes and interactables, script text and room templates (Tiled), so design output becomes data instead of prompts.
+- [ ] Content pipeline (before M2; the plan is `docs/tasks/content-pipeline.md`, CP1–CP5 #257–#260 and #262, approved by David 2026-12-09 on #261): data formats and validation for items, scenes and interactables, script text and room templates (Tiled), so design output becomes data instead of prompts.
 - [x] Real sprites: moved to G1 (art pipeline), which starts once tasks 4 and 5 are merged.
 
 ### G1 tasks
@@ -254,6 +254,9 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-09 | David (#267): Phase A of the enemy families plan (EF-1, EF-6, EF-5, UN-1; #263–#266) starts now, alongside M2, not after M3 | Roadmap | MAIN |
+| 2026-12-09 | David (#261): the content pipeline plan `docs/tasks/content-pipeline.md` is approved as written; CP1–CP5 (#257–#260, #262) are approved for the sessions | Roadmap / Tech | MAIN |
+| 2026-12-09 | David (#230): each perfect dodge keeps paying the flare of +1 Sparkglass, for now | Economy | MAIN |
 | 2026-12-09 | When a run settles (finished, died or left) the pack gains the credited finds and loses max(0, used − U), U = every uncredited find; the too-fast refusal reads LORE's line (review of #204) | Economy | MAIN |
 | 2026-12-09 | Ration settle: a found and eaten but uncredited Ration (a not-Calm chest on a left run, or over the tide cap on any run) cancels out; the pack loses max(0, used − uncredited finds) in every outcome that settles (review of #204) | Combat / the Ration | GAME DESIGN & COMBAT |
 | 2026-12-09 | A left run keeps found Rations only from chests opened in a room already cleared at the opening tick (the sim's `roomCleared` on the chest event, an event field only, so golden hashes are unchanged); found Rations are credited up to `inventory.json` `consumables.ration.foundPerTide` (5) per tide (the holding's `tideIndex`, as Kesh's sliver), summed from settled runs (`runs.tide`, migration 0012); the results screen's Rations line is built (review of #204) | Economy / combat | MAIN |
