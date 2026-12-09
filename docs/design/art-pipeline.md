@@ -55,6 +55,11 @@ sheet, review image or report fails CI. Change the recipe or the source files an
   `ORDER` (a new item, such as the Ration's 10th cell in #204): run `icons.py`, then `pnpm art:build item-icons`,
   and commit the sheet, its JSON and the board together. `pnpm art:check` rebuilds the board in memory and fails
   when the committed one is stale or missing, like any other output.
+- **`art/review/station-icons.png`** (same code, `icons.ts`): the same board for
+  `packages/shared/assets/station-icons-16px.png` + `station-icons.json` (#243), drawn by
+  `python3 art/clean/station-icons/icons.py` (its `ORDER`: `field`, `trees`, `outcrop`, `forge`, named by
+  station or plot kind). Rebuilt with `pnpm art:build station-icons` (which writes both icon boards) and
+  checked by `pnpm art:check` like the item-icon board.
 - **The sheet**: frames packed row-major in the contract's order (animation as in the table, then facing
   `S, SE, E, NE, N, NW, W, SW`, then frame), as many cells per row as fit in 2048 px. The PNG is 8-bit
   RGBA with no metadata, written by the pipeline's own encoder so it is the same bytes on every machine.

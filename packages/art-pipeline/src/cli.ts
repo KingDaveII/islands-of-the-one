@@ -1,5 +1,5 @@
 import { PipelineError } from './errors.js';
-import { ICON_BOARD_NAME, writeIconBoard } from './icons.js';
+import { ICON_BOARD_NAME, STATION_ICON_BOARD_NAME, writeIconBoard } from './icons.js';
 import { buildAndWrite, checkAll, recipeNames, REPO_ROOT } from './sheets.js';
 
 /**
@@ -12,7 +12,7 @@ function main(argv: string[]): number {
     const problems = checkAll();
     for (const p of problems) console.error(p);
     if (problems.length) return 1;
-    console.log(`art:check: ${recipeNames().length} recipes and the item-icon board, every output matches`);
+    console.log(`art:check: ${recipeNames().length} recipes and the icon boards, every output matches`);
     return 0;
   }
   if (command === 'build') {
@@ -23,7 +23,7 @@ function main(argv: string[]): number {
     }
     let failed = 0;
     const all = rest.includes('--all');
-    if (all || sheets.includes(ICON_BOARD_NAME)) {
+    if (all || sheets.includes(ICON_BOARD_NAME) || sheets.includes(STATION_ICON_BOARD_NAME)) {
       try {
         console.log(`${ICON_BOARD_NAME}: → ${writeIconBoard(REPO_ROOT).join(', ')}`);
       } catch (e) {
@@ -33,7 +33,7 @@ function main(argv: string[]): number {
         for (const p of e.problems) console.error(`  ${p}`);
       }
     }
-    for (const sheet of sheets.filter((s) => s !== ICON_BOARD_NAME)) {
+    for (const sheet of sheets.filter((s) => s !== ICON_BOARD_NAME && s !== STATION_ICON_BOARD_NAME)) {
       try {
         const r = buildAndWrite(sheet);
         const t = r.report.totals;

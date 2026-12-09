@@ -23,5 +23,6 @@ ART DIRECTION's art jobs as they were run. Each one is a prompt David pastes int
 | [sit-lie-down-kindled-ash](sit-lie-down-kindled-ash.md) | The `sit` and `lie_down` rows of kindled-ash-sheathed (S and E): six `create_character_state` pose states of SS-01's Ash, cleaned by `sit_lie.py`; Clay, Tide and Wing still without | #168 |
 | [plot-looks](plot-looks.md) | The unnamed plot (corner cairns, dashes, pebbles) and Kesh's clay tile, hand-drawn in code, no generations; the panel stays code-drawn | #156 |
 | [hung-weapons](hung-weapons.md) | The three rack weapons as hung from the pegs (16 x 24 cells with a `hang` point), hand-drawn in code, no generations | #158 |
+| [station-icons](station-icons.md) | The chip's 16 px station icons (field, trees, outcrop, forge), hand-drawn in code, no generations | #243 |
 
 The current rules (heights, canvas sizes, colours) are in `art/anchors/style-sheet.md`, not in these prompts. New jobs start from the shared header in these prompts and the style sheet.
