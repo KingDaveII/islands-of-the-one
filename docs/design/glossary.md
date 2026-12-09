@@ -131,8 +131,12 @@ is in code yet; the "In code" column is the form to use when it is.
 
 | Term          | Meaning                                                                                                                           | In code                         |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Yesod         | The Foundation, the Wheel-Pillar's Pillared City in Ring II; second city on the Kingdom's road, reached by the ת route once the Tav Beacon is lit. Always "Yesod"; its epithet is "the Foundation" (capital F). | `yesod` (city id); place `yesod` |
+| the Wheel     | A Pillared City's great brass ring, the Wheel-Pillar's body, which the city is built on: "the Wheel of Yesod" in cards and codex, "the Wheel" in the city's own speech; Yesod's is cracked, half sunk, has spokes and eyes, and tries to turn once a tide. Capital W, never "the wheel". Not the Pillar kind, which is always Wheel-Pillar. The Ophanim are "Wheels" only in lore text about the Choirs, never in UI. | `yesodWheel`; place `yesod-wheel`; never the bare `wheel`, which stays the Pillar kind |
 | the Sunk Quay | The lower part of Yesod's harbour, which the Wheel took down with it when it sank; boats tie to its spokes. Always capitalized.    | `sunkQuay`; place `sunk-quay`   |
 | rim-eye       | A brass eye the size of a plate, one of the 144 on the rim of Yesod's Wheel; one fell into the haze under the sunk half (the wardens' petition). | `rimEye`; item `rim-eye`        |
+| Gugal Enlil-bani | Canal-warden of Yesod, who keeps the count of the Wheel's 144 rim eyes and sets the wardens' petitions; a Concord office in the Sumerian style ("gugal" the office, "Enlil-bani" the man). "Gugal Enlil-bani" on first mention and on the name plate, "Gugal" alone in dialogue and tags; always hyphenated, E capital, b lowercase. | `gugalEnlilBani`; NPC id `gugal-enlil-bani`; speaker tag `gugal` |
+| Wheel-tooth   | A bent tooth of brass from the Wheel's inner rim, found in the haze under the Sunk Quay; the wardens buy it for scrap and for luck. Plural Wheel-teeth. | `wheelTooth`; item `wheel-tooth` |
 
 ## Combat (the Hookblade)
 
@@ -178,5 +182,7 @@ shell); the title "Islands of the One" and the repo, package and deploy names ta
 
 - Proper nouns are capitalized: Hollow, Shard, Writ, Pillar, Sparkglass, Veil, Husk, Work. Lowercase:
   holding, deep-casting, and "lines" in Writ lines. The Sunk Quay is a proper noun; rim-eye is
-  lowercase except at the start of a line or as a card title ("Rim-eye: …").
+  lowercase except at the start of a line or as a card title ("Rim-eye: …"); so is wheel-tooth mid-sentence
+  ("a wheel-tooth"), "Wheel-tooth" as a card title. A city's Wheel always has a capital W; the Pillar
+  kind is always Wheel-Pillar.
 - "the" stays lowercase mid-sentence: the Hollow, the Kindled, the Choirs, the One.
