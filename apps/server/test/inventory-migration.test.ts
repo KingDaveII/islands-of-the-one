@@ -74,6 +74,7 @@ describe('migration 0003: items into places', () => {
       pack: [],
       store: [{ itemId: 'black-stone', quantity: 30 }],
       baskets: {},
+      slots: [null, null],
     });
     const ledger = await inv.ledger(id);
     expect(ledger.map((r) => r.place)).toEqual([null, null]);

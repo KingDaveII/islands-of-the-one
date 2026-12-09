@@ -1,0 +1,345 @@
+import {
+  ApiRoute,
+  defaultTuning,
+  isInventoryResponse,
+  isRunEndResponse,
+  isRunStartResponse,
+  roomTemplates,
+  RUN_MAX_TICKS,
+  runItems,
+  SESSION_COOKIE,
+  type InventoryResponse,
+  type RunEndResponse,
+  type RunStartResponse,
+} from '@iot/shared';
+import {
+  atan2,
+  Button,
+  createRun,
+  encodeInput,
+  hashRunState,
+  stepRun,
+  type Run,
+  type Tuning,
+} from '@iot/sim';
+import { eq } from 'drizzle-orm';
+import type { InjectOptions, LightMyRequestResponse } from 'fastify';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApp, type App } from '../src/app.js';
+import { createDb, type DbHandle } from '../src/db/client.js';
+import { accounts, kindled, runs } from '../src/db/schema.js';
+import { createInventory, type Inventory } from '../src/inventory/index.js';
+import { runRef } from '../src/runs/runs.js';
+import { assignFound, netChange, placeChanges, tallyRun, usedOf, type Tally } from '../src/runs/settle.js';
+
+/**
+ * Runs and the consumable slots on in-memory PGlite (docs/design/inventory.md
+ * "Runs"): the slot choice and its API, the slots filled from the pack at a
+ * run's start, the replay at its end settling the Rations in one
+ * inventory.apply (used off the pack, found onto it, overflow to the store),
+ * death keeping them, the same answer for a second end, and the refusals.
+ * The inputs are played here with the sim, as the client would.
+ */
+const T0 = Date.parse('2026-12-09T05:00:00Z');
+const HOST = 'game.test';
+const ORIGIN = `https://${HOST}`;
+const TUNING: Tuning = defaultTuning;
+const SEED = 3;
+
+let handle: DbHandle;
+let inv: Inventory;
+let app: App;
+const clock = { t: T0 };
+
+const call = (url: string, auth: string, { method = 'POST', body }: { method?: 'GET' | 'POST'; body?: unknown } = {}) => {
+  const opts: InjectOptions = {
+    method,
+    url,
+    headers: {
+      host: HOST,
+      ...(method === 'POST' ? { origin: ORIGIN, 'content-type': 'application/json' } : {}),
+      ...(auth ? { cookie: auth } : {}),
+    },
+  };
+  if (method === 'POST') opts.payload = JSON.stringify(body ?? {});
+  return app.http.inject(opts);
+};
+const sessionFrom = (res: LightMyRequestResponse): string => {
+  const h = res.headers['set-cookie'];
+  const pair = (Array.isArray(h) ? h[0] : h)?.split(';')[0];
+  if (!pair?.startsWith(`${SESSION_COOKIE}=`)) throw new Error('no session cookie');
+  return pair;
+};
+
+let n = 0;
+/** A fresh account with a Kindled: its cookie and Kindled id. */
+async function player(): Promise<{ cookie: string; kindledId: string }> {
+  const username = `runner${++n}`;
+  const reg = await call(ApiRoute.Register, '', { body: { username, password: 'correct horse' } });
+  const cookie = sessionFrom(reg);
+  expect((await call(ApiRoute.Kindled, cookie, { body: { name: 'Iltani', remembrance: 'tide' } })).statusCode).toBe(201);
+  const [row] = await handle.db
+    .select({ id: kindled.id })
+    .from(kindled)
+    .innerJoin(accounts, eq(accounts.id, kindled.accountId))
+    .where(eq(accounts.username, username));
+  if (!row) throw new Error('no kindled');
+  return { cookie, kindledId: row.id };
+}
+
+async function inventoryOf(cookie: string): Promise<InventoryResponse> {
+  const res = await call(ApiRoute.Inventory, cookie, { method: 'GET' });
+  const body: unknown = res.json();
+  if (!isInventoryResponse(body)) throw new Error(`not an inventory: ${res.body}`);
+  return body;
+}
+const countIn = (list: InventoryResponse['pack'], itemId: string): number => list.find((e) => e.itemId === itemId)?.quantity ?? 0;
+
+async function start(cookie: string, body: unknown = { seed: SEED, weapon: 'hookblade' }): Promise<RunStartResponse> {
+  const res = await call(ApiRoute.RunStart, cookie, { body });
+  const json: unknown = res.json();
+  if (res.statusCode !== 200 || !isRunStartResponse(json)) throw new Error(`run start: ${res.statusCode} ${res.body}`);
+  return json;
+}
+
+async function end(cookie: string, runId: string, inputs: number[]): Promise<RunEndResponse> {
+  const res = await call(ApiRoute.RunEnd, cookie, { body: { runId, inputs } });
+  const json: unknown = res.json();
+  if (res.statusCode !== 200 || !isRunEndResponse(json)) throw new Error(`run end: ${res.statusCode} ${res.body}`);
+  return json;
+}
+
+/** A tick's input: walk to the nearest unopened chest; with `useAt`, press Item1 on that tick. */
+type Policy = (run: Run) => number;
+const toChest: Policy = (run) => {
+  const s = run.state;
+  const chest = s.chests.find((c) => !c.opened);
+  if (!chest) return 0;
+  const dir = (atan2(chest.y - s.player.y, chest.x - s.player.x) >> 4) & 255;
+  return encodeInput({ aim: 0, moveDir: dir, moveMag: 7, buttons: 0 });
+};
+const still: Policy = () => 0;
+
+/** Play a run as the client would, from the server's start answer, tick by tick while `until` says go on. */
+function play(started: RunStartResponse, steps: { policy: Policy; until: (run: Run) => boolean; press?: boolean }[]): Run {
+  const run = createRun({ seed: SEED, tuning: TUNING, rooms: [...roomTemplates], weapon: 'hookblade', items: runItems(started.slots) });
+  for (const step of steps) {
+    if (step.press) stepRun(run, encodeInput({ aim: 0, moveDir: 0, moveMag: 0, buttons: Button.Item1 }));
+    for (let i = 0; i < RUN_MAX_TICKS && run.state.status === 'playing' && !step.until(run); i++) stepRun(run, step.policy(run));
+  }
+  return run;
+}
+const firstChestOpen = (run: Run): boolean => run.state.chestsOpened > 0;
+const firstChestHolds = TUNING.run.chests[0]?.count ?? 0;
+
+beforeAll(async () => {
+  handle = await createDb();
+  await handle.migrate();
+  inv = createInventory(handle.db);
+  app = await createApp({ db: handle, now: () => new Date(clock.t) });
+});
+afterAll(async () => {
+  await app.close();
+  await handle.close();
+});
+
+describe('the consumable slots', () => {
+  it('start empty, take a consumable, refuse anything else, and clear with null', async () => {
+    const { cookie } = await player();
+    expect((await inventoryOf(cookie)).slots).toEqual([null, null]);
+    const set = await call(ApiRoute.InventorySlot, cookie, { body: { slot: 1, itemId: 'ration' } });
+    expect(set.statusCode).toBe(200);
+    expect(set.json<InventoryResponse>().slots).toEqual([null, 'ration']);
+    expect((await inventoryOf(cookie)).slots).toEqual([null, 'ration']);
+    for (const body of [
+      { slot: 0, itemId: 'black-stone' },
+      { slot: 0, itemId: 'hookblade' },
+      { slot: 0, itemId: 'nope' },
+      { slot: 2, itemId: 'ration' },
+      { slot: -1, itemId: 'ration' },
+      { slot: 0 },
+      { slot: 0, itemId: 'ration', extra: 1 },
+    ])
+      expect((await call(ApiRoute.InventorySlot, cookie, { body })).json()).toMatchObject({ error: 'bad-request' });
+    expect((await call(ApiRoute.InventorySlot, cookie, { body: { slot: 1, itemId: null } })).json()).toMatchObject({ slots: [null, null] });
+    expect((await call(ApiRoute.InventorySlot, '', { body: { slot: 0, itemId: 'ration' } })).statusCode).toBe(401);
+  });
+});
+
+describe('a run', () => {
+  it('a fresh account picks up a chest of Rations: they land in the pack and the first slot, as the replay says', async () => {
+    const { cookie, kindledId } = await player();
+    const started = await start(cookie);
+    expect(started.slots).toEqual([
+      { itemId: null, count: 0 },
+      { itemId: null, count: 0 },
+    ]);
+    const run = play(started, [{ policy: toChest, until: firstChestOpen }]);
+    expect(run.state.chestsOpened).toBe(1);
+    expect(run.state.player.items[0]).toEqual({ id: 'ration', count: firstChestHolds });
+    const settled = await end(cookie, started.runId, run.record.inputs);
+    // The server's replay is the client's run: the same state, so the same count.
+    expect(settled.hash).toBe(hashRunState(run.state));
+    expect(settled.status).toBe('left');
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, pack: firstChestHolds, store: 0 }]);
+    expect(countIn(settled.inventory.pack, 'ration')).toBe(firstChestHolds);
+    expect(settled.inventory.slots).toEqual(['ration', null]);
+    // One ledger row, reason run, under the run's ref.
+    const rows = (await inv.ledger(kindledId)).filter((r) => r.ref === runRef(started.runId));
+    expect(rows).toMatchObject([{ itemId: 'ration', place: 'pack', delta: firstChestHolds, reason: 'run' }]);
+  });
+
+  it('the next run starts with them in the slot; using one lowers the pack after the run; a second end changes nothing', async () => {
+    const { cookie } = await player();
+    const first = await start(cookie);
+    await end(cookie, first.runId, play(first, [{ policy: toChest, until: firstChestOpen }]).record.inputs);
+    const second = await start(cookie);
+    expect(second.slots).toEqual([
+      { itemId: 'ration', count: firstChestHolds },
+      { itemId: null, count: 0 },
+    ]);
+    // Press Item1 on the first tick, then stand a moment.
+    const run = play(second, [{ policy: still, until: (r) => r.state.tick >= 30, press: true }]);
+    expect(run.state.player.items[0]?.count).toBe(firstChestHolds - 1);
+    const settled = await end(cookie, second.runId, run.record.inputs);
+    expect(settled.hash).toBe(hashRunState(run.state));
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 1, found: 0, pack: -1, store: 0 }]);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds - 1);
+    const again = await end(cookie, second.runId, run.record.inputs);
+    expect(again.items).toEqual(settled.items);
+    expect(again.hash).toBe(settled.hash);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds - 1);
+  });
+
+  it('a full pack sends the Rations found to the store', async () => {
+    const { cookie, kindledId } = await player();
+    // 20 slots of black stone (50 to a slot): the pack is full.
+    const filled = await inv.apply([{ kindledId, itemId: 'black-stone', place: 'pack', delta: 20 * 50 }], 'admin');
+    expect(filled.ok).toBe(true);
+    const started = await start(cookie);
+    const settled = await end(cookie, started.runId, play(started, [{ policy: toChest, until: firstChestOpen }]).record.inputs);
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, pack: 0, store: firstChestHolds }]);
+    expect(countIn(settled.inventory.pack, 'ration')).toBe(0);
+    expect(countIn(settled.inventory.store, 'ration')).toBe(firstChestHolds);
+  });
+
+  it('death takes no Rations: the found ones are kept and only the used one goes', async () => {
+    const { cookie } = await player();
+    const first = await start(cookie);
+    await end(cookie, first.runId, play(first, [{ policy: toChest, until: firstChestOpen }]).record.inputs);
+    const second = await start(cookie);
+    // Use one, walk to the chest, then stand still until the Husks bring the Kindled down.
+    const run = play(second, [
+      { policy: toChest, until: firstChestOpen, press: true },
+      { policy: still, until: () => false },
+    ]);
+    expect(run.state.status).toBe('dead');
+    const settled = await end(cookie, second.runId, run.record.inputs);
+    expect(settled.status).toBe('dead');
+    expect(settled.hash).toBe(hashRunState(run.state));
+    const [item] = settled.items;
+    expect(item).toMatchObject({ itemId: 'ration', found: firstChestHolds });
+    const used = item?.used ?? 0;
+    expect(used).toBeGreaterThanOrEqual(1);
+    expect(item?.pack).toBe(firstChestHolds - used);
+    expect(countIn(settled.inventory.pack, 'ration')).toBe(2 * firstChestHolds - used);
+  }, 60_000);
+
+  it('a new run abandons one never ended: it settles nothing, and its end is no-run', async () => {
+    const { cookie } = await player();
+    const first = await start(cookie);
+    const run = play(first, [{ policy: toChest, until: firstChestOpen }]);
+    clock.t += 1000;
+    await start(cookie);
+    const res = await call(ApiRoute.RunEnd, cookie, { body: { runId: first.runId, inputs: run.record.inputs } });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toMatchObject({ error: 'no-run' });
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(0);
+    const [row] = await handle.db.select().from(runs).where(eq(runs.id, first.runId));
+    expect(row).toMatchObject({ status: 'abandoned', result: null });
+  });
+
+  it('refuses a weapon that cannot fight, an unknown room, another Kindled\'s run, a malformed or too long log, and no session', async () => {
+    const { cookie } = await player();
+    const other = await player();
+    const bad = async (route: string, body: unknown, status: number, error: string, auth = cookie) => {
+      const res = await call(route, auth, { body });
+      expect(res.statusCode, JSON.stringify(body).slice(0, 80)).toBe(status);
+      expect(res.json()).toMatchObject({ error });
+    };
+    await bad(ApiRoute.RunStart, { seed: 1, weapon: 'sling' }, 400, 'bad-request');
+    await bad(ApiRoute.RunStart, { seed: 1, weapon: 'hookblade', rooms: ['no-such-room'] }, 400, 'bad-request');
+    await bad(ApiRoute.RunStart, { seed: -1, weapon: 'hookblade' }, 400, 'bad-request');
+    await bad(ApiRoute.RunStart, { seed: 1, weapon: 'hookblade' }, 401, 'not-signed-in', '');
+    const started = await start(cookie);
+    await bad(ApiRoute.RunEnd, { runId: started.runId, inputs: [] }, 404, 'no-run', other.cookie);
+    await bad(ApiRoute.RunEnd, { runId: '00000000-0000-4000-8000-000000000000', inputs: [] }, 404, 'no-run');
+    await bad(ApiRoute.RunEnd, { runId: 'nope', inputs: [] }, 404, 'no-run');
+    await bad(ApiRoute.RunEnd, { runId: started.runId, inputs: [1.5] }, 400, 'bad-request');
+    await bad(ApiRoute.RunEnd, { runId: started.runId, inputs: [-1] }, 400, 'bad-request');
+    await bad(ApiRoute.RunEnd, { runId: started.runId, inputs: new Array<number>(RUN_MAX_TICKS + 1).fill(0) }, 400, 'bad-request');
+    // Still open after the refusals: an empty log ends it with nothing to settle.
+    expect((await end(cookie, started.runId, [])).items).toEqual([]);
+  });
+
+  it('a start with rooms plays those templates (the server replays the same rooms)', async () => {
+    const { cookie } = await player();
+    const name = roomTemplates[1]?.name ?? '';
+    const started = await start(cookie, { seed: SEED, weapon: 'hookblade', rooms: [name] });
+    const run = createRun({ seed: SEED, tuning: TUNING, rooms: roomTemplates.filter((t) => t.name === name), weapon: 'hookblade', items: runItems(started.slots) });
+    for (let i = 0; i < 300; i++) stepRun(run, toChest(run));
+    expect((await end(cookie, started.runId, run.record.inputs)).hash).toBe(hashRunState(run.state));
+  });
+});
+
+describe('the settle arithmetic', () => {
+  const tally = (t: Partial<Tally>): Tally => ({ itemId: 'ration', start: 0, end: 0, found: 0, taken: 0, ...t });
+
+  it('tallies start and end slots and the chests; used is what the slots had and took in, less what is left', () => {
+    const [t] = tallyRun(
+      [
+        { itemId: 'ration', count: 5 },
+        { itemId: 'ration', count: 2 },
+      ],
+      [
+        { id: 'ration', count: 5 },
+        { id: '', count: 0 },
+      ],
+      [
+        { item: 'ration', count: 1, found: 2 },
+        { item: 'ration', count: 0, found: 1 },
+      ],
+    );
+    expect(t).toEqual({ itemId: 'ration', start: 7, end: 5, found: 3, taken: 1 });
+    if (t) expect(usedOf(t)).toBe(3);
+  });
+
+  it('death keeps everything unless DEATH_TAKES_CONSUMABLES is turned on', () => {
+    const t = tally({ start: 4, end: 2, found: 3, taken: 1 });
+    expect(netChange(t, false)).toBe(3 - 3);
+    expect(netChange(t, true)).toBe(0);
+    expect(netChange(t, true, true)).toBe(-4);
+  });
+
+  it('a gain fills the pack while it has room and sends the rest to the store; a loss the pack lacks comes off the store', () => {
+    // 19 full slots of black stone and 3 Rations (one slot): 2 more fit the slot, the rest overflow.
+    const pack = [
+      { itemId: 'black-stone', quantity: 19 * 50 },
+      { itemId: 'ration', quantity: 3 },
+    ];
+    expect(placeChanges([tally({ found: 6 })], false, pack, [])).toEqual([{ itemId: 'ration', used: 0, found: 6, pack: 2, store: 4 }]);
+    expect(placeChanges([tally({ start: 5, end: 0 })], false, [{ itemId: 'ration', quantity: 2 }], [{ itemId: 'ration', quantity: 9 }])).toEqual([
+      { itemId: 'ration', used: 5, found: 0, pack: -2, store: -3 },
+    ]);
+    // Never below zero: what neither place has is not taken.
+    expect(placeChanges([tally({ start: 5, end: 0 })], false, [], [{ itemId: 'ration', quantity: 1 }])).toEqual([
+      { itemId: 'ration', used: 5, found: 0, pack: 0, store: -1 },
+    ]);
+  });
+
+  it('a found consumable no slot holds goes into the first empty slot', () => {
+    expect(assignFound([null, null], [tally({ found: 1 })])).toEqual(['ration', null]);
+    expect(assignFound([null, 'ration'], [tally({ found: 1 })])).toEqual([null, 'ration']);
+    expect(assignFound([null, null], [tally({ found: 0, start: 1 })])).toEqual([null, null]);
+  });
+});

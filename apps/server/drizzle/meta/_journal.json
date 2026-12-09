@@ -78,6 +78,13 @@
       "when": 1792396038608,
       "tag": "0010_kindled_run_weapon",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796789885322,
+      "tag": "0011_runs_consumable_slots",
+      "breakpoints": true
     }
   ]
 }

@@ -10,6 +10,10 @@ import {
   isCreateKindledRequest,
   isHoldingStationRequest,
   isInventoryMoveRequest,
+  isInventorySlotRequest,
+  isRunEndRequest,
+  isRunStartRequest,
+  RUN_MAX_TICKS,
   isKeshGiftRequest,
   isKeshSliverRequest,
   isPlotNameRequest,
@@ -52,6 +56,7 @@ import { isUniqueViolation } from '../db/errors.js';
 import { accounts, kindled, type Account, type KindledRow } from '../db/schema.js';
 import { createHolding, type HoldingResult } from '../holding/index.js';
 import { canReachStore, createInventory, moveItems } from '../inventory/index.js';
+import { createRuns, type RunResult } from '../runs/runs.js';
 
 /**
  * The HTTP JSON API under /api (docs/design/accounts.md). Every route, body
@@ -83,6 +88,8 @@ export const DEFAULT_RATE_LIMITS: ApiOptions['rateLimit'] = {
 
 /** Request bodies are a few short strings. */
 const BODY_LIMIT = 4096;
+/** A run's end carries its input log: up to RUN_MAX_TICKS packed uint32s (at most 10 digits and a comma each). */
+const RUN_END_BODY_LIMIT = RUN_MAX_TICKS * 11 + 1024;
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 const path = (route: string): string => route.slice(API_PREFIX.length);
@@ -121,6 +128,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   const { db, now } = opts;
   const inventory = createInventory(db);
   const holding = createHolding(db, inventory);
+  const runs = createRuns(db, inventory);
   const throttle = new LoginThrottle(opts.loginThrottle);
 
   await app.register(rateLimit, {
@@ -347,6 +355,47 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
     }
     const body: InventoryResponse = await inventory.view(k.id);
     return reply.send(body);
+  });
+
+  // Runs and the consumable slots (docs/design/inventory.md "Runs", "The consumable slots").
+  const runReply = <T>(reply: FastifyReply, result: RunResult<T>): FastifyReply => {
+    if (result.ok) return reply.send(result.value);
+    if (result.error === 'no-run') return fail(reply, 404, ApiErrorCode.NoRun, result.message);
+    return fail(reply, 400, ApiErrorCode.BadRequest, result.message);
+  };
+
+  // Assign a consumable to a slot (Q is 0, F is 1), or clear it: a choice on the profile. Answers the inventory.
+  app.post(path(ApiRoute.InventorySlot), { bodyLimit: BODY_LIMIT }, async (req, reply) => {
+    const account = await signedIn(req, reply);
+    if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
+    const k = await findKindled(account.id);
+    if (!k) return fail(reply, 404, ApiErrorCode.NoKindled, 'This account has no Kindled yet.');
+    if (!isInventorySlotRequest(req.body))
+      return fail(reply, 400, ApiErrorCode.BadRequest, 'Malformed request.');
+    return runReply(reply, await runs.setSlot(k.id, req.body.slot, req.body.itemId));
+  });
+
+  // A run starts: the server records its seed, weapon and rooms and fills the slots from the pack.
+  app.post(path(ApiRoute.RunStart), { bodyLimit: BODY_LIMIT }, async (req, reply) => {
+    const account = await signedIn(req, reply);
+    if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
+    const k = await findKindled(account.id);
+    if (!k) return fail(reply, 404, ApiErrorCode.NoKindled, 'This account has no Kindled yet.');
+    if (!isRunStartRequest(req.body))
+      return fail(reply, 400, ApiErrorCode.BadRequest, 'Malformed request.');
+    const { seed, weapon, rooms } = req.body;
+    return runReply(reply, await runs.start(k.id, { seed, weapon, ...(rooms ? { rooms } : {}) }, now()));
+  });
+
+  // A run ends: the server replays the input log and settles the consumables in one inventory.apply.
+  app.post(path(ApiRoute.RunEnd), { bodyLimit: RUN_END_BODY_LIMIT }, async (req, reply) => {
+    const account = await signedIn(req, reply);
+    if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
+    const k = await findKindled(account.id);
+    if (!k) return fail(reply, 404, ApiErrorCode.NoKindled, 'This account has no Kindled yet.');
+    if (!isRunEndRequest(req.body))
+      return fail(reply, 400, ApiErrorCode.BadRequest, 'Malformed request.');
+    return runReply(reply, await runs.end(k.id, req.body, now()));
   });
 
   // The holding (docs/design/holding.md). Every route settles the active action first,
