@@ -21,6 +21,7 @@ import { createRun, hashRunState, isWeaponAvailable, stepRun, type RoomTemplate,
 import { and, eq, isNull, isNotNull } from 'drizzle-orm';
 import type { Database, Transaction } from '../db/client.js';
 import { kindled, runs, type RunRow } from '../db/schema.js';
+import { giveKit, runWeaponRefusal } from '../holding/rack.js';
 import type { Inventory, ItemChange } from '../inventory/index.js';
 import { assignFound, capFinds, placeChanges, tallyRun, type ChestOpen } from './settle.js';
 
@@ -29,7 +30,9 @@ import { assignFound, capFinds, placeChanges, tallyRun, type ChestOpen } from '.
  * sim; the server fixes what matters at its start and decides what it was
  * worth at its end:
  *
- * - **start**: the seed, the weapon and the rooms are recorded, and each
+ * - **start**: the weapon must be the one taken from the Kindled's rack
+ *   (#272; the kit is given first to a Kindled who owns no weapon, as a
+ *   holding request gives it). The seed, the weapon and the rooms are recorded, and each
  *   assigned consumable slot is filled with up to its cap from the pack. The
  *   counts go back to the client as the run config's `items`: the sim never
  *   reads the inventory. Nothing moves yet; the Rations stay in the pack. A
@@ -48,6 +51,10 @@ const TUNING: Tuning = defaultTuning;
 export type RunError =
   /** A weapon the sim can't run, or a room template that isn't in rooms.json, or a slot or item that can't be. */
   | 'bad-request'
+  /** A run's weapon not on the Kindled's rack (#272). */
+  | 'not-owned'
+  /** A run's weapon on the rack but not the one taken (#272). */
+  | 'not-taken'
   /** No open or settled run with that id for this Kindled. */
   | 'no-run'
   /** A log longer than the real time since the run's start allows (runPaceOk); the run stays open. */
@@ -150,6 +157,11 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
       return db.transaction(async (tx) => {
         const k = await lockKindled(tx, kindledId);
         if (!k) return { ok: false, error: 'no-run', message: 'No such Kindled.' } as const;
+        // The weapon is the one taken from the rack (#272). A Kindled who owns none yet gets the kit first, as from a
+        // holding request (a run started before the start screen's holding answer came back).
+        await giveKit(tx, inventory, k.id, await inventory.holdings(k.id, tx));
+        const refused = runWeaponRefusal(await inventory.holdings(k.id, tx), k.runWeapon, req.weapon);
+        if (refused) return { ok: false, ...refused } as const;
         // An earlier run still open was never ended (a closed tab): it is abandoned, and settles nothing.
         await tx
           .update(runs)

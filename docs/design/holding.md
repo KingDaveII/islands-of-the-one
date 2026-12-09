@@ -1140,6 +1140,20 @@ roster's first weapon that can fight, as before, and the line says nothing (`sta
 START RUN stays on the start screen until boats (M3) give the holding its landing (GAME DESIGN); nothing on the holding
 starts a run.
 
+**The run takes the weapon taken** (#272; CLAUDE.md, Authority). `POST /api/run/start` checks the weapon the client
+sends against the rack, under the Kindled's lock, after the sim check (`bad-request` for a weapon that can't fight):
+first the kit is given to a Kindled who owns no weapon, exactly as a holding request gives it (`giveKit`, the same
+refs, so a START RUN pressed before the start screen's holding answer came back, or a playtest's `__iot.startRun`
+without the holding, still finds the Hookblade on the rack); then `runWeaponRefusal` in `holding/rack.ts` refuses a
+weapon not on the rack (`not-owned`, 409, `RACK_TEXT.NOT_OWNED`) and one on the rack that isn't the weapon taken, the
+choice resolved as the holding answers it (`resolveChosen`; `not-taken`, 409, `RACK_TEXT.NOT_TAKEN`, MAIN's plain
+line for LORE to confirm: "That isn't the weapon you took from your rack."). Refused, nothing is written: no run, and
+an open run stays open. In M2 only the Hookblade fights and the kit always hangs it, so no player sees either refusal.
+The start screen keeps a rack refusal on screen (`serverRuns.begin` answers a `RackRefusal`): it reads the holding again
+for the weapon taken and shows the server's line where "Taken from your weapon rack." stood; START RUN then takes the
+weapon read. Any other refusal of a start plays the run on its own, as before. A new error code, not a breaking change:
+`PROTOCOL_VERSION` stays 9.
+
 **Tests:** `packages/shared/test/items.test.ts` (the weapons' cards word for word, the kit in the validator, every weapon
 item named by the roster or the tuning's weapons, the roster renamed), `rack.test.ts` (`RACK_TEXT`'s lines drawable and
 clear of the banned names, the kit ref, the rows and the resolved choice, the guards for `rack` in the answer and the
@@ -1147,9 +1161,10 @@ choose body), `places.test.ts` (the `rack` place), `kesh.test.ts` (the topic and
 (the sheet contract: `PROP_CELLS`, the optional sheet, the pegs allowed on this prop alone); `apps/server/test/rack.test.ts`
 on PGlite (the kit given once and never with the scaffold off, `inventory.apply` refusing a weapon off the rack, a
 material on it and a second Hookblade, choose: ok, `not-owned`, `not-ready`, `bad-request` and the guards, `chosen`
-resolved when null or stale, migration 0010, the inventory view without weapons) and `holding.postgres.test.ts` (first
+resolved when null or stale, migration 0010, the inventory view without weapons, `runWeaponRefusal`'s not-owned and
+not-taken), `runs.test.ts` (a run's start gives the kit once and refuses a weapon off the rack, writing nothing) and `holding.postgres.test.ts` (first
 requests racing give the kit once); `apps/client/src/game/rackView.test.ts` (the rows and their states, the focus, the
-start screen's weapon from an answer and its fallback), `keshTalk.test.ts` (the topic in the menu).
+start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
 `tools/screenshots-m2-8.mjs` runs it end to end (shots: `docs/screenshots/m2-8/`): the rack beside the post with the Use
 prompt, the panel with the Hookblade Taken and its kit line, a refusal in the footer (`keelmaul` chosen: `not-owned`), the
 start screen with the chosen weapon and "Taken from your weapon rack.", Kesh's "The rack" topic, and a run started from it
