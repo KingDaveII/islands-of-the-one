@@ -59,6 +59,8 @@ export function writeIconBoard(root: string): string[] {
 }
 
 export function checkIconBoard(root: string): string[] {
+  // a root without the icon sheet (a test fixture) has no board to check
+  if (!existsSync(join(root, ICON_SHEET))) return [];
   const problems: string[] = [];
   let out: Map<string, Buffer>;
   try {
