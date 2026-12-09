@@ -165,7 +165,7 @@ Every place the player can be is one of six kinds of space. Hub locations are wa
 | Encounter | Yes | Your party only | Fight, open chests, read traces, pick up loot | Nothing but what you carry out; traces left at the entrance | 1–4 |
 | Haze-bank | Yes, in fog | Your party only, no combat | Haze-dive: follow sounds and shapes, pull out lost things | What you bring out; what you leave stays for the next diver | 1–4 |
 
-**Interactables.** Six types, each with one verb on its prompt:
+**Interactables.** Seven types, each with one verb on its prompt:
 
 | Type | Verb | Examples | Response |
 | --- | --- | --- | --- |
@@ -175,6 +175,9 @@ Every place the player can be is one of six kinds of space. Hub locations are wa
 | Station | Work | Tree, stone, pier, forge, counter, stall, Weigh-House | Sets your active action, or opens the trade panel |
 | Board | Board | Your boat, Kallistos's reading-boat, a Fleet tender | Switches space |
 | Sign | Sign | Guestbook, harbour board (automatic), trace spot | Text entry |
+| Pickup | Take | The Glowing Shell, a washed-up find, a haze-dive find | One press, no panel: the thing goes to your pack through the server and leaves the world (or, for a shared pool, shrinks it) |
+
+**Why Take is its own type.** A Use opens a panel or a scene and can be repeated; a Take is one press that moves one thing into your pack and is gone. It must not become a Use because the prompt then lies about what happens, and because the server treats it differently: a Take is a grant (`inventory.apply`, reason named for the pickup), checked against the item list, never decided by the client. Inside an encounter loot is taken on contact and shows no prompt (see The prompt); everywhere else, a hub, a Wild Shard or a haze-bank, a pickup shows "Take". Who may take what (one per player, or first come, or a shared pool) is a field of the pickup's definition, not a new type.
 
 **The prompt.** Walking within about one tile of an interactable, or hovering it, shows its tooltip and the verb. One interact input does the thing (see Controls). Inside an encounter, chests, loot and traces open on contact instead and show no prompt, so combat never needs a second button; the prompt returns once the room is Calm (see Controls: input contexts).
 
