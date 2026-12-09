@@ -2,6 +2,7 @@ import controllerGlyphs from '../assets/controller-glyphs.json' with { type: 'js
 import fieldGround from '../assets/field-ground.json' with { type: 'json' };
 import hookbladeFx from '../assets/hookblade-fx.json' with { type: 'json' };
 import itemIcons from '../assets/item-icons.json' with { type: 'json' };
+import plotLooks from '../assets/plot-looks.json' with { type: 'json' };
 import toastGlyphs from '../assets/toast-glyphs.json' with { type: 'json' };
 import touchGlyphs from '../assets/touch-glyphs.json' with { type: 'json' };
 import touchGlyphs24 from '../assets/touch-glyphs-24.json' with { type: 'json' };
@@ -116,6 +117,25 @@ export interface FieldGroundSheet extends CellSheet {
 }
 
 export const fieldGroundSheet: FieldGroundSheet = fieldGround;
+
+/** The plot looks' cells (ART, #156): Kesh's clay tile in the toss (flat, turning, on edge) and the unnamed plot's corner cairn, outline dash and pebbles. */
+export const PLOT_LOOKS_CELLS = ['clay-tile', 'clay-tile-tilt', 'clay-tile-edge', 'corner', 'dash', 'pebbles'] as const;
+export type PlotLooksCell = (typeof PLOT_LOOKS_CELLS)[number];
+
+/**
+ * The plot looks (ART, #156; M2 Task 5's last placeholders retired), drawn
+ * untinted at 1 world px per sheet px: `corner` is the unnamed plot's
+ * north-west cairn (flipped for the other corners), `dash` an 8 × 2 stretch of
+ * its outline (repeated along each side, transposed for the west and east
+ * sides), `pebbles` a seamless `cell`-px scatter tiled over the bare plot, and
+ * the three `clay-tile` frames Kesh's word tile turning in the toss.
+ */
+export interface PlotLooksSheet extends CellSheet {
+  cell: number;
+  meta?: Partial<EngineSheetMeta>;
+}
+
+export const plotLooksSheet: PlotLooksSheet = plotLooks;
 
 /** The cell called `name`, or undefined. */
 export function sheetCellNamed(sheet: CellSheet, name: string): SheetCell | undefined {

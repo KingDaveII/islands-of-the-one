@@ -1,6 +1,6 @@
-import { framePoint, KESH_SHEET, KESH_TOSS_RELEASE_FRAME, spriteSheets } from '@iot/shared';
+import { framePoint, KESH_SHEET, KESH_TOSS_RELEASE_FRAME, plotLooksSheet, sheetCellNamed, spriteSheets } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { tossPoint, tossReleaseFrame, tossReleasePoint, tossReleased } from './keshToss.js';
+import { CLAY_TILE_SPIN, clayTileFrameAt, tossPoint, tossReleaseFrame, tossReleasePoint, tossReleased } from './keshToss.js';
 
 /** The toss (docs/design/holding.md "Kesh"): the release frame, the arc's start at the `hand` point, whole-pixel flight. */
 describe("Kesh's toss", () => {
@@ -41,5 +41,29 @@ describe("Kesh's toss", () => {
     }
     // No arc: the straight line.
     expect(tossPoint(from, to, 0.5, 0)).toEqual({ x: 934, y: Math.round(675.5) });
+  });
+});
+
+describe("the clay tile's turn (ART's plot looks, #156)", () => {
+  it('turns flat, tilted, on edge, tilted back, one frame every frameMs, and starts again', () => {
+    const at = (ms: number): string => {
+      const f = clayTileFrameAt(ms, 75);
+      return `${f.frame}${f.flipX ? '~' : ''}`;
+    };
+    expect([0, 74, 75, 150, 225, 300, 600].map(at)).toEqual([
+      'clay-tile',
+      'clay-tile',
+      'clay-tile-tilt',
+      'clay-tile-edge',
+      'clay-tile-tilt~',
+      'clay-tile',
+      'clay-tile',
+    ]);
+    expect(at(-10)).toBe('clay-tile');
+    expect(clayTileFrameAt(500, 0).frame).toBe('clay-tile');
+  });
+
+  it('only names frames the plot-looks sheet has', () => {
+    for (const f of CLAY_TILE_SPIN) expect(sheetCellNamed(plotLooksSheet, f.frame)?.name).toBe(f.frame);
   });
 });

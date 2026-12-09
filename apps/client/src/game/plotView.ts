@@ -7,6 +7,8 @@ import {
   nextCycleInMs,
   PLOT_TEXT,
   plotKindDef,
+  plotLooksSheet,
+  sheetCellNamed,
   plotLevel,
   plotSentence,
   sigilPath,
@@ -14,6 +16,7 @@ import {
   TILE_SIZE_PX,
   wordDef,
   wordsInSlot,
+  type CellSheet,
   type FieldGroundCell,
   type FieldGroundSheet,
   type HoldingLayout,
@@ -266,6 +269,54 @@ export function fieldGroundRect(plot: LayoutPlot, sheet: Pick<FieldGroundSheet, 
   const r = plotWorldRect(plot);
   const { top, right, bottom, left } = sheet.inset;
   return { x: r.x + left, y: r.y + top, w: Math.max(0, r.w - left - right), h: Math.max(0, r.h - top - bottom) };
+}
+
+/** One piece of an unnamed plot's outline (ART's plot looks, #156): a frame of the sheet, its top-left corner (world px) and how it is turned. */
+export interface OutlinePiece {
+  frame: 'corner' | 'dash';
+  x: number;
+  y: number;
+  /** Its box on the ground (world px): the cell's size, or its transpose. */
+  w: number;
+  h: number;
+  flipX: boolean;
+  flipY: boolean;
+  /** A west or east dash: the 8 × 2 cell transposed (flipped on Y, then turned a quarter clockwise), 2 × 8 on the ground. */
+  transposed: boolean;
+}
+
+/**
+ * The unnamed plot's outline (ART, #156), as ART's review board lays it: the
+ * `corner` cairn at each corner (north-west as drawn, flipped on X, Y or both
+ * for the others), and `dash` repeated end to end along each side between
+ * the corners, along the plot's edge; the west and east dashes transposed.
+ */
+export function unnamedOutline(
+  plot: LayoutPlot,
+  sheet: CellSheet = plotLooksSheet,
+): OutlinePiece[] {
+  const r = plotWorldRect(plot);
+  const corner = sheetCellNamed(sheet, 'corner');
+  const dash = sheetCellNamed(sheet, 'dash');
+  if (!corner || !dash) return [];
+  const out: OutlinePiece[] = [];
+  const piece = (frame: OutlinePiece['frame'], x: number, y: number, flipX = false, flipY = false, transposed = false): void => {
+    const c = frame === 'corner' ? corner : dash;
+    out.push({ frame, x, y, w: transposed ? c.h : c.w, h: transposed ? c.w : c.h, flipX, flipY, transposed });
+  };
+  for (let x = r.x + corner.w; x + dash.w <= r.x + r.w - corner.w; x += dash.w) {
+    piece('dash', x, r.y);
+    piece('dash', x, r.y + r.h - dash.h);
+  }
+  for (let y = r.y + corner.h; y + dash.w <= r.y + r.h - corner.h; y += dash.w) {
+    piece('dash', r.x, y, false, false, true);
+    piece('dash', r.x + r.w - dash.h, y, false, false, true);
+  }
+  piece('corner', r.x, r.y);
+  piece('corner', r.x + r.w - corner.w, r.y, true, false);
+  piece('corner', r.x, r.y + r.h - corner.h, false, true);
+  piece('corner', r.x + r.w - corner.w, r.y + r.h - corner.h, true, true);
+  return out;
 }
 
 /** The seal ring's outer rectangle. */

@@ -35,11 +35,12 @@ import {
   sigilStroke,
   signpostBase,
   signpostTopY,
+  unnamedOutline,
   WORLD_SCALE,
   type SealPhase,
 } from '../game/plotView.js';
 import { elementColor, Palette } from '../palette.js';
-import { FIELD_GROUND_TEXTURE } from './sheets.js';
+import { FIELD_GROUND_TEXTURE, PLOT_LOOKS_TEXTURE } from './sheets.js';
 import { DEPTH } from './depth.js';
 import { bodyDepth } from './feet.js';
 import { dividerRaster, rasterize, type LetterSheet } from './letters.js';
@@ -50,7 +51,9 @@ type G = Phaser.GameObjects.Graphics;
 /**
  * The plots in the world (docs/design/holding.md "Plots", M2 Task 5; ART's
  * seal kit, #125, and field ground, #123): before the island has
- * a Name nothing; after it, an unnamed plot as a faint dotted outline; a
+ * a Name nothing; after it, an unnamed plot from ART's plot looks (#156): a
+ * cairn at each corner, a dashed outline between them and loose pebbles
+ * tiled over the bare ground (`unnamedOutline`); a
  * named plot with ART's field ground (#123: unsown, sown or faded, one
  * seamless 64 px cell tiled over the plot less the sheet's `inset`, the
  * headland of pale holding ground that keeps the ring and its letters
@@ -85,6 +88,10 @@ interface DrawnPlot {
   seal: G;
   /** ART's field ground (#123), tiled over the plot less its headland; its frame is the plot's state. */
   ground: Phaser.GameObjects.TileSprite;
+  /** ART's pebbles (#156), tiled over the whole plot while it is unnamed. */
+  pebbles: Phaser.GameObjects.TileSprite;
+  /** The unnamed plot's corners and dashes (ART, #156), shown while it is unnamed. */
+  outline: Phaser.GameObjects.Image[];
   /** ART's signpost (#125), lit or faded, at the plot's centre. */
   post: Phaser.GameObjects.Sprite;
   /** The sigil on the post's board, drawn just above it. */
@@ -144,13 +151,42 @@ export class PlotsLayer {
         .setOrigin(0, 0)
         .setDepth(DEPTH.roomDoors + 0.25)
         .setVisible(false);
+      // ART's plot looks (#156): pebbles over the bare plot from its corner, the cairns and dashes round it.
+      const r = plotWorldRect(plot);
+      const pebbles = scene.add
+        .tileSprite(r.x, r.y, r.w, r.h, PLOT_LOOKS_TEXTURE, 'pebbles')
+        .setOrigin(0, 0)
+        .setDepth(DEPTH.roomDoors + 0.25)
+        .setVisible(false);
+      const outline = unnamedOutline(plot).map((p) => {
+        // Centred on its box (every centre a whole pixel), so the flips and the quarter turn stay inside it.
+        const image = scene.add
+          .image(p.x + p.w / 2, p.y + p.h / 2, PLOT_LOOKS_TEXTURE, p.frame)
+          .setFlip(p.flipX, p.flipY || p.transposed)
+          .setAngle(p.transposed ? 90 : 0)
+          .setDepth(DEPTH.floor + 0.1)
+          .setVisible(false);
+        return image;
+      });
       const base = signpostBase(plot);
       const depth = bodyDepth({ kind: 'prop' }, base.y / WORLD_SCALE);
       // ART's signpost on its sheet's origin (the base of the post), y-sorted like any prop; the sigil just above it.
       const post = scene.add.sprite(base.x, base.y, SIGNPOST_SHEETS.lit, 'idle_0').setDepth(depth).setVisible(false);
       const signpost = scene.add.graphics().setPosition(base.x, base.y).setDepth(depth + 0.0001).setVisible(false);
-      layer.add([seal, ground, post, signpost]);
-      this.drawn.push({ plot, seal, ground, post, signpost, view: null, sealStart: -1, drawn: '', index: this.drawn.length });
+      layer.add([seal, ground, pebbles, ...outline, post, signpost]);
+      this.drawn.push({
+        plot,
+        seal,
+        ground,
+        pebbles,
+        outline,
+        post,
+        signpost,
+        view: null,
+        sealStart: -1,
+        drawn: '',
+        index: this.drawn.length,
+      });
     }
   }
 
@@ -224,18 +260,15 @@ export class PlotsLayer {
     const g = d.seal;
     g.clear();
     d.ground.setVisible(false);
+    d.pebbles.setVisible(false);
+    for (const piece of d.outline) piece.setVisible(false);
     d.post.setVisible(false);
     d.signpost.clear().setVisible(false);
     if (!this.named) return;
-    const rect = plotWorldRect(d.plot);
     if (!look) {
-      // Unnamed: a faint dotted outline, the plot's placeholder until ART.
-      const x1 = rect.x + rect.w - 1;
-      const y1 = rect.y + rect.h - 1;
-      pixelLine(g, rect.x, rect.y, x1, rect.y, Palette.plotOutline, 2);
-      pixelLine(g, x1, rect.y, x1, y1, Palette.plotOutline, 2);
-      pixelLine(g, x1, y1, rect.x, y1, Palette.plotOutline, 2);
-      pixelLine(g, rect.x, y1, rect.x, rect.y, Palette.plotOutline, 2);
+      // Unnamed (ART's plot looks, #156): the pebbles over the bare plot, a cairn at each corner and the dashes between.
+      d.pebbles.setVisible(true);
+      for (const piece of d.outline) piece.setVisible(true);
       return;
     }
     const faded = look.state === 'faded';
@@ -410,6 +443,8 @@ export class PlotsLayer {
     for (const d of this.drawn) {
       d.seal.destroy();
       d.ground.destroy();
+      d.pebbles.destroy();
+      for (const piece of d.outline) piece.destroy();
       d.post.destroy();
       d.signpost.destroy();
     }

@@ -394,7 +394,8 @@
   },
   "kesh": {
     "tossMs": 600,
-    "tossArcPx": 32
+    "tossArcPx": 32,
+    "wordSpinFrameMs": 75
   },
   "plots": {
     "sealRingMs": 300,

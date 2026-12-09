@@ -19,6 +19,8 @@ import {
   engineSheetMeta,
   hookbladeFxSheet,
   paletteData,
+  PLOT_LOOKS_CELLS,
+  plotLooksSheet,
   sheetCellNamed,
   type CellSheet,
   type HookbladeFxSheet,
@@ -50,6 +52,7 @@ const SHEETS: [string, CellSheet & { meta?: { tinted?: boolean } }, (image: stri
   ['touch-glyphs', touchGlyphsSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['touch-glyphs-24', touchGlyphs24Sheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['field-ground', fieldGroundSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
+  ['plot-looks', plotLooksSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['hookblade-fixture', fixtureSheet, (image) => new URL(`./fixtures/${image}`, import.meta.url)],
 ];
 
@@ -246,6 +249,25 @@ describe('the field ground (ART, #123)', () => {
     // A plot is 6 × 6 tiles of 32 world px (holding.json); the ground keeps at least one cell each way.
     expect(192 - left - right).toBeGreaterThanOrEqual(fieldGroundSheet.cell);
     expect(192 - top - bottom).toBeGreaterThanOrEqual(fieldGroundSheet.cell);
+  });
+});
+
+describe('the plot looks (ART, #156)', () => {
+  it('has the clay tile, the corner, the dash and the pebbles, drawn in colour at 1 world px per px', () => {
+    expect(plotLooksSheet.cells.map((c) => c.name)).toEqual([...PLOT_LOOKS_CELLS]);
+    expect(engineSheetMeta(plotLooksSheet).tinted).toBe(false);
+    expect(engineSheetMeta(plotLooksSheet).pixelScale).toBe(1);
+  });
+
+  it('has a square corner, a dash that steps evenly along a 6-tile side, and one seamless pebble cell', () => {
+    const corner = sheetCellNamed(plotLooksSheet, 'corner');
+    const dash = sheetCellNamed(plotLooksSheet, 'dash');
+    const pebbles = sheetCellNamed(plotLooksSheet, 'pebbles');
+    expect(corner?.w).toBe(corner?.h);
+    // A plot is 6 × 6 tiles of 32 world px (holding.json); the dashes fill each side between its two corners.
+    expect((192 - 2 * (corner?.w ?? 0)) % (dash?.w ?? 1)).toBe(0);
+    expect(dash?.h).toBeLessThan(dash?.w ?? 0);
+    expect([pebbles?.w, pebbles?.h]).toEqual([plotLooksSheet.cell, plotLooksSheet.cell]);
   });
 });
 

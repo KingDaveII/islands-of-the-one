@@ -35,3 +35,20 @@ export function tossPoint(from: Point, to: Point, t: number, arcPx: number): Poi
   const lift = 4 * arcPx * k * (1 - k);
   return { x: Math.round(from.x + (to.x - from.x) * k), y: Math.round(from.y + (to.y - from.y) * k - lift) };
 }
+
+/**
+ * The clay tile's turn in the toss (ART's plot looks, #156): flat, tilting,
+ * on edge, tilting the other way (the tilt mirrored), then flat again, one
+ * frame every `frameMs` (`kesh.wordSpinFrameMs`) from the launch.
+ */
+export const CLAY_TILE_SPIN = [
+  { frame: 'clay-tile', flipX: false },
+  { frame: 'clay-tile-tilt', flipX: false },
+  { frame: 'clay-tile-edge', flipX: false },
+  { frame: 'clay-tile-tilt', flipX: true },
+] as const;
+
+export function clayTileFrameAt(elapsedMs: number, frameMs: number): (typeof CLAY_TILE_SPIN)[number] {
+  const i = Math.floor(Math.max(0, elapsedMs) / Math.max(1, frameMs)) % CLAY_TILE_SPIN.length;
+  return CLAY_TILE_SPIN[i] ?? CLAY_TILE_SPIN[0];
+}

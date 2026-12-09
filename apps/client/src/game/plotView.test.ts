@@ -47,6 +47,7 @@ import {
   sigilOrigin,
   sigilPoint,
   slotChoices,
+  unnamedOutline,
   WORLD_SCALE,
 } from './plotView.js';
 
@@ -174,6 +175,47 @@ describe('the seal scene', () => {
     expect(sealPhase(t, 5000, 4, 4)).toMatchObject({ ring: 1, letters: 4, sigil: 3, ground: 1, done: true });
     // A one-letter sentence has no segment to trace.
     expect(sealPhase(t, 5000, 1, 1).sigil).toBe(0);
+  });
+});
+
+describe("the unnamed plot's outline (ART's plot looks, #156)", () => {
+  const pieces = unnamedOutline(plot1);
+  const r = plotWorldRect(plot1);
+
+  it('puts a corner cairn at each corner, flipped for all but the north-west', () => {
+    const corners = pieces.filter((p) => p.frame === 'corner');
+    expect(corners.map((p) => [p.x - r.x, p.y - r.y, p.flipX, p.flipY])).toEqual([
+      [0, 0, false, false],
+      [180, 0, true, false],
+      [0, 180, false, true],
+      [180, 180, true, true],
+    ]);
+  });
+
+  it('runs the dashes end to end along each side between the corners, the west and east ones transposed', () => {
+    const dashes = pieces.filter((p) => p.frame === 'dash');
+    // (192 - 2 × 12) / 8 = 21 a side.
+    expect(dashes).toHaveLength(4 * 21);
+    for (const d of dashes) {
+      expect(d.transposed).toBe(d.x === r.x || d.x === r.x + r.w - 2);
+      expect([d.w, d.h]).toEqual(d.transposed ? [2, 8] : [8, 2]);
+    }
+    const north = dashes.filter((d) => !d.transposed && d.y === r.y).map((d) => d.x - r.x);
+    expect(north[0]).toBe(12);
+    expect(north[north.length - 1]).toBe(172);
+  });
+
+  it('keeps every piece inside the plot', () => {
+    for (const b of pieces) {
+      expect(b.x).toBeGreaterThanOrEqual(r.x);
+      expect(b.y).toBeGreaterThanOrEqual(r.y);
+      expect(b.x + b.w).toBeLessThanOrEqual(r.x + r.w);
+      expect(b.y + b.h).toBeLessThanOrEqual(r.y + r.h);
+    }
+  });
+
+  it('draws nothing on a sheet without the cells', () => {
+    expect(unnamedOutline(plot1, { image: 'none.png', cells: [] })).toEqual([]);
   });
 });
 

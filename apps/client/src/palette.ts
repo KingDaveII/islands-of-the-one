@@ -121,10 +121,9 @@ export const Palette = {
   writEmber: T.sparkEmber,
   /** A full Writ (GAME DESIGN's "clear gold"; ART 2026-10-18): choir-gold, apart from ember and the amber marks. */
   writGold: T.choirGold,
-  // The plots (M2 Task 5; ART's seal kit, #125): the sigil's faint grid, an unnamed plot's dotted outline, a faded
-  // plot's dim seal. The ring and the sigil take the Ground's element colour (`elementColor`); the signpost is a sheet.
+  // The plots (M2 Task 5; ART's seal kit, #125): the sigil's faint grid and a faded plot's dim seal. The ring and the
+  // sigil take the Ground's element colour (`elementColor`); the signpost and the unnamed plot (#156) are sheets.
   plotGrid: T.hollowDusk,
-  plotOutline: T.hollowDusk,
   plotFaded: T.hollowDusk,
   // Build mode (M2 Task 6). The ghost's tints are ART's (#102): wheel-patina where the piece fits, choir-flame-deep where
   // it doesn't, drawn as a 50 % checkerboard over the piece's pixels and a 1 px outline round its tiles, never an alpha
@@ -138,9 +137,6 @@ export const Palette = {
   buildRing: T.sparkAmber,
   /** A short material in the side list (the warning token). */
   uiWarning: T.sparkEmber,
-  /** Kesh's clay tile (the word toss), a placeholder sprite in two tokens. */
-  clayTile: T.sleeperSoil,
-  clayTileEdge: T.sleeperOchre,
   rarity: [T.hollowLavender, T.hollowLight, T.sparkAmber, T.sparkEmber, T.choirFlameDeep],
 } as const;
 

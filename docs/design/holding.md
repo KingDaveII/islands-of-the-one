@@ -620,7 +620,7 @@ first and the tide's on the same day, `not-due`, `pack-full` keeping it due, the
 `POST /api/kesh/sliver` racing give exactly one sliver); `apps/client/src/game/keshTalk.test.ts` (the flows
 as a state machine: the menu, each topic's steps, the first-sliver step present or absent, the due toss
 before the menu, Close at any step), `render/keshToss.test.ts` (the release frame, the arc's start at the
-`hand` point, whole-pixel flight), `render/keshFraming.test.ts` (the camera margin, above) and
+`hand` point, whole-pixel flight, the clay tile's turn), `render/keshFraming.test.ts` (the camera margin, above) and
 `game/holdingView.test.ts` (`nearKesh`, `hudRects`). `tools/screenshots-m2-4b.mjs` runs it end to end;
 shots: `docs/screenshots/m2-4b/`.
 
@@ -720,8 +720,11 @@ style by element (`sigilStyle`: earth heavy and straight, water a long wave, fir
 is passed through; only earth is drawn in M2.
 
 **The client.** Plots draw on the world camera (`render/plots.ts`, with ART's seal kit, #125, and field ground,
-#123; the unnamed plot and the clay tile are still placeholders in palette tokens): nothing before the Name; an unnamed plot
-as a faint dotted outline (`plotOutline`) with the USE prompt at its interact point and LORE's tooltip "Ground,
+#123, and plot looks, #156): nothing before the Name; an unnamed plot from ART's plot looks (`plot-looks.png` +
+`plot-looks.json`, drawn untinted at 1 world px per sheet px): a grey cairn at each corner (`corner`, the north-west
+one as drawn, flipped on X, Y or both for the others), the 8 × 2 `dash` end to end along each side between them
+(transposed on the west and east sides; `unnamedOutline`) and the seamless 64 px `pebbles` tiled over the whole plot
+from its corner, under the outline, with the USE prompt at its interact point and LORE's tooltip "Ground,
 but not yet ground for anything. Give it a word."; a named plot with its ground inside (ART's
 field ground, #123: `field-ground-64px.png` + `field-ground.json`, one seamless 64 px cell per state, `unsown` until
 the field is sown, `sown`, and `faded` once its line has faded, sown or not (`fieldGroundCell`), drawn untinted and
@@ -766,8 +769,9 @@ every 12 min" (the cycle at its real length, §12; with ישן, "+3% for keeping
 every 20 s" in its place while working here), the basket count, "Next in 12 min" (`nextInLine`, rounded up to the
 minute; "Resting while your Writ is dark." while dark), Farming's level and XP to the next, and WORK HERE / STOP
 WORKING, TAKE ALL, BUILD HERE (§12), RENAME; faded, "Faded into the haze with your Writ's first line. Feed your
-Writ and it will remember." and no buttons. **Kesh's tosses** (§10): the `word` toss flies a placeholder clay
-tile (`clayTile`, a small rectangle drawn as a sprite texture) and lands showing the word's letters from the
+Writ and it will remember." and no buttons. **Kesh's tosses** (§10): the `word` toss flies ART's clay tile
+(plot looks, #156), turning as it flies: `clay-tile`, `clay-tile-tilt`, `clay-tile-edge`, the tilt mirrored, one frame
+every `kesh.wordSpinFrameMs` (75) from the launch (`clayTileFrameAt`), and lands showing the word's letters from the
 letter sheet for a float's time; the `seeds` toss flies the `grey-seeds` item icon and floats "+4". **The
 Words tab** of the inventory ([inventory.md](inventory.md)) lists every known tile.
 
@@ -783,7 +787,8 @@ from the store then the pack, work and take at a field, the trickle: 15 min give
 more, dark mid-stretch, the relight's fresh clock, three days online, no XP, the ref paying once, the trees'
 one log every 20 min and nothing for the outcrop, ישן's bonus with the faded span at a relight, `holding:away`,
 the CLIs, migration 0007) and `holding.postgres.test.ts` (settles racing credit each cycle once; two names
-racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts`, `holdingView.test.ts` (the
+racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts` (with the unnamed outline), `packages/shared/test/sheets.test.ts` (the
+plot-looks sheet), `holdingView.test.ts` (the
 field's lines lit, dark and faded; "Next in …"), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
 and `inventoryView.test.ts` (the Words tab). `tools/screenshots-m2-5.mjs` runs it end to end; shots:
 `docs/screenshots/m2-5/`.
