@@ -22,7 +22,7 @@ export declare function Tooltip(props: TooltipProps): HTMLElement;
 export declare function InventorySlot(props: InventorySlotProps): HTMLElement;
 export declare function WritBar(props: WritBarProps): HTMLElement;
 export declare function Inscription(props: InscriptionProps): HTMLElement;
-export interface PromptProps { type?: 'inspect' | 'talk' | 'use' | 'station' | 'board' | 'sign'; verb?: string; name: string; key?: string }
+export interface PromptProps { type?: 'inspect' | 'talk' | 'use' | 'station' | 'board' | 'sign' | 'pickup'; verb?: string; name: string; key?: string }
 export declare function Prompt(props: PromptProps): HTMLElement;
 export interface ToastProps { kind: 'chart' | 'foot' | 'scratch' | 'tablet' | 'ember' | 'anchor' | 'bell'; text: string }
 export declare function Toast(props: ToastProps): HTMLElement;

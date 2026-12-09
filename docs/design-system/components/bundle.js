@@ -495,9 +495,9 @@
   function Reticle() { return el("span", "io-root io-reticle", Icon("reticle")); }
 
   /* The interact prompt (Game design: Spaces and interaction). Walking within a tile of an interactable, or hovering it,
-     shows its name and the one verb of its type: Look, Talk, Use, Work, Board or Sign. `key` is the current binding's glyph
+     shows its name and the one verb of its type: Look, Talk, Use, Work, Board, Sign or Take (a pickup). `key` is the current binding's glyph
      (E on keyboard, R1 on a pad); the controls screen is the only place that says "press". */
-  var VERBS = { inspect: "Look", talk: "Talk", use: "Use", station: "Work", board: "Board", sign: "Sign" };
+  var VERBS = { inspect: "Look", talk: "Talk", use: "Use", station: "Work", board: "Board", sign: "Sign", pickup: "Take" };
   function Prompt(props) {
     props = props || {};
     var verb = VERBS[props.type] || props.verb || "Look";
