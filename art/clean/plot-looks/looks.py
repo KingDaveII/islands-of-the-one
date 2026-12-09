@@ -101,8 +101,7 @@ def corner():
     for x0, y0, w, h in stones:
         for y in range(y0 - 0, y0 + h):
             for x in range(x0, x0 + w):
-                edge = x in (x0, x0 + w - 1) or y in (y0, y0 + h - 1)
-                put(im, x, y, "deep" if edge and (x, y) not in ((x0, y0),) and False else "stone")
+                put(im, x, y, "stone")
     for x0, y0, w, h in stones:  # light on the top-left, iron under the bottom-right
         for x in range(x0, x0 + w):
             put(im, x, y0, "dusk")
@@ -180,8 +179,6 @@ def main():
     c = sheet.crop((0, 16, 12, 28))
     for x in range(12, 84, 8):
         plot.alpha_composite(sheet.crop((16, 16, 24, 18)), (x, 0))
-        plot.alpha_composite(sheet.crop((16, 16, 24, 18)).transpose(Image.Transpose.TRANSPOSE), (0, x - 4) if False else (0, 0)) if False else None
-    for x in range(12, 84, 8):
         plot.alpha_composite(sheet.crop((16, 16, 24, 18)), (x, 78))
     for y in range(12, 68, 8):
         d = sheet.crop((16, 16, 24, 18)).transpose(Image.Transpose.TRANSPOSE)
