@@ -17,6 +17,12 @@ export interface RunConfig {
   rooms: RoomTemplate[];
   /** One weapon per run, picked on the start screen; it can't change mid-run. */
   weapon: string;
+  /**
+   * What the consumable slots hold at the start, one entry per slot (the
+   * server fills them from the pack; the sim never reads the inventory).
+   * Absent: every slot starts empty.
+   */
+  items?: ItemSlot[];
 }
 
 /** Everything needed to replay a run exactly. */
@@ -25,6 +31,8 @@ export interface RunRecord {
   tuning: Tuning;
   rooms: RoomTemplate[];
   weapon: string;
+  /** The consumable slots at the start (RunConfig.items); absent: empty. */
+  items?: ItemSlot[];
   /** Packed input per tick (see encodeInput). */
   inputs: number[];
   /** Live tuning changes; each applies before the step at `tick`. */
@@ -108,6 +116,22 @@ export function giveItem(p: PlayerState, P: Params, id: string, count: number): 
   return taken;
 }
 
+/**
+ * Fill the slots from a run's config: slot i takes `items[i]` when the sim
+ * knows the consumable, capped at its stackMax; anything else stays empty.
+ */
+function fillSlots(p: PlayerState, P: Params, items: readonly ItemSlot[]): void {
+  items.forEach((item, i) => {
+    const slot = p.items[i];
+    const kind = P.consumables.kinds.find((k) => k.id === item.id);
+    if (!slot || !kind) return;
+    const count = Math.max(0, Math.min(Math.trunc(item.count), kind.stackMax));
+    if (count === 0) return;
+    slot.id = item.id;
+    slot.count = count;
+  });
+}
+
 function enterRoom(ctx: Ctx, templates: RoomTemplate[], index: number): void {
   const { s } = ctx;
   const templateIndex = s.roomOrder[index] ?? 0;
@@ -159,6 +183,7 @@ export function createRun(config: RunConfig): Run {
     config.rooms.map((_, i) => i),
   );
   s.roomOrder = P.run.rooms.map((_, i) => order[i % order.length] ?? 0);
+  if (config.items) fillSlots(s.player, P, config.items);
   const run: Run = {
     state: s,
     params: P,
@@ -169,6 +194,7 @@ export function createRun(config: RunConfig): Run {
       tuning: clone(tuning),
       rooms: clone(config.rooms),
       weapon: config.weapon,
+      ...(config.items ? { items: clone(config.items) } : {}),
       inputs: [],
       tuningChanges: [],
     },
@@ -374,7 +400,15 @@ function updateChests(ctx: Ctx): void {
     const contents = script[Math.min(s.chestsOpened, script.length - 1)];
     s.chestsOpened++;
     const count = contents ? giveItem(p, P, contents.item, contents.count) : 0;
-    ctx.events.push({ type: 'chestOpened', id: c.id, x: c.x, y: c.y, item: contents?.item ?? '', count });
+    ctx.events.push({
+      type: 'chestOpened',
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      item: contents?.item ?? '',
+      count,
+      found: contents?.count ?? 0,
+    });
   }
 }
 
@@ -405,7 +439,13 @@ export function stepRun(run: Run, packedInput: number): SimEvent[] {
 
 /** Re-run a recorded run from scratch. */
 export function replayRun(record: RunRecord): Run {
-  const run = createRun({ seed: record.seed, tuning: record.tuning, rooms: record.rooms, weapon: record.weapon });
+  const run = createRun({
+    seed: record.seed,
+    tuning: record.tuning,
+    rooms: record.rooms,
+    weapon: record.weapon,
+    ...(record.items ? { items: record.items } : {}),
+  });
   run.record.tuningChanges = [];
   let change = 0;
   for (const input of record.inputs) {

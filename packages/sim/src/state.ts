@@ -238,7 +238,8 @@ export type SimEvent =
   | { type: 'haulHit'; id: number; kind: HuskKind; weightClass: string; pull: 'husk' | 'player'; x: number; y: number }
   | { type: 'haulMiss'; x: number; y: number; refund: number }
   | { type: 'itemUsed'; slot: number; id: string }
-  | { type: 'chestOpened'; id: number; x: number; y: number; item: string; count: number }
+  /** `count`: what went into the slots; `found`: what the chest held (the rest waits in the run's loot, settled after the run). */
+  | { type: 'chestOpened'; id: number; x: number; y: number; item: string; count: number; found: number }
   | { type: 'shellRegrow'; id: number; kind: HuskKind }
   | { type: 'dodge'; x: number; y: number; dir: number }
   | { type: 'perfectDodge'; x: number; y: number; bonus: number }

@@ -208,11 +208,12 @@ export interface NutshellTuning extends HuskTuning {
   innerRegrowMs: number;
 }
 
+/** A consumable's effect; its name and card are the item's (items.json, the same id). */
 export interface ConsumableTuning {
-  name: string;
   /** Fraction of max HP healed over `durationMs`. */
   healFraction: number;
   durationMs: number;
+  /** The most one consumable slot holds (the slot's cap, not the item's). */
   stackMax: number;
 }
 
@@ -399,7 +400,6 @@ export interface Heavy {
 
 export interface Consumable {
   id: string;
-  name: string;
   /** Permille of max HP. */
   heal: number;
   duration: number;
@@ -608,7 +608,6 @@ function heavy(h: HeavyTuning, lightDamage: number): Heavy {
 function consumable(id: string, c: ConsumableTuning): Consumable {
   return {
     id,
-    name: c.name,
     heal: Math.max(0, toPermille(c.healFraction)),
     duration: Math.max(1, msToTicks(c.durationMs)),
     stackMax: Math.max(1, int(c.stackMax)),
@@ -652,6 +651,15 @@ export function isWeaponAvailable(t: Tuning, weaponId: string): boolean {
 }
 
 /** Convert tuning (human units) into integer sim parameters for one weapon. */
+/**
+ * The consumables a run knows, compiled from the tuning (no weapon needed):
+ * the server reads a slot's cap (`stackMax`) here when it fills the slots
+ * at the start of a run.
+ */
+export function consumableKinds(t: Tuning): Consumable[] {
+  return [consumable('ration', t.consumables.ration)];
+}
+
 export function compileTuning(t: Tuning, weaponId: string): Params {
   const weapon = t.weapons[weaponId];
   if (!weapon) throw new Error(`unknown weapon "${weaponId}"`);
@@ -722,7 +730,7 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
     },
     consumables: {
       slots: Math.max(1, int(t.consumables.slots)),
-      kinds: [consumable('ration', t.consumables.ration)],
+      kinds: consumableKinds(t),
     },
     run: {
       rooms: t.run.rooms.map((r) => ({
