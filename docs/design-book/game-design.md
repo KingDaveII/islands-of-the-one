@@ -101,7 +101,7 @@ The player's base: 100 HP, 50 poise (an enemy that breaks it staggers the player
 
 **Stats show as numbers in tooltips and as words on cards** ("sturdy", "keen"): the card is the lore, the tooltip is the truth.
 
-**Depends on pass 3:** inscription and re-inscription prices, recipe material counts, the Sparkglass cost to burn a run seal into a weapon for good (below), and the XP curves behind Smithing 20 and 40.
+**Depends on pass 3:** inscription and re-inscription prices, recipe material counts and the Sparkglass cost to burn a run seal into a weapon for good (below). The XP curves behind Smithing 20 and 40 are settled in Economy v1 (Holding & village): 83 and 738 hours of hands in the skill. A recipe's materials follow that section's rule of hours.
 
 ## The first two hours
 
@@ -237,9 +237,9 @@ Each Pillar type gives its dungeon one rule taken from its myth.
 
 Each weapon's data holds one blueprint id, a parts list (metal from Smithing, wood, Choir scrap, bone-ore and so on), a Smithing level and a maker's mark rule. A rusted weapon of a kind the game cannot play yet reads "It needs a smith who knows it" until MAIN ships that weapon.
 
-**Carrying a Glowing Shell out whole.** A Glowing Shell that is never struck can be picked up (Use) and carried out as an item in its own **shell slot**: one per run, outside the pack, so nothing else is displaced. Carrying it slows the player 10% and halves the dodge's i-frames; it does not draw Husks. If the carrier dies it sinks into the haze-bank like any lost thing. Broken instead, it drops 4 slivers of wild glass (double a Nutshell). Whole, the Wet House pays 6 sealed gin and Puzur 5 gin wild, and Tabita's "bring me three" chain counts every unbroken shell sold to her: at three she answers the question and gives a tile from her rare list (זכור first), which opens the Washed Names chain (faction pass later).
+**Carrying a Glowing Shell out whole.** A Glowing Shell that is never struck can be picked up (Use) and carried out as an item in its own **shell slot**: one per run, outside the pack, so nothing else is displaced. Carrying it slows the player 10% and halves the dodge's i-frames; it does not draw Husks. If the carrier dies it sinks into the haze-bank like any lost thing. Broken instead, it drops 4 slivers of wild glass (a Nutshell drops 3; the Shell is richer, not double). Whole, the Wet House pays 6 sealed gin, twice what the broken glass weighs (4 slivers = 3 gin), and Puzur 5 gin wild, and Tabita's "bring me three" chain counts every unbroken shell sold to her: at three she answers the question and gives a tile from her rare list (זכור first), which opens the Washed Names chain (faction pass later).
 
-**The Nutshell** (first seen in the second cave) has two poise bars, 30 outer and 20 inner, and its core takes damage only after both are broken; the inner shell regrows if left alone for 8 s. Weight: heavy. It walks at 60% player speed and rams when within 24 px.
+**The Nutshell** (first seen in the second cave) has two poise bars, 30 outer and 20 inner, and its core takes damage only after both are broken; the inner shell regrows if left alone for 8 s. Weight: heavy. It walks at 34 px/s (a third of the player's 100) and slams when within 34 px (`attackRangePx`); its attack is in the Husk table below.
 
 **Hollow Storms.** A map event on the Hollow: a band of overexposed light that drifts across a region for 2–4 minutes. A ship on autopilot drops anchor at its edge (hint: "Danger ahead…"); a player who sails in starts a one-room encounter of Peelings forming out of flakes, with a storm-only drop (humming glass rather than a sliver). The first storm every player meets, on the way back from the second cave, is scripted and harmless: it passes in 20 s and seeds nothing.
 
@@ -358,8 +358,21 @@ A length of ship's keel shod with iron. Slow and wide, with armor on its big swi
 
 **Preparation and death**
 
-- Consumables from the holding (food, potions, bombs) are the main reason to prepare. Two consumable slots (Q and F); each holds a stack of one kind. The first one in the game is the \*\*Ration\*\* from the sailor's pack in the second cave: eat over 1 s, heals 30% of max HP over 5 s, one use, stacks to 5, cooked from pale grain at the Kitchen later. The hint before a cave mouth names the slots once. Chests (a sailor's pack, a crate in a wreck) are solid: a small round pillar (radius chestRadiusPx, 8) that blocks the Kindled and every enemy alike, so it doubles as a little cover to circle around. Projectiles and Haul's hook pass over it. A chest opens when the Kindled touches it (within 2 px of its edge), spills its items and stays standing with its lid open, still solid. Room templates keep two tiles of plain floor around every chest so it never closes a corridor, and no player start or spawn point within those two tiles either, so nobody starts or spawns hugging it; a chest in a scripted place holds scripted things (the second cave's: a Ration and a tablet scrap), otherwise the room's loot table. Some carry a rite: a Live Coal (Isaiah 6:6–7) clears every status on you, and a Binding Signet, a pentacle ring after Solomon's, roots nearby Husks for 3 s.
+- Consumables from the holding (food, potions, bombs) are the main reason to prepare. Two consumable slots (Q and F); each holds a stack of one kind. The first consumable in the game is the Ration (The Ration, below), met first in the sailor's pack in the second cave. The hint before a cave mouth names the slots once. Chests (a sailor's pack, a crate in a wreck) are solid: a small round pillar (radius chestRadiusPx, 8) that blocks the Kindled and every enemy alike, so it doubles as a little cover to circle around. Projectiles and Haul's hook pass over it. A chest opens when the Kindled touches it (within 2 px of its edge), spills its items and stays standing with its lid open, still solid. Room templates keep two tiles of plain floor around every chest so it never closes a corridor, and no player start or spawn point within those two tiles either, so nobody starts or spawns hugging it; a chest in a scripted place holds scripted things (the second cave's: a Ration and a tablet scrap), otherwise the room's loot table. Some carry a rite: a Live Coal (Isaiah 6:6–7) clears every status on you, and a Binding Signet, a pentacle ring after Solomon's, roots nearby Husks for 3 s.
 - Death ends the run: you wake at your own Writ post, keep all gear and sealed glass, and lose half the wild glass and raw materials you carried, which sink into the nearest haze-bank where any diver can recover them (see The Kindled). No gear loss.
+
+**The Ration** (David, 2026-12-07: it becomes a real item; specified 2026-12-08). The first consumable, and the pattern every later one (draughts, bombs, rubbings) follows. Id `ration`, kind `consumable`. Every number is a starting value for pass 3.
+
+- **What it does.** Using it (Q or F) is instant: no animation lock, not buffered, any time but dead. It heals 30% of max HP, spread evenly over 5 s, never past max; a second Ration while one runs adds its heal to the pool and restarts the clock. The heal pauses with hitstop. It cures nothing and gives no buff, so it is never the answer to a status; that is the draught's job (Alchemy). One use, then the item is gone. (`docs/design/combat.md` §10 has the rule as built; the old "eat over 1 s" is dropped, use is instant as shipped.)
+- **Where it comes from.**
+  - *Cooked* (the main source): Cooking at the Kitchen turns 4 pale grain into 1 Ration, as an active action of 20 s (20 Cooking XP), and the Kitchen's basket makes none by itself. The Kitchen is a later station (Ground tile מטבח, Lore §4.5); a Kindled who has no Kitchen yet lives on the next two sources.
+  - *Found:* chests in encounters spill Rations as scripted today (`run.chests`: 2, 1, 1). The first Ration the player ever meets is in the sailor's pack in the second cave, with a tablet scrap (Lore §14.17); it is a real item on pickup, not a HUD counter.
+  - *Bought:* Puzur-Amurri sells them at 2 gin each, up to 5 per tide per player, from M4 (a Ration costs less than it saves, so the Kitchen stays the better road, and a poor player never runs dry before the Kitchen exists).
+  - Rations trade like any item: a stall may sell them, a gift may carry them.
+- **Where it sits.** A consumable takes pack slots at 5 to a slot (`inventory.json` `slotSize.consumable`), and sits in the holding store like any item: one stack, a proposed `storeLimit.consumable` of 999 so a stocked pantry stays possible. The two consumable slots are not a place: each is a *choice* the player makes in the inventory ("assign a consumable to a slot"), saved on their profile, and a slot holds up to 5 (`consumables.ration.stackMax`, the slot's cap, not the item's). Rations stay in the pack, counted once.
+- **Into a run and out of it.** At the start of a run the server fills each assigned slot with up to 5 from the pack and sends those counts in the run's config, so the sim never reads the inventory. Rations found in the run fill the slots first (to 5), then wait in the run's loot, as the existing chest rule says. When the run ends the server settles with one `inventory.apply`: the Rations used are taken from the pack, the Rations found are added to it, and anything that no longer fits the pack goes to the holding store (a run always ends on the holding, so nothing is lost and nothing is refused). **Death never costs Rations**: they are processed goods, like gear, and the run's own Rations are kept. The replay decides what was used, so the client cannot invent one.
+- **What the player reads.** The slot shows the icon and the count (sunken when empty, lit while a Ration heals). The tooltip, in the Item tooltip's form: name "Ration"; kind line "Consumable · Cooking"; the card text (LORE); the number line "Heals 30% of your health over 5 s"; where from, "From: cooked from pale grain; chests". The pickup float is `+1 RATION` as built.
+- **Card text and look: LORE.** Lore §16.3 points at a Ration card but holds none; the look is in §14.17 (hard bread wrapped in sailcloth, from a sailor's pack). The card needs writing, in the muted lore voice, two short lines: what it is, and that it fills you up (the pale grain card's "fills you up" is the echo). ART: the CV1 consumable icon (`c-ration`), a 16 px `ration`.
 
 **Tuning**
 
@@ -409,12 +422,252 @@ Noted by GAME DESIGN and not yet decided (handover, 2026-12-07). Each is somethi
 
 ### Enemy mechanics per family
 
+Four families, each with its own way of asking the player a question. The table is the one-line version; the specs below it say how each enemy behaves, with numbers proposed for `tuning.json` (a spec's numbers are proposals until `lead-dev` applies them; the Husks' are as built, in `docs/design/combat.md` §8).
+
 | Family | Signature mechanic | Drops |
 | --- | --- | --- |
-| Husks | Shell is armor-poise: break it before core damage lands; drawn to Sparkglass you carry. Elites from Ring II: the Storm-Husk (air; pulls you in, flings Peelings, core shows when it stops), the Cloud-Husk (water; a fog bank hatching Peelings, core glints before it strikes), the Fire-Husk (fire; collapses inward and bursts if not broken first). The Glowing Shell attacks only when struck or when you carry more than 20 wild glass; broken it drops double, carried unbroken in a Veil-cloth bag it sells to the Wet House for triple | Sparkglass |
+| Husks | Shell is armor-poise: break it before core damage lands; drawn to Sparkglass you carry. Elites from Ring II: the Storm-Husk (air; pulls you in, flings Peelings, core shows when it stops), the Cloud-Husk (water; a fog bank hatching Peelings, core glints before it strikes), the Fire-Husk (fire; collapses inward and bursts if not broken first). The Glowing Shell attacks only when struck or when you carry more than 20 wild glass; broken it drops 4 slivers, carried unbroken in a Veil-cloth bag it sells to the Wet House for 6 gin, twice what the broken glass weighs | Sparkglass |
 | The Unwritten | Fast boarding, steal Sparkglass before killing; Veil-Cutters cut letters out of the Veil; Choristers erase buffs; Figureheads (heavy) grab a player and drag them toward the rail, and are stunned 3 s by reading their ship's name back (a Scribing rubbing, used as a consumable); some surrender and leave messages | Stolen goods, messages |
 | Choirs | Pattern-based constructs. Ophanim come in fours and never turn as they move (Ezekiel 1:17): step out of their lines and close their eyes by hitting them. Seraphim shift through 3 phases, each announced by a three-beat "Holy, holy, holy". Cherubim sweep the room with the turning sword. Malakhim carry Enochian warnings and sometimes deliver lore instead of attacking | Construct parts, lore |
 | Dream-Spawn | Floors rearrange and enemies "re-dream" with mutated stats if you linger; content shifts with finished Works | Dream materials, prophetic murals |
+
+#### How a spec reads, and the rules every enemy keeps
+
+A spec gives, per enemy: **role**, **weight class**, **movement**, **attacks** (startup = the telegraph, active, recovery, in ms, as in the player's timing model), **poise** (the shell or plating layers, as in `shell: [...]`), the **perfect-dodge window**, and what makes it different to fight. Poise works as for Husks: the outermost layer holds (the enemy keeps attacking, knockback reduced), a break staggers it and interrupts any wind-up, and only `shellBreakCoreFactor` of that hit's core damage lands. Choir plating and Unwritten armor are the same bar under other names; plating never regrows, and only the Nutshell-style inner layer does where a spec says so.
+
+The Husks as built, for scale (damage is HP of the player's 100):
+
+| Enemy | Weight | Speed | Poise / core | Attack (startup / active / recovery) | Tracks for | Damage |
+| --- | --- | --- | --- | --- | --- | --- |
+| Peeling | light | 72 | 8 / 16 | Lunge 450 / 170 / 500 | 280 ms | 12 |
+| Nutshell | heavy | 34 | 30 + 20 / 50 | Slam 900 / 70 / 700 | 360 ms | 24 |
+
+**Four rules for every new attack** (a test in `packages/shared` can check all of them from the data):
+
+1. **Telegraph floor.** Any attack that can hurt has a startup of at least 400 ms, in the telegraph color, with a ground decal if it covers an area. The Peeling's 450 ms is the shortest as built and the Hungerling's Bite (420 ms) the shortest specified; nothing is shorter than 400, and a mutation that speeds a wind-up stops at the floor.
+2. **Lock lead.** An attack follows the player only for `trackMs`, then locks, and the lock comes at least 170 ms before the active frames (a human's reaction, with the dodge's own 0 ms startup). If you saw it, you can dodge it. This holds under every mutation: where one shortens a wind-up, `trackMs` is cut to keep the lead.
+3. **Dodge cadence.** The dodge's start-to-start time is 640 ms (210 active + 50 recovery + 380 cooldown). Two hits that the same dodge position must answer are at least 640 ms apart; patterns use 700. Hits in different places that one step answers (rain, spread shots) may be closer if no two areas overlap.
+4. **Damage budget.** The bands are **ceilings**, not targets: no hit of a light enemy takes more than 12 HP, a medium one's more than 20, a heavy one's more than 24 (under a quarter of the bar), and a boss-tier pattern's hit is the one exception, up to 26 (the Cherub's lion); nothing ever takes more. Most hits sit well below (a Scratcher's 6, a Blank Captain's first strokes 10, a heavy Choir's 14–18, the Figurehead's grab 12). A grab's damage is its hit plus its finish, and the pair stays under 30 (the Figurehead's 12 + 14 = 26). The test checks each hit against its enemy's class ceiling.
+
+**Perfect dodge, everywhere.** The window is the tuned `perfectDodge.windowMs` (130 ms), measured to the moment the attack would connect: the start of the active frames for a strike, the arrival of the leading edge within `marginPx` for a projectile, a beam, a ring or a sweeping blade. An attack that stays dangerous for many ticks (a beam, a ring, a blade) pays out **once per attack instance, never per tick**; a volley of projectiles pays once. Each family adds one **rider** to the perfect dodge, so the move teaches the family's lesson (keys in each family's block, all proposals): the Unwritten overreach, the Choirs open, the Dream-Spawn lose their clock.
+
+**Weight and the Haul.** Light enemies are pulled the whole way, medium half, heavy not at all (the player is pulled to it). Nothing in the three families below has a weight the Haul cannot answer: a light thief can be hooked back, a medium captain pulled half, a heavy wheel or giant reached.
+
+**Aggro.** Only Husks are drawn to the Sparkglass you carry. The Unwritten go for whoever carries the most wild glass in the party; the Choirs ignore glass and follow their pattern; the Dream-Spawn eat glass lying on the floor (the Hungerling).
+
+**Party scaling** is the book's: count and HP scale with party size. Nothing below changes a timing with party size.
+
+#### The Unwritten
+
+Raiders who struck the aleph from their own Writs (Lore §6.2). They fight on ships and in wrecks, in boarding fights of one to three rooms, and come to the player: they are fast, they go for Sparkglass first and for the Kindled second, and the fight is a chase as much as a brawl. Where a Husk wants you, an Unwritten wants what you carry. Weapons: the Hookblade's Haul is the answer to a thief running; the Sling and the Keelmaul are named for Choristers and Blank Captains.
+
+| Enemy | Role | Weight | Poise / core | Speed |
+| --- | --- | --- | --- | --- |
+| **Scratcher** | Grunt and thief | light | 6 / 14 | 88 |
+| **Veil-Cutter** | Flanker; frays the Veil | light | 10 / 24 | 80 |
+| **Chorister of the Fled** | Support: erases buffs, re-armors allies | light | 14 / 20 | 60 |
+| **Figurehead** | Heavy: grabs and drags to the rail | heavy | 60 / 70 | 34 |
+| **Blank Captain** | Commander: a three-stroke duel, calls the crew | medium | 40 / 90 | 58 |
+
+Scratchers outrun a Kindled who backs away at 0.85 × 100 = 85 px/s; that is deliberate (they are on you), and the Haul and a dodge answer it. Watch it in playtests.
+
+**Scratcher.** Moves straight at the carrier of the most wild glass; circles at the edge of its range while its attack cools down, as the Peeling does. *Snatch*: a short lunge, 450 ms wind-up (it crouches, pink, one arm out), 140 ms active, 450 ms recovery; 6 damage and, on a hit, it takes up to 2 wild glass from the run's pack and **flees** at 110 px/s toward the nearest spawn point (`S`), leaving the map after 4 s with what it took. Staggering it (the Haul, a shell break) or killing it drops everything it carries where it stands. Only one steal per Scratcher. Perfect dodge on the Snatch: voided, and the Scratcher overreaches and stands staggered for 300 ms. A Scratcher whose shell is broken and whose core is under 25% surrenders 15% of the time (seeded): it kneels, stops being hostile (the room can turn Calm), drops a handful of glass and leaves a message, a trace-like line in the pool LORE writes.
+
+**Veil-Cutter.** Approaches by the flank, aiming for the side opposite your aim (135° off it), so it punishes retreating and backing into a corner. *Cut*: a two-stroke X drawn as one telegraph (the crossed pink lines on the ground, an arc of 100° and 32 px reach), 520 ms wind-up, 120 ms active, 600 ms recovery; 8 damage and **Frayed** for 6 s: you take 25% more damage from everything. Frayed does not stack; another cut restarts it. A Live Coal, a status draught or a helmet that blocks a status clears or stops it. Perfect dodge on the Cut: voided, and any Frayed on you ends (the Veil holds again).
+
+**Chorister of the Fled.** Keeps 120 px from you and backs off when you come within 60. *Chant* ("Unsung"): she stands still for 1,200 ms with a pink ring of 96 px filling in on the ground around her, then pulses: every player buff inside the ring ends (the Keelmaul's Ballast, a timed run-seal effect; never the seal itself, a ration's heal or a food buff), and every Unwritten inside has its outermost shell layer restored by 50% of that layer's maximum (a broken layer stays broken). Cooldown 6 s. She cannot be perfect-dodged (the chant does no damage): the answer is to break her. A stagger or a shell break during the chant stops it, staggers her 600 ms and starts the cooldown. Between chants she throws scrap (*Cast-off*, a slow projectile, 600 ms wind-up, 7 damage) so she is never idle. She is why the Sling and the Haul exist.
+
+**Figurehead.** A carved saint on rope legs, slow; it advances while its arm of rope winds up. *Grab*: 800 ms wind-up (a pink line 56 px long on the ground; it follows you for 320 ms and then locks), 120 ms active, 900 ms recovery. Armored from the wind-up on. On a hit: 12 damage and you are **held**: you cannot move or dodge, but you can attack and use abilities; it walks you at 50 px/s toward the nearest wall (the rail, on a ship), you trailing 24 px behind it on the rope (inside the Hook-thrust's reach), for at most 2.5 s; at the wall it slams you for 14 and lets go. The hold ends early if the Figurehead is staggered (an outer-layer break), stunned or killed; its shell is 60, so two full-charge thrusts break it, or a light, a near-full charged thrust (45) and a light (10 + 45 + 10 = 65); a tap thrust (20) is not enough in that count. **Reading its ship's name back** (a Scribing rubbing, a consumable) stuns it for 3 s, and in that time it takes no more than normal damage and stays where it stands. Perfect dodge on the Grab: voided, the rope snaps and it is staggered 600 ms.
+
+**Blank Captain.** A duelist who fights a count: three strokes, each its own arc and its own telegraph (110° arc, 36 px reach). Stroke 1 has a 520 ms wind-up; strokes 2 and 3 follow 500 ms after the last one's recovery; hits are 700 ms apart (the dodge cadence), so each can be answered. Damage 10, 10, 16; 800 ms recovery after the third. Tracks only 300 ms per stroke. **Rally**: at 50% core it sounds a horn (1,000 ms, armored) and calls two Scratchers from the spawn points, once. Medium weight: the Haul pulls it half way. Perfect dodge on any stroke is the usual; on the **third** it opens the Captain: 1,200 ms of stagger with no poise needed, the duel's reward. The Keelmaul's Ram stopping it, and the Catch's 250 ms window on stroke 3, are the intended answers.
+
+**What is different about the family.** Husks come at you; the Unwritten come for your pack. The fight has a clock (4 s to hook a thief), a priority (the Chorister before the others), a status (Frayed) and a few moments where control is taken (the Figurehead's rope). They are fast and fragile where the Husks are slow and armored: poise is small, cores are small, mistakes are expensive.
+
+**Proposed numbers** (new top-level block `unwritten` in `packages/shared/data/tuning.json`; same keys and units as `husks.peeling`; shared rules reuse `husks.weightClasses` and `husks.knockbackMs`):
+
+```json
+"unwritten": {
+  "stealGlassMax": 2, "fleeSpeed": 110, "fleeMs": 4000, "surrenderPermille": 150, "surrenderCoreBelowPermille": 250,
+  "frayedMs": 6000, "frayedDamageFactor": 1.25,
+  "perfectDodgeOverreachMs": 300,
+  "scratcher": { "radiusPx": 6, "shell": [6], "core": 14, "speed": 88, "acceleration": 800, "friction": 1200, "mass": 0.7,
+    "weightClass": "light", "attackRangePx": 30, "attack": { "startupMs": 450, "activeMs": 140, "recoveryMs": 450 },
+    "trackMs": 260, "cooldownMs": 1000, "cooldownJitterMs": 500, "damage": 6, "hitstopMs": 50, "shake": 2,
+    "staggerMs": 380, "flinchMs": 200, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 1, "spawnMs": 500, "lungeSpeed": 240 },
+  "veilCutter": { "radiusPx": 6, "shell": [10], "core": 24, "speed": 80, "acceleration": 800, "friction": 1200, "mass": 0.8,
+    "weightClass": "light", "attackRangePx": 34, "attack": { "startupMs": 520, "activeMs": 120, "recoveryMs": 600 },
+    "trackMs": 300, "cooldownMs": 1400, "cooldownJitterMs": 600, "damage": 8, "hitstopMs": 60, "shake": 2,
+    "staggerMs": 400, "flinchMs": 220, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 1, "spawnMs": 500,
+    "cutArcDeg": 100, "cutReachPx": 32, "flankFromAimDeg": 135 },
+  "chorister": { "radiusPx": 6, "shell": [14], "core": 20, "speed": 60, "acceleration": 700, "friction": 1200, "mass": 0.7,
+    "weightClass": "light", "keepDistancePx": 120, "retreatWithinPx": 60,
+    "attack": { "startupMs": 1200, "activeMs": 100, "recoveryMs": 700 }, "trackMs": 0, "cooldownMs": 6000, "cooldownJitterMs": 1500,
+    "chantRadiusPx": 96, "shellRestoreFraction": 0.5, "interruptStaggerMs": 600,
+    "castOff": { "startupMs": 600, "activeMs": 80, "recoveryMs": 700, "trackMs": 300, "damage": 7, "projectileSpeed": 150, "rangePx": 140 },
+    "hitstopMs": 40, "shake": 1, "staggerMs": 400, "flinchMs": 220, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 2, "spawnMs": 500 },
+  "figurehead": { "radiusPx": 12, "shell": [60], "core": 70, "speed": 34, "acceleration": 300, "friction": 700, "mass": 3,
+    "weightClass": "heavy", "attackRangePx": 56, "attack": { "startupMs": 800, "activeMs": 120, "recoveryMs": 900 },
+    "trackMs": 320, "cooldownMs": 2200, "cooldownJitterMs": 800, "damage": 12, "hitstopMs": 80, "shake": 4,
+    "dragSpeed": 50, "dragMaxMs": 2500, "ropeLengthPx": 24, "railSlamDamage": 14, "nameStunMs": 3000, "perfectDodgeStaggerMs": 600,
+    "staggerMs": 700, "flinchMs": 150, "armoredKnockbackFactor": 0.3, "sparkglassDrop": 3, "spawnMs": 800 },
+  "blankCaptain": { "radiusPx": 9, "shell": [40], "core": 90, "speed": 58, "acceleration": 500, "friction": 1000, "mass": 1.6,
+    "weightClass": "medium", "attackRangePx": 36, "attack": { "startupMs": 520, "activeMs": 100, "recoveryMs": 100 },
+    "strokes": 3, "chainStartupMs": 500, "chainRecoveryMs": 800, "strokeDamage": [10, 10, 16], "strokeArcDeg": 110,
+    "trackMs": 300, "cooldownMs": 1800, "cooldownJitterMs": 600, "hitstopMs": 70, "shake": 3,
+    "rallyAtCoreFraction": 0.5, "rallyStartupMs": 1000, "rallyCount": 2, "openingMs": 1200,
+    "staggerMs": 600, "flinchMs": 150, "armoredKnockbackFactor": 0.3, "sparkglassDrop": 4, "spawnMs": 700 }
+}
+```
+
+#### The Choirs
+
+Constructs of the Throne-Chariot, still carrying out their last orders (Lore §6.3): *guard the way, let none reach the center*. They keep to ruins, Wheel-Pillar halls and deep dungeons, they are never in a hurry and they do not want anything from you. A Choir fight is **a rhythm, not a brawl**. Every Choir attack starts on a beat of the family's clock (`choirs.beatMs`, 600 ms, a slow pulse the audio keeps), their rhythm attacks (beams, rings, pulses, stomps, the turning sword) do not follow you at all (`trackMs` 0: the pattern is the telegraph), and the few aimed ones follow only briefly, never over 400 ms, and lock at least 170 ms before they land (the Malakh's strike 300 ms, the Seraph's flame column and dive, the Cherub's lion and eagle 400 ms), and nothing is random inside a fight: the seed picks which pattern a room starts with, and from then on it repeats. Learn the pattern, find the safe place, strike on the rest beats. Choirs ignore the Sparkglass you carry, and no Choir has jitter in its cooldowns.
+
+| Enemy | Role | Weight | Poise / core | Speed |
+| --- | --- | --- | --- | --- |
+| **Malakh** | Herald: warns, or fights if struck | light | 12 / 20 | 70 |
+| **Ophan** (always four) | Beam lines; closing eyes | heavy | 24 plating + 4 eyes of 10 / 40 | 28 |
+| **Seraph** | Three-phase elite, announced by the chant | heavy | 40 face plating / 120 | 40 grounded, 90 winged |
+| **Cherub** | Boss-tier door guard: four faces and the turning sword | heavy | 4 × 24 face plates / 160 | 30 |
+
+**Malakh.** Walks the ruin with its staff and does nothing until you are within 48 px, or until it is struck. Whether it delivers or fights is decided at room generation (60% deliver, seeded): a delivering Malakh stops, the Herald line is drawn (Combat is not entered, it is not hostile), and it offers the Choirs' word once. A fighting Malakh is a light melee enemy: *Strike*, 600 ms wind-up (it raises the staff, pink, and its warning glyphs flare), 100 ms active, 600 ms recovery; 10 damage. A struck delivering Malakh fights from then on and the encounter's offered word is lost. Perfect dodge is the usual. It is the one Choir that can be killed in a few hits; killing it drops lore, not parts.
+
+**Ophan.** A wheel of two rings; four of them come as one formation, a 2 × 2 square about 80 px apart, and they **never turn**: the formation slides along the four compass lines only, switching direction every 4 beats. Each wheel has four eyes at north, east, south and west. Each wheel opens one eye every 4 beats (2,400 ms), in turn north, east, south, west, and the formation staggers the wheels so one eye somewhere opens each beat; 700 ms after it opens it fires a beam along that compass line: 10 px wide, 160 px long, 150 ms active, 16 damage. The open eye glows telegraph pink as it widens and the beam's line is drawn dithered on the ground at once. A hit on the wheel from the side an open eye faces lands on that eye (poise 10: one light hit shuts it, and it stays shut for 9 s, longer than the 7.2 s it takes the four eyes to come round, so a wheel can be blinded within one round); any other hit chips the 24-point plating, which staggers the wheel 700 ms when it breaks. **All four eyes shut: blind**, staggered 2,500 ms with the core exposed (each eye must be hit in its own 700 ms window, which is the skill). The beams make a grid on the floor; the cells between them are safe; closing an eye means standing in its line while it winds up, so the risk is the player's choice. Perfect dodge on a beam: the line's first tick within the margin; one reward per beam.
+
+**Seraph.** An elite alone in its room, never in a crowd. Its three phases are announced by the **chant**: three beats (0, 600, 1,200 ms) of "Holy, holy, holy" (ΑΓΙΟΣ) and a pulse of fire at 1,800 ms, a ring growing to 72 px from the 1,200 ms mark (the telegraph), 18 damage. It cannot be hurt during a chant.
+- **Phase 1, the face veiled.** Core invulnerable; only the 40-point face plating takes damage. It casts *Ring of fire*: a decal fills at its feet for 700 ms, then a ring expands at 80 px/s, 10 px thick, up to 120 px (about 125 ms to cross a place), 14 damage, every 2.6 s. Ends when the plating breaks (and it staggers 700 ms) or after 14 s, whichever first, so the phase cannot be waited out.
+- **Phase 2, grounded.** Core takes damage; it walks at 40. *Stomp* (800 ms wind-up, 100 active, 700 recovery, 36 px around it, 20 damage) and *Flame columns*: three columns, one at your place when cast, then at two later positions, 900 ms apart, each marked 600 ms before it erupts (the first follows you 400 ms and locks 200 ms before), 14 damage. Ends at 50% core.
+- **Phase 3, winged.** It hovers around the room and cannot be targeted. *Dive*: a pink line 140 px long on the ground, 800 ms wind-up (it follows 400 ms), a dive of 200 ms at 320 px/s, a landing blast of 28 px (20 damage), then it stands grounded and vulnerable for 2,000 ms; dives are 3.5 s apart.
+- **Perfect dodge on the chant's pulse** staggers it 1,500 ms at the start of the next phase (the "opening").
+
+**Cherub.** The door-guard: it stands before an exit seal and the way opens when it falls. It has an orbiting sword, always turning (a blade 8 px wide on a 40–76 px reach, one turn in 5,000 ms, so it crosses any given place once every 5 s, 18 damage), and **four faces**, one toward you at a time, taken in order (human, lion, ox, eagle), each with its own pattern, each lasting one pattern and 1,400 ms of rest in between. Hits that reach it land on the **plate of the face showing** (24 poise each); the core takes nothing until all four are broken. A broken plate staggers it 700 ms and **that face's pattern is gone for the fight**, and the sword turns 15% faster for each face lost; with all four gone the sword is 60% faster and it is the only danger left, with the core exposed.
+- **Human:** the sword's direction reverses every 2 beats for 4 beats (the dodge the player expects fails once).
+- **Lion:** 900 ms wind-up (it paws, pink line 140 px, locks after 400 ms), a lunge at 220 px/s, 26 damage, then 1,000 ms recovery. Hitting a wall staggers it 1,500 ms.
+- **Ox:** 900 ms wind-up, then a shockwave ring expanding at 90 px/s to 130 px, 12 px thick, 18 damage; 900 ms recovery.
+- **Eagle:** the sword is thrown out along a pink line, 800 ms wind-up (it follows 400 ms), 700 ms out to 112 px, 700 ms back, 20 damage each pass; the orbit pauses while it is away.
+- Perfect dodge works against the blade, the lunge, the ring and the thrown sword; the face's **opening** is 1,200 ms of stagger after the third perfect dodge of that face's pattern in one pass (the rider here is *per face*).
+
+**What is different about the family.** No chase and no thieves: the room is a puzzle with a rhythm, and a mistake costs one hit rather than a swarm. Plating is the Choir's poise, it never regrows, and the heavy class means a Haul brings you to them. The Keelmaul and the Hook-thrust break plate; lights are for the core once it shows.
+
+**Proposed numbers** (new top-level block `choirs`):
+
+```json
+"choirs": {
+  "beatMs": 600, "perfectDodgeOpeningMs": 1200, "cooldownJitterMs": 0,
+  "malakh": { "radiusPx": 6, "shell": [12], "core": 20, "speed": 70, "acceleration": 700, "friction": 1200, "mass": 0.8,
+    "weightClass": "light", "attackRangePx": 30, "attack": { "startupMs": 600, "activeMs": 100, "recoveryMs": 600 },
+    "trackMs": 300, "cooldownMs": 1200, "damage": 10, "hitstopMs": 50, "shake": 2, "staggerMs": 400, "flinchMs": 200,
+    "armoredKnockbackFactor": 0.5, "sparkglassDrop": 0, "spawnMs": 500, "deliverPermille": 600, "readRangePx": 48 },
+  "ophan": { "radiusPx": 12, "shell": [24], "core": 40, "speed": 28, "acceleration": 200, "friction": 600, "mass": 4,
+    "weightClass": "heavy", "formation": 4, "formationSpacingPx": 80, "slideBeats": 4,
+    "eyes": { "count": 4, "poise": 10, "closedMs": 9000, "openLeadMs": 700, "openEveryBeats": 4 },
+    "beam": { "startupMs": 700, "activeMs": 150, "recoveryMs": 450, "widthPx": 10, "lengthPx": 160, "damage": 16 },
+    "trackMs": 0, "blindMs": 2500, "hitstopMs": 70, "shake": 3, "staggerMs": 700, "flinchMs": 150,
+    "armoredKnockbackFactor": 0.3, "sparkglassDrop": 0, "spawnMs": 900 },
+  "seraph": { "radiusPx": 14, "shell": [40], "core": 120, "speed": 40, "wingedSpeed": 90, "acceleration": 300, "friction": 700, "mass": 5,
+    "weightClass": "heavy", "trackMs": 0, "hitstopMs": 90, "shake": 5, "staggerMs": 700, "flinchMs": 150, "armoredKnockbackFactor": 0.3,
+    "chant": { "beats": 3, "pulseRadiusPx": 72, "pulseTelegraphMs": 600, "pulseDamage": 18 },
+    "phase1": { "maxMs": 14000, "ring": { "startupMs": 700, "speed": 80, "maxRadiusPx": 120, "thicknessPx": 10, "damage": 14, "cooldownMs": 2600 } },
+    "phase2": { "endsAtCoreFraction": 0.5,
+      "stomp": { "startupMs": 800, "activeMs": 100, "recoveryMs": 700, "radiusPx": 36, "damage": 20 },
+      "columns": { "count": 3, "gapMs": 900, "telegraphMs": 600, "trackMs": 400, "radiusPx": 20, "damage": 14 } },
+    "phase3": { "dive": { "startupMs": 800, "trackMs": 400, "lengthPx": 140, "speed": 320, "landingRadiusPx": 28, "damage": 20, "groundedMs": 2000, "cooldownMs": 3500 } },
+    "sparkglassDrop": 0, "spawnMs": 1000 },
+  "cherub": { "radiusPx": 16, "shell": [24, 24, 24, 24], "core": 160, "speed": 30, "acceleration": 250, "friction": 700, "mass": 6,
+    "weightClass": "heavy", "trackMs": 0, "restMs": 1400, "hitstopMs": 100, "shake": 6, "staggerMs": 700, "flinchMs": 150, "armoredKnockbackFactor": 0.3,
+    "sword": { "reachFromPx": 40, "reachToPx": 76, "widthPx": 8, "turnMs": 5000, "damage": 18, "speedUpPerFacePermille": 150 },
+    "human": { "reverseEveryBeats": 2, "beats": 4 },
+    "lion": { "startupMs": 900, "trackMs": 400, "lengthPx": 140, "speed": 220, "damage": 26, "recoveryMs": 1000, "wallStaggerMs": 1500 },
+    "ox": { "startupMs": 900, "ringSpeed": 90, "ringMaxRadiusPx": 130, "ringThicknessPx": 12, "damage": 18, "recoveryMs": 900 },
+    "eagle": { "startupMs": 800, "trackMs": 400, "outMs": 700, "backMs": 700, "rangePx": 112, "widthPx": 10, "damage": 20 },
+    "sparkglassDrop": 0, "spawnMs": 1200 }
+}
+```
+
+Choirs drop construct parts, not Sparkglass: a `drops` entry in the loot data (LORE names the parts), not in `tuning.json`; the `sparkglassDrop: 0` above is deliberate.
+
+#### The Dream-Spawn
+
+The giants' dreams, pooled in the caves under Sleeper Shards and given shape (Lore §6.4). They are wrong-scaled and warm, and the floor they stand on is not trustworthy. The family's mechanic is **the dream clock**: a room's clock starts when its first enemy wakes. At 45 s the mural brightens and a low sound plays (the "stir"); at 60 s, if any Dream-Spawn is still alive, the room **re-dreams**: every living Dream-Spawn in it is replaced at full poise and core with **one mutation each**, drawn by the seed, and the walls shift to another template of the same room (it moves nothing the player holds). At most twice a room. Fast play never sees it; lingering does. Reading a mural (the rite) shows which mutation a floor's rooms will carry and costs a few seconds of the clock, never more than it gives back. A perfect dodge **stops the clock for 5 s** (the rider). The dream also changes with finished Works: each Work adds one mutation to the pool (and the pool, not the timing, is what changes).
+
+| Mutation | What it does |
+| --- | --- |
+| **Swollen** | Core × 1.5, speed × 0.8 |
+| **Hasty** | Speed × 1.3, wind-ups × 0.85 (never under the 400 ms floor, and `trackMs` is cut so the lock still comes 170 ms before the hit: a Hasty Hungerling bites after 400 ms and tracks 230) |
+| **Doubled** | On death it splits into two at half core |
+| **Wrong-scaled** | Radius × 1.4, damage × 1.3, weight one class heavier |
+
+| Enemy | Role | Weight | Poise / core | Speed |
+| --- | --- | --- | --- | --- |
+| **Hungerling** | Swarmer that eats dropped glass and grows | light, medium when fed 3 times | 10 / 18 | 66 |
+| **Felled Gardener** | Zone control: pruning hook and thorn beds | medium | 18 / 40 | 50 |
+| **Tablet-Wraith** | Caster that washes away as it fights | light | 8 / 30 | 54 |
+| **Mahaway** | Winged mini-boss | medium | 36 + 24 tablet / 110 | 70, dive 300 |
+| **Dream-lord** | Dungeon boss, one per Sleeper | heavy | 40 + 30 / 220 | 36 |
+
+**Hungerling.** Chases the nearest **dropped** Sparkglass on the floor, then you. Within 14 px of dropped glass it eats it (a meal): +25% damage and radius, three meals at most; at three it counts as medium. What it ate drops again when it dies. *Bite*: 420 ms wind-up (the lowest in the family, its jaw drawn, pink), 120 ms active, 520 ms recovery; 10 damage. Perfect dodge: voided. Different from a Peeling: it is drawn to the floor, so picking up what drops (and dropping nothing) is part of the fight.
+
+**Felled Gardener.** A tall wrong-scaled figure with a pruning hook, from the dream of the garden destroyed. *Prune*: a wide cleave, 180° and 36 px, 650 ms wind-up, 120 ms active, 650 ms recovery; 18 damage; locks 300 ms before it lands. *Sow*: every 5 s it plants a **bed** (a 20 px ring) at its feet or near you, up to three; after a 3 s grow (the ring dithers in) it **blooms** into thorns for 200 ms, 10 damage; any hit on a bed before then (one strike) wilts it. The beds make the Gardener a place-the-fight enemy: move it, cut beds, step past.
+
+**Tablet-Wraith.** A pale thing holding a dripping tablet, ignoring other bodies. Keeps 110 px away and backs off at 70. *Cast*: three tablets in a 24° fan, 110 px/s, 150 px, 8 each, 600 ms wind-up (locks 300 ms before it fires), 700 ms recovery, every 2.2 s. **Every cast costs it 20% of its core**: the names wash off and it dissolves after the fifth, dropping nothing, and what it drops when killed is scaled by the core left. So you may dodge and wait, or rush in for the full drop. Perfect dodge on a fan: one reward.
+
+**Mahaway.** The winged giant who carried the dreams between Sleepers; the mini-boss of a Sleeper's upper floors. *Dive*: a 120 px line, 800 ms wind-up (follows 400 ms), a 250 ms dive at 300 px/s, 900 ms recovery, 20 damage. *Tablet rain*: five tablets land in a loose line over 1,200 ms, each a 14 px circle marked 900 ms ahead, no two overlapping, 12 damage each. His second layer, a tablet (24 poise), is **refilled** at one of three tablet stacks in the room: he lands there for 1,500 ms to do it, vulnerable and interruptible by a stagger. Medium weight; flies (walls never stop him; the Sling and the Haul reach him, nothing else does).
+
+**Dream-lord.** The Sleeper's own dream, at the bottom of its dungeon (one for Ohya, one for Hahya, and the lesser giant's; their names and looks are LORE's). One template here: *Reach* (a giant hand: a 36 px circle marked 1,000 ms, three in a row 700 ms apart, 20 damage), *Yawn* (a 90° cone, 100 px, 1,200 ms wind-up, follows 500 ms, 22 damage, pushes you), and three Hungerlings called now and again. At 66% and 33% core the arena **re-dreams** (shifts to another template, with a chant-like beat), and the room's mutation pool applies to what it summons. The per-Sleeper patterns are written with the dungeon pass.
+
+**What is different about the family.** The fight does not hold still: waiting is paid for by mutations, and the floor and the foe change. Where the Choirs reward patience and the Unwritten punish it with theft, the Dream-Spawn punish it with the clock. Their drops are dream materials (loot data).
+
+**Proposed numbers** (new top-level block `dreamSpawn`):
+
+```json
+"dreamSpawn": {
+  "stirMs": 45000, "redreamMs": 60000, "redreamMax": 2, "perfectDodgeClockStopMs": 5000,
+  "mutations": {
+    "swollen": { "coreFactor": 1.5, "speedFactor": 0.8 },
+    "hasty": { "speedFactor": 1.3, "startupFactor": 0.85, "keepLockLead": true },
+    "doubled": { "splitCoreFraction": 0.5 },
+    "wrongScaled": { "radiusFactor": 1.4, "damageFactor": 1.3, "weightStep": 1 }
+  },
+  "hungerling": { "radiusPx": 6, "shell": [10], "core": 18, "speed": 66, "acceleration": 600, "friction": 1100, "mass": 0.7,
+    "weightClass": "light", "attackRangePx": 28, "attack": { "startupMs": 420, "activeMs": 120, "recoveryMs": 520 },
+    "trackMs": 240, "cooldownMs": 900, "cooldownJitterMs": 500, "damage": 10, "hitstopMs": 50, "shake": 2,
+    "staggerMs": 380, "flinchMs": 200, "armoredKnockbackFactor": 0.4, "sparkglassDrop": 1, "spawnMs": 500, "lungeSpeed": 230,
+    "eatRangePx": 14, "mealGrowthPermille": 250, "mealsMax": 3 },
+  "gardener": { "radiusPx": 9, "shell": [18], "core": 40, "speed": 50, "acceleration": 450, "friction": 900, "mass": 1.6,
+    "weightClass": "medium", "attackRangePx": 36, "attack": { "startupMs": 650, "activeMs": 120, "recoveryMs": 650 },
+    "pruneArcDeg": 180, "trackMs": 350, "cooldownMs": 1600, "cooldownJitterMs": 700, "damage": 18, "hitstopMs": 80, "shake": 3,
+    "sow": { "everyMs": 5000, "bedRadiusPx": 20, "growMs": 3000, "bloomMs": 200, "damage": 10, "bedsMax": 3 },
+    "staggerMs": 600, "flinchMs": 180, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 2, "spawnMs": 700 },
+  "wraith": { "radiusPx": 7, "shell": [8], "core": 30, "speed": 54, "acceleration": 500, "friction": 1000, "mass": 0.5,
+    "weightClass": "light", "passThroughBodies": true, "keepDistancePx": 110, "retreatWithinPx": 70,
+    "cast": { "startupMs": 600, "activeMs": 80, "recoveryMs": 700, "trackMs": 300, "count": 3, "spreadDeg": 24, "projectileSpeed": 110, "rangePx": 150, "damage": 8 },
+    "cooldownMs": 2200, "cooldownJitterMs": 800, "washPerCastPermille": 200, "hitstopMs": 40, "shake": 1,
+    "staggerMs": 380, "flinchMs": 200, "armoredKnockbackFactor": 0.5, "sparkglassDrop": 2, "spawnMs": 600 },
+  "mahaway": { "radiusPx": 11, "shell": [36, 24], "core": 110, "speed": 70, "acceleration": 500, "friction": 900, "mass": 1.5,
+    "weightClass": "medium", "flies": true,
+    "dive": { "startupMs": 800, "activeMs": 250, "recoveryMs": 900, "trackMs": 400, "lengthPx": 120, "speed": 300, "damage": 20 },
+    "rain": { "startupMs": 900, "durationMs": 1200, "count": 5, "radiusPx": 14, "damage": 12 },
+    "tabletRefillMs": 1500, "tabletStacks": 3, "cooldownMs": 1800, "cooldownJitterMs": 700, "hitstopMs": 80, "shake": 4,
+    "staggerMs": 800, "flinchMs": 150, "armoredKnockbackFactor": 0.3, "sparkglassDrop": 3, "spawnMs": 900 },
+  "dreamLord": { "radiusPx": 18, "shell": [40, 30], "core": 220, "speed": 36, "acceleration": 250, "friction": 700, "mass": 8,
+    "weightClass": "heavy", "reach": { "startupMs": 1000, "radiusPx": 36, "count": 3, "gapMs": 700, "damage": 20 },
+    "yawn": { "startupMs": 1200, "trackMs": 500, "rangePx": 100, "coneDeg": 90, "damage": 22, "pushPx": 40 },
+    "summonCount": 3, "redreamAtCoreFractions": [0.66, 0.33], "hitstopMs": 100, "shake": 6,
+    "staggerMs": 800, "flinchMs": 150, "armoredKnockbackFactor": 0.2, "sparkglassDrop": 0, "spawnMs": 1200 }
+}
+```
+
+**Shared proposal** (new top-level block `enemyRules`, so one test checks every enemy): `telegraphFloorMs` 400, `lockLeadMs` 170, `dodgeCadenceMs` 640, `damageCeiling` `{ "light": 12, "medium": 20, "heavy": 24, "bossTier": 26 }` (the Cherub is the only boss-tier enemy that reaches above 24, with the lion).
+
+#### Questions for David (enemy specs)
+
+1. A third status: may the Veil-Cutter's **Frayed** (+25% damage taken for 6 s, cured by a Live Coal or a draught) exist beside the Seal and the Ballast? The Veil-Cutter waits on this.
+2. When a Scratcher gets away, are the (up to 2) wild glass it took **gone for good**, or **recoverable** (they sink into the nearest haze-bank like a death's)? Proposed: gone, it is the cost of not hooking it.
+3. May a Kindled kill a Scratcher that has surrendered (kneeling, not hostile), and does it cost anything (a trace, a title)?
+4. Does a finished Work make the dream **gentler or stranger**? Proposed: stranger (one more mutation per Work); the lore says only that it changes.
+5. Do you want the Cherub as the door-guard of every Choir ruin, or only in deep dungeons and Wheel-Pillar halls? (It sets how many boss-tier fights there are before the alpha.)
+6. The Choir beat is a slow 600 ms pulse and the audio must keep it: are you happy for the music to be tied to a combat clock?
+7. May the **Figurehead hold** take your dodge away while you are gripped? Proposed: yes, for at most 2.5 s, since you can still fight; the alternative is a dodge that breaks the rope.
 
 ### Party play
 
@@ -432,9 +685,9 @@ Your holding is a small island of building plots around the Writ post. You name 
 
 **Actions.** You work at one thing at a time: walk to a station (tree, stone, pier, field, forge) and it becomes your active action; your hands keep at it while you look around, talk or read, and it keeps running after you log out until the cap. Switching stations stops the old action and starts the new one. Starting values: a dead branch gives 1 log in 4 s, a living branch 2 logs in 8 s and better wood; surface stone 1 in 6 s. Each producing station also fills its basket on its own slow cycle (below), so the holding feels alive; that cycle is the passive trickle, one mechanism, not two. Progress is never ticked in the background: the server stores start time and action and computes on load or on the next action (Engineering).
 
-**Wood and stone** (Lore §4.6). Wood is what a Shard grows: on a named Shard a cut branch buds again in 10 minutes, so woodcutting is renewable and has a rhythm. Stone is what a Shard is: it never grows back, and mining goes deeper instead. Every 50 stones taken from your quarry it drops one layer: surface stone, dense stone (+50% time, +1 stone), streaked stone and bone-ore (10% bone-ore per stone), marrow (later). A quarry is a hole that remembers it is a quarry; nothing is destroyed. Wild Shards are the opposite: shared by everyone on them, nothing regrows, and each rock holds about 30 logs and 40 stones before the last tree greys and the rock comes apart into haze. The server keeps the count of wild Shards per ring topped up by surfacing new ones; the first player to set foot on a new rock gets the credit on the Board (Finds) and a chart discovery.
+**Wood and stone** (Lore §4.6). Wood is what a Shard grows: on a named Shard a cut branch buds again in 10 minutes, so woodcutting is renewable and has a rhythm. Stone is what a Shard is: it never grows back, and mining goes deeper instead. Every 1,000 stones taken from your quarry (about 1.7 hours of hands; 50 was a placeholder from before the rates were worked out) it drops one layer: surface stone, dense stone (+50% time, +1 stone), streaked stone and bone-ore (10% bone-ore per stone), marrow (later). A quarry is a hole that remembers it is a quarry; nothing is destroyed. Wild Shards are the opposite: shared by everyone on them, nothing regrows, and each rock holds about 30 logs and 40 stones before the last tree greys and the rock comes apart into haze. The server keeps the count of wild Shards per ring topped up by surfacing new ones; the first player to set foot on a new rock gets the credit on the Board (Finds) and a chart discovery.
 
-**Harvest and the basket.** Every producing station has a basket, including the island's own trees and stone outcrop. Everything a station makes lands in its basket: its own slow cycle while the Writ is lit (a level-1 field: 1 pale grain every 15 min; a lumber camp: 1 log every 10 min; a pier: 1 catch every 20 min; each of the island's own trees: 1 twisted log every 2 h, so the six together make half a level-1 lumber camp; the stone outcrop has no cycle, because stone never comes by itself, only by working it), plus the active action's output when the player works that station. A basket holds what accumulates within the 48-hour offline cap and then waits; there is no separate basket number (a level-1 field's cycle fills to 192 in 48 h). Walking up to the station and using it moves the whole basket into the **holding store**; the first harvest of each station kind is a short scene. Nothing spoils. A new field is sown once before it cycles or can be worked: Use on it, Sow, and it takes 1 grey seed; from then on it reseeds itself for as long as it keeps its Ground, through fading too. Kesh tosses 4 grey seeds, one for each plot line 1 tethers, once the first plot has a word ("Now it knows it's for growing. Put those in."); a Kindled who named a plot before talking to him gets them on the next Talk; where later lines' seeds come from is the economy pass.
+**Harvest and the basket.** Every producing station has a basket, including the island's own trees and stone outcrop. Everything a station makes lands in its basket: its own slow cycle while the Writ is lit (a level-1 field: 1 pale grain every 15 min; a lumber camp: 1 log every 10 min; a pier: 1 catch every 20 min; each of the island's own trees: 1 twisted log every 2 h, so the six together make half a level-1 lumber camp; the stone outcrop has no cycle, because stone never comes by itself, only by working it), plus the active action's output when the player works that station. A basket holds what accumulates within the 48-hour offline cap and then waits; there is no separate basket number (a level-1 field's cycle fills to 192 in 48 h). Walking up to the station and using it moves the whole basket into the **holding store**; the first harvest of each station kind is a short scene. Nothing spoils. A new field is sown once before it cycles or can be worked: Use on it, Sow, and it takes 1 grey seed; from then on it reseeds itself for as long as it keeps its Ground, through fading too. Kesh tosses 4 grey seeds, one for each plot line 1 tethers, once the first plot has a word ("Now it knows it's for growing. Put those in."); a Kindled who named a plot before talking to him gets them on the next Talk; later fields' seeds are 1 gin each from Puzur-Amurri, without limit, from M4 (Economy v1).
 
 **Plots with one tile.** A plot can be set with a Ground tile alone; its Virtue slot reads "You don't know any Virtue words yet" and can be filled later for the usual 1 gin. A Ground tile decides the building; without a Ground the plot cannot be built on. The first Virtue, ישן, counts its days from the moment it is set, not from the plot's naming. Any change to either tile restarts the count, since the plot no longer has the name it kept; confirming the same sentence is not a rename and costs nothing. The count runs on through the grace period and pauses while the plot is faded. Its bonus raises only the plot's own basket cycle, never the active action: the words work on the plot, the hands are the player's.
 
@@ -460,31 +713,31 @@ Starting pieces, names open to LORE: **field**: clay channel (1 × 4 tiles; 300 
 | Mining | Stone, ore, rare bone-ore ("Marrow Vein") | Quarry | Deep veins hint the Shards are flesh |
 | Farming | Crops | Fields | Sleeper Shards have warm soil |
 | Deep-casting | Fish, Rind-Eels, Peelings, lost items | Pier | Catches items players lost months ago (Layer 4) |
-| Cooking | Food (combat buffs) | Kitchen |  |
+| Cooking | Rations (4 pale grain each), food (combat buffs) | Kitchen |  |
 | Smithing | Weapons, armor | Forge | Azazel's art: metals and weapons (1 Enoch 8; Layer 3) |
 | Alchemy | Potions, bombs | Lab | Shemyaza's art: enchantments and root-cutting (Layer 3) |
 | Tinkering | Ship parts, Writ parts, later the Thread-Lens | Workshop | Armaros's art, the undoing of enchantments (Layer 3); the Thread-Lens reveals Sparkglass routing (Layer 2) |
 | Weaving | Cloth, sails, Veil panels | Loom | Kokabiel's art, the constellations: Veils and navigation (Layer 3) |
 | Scribing | Writ lines, Veil names from route-letter rubbings | Writing desk | Penemue's art, writing (1 Enoch 69): even the Writ is forbidden (Layer 3) |
 
-Skill levels come from doing: each action gives skill XP, and levels unlock better stations and recipes (the curves are the economy pass). The weapon rack at the holding holds every weapon you own; the Forge repairs rusted ones and crafts from blueprints (Encounters & dungeons).
+Skill levels come from doing: each action gives skill XP, and levels unlock better stations and recipes (the curves and the gates are in Economy v1). The weapon rack at the holding holds every weapon you own; the Forge repairs rusted ones and crafts from blueprints (Encounters & dungeons).
 
 ### The Writ and erosion
 
 - **Charge.** The Writ holds a charge that drains in real time, online or offline (this settles the open question: it drains while you are away; the grace period below is what makes that fair). A new Writ is pressed with two days of charge of its own, the hint's "keeps its name two days", and drains from that moment: there is no unfed state. One wild sliver adds a third, about two days, so a full Writ holds six (144 h). Sealed gin fills the same as a sliver; a piece of humming glass counts as three slivers, a deep glass as nine. Glass is fed whole and never wasted: a piece goes in only if it fits under full, otherwise it is refused, never fed in part. The Writ is full when not even a sliver fits (over 96 h): then every kind but deep glass is refused with "Full.", the charge line says full, and the letters are clear gold. So slivers and gin top up, humming glass fills an empty Writ in one go (in practice it relights a dark one), and deep glass fits no Writ: it is for the Weighing (25 gin) and Sealed gear, and its tooltip says so. Feeding takes from the holding store first, then the pack, because the pack is what goes abroad. Fill feeds wild slivers only, one by one while they fit; gin is money, so it is fed only when the player picks it. In words, the charge reads "less than a day" under 24 hours (when the chip turns ember), otherwise the nearest whole day spelled out: "about a day" (24–35 h), "about two days" (36–59 h), up to "about six days"; a dark Writ reads מת. The exact hours are in the tooltip, and the low-charge toast fires when the charge drops under 24 hours. Its letters glow from ember (low) to clear gold (full).
 - **Charged:** all plots work and the holding can grow to new plots.
 - **Fading, step by step** (Lore §4.2). As the charge runs low the outer letters flicker; nothing is lost. At zero the aleph goes dark and the Writ reads מת ("dead"): production pauses, but the island still remembers itself for a grace period of 48 hours, the same as the offline cap. After that one Writ line fades each day, from the outside in, and the plots it names fade into haze with their buildings, stock and decorations frozen as they were. The Writ post's own plot never fades. The moment any Sparkglass touches the Writ, the aleph relights and faded lines return one after another within minutes. **Nothing is ever destroyed**; coming back after a break must never feel like a punishment.
-- **Writ lines** (tiers) add more inscription. Line 1 (the Name) tethers 4 plots; every further line tethers 4 more and unlocks the next skills and building levels. A new line is scribed at the Writing desk (Scribing) and costs Sparkglass: 20 gin for line 2, doubling per line. In the UI, "tether" stays as a verb: "your Writ tethers 12 plots".
-- **Plot sentences** (Lore §4.5). A plot is named with two word tiles, right to left: the Ground says what the plot is for (field, quarry, pier, forge…) and decides which building fits it; the Virtue asks something extra of it. A tile once learned works on any plot. Tiles come from Kesh (odd catches), Tabita (tablet scraps), waymarks, Washed Tablets and decoded Herald lines; the starting lexicon of 30 and their suggested effects are in Lore §4.5, and this chat sets the numbers in the economy pass. Starting values for the first two: אדמה makes a field; ישן gives +1% yield for every day the plot has kept its name, up to +20%. Renaming a plot costs 1 gin. The plot seal and its sigil are the plot's signpost and its map icon.
+- **Writ lines** (tiers) add more inscription. Line 1 (the Name) tethers 4 plots; every further line tethers 4 more and unlocks the next skills and building levels. A new line is scribed at the Writing desk and costs Sparkglass: line n (n ≥ 2) costs 20 × 2^(n−2) gin (20 for line 2, 40, 80, …) plus one Writ clay (10 gin, flat), needs a certified Writ and Scribing level 5 × (n − 1). The Telling's sink and clock; the totals are in Economy v1. In the UI, "tether" stays as a verb: "your Writ tethers 12 plots".
+- **Plot sentences** (Lore §4.5). A plot is named with two word tiles, right to left: the Ground says what the plot is for (field, quarry, pier, forge…) and decides which building fits it; the Virtue asks something extra of it. A tile once learned works on any plot. Tiles come from Kesh (odd catches), Tabita (tablet scraps), waymarks, Washed Tablets and decoded Herald lines; the starting lexicon of 30 and their suggested effects are in Lore §4.5, and a ground tile costs 8 gin (Economy v1); the effects' numbers are worked out with the recipes. Starting values for the first two: אדמה makes a field; ישן gives +1% yield for every day the plot has kept its name, up to +20%. Renaming a plot costs 1 gin. The plot seal and its sigil are the plot's signpost and its map icon.
 - **Certification.** Tabita writes the holding's Name round a rim-band; fitted to the Writ at home, it sets in the warmth and the Writ is certified. A certified Writ is a Name spelled true: its rim glows with the rest, it can take new Writ lines, it trades at Concord counters at full rate (uncertified: 5 slivers = 3 gin instead of 4 = 3), and its grace period is the full 48 hours (uncertified: 24, but only from the milestone that opens the Wet House; while no one can be certified, uncertified Writs get the full 48). Certification is once per Writ and survives fading. The Scriptorium's flaw is lore only and has no number.
 
 ### M2 numbers (answers for M2 Task 3)
 
-Starting values for the holding build. Pass 3 (economy) may rescale every cost against these rates; the rules stay.
+Starting values for the holding build. Economy v1 (next section) is pass 3 for these numbers: where it differs, it wins; the rules stay.
 
 | Question | Decision |
 | --- | --- |
-| **Skill XP** | Skills have no level cap (David, 2026-10-15). XP per action = the action's base time in seconds (a dead branch, 4 s: 4 XP; a living branch, 8 s: 8 XP; surface stone, 6 s: 6 XP; Farming as active action, 1 grain per 20 s: 20 XP). Faster tools later give more XP per hour, never more per action. XP to go from level L to L + 1 = round(40 + 12,300 × (1.08^L − 1.08)): each level costs about 8% more than the one before, so levels come quickly early and ever more slowly, with no end. At one XP per second of work: level 2 at 40 XP (10 logs), 10 at about 47,000 (13 h of active work), 20 at about 300,000 (3.5 days), 40 at about 2.7 million (a month), 50 at about 6.4 million (2.5 months), 60 at about 15 million (5.5 months, past what one skill gets in a Telling). Levels reset each Telling, so the curve only has to hold for nine months. Recipe gates stay at 20 and 40, with later ones at 60 and 80 for deep-ring materials; the highest level in each skill this Telling is a record on the Board's Finds. Offline work earns XP at the same rate, inside the 48 h cap. Basket cycles earn no XP. |
+| **Skill XP** | Skills have no level cap (David, 2026-10-15). XP per action = the action's base time in seconds (a dead branch, 4 s: 4 XP; a living branch, 8 s: 8 XP; surface stone, 6 s: 6 XP; Farming as active action, 1 grain per 20 s: 20 XP). Faster tools later give more XP per hour, never more per action. XP to go from level L to L + 1 = round(40 + 12,300 × (1.08^L − 1.08)): each level costs about 8% more than the one before, so levels come quickly early and ever more slowly, with no end. At one XP per second of work: level 2 at 40 XP (10 logs), 10 at about 47,000 (13 h of active work), 20 at about 300,000 (3.5 days), 40 at about 2.7 million (a month), 50 at about 6.4 million (2.5 months), 60 at about 15 million (5.5 months, past what one skill gets in a Telling). Levels reset each Telling, so the curve only has to hold for nine months. Recipe gates are 20, 40 and 55 (55 for the Ring IV–V materials; the old 60 and 80 were out of reach in one Telling, see Economy v1); the highest level in each skill this Telling is a record on the Board's Finds. Offline work earns XP at the same rate, inside the 48 h cap. Basket cycles earn no XP. |
 | **Buildings on Writ line 1** | Line 1 tethers 4 plots. Naming a plot with a Ground tile builds its station at level 1 for free: the word does the building (in M2 only אדמה, a field). Stations go up in level by having upgrade pieces built around them (see Building upgrades). Each Writ line allows two pieces per station: line 1 allows two, line 2 four, and so on without end. The first field piece costs 300 logs and 150 black stone. The island's own trees, stone outcrop and Writ post are stations outside the plots, always level 1. |
 | **Pack and store** | The pack is what a Kindled carries abroad: 20 slots; materials stack to 50 per slot, Sparkglass to 99, consumables to 5. Gin is a purse and word tiles are knowledge: neither takes a slot. The holding store sits by the Writ post, reachable only on the holding: one stack per item kind, as many kinds as exist, each capped at 9,999 (Sparkglass and gin are uncapped). When a stack is full, emptying a basket moves only what fits; the rest stays in the basket, so nothing is lost, and the toast says so. Baskets empty into the store; the player moves things store ↔ pack in the inventory. Death costs only what is in the pack. |
 | **Sparkglass in M2** | M2 has no voyages, so a Writ would go dark about four days after it is pressed (its own two days plus Kesh's first sliver). That is wanted: fading and relighting are M2 systems to test. For M2 builds only, behind a data flag (`m2Scaffold`), Kesh tosses one more sliver once per tide ("Don't get used to it."); the flag goes away in M3, when caves and wrecks give glass. Playtests can also use the grant CLI. |
@@ -495,6 +748,88 @@ Starting values for the holding build. Pass 3 (economy) may rescale every cost a
 | **Toasts and the no-fade text rule** | Toasts never fade their alpha: a toast holds 3 s and then blinks out in one frame; a new toast pushes the older one up one line, two at most. |
 | **Writ drains offline** | Decided (pass 1): it drains in real time, offline too; the grace period makes it fair. The open question is closed. |
 
+### Economy v1
+
+One consistent set for skill XP, the Writ's drain, Sparkglass income and the 48-hour cap (pass 3, 2026-12-08). Every number is a starting value; the ones that exist today were checked against `packages/shared/data` (`skills.json`, `stations.json`, `writ.json`, `holding.json`, `inventory.json`, `pieces.json`, `tuning.json`) and agree unless the differences table at the end says otherwise. Three scarcities, each priced in its own thing:
+
+- **Time** is the one thing that cannot be bought: a Kindled has one active action, so every hour is spent once. It turns into skill XP at 1 XP per second of work.
+- **Glass** comes only from voyages and is both fuel and money (Core loop). It is what the Writ lines, the Weighing's counters and the leaves cost.
+- **Materials** (logs, stone, grain) come from hands and are plentiful on purpose: the hands out-produce every recipe's need, so what limits a Kindled is skill level and glass, never a pile of logs.
+
+**1. Skill XP.** XP per action = the action's seconds, so every skill gives 3,600 XP per hour of work and no skill is a faster road than another; choosing a skill is about what it makes. XP from level L to L + 1 = round(40 + 12,300 × (1.08^L − 1.08)) (as shipped in `skills.json`). Hours of hands from nothing:
+
+| Level | Cumulative XP | Hours of hands | Reading |
+| --- | --- | --- | --- |
+| 2 | 40 | 0.01 | 10 logs |
+| 5 | 6,883 | 1.9 | the first evening |
+| 10 | 46,689 | 13 | the first week, casually |
+| 20 | 298,935 | 83 (3.5 days) | Marked gear (gate) |
+| 30 | 997,005 | 277 (11.5 days) | |
+| 40 | 2,657,577 | 738 (31 days) | Sealed gear, tier 3 (gate) |
+| 50 | 6,396,116 | 1,777 (74 days) | |
+| 55 | 9,714,278 | 2,698 (112 days) | Ring IV–V materials (gate) |
+| 60 | 14,620,826 | 4,061 (169 days) | the Board's record tier |
+| 80 | 71,350,728 | 19,820 (2.3 years) | out of reach: gate dropped |
+
+The budget this fixes: a Telling is about 6,480 hours and a Kindled works one action at a time, so **all skills together** can earn at most 23.3 million XP (100% of every hour); a real player with a lit Writ and an action set about 60–70% of the time earns 14–16 million. That buys, in one Telling, one skill near 55 (9.7 million XP) and one at 40 (2.7 million), the other eight at about 20 (0.3 million each, 2.4 million: 14.8 million in all); or, spread evenly, all ten at about 34 (1.5 million each). The 55 gate stands on the shipped table: it costs 9,714,278 XP (112 days of hands, 42% of a Telling's hours), so one specialist can reach it and no one can reach two (19.4 million, over the 14–16 a real player earns, and close to the 23.3 ceiling). The curve is right for that; nothing needs to change in `skills.json`. Rules: offline hands earn the same XP inside the cap; basket cycles earn none; Hearth-warm makes it 3,780 XP/h; a later tool or piece that shortens the hands' action may raise XP per hour by at most +50% (proposal; see the question at the end of this section, because 2026-10-15 says pieces never touch the hands).
+
+**2. The Writ's drain.** The charge drains 1 hour per hour, flat, online or off, whatever the number of lines (the Eclipse doubles it while it flies; a proposal for when it exists). One wild sliver is 48 hours; a full Writ is 144 (three slivers); low is under 24; a new Writ is pressed with 48. In glass that is **0.5 sliver a day, 15 a month, about 135 in a Telling (roughly 100 gin)**: 1–2% of what a Telling earns (section 4). That is the point of it: the Writ is a clock, not a tax. It decides how often a Kindled must go out (one sliver per two days keeps the hands working; a full Writ lets them stay home six) and what sits behind the door (nothing is destroyed). One sliver buys 48 hours of idling, up to 172,800 XP, the best price in the game. Life of an unfed Writ: pressed, 2 days lit; with Kesh's sliver 4; fed full 6 days lit, then dark for the 48 h grace (24 h uncertified from M4), then the outermost line fades, and one more line every 24 h, the Name's line last. A full Writ with one line therefore keeps everything for 8 days. If a playtest finds the Writ too free, the first dial is a drain that grows 25% per line after the first (a new key); not now.
+
+**3. The 48-hour cap.** Offline, the hands and every basket cycle run for `min(time away, 48 h, the Writ's charge left at logout)`: the Writ lets production run only while it is lit, and the cap ends it after two days. Time beyond is lost, never paid later. Per absence (a lit Writ with enough charge):
+
+| Away | Hands run | XP in one skill | Logs at the trees | Writ cost |
+| --- | --- | --- | --- | --- |
+| 8 h (a night) | 8 h | 28,800 | 7,200 | 8 h |
+| 24 h | 24 h | 86,400 | 21,600 | 24 h |
+| 48 h | 48 h | 172,800 | 43,200 | 48 h (one sliver) |
+| 72 h | 48 h (24 h lost) | 172,800 | 43,200 | 72 h |
+| 8 days from a full Writ | 48 h | 172,800 | 43,200 | all 144 h; line 1 fades on day 8 |
+
+Efficiency by login interval: every day or every 2 days 100%; every 3 days 67%; every 4 days 50%; weekly 29%. So a player who comes home every other day and feeds one sliver loses nothing, and the 48 hours is the longest absence the game rewards in full. The unattended stations only trickle (a field 4 grain an hour, 192 in 48 h; the six trees 3 logs an hour, 144; with pieces +25% each); the active action makes 45 times a field's trickle (180 grain an hour) and 300 times the trees' (900 logs). The 9,999 stack of the store is full after 11 hours of logs, 17 of stone, 55 of grain; the rest waits in the basket (take-all moves only what fits), so nothing is lost and the XP is never capped by it. XP is what idling makes; materials spill out of it.
+
+**4. Sparkglass income.** One Sparkglass found is one wild sliver. Per enemy, as shipped or specified: Peeling 1, Nutshell 3, Scratcher and Veil-Cutter 1, Chorister 2, Figurehead 3, Blank Captain 4, Hungerling 1, Gardener and Wraith 2, Mahaway 3; Choirs and the Dream-lord drop none (parts and loot data). A perfect dodge adds 1 (`sparkglassBonus`): a skilled player's 8 a cave is a +25% premium for skill, kept. A death sinks half of the wild glass carried; a Scratcher that escapes takes at most 2; nothing else destroys glass (the Hungerling's meals drop again). Per encounter, in slivers (the cave row's 33 is the shipped M1 arena, 27 enemies in 3 rooms, the reference):
+
+| Encounter | Length | Wild slivers | Also | Gin at the Concord rate (0.75 each) |
+| --- | --- | --- | --- | --- |
+| Boarding fight | 2–4 min | 12–20 | stolen goods returned | 9–15 |
+| Cave or ruin | 5–10 min | 30–45 (M1 arena: 33) | | 23–34 |
+| Hollow Storm room | 2–4 min | none | 3–4 humming glass | 12–16 |
+| Pillar dungeon | 10–15 min | 70–100 | 1–2 humming glass, 1 deep glass from the boss | 82–108 (slivers 53–75, humming glass at 4 gin each, the deep glass 25) |
+
+A ring multiplies the drops: I 1.0, II 1.25, III 1.5, IV 2.0, V 2.5 (proposal for data). A session (an evening, 45 minutes: two caves and the sailing between) earns about **66 slivers, 50 gin, in Ring I**; a casual Kindled (2 sessions a week) about 130 gin a week with the ring mix, a committed one (5 a week) about 325. A Telling (39 weeks): **about 5,000 gin casual, 12,500 committed**. What a sliver is worth: 48 hours of Writ; 0.75 gin at the Concord (0.6 uncertified), 1 gin at Puzur-Amurri for 10 a tide; a humming glass 3 slivers of charge or 4 gin (feed it only to relight a dark Writ); a deep glass 25 gin and never a Writ's. Gin prices on the same ladder: seeds 1, a Ration 2 (5 a tide), a map 3, a cosmetic change 5, a ground tile 8, Writ clay 10, a sloop 20. The sinks of a Telling:
+
+| Writ line | Cost (gin + 10 clay) | Cumulative | Reached after, casual | Reached after, committed |
+| --- | --- | --- | --- | --- |
+| 2 | 30 | 30 | 2 days | 1 day |
+| 3 | 50 | 80 | 4 days | 1.5 days |
+| 4 | 90 | 170 | 1.5 weeks | 3 days |
+| 5 | 170 | 340 | 2.5 weeks | 1 week |
+| 6 | 330 | 670 | 5 weeks | 2 weeks |
+| 7 | 650 | 1,320 | 10 weeks | 4 weeks |
+| 8 | 1,290 | 2,610 | 20 weeks | 8 weeks |
+| 9 | 2,570 | 5,180 | 40 weeks (the Telling's end) | 16 weeks |
+| 10 | 5,130 | 10,310 | | 32 weeks |
+| 11 | 10,250 | 20,560 | never | never |
+
+The doubling is the Telling's clock: a casual Kindled ends around line 8 (32 plots), a committed one at 9 or 10 (36–40), and line 11 is out of reach for anyone. The other sinks (the leaves, 63 gin in all; tiles; ships, 20 to 200 gin and gated by letters more than money; inscriptions; the Beacon's glass) take another 10–15% and do not move this. The Writ's own upkeep is the 100 gin of section 2.
+
+**5. Materials and recipes.** Rates of hands per hour: logs 900, stone 600, grain 180 (a Ration is 4 grain and 20 s of cooking, 100 s of hands; or 2 gin). A recipe's materials are priced in **hours of the base material's hands**, so counts follow the rate: a Plain piece of gear 0.25–0.5 h, a Marked one about 2 h plus its bone-ore, a Sealed one about 6 h plus its Choir core or deep glass, a station piece 20–40 minutes (the field's three pieces cost 27–50 minutes, as shipped), a ship tier 5–10 minutes of logs. Pieces and Virtues raise only the trickle, and +25% of a field's 4 grain an hour is 1 grain an hour, so their worth is the station's level and the look, not yield; piece effects are worked out with the recipes. A wild rock's 30 logs are two minutes of hands: its worth is the shared thing and its rare node, never the wood.
+
+**Differences from `packages/shared/data`** (data is not edited here; each row is for `lead-dev`):
+
+| File and key | Shipped | The book now says | Recommend |
+| --- | --- | --- | --- |
+| `inventory.json` `storeLimit.consumable` | missing (the item's stack limit rules) | 999 (the Ration spec) | the book: add it |
+| `items.json`, an item `ration` | missing (`tuning.json` `consumables.ration` holds its numbers) | a real item, kind consumable, skill cooking | the book (task #167) |
+| `tuning.json` `husks.nutshell.sparkglassDrop` against the old Glowing Shell text | 3 | the Shell's 4 was "double a Nutshell" | data: keep 3; the book is corrected, a Shell drops 4 |
+| `writ.json` `graceHoursUncertified` | 48 | 24 from M4 | data until M4 (as its own comment says) |
+| Not yet in data: line costs, Scribing gates, ring multipliers, the Weighing's rates, Puzur's stock | none | sections 4 and 5 | one new file, `economy.json`, when M3 and M4 need it |
+| Recipe gate levels | 20 and 40 in the book, none in data | 20, 40, 55 | the book (the 60 and 80 of the first draft are dropped) |
+
+Nothing shipped contradicts the set: XP (`skills.json`, `stations.json`), the Writ (`writ.json`), the cap (`holding.json`) and the pieces (`pieces.json`) match the book to the digit.
+
+**Question for David (Economy v1).** May a later tool or piece shorten the hands' action and raise XP per hour by up to +50%, though 2026-10-15 says pieces never touch the hands? Proposed: yes for tools (carried, earned by Smithing), never for station pieces.
+
 ### M2 screens (for the UI kit)
 
 What each M2 screen shows and what the player can do there. ART designs from this list; MAIN builds each screen in its M2 task. Every screen works with mouse, controller (Cross confirms, Circle backs out, the left stick or D-pad moves focus) and touch.
@@ -504,7 +839,7 @@ What each M2 screen shows and what the player can do there. ART designs from thi
 | **Holding HUD** | Top left: the island's Name as typed and in the Old Letters, with a Writ chip (charge in words, "about four days", ember when under a day, מת when dark). Top right: the gin purse; the menu gear. Bottom center: the active-action chip (station icon, skill name and level, a progress ring for the current action, a thin XP bar to the next level); empty when idle. Bottom left: the toast strip. Bottom right: the pack button with its fill (12/20). Over the world: the interact prompt (verb + glyph) on the nearest interactable. | Walk, interact, open the inventory, open the menu, stop the active action from the chip. Stopping has no binding of its own: it is on the chip (click or tap) and in every station's panel (Stop working), and walking to another station already switches the action. |
 | **Inventory** | Two panes: the **pack** (20 slots, 5 × 4) and, on the holding, the **store** (a scrolling grid). Tabs filter both: all, materials, Sparkglass, consumables, lore objects. A **Words** tab lists every known tile (Ground or Virtue, element color, meaning). The header shows the purse and Sparkglass totals (wild, sealed). The two consumable slots (Q / F) sit under the pack. | Move a stack or one item between pack and store (click or drag; Cross moves the stack, Square moves one), sort, filter, assign a consumable to a slot, read tooltips. Nothing can be destroyed: nothing is ever destroyed in this world. |
 | **Item tooltip** | Name; a kind line (Material · Mining); the card text in the muted lore style with its divider (ART's rule); number lines (count, what it does: "Writ: +⅓ charge, about two days"; a Ration's heal); where it comes from ("From: twisted trees"); rarity pips once gear exists. | Nothing: it appears on hover or focus and never takes input. |
-| **Writ panel** (Use at the post) | The Writ face: אמת and the Name, each letter lit, flickering or dark; the rim (certified, or "not certified: the Wet House in Malkhut"); the charge as words with the exact hours in its tooltip; the state line (Lit / Flickering / Dark since …, grace ends in … / line 1 fading); the Writ lines, each with the plots it tethers and their state; the next line's needs (certified, Writ clay, 20 gin), greyed until possible; the Sparkglass in the pack and store by kind. | Feed glass (choose a kind, one at a time or Fill, with a preview of the charge it gives before confirming; a kind that doesn't fit under full right now is greyed, "Too much for your Writ now", and deep glass always is, "Too much for one Writ"; on a full Writ every other kind reads "Full.", and a greyed button's tooltip says when the next sliver fits, "A sliver fits in about 4 h"; Fill feeds wild slivers only). Panel lines: "Charge: about two days" ("…, full" when full); "Line 1, the Name: tethers 4 plots · lit"; each kind's row "2 in the pack, 1 in the store", gin "5 in the purse", or "none"; the gin count "× 3" with − and +. Buttons: FEED ONE on each glass row, FEED 3 on the gin row (the number follows the count), FILL under the list. Refusals: "Name the island first.", "The island has its Name.", "You don't have that many.", "The Writ only takes Sparkglass.", fit a carried rim-band, scribe the next line (later, at the Writing desk). Renaming the holding is possible later at the Wet House for 10 gin: Tabita writes a new rim-band, which the player fits at home, and the Writ is re-certified (decided 2026-10-16). |
+| **Writ panel** (Use at the post) | The Writ face: אמת and the Name, each letter lit, flickering or dark; the rim (certified, or "not certified: the Wet House in Malkhut"); the charge as words with the exact hours in its tooltip; the state line (Lit / Flickering / Dark since …, grace ends in … / line 1 fading); the Writ lines, each with the plots it tethers and their state; the next line's needs (certified, Scribing level 5 × (n − 1), one Writ clay and the line's gin: 20 for line 2, doubling), greyed until possible; the Sparkglass in the pack and store by kind. | Feed glass (choose a kind, one at a time or Fill, with a preview of the charge it gives before confirming; a kind that doesn't fit under full right now is greyed, "Too much for your Writ now", and deep glass always is, "Too much for one Writ"; on a full Writ every other kind reads "Full.", and a greyed button's tooltip says when the next sliver fits, "A sliver fits in about 4 h"; Fill feeds wild slivers only). Panel lines: "Charge: about two days" ("…, full" when full); "Line 1, the Name: tethers 4 plots · lit"; each kind's row "2 in the pack, 1 in the store", gin "5 in the purse", or "none"; the gin count "× 3" with − and +. Buttons: FEED ONE on each glass row, FEED 3 on the gin row (the number follows the count), FILL under the list. Refusals: "Name the island first.", "The island has its Name.", "You don't have that many.", "The Writ only takes Sparkglass.", fit a carried rim-band, scribe the next line (later, at the Writing desk). Renaming the holding is possible later at the Wet House for 10 gin: Tabita writes a new rim-band, which the player fits at home, and the Writ is re-certified (decided 2026-10-16). |
 | Weapon rack (Use on the rack) | The title and LORE's tooltip line; one row per weapon owned: its name, its card, and its kit in input order (Hookblade: "Arc · Hook-thrust · Haul"); on the right "Chosen", a CHOOSE button, or greyed "It needs a smith who knows it" for a weapon the game can't play yet. In M2 the rack holds the Hookblade alone, given once on arrival behind m2Scaffold, and chosen; in M3 the wreck takes over, and a Kindled who already has the Hookblade finds the other two there and they are carried home as usual. Runs still start from START RUN on the start screen until boats give the holding its landing; that run takes the weapon chosen here, with no picker of its own. | Choose the weapon for the next run (Up/Down, Cross chooses, Circle closes). One weapon is always chosen. A refusal is a panel line. |
 | **Plot sentence** (Use on a plot) | The plot's ring with two slots, right to left: Ground and Virtue. The known tiles that fit the selected slot, each with meaning, element color and effect. A preview: the station the Ground builds, the Virtue's effect, the sigil drawn as one line. The cost (first naming free, renaming 1 gin). The station's level and the pieces standing in its plot. | Pick tiles, confirm (the seal scene plays), leave the Virtue empty, rename for 1 gin. |
 | **Station basket** (Use on a station) | Station name and level; what it makes, in two labelled rate lines: "By itself: 1 pale grain every 15 min" (its cycle; no such line at the stone outcrop) and "By hand: 1 pale grain every 20 s" (what working it gives); a rate line counts items one at a time as the basket fills (the trees read "By itself: 1 twisted log every 20 min", not "6 every 2 h"), and shows a number above one only when one action really gives more (a living branch: "2 twisted logs every 8 s"); the basket as a picture and a count; time to the next item; while the player works here the By hand line becomes "You: 1 twisted log every 4 s", highlighted, so there are never three lines (always the item's full name); the skill's level and XP to the next. | Sow a new field once (1 grey seed; until then the panel shows only Sow and "Not sown yet."), take all (to the store), start working here (sets the active action), stop working. Build here opens build mode. |
