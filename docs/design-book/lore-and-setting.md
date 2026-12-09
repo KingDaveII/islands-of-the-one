@@ -2004,12 +2004,12 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 
 **The guestbook.** On the post, the guestbook has a new entry in a hand that is not the player's and not anyone's: small, round, the strokes taking a moment to settle, like writing in sand. A faded plot writes to whoever is nearest, and the nearest to this one was the player.
 
-- Sign: the guestbook (new entry). *I was Old. I kept my name warm by saying it. It helped, a little. Everyone I was waiting for had gone quiet, and the quiet had edges. I'd like to thank whoever came back. - the one who was the Old field* (the entry is signed with the plot's label, §14.22; a plot with no Virtue signs Field)
+- Sign: the guestbook (new entry). *I was an old field. I kept my name warm by saying it. It helped, a little. Everyone I was waiting for had gone quiet, and the quiet had edges. I'd like to thank whoever came back. - the one who was the Old field* (the entry is signed with the plot's label, §14.22; a plot with no Virtue signs Field)
 - Tooltip: The guestbook (faded entry): Written in sand-light, as if the plot were a person. It doesn't know it was away.
 - Codex, Fading (a new line): A faded plot isn't gone. It waits in the haze, and sometimes it writes.
 - Narrator: silent here, on purpose.
 
-**The entry pools** (the template is GAME DESIGN's, game-design.md, Holding & village → Visits: opening + keeping line + waiting line + thanks line + signature). The opening is "I was {Epithet}." (epithets: §14.22) or "I was a {ground}." for a plot with no Virtue. Every line is plain Latin, drawn by the game's fonts, and carries no Old Letters. The first line of each pool is the one in the Old field entry above, so that entry is combination 1-1 of an Old field.
+**The entry pools** (the template is GAME DESIGN's, game-design.md, Holding & village → Visits: opening + keeping line + waiting line + thanks line + signature). The opening is "I was {a|an} {epithet in lower case} {ground}." (epithets: §14.22; "I was a smouldering field.", "I was an old field."), or "I was a {ground}." for a plot with no Virtue. Every line is plain Latin, drawn by the game's fonts, and carries no Old Letters. The first line of each pool is the one in the Old field entry above, so that entry is combination 1-1 of an Old field.
 
 - Keeping lines (pick one):
   1. "I kept my name warm by saying it. It helped, a little."
