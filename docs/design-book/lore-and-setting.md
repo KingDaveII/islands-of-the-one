@@ -1642,6 +1642,8 @@ Weapon rack lines (M2 Task 8, decided 2026-10-19):
 
 Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on the rack (not reachable through the panel in M2): That one isn't hanging on your rack.
 
+Run refusal (#272, 2026-12-09): a run started with a weapon that hangs on the rack but isn't the one taken (`RACK_TEXT.NOT_TAKEN`, shown on the start screen under the weapon's name). Confirmed as written: That isn't the weapon you took from your rack. It says "took" like the Taken mark, "your rack" like its sibling, and blames no one. One line, plain characters only.
+
 ### 14.16 Charting the shallows (beat 10)
 
 **Scene (the Hollow map).** The skiff pulls off the sand and the chart unrolls over the map: Malkhut at the center, the player's own rock already inked (home always is), everything else blank. As the boat passes things, lines sketch themselves in oiled-paper ink: Kesh's rock, the wreck, the cave mouth, the grey bulge of the haze-bank. Three wild rocks lie within reach; one already has a pale sail tied up at it.
