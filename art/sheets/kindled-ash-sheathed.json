@@ -214,6 +214,38 @@
           "frames": [0, 1]
         }
       }
+    },
+    "sit": {
+      "ground": {
+        "ref": 0
+      },
+      "facings": {
+        "S": {
+          "src": "art/clean/kindled-ash-sheathed/sit/south",
+          "frames": [0]
+        },
+        "E": {
+          "src": "art/clean/kindled-ash-sheathed/sit/west",
+          "frames": [0],
+          "flipX": true
+        }
+      }
+    },
+    "lie_down": {
+      "ground": {
+        "ref": 0
+      },
+      "facings": {
+        "S": {
+          "src": "art/clean/kindled-ash-sheathed/lie_down/south",
+          "frames": [0, 1, 2]
+        },
+        "E": {
+          "src": "art/clean/kindled-ash-sheathed/lie_down/west",
+          "frames": [0, 1, 2],
+          "flipX": true
+        }
+      }
     }
   },
   "skin": {
