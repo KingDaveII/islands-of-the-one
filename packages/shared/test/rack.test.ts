@@ -45,8 +45,8 @@ describe('RACK_TEXT', () => {
     expect(ApiRoute.RackChoose).toBe('/api/holding/rack/choose');
     expect(ApiErrorCode.NotOwned).toBe('not-owned');
     expect(ApiErrorCode.NotReady).toBe('not-ready');
-    // The rack in the holding answer is a breaking wire change.
-    expect(PROTOCOL_VERSION).toBe(8);
+    // The rack in the holding answer was a breaking wire change (8); later changes count on from it.
+    expect(PROTOCOL_VERSION).toBeGreaterThanOrEqual(8);
   });
 });
 

@@ -1,5 +1,5 @@
 import skillsJson from '../data/skills.json' with { type: 'json' };
-import { ITEM_SKILLS, type ItemSkill } from './items.js';
+import { GATHERING_SKILLS, type GatheringSkill } from './items.js';
 
 /**
  * Skill XP (docs/design/holding.md, GAME DESIGN's curve). A skill has no level
@@ -11,8 +11,8 @@ import { ITEM_SKILLS, type ItemSkill } from './items.js';
  */
 
 /** The skills of M2: Woodcutting, Mining, Farming (Farming has no station until Task 5). */
-export const SKILLS: readonly ItemSkill[] = ITEM_SKILLS;
-export type Skill = ItemSkill;
+export const SKILLS: readonly GatheringSkill[] = GATHERING_SKILLS;
+export type Skill = GatheringSkill;
 
 export function isSkill(value: unknown): value is Skill {
   return typeof value === 'string' && (SKILLS as readonly string[]).includes(value);

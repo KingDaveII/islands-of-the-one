@@ -29,7 +29,7 @@ import {
 const good = {
   packSlots: 20,
   slotSize: { material: 50, sparkglass: 99, consumable: 5, lore: 1 },
-  storeLimit: { material: 9999 },
+  storeLimit: { material: 9999, consumable: 999 },
 };
 
 const problemsOf = (data: unknown): string[] => {
@@ -46,6 +46,7 @@ describe('inventory.json', () => {
     expect(slotSizeOf('consumable')).toBe(5);
     expect(slotSizeOf('currency')).toBeUndefined();
     expect(storeLimitOf('black-stone')).toBe(9999);
+    expect(storeLimitOf('ration')).toBe(999);
     expect(storeLimitOf('wild-sliver')).toBe(Number.MAX_SAFE_INTEGER);
     expect(storeLimitOf('nothing')).toBe(Number.MAX_SAFE_INTEGER);
   });
@@ -203,10 +204,13 @@ describe('pack slots', () => {
 
 describe('inventory API guards', () => {
   const entry = { itemId: 'sealed-gin', quantity: 12 };
-  const empty = { purse: [], pack: [], store: [], baskets: {} };
+  const empty = { purse: [], pack: [], store: [], baskets: {}, slots: [null, null] };
 
-  it('isInventoryResponse accepts the four places and refuses anything else', () => {
+  it('isInventoryResponse accepts the four places and the slots, and refuses anything else', () => {
     expect(isInventoryResponse(empty)).toBe(true);
+    expect(isInventoryResponse({ ...empty, slots: ['ration', null] })).toBe(true);
+    expect(isInventoryResponse({ ...empty, slots: [1, null] })).toBe(false);
+    expect(isInventoryResponse({ purse: [], pack: [], store: [], baskets: {} })).toBe(false);
     expect(
       isInventoryResponse({
         ...empty,
