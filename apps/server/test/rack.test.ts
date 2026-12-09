@@ -151,7 +151,7 @@ describe('inventory.apply and the rack', () => {
   it('the inventory view leaves the rack out: weapons never show in the panes, the holdings still list them', async () => {
     const k = await newKindled();
     value(await holding.view(k, at(0)));
-    expect(await inv.view(k)).toEqual({ purse: [], pack: [], store: [], baskets: {} });
+    expect(await inv.view(k)).toEqual({ purse: [], pack: [], store: [], baskets: {}, slots: [null, null] });
     expect(await inv.holdings(k)).toEqual([{ itemId: 'hookblade', place: 'rack', quantity: 1 }]);
     expect(rackViewOf(await inv.holdings(k), null)).toEqual({ weapons: [{ itemId: 'hookblade', ready: true }], chosen: 'hookblade' });
   });
@@ -236,7 +236,7 @@ describe('the rack API', () => {
     const body: unknown = res.json();
     expect(isHoldingResponse(body)).toBe(true);
     expect(body).toMatchObject({ rack: { weapons: [{ itemId: 'hookblade', ready: true }], chosen: 'hookblade' } });
-    expect((await call(ApiRoute.Inventory, { method: 'GET' })).json()).toEqual({ purse: [], pack: [], store: [], baskets: {} });
+    expect((await call(ApiRoute.Inventory, { method: 'GET' })).json()).toEqual({ purse: [], pack: [], store: [], baskets: {}, slots: [null, null] });
   });
 
   it('POST /api/holding/rack/choose: ok answers the holding; not-owned and not-ready are 409; the body is guarded like every mutating route', async () => {

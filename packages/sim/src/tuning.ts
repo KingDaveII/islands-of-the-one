@@ -208,11 +208,12 @@ export interface NutshellTuning extends HuskTuning {
   innerRegrowMs: number;
 }
 
+/** A consumable's effect; its name and card are the item's (items.json, the same id). */
 export interface ConsumableTuning {
-  name: string;
   /** Fraction of max HP healed over `durationMs`. */
   healFraction: number;
   durationMs: number;
+  /** The most one consumable slot holds (the slot's cap, not the item's). */
   stackMax: number;
 }
 
@@ -399,7 +400,6 @@ export interface Heavy {
 
 export interface Consumable {
   id: string;
-  name: string;
   /** Permille of max HP. */
   heal: number;
   duration: number;
@@ -608,7 +608,6 @@ function heavy(h: HeavyTuning, lightDamage: number): Heavy {
 function consumable(id: string, c: ConsumableTuning): Consumable {
   return {
     id,
-    name: c.name,
     heal: Math.max(0, toPermille(c.healFraction)),
     duration: Math.max(1, msToTicks(c.durationMs)),
     stackMax: Math.max(1, int(c.stackMax)),
@@ -649,6 +648,17 @@ function husk(h: HuskTuning, classes: Record<WeightClass, number>): HuskParams {
 /** True when the roster offers this weapon and it has data. */
 export function isWeaponAvailable(t: Tuning, weaponId: string): boolean {
   return t.weaponRoster.some((w) => w.id === weaponId && !w.locked) && weaponId in t.weapons;
+}
+
+/**
+ * The consumables a run knows, compiled from the tuning (no weapon needed).
+ * Each slot is capped at `stackMax` = max(1, round(tuning stackMax)). The
+ * server fills the slots with `slotCap` from @iot/shared, which uses the
+ * same rounding (apps/server/test/runs.test.ts checks they agree); if they
+ * ever differed, the sim's cap wins, since `createRun` caps what it is given.
+ */
+export function consumableKinds(t: Tuning): Consumable[] {
+  return [consumable('ration', t.consumables.ration)];
 }
 
 /** Convert tuning (human units) into integer sim parameters for one weapon. */
@@ -722,7 +732,7 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
     },
     consumables: {
       slots: Math.max(1, int(t.consumables.slots)),
-      kinds: [consumable('ration', t.consumables.ration)],
+      kinds: consumableKinds(t),
     },
     run: {
       rooms: t.run.rooms.map((r) => ({

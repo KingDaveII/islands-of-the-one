@@ -1,5 +1,5 @@
 {
-  "$comment": "Where items are (docs/design/inventory.md). packSlots: how many slots the pack has; slotSize: how many of a kind fill one pack slot (currency takes no slot: it lives in the purse; a weapon takes none either: it hangs on the rack, M2 Task 8); storeLimit: the most of one item the holding store keeps, by kind (a kind left out is bounded by the item's stackLimit alone). GAME DESIGN's starting values; pass 3 may change them.",
+  "$comment": "Where items are (docs/design/inventory.md). packSlots: how many slots the pack has; slotSize: how many of a kind fill one pack slot (currency takes no slot: it lives in the purse; a weapon takes none either: it hangs on the rack, M2 Task 8); storeLimit: the most of one item the holding store keeps, by kind (a kind left out is bounded by the item's stackLimit alone); consumables: per consumable item, foundPerTide, the most found in runs' chests that a player's settles credit per tide (GAME DESIGN, The Ration: 5; an item left out has no cap). consumable 999 is GAME DESIGN's proposal (The Ration, 2026-12-08). GAME DESIGN's starting values; pass 3 may change them.",
   "packSlots": 20,
   "slotSize": {
     "material": 50,
@@ -8,6 +8,10 @@
     "lore": 1
   },
   "storeLimit": {
-    "material": 9999
+    "material": 9999,
+    "consumable": 999
+  },
+  "consumables": {
+    "ration": { "foundPerTide": 5 }
   }
 }

@@ -5,23 +5,23 @@ Kind kindled, outline player, cell 96×80, origin (48, 64).
 
 ## Summary
 
-- Frames: 160.
+- Frames: 168.
 - Off-palette pixels snapped: 0 (largest ΔE 0).
-- Outline gaps (edge pixels not in an outline colour): 915.
-- Masked skin pixels: 11559.
+- Outline gaps (edge pixels not in an outline colour): 930.
+- Masked skin pixels: 12698.
 - Loop seam flags (last → first above 1.5× the mean change): walk_S.
 - Body bob flags (top row moves more than 2 px): none.
 - Held frames (identical neighbours): none.
 - Frames with more than 12 colours: idle_SE_0, idle_SE_1, idle_SW_0, idle_SW_1, walk_SE_0, walk_SE_1, walk_SE_2, walk_SE_3, walk_SE_4, walk_SE_5, walk_SW_0, walk_SW_1, walk_SW_2, walk_SW_3, walk_SW_4, walk_SW_5, run_SE_0, run_SE_1, run_SE_2, run_SE_3, run_SE_4, run_SE_5, run_SE_6, run_SE_7, run_SW_0, run_SW_1, run_SW_2, run_SW_3, run_SW_4, run_SW_5, run_SW_6, run_SW_7, run_start_SE_0, run_start_SE_1, run_start_SW_0, run_start_SW_1, run_stop_SE_0, run_stop_SE_1, run_stop_SW_0, run_stop_SW_1.
 - Skin regions to resolve: 0.
-- Missing against the contract's table: carry_idle (all facings), carry_walk (all facings), sit (all facings).
-- Optional (after M1, or awaiting art: a finished sheet may leave them out, but carries every facing of any it has): carry_idle (M2), carry_walk (M2), sit (M2).
+- Missing against the contract's table: carry_idle (all facings), carry_walk (all facings).
+- Optional (after M1, or awaiting art: a finished sheet may leave them out, but carries every facing of any it has): carry_idle (M2), carry_walk (M2), sit (M2), lie_down (M2).
 
 ## Review images
 
 `contact.png` has one row per animation and facing, frames in order at 2×, on the floor (left) and the wall face (right); the amber tick marks the soles row. `tones.png` has the same rows in the four clay tones, through the mask: clay-grey-ochre, clay-pale, clay-red, clay-river-dark.
 
-Rows, top to bottom: idle_S, idle_SE, idle_E, idle_NE, idle_N, idle_NW, idle_W, idle_SW, walk_S, walk_SE, walk_E, walk_NE, walk_N, walk_NW, walk_W, walk_SW, run_S, run_SE, run_E, run_NE, run_N, run_NW, run_W, run_SW, run_start_S, run_start_SE, run_start_E, run_start_NE, run_start_N, run_start_NW, run_start_W, run_start_SW, run_stop_S, run_stop_SE, run_stop_E, run_stop_NE, run_stop_N, run_stop_NW, run_stop_W, run_stop_SW.
+Rows, top to bottom: idle_S, idle_SE, idle_E, idle_NE, idle_N, idle_NW, idle_W, idle_SW, walk_S, walk_SE, walk_E, walk_NE, walk_N, walk_NW, walk_W, walk_SW, run_S, run_SE, run_E, run_NE, run_N, run_NW, run_W, run_SW, run_start_S, run_start_SE, run_start_E, run_start_NE, run_start_N, run_start_NW, run_start_W, run_start_SW, run_stop_S, run_stop_SE, run_stop_E, run_stop_NE, run_stop_N, run_stop_NW, run_stop_W, run_stop_SW, sit_S, sit_E, lie_down_S, lie_down_E.
 
 ## Animations
 
@@ -67,6 +67,10 @@ Rows, top to bottom: idle_S, idle_SE, idle_E, idle_NE, idle_N, idle_NW, idle_W, 
 | run_stop_NW | 2 |  |  |  |
 | run_stop_W | 2 |  |  |  |
 | run_stop_SW | 2 |  |  |  |
+| sit_S | 1 |  |  |  |
+| sit_E | 1 |  |  |  |
+| lie_down_S | 3 |  |  |  |
+| lie_down_E | 3 |  |  |  |
 
 ## Frames
 
@@ -234,6 +238,14 @@ Shift: rows the grounding moved the frame against its canvas's row 53 (positive 
 | run_stop_W_1 | `art/clean/kindled-ash-sheathed/run_stop/west 1` | 0 | 0 | -2 | 0, 0 | 6 | 12 | 68 |
 | run_stop_SW_0 | `art/clean/kindled-ash-sheathed/run_stop/south-west 0` | 0 | 0 | -2 | 0, 0 | 14 | 15 **flag** | 126 |
 | run_stop_SW_1 | `art/clean/kindled-ash-sheathed/run_stop/south-west 1` | 0 | 0 | -2 | 0, 0 | 0 | 16 **flag** | 150 |
+| sit_S_0 | `art/clean/kindled-ash-sheathed/sit/south 0` | 0 | 0 | -2 | 0, 0 | 0 | 12 | 165 |
+| sit_E_0 | mirrored from `art/clean/kindled-ash-sheathed/sit/west 0` | 0 | 0 | -2 | 0, 0 | 0 | 11 | 78 |
+| lie_down_S_0 | `art/clean/kindled-ash-sheathed/lie_down/south 0` | 0 | 0 | -2 | 0, 0 | 0 | 11 | 191 |
+| lie_down_S_1 | `art/clean/kindled-ash-sheathed/lie_down/south 1` | 0 | 0 | -2 | 0, 0 | 2 | 9 | 218 |
+| lie_down_S_2 | `art/clean/kindled-ash-sheathed/lie_down/south 2` | 0 | 0 | -2 | 0, 0 | 2 | 11 | 171 |
+| lie_down_E_0 | mirrored from `art/clean/kindled-ash-sheathed/lie_down/west 0` | 0 | 0 | -2 | 0, 0 | 0 | 11 | 128 |
+| lie_down_E_1 | mirrored from `art/clean/kindled-ash-sheathed/lie_down/west 1` | 0 | 0 | -2 | 0, 0 | 1 | 9 | 111 |
+| lie_down_E_2 | mirrored from `art/clean/kindled-ash-sheathed/lie_down/west 2` | 0 | 0 | -2 | 0, 0 | 10 | 11 | 77 |
 
 ## Off-palette colours the snap moved
 

@@ -825,6 +825,7 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 - [x] **Kindled clay tones: **decided 2026-10-11: a family of clay tones (grey-ochre the most common, then pale, red and river-dark) replaces the one skin, chosen at creation, cosmetic only; the matte clay finish and light-freckles stay the Kindled tell, and every Writ stays grey-ochre (§7, §14.0, R29). Flagged to ART DIRECTION, GAME DESIGN & COMBAT and MAIN.
 - [x] **First weapon**: decided by GAME DESIGN: the wreck's rack, then the weapon rack at the holding (§14.5, §16.5).
 - [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
+- [x] **Faded-plot guestbook (#236):** decided 2026-12-09: pools of three keeping and three waiting lines, two thanks lines, and a signature that may end "of {island Name}" in a neighbour's book (§14.30); twelve generic Youth entries (§15.10); Yesod has its place entry (§17.2).
 - [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (ticket #210, §14.24); whether Heralds on the ת road stay silent while the Beacon burns (ticket #211, §14.24, §14.26). Answered by GAME DESIGN, pending David's confirmation in a ticket the producer is opening: Remembrance step 5 needs no other player's page (game-design.md, Social mechanics → Remembrance threads, Comparing notes; §14.28). (Settled: a whole line fades, and with one line all plots fade together when the grace ends; §14.30 is written to it.)
 
 ## 11. The player's journey
@@ -2003,12 +2004,30 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 
 **The guestbook.** On the post, the guestbook has a new entry in a hand that is not the player's and not anyone's: small, round, the strokes taking a moment to settle, like writing in sand. A faded plot writes to whoever is nearest, and the nearest to this one was the player.
 
-- Sign: the guestbook (new entry). *I was Old. I kept my name warm by saying it. It helped, a little. Everyone I was waiting for had gone quiet, and the quiet had edges. I'd like to thank whoever came back. - the one who was the Old field* (the entry is signed with the plot's label, §14.22; a plot with no Virtue signs Field)
+- Sign: the guestbook (new entry). *I was an old field. I kept my name warm by saying it. It helped, a little. Everyone I was waiting for had gone quiet, and the quiet had edges. I'd like to thank whoever came back. - the one who was the Old field* (the entry is signed with the plot's label, §14.22; a plot with no Virtue signs Field)
 - Tooltip: The guestbook (faded entry): Written in sand-light, as if the plot were a person. It doesn't know it was away.
 - Codex, Fading (a new line): A faded plot isn't gone. It waits in the haze, and sometimes it writes.
 - Narrator: silent here, on purpose.
 
-**Place:** own holding. **Interactables:** Use: the Writ post (feed glass; its brow: the aleph) · Station: the four plots (faded together; relight), the second field among them · Sign: the guestbook · Talk: Kesh (a new topic, fading: "It isn't angry. It's confused.") · Inspect: the grey figure, the haze on the plot, the sand. Noted for GAME DESIGN: the scene is written to the shipped rule (a whole line fades together, and with one line every plot fades when the grace ends; with more lines the outermost goes first, a day apart); the guestbook entry is lore text for one case, and a template for the other plot labels (Field, Old field and so on) is theirs to take.
+**The entry pools** (the template is GAME DESIGN's, game-design.md, Holding & village → Visits: opening + keeping line + waiting line + thanks line + signature). The opening is "I was {a|an} {epithet in lower case} {ground}." (epithets: §14.22; "I was a smouldering field.", "I was an old field."), or "I was a {ground}." for a plot with no Virtue. Every line is plain Latin, drawn by the game's fonts, and carries no Old Letters. The first line of each pool is the one in the Old field entry above, so that entry is combination 1-1 of an Old field.
+
+- Keeping lines (pick one):
+  1. "I kept my name warm by saying it. It helped, a little."
+  2. "I kept still, so as to keep my shape. It is harder than it sounds."
+  3. "I counted my own rows in the dark. Most of them held."
+- Waiting lines (pick one):
+  1. "Everyone I was waiting for had gone quiet, and the quiet had edges."
+  2. "I waited by the post and listened for the hum. After a while I was only listening for the gap where it had been."
+  3. "The haze came in the way a tide does, slowly, and nobody told me to leave."
+- Thanks line, in the owner's own book: "I'd like to thank whoever came back."
+- Thanks line, in a neighbour's book: "I'd like to thank whoever is reading this."
+- Signature: "- the one who was the {label}" (label as the away card, §14.22: Old field, Field, Field 2). In a neighbour's book it goes on: "of" and the owner's island Name, which the client presses as tiles (Old Letters; the Name already passed the safe-letters filter when the Writ was named, so the entry adds no new letter sequence and the tiles are never typed out in Latin). If the book's reader cannot be shown the Name, the signature stops at the label.
+
+Nine bodies per opening, so a plot rarely repeats itself; the server must not give the same plot the same body twice running (its pick, not LORE's). The thanks line differs by book because a neighbour was not waited for: the plot thanks whoever happens to read, and says nothing of "back". The neighbour's entry reads as a stranger's note that someone nearby has gone dark, which is the point: it invites a visit and asks for nothing.
+
+**Why the neighbour's entry may end "of {island Name}" (settled).** LORE accepts it. The entry already says "the one who was the Old field", and a neighbour reading it needs to know whose field, or the line is a riddle with no one to answer it. The Name is public (it is on the harbour board and the Writ's brow), the neighbour is by definition on the owner's friend list or in their book, and nothing in it says when the owner will return. The entry stays in the plot's own voice: it never says "come and feed it", and the plot never names a person.
+
+**Place:** own holding. **Interactables:** Use: the Writ post (feed glass; its brow: the aleph) · Station: the four plots (faded together; relight), the second field among them · Sign: the guestbook · Talk: Kesh (a new topic, fading: "It isn't angry. It's confused.") · Inspect: the grey figure, the haze on the plot, the sand. Noted for GAME DESIGN: the scene is written to the shipped rule (a whole line fades together, and with one line every plot fades when the grace ends; with more lines the outermost goes first, a day apart); the guestbook entry above is one combination of the pools just before this paragraph, which GAME DESIGN's template draws from for every plot label (Field, Old field and so on).
 
 Hour three ends here. Still to script: the raid (M6), Hod and the Qof Span, and the Scriptorium's answer to the Unpicked Veil-strip.
 
@@ -2136,7 +2155,26 @@ The First Who Fled (§1, §8). Players are never told who she is until the end o
 
 ### 15.9 Still to write
 
-Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§11.2), as the script reaches them. Puzur-Amurri speaks in §14.18: a cheerful, coaxing fence ("Come, come"), prices in gin, lowers his voice to say "between us", weighs "fair, fairer than them"; the Narrator asks why he wears so many beads. The Youth's first four guestbook entries are in §14.28 (one per Remembrance; short, an adult's patience, never says whether he warns or recruits).
+Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§11.2), as the script reaches them. Puzur-Amurri speaks in §14.18: a cheerful, coaxing fence ("Come, come"), prices in gin, lowers his voice to say "between us", weighs "fair, fairer than them"; the Narrator asks why he wears so many beads. The Youth's first four guestbook entries are in §14.28 (one per Remembrance; short, an adult's patience, never says whether he warns or recruits). His generic weekly entries are in §15.10.
+
+### 15.10 The Youth's weekly entries (the generic bank)
+
+The Youth writes into each account's own book once every 7 tides (game-design.md, Holding & village → Visits). The slot that carries Remembrance step 3 uses §14.28; every other slot draws one of these. Rules for the voice: one to three short sentences, plain Latin only (the game draws no Old Letters in a guestbook line, though the art may give the hand a glow), an adult's patience, never an order, never "you must", never a word on the Breaking or the Hush, and never a hint of whether he warns or recruits: each can be read either way. Each entry is signed "- the Youth". A Telling runs about 38 weeks, so there are 12 entries; the server should draw without repeating until all twelve have been used (its seed and order are GAME DESIGN's), and may then start the pool again.
+
+1. The tide comes in at the same hour every day. Notice who is glad of it.
+2. Count your glass tonight, and again tomorrow. The number is not the point. The habit is.
+3. A name is easy to carry and hard to set down. Ask someone who has tried.
+4. Read the small print on the stele. Somebody took the trouble to write it.
+5. Every road has two ends. Most people only look at the one they are leaving.
+6. I have watched a great many of you arrive. You all look up first.
+7. If a trace is older than the island it is scratched on, ask who carried it there.
+8. Be kind to the clerks. They are counting something larger than they know.
+9. The haze keeps what it is given. It is not a thief. It is a patient neighbour.
+10. A light is also a question. Ask who it is meant to be seen by.
+11. Write your name somewhere that will outlast you. Then wonder why you wanted to.
+12. I have said this before, in other hands: look at what you are standing on.
+
+Entries 7 and 12 hint at earlier Tellings (Layer 4 and Layer 9) and should not be among the first three a new account sees (a GAME DESIGN rule if they take it; otherwise it is harmless). Each is under 100 characters before the signature.
 
 ## 16. Item library
 
@@ -2246,6 +2284,8 @@ Card text grows more personal the deeper the glass comes from (§8).
 | **Talent** | A sealed Concord strongbox | Rare | *A Concord strongbox's worth of mana, sealed shut. Few people ever hold one.* |  |
 
 ### 16.3 Materials and crops
+
+**Card convention.** A card is the item's `description` in the data. A " / " in the Card column separates two sentences, and it means one of two things. (1) If the second sentence is a use line (what the item is for: "Used for building..."), it is not part of the description: the game shows what an item is used for from its recipes and uses, so the data keeps only the first sentence. (2) If the second sentence is flavor (what it is like), it is part of the description, and the data keeps both, joined with a space as one text. A card with no " / " is kept whole. Twisted log is case 1; Ration is case 2, like Pale grain and Grey seeds, whose two sentences are also one text.
 
 | Item | Card | Notes |
 | --- | --- | --- |
@@ -2457,6 +2497,38 @@ Malkhut is a Wheel-Pillar city, like Yesod and Tiferet, but the Concord has wall
 - The Count on the hearth hall's shelves is the Treasury's tally (§7), and Iltani writes down every Kindled's Remembrance: the four images are one moment, and someone is collecting them.
 - No blank Writ is ever fired in the hearth's kilns. Nobody in Malkhut will say where the Kindled's blank, already-sealed Writs come from.
 - The Herald on the ת stele points at the Beacon's footing whenever a stone is set: the Choirs keep the way closed, and every Work opens it (Layer 5).
+
+### 17.2 Yesod, the Foundation
+
+|  |  |
+| --- | --- |
+| Bowl | The Foundation, the ninth of the ten; the one that holds the lowest up (§4.4) |
+| Where | Ring II, at the north end of the ת road from Malkhut; on the Balance axis (§12.1) |
+| Pillar | A Wheel: a ring of brass as wide as the harbour, tilted, its lower half sunk in the Hollow. Cracked in the Breaking, it does not turn (§14.26) |
+| Roads | ת back to Malkhut; ר to Tiferet, צ to Netzach, ק to Hod (§12.4) |
+| Who rules | The Concord's wardens: Gugal Enlil-bani, canal-warden (§14.27) |
+| Palette | Wheel brass and dark brass, eye-white, patina teal, lamp-oil fog, tar-black hulls, verdigris wrap on the people |
+| Sound | A slow tick like a great clock; creaks; water pouring somewhere under the floor; at the full of the tide the whole city lifts a finger's width and sets down |
+| Light | No sun. Lamp-oil light, the Hollow pale and calm beyond the rim |
+| Art | Location brief ENV-08 (art-direction-and-visual-briefs.md): the Wheel with its 144 rim-eyes, the Sunk Quay, the wardens' hut and its wall of drawers, the catwalk to the empty socket, the second ת stele and its silent Herald, the haze under the sunk half; three states (rest, the full-tide lift, the rim restored) |
+
+**Shape.** Where Malkhut is a ziggurat with a Wheel inside it, Yesod is the Wheel with a city clinging to it: terraces of brass scaffold on the inner spokes, bridges and ladders between, everything a few degrees off true. Eyes are carved on rails, steps, lintels and cobbles, so nothing is quite unwatched. Concord seals hang on lintels, but there is no ziggurat and no stepped brick. The Sunk Quay is the lower harbour, half under water, its quays leaning like spokes and the waterline climbing the brass in tide-stains; at its head stand the wardens' hut, with a drawer for each rim-eye (§14.27), and the catwalk out to the empty socket. The ת stele stands at the harbour mouth, its Herald turned south toward the Beacon's light.
+
+**Who is where.**
+
+| Place | People | What the lore puts there |
+| --- | --- | --- |
+| Harbour mouth | The Herald of the ת stele | Arrival; the Remembrance's step 1 under the Wheel (§14.28) |
+| Sunk Quay, wardens' hut | Gugal Enlil-bani | The rim-eye, the Petitions, the road on to Hod (§14.27) |
+| Haze under the sunk half | Divers | The first Yesod dive (§14.27) |
+| The hearth and Board | Wardens, clerks | As in the Kingdom (§14.26) |
+
+**What Yesod hides.**
+
+- The Wheel is not resting. It tries once a tide, and once the rim-eye is set every eye turns north for a heartbeat: toward the Kingdom's Beacon, and past it (Layers 5 and 6).
+- The haze under the Sunk Quay keeps everything that falls from the Wheel, and has kept one thing longer than the wardens' count.
+- The Remembrance's first image comes back here, under the Wheel (§14.28). The lore does not say why here (Layer 9 may).
+- The Herald says nothing while the Beacon burns (open: ticket #211).
 
 ## Sources & references
 

@@ -13,8 +13,16 @@ import { isWeaponId, weaponCanFight } from './weapons.js';
 export const ITEM_KINDS = ['currency', 'sparkglass', 'material', 'consumable', 'lore', 'weapon'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
-/** The gathering skills an item's tooltip can name on its kind line ("Material · Mining"); 3b gives them rules. */
-export const ITEM_SKILLS = ['woodcutting', 'mining', 'farming'] as const;
+/** The gathering skills: the holding's skills with XP (skills.ts); 3b gives them rules. */
+export const GATHERING_SKILLS = ['woodcutting', 'mining', 'farming'] as const;
+export type GatheringSkill = (typeof GATHERING_SKILLS)[number];
+
+/**
+ * The skills an item's tooltip can name on its kind line ("Material · Mining",
+ * "Consumable · Cooking"): the gathering skills, and Cooking, which makes the
+ * Ration (GAME DESIGN, The Ration). Cooking has no station or XP yet.
+ */
+export const ITEM_SKILLS = [...GATHERING_SKILLS, 'cooking'] as const;
 export type ItemSkill = (typeof ITEM_SKILLS)[number];
 
 /** The display name of a skill. */
@@ -22,6 +30,7 @@ export const SKILL_NAMES: Readonly<Record<ItemSkill, string>> = {
   woodcutting: 'Woodcutting',
   mining: 'Mining',
   farming: 'Farming',
+  cooking: 'Cooking',
 };
 
 export interface ItemDef {
@@ -36,7 +45,7 @@ export interface ItemDef {
   stackLimit: number | null;
   /** Card text (LORE's; may be empty until written). */
   description: string;
-  /** The gathering skill the tooltip's kind line names, or null. */
+  /** The skill the tooltip's kind line names (a gathering skill, or the one that makes it), or null. */
   skill: ItemSkill | null;
   /**
    * A weapon's moves in input order, as the rack shows them (M2 Task 8; GAME
@@ -195,6 +204,8 @@ export const InventoryReason = {
   Build: 'build',
   /** What a Kindled is given to start with (M2 Task 8): the Hookblade onto the rack, once, behind m2Scaffold. */
   Kit: 'kit',
+  /** A run settled (docs/design/inventory.md "Runs"): the consumables it used off the pack, the ones it found onto it (what doesn't fit, into the store). */
+  Run: 'run',
 } as const;
 export type InventoryReason = (typeof InventoryReason)[keyof typeof InventoryReason];
 

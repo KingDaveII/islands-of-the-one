@@ -1,5 +1,6 @@
 import { PipelineError } from './errors.js';
-import { buildAndWrite, checkAll, recipeNames } from './sheets.js';
+import { ICON_BOARD_NAME, writeIconBoard } from './icons.js';
+import { buildAndWrite, checkAll, recipeNames, REPO_ROOT } from './sheets.js';
 
 /**
  * pnpm art:build <sheet> | --all   build recipes and write their outputs
@@ -11,7 +12,7 @@ function main(argv: string[]): number {
     const problems = checkAll();
     for (const p of problems) console.error(p);
     if (problems.length) return 1;
-    console.log(`art:check: ${recipeNames().length} recipes, every output matches`);
+    console.log(`art:check: ${recipeNames().length} recipes and the item-icon board, every output matches`);
     return 0;
   }
   if (command === 'build') {
@@ -21,7 +22,18 @@ function main(argv: string[]): number {
       return 2;
     }
     let failed = 0;
-    for (const sheet of sheets) {
+    const all = rest.includes('--all');
+    if (all || sheets.includes(ICON_BOARD_NAME)) {
+      try {
+        console.log(`${ICON_BOARD_NAME}: → ${writeIconBoard(REPO_ROOT).join(', ')}`);
+      } catch (e) {
+        if (!(e instanceof PipelineError)) throw e;
+        failed++;
+        console.error(`${ICON_BOARD_NAME}: build failed`);
+        for (const p of e.problems) console.error(`  ${p}`);
+      }
+    }
+    for (const sheet of sheets.filter((s) => s !== ICON_BOARD_NAME)) {
       try {
         const r = buildAndWrite(sheet);
         const t = r.report.totals;

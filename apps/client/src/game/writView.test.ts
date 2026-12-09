@@ -56,6 +56,7 @@ const inventory: InventoryResponse = {
     { itemId: 'glass-chip', quantity: 1 },
   ],
   baskets: {},
+  slots: [null, null],
 };
 
 describe('the Name screen', () => {

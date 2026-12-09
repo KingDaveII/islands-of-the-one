@@ -9,6 +9,7 @@ import {
   SUB,
   TICK_HZ,
   type AutopilotOptions,
+  type ItemSlot,
   type Params,
   type RoomTemplate,
   type Run,
@@ -52,9 +53,11 @@ export class Session {
     readonly weapon: string,
     private readonly controls: Controls,
     rooms: readonly RoomTemplate[] = roomTemplates,
+    /** The consumable slots as the server filled them from the pack (absent: a run the server doesn't know, slots empty). */
+    items?: ItemSlot[],
   ) {
     // One weapon per run: it is part of the run config and never changes mid-run.
-    this.run = createRun({ seed, tuning: tuningStore.get(), rooms: [...rooms], weapon });
+    this.run = createRun({ seed, tuning: tuningStore.get(), rooms: [...rooms], weapon, ...(items ? { items } : {}) });
     this.pending = this.run.events;
     this.unsubscribe = tuningStore.subscribe((t) => {
       if (this.run.state.status === 'playing') setRunTuning(this.run, t);

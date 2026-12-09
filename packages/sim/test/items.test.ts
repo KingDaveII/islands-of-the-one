@@ -163,6 +163,8 @@ describe('chests', () => {
       y: chest.y,
       item: 'ration',
       count: 2,
+      found: 2,
+      roomCleared: false,
     });
     expect(chest.opened).toBe(true);
     expect(p.items[0]).toEqual({ id: 'ration', count: 2 });

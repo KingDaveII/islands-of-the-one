@@ -17,11 +17,13 @@ import {
 } from '../game/gamepad.js';
 import {
   CONSUMABLE_SLOTS,
+  cycleSlot,
   EMPTY_INVENTORY,
   headerLine,
   headerTotals,
   initials,
   INVENTORY_TABS,
+  keyAssign,
   litPane,
   maxScroll,
   moveFocus,
@@ -34,8 +36,10 @@ import {
   refusalPane,
   refusalVisible,
   scrollToShow,
+  slotViews,
   storeCells,
   TAB_LABELS,
+  toggleAssign,
   tooltipLines,
   wordKindLine,
   wordLine,
@@ -275,9 +279,19 @@ export class InventoryScene extends Phaser.Scene {
       x += Math.round(t.width) + 12;
     }
 
-    // The consumable slots (Q / F): empty until consumables exist; they take nothing yet.
+    // The consumable slots (Q / F): a choice saved on the profile. A click or tap cycles a slot through the consumables
+    // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it.
     place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + 3);
     this.itemHints = CONSUMABLE_SLOTS.map(() => new HintRow(this));
+    CONSUMABLE_SLOTS.forEach((_action, i) => {
+      this.add
+        .zone(ITEM_SLOT_X + i * ITEM_SLOT_GAP, ITEMS_Y, ITEM_SLOT, ITEM_SLOT)
+        .setOrigin(0, 0)
+        .setInteractive({ useHandCursor: true })
+        .on('pointerdown', () => {
+          if (this.loaded) this.assign(i, cycleSlot(this.inventory, i));
+        });
+    });
 
     // One zone per cell, for hover, clicks, drags and taps.
     const zone = (pane: Pane, index: number, x: number, y: number): void => {
@@ -363,6 +377,15 @@ export class InventoryScene extends Phaser.Scene {
       });
     kb?.on('keydown-ENTER', () => {
       this.moveFocused(true);
+    });
+    CONSUMABLE_SLOTS.forEach((action, i) => {
+      const code = keyCodeFor(keyboardBinding(action));
+      if (code === undefined) return;
+      kb?.addKey(code, false).on('down', () => {
+        const itemId = this.pointedItem();
+        const change = itemId && this.loaded ? keyAssign(this.inventory, i, itemId) : null;
+        if (change) this.assign(change.slot, change.itemId);
+      });
     });
     kb?.on('keydown-TAB', (e: KeyboardEvent) => {
       this.cycleTab(e.shiftKey ? -1 : 1);
@@ -500,6 +523,26 @@ export class InventoryScene extends Phaser.Scene {
       });
   }
 
+  /** The item under the mouse, else the focused one (the slot keys act on it). */
+  private pointedItem(): string | null {
+    const at = this.hover ?? this.focus;
+    return this.cells[at.pane][at.index]?.itemId ?? null;
+  }
+
+  /** Ask the server to put a consumable in a slot (or clear it); redraw from its answer. */
+  private assign(slot: number, itemId: string | null): void {
+    if (this.busy || (this.inventory.slots[slot] ?? null) === itemId) return;
+    this.busy = true;
+    this.refusal = null;
+    void api.inventorySlot({ slot, itemId }).then((res) => {
+      if (!this.scene.isActive()) return;
+      this.busy = false;
+      if (res.ok) this.inventory = res.value;
+      else this.refusal = { pane: 'pack', text: res.message, at: this.time.now };
+      this.sync();
+    });
+  }
+
   /** Redraw everything from the inventory and the tab. */
   private sync(): void {
     this.cells = {
@@ -621,17 +664,23 @@ export class InventoryScene extends Phaser.Scene {
     this.syncTip();
   }
 
-  /** The two consumable slots: sunken and empty. */
+  /** The two consumable slots, as the HUD draws them: the icon and the count the next run takes; sunken when empty. */
   private drawItemSlots(): void {
-    CONSUMABLE_SLOTS.forEach((_action, i) => {
-      abilitySlot(this.g, ITEM_SLOT_X + i * ITEM_SLOT_GAP, ITEMS_Y, {
+    slotViews(this.inventory).forEach((slot, i) => {
+      const x = ITEM_SLOT_X + i * ITEM_SLOT_GAP;
+      const empty = slot.itemId === null || slot.count === 0;
+      abilitySlot(this.g, x, ITEMS_Y, {
         icon: 'ration',
         cooldown: 0,
         locked: false,
         ready: false,
         small: true,
-        empty: true,
+        empty,
       });
+      if (slot.itemId === null || empty) return;
+      const count = place(label(this, 0, 0, String(slot.count), Palette.uiInk), x + ITEM_SLOT - 1, ITEMS_Y + ITEM_SLOT - 7, 1);
+      this.g.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y - 1, count.width + 2, 9);
+      this.cellTexts.push(count);
     });
   }
 
@@ -825,7 +874,7 @@ export class InventoryScene extends Phaser.Scene {
     const touch = deviceStore.get() === 'touch';
     if (touch) for (const h of this.itemHints) h.setItems([]);
     const items: HintItem[] = touch
-      ? [word('tap  move  ·  hold  one  ·  drag between panes  ·  tap a tab')]
+      ? [word('tap  move  ·  hold  one  ·  drag between panes  ·  tap a tab  ·  tap a slot')]
       : padMode
       ? [
           ...glyphs([menuGlyph(MENU_BUTTONS.confirm[0])], this.family),
@@ -837,6 +886,8 @@ export class InventoryScene extends Phaser.Scene {
             this.family,
           ),
           word('tabs  ·'),
+          ...glyphs([menuGlyph(MENU_BUTTONS.controls)], this.family),
+          word('slot  ·'),
           ...glyphs([menuGlyph(MENU_BUTTONS.back), ...glyphsFor(preset, 'inventory')], this.family),
           word('back'),
         ]
@@ -847,6 +898,8 @@ export class InventoryScene extends Phaser.Scene {
           word('one  ·  drag between panes  ·'),
           ...glyphs(['Tab'], 'keyboard'),
           word('tabs  ·'),
+          ...glyphs([keyboardBinding('item1'), keyboardBinding('item2')], 'keyboard'),
+          word('slot  ·'),
           ...glyphs([keyboardBinding('menu'), keyboardBinding('inventory')], 'keyboard'),
           word('back'),
         ];
@@ -899,7 +952,11 @@ export class InventoryScene extends Phaser.Scene {
       this.back();
       return;
     }
-    if (edges.includes(MENU_BUTTONS.confirm[0])) this.moveFocused(true);
+    if (edges.includes(MENU_BUTTONS.controls)) {
+      const itemId = this.cells[this.focus.pane][this.focus.index]?.itemId;
+      const change = itemId && this.loaded ? toggleAssign(this.inventory, itemId) : null;
+      if (change) this.assign(change.slot, change.itemId);
+    } else if (edges.includes(MENU_BUTTONS.confirm[0])) this.moveFocused(true);
     else if (edges.includes(MENU_BUTTONS.one)) this.moveFocused(false);
     else if (edges.includes(MENU_BUTTONS.tabPrev)) this.cycleTab(-1);
     else if (edges.includes(MENU_BUTTONS.tabNext)) this.cycleTab(1);

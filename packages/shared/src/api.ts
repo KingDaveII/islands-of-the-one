@@ -37,6 +37,9 @@ export const ApiRoute = {
   PlotsBuild: '/api/plots/build',
   PlotsMove: '/api/plots/move',
   PlotsTakeDown: '/api/plots/take-down',
+  InventorySlot: '/api/inventory/slot',
+  RunStart: '/api/run/start',
+  RunEnd: '/api/run/end',
 } as const;
 export type ApiRoute = (typeof ApiRoute)[keyof typeof ApiRoute];
 
@@ -110,6 +113,9 @@ export const ApiErrorCode = {
   // The weapon rack (docs/design/holding.md "The weapon rack", M2 Task 8).
   NotOwned: 'not-owned',
   NotReady: 'not-ready',
+  // Runs (docs/design/inventory.md "Runs"): a run id that isn't this Kindled's; a log longer than the time since its start.
+  NoRun: 'no-run',
+  RunTooFast: 'run-too-fast',
 } as const;
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
 
@@ -182,6 +188,94 @@ export interface InventoryResponse {
   pack: InventoryEntry[];
   store: InventoryEntry[];
   baskets: Record<string, InventoryEntry[]>;
+  /**
+   * The consumable slots (Q / F), one entry per slot: the item id assigned
+   * to it, or null. A choice saved on the profile, not a place: the items
+   * stay in the pack, and a slot shows how many of them it would take into
+   * a run (up to the slot's cap).
+   */
+  slots: (string | null)[];
+}
+
+/** POST /api/inventory/slot: assign a consumable to slot `slot` (0 is Q, 1 is F), or clear it with null. Answers the inventory. */
+export interface InventorySlotRequest {
+  slot: number;
+  itemId: string | null;
+}
+
+/**
+ * The most ticks a run's input log may carry (20 minutes at 60 Hz). The server refuses a longer one; the client
+ * sends the log at the cap when a run reaches it, and the run settles as left there.
+ */
+export const RUN_MAX_TICKS = 60 * 60 * 20;
+
+/**
+ * A run's log may not be longer than the real time since its start allows: ticks / 60 at most
+ * elapsed × RUN_PACE_FACTOR + RUN_PACE_SLACK_MS. Both times are the server's (its start and its end), and
+ * the client's sim never runs ahead of real time (at most 250 ms a frame; slow-mo only makes a log
+ * shorter), so a played run always fits; the factor and the second cover timer jitter. A log sent
+ * faster than it could be played (a script looping to the first chest) is refused. Off for playtests
+ * outside production (the smoke plays at `setSpeed(5)`).
+ */
+export const RUN_PACE_FACTOR = 1.25;
+export const RUN_PACE_SLACK_MS = 1000;
+
+/** Whether `ticks` of log fit in `elapsedMs` since the run's start (RUN_PACE_FACTOR, RUN_PACE_SLACK_MS). */
+export function runPaceOk(ticks: number, elapsedMs: number): boolean {
+  return (ticks * 1000) / 60 <= Math.max(0, elapsedMs) * RUN_PACE_FACTOR + RUN_PACE_SLACK_MS;
+}
+
+/**
+ * POST /api/run/start: the run's seed (the start screen's), weapon and,
+ * for playtests, the room templates by name (default: every one; refused in
+ * production). The server fills the slots from the pack and remembers all of it.
+ */
+export interface RunStartRequest {
+  seed: number;
+  weapon: string;
+  rooms?: string[];
+}
+
+/** One consumable slot as a run starts with it: the item and how many (0 and null when empty). */
+export interface RunSlot {
+  itemId: string | null;
+  count: number;
+}
+
+/** The answer to a run start: its id, and the slots the sim starts with (its config's `items`). */
+export interface RunStartResponse {
+  runId: string;
+  slots: RunSlot[];
+}
+
+/** POST /api/run/end: the run's packed input per tick, all of it; the server replays it. */
+export interface RunEndRequest {
+  runId: string;
+  inputs: number[];
+}
+
+/** How the replayed run ended: cleared, dead, or left before either. */
+export const RUN_END_STATUSES = ['cleared', 'dead', 'left'] as const;
+export type RunEndStatus = (typeof RUN_END_STATUSES)[number];
+
+/** One consumable a run settled: how many it used and found, and what that did to the pack and the store. */
+export interface RunSettledItem {
+  itemId: string;
+  used: number;
+  found: number;
+  /** The pack's change (negative: taken off). */
+  pack: number;
+  /** The store's change: what found didn't fit the pack, or what the pack couldn't cover of the used ones. */
+  store: number;
+}
+
+/** The answer to a run end: the server's replay (its status, ticks and state hash) and what it settled. */
+export interface RunEndResponse {
+  status: RunEndStatus;
+  ticks: number;
+  hash: number;
+  items: RunSettledItem[];
+  inventory: InventoryResponse;
 }
 
 /**
@@ -563,15 +657,112 @@ export function isInventoryEntry(value: unknown): value is InventoryEntry {
 const isEntryList = (value: unknown): value is InventoryEntry[] =>
   Array.isArray(value) && value.every(isInventoryEntry);
 
+const isSlotList = (value: unknown): value is (string | null)[] =>
+  Array.isArray(value) && value.length <= MAX_SLOTS && value.every((v) => v === null || typeof v === 'string');
+
 export function isInventoryResponse(value: unknown): value is InventoryResponse {
   return (
     isObject(value) &&
-    hasOnly(value, ['purse', 'pack', 'store', 'baskets']) &&
+    hasOnly(value, ['purse', 'pack', 'store', 'baskets', 'slots']) &&
     isEntryList(value.purse) &&
     isEntryList(value.pack) &&
     isEntryList(value.store) &&
     isObject(value.baskets) &&
-    Object.entries(value.baskets).every(([k, v]) => isStationId(k) && isEntryList(v))
+    Object.entries(value.baskets).every(([k, v]) => isStationId(k) && isEntryList(v)) &&
+    isSlotList(value.slots)
+  );
+}
+
+/** The most consumable slots a request may name (the tuning has 2; the server checks its own count). */
+const MAX_SLOTS = 8;
+const MAX_ID_LENGTH = 64;
+const MAX_ROOMS = 32;
+const isShortString = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0 && value.length <= MAX_ID_LENGTH;
+const isUint32 = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+
+/** Shape only: the route then checks the slot against the tuning and the item's kind. */
+export function isInventorySlotRequest(value: unknown): value is InventorySlotRequest {
+  return (
+    isObject(value) &&
+    hasOnly(value, ['slot', 'itemId']) &&
+    typeof value.slot === 'number' &&
+    Number.isInteger(value.slot) &&
+    value.slot >= 0 &&
+    value.slot < MAX_SLOTS &&
+    (value.itemId === null || isShortString(value.itemId))
+  );
+}
+
+/** Shape only: the route then checks the weapon and the room names against the data. */
+export function isRunStartRequest(value: unknown): value is RunStartRequest {
+  if (!isObject(value) || !hasOnly(value, ['seed', 'weapon', 'rooms'])) return false;
+  if (!isUint32(value.seed) || !isShortString(value.weapon)) return false;
+  return (
+    value.rooms === undefined ||
+    (Array.isArray(value.rooms) && value.rooms.length > 0 && value.rooms.length <= MAX_ROOMS && value.rooms.every(isShortString))
+  );
+}
+
+export function isRunSlot(value: unknown): value is RunSlot {
+  return (
+    isObject(value) &&
+    hasOnly(value, ['itemId', 'count']) &&
+    (value.itemId === null || typeof value.itemId === 'string') &&
+    isNonNegativeIntValue(value.count)
+  );
+}
+
+export function isRunStartResponse(value: unknown): value is RunStartResponse {
+  return (
+    isObject(value) &&
+    hasOnly(value, ['runId', 'slots']) &&
+    isShortString(value.runId) &&
+    Array.isArray(value.slots) &&
+    value.slots.length <= MAX_SLOTS &&
+    value.slots.every(isRunSlot)
+  );
+}
+
+/** Shape only: every input a packed uint32, at most RUN_MAX_TICKS of them. */
+export function isRunEndRequest(value: unknown): value is RunEndRequest {
+  return (
+    isObject(value) &&
+    hasOnly(value, ['runId', 'inputs']) &&
+    isShortString(value.runId) &&
+    Array.isArray(value.inputs) &&
+    value.inputs.length <= RUN_MAX_TICKS &&
+    value.inputs.every(isUint32)
+  );
+}
+
+const isIntValue = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value);
+const isNonNegativeIntValue = (value: unknown): value is number => isIntValue(value) && value >= 0;
+
+export function isRunSettledItem(value: unknown): value is RunSettledItem {
+  return (
+    isObject(value) &&
+    hasOnly(value, ['itemId', 'used', 'found', 'pack', 'store']) &&
+    typeof value.itemId === 'string' &&
+    isNonNegativeIntValue(value.used) &&
+    isNonNegativeIntValue(value.found) &&
+    isIntValue(value.pack) &&
+    isIntValue(value.store)
+  );
+}
+
+export function isRunEndResponse(value: unknown): value is RunEndResponse {
+  return (
+    isObject(value) &&
+    hasOnly(value, ['status', 'ticks', 'hash', 'items', 'inventory']) &&
+    typeof value.status === 'string' &&
+    (RUN_END_STATUSES as readonly string[]).includes(value.status) &&
+    isNonNegativeIntValue(value.ticks) &&
+    isUint32(value.hash) &&
+    Array.isArray(value.items) &&
+    value.items.every(isRunSettledItem) &&
+    isInventoryResponse(value.inventory)
   );
 }
 

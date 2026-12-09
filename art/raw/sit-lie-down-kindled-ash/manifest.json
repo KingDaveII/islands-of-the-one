@@ -1,0 +1,20 @@
+{
+ "job": "sit-lie-down-kindled-ash",
+ "date": "2026-12-09",
+ "issue": "#168",
+ "tool": "create_character_state (6 calls, 10 generations each, 60 in all; balance 2000 -> 1940)",
+ "seed": 1234 ,
+ "source": "Ash SS-01 character 507ec529-642d-4b0e-999b-731be937ba15; Sit is the source of the others, Lie is the source of Prop2",
+ "images_passed_as": "none: states of an existing character, nothing uploaded",
+ "states": {
+  "sit": {"character_id": "d8d11f86-5770-4dbe-9123-efaab81c2805", "used": "sit; picked as drawn"},
+  "lie": {"character_id": "1468023c-c716-4181-afdf-b51dba85c712", "used": "lie_down frame 2"},
+  "prop": {"character_id": "ec6bc7e2-54d3-4c7c-8cab-f4ab088f3cd6", "used": "no: barely differed from sit; retaken as lean2 and prop2"},
+  "lean": {"character_id": "306e25a3-4d06-4db5-88f2-f83cd40d2653", "used": "no: barely differed from sit; retaken as lean2"},
+  "prop2": {"character_id": "ab81ab32-63cc-4104-a32a-54701ad8ded4", "used": "lie_down frame 1 (about 15 degrees off the ground)"},
+  "lean2": {"character_id": "38906411-6451-4c8c-850b-b9378f9991f2", "used": "lie_down frame 0 (about 30 degrees back from upright)"}
+ },
+ "files": "<state>/<direction>.png, 64x64 rotations (south, east, west; sit, lie, prop, lean also north, south-east, south-west). E is the west drawing mirrored by the recipe (flipX).",
+ "edit_descriptions": "in art/jobs/sit-lie-down-kindled-ash.md",
+ "cleaning": "art/clean/kindled-ash-sheathed/_scripts/sit_lie.py"
+}

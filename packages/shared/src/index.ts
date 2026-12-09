@@ -28,4 +28,5 @@ export * from './kesh.js';
 export * from './scaffold.js';
 export * from './tide.js';
 export * from './away.js';
+export * from './consumables.js';
 export * from './rack.js';

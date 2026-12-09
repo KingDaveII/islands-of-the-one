@@ -1068,16 +1068,46 @@ describe('optional animations (milestones)', () => {
     delete anims.sit_E;
     const walk = anims.carry_walk_N;
     if (walk) walk.frames = walk.frames.slice(0, 5);
+    const lie = anims.lie_down_S;
+    if (lie) lie.frames = lie.frames.slice(0, 2);
     expect(tableProblems('kindled-test-sheathed', sheetWith(anims), KINDLED_SHEATHED_ANIMS)).toEqual([
       'run_stop_W is missing',
       'carry_walk_N has frames carry_walk_N_0, carry_walk_N_1, carry_walk_N_2, carry_walk_N_3, carry_walk_N_4; ' +
         'the table says carry_walk_N_0, carry_walk_N_1, carry_walk_N_2, carry_walk_N_3, carry_walk_N_4, carry_walk_N_5',
       'sit_E is missing (sit is optional until M2, but complete once present; required: M1)',
+      'lie_down_S has frames lie_down_S_0, lie_down_S_1; the table says lie_down_S_0, lie_down_S_1, lie_down_S_2',
     ]);
     // Combat rows don't belong on a sheathed sheet.
     expect(tableProblems('kindled-test-sheathed', sheathed([...required, ...KINDLED_ANIMS.filter((a) => a.name === 'dodge')]), KINDLED_SHEATHED_ANIMS)).toEqual([
       `animations outside the table: ${SPRITE_FACINGS.map((f) => `dodge_${f}`).sort().join(', ')}`,
     ]);
+  });
+
+  it('has sit and lie_down on the sheathed table (#168): optional M2 rows in S and E, complete once present', () => {
+    const rows = KINDLED_SHEATHED_ANIMS.filter((a) => ['sit', 'lie_down'].includes(a.name));
+    expect(rows.map((a) => [a.name, a.frames, a.fps, a.loop, a.hold, a.facings, a.milestone, isRequiredAnim(a)])).toEqual([
+      ['sit', 1, 0, false, true, ['S', 'E'], 'M2', false],
+      ['lie_down', 3, 6, false, true, ['S', 'E'], 'M2', false],
+    ]);
+    // Only on the sheathed sheet: the combat sheet refuses them.
+    expect(KINDLED_ANIMS.some((a) => a.name === 'lie_down')).toBe(false);
+    const required = KINDLED_SHEATHED_ANIMS.filter(isRequiredAnim);
+    const lie = KINDLED_SHEATHED_ANIMS.filter((a) => a.name === 'lie_down');
+    // Without the rows, or with both facings of lie_down, a sheathed sheet passes.
+    expect(tableProblems('kindled-test-sheathed', sheetWith(animsOf(required)), KINDLED_SHEATHED_ANIMS)).toEqual([]);
+    expect(tableProblems('kindled-test-sheathed', sheetWith(animsOf([...required, ...lie])), KINDLED_SHEATHED_ANIMS)).toEqual([]);
+    // With one facing only, or a facing it has no row for, it fails.
+    const oneFacing = animsOf([...required, ...lie]);
+    delete oneFacing.lie_down_E;
+    expect(tableProblems('kindled-test-sheathed', sheetWith(oneFacing), KINDLED_SHEATHED_ANIMS)).toEqual([
+      'lie_down_E is missing (lie_down is optional until M2, but complete once present; required: M1)',
+    ]);
+    const extra = { ...animsOf([...required, ...lie]), lie_down_N: { frames: ['idle_S_0'], frameRate: 6, repeat: 0, hold: true } };
+    expect(tableProblems('kindled-test-sheathed', sheetWith(extra), KINDLED_SHEATHED_ANIMS)).toEqual([
+      'animations outside the table: lie_down_N',
+    ]);
+    const onCombat = { ...animsOf(m1), lie_down_S: { frames: ['idle_S_0'], frameRate: 6, repeat: 0, hold: true } };
+    expect(tableProblems('kindled-test', sheetWith(onCombat), KINDLED_ANIMS)).toEqual(['animations outside the table: lie_down_S']);
   });
 
   it('has run in the Kindled table (8 frames, 8 facings, looping, M1), required now that ART drew it', () => {

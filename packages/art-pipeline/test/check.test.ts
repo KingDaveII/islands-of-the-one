@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { checkAll, recipeNames } from '../src/sheets.js';
+import { checkIconBoard } from '../src/icons.js';
+import { checkAll, recipeNames, REPO_ROOT } from '../src/sheets.js';
 
 /**
  * `pnpm art:check` as a test, so `pnpm check` covers it: every committed
@@ -13,5 +14,9 @@ describe('art:check', () => {
 
   it('rebuilds every committed recipe to the committed outputs, byte for byte', () => {
     expect(checkAll()).toEqual([]);
+  });
+
+  it('builds the item-icon review board from the committed icon sheet', () => {
+    expect(checkIconBoard(REPO_ROOT)).toEqual([]);
   });
 });

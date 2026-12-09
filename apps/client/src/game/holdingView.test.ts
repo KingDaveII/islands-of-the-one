@@ -533,6 +533,7 @@ describe('the prompt and the props', () => {
         pack: [{ itemId: 'black-stone', quantity: 120 }],
         store: [],
         baskets: {},
+        slots: [null, null],
       }),
     ).toBe('3/20');
     expect(
@@ -541,6 +542,7 @@ describe('the prompt and the props', () => {
         pack: [],
         store: [],
         baskets: {},
+        slots: [null, null],
       }),
     ).toBe(120);
     expect(purseGin(null)).toBe(0);

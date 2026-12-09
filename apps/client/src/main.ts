@@ -27,6 +27,7 @@ import { TestScene } from './scenes/TestScene.js';
 import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
+import { serverRuns } from './game/serverRun.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
 import { DebugOverlay } from './ui/debugOverlay.js';
@@ -160,11 +161,20 @@ function startGame(): void {
   const hooks = {
     game,
     scene: activeGame,
-    /** Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room). */
-    startRun(seed: number, weapon = 'hookblade', rooms?: string[]): void {
+    /**
+     * Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room). Signed in,
+     * the server starts it first (the slots filled from the pack); resolves once the run's scene is started.
+     */
+    async startRun(seed: number, weapon = 'hookblade', rooms?: string[]): Promise<void> {
+      // Stopping a run's scene sends its log to the server; the start below waits its turn behind it.
       game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
-      const data: GameData = rooms ? { seed, weapon, rooms } : { seed, weapon };
+      const serverRun = await serverRuns.begin(rooms ? { seed, weapon, rooms } : { seed, weapon });
+      const data: GameData = { seed, weapon, ...(rooms ? { rooms } : {}), ...(serverRun ? { serverRun } : {}) };
       game.scene.start('game', data);
+    },
+    /** The latest run the server settled: its replay's status, ticks and hash, and what it settled (null before one). */
+    runSettle() {
+      return serverRuns.last();
     },
     /** The tile room at 1× (its pieces and doors as drawn now) as a PNG data URL, or null outside a run. */
     roomImage(): Promise<string | null> {

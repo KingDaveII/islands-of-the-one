@@ -24,6 +24,11 @@ export interface Config {
    * where Caddy sits on the compose network (the server publishes no port).
    */
   trustProxy: boolean | string;
+  /**
+   * Playtest runs (docs/design/inventory.md "Runs"): a run start may name room templates and a run's end
+   * skips the pace check, so the smoke and the screenshot tools work at `setSpeed`. Everywhere but production.
+   */
+  playtestRuns: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -41,6 +46,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     version: env.APP_VERSION || 'dev',
     secureCookies: production,
     trustProxy: parseTrustProxy(env.TRUST_PROXY, production),
+    playtestRuns: !production,
   };
 }
 

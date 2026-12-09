@@ -197,9 +197,8 @@ ICONS["ration"] = [
 # with a bronze cord. Bread end left, cloth right: reads on a lit and on a sunken slot (dark outline all round).
 
 ORDER = ["sealed-gin", "wild-sliver", "glass-chip", "deep-glass", "twisted-log", "black-stone",
-         "streaked-stone", "grey-seeds", "pale-grain"]
-# "ration" is drawn above but stays out of ORDER (so out of the built sheet) until #204 adds the item to
-# items.json; #204 then appends "ration" to ORDER together with the item.
+         "streaked-stone", "grey-seeds", "pale-grain", "ration"]
+# "ration" joined ORDER with the item in items.json (#204).
 
 
 def rgb(name):

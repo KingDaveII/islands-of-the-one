@@ -1,5 +1,8 @@
 import {
+  fillSlots,
+  isSlotItem,
   itemDef,
+  ITEMS,
   packSlots,
   PACK_SLOTS,
   SKILL_NAMES,
@@ -8,6 +11,7 @@ import {
   type InventoryResponse,
   type ItemKind,
   type PackSlot,
+  type RunSlot,
   type WordDef,
   wordDef,
 } from '@iot/shared';
@@ -60,11 +64,61 @@ export const PACK_ROWS = PACK_SLOTS / PACK_COLS;
 /** One drawn cell: an item and the count in that cell, or empty. */
 export type Cell = PackSlot | null;
 
-/** The two consumable slots under the pack (Q / F): empty until consumables exist. */
+/** The two consumable slots under the pack (Q / F, the `item1` and `item2` bindings). */
 export const CONSUMABLE_SLOTS = ['item1', 'item2'] as const;
 
+/**
+ * What each consumable slot shows: its item and how many of the pack's it
+ * would take into the next run (up to the slot's cap; two slots of one item
+ * share the pack), the same rule the server fills a run's slots with.
+ */
+export function slotViews(inventory: InventoryResponse): RunSlot[] {
+  return fillSlots(
+    CONSUMABLE_SLOTS.map((_, i) => inventory.slots[i] ?? null),
+    inventory.pack,
+  );
+}
+
+/** The consumables a slot can be given: the ones held in the pack or the store, in items.json order. */
+export function slotCandidates(inventory: InventoryResponse): string[] {
+  const held = new Set([...inventory.pack, ...inventory.store].map((e) => e.itemId));
+  return ITEMS.filter((item) => held.has(item.id) && isSlotItem(item.id)).map((item) => item.id);
+}
+
+/** A click or tap on a slot: the next consumable held after the one it has, then empty, then the first again. */
+export function cycleSlot(inventory: InventoryResponse, slot: number): string | null {
+  const options = slotCandidates(inventory);
+  const current = inventory.slots[slot] ?? null;
+  if (current === null) return options[0] ?? null;
+  const i = options.indexOf(current);
+  return i < 0 ? (options[0] ?? null) : (options[i + 1] ?? null);
+}
+
+/**
+ * The slot key (Q or F) on a focused or hovered item: a consumable goes in
+ * that slot, or comes out of it when it is already there. Anything else:
+ * no change (null).
+ */
+export function keyAssign(inventory: InventoryResponse, slot: number, itemId: string): { slot: number; itemId: string | null } | null {
+  if (!isSlotItem(itemId)) return null;
+  return { slot, itemId: inventory.slots[slot] === itemId ? null : itemId };
+}
+
+/**
+ * The pad's assign button on a focused consumable: out of the slot holding
+ * it, else into the first empty slot, else into the first slot.
+ */
+export function toggleAssign(inventory: InventoryResponse, itemId: string): { slot: number; itemId: string | null } | null {
+  if (!isSlotItem(itemId)) return null;
+  const slots = CONSUMABLE_SLOTS.map((_, i) => inventory.slots[i] ?? null);
+  const holding = slots.indexOf(itemId);
+  if (holding >= 0) return { slot: holding, itemId: null };
+  const empty = slots.indexOf(null);
+  return { slot: empty >= 0 ? empty : 0, itemId };
+}
+
 /** An inventory with nothing in it. */
-export const EMPTY_INVENTORY: InventoryResponse = { purse: [], pack: [], store: [], baskets: {} };
+export const EMPTY_INVENTORY: InventoryResponse = { purse: [], pack: [], store: [], baskets: {}, slots: [null, null] };
 
 /** The kind of an item id (an id this build doesn't know counts as a material, the plainest kind). */
 const kindOf = (itemId: string): ItemKind => itemDef(itemId)?.kind ?? 'material';

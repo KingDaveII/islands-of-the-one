@@ -74,12 +74,14 @@
   "missing": [
     "carry_idle (all facings)",
     "carry_walk (all facings)",
-    "sit (all facings)"
+    "sit (all facings)",
+    "lie_down (all facings)"
   ],
   "optional": [
     "carry_idle (M2)",
     "carry_walk (M2)",
-    "sit (M2)"
+    "sit (M2)",
+    "lie_down (M2)"
   ],
   "skinProblems": [],
   "missingPoints": [],

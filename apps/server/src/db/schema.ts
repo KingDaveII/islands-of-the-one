@@ -65,6 +65,14 @@ export const kindled = pgTable('kindled', {
    * can fight. Migration 0010, expand-only.
    */
   runWeapon: text('run_weapon'),
+  /**
+   * The consumable slots (Q / F): which item each holds, a choice the player
+   * makes in the inventory (docs/design/inventory.md "The consumable slots"),
+   * one entry per slot, an item id of kind `consumable` or null. Not a place:
+   * the items stay in the pack. Null: nothing assigned. Migration 0011,
+   * expand-only.
+   */
+  consumableSlots: jsonb('consumable_slots').$type<(string | null)[]>(),
 });
 
 /**
@@ -272,6 +280,40 @@ export const awayCards = pgTable('away_cards', {
   levels: jsonb('levels').$type<Record<string, { from: number; to: number }>>().notNull(),
 });
 
+/**
+ * A run (docs/design/inventory.md "Runs"): what the server fixed at its
+ * start, so the end can replay it: the seed, the weapon, the room templates
+ * by name (null: all of rooms.json) and the consumable slots as filled from
+ * the pack (jsonb: one { itemId, count } per slot). `ended_at` is set once,
+ * when the run is settled (`status` cleared, dead or left, `result` the
+ * settle's answer) or abandoned (a later run started first: `status`
+ * abandoned, nothing settled). Migration 0011, expand-only.
+ */
+export const runs = pgTable(
+  'runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kindledId: uuid('kindled_id')
+      .notNull()
+      .references(() => kindled.id, { onDelete: 'cascade' }),
+    seed: bigint('seed', { mode: 'number' }).notNull(),
+    weapon: text('weapon').notNull(),
+    rooms: jsonb('rooms').$type<string[]>(),
+    slots: jsonb('slots').$type<{ itemId: string | null; count: number }[]>().notNull(),
+    startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
+    endedAt: timestamp('ended_at', { withTimezone: true }),
+    status: text('status'),
+    result: jsonb('result').$type<Record<string, unknown>>(),
+    /**
+     * The tide the run was settled in (`tideIndex` of `ended_at`): the per-tide cap on found consumables sums the
+     * credited finds (`result.items[].found`) of the Kindled's runs settled in the running tide. Null when not
+     * settled. Migration 0012, expand-only.
+     */
+    tide: integer('tide'),
+  },
+  (t) => [index('runs_kindled_id_idx').on(t.kindledId)],
+);
+
 export type Account = typeof accounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type KindledRow = typeof kindled.$inferSelect;
@@ -284,3 +326,4 @@ export type PlotRow = typeof plots.$inferSelect;
 export type BasketCycleRow = typeof basketCycles.$inferSelect;
 export type PlotPieceRow = typeof plotPieces.$inferSelect;
 export type AwayCardRow = typeof awayCards.$inferSelect;
+export type RunRow = typeof runs.$inferSelect;

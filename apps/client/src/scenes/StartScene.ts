@@ -7,6 +7,7 @@ import { controlsStore } from '../game/controlsStore.js';
 import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
+import { serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
@@ -45,6 +46,8 @@ const HINT_PANEL_PAD = 6;
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
+  /** A run start is with the server: the screen waits for it and takes no second one. */
+  private starting = false;
   weapon = 'hookblade';
   /** The line under the weapon's name: LORE's when it came from the rack, else nothing (playtests read it). */
   weaponLine: string | null = null;
@@ -71,6 +74,7 @@ export class StartScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.starting = false;
     registerSheetFrames(this);
     registerFonts(this);
     this.cameras.main.setBackgroundColor(Palette.hollow);
@@ -329,9 +333,16 @@ export class StartScene extends Phaser.Scene {
   }
 
   startRun(): void {
+    if (this.starting) return;
+    this.starting = true;
     const seed = parseSeed(this.seedText || '0');
-    const data: GameData = { seed, weapon: this.weapon };
-    this.scene.start('game', data);
+    const weapon = this.weapon;
+    // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
+    void serverRuns.begin({ seed, weapon }).then((serverRun) => {
+      if (!this.scene.isActive()) return;
+      const data: GameData = serverRun ? { seed, weapon, serverRun } : { seed, weapon };
+      this.scene.start('game', data);
+    });
   }
 
   override update(): void {

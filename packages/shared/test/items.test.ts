@@ -59,6 +59,7 @@ describe('items.json', () => {
       'streaked-stone',
       'grey-seeds',
       'pale-grain',
+      'ration',
       'hookblade',
       'sling',
       'keelmaul',
@@ -105,6 +106,12 @@ describe('items.json', () => {
     expect(itemDef('streaked-stone')?.skill).toBe('mining');
     expect(itemDef('grey-seeds')?.skill).toBe('farming');
     expect(itemDef('pale-grain')?.skill).toBe('farming');
+    // The Ration (GAME DESIGN, The Ration): a consumable whose kind line names Cooking, LORE's card (§16.3).
+    expect(itemDef('ration')).toMatchObject({ kind: 'consumable', skill: 'cooking', plural: 'rations' });
+    expect(itemDef('ration')?.description).toBe(
+      "Hard bread wrapped in sailcloth, from a sailor's pack. Nobody came back for it. It tastes of little and fills you up.",
+    );
+    expect(SKILL_NAMES.cooking).toBe('Cooking');
     expect(itemDef('wild-sliver')?.skill).toBeNull();
     expect(ITEM_KINDS).toEqual(['currency', 'sparkglass', 'material', 'consumable', 'lore', 'weapon']);
     for (const item of ITEMS) expect(item.kit === null, item.id).toBe(item.kind !== 'weapon');
@@ -122,6 +129,7 @@ describe('items.json', () => {
       'streaked-stone': 'streaked stone',
       'grey-seeds': 'grey seeds',
       'pale-grain': 'pale grain',
+      ration: 'rations',
       hookblade: 'hookblades',
       sling: 'slings',
       keelmaul: 'keelmauls',
@@ -247,6 +255,7 @@ describe('ledger vocabulary', () => {
       'sow',
       'build',
       'kit',
+      'run',
     ]);
     expect(isInventoryReason('trade')).toBe(true);
     expect(isInventoryReason('theft')).toBe(false);

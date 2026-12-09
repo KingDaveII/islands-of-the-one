@@ -1,12 +1,14 @@
 import { PACK_SLOTS, type InventoryResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  cycleSlot,
   EMPTY_INVENTORY,
   filterTab,
   headerLine,
   headerTotals,
   initials,
   INVENTORY_TABS,
+  keyAssign,
   litPane,
   maxScroll,
   moveFocus,
@@ -20,8 +22,11 @@ import {
   refusalPane,
   refusalVisible,
   scrollToShow,
+  slotCandidates,
+  slotViews,
   storeCells,
   TAB_LABELS,
+  toggleAssign,
   tooltipLines,
   wordKindLine,
   wordLine,
@@ -43,6 +48,7 @@ const inventory: InventoryResponse = {
     { itemId: 'later-thing', quantity: 7 },
   ],
   baskets: { field: [{ itemId: 'pale-grain', quantity: 9 }] },
+  slots: [null, null],
 };
 
 describe('the inventory screen layout', () => {
@@ -315,5 +321,51 @@ describe('the Words tab (M2 Task 5)', () => {
       text: '"Tilled ground." Ground that\'s ready to be worked. Earth.',
       count: "A word, not an item. Once learned, it's yours for good.",
     });
+  });
+});
+
+describe('the consumable slots', () => {
+  const withRations = (pack: number, store: number, slots: (string | null)[]): InventoryResponse => ({
+    ...EMPTY_INVENTORY,
+    pack: pack > 0 ? [{ itemId: 'ration', quantity: pack }] : [],
+    store: store > 0 ? [{ itemId: 'ration', quantity: store }] : [],
+    slots,
+  });
+
+  it('show the count the next run takes from the pack: up to 5 a slot, two slots of one item sharing it', () => {
+    expect(slotViews(withRations(1, 0, ['ration', null]))).toEqual([
+      { itemId: 'ration', count: 1 },
+      { itemId: null, count: 0 },
+    ]);
+    expect(slotViews(withRations(7, 30, ['ration', 'ration']))).toEqual([
+      { itemId: 'ration', count: 5 },
+      { itemId: 'ration', count: 2 },
+    ]);
+    expect(slotViews(withRations(0, 30, [null, 'ration']))).toEqual([
+      { itemId: null, count: 0 },
+      { itemId: 'ration', count: 0 },
+    ]);
+  });
+
+  it('a click cycles a slot through the consumables held, then empty', () => {
+    expect(slotCandidates(inventory)).toEqual([]);
+    expect(cycleSlot(EMPTY_INVENTORY, 0)).toBeNull();
+    expect(slotCandidates(withRations(0, 3, [null, null]))).toEqual(['ration']);
+    expect(cycleSlot(withRations(2, 0, [null, null]), 0)).toBe('ration');
+    expect(cycleSlot(withRations(2, 0, ['ration', null]), 0)).toBeNull();
+  });
+
+  it('Q or F puts a consumable in that slot or takes it out; the pad button toggles it; other items do nothing', () => {
+    const inv = withRations(2, 0, [null, null]);
+    expect(keyAssign(inv, 1, 'ration')).toEqual({ slot: 1, itemId: 'ration' });
+    expect(keyAssign(withRations(2, 0, [null, 'ration']), 1, 'ration')).toEqual({ slot: 1, itemId: null });
+    expect(keyAssign(inv, 0, 'black-stone')).toBeNull();
+    expect(toggleAssign(inv, 'ration')).toEqual({ slot: 0, itemId: 'ration' });
+    expect(toggleAssign(withRations(2, 0, [null, 'ration']), 'ration')).toEqual({ slot: 1, itemId: null });
+    expect(toggleAssign(inv, 'wild-sliver')).toBeNull();
+  });
+
+  it("the Ration's tooltip names Cooking on its kind line", () => {
+    expect(tooltipLines('ration', 2, 'pack')).toMatchObject({ name: 'Ration', kind: 'Consumable · Cooking', count: '2 in pack' });
   });
 });

@@ -7,6 +7,7 @@ import {
   itemOrder,
   kindFitsPlace,
   MAX_QUANTITY,
+  normalizeSlots,
   PACK_SLOTS,
   packSlotCount,
   storeLimitOf,
@@ -420,7 +421,13 @@ export function createInventory(db: Database, options: InventoryOptions = {}): I
     holdings,
 
     async view(kindledId, tx) {
-      const out: InventoryResponse = { purse: [], pack: [], store: [], baskets: {} };
+      // The consumable slots are a choice on the profile, not a place (docs/design/inventory.md).
+      const [k] = await (tx ?? db)
+        .select({ slots: kindled.consumableSlots })
+        .from(kindled)
+        .where(eq(kindled.id, kindledId))
+        .limit(1);
+      const out: InventoryResponse = { purse: [], pack: [], store: [], baskets: {}, slots: normalizeSlots(k?.slots) };
       for (const h of await holdings(kindledId, tx)) {
         const entry: InventoryEntry = { itemId: h.itemId, quantity: h.quantity };
         const station = basketStation(h.place);

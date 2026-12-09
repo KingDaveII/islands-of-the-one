@@ -87,6 +87,7 @@ describe('inventory.apply', () => {
       pack: [],
       store: [{ itemId: 'twisted-log', quantity: 5 }],
       baskets: {},
+      slots: [null, null],
     });
     const ledger = await inv.ledger(k);
     expect(ledger).toMatchObject([
@@ -139,6 +140,7 @@ describe('inventory.apply', () => {
         quarry: [{ itemId: 'black-stone', quantity: 2 }],
         field: [{ itemId: 'pale-grain', quantity: 7 }],
       },
+      slots: [null, null],
     });
   });
 
@@ -729,7 +731,7 @@ describe('the inventory API', () => {
     await post(ApiRoute.Kindled, { name: 'Iltani', remembrance: 'tide' }, cookie);
     const empty = await get(cookie);
     expect(empty.statusCode).toBe(200);
-    expect(empty.json()).toEqual({ purse: [], pack: [], store: [], baskets: {} });
+    expect(empty.json()).toEqual({ purse: [], pack: [], store: [], baskets: {}, slots: [null, null] });
 
     const local = createInventory(db.db);
     const grant = (itemId: string, quantity: number, place?: Place) =>
@@ -759,6 +761,7 @@ describe('the inventory API', () => {
         { itemId: 'black-stone', quantity: 60 },
       ],
       baskets: { field: [{ itemId: 'pale-grain', quantity: 9 }] },
+      slots: [null, null],
     });
   });
 

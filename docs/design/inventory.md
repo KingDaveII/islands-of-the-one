@@ -17,7 +17,7 @@ on load (`validateItemsData`; a bad file throws, and `packages/shared/test/items
 | `kind`        | `currency`, `sparkglass`, `material`, `consumable`, `lore` or `weapon` (`ITEM_KINDS`)                     |
 | `stackLimit`  | the most of the item one place holds (a positive integer), or `"unlimited"`; see "Places" for which apply |
 | `description` | LORE's card text, word for word, only characters the game can draw                                        |
-| `skill`       | optional: `woodcutting`, `mining` or `farming` (`ITEM_SKILLS`), the tooltip's kind line names it          |
+| `skill`       | optional: `woodcutting`, `mining`, `farming` (the gathering skills, `GATHERING_SKILLS`, which have XP) or `cooking` (the skill that makes the item; no station or XP yet) (`ITEM_SKILLS`); the tooltip's kind line names it |
 | `kit`         | a weapon's moves in input order, as the rack shows them (GAME DESIGN; M2 Task 8): the Hookblade's `["Arc", "Hook-thrust", "Haul"]`. Required and non-empty on a weapon that can fight (`weaponCanFight`: unlocked in `tuning.json`'s `weaponRoster` with data in `weapons`), allowed empty on a locked one, allowed on no other kind |
 
 No id or name may use a word the glossary retires (`RETIRED_WORDS`: void, island, tether, crystal,
@@ -29,7 +29,11 @@ The M2 items: **sealed gin** (`sealed-gin`, the currency unit); Sparkglass as **
 (`wild-sliver`), **humming glass** (`glass-chip`, renamed from "glass chip" in M2 Task 3a; the id
 stays) and **deep glass** (`deep-glass`); the materials **twisted log** (Woodcutting), **black
 stone** and **streaked stone** (Mining), **grey seeds** and **pale grain** (Farming). Currency and
-Sparkglass are unlimited; materials stop at 9,999. There are no consumable or lore items yet. **The weapons**
+Sparkglass are unlimited; materials stop at 9,999. **The Ration** (`ration`, #204; GAME DESIGN's spec in
+`game-design.md` → Combat → The Ration) is the first consumable: plural `rations`, kind line "Consumable · Cooking",
+LORE's card (Lore §16.3) word for word, stack limit 9,999; its effect numbers stay in `tuning.json`'s
+`consumables.ration` (`healFraction`, `durationMs`, and `stackMax` 5, the cap of one consumable slot, not of the item),
+which no longer carries a name. There are no lore items yet. **The weapons**
 (M2 Task 8, [holding.md](holding.md) §14): **Hookblade** (`hookblade`), **Sling** (`sling`) and **Keelmaul**
 (`keelmaul`), LORE's cards word for word, plurals `hookblades`, `slings`, `keelmauls`, stack limit 1, no skill. A
 weapon's id must be a key of `tuning.json`'s `weapons` or an entry of its `weaponRoster` (`WEAPON_IDS`,
@@ -52,13 +56,13 @@ Every item a Kindled holds is in exactly one place
 | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `purse`              | currency only (`sealed-gin`) | the item's `stackLimit` (unlimited today). Takes no slot, never lost.                                                                                  |
 | `pack`               | everything but currency and weapons | `packSlots` (20) slots in all; an item takes `ceil(quantity / slotSize(kind))` of them. What a Kindled carries abroad; death costs only this.          |
-| `store`              | everything but currency and weapons | one stack per item, up to `storeLimit(kind)` (material 9,999) and the item's `stackLimit` (so Sparkglass is unlimited). Reachable only on the holding. |
+| `store`              | everything but currency and weapons | one stack per item, up to `storeLimit(kind)` (material 9,999, consumable 999) and the item's `stackLimit` (so Sparkglass is unlimited). Reachable only on the holding. |
 | `rack`               | weapons only, one of each    | the weapon rack by the Writ post (M2 Task 8, [holding.md](holding.md) §14): where every weapon a Kindled owns hangs. `inventory.apply` refuses a weapon anywhere else (`wrong-place`), anything else on the rack (`wrong-place`) and a second of one weapon (`stack-limit`, the weapon's limit of 1). Nothing moves to or from it by the API (`canMove`): a weapon is given, never moved. |
 | `basket:<stationId>` | what that station makes      | none: what the 48 h rule produced waits there ([holding](holding.md)). `stationId` is a station of stations.json, kebab-case.                       |
 
 The numbers live in [`packages/shared/data/inventory.json`](../../packages/shared/data/inventory.json)
 (`packSlots`, `slotSize` by kind: material 50, Sparkglass 99, consumable 5, lore 1; currency and weapons
-take none; `storeLimit` by kind), validated on load like `items.json` (`validateInventoryData`). They are GAME DESIGN's starting
+take none; `storeLimit` by kind: material 9,999, consumable 999, GAME DESIGN's proposal for a stocked pantry), validated on load like `items.json` (`validateInventoryData`). They are GAME DESIGN's starting
 values. "Store: twisted logs full." reads as one stack per item; if "unlimited slots" meant several
 9,999 stacks of one item, that is a data change later.
 
@@ -84,7 +88,7 @@ the item tables.
   may span several Kindleds (a trade); each (Kindled, item, place) appears at most once in it (merge
   the deltas; the same item in two places is two changes).
 - **reason**: one of `InventoryReason` in shared code: `grant`, `gather`, `harvest`, `feed-writ`,
-  `craft`, `trade`, `admin`, `move`, `gift`, `name-plot`, `sow`, `build`, `kit`. `gather` is a station's yield credited into its basket when the
+  `craft`, `trade`, `admin`, `move`, `gift`, `name-plot`, `sow`, `build`, `kit`, `run`. `gather` is a station's yield credited into its basket when the
   holding settles ([holding.md](holding.md) §3): one row per settle, in the settle's transaction, with
   the ref `act:<kindled>:<started_at>:<credited>-<new total>` so a stretch's cycles are paid once.
   `gift` is what an NPC gives: Kesh's first sliver and the tide's, one `wild-sliver` into the pack
@@ -97,11 +101,14 @@ the item tables.
   take-down whose refund doesn't fit the store is refused whole. `kit` is what a Kindled is given to start with
   (M2 Task 8): the weapons of `scaffold.json`'s `kit` (the Hookblade alone; GAME DESIGN) onto the rack, by the first
   holding request of a Kindled who owns no weapon, under the ref `kit:<kindledId>:<weaponId>` so racing requests and
-  repeats give it once; behind `m2Scaffold`, since M3's wreck replaces it ([holding.md](holding.md) §14).
+  repeats give it once; behind `m2Scaffold`, since M3's wreck replaces it ([holding.md](holding.md) §14). `run` is a
+  run's settle ("Runs" below): the consumables it used off the pack, the ones it found onto the pack and, for what no
+  longer fits, the store, one set per run under the ref `run:<runId>`.
 - **overfillStore** (optional): lets the store's stacks go past their limits for this set, the purse and
   the pack keeping theirs. Only for a refund that must land whatever the store holds: every piece of a
   plot taken down by a Ground-changing rename or the `plots:pieces --clear` CLI (nothing is ever
-  destroyed). No route takes it.
+  destroyed), and a run's settle (a run always ends on the holding: nothing found is lost or refused). No route
+  takes it from the client.
 - **ref** (optional, at most 200 characters): an idempotency key, e.g. `trade:<id>` or
   `harvest:<station>:<cycle>`. A change set with a ref already in the ledger is not applied again:
   `apply` answers `duplicate: true` with the ledger rows of the first time, even when the two calls
@@ -188,19 +195,100 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | -------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | `GET /api/inventory`       |                                  | `200` `{ purse, pack, store, baskets }` · `401` not-signed-in · `404` no-kindled                                         |
 | `POST /api/inventory/move` | `{ itemId, from, to, quantity }` | `200` the new inventory · `400` bad-request · `409` pack-full / stack-limit / insufficient / wrong-place · `401` · `404` |
+| `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
+| `POST /api/run/start`      | `{ seed, weapon, rooms? }`       | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; `rooms` in production, or an unknown one) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
+| `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
-`baskets` is keyed by station id. The rack is not in the answer: `GET /api/holding` carries it as `rack`
+`baskets` is keyed by station id; `slots` is the consumable slots' choice, one entry per slot, an item id or null
+("The consumable slots" below). The rack is not in the answer: `GET /api/holding` carries it as `rack`
 ([holding.md](holding.md) §14). A move is allowed between `pack` and `store` both ways, and from a
 `basket:*` to `store` (the holding's take-all goes through the same change set, server-side, moving
 only what fits: [holding.md](holding.md) §3); nothing else moves by this route, and the purse is
 never a move target (`wrong-place`). The guard refuses unknown fields and non-positive or non-integer
 quantities; nothing is clamped silently. The store is reachable only on the holding:
 `canReachStore(kindled)` in `move.ts` returns true today, since M2 has no other place a Kindled can
-be (the M1 run is a client-side test); voyages (M3) make it real.
+be (a run always ends back on the holding); voyages (M3) make it real.
 
 The move changed `GET /api/inventory`'s shape from Task 2's `{ items: [{ item, quantity }] }`, so
-`PROTOCOL_VERSION` is 2.
+`PROTOCOL_VERSION` is 2. `slots` in the answer and the run routes (#204) made it 9.
+
+## The consumable slots
+
+The two consumable slots (Q and F; `tuning.json` `consumables.slots`) are not a place: each is a choice the player
+makes in the inventory, saved on the profile (`kindled.consumable_slots`, jsonb, one entry per slot, an item id or
+null; migration 0011), and the items stay in the pack, counted once. A slot takes an item of kind `consumable` that
+the run knows (a cap in `tuning.json` `consumables`; `isSlotItem` in `packages/shared/src/consumables.ts`); two slots
+may name the same item. What a slot shows, and what the next run takes, is `fillSlots`: in slot order, up to the
+slot's cap (`stackMax`, 5) of what the pack still has of its item. The inventory and the server use the same
+function, so the count under Q is the count the run starts with. A consumable found in a run that no slot holds goes
+into the first empty slot when the run settles, as the sim put it there.
+
+## Runs
+
+Engineering's run verification (`engineering.md`: the client uploads the input log, the server replays it before it
+grants anything), for the consumables first. The sim never reads the inventory, and the client decides nothing
+(`apps/server/src/runs/`):
+
+- **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`) and the room
+  names (playtests only, refused in production; default every template), fills the slots from the pack (`fillSlots`) and stores the run
+  (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011). The answer's `slots` become the
+  run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
+  in the pack. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
+  nothing; its end answers `no-run`.
+- **End** (`POST /api/run/end`). The client sends the whole input log (at most `RUN_MAX_TICKS`, 20 minutes; the body
+  limit fits it) when the run ends or when the player leaves it (the gear, a new run). A run that reaches the cap
+  sends its log then (`logToSend` in `apps/client/src/game/serverRun.ts`), and it settles as `left` at the cap: the
+  sim has no clean mid-run end, so the run plays on and what comes after counts for nothing; the banner says "TIME ·
+  ONLY THE FIRST 20 MINUTES COUNT". A refused end shows on the results screen ("Not counted: …"), never only in the
+  console.
+- **Pace.** A log longer than the server's clock allows since the run's start is refused (`run-too-fast`, 409; the
+  run stays open): ticks / 60 at most elapsed × 1.25 + 1 s (`runPaceOk`, `RUN_PACE_FACTOR`, `RUN_PACE_SLACK_MS`).
+  Both times are the server's, and the client's sim never runs ahead of real time (at most 250 ms a frame; slow-mo
+  only shortens a log), so a played run always fits; a script looping start → a log to the first chest → end at once
+  does not. Playtests outside production skip it (`playtestRuns`, `Config.playtestRuns`: everywhere but
+  `NODE_ENV=production`), with `rooms`, so the smoke and the screenshot tools work at `setSpeed(5)`.
+- **Cost and limits.** The replay runs on the server's one event loop: about 10 µs a tick, so a 20-minute log holds it
+  for about 0.7 s (more with a crowded room). The run routes are rate-limited per session (the cookie's token, not the
+  address): 10 starts and 20 ends a minute (`DEFAULT_RATE_LIMITS`). The pace and the limits bound the work a script
+  can make the server do; what a loop of short runs can take is bounded by the two rules below (a left run's finds,
+  the per-tide cap).
+- **Settle.** The server replays the log from what it stored, with its own tuning and rooms (never the client's;
+  live F2 edits are not replayed), and reads the slots at the end and every chest's `chestOpened` event (`count` into
+  the slots, `found` what it held, the rest having waited in the run's loot; `roomCleared`, whether its room was Calm,
+  fully cleared, at the opening tick). Per consumable (`apps/server/src/runs/settle.ts`):
+  - used = start + taken − end, `taken` counting every chest;
+  - **found counts by outcome** (GAME DESIGN, The Ration, "Into a run and out of it"; `keepsFinds`): a cleared run
+    and a death keep every chest's finds; a **left** run only those of chests opened with `roomCleared`, so leaving
+    right after the first chest of a room still fighting gains nothing. An abandoned run is never replayed and
+    settles nothing;
+  - **the per-tide cap** (GAME DESIGN, "Found"; `capFinds`): found is credited only up to what is left of the
+    item's `foundPerTide` (`inventory.json` `consumables.ration.foundPerTide`, 5; `foundPerTide()` in
+    `packages/shared/src/places.ts`) after the finds credited by the Kindled's runs settled in the running tide. The
+    tide is the holding's (`tideIndex` of the settle's time, `packages/shared/src/tide.ts`, the full of the tide in
+    `data/tide.json`, the same tide as Kesh's sliver). Each settled run stores its tide (`runs.tide`, migration 0012)
+    and its credited finds (`result.items[].found`); the cap sums those. Chests past the cap still open in the run
+    and show their float; the surplus is not added;
+  - **the pack's net change** is credited found − max(0, used − U), U being every uncredited find (chests opened
+    while their room fought on a left run, plus finds over the per-tide cap on any run; `netChange`, GAME DESIGN's
+    ruling of 2026-12-09): a Ration found and eaten in the run costs the pack nothing whether or not it was credited,
+    and only the Rations used beyond the uncredited finds come off the pack. The same in every outcome that settles
+    (cleared, dead, left).
+
+  One `inventory.apply` (reason `run`, ref `run:<runId>`, in the end's transaction with `overfillStore`) puts a gain
+  into the pack while it has slots and the rest into the store (past its 999 if need be: the design says a run's end
+  loses and refuses nothing, so the store's cap does not bound a run's settle; the per-tide cap bounds how fast finds
+  arrive), and takes a loss off the pack, then the store if the pack no longer has them (moved during the run), never
+  below zero. The answer is the replay's status (`cleared`, `dead`, or `left` before either), ticks and state hash
+  (the client's own hash for the same log: the smoke compares them), what was settled (`items[].found` is the
+  credited number), and the inventory. A second end answers the stored result and changes nothing. The results screen
+  shows `RATIONS  USED 2  FOUND 1  TO STORE 1` under the panel, each part only when not 0 and the line only when
+  something moved (`rationLine`); FOUND is the credited number.
+- **Death takes no Rations** (GAME DESIGN: processed goods, like gear; the run's own are kept). Ticket #209 asks David
+  to confirm; the rule is one constant, `DEATH_TAKES_CONSUMABLES` in `apps/server/src/runs/settle.ts` (true: a death
+  takes off the pack what the slots started with and keeps nothing found).
+- Signed out (screenshots, the M1 run) there is no server run: the run plays with empty slots and settles nothing.
+- Not yet: Sparkglass and other loot still settle nowhere; the weapon is checked against the sim, not the rack.
 
 ## Granting items for playtests
 
@@ -247,8 +335,12 @@ initials for an item the sheet lacks.
   slots but they still take their room.
 - **The header** shows the purse (gin) and the Sparkglass totals across the pack and the store: wild
   slivers, humming glass, deep glass.
-- **The two consumable slots** (Q / F, the `item1` and `item2` bindings) sit under the pack, empty,
-  and accept nothing until consumables exist.
+- **The two consumable slots** (Q / F, the `item1` and `item2` bindings) sit under the pack, drawn as the
+  HUD draws them: the icon and the count the next run takes (`slotViews`), sunken when unassigned or when the pack
+  has none. A click or a tap on a slot cycles it through the consumables held (pack or store) and back to empty
+  (`cycleSlot`); Q or F on the hovered or focused cell puts that consumable in the slot, or takes it out when it is
+  already there (`keyAssign`); Triangle on the pad toggles the focused consumable (out of the slot holding it, else
+  into the first empty one; `toggleAssign`). Each is a `POST /api/inventory/slot`, redrawn from the answer.
 - **Moving items** goes to the other pane: mouse, click moves the cell's stack, right-click moves one,
   drag to the other pane moves the stack; pad, Cross moves the stack, Square moves one, the D-pad or
   the left stick moves the focus, L1/R1 switch tabs; touch, tap moves the stack, long-press moves one;
@@ -287,7 +379,12 @@ racing for the pack's last slots (exactly one wins) and one ref sent many times 
 has a Postgres service for it and fails without it; `scripts/cloud-setup.sh` creates `game_test` for
 Claude Code on the web; elsewhere the suite only runs when the variable is set.
 `apps/client/src/game/inventoryView.test.ts` covers the screen's layout logic: the pack slots from an
-inventory answer, the tab filters, the header, the tooltip lines and the grid navigation. The rack's rules
+inventory answer, the tab filters, the header, the tooltip lines, the grid navigation and the consumable slots.
+`apps/server/test/runs.test.ts` plays runs with the sim as the client would and checks the server's replay: the slot
+API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
+run, a second end changing nothing, a full pack sending the found ones to the store, death keeping them, an abandoned
+run, the refusals, and the settle arithmetic on its own; `packages/sim/test/slots.test.ts` is the replay test for the
+slots in the run config. The rack's rules
 (`wrong-place` off it and on it, `stack-limit` for a second weapon, the view without weapons) run in
 `apps/server/test/rack.test.ts` ([holding.md](holding.md) §14).
 `tools/screenshots-m2-3a.mjs` is the end-to-end run (`docs/screenshots/m2-3a`).

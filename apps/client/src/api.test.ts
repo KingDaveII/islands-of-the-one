@@ -55,6 +55,7 @@ describe('the API client', () => {
       pack: [],
       store: [{ itemId: 'black-stone', quantity: 3 }],
       baskets: {},
+      slots: [null, null],
     };
     const { calls, api } = fake(200, inventory);
     expect(await api.inventory()).toEqual({ ok: true, value: inventory });
@@ -82,10 +83,13 @@ describe('the API client', () => {
       pack: [{ itemId: 'black-stone', quantity: 3 }],
       store: [],
       baskets: {},
+      slots: [null, null],
     };
     const { calls, api } = fake(200, inventory);
     const body = { itemId: 'black-stone', from: 'store', to: 'pack', quantity: 3 } as const;
     expect(await api.move(body)).toEqual({ ok: true, value: inventory });
+    const slot = await fake(200, { ...inventory, slots: ['ration', null] }).api.inventorySlot({ slot: 0, itemId: 'ration' });
+    expect(slot).toMatchObject({ ok: true, value: { slots: ['ration', null] } });
     expect(calls[0]?.input).toBe(ApiRoute.InventoryMove);
     expect(calls[0]?.init).toMatchObject({
       method: 'POST',

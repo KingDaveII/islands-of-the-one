@@ -58,3 +58,5 @@ Islands of the One is top-down 2D pixel art: quiet, luminous, eerie and holy rat
 - World and feedback (Game design, Spaces and interaction): `Prompt` (the one interact prompt: key, verb, name; verbs Look, Talk, Use, Work, Board, Sign) and `Toast` (one line bottom left, a small glyph, 3 s, at most two stacked; kinds chart, foot, scratch, tablet, ember, anchor, bell). Herald subtitles are `Inscription` in the Choir hand with `state: "trace"` and `resolved: [indices]` for the letters the player has read.
 - Engine sheets in `assets/Icons/` (controller glyphs, Hookblade effects) and `assets/Script/` (Old Letters, Choir hand): 1× PNG + JSON, the contract MAIN commits with a test. The sprite-sheet contract for characters is in the book, Art direction → Sprite-sheet spec.
 - Script: `Inscription`, `Sigil`, `Seal`, and the helpers `safeLetters(text)`, `spellName(count, seed, context)`, `letters` (the alphabet) and `seal`.
+
+- The M2 UI kit (screen by screen, with the gaps against the client): `m2-ui-kit.md`.

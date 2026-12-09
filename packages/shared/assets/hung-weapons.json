@@ -1,0 +1,63 @@
+{
+  "image": "hung-weapons.png",
+  "cell": {
+    "w": 16,
+    "h": 24
+  },
+  "meta": {
+    "version": "2",
+    "pixelScale": 1,
+    "tinted": false
+  },
+  "cells": [
+    {
+      "name": "hookblade",
+      "x": 0,
+      "y": 0,
+      "w": 16,
+      "h": 24,
+      "points": {
+        "hang": [
+          7,
+          1
+        ]
+      }
+    },
+    {
+      "name": "sling",
+      "x": 16,
+      "y": 0,
+      "w": 16,
+      "h": 24,
+      "points": {
+        "hang": [
+          7,
+          1
+        ]
+      }
+    },
+    {
+      "name": "keelmaul",
+      "x": 32,
+      "y": 0,
+      "w": 16,
+      "h": 24,
+      "points": {
+        "hang": [
+          7,
+          1
+        ]
+      }
+    }
+  ],
+  "rack": {
+    "sheet": "prop-weapon-rack",
+    "pegs": [
+      "peg_0",
+      "peg_1",
+      "peg_2"
+    ],
+    "note": "Weapon i of the roster (weaponOrder, owned ones only) hangs from peg_i; draw its cell at (rack frame x + peg.x - hang.x, rack frame y + peg.y - hang.y), after the rack. A peg whose weapon is out with the Kindled (taken) stays bare."
+  },
+  "notes": "ART, #158. One 16 x 24 cell per rack weapon, in roster order. `hang` is the cord loop's top pixel, the spot on the peg tip. Made by art/clean/hung-weapons/hung.py."
+}

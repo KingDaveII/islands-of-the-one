@@ -296,7 +296,6 @@
   "consumables": {
     "slots": 2,
     "ration": {
-      "name": "Ration",
       "healFraction": 0.3,
       "durationMs": 5000,
       "stackMax": 5
