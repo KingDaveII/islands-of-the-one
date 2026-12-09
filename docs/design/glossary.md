@@ -123,6 +123,17 @@ The Kindled's home Shard ([`holding.md`](holding.md)).
 | weapon rack    | The rack of twisted logs by the Writ post where every weapon a Kindled owns hangs; the run's weapon is taken there (TAKE, Taken). | `weapon-rack`, kind `rack`, place `rack`, `RACK_TEXT`, route `rack/choose` |
 | weapon         | An item of kind `weapon` on the rack, one of each: the Hookblade, the Sling, the Keelmaul; its kit is its moves in input order. | `weapon`, `kit`, `hookblade`, `sling`, `keelmaul` |
 
+## Yesod
+
+Yesod, the Foundation, is the Wheel-Pillar's Pillared City in Ring II: a cracked brass Wheel, half
+sunk, with the city on its rim (`docs/design-book/lore-and-setting.md` §14.26–14.27). Nothing here
+is in code yet; the "In code" column is the form to use when it is.
+
+| Term          | Meaning                                                                                                                           | In code                         |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| the Sunk Quay | The lower part of Yesod's harbour, which the Wheel took down with it when it sank; boats tie to its spokes. Always capitalized.    | `sunkQuay`; place `sunk-quay`   |
+| rim-eye       | A brass eye the size of a plate, one of the 144 on the rim of Yesod's Wheel; one fell into the haze under the sunk half (the wardens' petition). | `rimEye`; item `rim-eye`        |
+
 ## Combat (the Hookblade)
 
 | Term          | Meaning                                                                       | In code                   |
@@ -166,5 +177,6 @@ shell); the title "Islands of the One" and the repo, package and deploy names ta
 ## Writing the terms
 
 - Proper nouns are capitalized: Hollow, Shard, Writ, Pillar, Sparkglass, Veil, Husk, Work. Lowercase:
-  holding, deep-casting, and "lines" in Writ lines.
+  holding, deep-casting, and "lines" in Writ lines. The Sunk Quay is a proper noun; rim-eye is
+  lowercase except at the start of a line or as a card title ("Rim-eye: …").
 - "the" stays lowercase mid-sentence: the Hollow, the Kindled, the Choirs, the One.
