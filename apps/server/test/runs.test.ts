@@ -22,6 +22,7 @@ import {
   Button,
   consumableKinds,
   createRun,
+  decodeInput,
   encodeInput,
   hashRunState,
   stepRun,
@@ -310,7 +311,7 @@ describe('a run', () => {
 });
 
 describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The Ration)', () => {
-  it('a left run keeps no finds from a chest opened while its room still fought, and still takes the Ration used', async () => {
+  it('a left run credits no finds from a chest opened while its room still fought; a Ration eaten against them costs nothing', async () => {
     const { cookie, kindledId } = await player();
     await inv.apply([{ kindledId, itemId: 'ration', place: 'pack', delta: 3 }], 'admin');
     await call(ApiRoute.InventorySlot, cookie, { body: { slot: 0, itemId: 'ration' } });
@@ -320,8 +321,9 @@ describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The
     expect(run.state.room.phase).not.toBe('cleared');
     const settled = await end(cookie, started.runId, run.record.inputs);
     expect(settled.status).toBe('left');
-    expect(settled.items).toEqual([{ itemId: 'ration', used: 1, found: 0, pack: -1, store: 0 }]);
-    expect(countIn(settled.inventory.pack, 'ration')).toBe(2);
+    // GAME DESIGN: the pack loses max(0, used - U), U the uncredited finds (2): the eaten one costs nothing.
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 1, found: 0, pack: 0, store: 0 }]);
+    expect(countIn(settled.inventory.pack, 'ration')).toBe(3);
   });
 
   it('a left run keeps the finds of a chest opened once its room was cleared', async () => {
@@ -345,12 +347,35 @@ describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The
     // 2 + 2 + 1 (the cap's rest) + 0; the chests still opened every time.
     expect(credited).toEqual([firstChestHolds, firstChestHolds, cap - 2 * firstChestHolds, 0]);
     expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap);
+    // At the cap, a finished run (the autopilot clears all three rooms, eating when hurt): its finds are all over the
+    // cap, so none is credited, and the Rations it ate cancel against them: the pack loses max(0, used - found).
+    const full = await start(cookie);
+    // The autopilot, and a Ration eaten every 400 ticks (it seldom gets hurt enough to eat on its own).
+    const eating: Policy = (r) => {
+      const i = decodeInput(autopilot(r.state, r.params, {}));
+      if (r.state.tick % 400 === 200) i.buttons |= Button.Item1;
+      return encodeInput(i);
+    };
+    const fullRun = play(full, [{ policy: eating, until: () => false }]);
+    expect(fullRun.state.status).toBe('cleared');
+    const fullSettle = (await end(cookie, full.runId, fullRun.record.inputs)).items.find((i) => i.itemId === 'ration');
+    // U: everything this run's chests held (all over the cap), read from a replay of its log.
+    const again = createRun({ seed: SEED, tuning: TUNING, rooms: [...roomTemplates], weapon: 'hookblade', items: runItems(full.slots) });
+    let uncredited = 0;
+    for (const input of fullRun.record.inputs)
+      for (const e of stepRun(again, input)) if (e.type === 'chestOpened' && e.item === 'ration') uncredited += e.found;
+    const used = fullSettle?.used ?? 0;
+    expect(uncredited).toBeGreaterThan(0);
+    expect(used).toBeGreaterThan(0);
+    expect(fullSettle?.found).toBe(0);
+    expect(fullSettle?.pack).toBe(-Math.max(0, used - uncredited) || 0);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap + (fullSettle?.pack ?? 0));
     // The next tide: the cap is fresh.
     const saved = clock.t;
     clock.t = nextFullOfTide(clock.t).getTime() + 60_000;
     try {
       expect((await runOnce())?.found).toBe(firstChestHolds);
-      expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap + firstChestHolds);
+      expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap + (fullSettle?.pack ?? 0) + firstChestHolds);
     } finally {
       clock.t = saved;
     }
@@ -441,7 +466,7 @@ describe('the settle arithmetic', () => {
     for (const kind of consumableKinds(TUNING)) expect(slotCap(kind.id), kind.id).toBe(kind.stackMax);
   });
 
-  const tally = (t: Partial<Tally>): Tally => ({ itemId: 'ration', start: 0, end: 0, found: 0, taken: 0, ...t });
+  const tally = (t: Partial<Tally>): Tally => ({ itemId: 'ration', start: 0, end: 0, found: 0, taken: 0, ...t, foundAll: t.foundAll ?? t.found ?? 0 });
 
   it('tallies start and end slots and the chests; used is what the slots had and took in, less what is left', () => {
     const [t] = tallyRun(
@@ -458,7 +483,7 @@ describe('the settle arithmetic', () => {
         { item: 'ration', count: 0, found: 1, roomCleared: true },
       ],
     );
-    expect(t).toEqual({ itemId: 'ration', start: 7, end: 5, found: 3, taken: 1 });
+    expect(t).toEqual({ itemId: 'ration', start: 7, end: 5, found: 3, foundAll: 3, taken: 1 });
     if (t) expect(usedOf(t)).toBe(3);
   });
 
@@ -467,17 +492,28 @@ describe('the settle arithmetic', () => {
       { item: 'ration', count: 2, found: 2, roomCleared: false },
       { item: 'ration', count: 1, found: 1, roomCleared: true },
     ];
-    expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'left')).toEqual([{ itemId: 'ration', start: 0, end: 3, found: 1, taken: 3 }]);
+    expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'left')).toEqual([{ itemId: 'ration', start: 0, end: 3, found: 1, foundAll: 3, taken: 3 }]);
     expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'dead')[0]?.found).toBe(3);
   });
 
   it('caps finds at what is left of the tide\'s allowance; an item without a cap keeps all', () => {
-    const t = { itemId: 'ration', start: 0, end: 0, found: 4, taken: 0 };
+    const t = { itemId: 'ration', start: 0, end: 0, found: 4, foundAll: 4, taken: 0 };
     const cap = (id: string) => (id === 'ration' ? 5 : null);
     expect(capFinds([t], new Map([['ration', 3]]), cap)[0]?.found).toBe(2);
     expect(capFinds([t], new Map([['ration', 7]]), cap)[0]?.found).toBe(0);
     expect(capFinds([t], new Map(), cap)[0]?.found).toBe(4);
     expect(capFinds([{ ...t, itemId: 'other' }], new Map([['other', 99]]), cap)[0]?.found).toBe(4);
+  });
+
+  it('the pack loses only the Rations used beyond the uncredited finds, max(0, used - U), and gains the credited ones', () => {
+    // Found in a fight on a left run (2, uncredited), one eaten: the pack is unchanged.
+    expect(netChange(tally({ start: 0, end: 1, found: 0, foundAll: 2, taken: 2 }), false)).toBe(0);
+    // Used more than U: the difference is taken (1 uncredited find, 3 used).
+    expect(netChange(tally({ start: 3, end: 0, found: 0, foundAll: 1, taken: 0 }), false)).toBe(-2);
+    // Over the cap on a finished run: 1 credited of 2 found, the uncredited one eaten: +1, nothing taken.
+    expect(netChange(tally({ start: 0, end: 1, found: 1, foundAll: 2, taken: 2 }), false)).toBe(1);
+    // Nothing uncredited: found less used, as before.
+    expect(netChange(tally({ start: 2, end: 0, found: 1, taken: 1 }), false)).toBe(1 - 3);
   });
 
   it('death keeps everything unless DEATH_TAKES_CONSUMABLES is turned on', () => {

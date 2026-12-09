@@ -260,8 +260,8 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   - used = start + taken − end, `taken` counting every chest;
   - **found counts by outcome** (GAME DESIGN, The Ration, "Into a run and out of it"; `keepsFinds`): a cleared run
     and a death keep every chest's finds; a **left** run only those of chests opened with `roomCleared`, so leaving
-    right after the first chest of a room still fighting gains nothing; the Rations used are still taken (never
-    below zero, as below). An abandoned run is never replayed and settles nothing;
+    right after the first chest of a room still fighting gains nothing. An abandoned run is never replayed and
+    settles nothing;
   - **the per-tide cap** (GAME DESIGN, "Found"; `capFinds`): found is credited only up to what is left of the
     item's `foundPerTide` (`inventory.json` `consumables.ration.foundPerTide`, 5; `foundPerTide()` in
     `packages/shared/src/places.ts`) after the finds credited by the Kindled's runs settled in the running tide. The
@@ -269,7 +269,11 @@ grants anything), for the consumables first. The sim never reads the inventory, 
     `data/tide.json`, the same tide as Kesh's sliver). Each settled run stores its tide (`runs.tide`, migration 0012)
     and its credited finds (`result.items[].found`); the cap sums those. Chests past the cap still open in the run
     and show their float; the surplus is not added;
-  - the pack's net change is credited found − used.
+  - **the pack's net change** is credited found − max(0, used − U), U being every uncredited find (chests opened
+    while their room fought on a left run, plus finds over the per-tide cap on any run; `netChange`, GAME DESIGN's
+    ruling of 2026-12-09): a Ration found and eaten in the run costs the pack nothing whether or not it was credited,
+    and only the Rations used beyond the uncredited finds come off the pack. The same in every outcome that settles
+    (cleared, dead, left).
 
   One `inventory.apply` (reason `run`, ref `run:<runId>`, in the end's transaction with `overfillStore`) puts a gain
   into the pack while it has slots and the rest into the store (past its 999 if need be: the design says a run's end

@@ -25,8 +25,13 @@ export interface Tally {
   start: number;
   /** In the slots at the end. */
   end: number;
-  /** What the run's chests held of it that the run's outcome keeps (a left run: only chests opened in a cleared room). */
+  /**
+   * The finds credited: what the run's chests held that the outcome keeps (a left run: only chests opened in a
+   * cleared room), then cut to the per-tide cap by `capFinds`.
+   */
   found: number;
+  /** Everything the run's chests held of it, credited or not; `foundAll − found` is the uncredited finds (U). */
+  foundAll: number;
   /** What went into the slots from every chest, kept or not (what the slots could have used). */
   taken: number;
 }
@@ -62,7 +67,7 @@ export function tallyRun(
   const of = (itemId: string): Tally => {
     let t = out.get(itemId);
     if (!t) {
-      t = { itemId, start: 0, end: 0, found: 0, taken: 0 };
+      t = { itemId, start: 0, end: 0, found: 0, foundAll: 0, taken: 0 };
       out.set(itemId, t);
     }
     return t;
@@ -73,6 +78,7 @@ export function tallyRun(
     if (c.item === '' || c.found <= 0) continue;
     const t = of(c.item);
     if (keepsFinds(outcome, c)) t.found += c.found;
+    t.foundAll += c.found;
     t.taken += c.count;
   }
   return [...out.values()];
@@ -101,10 +107,17 @@ export function usedOf(t: Tally): number {
   return Math.max(0, t.start + t.taken - t.end);
 }
 
-/** The pack's net change the run asks for: found less used, or on a death with DEATH_TAKES_CONSUMABLES everything the slots started with. */
+/**
+ * The pack's net change the run asks for (GAME DESIGN, The Ration, "Into a run and out of it"): the credited finds
+ * are added, and the pack loses only the Rations used beyond the uncredited finds, max(0, used − U), U being every
+ * find not credited (chests opened while their room fought on a left run, finds over the per-tide cap on any run):
+ * a Ration found and eaten in the run costs the pack nothing, credited or not. On a death with
+ * DEATH_TAKES_CONSUMABLES, everything the slots started with instead.
+ */
 export function netChange(t: Tally, died: boolean, deathTakes: boolean = DEATH_TAKES_CONSUMABLES): number {
   if (died && deathTakes) return -t.start;
-  return t.found - usedOf(t);
+  const uncredited = Math.max(0, t.foundAll - t.found);
+  return t.found - Math.max(0, usedOf(t) - uncredited);
 }
 
 /**
