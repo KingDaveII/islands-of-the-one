@@ -374,7 +374,8 @@ panel at the three window sizes.
   line: GAME DESIGN's list of M2 toast kinds doesn't include them, and they are panel lines in its screen list
   (Task 7 told GAME DESIGN so).
 - **Task 8, the weapon rack:** done (§14). What stays for later: ART's `prop-weapon-rack` sheet replaces the placeholder
-  box when it lands (the contract is written); the hung sprites at the pegs, the Sling's and the Keelmaul's combat,
+  box when it lands (the contract is written); the Sling's and the Keelmaul's combat (the hung sprites at the pegs are
+  drawn, #256),
   and M3's wreck, which takes the kit's place (`m2Scaffold`); the Forge's rusted-weapon state (`NEEDS_SMITH`).
 - **Boats:** the `landing` on the south shore.
 - **Task 7, sleep, the away card and toasts:** done (§13). What stays for later: ART's `sit` row on the sheathed
@@ -1110,8 +1111,12 @@ never allows; the guard `isRackView` holds it to that). `PROTOCOL_VERSION` 8.
 point (16, 13)) is no longer reserved: its tiles carry `K`, solid for the sim like the post's, and it is actionless like
 the post and the store (Use opens the panel). Its prop is `prop-weapon-rack` ([sprites.md](sprites.md) §4 "The weapon
 rack": optional, a 64×72 cell with the origin (32, 64) on the bottom centre of its rect, `idle` alone with the prop rule's
-shadow, the three optional peg points reserved for the hung sprites to come); until ART's sheet lands the holding draws a
-placeholder box of its rect in the piece tokens, the pieces' fallback.
+shadow, the three peg points); until ART's sheet lands the holding draws a placeholder box of its rect in the piece
+tokens, the pieces' fallback. **The hung weapons** (#256): every owned weapon but the taken one hangs on the rack, weapon
+i of `rack.weapons` (roster order) on `peg_i`, from ART's `hung-weapons` sheet ([sprites.md](sprites.md) "The pegs";
+`hungWeapons` in `game/rackView.ts`), redrawn from each holding answer, so TAKE moves the weapons on the pegs once the
+answer comes; nothing hangs on the placeholder box. In M2 the rack shows bare pegs: the Hookblade is the one weapon,
+taken.
 
 **The panel** (Use on the rack; `ui/rackPanel.ts`, its logic pure in `game/rackView.ts`; GAME DESIGN's row with LORE's
 words): the title `Weapon rack`, then LORE's tooltip line, muted: `Every weapon you own hangs here. Take one out with you;

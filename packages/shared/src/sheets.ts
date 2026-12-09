@@ -1,6 +1,7 @@
 import controllerGlyphs from '../assets/controller-glyphs.json' with { type: 'json' };
 import fieldGround from '../assets/field-ground.json' with { type: 'json' };
 import hookbladeFx from '../assets/hookblade-fx.json' with { type: 'json' };
+import hungWeapons from '../assets/hung-weapons.json' with { type: 'json' };
 import itemIcons from '../assets/item-icons.json' with { type: 'json' };
 import plotLooks from '../assets/plot-looks.json' with { type: 'json' };
 import toastGlyphs from '../assets/toast-glyphs.json' with { type: 'json' };
@@ -136,6 +137,37 @@ export interface PlotLooksSheet extends CellSheet {
 }
 
 export const plotLooksSheet: PlotLooksSheet = plotLooks;
+
+/** A hung weapon's cell: one per rack weapon, named by its item id, with `hang`, the cord loop's top pixel (cell px), the spot on the peg tip. */
+export interface HungWeaponCell extends SheetCell {
+  points: { hang: number[] };
+}
+
+/**
+ * The hung weapons (ART, #158; the plan in sprites.md "The pegs", hooked up by
+ * #256): one cell per rack weapon (hookblade, sling, keelmaul), in roster
+ * order, drawn untinted at 1 world px per sheet px. `rack` names the rack's
+ * sheet and its pegs: weapon i of the rack (the owned ones, roster order)
+ * hangs from `pegs[i]`, its `hang` point on the peg, drawn after the rack; the
+ * taken weapon's peg stays bare (`hungWeapons` in the client's
+ * game/rackView.ts).
+ */
+export interface HungWeaponsSheet extends CellSheet {
+  cell: { w: number; h: number };
+  meta?: Partial<EngineSheetMeta>;
+  cells: HungWeaponCell[];
+  rack: { sheet: string; pegs: string[]; note?: string };
+}
+
+export const hungWeaponsSheet: HungWeaponsSheet = hungWeapons;
+
+/** A hung weapon's `hang` point (cell px), or null when the sheet has no cell for it or the point is malformed. */
+export function hangPoint(sheet: HungWeaponsSheet, weaponId: string): { x: number; y: number } | null {
+  const p = sheet.cells.find((c) => c.name === weaponId)?.points.hang;
+  if (!p || p.length !== 2) return null;
+  const [x, y] = p;
+  return typeof x === 'number' && typeof y === 'number' ? { x, y } : null;
+}
 
 /** The cell called `name`, or undefined. */
 export function sheetCellNamed(sheet: CellSheet, name: string): SheetCell | undefined {

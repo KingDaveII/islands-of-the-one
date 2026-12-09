@@ -1,8 +1,9 @@
 import type Phaser from 'phaser';
-import { controllerGlyphsSheet, fieldGroundSheet, hookbladeFxSheet, itemIconsSheet, plotLooksSheet, toastGlyphsSheet, touchGlyphs24Sheet, touchGlyphsSheet, type CellSheet } from '@iot/shared';
+import { controllerGlyphsSheet, fieldGroundSheet, hookbladeFxSheet, hungWeaponsSheet, itemIconsSheet, plotLooksSheet, toastGlyphsSheet, touchGlyphs24Sheet, touchGlyphsSheet, type CellSheet } from '@iot/shared';
 import fieldGroundUrl from '@iot/shared/assets/field-ground-64px.png';
 import glyphsUrl from '@iot/shared/assets/controller-glyphs-12px.png';
 import hookbladeUrl from '@iot/shared/assets/hookblade-fx.png';
+import hungWeaponsUrl from '@iot/shared/assets/hung-weapons.png';
 import itemIconsUrl from '@iot/shared/assets/item-icons-16px.png';
 import plotLooksUrl from '@iot/shared/assets/plot-looks.png';
 import toastGlyphsUrl from '@iot/shared/assets/toast-glyphs-12px.png';
@@ -29,6 +30,8 @@ export const TOUCH_GLYPH_LARGE_TEXTURE = 'touch-glyphs-24';
 export const FIELD_GROUND_TEXTURE = 'field-ground';
 /** ART's plot looks (#156): the unnamed plot's corner, dash and pebbles and Kesh's clay tile (three frames), untinted. */
 export const PLOT_LOOKS_TEXTURE = 'plot-looks';
+/** ART's hung weapons (#158): a frame per rack weapon (hookblade, sling, keelmaul), 16 × 24, hung on the rack's pegs, untinted. */
+export const HUNG_WEAPONS_TEXTURE = 'hung-weapons';
 
 const SHEETS: [string, string, CellSheet][] = [
   [GLYPH_TEXTURE, glyphsUrl, controllerGlyphsSheet],
@@ -39,6 +42,7 @@ const SHEETS: [string, string, CellSheet][] = [
   [TOUCH_GLYPH_LARGE_TEXTURE, touchGlyphs24Url, touchGlyphs24Sheet],
   [FIELD_GROUND_TEXTURE, fieldGroundUrl, fieldGroundSheet],
   [PLOT_LOOKS_TEXTURE, plotLooksUrl, plotLooksSheet],
+  [HUNG_WEAPONS_TEXTURE, hungWeaponsUrl, hungWeaponsSheet],
 ];
 
 export function preloadSheets(scene: Phaser.Scene): void {

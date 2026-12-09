@@ -1,7 +1,8 @@
-import { defaultTuning, RACK_TEXT, type RackView } from '@iot/shared';
+import { defaultTuning, hungWeaponsSheet, RACK_SHEET, RACK_TEXT, type RackView, type SpriteSheet } from '@iot/shared';
+import rackJson from '@iot/shared/assets/sprites/prop-weapon-rack.json' with { type: 'json' };
 import type { Tuning } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
-import { moveRackFocus, rackPressable, rackRows, startWeapon, weaponName } from './rackView.js';
+import { hungWeapons, moveRackFocus, rackPressable, rackRows, startWeapon, weaponName } from './rackView.js';
 
 /**
  * The weapon rack's client logic (docs/design/holding.md "The weapon rack",
@@ -87,5 +88,60 @@ describe('startWeapon', () => {
     expect(weaponName('hookblade', t)).toBe('Hookblade');
     expect(weaponName('sling', t)).toBe('Sling');
     expect(weaponName('no-such', t)).toBe('no-such');
+  });
+});
+
+describe('the weapons hung on the rack (#256)', () => {
+  // ART's rack: a 64 x 72 cell, origin (32, 64); pegs peg_0 (27, 24), peg_1 (37, 24), peg_2 (45, 23). Each hung cell's `hang` is (7, 1).
+  const rackSheet = rackJson as unknown as SpriteSheet;
+  const anchor = { x: 560, y: 448 };
+  const top = { x: anchor.x - 32, y: anchor.y - 64 };
+
+  it("reads ART's rack sheet and hung cells as the issue gives them", () => {
+    expect(hungWeaponsSheet.rack.sheet).toBe(RACK_SHEET);
+    expect(rackSheet.meta.origin).toEqual({ x: 32, y: 64 });
+    expect(rackSheet.frames.idle_0?.points).toEqual({ peg_0: [27, 24], peg_1: [37, 24], peg_2: [45, 23] });
+    for (const c of hungWeaponsSheet.cells) expect(c.points.hang).toEqual([7, 1]);
+  });
+
+  it('hangs nothing in M2: the Hookblade is the one weapon, and it is taken', () => {
+    expect(hungWeapons(m2, rackSheet, anchor)).toEqual([]);
+  });
+
+  it('hangs nothing without an answer', () => {
+    expect(hungWeapons(null, rackSheet, anchor)).toEqual([]);
+  });
+
+  it('hangs each owned, untaken weapon on its roster peg, its hang point on the peg tip; the taken peg stays bare', () => {
+    expect(hungWeapons(three, rackSheet, anchor)).toEqual([
+      { itemId: 'hookblade', peg: 'peg_0', x: top.x + 27 - 7, y: top.y + 24 - 1 },
+      { itemId: 'sling', peg: 'peg_1', x: top.x + 37 - 7, y: top.y + 24 - 1 },
+    ]);
+    const hookbladeTaken: RackView = { ...three, chosen: 'hookblade' };
+    expect(hungWeapons(hookbladeTaken, rackSheet, anchor).map((h) => [h.itemId, h.peg])).toEqual([
+      ['sling', 'peg_1'],
+      ['keelmaul', 'peg_2'],
+    ]);
+    expect(hungWeapons(hookbladeTaken, rackSheet, anchor)[1]).toEqual({ itemId: 'keelmaul', peg: 'peg_2', x: top.x + 45 - 7, y: top.y + 23 - 1 });
+  });
+
+  it('places by owned order, not by roster slot: a Kindled with the Hookblade taken and the Keelmaul hangs it on peg_1', () => {
+    const two: RackView = {
+      weapons: [
+        { itemId: 'hookblade', ready: true },
+        { itemId: 'keelmaul', ready: true },
+      ],
+      chosen: 'hookblade',
+    };
+    expect(hungWeapons(two, rackSheet, anchor)).toEqual([{ itemId: 'keelmaul', peg: 'peg_1', x: top.x + 37 - 7, y: top.y + 24 - 1 }]);
+  });
+
+  it('draws nothing past the last peg, on a rack without pegs, or for a weapon without a hung cell', () => {
+    const many: RackView = { weapons: [...three.weapons, { itemId: 'oar', ready: false }], chosen: 'hookblade' };
+    expect(hungWeapons(many, rackSheet, anchor).map((h) => h.itemId)).toEqual(['sling', 'keelmaul']);
+    const bare: SpriteSheet = { ...rackSheet, frames: Object.fromEntries(Object.entries(rackSheet.frames).map(([k, f]) => [k, { ...f, points: {} }])) };
+    expect(hungWeapons(three, bare, anchor)).toEqual([]);
+    const odd: RackView = { weapons: [{ itemId: 'oar', ready: false }], chosen: null };
+    expect(hungWeapons(odd, rackSheet, anchor)).toEqual([]);
   });
 });

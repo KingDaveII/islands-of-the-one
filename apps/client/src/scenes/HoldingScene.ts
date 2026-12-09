@@ -722,6 +722,8 @@ export class HoldingScene extends Phaser.Scene {
     this.syncPanel();
     this.syncWritPanel();
     this.syncRackPanel();
+    // The weapons owned and not taken hang on the rack's pegs (#256).
+    this.world.setRack(res.value.rack);
     this.syncPlotPanel();
     this.syncBuild();
     this.syncAway();
@@ -2404,6 +2406,8 @@ export class HoldingScene extends Phaser.Scene {
     chip: ReturnType<typeof chipState>;
     /** Every prop's sheet, frame and depth, and the Kindled's depth, for the draw-order checks. */
     props: ReturnType<HoldingWorld['propFrames']>;
+    /** The weapons hung on the rack's pegs (#256): item id, peg, the cell's top-left and depth. */
+    hung: ReturnType<HoldingWorld['hungFrames']>;
     playerDepth: number;
     /** The Writ (M2 Task 4a): the HUD's block, the panel and the Name screen while open. */
     writ: WritHud | null;
@@ -2455,6 +2459,7 @@ export class HoldingScene extends Phaser.Scene {
       prompt: this.prompt.container.visible,
       chip: chipState(this.response, this.serverNow()),
       props: this.world.propFrames(),
+      hung: this.world.hungFrames(),
       playerDepth: this.world.playerDepth(),
       writ: this.writHud(),
       writPanel: this.writPanel?.snapshot() ?? null,

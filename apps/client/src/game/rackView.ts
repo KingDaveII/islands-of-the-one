@@ -1,4 +1,16 @@
-import { itemDef, kitLine, RACK_TEXT, type HoldingResponse, type RackView } from '@iot/shared';
+import {
+  framePoint,
+  hangPoint,
+  hungWeaponsSheet,
+  itemDef,
+  kitLine,
+  RACK_PEGS,
+  RACK_TEXT,
+  type HoldingResponse,
+  type HungWeaponsSheet,
+  type RackView,
+  type SpriteSheet,
+} from '@iot/shared';
 import { isWeaponAvailable, type Tuning } from '@iot/sim';
 import { displayable } from './drawable.js';
 
@@ -79,4 +91,40 @@ export function startWeapon(answer: Pick<HoldingResponse, 'rack'> | null, t: Tun
 /** A weapon's display name: items.json's, else the tuning's, else its id. */
 export function weaponName(weaponId: string, t: Tuning): string {
   return displayable(itemDef(weaponId)?.name ?? t.weapons[weaponId]?.name ?? t.weaponRoster.find((w) => w.id === weaponId)?.name ?? weaponId);
+}
+
+/** A weapon hung on the rack: its item id (the hung-weapons frame), its peg, and where its cell's top-left goes (world px). */
+export interface HungWeapon {
+  itemId: string;
+  peg: string;
+  x: number;
+  y: number;
+}
+
+/**
+ * The weapons hanging on the rack (ART's hung-weapons sheet, #158; #256):
+ * weapon i of the answer's `rack.weapons` (the owned ones, roster order)
+ * hangs from peg i, the taken weapon's peg left bare. Each cell's `hang`
+ * point sits on its peg: its top-left at the rack frame's top-left (the
+ * anchor less the sheet's origin) plus the peg less `hang`. A weapon past the
+ * last peg, a peg the rack sheet doesn't carry, or a weapon without a hung
+ * cell draws nothing. No answer, nothing hangs. The pegs are `RACK_PEGS`
+ * (the sheet's `rack.pegs`, held equal by the sheet test).
+ */
+export function hungWeapons(
+  rack: RackView | null,
+  rackSheet: SpriteSheet,
+  anchor: { x: number; y: number },
+  sheet: HungWeaponsSheet = hungWeaponsSheet,
+): HungWeapon[] {
+  if (!rack) return [];
+  const { origin } = rackSheet.meta;
+  return rack.weapons.flatMap((w, i) => {
+    const peg = RACK_PEGS[i];
+    if (peg === undefined || w.itemId === rack.chosen) return [];
+    const at = framePoint(rackSheet, 'idle_0', peg);
+    const hang = hangPoint(sheet, w.itemId);
+    if (!at || !hang) return [];
+    return [{ itemId: w.itemId, peg, x: anchor.x - origin.x + at.x - hang.x, y: anchor.y - origin.y + at.y - hang.y }];
+  });
 }

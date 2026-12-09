@@ -18,7 +18,12 @@ import {
   ENGINE_SHEET_DEFAULTS,
   engineSheetMeta,
   hookbladeFxSheet,
+  hangPoint,
+  hungWeaponsSheet,
   paletteData,
+  RACK_PEGS,
+  RACK_SHEET,
+  WEAPON_ROSTER,
   PLOT_LOOKS_CELLS,
   plotLooksSheet,
   sheetCellNamed,
@@ -53,6 +58,7 @@ const SHEETS: [string, CellSheet & { meta?: { tinted?: boolean } }, (image: stri
   ['touch-glyphs-24', touchGlyphs24Sheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['field-ground', fieldGroundSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['plot-looks', plotLooksSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
+  ['hung-weapons', hungWeaponsSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['hookblade-fixture', fixtureSheet, (image) => new URL(`./fixtures/${image}`, import.meta.url)],
 ];
 
@@ -268,6 +274,25 @@ describe('the plot looks (ART, #156)', () => {
     expect((192 - 2 * (corner?.w ?? 0)) % (dash?.w ?? 1)).toBe(0);
     expect(dash?.h).toBeLessThan(dash?.w ?? 0);
     expect([pebbles?.w, pebbles?.h]).toEqual([plotLooksSheet.cell, plotLooksSheet.cell]);
+  });
+});
+
+describe('the hung weapons (ART, #158; #256)', () => {
+  it('has one cell per rack weapon in roster order, the grid size, drawn in colour at 1 world px per px', () => {
+    expect(hungWeaponsSheet.cells.map((c) => c.name)).toEqual(WEAPON_ROSTER.map((w) => w.id));
+    for (const c of hungWeaponsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, hungWeaponsSheet.cell.w, hungWeaponsSheet.cell.h]);
+    expect(engineSheetMeta(hungWeaponsSheet)).toEqual({ version: '2', pixelScale: 1, tinted: false });
+  });
+
+  it("puts every cell's hang point inside it, and names the rack's sheet and pegs", () => {
+    for (const c of hungWeaponsSheet.cells) {
+      const p = hangPoint(hungWeaponsSheet, c.name);
+      expect(p, c.name).not.toBeNull();
+      expect(p && p.x >= 0 && p.x < c.w && p.y >= 0 && p.y < c.h, c.name).toBe(true);
+    }
+    expect(hungWeaponsSheet.rack.sheet).toBe(RACK_SHEET);
+    expect(hungWeaponsSheet.rack.pegs).toEqual([...RACK_PEGS]);
+    expect(hangPoint(hungWeaponsSheet, 'no-such-weapon')).toBeNull();
   });
 });
 

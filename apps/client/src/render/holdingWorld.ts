@@ -3,6 +3,7 @@ import {
   holdingTemplate,
   KESH_ROCK_SHEET,
   KESH_SHEET,
+  RACK_SHEET,
   SPARKGLASS_SHEET,
   spriteSheets,
   STATION_SHEETS,
@@ -11,6 +12,7 @@ import {
   type Remembrance,
   type HoldingLayout,
   type KeshTuning,
+  type RackView,
   SPRITE_FACINGS,
   type SpriteSheet,
   type SpriteSheetName,
@@ -25,6 +27,7 @@ import {
   propIdlePlays,
   standsOnGround,
 } from '../game/holdingView.js';
+import { hungWeapons, type HungWeapon } from '../game/rackView.js';
 import { RoamGaitClock, roamPose, sheetFacing, type KindledPose } from './animState.js';
 import { PLAYER_SHEATHED_SHEET, sheathedSheetFor } from './characters.js';
 import { DEPTH } from './depth.js';
@@ -34,7 +37,7 @@ import { pickupFrameAt } from './pickupSprites.js';
 import { shadowEllipse } from './pixels.js';
 import { propShadowSizes, type ShadowSize } from './propShadow.js';
 import { HOLDING_SHEET, TileRoom } from './roomTiles.js';
-import { ITEM_ICON_TEXTURE, PLOT_LOOKS_TEXTURE } from './sheets.js';
+import { HUNG_WEAPONS_TEXTURE, ITEM_ICON_TEXTURE, PLOT_LOOKS_TEXTURE } from './sheets.js';
 import { Palette } from '../palette.js';
 import { snapToArt } from './scale.js';
 import { animKey, optionalSheet, sheetNamed, texturePixels, toneTextureKey } from './spriteSheets.js';
@@ -133,6 +136,9 @@ export class HoldingWorld {
   private tossReleasedAt = false;
   private flight: Flight | null = null;
   private keshTop = 0;
+  /** The weapons hung on the rack's pegs (ART's hung-weapons, #256), as drawn, and the key of what they show. */
+  private hung: { weapon: HungWeapon; image: Phaser.GameObjects.Image }[] = [];
+  private hungKey = '';
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -292,6 +298,45 @@ export class HoldingWorld {
       .setDepth(bodyDepth({ kind: 'prop' }, base.y));
     this.layer.add(image);
     this.props.push({ stationId, rect, image, sheet: key, grounded: false });
+  }
+
+  /**
+   * The weapons on the rack's pegs from the holding answer's `rack`
+   * (`hungWeapons`: the owned ones in roster order, peg i for weapon i, the
+   * taken one's peg bare), each the hung-weapons cell with its `hang` point
+   * on the peg, drawn just after the rack (a fraction of a depth step above
+   * it, under anything standing a pixel in front). Nothing hangs on the
+   * placeholder box, without the hung-weapons texture, or without an answer.
+   * Redrawn only when what hangs changes.
+   */
+  setRack(rack: RackView | null): void {
+    const prop = this.props.find((p) => p.sheet === RACK_SHEET);
+    const rackSheet = sheetData(RACK_SHEET);
+    const weapons =
+      prop && rackSheet && this.scene.textures.exists(HUNG_WEAPONS_TEXTURE)
+        ? hungWeapons(rack, rackSheet, { x: prop.image.x, y: prop.image.y })
+        : [];
+    const key = weapons.map((w) => `${w.itemId}@${w.x},${w.y}`).join(';');
+    if (key === this.hungKey) return;
+    this.hungKey = key;
+    for (const h of this.hung) h.image.destroy();
+    this.hung = [];
+    if (!prop) return;
+    const texture = this.scene.textures.get(HUNG_WEAPONS_TEXTURE);
+    for (const weapon of weapons) {
+      if (!texture.has(weapon.itemId)) continue;
+      const image = this.scene.add
+        .image(weapon.x, weapon.y, HUNG_WEAPONS_TEXTURE, weapon.itemId)
+        .setOrigin(0, 0)
+        .setDepth(prop.image.depth + DEPTH.perPixel / 8);
+      this.layer.add(image);
+      this.hung.push({ weapon, image });
+    }
+  }
+
+  /** The weapons hung on the rack as drawn: item id, peg, the cell's top-left (world px) and depth (playtests). */
+  hungFrames(): { itemId: string; peg: string; x: number; y: number; depth: number }[] {
+    return this.hung.map(({ weapon, image }) => ({ itemId: weapon.itemId, peg: weapon.peg, x: image.x, y: image.y, depth: image.depth }));
   }
 
   /** The texture and frame a toss flies as, or null when the client lacks it (the flight is then skipped). */

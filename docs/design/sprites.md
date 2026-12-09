@@ -266,11 +266,15 @@ rect in the piece tokens (`pieceFace`, `pieceShade`, a 1 px outline), the pieces
 **The pegs** (ART: "Please reserve the pegs in the contract now"): three optional named points, `RACK_PEGS`, that this
 sheet alone may carry (`PROP_POINT_ANIMS`; the sheet test refuses them on any other prop, on a Kindled sheet and on an
 NPC's, and `pointProblems` checks each one is inside the cell and off its outer ring, like `hand` on `npc-kesh`). They
-are optional: a finished rack sheet need not have them (`OPTIONAL_POINTS`, `requiredPointsFor`). **The plan, not
-built:** in M2 nothing hangs on the pegs, since the equipped weapon is under the cloak and the Hookblade is the only
-weapon (ART). Later each unequipped weapon gets a small "hung" sprite drawn at a peg, in roster order, one rack frame
-however many weapons come; the engine will map a peg to the world like Kesh's `hand` (the anchor plus the point less
-the cell origin).
+are optional: a finished rack sheet need not have them (`OPTIONAL_POINTS`, `requiredPointsFor`). **The hung weapons
+(built, #256):** ART's `hung-weapons` cell sheet (`packages/shared/assets/hung-weapons.png` + `.json`, #158; registered
+as `hungWeaponsSheet` and checked with the other cell sheets in `packages/shared/test/sheets.test.ts`) has one 16×24 cell
+per rack weapon in roster order (hookblade, sling, keelmaul), each with the point `hang`, the cord loop's top pixel, at
+(7, 1). Weapon i of the holding answer's `rack.weapons` (the owned ones, roster order) hangs from `peg_i`; the taken
+weapon's peg stays bare, and a weapon past the third peg draws nothing. Its cell's top-left is the rack frame's top-left
+(the rack's anchor less the cell origin) plus the peg less `hang`, drawn after the rack, a fraction of a depth step above
+it (`hungWeapons` in `apps/client/src/game/rackView.ts`, tested; `HoldingWorld.setRack`). In M2 nothing hangs: the
+Hookblade is the only weapon a Kindled can own and it is always taken (the equipped weapon is under the cloak, ART).
 
 #### The Sparkglass pickup (`prop-sparkglass`, M1 polish)
 
