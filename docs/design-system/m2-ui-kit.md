@@ -36,12 +36,12 @@ Status: built = shipped in the client and matches the list; partial = shipped wi
 | Inventory | two panes, tabs (all, materials, Sparkglass, consumables, lore objects, Words), purse and glass totals, Q and F slots, `InventorySlot` | partial | No sort (G3). Q and F slots draw sunken and take nothing until a consumable exists (G4, waits on the Ration, task #167). Icons exist for the 9 M2 items only (G5). |
 | Item tooltip | `Tooltip` | built | Rarity pips wait for gear, as the list says. |
 | Writ panel | Writ face, rim line, charge words, state line, lines with plots, next-line needs, glass rows with FEED ONE, gin row with count and FEED n, FILL | built | Scribing the next line is "later, at the Writing desk" (M3); the panel shows the needs greyed. |
-| Weapon rack | rows with name, card, kit, CHOSEN or CHOOSE, greyed "needs a smith" | built | The weapon rows need 16 px icons: Hookblade, Sling, Keelmaul (G5). |
-| Plot sentence | ring with Ground and Virtue slots, tile lists with meaning and element colour, preview with sigil, cost, station level and pieces | built | Slot ring is drawn by code; no frame art needed. |
+| Weapon rack | rows with name, card, kit, CHOSEN or CHOOSE, greyed "needs a smith" | built | The weapon rows need 16 px icons: Hookblade, Sling, Keelmaul (G5). Hung weapons hang on the rack (#256 7b6875f). |
+| Plot sentence | ring with Ground and Virtue slots, tile lists with meaning and element colour, preview with sigil, cost, station level and pieces | built | Slot ring is drawn by code; no frame art needed. The plot-looks sheet is hooked up (#254 4584aaf + c47bd2b, 2x for cairn, dash and clay tile). |
 | Station basket | name and level, two labelled rate lines, basket picture and count, next-item time, "You:" highlight, skill and XP, buttons | built | Basket picture uses the station prop; per-item pile art is a later polish (G6). |
 | While you were away | up to six lines in the fixed order, Writ line last | built | Restyle only (kit panel and divider). |
 | Toasts | `Toast`, five kinds, glyph 12 px | built | None. |
-| Creation | three steps, back button, four Remembrance cards, clay swatches with tooltip, turning figure, typed Name | partial | Randomize appearance is in the list and not in the client (G7). Hair and build wait on sprites, as the list says. |
+| Creation | three steps, back button, four Remembrance cards, clay swatches with tooltip, turning figure, typed Name | partial | RANDOM button and focus row on the Appearance step (G7, #246 626c92d; R on keyboard, Square on pad). Hair and build wait on sprites, as the list says. |
 | Build mode | side list with picture, materials against store, needs, effect; ring and ghost in the world (green and red) | built | Piece pictures reuse the piece sheets. |
 
 ## Gap list (what lead-dev should build; each can be a dev issue)
@@ -52,7 +52,7 @@ Status: built = shipped in the client and matches the list; partial = shipped wi
 - G4. Q and F consumable assignment. Waits on the Ration (#167) and an `inventory` assign intent; the slots already draw.
 - G5 (weapon icons done in the item-icon sheet, #247 24d9bf1; rack/pack hook-up is #285). Icons for the items the rack and the pack will hold: Hookblade, Sling, Keelmaul and the Ration (the sheet has 9 cells). ART job needed (about 4 icons); the Hookblade has a design-system SVG to start from.
 - G6. Basket pile art (optional): a few stacked states of the item in the basket picture instead of the plain prop. Polish, not a gap in the list.
-- G7 (open, being built, #246). Randomize appearance on the Creation step 2 (a RANDOM button; the pick must still go through the safe guards, and it only chooses among tones, so no filter risk).
+- G7 (built, #246 626c92d: R on keyboard, Square on pad). Randomize appearance on the Creation step 2 (a RANDOM button; the pick must still go through the safe guards, and it only chooses among tones, so no filter risk).
 - G8. Restyle pass, one dev task: the away card and the toast strip use the early panel look (see `docs/design/holding.md`: "the UI kit restyles the card and the strip"). Move both to `panel()` plus `divider()`, and the inventory cells to the kit's slot (inventory.md: "ART's M2 UI kit replaces the look, not the layout logic"). No layout change.
 
 ## For the design system
