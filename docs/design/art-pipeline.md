@@ -43,6 +43,12 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
 - `skip` (edited by hand, kept by `art:pin`) lists the scripts that cannot be rerun as they are, each with its
   reason: the one-off passes over raw frames that take folders as arguments (`kindled-ash/_scripts/blade_ew.py`
   and its kin; their output is cleaned frames, which the recipe downstream checks), and report-only tools.
+- Two scripts that patch the same file in place (`controller-glyphs/key_r.py` and `touchpad.py` both edit
+  `controller-glyphs-12px.png`) both pin its final hash; re-pinning one reruns the other too.
+- Text inputs (`.py`, `.json`, …) are hashed with CRLF read as LF, so a checkout that converts line endings
+  (Windows with `core.autocrlf`) still passes; PNGs are hashed byte for byte.
+- Every `.py` under `art/clean/` counts, tracked or not: an untracked scratch script there fails a local
+  `pnpm check` with "is not pinned". Keep scratch files outside `art/clean/`, or pin or skip them.
 - A script that draws its sheet the same way every run is what makes this work: seed any randomness (as
   `ground.py` and `looks.py` do) and write PNGs with Pillow's defaults.
 

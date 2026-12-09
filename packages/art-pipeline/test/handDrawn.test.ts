@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   checkHandDrawn,
+  fileHash,
   formatLock,
   HAND_DRAWN_LOCK,
   type HandDrawnLock,
@@ -132,6 +133,30 @@ describe('checkHandDrawn', () => {
     ]);
   });
 
+  it('reads a text input checked out with CRLF line endings as the LF file it pinned', () => {
+    put('art/clean/_lib/palette.json', '{\n  "ink": 1\n}\n');
+    const lock = pinAll();
+    const ground = lock.scripts['art/clean/ground/ground.py'];
+    if (!ground) throw new Error('fixture lost ground.py');
+    ground.reads['art/clean/_lib/palette.json'] = hashOf('art/clean/_lib/palette.json');
+    put(HAND_DRAWN_LOCK, formatLock(lock));
+    put('art/clean/ground/ground.py', 'from lib import INK\r\n');
+    put('art/clean/_lib/lib.py', 'INK = 1\r\n');
+    put('art/clean/_lib/palette.json', '{\r\n  "ink": 1\r\n}\r\n');
+    expect(checkHandDrawn(root)).toEqual([]);
+    // a real change is still a change
+    put('art/clean/_lib/lib.py', 'INK = 2\r\n');
+    expect(checkHandDrawn(root)).toHaveLength(1);
+  });
+
+  it('hashes a drawn PNG byte for byte, CR bytes included', () => {
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const lf = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0a, 0x1a, 0x0a]);
+    expect(fileHash('a/sheet.png', png)).toBe(sha256(png));
+    expect(fileHash('a/sheet.png', png)).not.toBe(fileHash('a/sheet.png', lf));
+    expect(fileHash('a/script.py', Buffer.from('x = 1\r\n'))).toBe(sha256(Buffer.from('x = 1\n')));
+  });
+
   it('reports a malformed lock instead of throwing', () => {
     put(HAND_DRAWN_LOCK, '{ "scripts": [1] ');
     expect(checkHandDrawn(root)[0]).toMatch(/is not valid JSON/);
@@ -153,6 +178,39 @@ describe('art:pin planning', () => {
       'art/clean/seal/kit.py',
     ]);
     expect(withDependents(['art/clean/seal/kit.py'], lock)).toEqual(['art/clean/seal/kit.py']);
+  });
+
+  it('reruns every script that patches the same file in place when one of them is re-pinned', () => {
+    put('art/clean/glyphs/key_r.py', 'patch r\n');
+    put('art/clean/glyphs/touchpad.py', 'patch pad\n');
+    put('packages/shared/assets/glyphs.png', 'glyph bytes');
+    put('art/clean/glyphs/reader.py', 'read glyphs\n');
+    put('art/clean/glyphs/review.png', 'review bytes');
+    const lock = pinAll();
+    const sheet = { 'packages/shared/assets/glyphs.png': hashOf('packages/shared/assets/glyphs.png') };
+    // each patcher reads and writes the sheet, so its trace keeps it only under writes
+    lock.scripts['art/clean/glyphs/key_r.py'] = {
+      reads: { 'art/clean/glyphs/key_r.py': hashOf('art/clean/glyphs/key_r.py') },
+      writes: sheet,
+    };
+    lock.scripts['art/clean/glyphs/touchpad.py'] = {
+      reads: { 'art/clean/glyphs/touchpad.py': hashOf('art/clean/glyphs/touchpad.py') },
+      writes: sheet,
+    };
+    lock.scripts['art/clean/glyphs/reader.py'] = {
+      reads: { 'art/clean/glyphs/reader.py': hashOf('art/clean/glyphs/reader.py'), ...sheet },
+      writes: { 'art/clean/glyphs/review.png': hashOf('art/clean/glyphs/review.png') },
+    };
+    const all = [
+      'art/clean/glyphs/key_r.py',
+      'art/clean/glyphs/reader.py',
+      'art/clean/glyphs/touchpad.py',
+    ];
+    expect(withDependents(['art/clean/glyphs/key_r.py'], lock)).toEqual(all);
+    expect(withDependents(['art/clean/glyphs/touchpad.py'], lock)).toEqual(all);
+    expect(withDependents(['art/clean/glyphs/reader.py'], lock)).toEqual([
+      'art/clean/glyphs/reader.py',
+    ]);
   });
 
   it('names scripts by path or by their art/clean folder; a library names its importers', () => {

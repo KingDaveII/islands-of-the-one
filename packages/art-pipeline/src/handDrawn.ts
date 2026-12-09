@@ -44,6 +44,21 @@ export function sha256(bytes: Buffer): string {
 
 const toPosix = (p: string) => p.split(sep).join('/');
 
+/** Text inputs, hashed with CRLF turned into LF so a checkout that converts line endings still matches. */
+const TEXT_EXTENSIONS = ['.py', '.json', '.txt', '.md', '.csv', '.svg', '.yaml', '.yml', '.toml'];
+
+export const isTextPath = (path: string) =>
+  TEXT_EXTENSIONS.some((ext) => path.toLowerCase().endsWith(ext));
+
+/**
+ * The hash pinned for a repo file: sha256 of its bytes, with CRLF read as LF in a text file (by
+ * extension; a PNG is hashed byte for byte). An LF file hashes the same either way.
+ */
+export function fileHash(path: string, bytes: Buffer): string {
+  if (!isTextPath(path) || !bytes.includes(0x0d)) return sha256(bytes);
+  return sha256(Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1'));
+}
+
 /** Every .py under art/clean/, repo-relative, sorted. */
 export function scriptPaths(root: string): string[] {
   const out: string[] = [];
@@ -146,7 +161,7 @@ export function checkHandDrawn(root: string): string[] {
   const hashOf = (path: string) => {
     if (!hashes.has(path)) {
       const abs = join(root, path);
-      hashes.set(path, existsSync(abs) ? sha256(readFileSync(abs)) : null);
+      hashes.set(path, existsSync(abs) ? fileHash(path, readFileSync(abs)) : null);
     }
     return hashes.get(path);
   };
@@ -210,15 +225,23 @@ export function runOrder(scripts: string[], traces: Record<string, PinnedScript>
   return out;
 }
 
-/** The pinned scripts that read what `scripts` write, transitively, plus `scripts`. */
+/**
+ * `scripts` plus the pinned scripts that read what they write or write a file they also write,
+ * transitively. Two scripts that patch the same file in place (the controller glyphs' `key_r.py` and
+ * `touchpad.py`) pin its final hash, and a script's trace drops a file it both reads and writes, so
+ * without the second rule re-pinning one would leave the other's pin stale.
+ */
 export function withDependents(scripts: string[], lock: HandDrawnLock): string[] {
   const out = new Set(scripts);
   let grew = true;
   while (grew) {
     grew = false;
     const written = new Set([...out].flatMap((s) => Object.keys(lock.scripts[s]?.writes ?? {})));
+    const touches = (pin: PinnedScript) =>
+      Object.keys(pin.reads).some((r) => written.has(r)) ||
+      Object.keys(pin.writes).some((w) => written.has(w));
     for (const [s, pin] of Object.entries(lock.scripts)) {
-      if (!out.has(s) && Object.keys(pin.reads).some((r) => written.has(r))) {
+      if (!out.has(s) && touches(pin)) {
         out.add(s);
         grew = true;
       }
@@ -351,7 +374,7 @@ export function pin(
 
   const allWrites = [...new Set(Object.values(traces).flatMap((t) => t.writes))];
   const ignored = gitIgnored(root, allWrites);
-  const hash = (p: string) => sha256(readFileSync(join(root, p)));
+  const hash = (p: string) => fileHash(p, readFileSync(join(root, p)));
   const done = new Set(scripts);
   const next: HandDrawnLock = {
     skip: { ...lock.skip },
