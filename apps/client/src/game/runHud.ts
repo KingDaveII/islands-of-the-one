@@ -10,6 +10,8 @@ export const RUN_HUD_INSET = 8;
 export const RUN_HUD_PAD = 4;
 export const RUN_HUD_SLOT = 20;
 export const RUN_HUD_SMALL = 14;
+/** A consumable slot: ART's 16 px item icon in a 1 px outline and a 1 px frame (render/ui.ts `itemSlot`). */
+export const RUN_HUD_ITEM = 20;
 export const RUN_HUD_SLOT_GAP = 4;
 /** The key-hint row under the slots: a 1× controller glyph. */
 export const RUN_HUD_HINT_H: number = controllerGlyphsSheet.cell;
@@ -31,7 +33,7 @@ export function runHudRects(frame: Rect, widths: RunHudWidths): { tl: Rect; tr: 
   const R = frame.x + frame.w;
   const B = frame.y + frame.h;
   const tlW = PAD + 66 + 3 + Math.max(widths.hp, 18) + PAD;
-  const tlH = PAD + 8 + 3 + RUN_HUD_SMALL + 1 + RUN_HUD_HINT_H + PAD;
+  const tlH = PAD + 8 + 3 + Math.max(RUN_HUD_SMALL, RUN_HUD_ITEM) + 1 + RUN_HUD_HINT_H + PAD;
   const trW = PAD + widths.room + PAD;
   const trH = PAD + 8 + PAD;
   const brW = PAD + 10 + 3 + Math.max(widths.spark, 8) + PAD;

@@ -406,9 +406,8 @@ export class TouchControls {
     if (c.id === 'item1' || c.id === 'item2') {
       const item = state.item;
       if (!item) return;
-      const img = this.glyph(c.id, ITEM_ICON_TEXTURE, item.id);
-      if (img) img.setPosition(cx - G / 2, cy - G / 2);
-      else icon(g, 'ration', cx - G / 2, cy - G / 2, G, item.count > 0 ? Palette.uiInk : Palette.uiBevel);
+      // ART's icon; an item the sheet has no cell for shows only its count.
+      this.glyph(c.id, ITEM_ICON_TEXTURE, item.id)?.setPosition(cx - G / 2, cy - G / 2);
       if (item.count > 0) {
         const t = this.text(c.id, String(item.count));
         place(t, c.rect.x + off + c.size - 4, c.rect.y + off + c.size - 11, 1);

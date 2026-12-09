@@ -63,17 +63,16 @@ import { Palette } from '../palette.js';
 import { glyphs, HintRow, word, type HintItem } from '../render/hint.js';
 import { loadLetterSheet, plotLetters, type LetterSheet } from '../render/letters.js';
 import { menuCursor, menuGlyph, padFamilyNow, touchBackButton } from '../render/menus.js';
-import { ITEM_ICON_TEXTURE, preloadSheets, registerSheetFrames } from '../render/sheets.js';
+import { ITEM_ICON, itemIconImage } from '../render/itemIcon.js';
+import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { body, label, place, preloadFonts, registerFonts, type Text } from '../render/text.js';
-import { abilitySlot, divider, panel } from '../render/ui.js';
+import { divider, ITEM_SLOT, itemSlot, panel } from '../render/ui.js';
 import { BUTTON_H, button, type Button } from '../render/button.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { menuCamera } from '../render/cameras.js';
 
 /** Cells are 24 px on a 26 px pitch; a pane is its panel, a title row and its grid. */
 const CELL = 24;
-/** ART's item icons are 16 px (#77). */
-const ICON = 16;
 const PITCH = 26;
 const PANE_PAD = 7;
 const GRID_Y = 18;
@@ -90,14 +89,15 @@ const TABS_Y = 42;
 /** SORT (#245) sits at the right end of the tab row, over the store's right edge; its "KIND, NAME" line left of it while on. */
 const SORT_Y = TABS_Y - Math.floor((BUTTON_H - 8) / 2);
 const ITEMS_Y = PANE_Y + PANE_H + 8;
-/** The consumable slots' key glyphs sit centred under them, as the HUD shows its key hints. */
-const ITEM_SLOT = 14;
+/** The consumable slots (render/ui.ts `itemSlot`, 20 px, as the HUD's); their key glyphs sit centred under them, as the HUD shows its key hints. */
 const ITEM_SLOT_X = PACK_X + 44;
 const ITEM_SLOT_GAP = 44;
 /** The pane header row: the pane's title left, the refusal line or the store's page counter right. */
 const HEADER_ROW_Y = PANE_Y + 6;
 const TOOLTIP_W = 150;
 const TIP_DEPTH = 10;
+/** The consumable slots' counts and their backing sit over the slots' icons. */
+const SLOT_COUNT_DEPTH = 1;
 /** The Words tab (M2 Task 5): one panel over both panes' room, a row per known tile: its letters at 2 UI px per sheet px, then its lines. */
 const WORDS_X = PACK_X;
 const WORDS_W = STORE_X + STORE_W - PACK_X;
@@ -170,6 +170,7 @@ export class InventoryScene extends Phaser.Scene {
   private cellTexts: Text[] = [];
   /** ART's item icons in the cells (#77); the initials stand in for an item without one. */
   private cellIcons: Phaser.GameObjects.Image[] = [];
+  private slotOver!: Phaser.GameObjects.Graphics;
   private tipTexts: Text[] = [];
   /** The Words tab: the known tiles from the holding's answer, their rows' texts, letters and zones, the hovered and the focused row. */
   private words: WordRow[] = [];
@@ -256,6 +257,8 @@ export class InventoryScene extends Phaser.Scene {
     const cx = UI_W / 2;
 
     this.g = this.add.graphics();
+    // The consumable slots' count backing, over their icons (which are over `g`) and under their counts.
+    this.slotOver = this.add.graphics().setDepth(SLOT_COUNT_DEPTH);
     this.wordLetters = this.add.graphics();
     // The tooltip sits over everything else (the cells' texts are made after it).
     this.tip = this.add.graphics().setDepth(TIP_DEPTH);
@@ -309,7 +312,7 @@ export class InventoryScene extends Phaser.Scene {
     // The consumable slots (Q / F): a choice saved on the profile. A click or tap cycles a slot through the consumables
     // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it
     // (which is why SORT is R3 on the pad, not Triangle).
-    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + 3);
+    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + Math.floor((ITEM_SLOT - 8) / 2));
     this.itemHints = CONSUMABLE_SLOTS.map(() => new HintRow(this));
     CONSUMABLE_SLOTS.forEach((_action, i) => {
       this.add
@@ -603,6 +606,7 @@ export class InventoryScene extends Phaser.Scene {
 
     const g = this.g;
     g.clear();
+    this.slotOver.clear();
     for (const t of this.cellTexts) t.destroy();
     this.cellTexts = [];
     for (const icon of this.cellIcons) icon.destroy();
@@ -661,17 +665,8 @@ export class InventoryScene extends Phaser.Scene {
       );
       if (!cell) return;
       // ART's 16 px icon centred in the cell's 20 px inside; the initials only for an item without one.
-      if (this.textures.get(ITEM_ICON_TEXTURE).has(cell.itemId))
-        this.cellIcons.push(
-          this.add
-            .image(
-              at.x + (CELL - ICON) / 2,
-              at.y + (CELL - ICON) / 2,
-              ITEM_ICON_TEXTURE,
-              cell.itemId,
-            )
-            .setOrigin(0, 0),
-        );
+      const img = itemIconImage(this, at.x + (CELL - ITEM_ICON) / 2, at.y + (CELL - ITEM_ICON) / 2, cell.itemId);
+      if (img) this.cellIcons.push(img);
       else
         this.cellTexts.push(
           place(label(this, 0, 0, initials(cell.itemId), Palette.uiInk), at.x + 3, at.y + 3),
@@ -707,22 +702,19 @@ export class InventoryScene extends Phaser.Scene {
     this.syncTip();
   }
 
-  /** The two consumable slots, as the HUD draws them: the icon and the count the next run takes; sunken when empty. */
+  /** The two consumable slots, as the HUD draws them: ART's icon and the count the next run takes; lit while the slot has some, sunken when unassigned or none are left (the icon stays). */
   private drawItemSlots(): void {
     slotViews(this.inventory).forEach((slot, i) => {
       const x = ITEM_SLOT_X + i * ITEM_SLOT_GAP;
       const empty = slot.itemId === null || slot.count === 0;
-      abilitySlot(this.g, x, ITEMS_Y, {
-        icon: 'ration',
-        cooldown: 0,
-        locked: false,
-        ready: false,
-        small: true,
-        empty,
-      });
-      if (slot.itemId === null || empty) return;
+      itemSlot(this.g, x, ITEMS_Y, { empty, ready: false });
+      if (slot.itemId === null) return;
+      const img = itemIconImage(this, x + (ITEM_SLOT - ITEM_ICON) / 2, ITEMS_Y + (ITEM_SLOT - ITEM_ICON) / 2, slot.itemId);
+      if (img) this.cellIcons.push(img);
+      if (empty) return;
       const count = place(label(this, 0, 0, String(slot.count), Palette.uiInk), x + ITEM_SLOT - 1, ITEMS_Y + ITEM_SLOT - 7, 1);
-      this.g.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y - 1, count.width + 2, 9);
+      count.setDepth(SLOT_COUNT_DEPTH);
+      this.slotOver.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y - 1, count.width + 2, 9);
       this.cellTexts.push(count);
     });
   }
