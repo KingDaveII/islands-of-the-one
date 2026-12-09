@@ -12,7 +12,9 @@
  * do), the start screen, a click on HOLDING, the holding, Esc back to the
  * start screen, a click on START RUN, then `__iot.startRun(SEED)` with the
  * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
- * check: `replayHash(record())` must equal `hash()`.
+ * check: `replayHash(record())` must equal `hash()`, and the server's replay of
+ * the run's log (`runSettle()`) must give the same hash, with the Rations it
+ * settled in the pack.
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -367,6 +369,22 @@ async function main() {
   if (end.hash === null || replayed !== end.hash)
     throw new Error(`the replay's hash ${replayed} differs from the run's ${end.hash}`);
   log(`replay: hash ${end.hash >>> 0} matches`);
+
+  // The server replays the same log when the run ends (docs/design/inventory.md "Runs"): the same hash, and the
+  // Rations it settled are in the pack (a fresh account: what this run found less what it used).
+  if (end.status !== 'playing') {
+    const settle = await until('the server to settle the run', (hash) => {
+      const s = window.__iot.runSettle();
+      return s && s.hash === hash ? s : false;
+    }, end.hash);
+    const ration = settle.items.find((i) => i.itemId === 'ration') ?? { used: 0, found: 0, pack: 0, store: 0 };
+    const inPack = (await (await context.request.get(`${BASE}/api/inventory`)).json()).pack.find(
+      (e) => e.itemId === 'ration',
+    )?.quantity ?? 0;
+    if (inPack !== ration.pack)
+      throw new Error(`the pack holds ${inPack} rations, the settle put ${ration.pack} there`);
+    log(`server replay: ${settle.status}, hash matches; rations found ${ration.found}, used ${ration.used}, in the pack ${inPack}`);
+  }
   if (end.status !== 'playing') await sceneActive('results');
   await frames(2);
   await shot('04-end');

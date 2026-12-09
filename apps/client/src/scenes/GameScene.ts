@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { roomTemplates } from '@iot/shared';
+import { roomTemplates, runItems, type RunStartResponse } from '@iot/shared';
 import { huskParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
 import { promptTarget } from '../game/interact.js';
+import { serverRuns } from '../game/serverRun.js';
 import { Session } from '../game/session.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { fitUi, fitWorldView, viewInUi, type Rect as ViewRect, type UiFit, type WorldFit } from '../game/view.js';
@@ -42,6 +43,8 @@ export interface GameData {
   weapon: string;
   /** Playtests and screenshots only: run in these templates of rooms.json, by name (default: all of them). */
   rooms?: string[];
+  /** The server's start of this run (its id and the slots filled from the pack); absent when signed out. */
+  serverRun?: RunStartResponse;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -73,6 +76,9 @@ export class GameScene extends Phaser.Scene {
   private seed = 0;
   private weapon = 'hookblade';
   private rooms: string[] | undefined;
+  private serverRun: RunStartResponse | undefined;
+  /** The input log went to the server (once: at the end of the run, or when the scene shuts down first). */
+  private settled = false;
   /** The touch layer (M2 Task 10): the stick, LIGHT, HEAVY, DODGE, the Haul's arc, the item slots, USE and the gear. */
   touch!: TouchControls;
   /** The gear in a run: leaves on a second tap within `leaveConfirmMs` (GAME DESIGN, 2026-10-21). */
@@ -91,6 +97,8 @@ export class GameScene extends Phaser.Scene {
     this.seed = data.seed;
     this.weapon = data.weapon;
     this.rooms = data.rooms;
+    this.serverRun = data.serverRun;
+    this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
   }
@@ -117,7 +125,8 @@ export class GameScene extends Phaser.Scene {
     });
     const rooms = this.rooms;
     const templates = rooms ? roomTemplates.filter((t) => rooms.includes(t.name)) : roomTemplates;
-    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates);
+    const items = this.serverRun ? runItems(this.serverRun.slots) : undefined;
+    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates, items);
     this.world = new WorldRenderer(this, this.worldLayer, juice, () => tuningStore.get().anim);
     this.fx = new Fx(this, this.worldLayer, this.hudLayer, juice, (x, y) => this.toUi(x, y));
     // Words over the world are UI px, placed at their projected world position (readability.md §4).
@@ -173,6 +182,8 @@ export class GameScene extends Phaser.Scene {
     this.input.setDefaultCursor('none');
 
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      // Left before the end (the gear, a new run): the server still replays what was played and settles it.
+      this.settle();
       this.touch.destroy();
       this.session.dispose();
       this.controls.dispose();
@@ -491,10 +502,18 @@ export class GameScene extends Phaser.Scene {
     return rects;
   }
 
+  /** Send the run's input log to the server once; it replays it and settles the consumables (docs/design/inventory.md "Runs"). */
+  private settle(): void {
+    if (this.settled || !this.serverRun) return;
+    this.settled = true;
+    void serverRuns.end(this.serverRun.runId, this.session.run.record.inputs);
+  }
+
   override update(_time: number, delta: number): void {
     this.fps = this.game.loop.actualFps;
     const events = this.session.update(delta);
     this.onEvents(events);
+    if (this.session.isEnded()) this.settle();
     const s = this.session.state;
     const refit = this.fitCameras();
     this.followCamera(refit || this.lastRoom !== s.roomIndex);
