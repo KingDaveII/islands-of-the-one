@@ -196,3 +196,7 @@
 .io-toast { display: inline-flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; background: var(--ui-panel); box-shadow: inset 0 0 0 4px var(--ui-outline); color: var(--ui-ink); line-height: 0; }
 .io-toast__glyph svg { display: block; width: 32px; height: 32px; }
 .io-toast__text { font-family: var(--font-text); font-size: 32px; line-height: 32px; }
+.io-ring { display: inline-block; line-height: 0; background: var(--ui-panel); padding: 8px; }
+.io-xp { display: inline-block; line-height: 0; background: var(--ui-outline); padding: 4px; }
+.io-xp__track { display: block; height: 8px; background: var(--ui-bevel); }
+.io-xp__fill { display: block; height: 8px; background: var(--spark-amber); }

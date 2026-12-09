@@ -17,7 +17,7 @@ Rules every screen follows (design system README is the full text): UI grid 480x
 | Inventory slot (16 px icon, count, focus) | `InventorySlot` | `InventoryScene` cells | pack, store, rack |
 | Tooltip (name, kind line, numbers, From, lore under divider) | `Tooltip` | `tooltipLines`, `drawTip` | items, Words rows, the Writ chip |
 | Writ face (emet, Name letters lit, flickering, dark; chip) | `WritBar`, `Inscription`, `Sigil` | `holdingHud.ts`, `writPanel.ts`, `letters.ts` | HUD, Writ panel |
-| Progress ring and XP bar | none yet (see gaps) | `holdingHud.ts` (7 px ring, 66x2 bar) | active-action chip |
+| Progress ring and XP bar | `Ring`, `XpBar` | `holdingHud.ts` (7 px ring, 66x2 bar) | active-action chip |
 | Prompt (glyph, verb, name) | `Prompt` | `HintRow` | interact prompt |
 | Toast (glyph and one line) | `Toast` | `ui/toasts.ts`, `toast-glyphs-12px.png` | toast strip |
 | Rim divider, tier pips | `Tooltip`, `InventorySlot` | `divider()`, `tierPips()` | cards, tooltips |
@@ -57,7 +57,7 @@ Status: built = shipped in the client and matches the list; partial = shipped wi
 
 ## For the design system
 
-- The progress ring and the thin XP bar are drawn in the client but have no component here. Add `Ring` and `XpBar` previews to `components/` (ART, next design-system pass) so mockups can match.
+- `Ring` and `XpBar` components and previews exist (2026-12-09, issue #250). `Toast` is marked as superseded in part: the client's five kinds and glyph sheet differ from the original seven. There is no separate away-card component: the card is `Panel` + `divider` + body lines, built in `ui/awayCard.ts`; mockups use `Panel`.
 - Controller glyph and toast glyph sheets are the contract for the prompt and toast; nothing to change.
 
 ## Not done, on purpose
