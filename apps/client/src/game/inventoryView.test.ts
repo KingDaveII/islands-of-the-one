@@ -1,4 +1,4 @@
-import { defaultTuning, PACK_SLOTS, slotsFor, type InventoryResponse } from '@iot/shared';
+import { controlsData, defaultTuning, PACK_SLOTS, slotsFor, type ControlAction, type InventoryResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
   effectLine,
@@ -40,7 +40,8 @@ import {
   writeSort,
   type SortStorage,
 } from './inventoryView.js';
-import { MENU_BUTTONS } from './gamepad.js';
+import { buttonsFor, MENU_BUTTONS } from './gamepad.js';
+import { KEYBOARD_ACTIONS, keyboardKeys } from './keyboard.js';
 
 const inventory: InventoryResponse = {
   purse: [{ itemId: 'sealed-gin', quantity: 120 }],
@@ -519,8 +520,36 @@ describe('SORT (#245): by kind, then name', () => {
 
   it('is R on the keyboard and R3 on the pad, clear of every other key and button the inventory screen reads', () => {
     expect(SORT_KEY).toBe('R');
-    // The screen's own keys: arrows/WASD, Enter, Tab, Q / F (the slots), Esc / I (back).
-    expect(['W', 'A', 'S', 'D', 'Q', 'F', 'I', 'ENTER', 'TAB', 'ESC']).not.toContain(SORT_KEY);
+    // Every keyboard binding in controls.json, sorted by whether it can fire while the inventory is open. A new
+    // binding must be placed in one of these, so the check can't miss it.
+    // The screen's own: Esc / I close it, Q / F put the pointed item in a slot (scenes/InventoryScene.ts).
+    const own: ControlAction[] = ['menu', 'inventory', 'item1', 'item2'];
+    // Window-level in main.ts (the tuning panel, the debug overlay): they fire over any scene.
+    const global: ControlAction[] = ['tuning', 'debug'];
+    // Bound by the scene under the inventory, which never reads them while it is open: the holding pauses under it
+    // (HoldingScene.openInventory closes the build ghost, then scene.pause()) and the start screen is stopped (it
+    // scene.start()s the inventory). The run never opens the inventory. So R may also be the build's `rotate`.
+    const under: ControlAction[] = [
+      'light',
+      'heavy',
+      'dodge',
+      'ability1',
+      'ability2',
+      'ability3',
+      'interact',
+      'rotate',
+      'chartPeek',
+      'journal',
+      'controls',
+    ];
+    expect([...own, ...global, ...under].sort()).toEqual([...KEYBOARD_ACTIONS].sort());
+    // The screen's keys not in controls.json: the arrows and WASD move the focus, Enter moves the stack, Tab the tab.
+    const fixed = ['Up', 'Down', 'Left', 'Right', 'W', 'A', 'S', 'D', 'Enter', 'Tab'];
+    const live = [...fixed, ...[...own, ...global].flatMap((a) => keyboardKeys(a))];
+    expect(live).not.toContain(SORT_KEY);
+    // Any binding SORT shares is one the scene under the inventory holds, paused or stopped.
+    const sharing = KEYBOARD_ACTIONS.filter((a) => keyboardKeys(a).includes(SORT_KEY));
+    expect(sharing.filter((a) => !under.includes(a))).toEqual([]);
     expect(MENU_BUTTONS.sort).toBe(11);
     // Triangle (MENU_BUTTONS.controls) toggles a consumable's slot here (#204), so SORT is not Triangle.
     const others = [
@@ -534,7 +563,8 @@ describe('SORT (#245): by kind, then name', () => {
       MENU_BUTTONS.down,
       MENU_BUTTONS.left,
       MENU_BUTTONS.right,
-      17, // the Touchpad, every preset's inventory binding, closes the screen
+      // Every preset's inventory binding (the Touchpad) closes the screen.
+      ...controlsData.presets.flatMap((p) => buttonsFor(p, 'inventory', 'calm')),
     ];
     expect(others).not.toContain(MENU_BUTTONS.sort);
   });
