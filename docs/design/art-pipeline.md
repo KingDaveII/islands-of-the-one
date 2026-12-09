@@ -197,9 +197,9 @@ table: every animation, every facing it lists, every frame, and nothing else.
 **Milestones.** Each row of a table has a `milestone`, the milestone that first uses it, and `REQUIRED_MILESTONE`
 in `packages/shared/src/sprites.ts` (`"M1"` today) is the one finished sheets are complete for. A finished sheet
 must carry every row at or before it; later rows are optional. An optional animation that is there must still
-be complete: every facing in its row and the row's frame count. The Kindled's `carry_idle`, `carry_walk` and
-`sit` are M2 (nothing uses them before), so a finished Kindled sheet for M1 may leave all three out; every
-other row is M1. The sheet test (`packages/shared/test`) reads the same rule. M2 Task 9, or whichever task
+be complete: every facing in its row and the row's frame count. The sheathed Kindled's `carry_idle`, `carry_walk`,
+`sit` and `lie_down` (#168: 3 frames, S and E) are M2 (nothing uses them before), so a finished sheathed sheet for
+M1 may leave all four out; every other row is M1. The sheet test (`packages/shared/test`) reads the same rule. M2 Task 9, or whichever task
 first uses carry or sit, moves `REQUIRED_MILESTONE` to `"M2"`; from then on those rows are required. A
 draft's report lists the optional rows under its summary.
 
