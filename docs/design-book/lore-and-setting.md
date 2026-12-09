@@ -2285,6 +2285,8 @@ Card text grows more personal the deeper the glass comes from (§8).
 
 ### 16.3 Materials and crops
 
+**Card convention.** A card is the item's `description` in the data. A " / " in the Card column separates two sentences, and it means one of two things. (1) If the second sentence is a use line (what the item is for: "Used for building..."), it is not part of the description: the game shows what an item is used for from its recipes and uses, so the data keeps only the first sentence. (2) If the second sentence is flavor (what it is like), it is part of the description, and the data keeps both, joined with a space as one text. A card with no " / " is kept whole. Twisted log is case 1; Ration is case 2, like Pale grain and Grey seeds, whose two sentences are also one text.
+
 | Item | Card | Notes |
 | --- | --- | --- |
 | **Twisted log** | *Dry and hard, but warm in the middle. The rings are tight and whorled, like the lines on a thumb.* / *Used for building, and for turning a raft into a boat.* | Woodcutting (§4.6). Layer 1 seed |
