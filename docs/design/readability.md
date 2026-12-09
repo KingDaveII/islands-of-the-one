@@ -208,7 +208,10 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
 | Top right    | Room counter, "ROOM 2/3"                                                                                                                                                             |
 | Bottom right | Sparkglass counter                                                                                                                                                                   |
 
-- **Ability slots** (20 × 20; the dodge slot is 14 × 14): the cooldown sweep darkens the remaining
+- **Consumable slots** (Q and F, and the inventory's item slots) are 20 × 20 with a 16 px item icon
+  drawn 1:1 inside, in full colour: lit `hollow-below` (frame `hollow-dusk`) while holding some,
+  sunken `hollow-deep` when empty. The frame turns the focus colour while a Ration heals.
+- **Ability slots** (20 × 20; the dodge slot is 14 × 14, bottom-aligned): the cooldown sweep darkens the remaining
   time clockwise from 12 o'clock, with whole seconds on top. Locked slots show a lock in
   `hollow-dusk` in a sunken frame, with no key hint. A slot's frame lights briefly when it comes
   back.
