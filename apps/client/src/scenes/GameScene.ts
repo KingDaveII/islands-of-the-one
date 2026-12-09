@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { roomTemplates, runItems, type RunStartResponse } from '@iot/shared';
+import { roomTemplates, RUN_MAX_TICKS, runItems, type RunStartResponse } from '@iot/shared';
 import { huskParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
 import { promptTarget } from '../game/interact.js';
@@ -35,6 +35,8 @@ export interface ResultsData {
   seed: number;
   weapon: string;
   results: RunResults;
+  /** The server's run, when there is one: the results screen shows a refusal of its end. */
+  runId?: string;
 }
 
 export interface GameData {
@@ -514,6 +516,11 @@ export class GameScene extends Phaser.Scene {
     const events = this.session.update(delta);
     this.onEvents(events);
     if (this.session.isEnded()) this.settle();
+    else if (this.serverRun && !this.settled && this.session.state.tick >= RUN_MAX_TICKS) {
+      // 20 minutes: the server takes no longer log. It gets the run up to here, settled as left; the rest counts for nothing.
+      this.settle();
+      this.showBanner('TIME', 'ONLY THE FIRST 20 MINUTES COUNT', 4000);
+    }
     const s = this.session.state;
     const refit = this.fitCameras();
     this.followCamera(refit || this.lastRoom !== s.roomIndex);
@@ -542,7 +549,12 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.endAt >= 0 && this.time.now >= this.endAt) {
       this.endAt = -1;
-      const data: ResultsData = { seed: this.seed, weapon: this.weapon, results: this.session.results() };
+      const data: ResultsData = {
+        seed: this.seed,
+        weapon: this.weapon,
+        results: this.session.results(),
+        ...(this.serverRun ? { runId: this.serverRun.runId } : {}),
+      };
       this.scene.start('results', data);
     }
   }

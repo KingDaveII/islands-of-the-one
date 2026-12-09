@@ -1,4 +1,4 @@
-import type { RunEndResponse, RunStartRequest, RunStartResponse } from '@iot/shared';
+import { RUN_MAX_TICKS, type RunEndResponse, type RunStartRequest, type RunStartResponse } from '@iot/shared';
 import { accountStore, api } from '../api.js';
 
 /**
@@ -17,6 +17,17 @@ import { accountStore, api } from '../api.js';
 
 let queue: Promise<unknown> = Promise.resolve();
 let last: RunEndResponse | null = null;
+/** The server's refusal of a run's end, by run id: the results screen shows it. */
+const refusals = new Map<string, string>();
+
+/**
+ * The log a run sends: all of it up to RUN_MAX_TICKS (20 minutes), which the
+ * server refuses past. A run that reaches the cap sends it then, and settles
+ * as left at the cap (the sim has no clean mid-run end); `cut` says so.
+ */
+export function logToSend(inputs: readonly number[]): { inputs: number[]; cut: boolean } {
+  return { inputs: inputs.slice(0, RUN_MAX_TICKS), cut: inputs.length >= RUN_MAX_TICKS };
+}
 
 function inTurn<T>(job: () => Promise<T>): Promise<T> {
   const next = queue.then(job, job);
@@ -36,16 +47,20 @@ export const serverRuns = {
   },
   /** Send a run's input log; the server's answer (also kept as `last`), or null. */
   end(runId: string, inputs: readonly number[]): Promise<RunEndResponse | null> {
-    const log = [...inputs];
+    const log = logToSend(inputs).inputs;
     return inTurn(async () => {
       const res = await api.runEnd({ runId, inputs: log });
       if (!res.ok) {
-        console.warn(`run end: ${res.message}`);
+        refusals.set(runId, res.message);
         return null;
       }
       last = res.value;
       return res.value;
     });
+  },
+  /** Why the server refused a run's end (its message), or null. */
+  refusal(runId: string): string | null {
+    return refusals.get(runId) ?? null;
   },
   /** The latest settled run's answer (playtests compare its hash with the client's). */
   last(): RunEndResponse | null {

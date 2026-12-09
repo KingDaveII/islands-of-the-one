@@ -6,7 +6,8 @@ import { Palette } from '../palette.js';
 import { continueHint, menuCursor, padFamilyNow } from '../render/menus.js';
 import { HintRow } from '../render/hint.js';
 import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
-import { label, place, preloadFonts, registerFonts } from '../render/text.js';
+import { body, label, place, preloadFonts, registerFonts } from '../render/text.js';
+import { serverRuns } from '../game/serverRun.js';
 import { panel } from '../render/ui.js';
 import type { ResultsData } from './GameScene.js';
 import { UI_H, UI_W } from '../game/view.js';
@@ -77,7 +78,15 @@ export class ResultsScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', back);
     this.input.keyboard?.on('keydown-SPACE', back);
     this.input.on('pointerdown', back);
+    // The server refused the run's end (too fast, the limit, unreachable): say so under the panel, once it answers.
+    const runId = this.data_.runId;
+    let refusalShown = false;
     this.events.on(Phaser.Scenes.Events.UPDATE, () => {
+      const refusal = runId && !refusalShown ? serverRuns.refusal(runId) : null;
+      if (refusal) {
+        refusalShown = true;
+        place(body(this, 0, 0, `Not counted: ${refusal}`, Palette.healthLoss, 256), cx, 78 + rows.length * 14 + 14, 0.5);
+      }
       const edges = padEdges(this.pad);
       if (MENU_BUTTONS.confirm.some((b) => edges.includes(b))) back();
     });
