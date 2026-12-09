@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-09 | Lore (#252): glossary proposals written for Yesod, the Wheel (a city's, not the Pillar kind), Gugal Enlil-bani and the Wheel-tooth, under "Glossary proposals" in `lore-and-setting.md` (§9); MAIN copies them into `docs/design/glossary.md` | Lore | LORE |
 | 2026-12-09 | David (#267): Phase A of the enemy families plan (EF-1, EF-6, EF-5, UN-1; #263–#266) starts now, alongside M2, not after M3 | Roadmap | MAIN |
 | 2026-12-09 | David (#261): the content pipeline plan `docs/tasks/content-pipeline.md` is approved as written; CP1–CP5 (#257–#260, #262) are approved for the sessions | Roadmap / Tech | MAIN |
 | 2026-12-09 | David (#230): each perfect dodge keeps paying the flare of +1 Sparkglass, for now | Economy | MAIN |
