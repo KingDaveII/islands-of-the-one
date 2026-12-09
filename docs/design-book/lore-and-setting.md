@@ -824,7 +824,7 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 - [x] **Kesh's old hand (for David):** the first cave already holds a pre-dated trace in Kesh's hand ("the ribs go all the way down", §14.5). Early enough to plant, or too early? Decided by David, 2026-12-07: early enough; plant it.
 - [x] **Kindled clay tones: **decided 2026-10-11: a family of clay tones (grey-ochre the most common, then pale, red and river-dark) replaces the one skin, chosen at creation, cosmetic only; the matte clay finish and light-freckles stay the Kindled tell, and every Writ stays grey-ochre (§7, §14.0, R29). Flagged to ART DIRECTION, GAME DESIGN & COMBAT and MAIN.
 - [x] **First weapon**: decided by GAME DESIGN: the wreck's rack, then the weapon rack at the holding (§14.5, §16.5).
-- [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, the memory flashes for Clay, Tide and Wing at the blank tablet (§14.1), and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
+- [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
 - [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (§14.24); whether Heralds on the ת road stay silent while the Beacon burns (§14.24, §14.26); whether Remembrance step 5 needs another player's page (§14.28). (Settled: a whole line fades, and with one line all plots fade together when the grace ends; §14.30 is written to it.)
 
 ## 11. The player's journey
@@ -1091,6 +1091,9 @@ Refused: That name won't hold. Try another. (There is no Writ in this scene yet;
 **The tablet.** Close-up of the grey-ochre tablet in clay hands. Item card in §16.1 (Warm clay tablet / Blank Writ). Its back carries the Concord seal band (§16.1).
 
 - **Memory flash (Ash):** half a second of orange: *The burning tower. Its walls weren't stone. They were this clay, stacked high and baked hard, and you remember it cracking in the heat with a sound like a bell.*
+- **Memory flash (Clay):** half a second of red-brown: *A riverbank, and your hands in it to the wrists. You were pressing a line into a tablet like this one, and someone behind you said "Again, smaller." You never saw their face. You remember the clay was cold, and that you were proud.*
+- **Memory flash (Tide):** half a second of blue-green: *Light pouring down through water onto a tablet like this one, sinking. It lay on the bottom, and the signs on it went on shining a moment after the water closed. You remember wanting to swim down after it.*
+- **Memory flash (Wing):** half a second of pale sky: *Something square and warm clutched against your chest all the way down, the wind tearing at it, and your arms refusing to let go. A tablet like this one. You remember the sound of the fall, and nothing at the end of it.*
 - **Narrator:** *Keep it close, little light. Out here, a thing with no name doesn't stay a thing for long. Neither do you.*
 - **Hint (trying to use it):** Nothing to press it into. You need ground.
 
@@ -1107,7 +1110,7 @@ Refused: That name won't hold. Try another. (There is no Writ in this scene yet;
 - **Hint:** Don't touch the Hollow. It doesn't hurt. It just takes.
 - **Narrator:** *The scholars call it the Tehiru, little light; sailors call it the Hollow. It's what was left when the One stepped back to make room for everything else. Beautiful, isn't it? Don't fall in.*
 
-**Place:** the Hollow map (the raft drifts; the player steers it to the island). **Interactables:** Inspect the tablet (card, memory flash, Narrator; Use it → the "nothing to press it into" hint) · Inspect the scratched line (Trace tooltip, hint, Narrator) · Inspect the sea (the Hollow tooltip; reaching toward it dims the freckles and gives its hint; Narrator) · the island, once in view (Narrator line; steering there ends the scene).
+**Place:** the Hollow map (the raft drifts; the player steers it to the island). **Interactables:** Inspect the tablet (card, the memory flash of the chosen Remembrance, Narrator; Use it → the "nothing to press it into" hint) · Inspect the scratched line (Trace tooltip, hint, Narrator) · Inspect the sea (the Hollow tooltip; reaching toward it dims the freckles and gives its hint; Narrator) · the island, once in view (Narrator line; steering there ends the scene).
 
 ### 14.2 The first island
 
@@ -2133,7 +2136,7 @@ The First Who Fled (§1, §8). Players are never told who she is until the end o
 
 ### 15.9 Still to write
 
-Ensi Šu-Kalamma, Šangû Nabi-Kalam, Puzur-Amurri, Ret and the Youth (§11.2), as the script reaches them. The Youth's first four guestbook entries are in §14.28 (one per Remembrance; short, an adult's patience, never says whether he warns or recruits).
+Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§11.2), as the script reaches them. Puzur-Amurri speaks in §14.18: a cheerful, coaxing fence ("Come, come"), prices in gin, lowers his voice to say "between us", weighs "fair, fairer than them"; the Narrator asks why he wears so many beads. The Youth's first four guestbook entries are in §14.28 (one per Remembrance; short, an adult's patience, never says whether he warns or recruits).
 
 ## 16. Item library
 
