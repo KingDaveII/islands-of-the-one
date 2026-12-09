@@ -9,7 +9,7 @@ Read these first, for every CP task:
 - CLAUDE.md (data and balance, the text rules, determinism, the banned names, the safe-letters filter);
 - `docs/design/glossary.md`, `docs/design/inventory.md` (Items), `docs/design/holding.md` §1 (the layout data) and §10 (Kesh), `docs/design/controls.md` (the interact prompt), `docs/design/letters.md`;
 - `packages/shared/src/items.ts`, `words.ts`, `kesh.ts`, `holding.ts`, `pieces.ts`, `places.ts`, `rooms.ts`, `data.ts`, `away.ts`, `fonts.ts` (`DRAWABLE_CHARS`, `isDrawable`), `safe-letters.ts`, and their tests in `packages/shared/test/`;
-- Game design → Places and interactables (the six interactable types) and → Holding & village → Visits (guestbook entries and their length rule).
+- Game design → Places and interactables (the seven interactable types, and why Take is its own type) and → Holding & village → Visits (guestbook entries and their length rule).
 
 ## What exists (inventory, 2026-12-09)
 
@@ -65,9 +65,10 @@ So the pipeline is mostly there for items, words, Kesh, the holding and pieces. 
 ### 5. Interactables: definitions and placements as data
 
 - `packages/shared/data/interactables.json` holds **definitions** (`id`, `type`, its tooltip as a line, and optional fields per type) and **placements** (`template` naming a room of `rooms.json`, `id`, `col`, `row`). Placements are kept out of the ASCII rows so `rooms.json` stays geometry.
-- `type` is one of Game design's six (Inspect, Talk, Use, Station, Board, Sign), and the verb on the prompt comes from the type, never from the data, so a prompt can't drift from the table.
+- `type` is one of Game design's seven, each with its one verb: Inspect (Look), Talk (Talk), Use (Use), Station (Work), Board (Board), Sign (Sign) and Pickup (Take; GAME DESIGN, 2026-12-09). The verb on the prompt comes from the type, never from the data, so a prompt can't drift from the table. The type-to-verb map is one constant in `packages/shared`.
+- **A Pickup** (Game design → Interactables, "Why Take is its own type"): one press, no panel; one item goes to the pack through the server and the thing leaves the world (or, for a shared pool, the pool shrinks). Its definition carries `itemId` (checked against `items.json`), `quantity` (a positive integer, default 1) and `claim`, who may take it: `one-per-player` (each player takes their own; it leaves only their world), `first-come` (the first player to take it takes it from everyone), or `shared-pool` (it holds `pool` takes in all, each press takes one, and it leaves the world when the pool is empty; `pool` is required for this claim and refused for the others). Only a Pickup has these fields. Inside an encounter loot is taken on contact and shows no prompt, as today; a Pickup prompts only in Calm.
 - The validator checks: ids, a known type, the tooltip line, a placement's template exists, its cell is plain floor, reachable from `P`, and clear of `P`, `S` and the chests by the data's `clearTiles`.
-- `interactables(template)` in the client reads the placements for the room being played, converted to sim units once, at the render boundary; `promptTarget` is unchanged. The data says nothing of value: an interactable that gives an item (a pickup) gets its grant through the server, through `inventory.apply`, in the task that adds the first one, and its item id is checked against `items.json`.
+- `interactables(template)` in the client reads the placements for the room being played, converted to sim units once, at the render boundary; `promptTarget` is unchanged. The data decides nothing of value: a Take is a grant the server makes through `inventory.apply` (a new reason named for the pickup), checking the definition's item id and claim, never the client. That server path is its own task (the first Pickup's); CP3 defines and validates the fields only.
 - The holding's things stay in `holding.json`, which is already validated; folding them in is a later task, if it ever pays.
 
 ### 6. Who edits the content files
@@ -96,14 +97,15 @@ Each is one session or less, on its own branch from the latest `main`, one PR, `
 
 ### CP3. Interactables as data (size M)
 
-- `interactables.json` with §5's format, its validator in `packages/shared`, `interactables(template)` in the client reading it, the prompt drawn from the type's verb.
-- Ship it with an empty `placements` list unless GAME DESIGN has placed the first one by then (the Glowing Shell pickup; see the open question on its verb). A test fixture places one of each type in a fixture room and checks the prompt, the range and Calm only.
-- No item grant: the first pickup's server path is its own task.
+- `interactables.json` with §5's format, its validator in `packages/shared`, `interactables(template)` in the client reading it, the prompt drawn from the type's verb: the seven types and verbs Look, Talk, Use, Work, Board, Sign and Take.
+- The Pickup's fields and their checks: `itemId` known to `items.json`, `quantity` a positive integer, `claim` one of `one-per-player`, `first-come`, `shared-pool`, `pool` a positive integer exactly when `claim` is `shared-pool`, and none of these fields on another type. Bad fixtures for each.
+- Ship it with an empty `placements` list unless GAME DESIGN has placed the first one by then (the Glowing Shell pickup). A test fixture places one of each of the seven types in a fixture room and checks the prompt's verb (TAKE for the Pickup), the range and Calm only.
+- No item grant: the first Pickup's server path (the grant through `inventory.apply`, the claim kept by the server, the thing leaving the world) is its own task, after CP3.
 - Depends on: CP1, CP2 (the tooltip is a line).
 
 ### CP4. Guestbook pools as data (size S)
 
-- `data/script/guestbook.json`: the faded plot's opening template, keeping and waiting pools, the two thanks lines, the signature template (Lore §14.30), and the Youth's twelve entries with an `earliestSlot` per entry (4 for entries 7 and 12, GAME DESIGN's rule if they take it, else 1) (Lore §15.10), word for word.
+- `data/script/guestbook.json`: the faded plot's opening template, keeping and waiting pools, the two thanks lines, the signature template (Lore §14.30), and the Youth's twelve entries with an `earliestSlot` per entry (4 for entries 7 and 12, never among the first three generic slots, GAME DESIGN's rule taken on 2026-12-09; 1 for the rest) (Lore §15.10), word for word.
 - Its validator: every line drawable and free of Old Letters (the Name in a neighbour's signature is a slot of kind "Name as tiles", filled by the client, never typed out); a test builds every combination (each opening with every epithet and Ground of `words.json` and no Virtue, times every keeping and waiting line, times both thanks lines, times both signature forms) and every Youth entry with its signature, and fails any above 360 characters before the signature. The 8-line cap is checked once the guestbook panel's width exists (M5); until then the test notes it.
 - No server pick, shuffle or UI: those come with guestbooks in M5. This is #253's data part.
 - Depends on: CP2. Waits for #253's approval (guestbooks are M5).
@@ -118,5 +120,4 @@ Each is one session or less, on its own branch from the latest `main`, one PR, `
 ## Open questions
 
 - **David:** approve this file as the plan (text-row rooms, no Tiled; design roles editing content values in the data files once CLAUDE.md says so).
-- **GAME DESIGN:** the interact prompt's verbs are the six of the interactables table (Look, Talk, Use, Work, Board, Sign), but `interact.ts` and the haze-dive rules speak of taking things (TAKE). Is a pickup a seventh type with the verb Take, or a Use?
-- **GAME DESIGN:** Youth entries 7 and 12 never among the first three generic slots: take the rule (CP4 encodes it as `earliestSlot`) or drop it?
+- **GAME DESIGN (answered 2026-12-09):** a pickup is a seventh type, Pickup, verb Take, with who may take it as a field of its definition; built into §5 and CP3. Youth entries 7 and 12 never among the first three generic slots: rule taken; built into CP4.
