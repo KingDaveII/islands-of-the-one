@@ -419,6 +419,7 @@ Keyboard and mouse follow what players of top-down action games already know (Ha
 Noted by GAME DESIGN and not yet decided (handover, 2026-12-07). Each is something to check against playtest remarks, not a rule.
 
 - **Can players still escape Peelings?** Movement speed came down to 100 on 2026-10-16, and moving away from your aim was slowed to 0.85× on 2026-10-17. Together they could leave a player unable to back away from a Peeling swarm. If playtests show that, the first fix is to raise the backpedal slowdown from 0.85 to 0.9.
+- **Scratchers outrun a backpedalling player.** A Scratcher's speed is 88 and a Kindled backing away moves at 0.85 × 100 = 85. That is deliberate (they are on you), and the Haul and a dodge answer it; if players feel they cannot get away at all, the backpedal fix above (0.9) helps here too.
 - **Hook-thrust hold on light enemies.** The heavy holds its target for 150 ms. If that feels sticky on light enemies, try 80 ms for them only.
 - **Sling range against the view.** Since 2026-10-15 a normal 1080p window shows about 14 tiles high, roughly 400 sim px wide. The Sling's heavy reaches 280 px, longer than the 200 px from the Kindled to the screen's side edge, so shots fly off-screen. When the Sling is built, either the view grows to about 18 tiles high or the range comes down.
 - **Typing a run seed on touch.** The start screen's seed is a drawn field, so NEW SEED is the only way to change it on a phone (noted in #134, never decided).
@@ -426,7 +427,7 @@ Noted by GAME DESIGN and not yet decided (handover, 2026-12-07). Each is somethi
 
 ### Enemy mechanics per family
 
-Four families, each with its own way of asking the player a question. The table is the one-line version; the specs below it say how each enemy behaves, with numbers proposed for `tuning.json` (a spec's numbers are proposals until `lead-dev` applies them; the Husks' are as built, in `docs/design/combat.md` §8).
+Four families, each with its own way of asking the player a question. The table is the one-line version; the specs below it say how each enemy behaves, with numbers proposed for `tuning.json` (a spec's numbers are proposals until `lead-dev` applies them; the Peeling's and Nutshell's are as built, in `docs/design/combat.md` §8, the elites' are proposals).
 
 | Family | Signature mechanic | Drops |
 | --- | --- | --- |
@@ -461,6 +462,50 @@ The Husks as built, for scale (damage is HP of the player's 100):
 
 **Party scaling** is the book's: count and HP scale with party size. Nothing below changes a timing with party size.
 
+#### The elite Husks (Ring II outward)
+
+The Peeling and the Nutshell teach one question: break the shell. The elites ask it while something else is going on, one element each (Lore §6.1). They appear from Ring II outward in caves, ruins, Hollow Storms and Pillar dungeons, one or two at a time and never together, and like every Husk they are drawn to the Sparkglass you carry. All three are **medium** (the Haul pulls them half way), so no hit is over 20; none uses a status, so nothing here waits on a Frayed ruling. No rider: the Husks' lesson is the shell, and each elite's perfect dodge only widens the opening it already gives.
+
+| Enemy | Element | Weight | Speed | Poise / core | Attack (startup / active / recovery) | Tracks for | Damage |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| **Storm-Husk** | air | medium | 46 | 28 / 60 | Whirl 500 / 150 / 1,200 | 0 (centred on itself) | 16 |
+| **Cloud-Husk** | water | medium | 30 | 24 / 70 | Strike 700 / 200 / 900 | 300 ms | 18 |
+| **Fire-Husk** | fire | medium | 44 → 66 | 34 / 50 | Scorch 600 / 120 / 600; Burst 1,200 / 150 / 900 | 300 ms (Scorch) | 14; 20 |
+
+**Storm-Husk.** A shell spun so fast it is a whirlwind of flakes; the shell turns, so while it spins the core is not hit-able (core damage lands only in the open window below). It circles you at 46 px/s. *Draw*: a pink ring of 72 px fills for 1,000 ms (inward arrows on the ground), then for 700 ms everything inside is pulled toward it at 40 px/s (less than half the player's 100, so walking or dodging out is easy; the pull does no damage) and, when the pull ends, it flings **2 Peelings** outward (every 8 s at most, never more than 4 alive from it). Straight after the pull it *Whirls*: a ring of 36 px around itself, 500 ms wind-up (ring filling), 150 ms active, 16 damage. The Whirl is the **open window**: it must stop to turn, so for its 1,200 ms recovery the shell is open and the core takes full damage, no `shellBreakCoreFactor`. Breaking the shell any time before then also opens it, for 900 ms. The Whirl's centre is its own, so it does not track. Perfect dodge on the Whirl: voided, and the window runs 1,800 ms. It is the elite to learn the Draw on: walk out of the ring early, or hold your ground and dodge the Whirl.
+
+**Cloud-Husk.** A drifting bank of grey shell, 64 px across, that hides the room around it (the client's fog; telegraph decals draw over it, so nothing that can hurt is ever hidden). It moves at 30 px/s and **hatches a Peeling every 6 s** from inside the bank, three alive at most. The core moves within the fog; **600 ms before it strikes it glints** (a pale spark, not the hit white or the telegraph pink), then *Strike*: the core darts out along a 90 px line, 700 ms wind-up (the glint is the first 600 ms, the pink line on the ground the last 400, overlapping), 200 ms active, 900 ms recovery, 18 damage; it follows you for 300 ms and then locks, 400 ms before it lands. While it recovers the core stands still in the open. **Breaking its shell (24) blows the fog away for 5 s**: no more hatching in that time, the core stands where it is and takes the shell-break factor as usual, and the bank re-forms after. Perfect dodge on the Strike: voided, and the core stays open 600 ms longer. Medium weight, slow: it is the elite for the Sling and the Hookblade, who can hit it from outside.
+
+**Fire-Husk.** A shell that burns inward: its outer layer **shrinks** over the fight, speed rising from 44 to 66 px/s as it does, until it bursts. The clock is 14 s from when it wakes (a ring around it fills slowly and is readable the whole fight). *Scorch*: a 90° cleave, 40 px, 600 ms wind-up, 120 ms active, 600 ms recovery, 14 damage, tracks 300 ms, so it locks 300 ms before. **Burst**: if the shell is unbroken at 14 s, a ring of 60 px fills for 1,200 ms (pink, on the ground), then 150 ms active, 20 damage, and the core is left open for 900 ms after. **Breaking the shell (34) before the clock ends defuses it**: the Burst is voided and it staggers as for any shell. Perfect dodge on the Burst: voided and the shell cracks (its outer layer breaks), the same as if you had done it. The elite for the player who has not learned to hurry.
+
+**What is different about the elites.** The Husk is slow and armored and the Peeling's swarm is a nuisance; the elites make the shell a thing on a clock, a place or a moment. Their cores are 50 to 70 (the Nutshell's is 50) because the fight is not the core, it is the opening. They are the family's answer to "break the shell, then hit it": here you break it to *get* the opening.
+
+**Proposed numbers** (nested in `husks`, same keys and units as `husks.peeling`; the shared rules reuse `husks.weightClasses`, `husks.knockbackMs` and `shellBreakCoreFactor`):
+
+```json
+"stormHusk": { "radiusPx": 9, "shell": [28], "core": 60, "speed": 46, "acceleration": 400, "friction": 800, "mass": 1.6,
+  "weightClass": "medium", "attackRangePx": 36,
+  "draw": { "startupMs": 1000, "pullMs": 700, "radiusPx": 72, "pullSpeed": 40, "flingPeelings": 2, "everyMs": 8000, "peelingsMax": 4 },
+  "attack": { "startupMs": 500, "activeMs": 150, "recoveryMs": 1200 }, "whirlRadiusPx": 36, "trackMs": 0, "damage": 16,
+  "openMs": 1200, "openOnBreakMs": 900, "openOnPerfectDodgeMs": 1800, "openCoreFactor": 1,
+  "cooldownMs": 1400, "cooldownJitterMs": 600, "hitstopMs": 70, "shake": 4, "staggerMs": 600, "flinchMs": 180,
+  "armoredKnockbackFactor": 0.4, "sparkglassDrop": 3, "spawnMs": 800 },
+"cloudHusk": { "radiusPx": 9, "shell": [24], "core": 70, "speed": 30, "acceleration": 300, "friction": 700, "mass": 1.8,
+  "weightClass": "medium", "fogRadiusPx": 64, "hatchEveryMs": 6000, "hatchMax": 3,
+  "attack": { "startupMs": 700, "activeMs": 200, "recoveryMs": 900 }, "glintMs": 600, "strikeLengthPx": 90, "trackMs": 300, "damage": 18,
+  "fogClearMs": 5000, "openOnPerfectDodgeMs": 600,
+  "cooldownMs": 1600, "cooldownJitterMs": 700, "hitstopMs": 70, "shake": 4, "staggerMs": 600, "flinchMs": 180,
+  "armoredKnockbackFactor": 0.4, "sparkglassDrop": 3, "spawnMs": 800 },
+"fireHusk": { "radiusPx": 9, "shell": [34], "core": 50, "speed": 44, "speedAtBurst": 66, "acceleration": 450, "friction": 900, "mass": 1.6,
+  "weightClass": "medium", "attackRangePx": 40,
+  "attack": { "startupMs": 600, "activeMs": 120, "recoveryMs": 600 }, "scorchArcDeg": 90, "trackMs": 300, "damage": 14,
+  "burstAfterMs": 14000, "burst": { "startupMs": 1200, "activeMs": 150, "recoveryMs": 900, "radiusPx": 60, "damage": 20 },
+  "cooldownMs": 1400, "cooldownJitterMs": 600, "hitstopMs": 70, "shake": 4, "staggerMs": 600, "flinchMs": 180,
+  "armoredKnockbackFactor": 0.4, "sparkglassDrop": 3, "spawnMs": 800 }
+```
+
+Checks against the four rules: every startup is at least 400 ms (the shortest, the Whirl, is 500, and the Draw does no damage); locks come at least 170 ms before the active frames (Strike 400, Scorch 300; the Whirl and the Burst are centred on the Husk and do not track); the Whirl and Burst are 1,200 ms or more after the last hit in the same place, so the dodge answers each; the highest hit is the Burst's 20, the medium ceiling. The test reads all of it from the data. The sparkglass drop of 3 matches the Nutshell; the elites' extra reward is the open window, not more glass. Open for `lead-dev`: the Storm-Husk's pull and the Cloud-Husk's fog are new effects in the sim (a timed pull toward a point; a hidden-from-view flag the client reads), so they come as a separate ticket from the numbers.
+
 #### The Unwritten
 
 Raiders who struck the aleph from their own Writs (Lore §6.2). They fight on ships and in wrecks, in boarding fights of one to three rooms, and come to the player: they are fast, they go for Sparkglass first and for the Kindled second, and the fight is a chase as much as a brawl. Where a Husk wants you, an Unwritten wants what you carry. Weapons: the Hookblade's Haul is the answer to a thief running; the Sling and the Keelmaul are named for Choristers and Blank Captains.
@@ -473,7 +518,7 @@ Raiders who struck the aleph from their own Writs (Lore §6.2). They fight on sh
 | **Figurehead** | Heavy: grabs and drags to the rail | heavy | 60 / 70 | 34 |
 | **Blank Captain** | Commander: a three-stroke duel, calls the crew | medium | 40 / 90 | 58 |
 
-Scratchers outrun a Kindled who backs away at 0.85 × 100 = 85 px/s; that is deliberate (they are on you), and the Haul and a dodge answer it. Watch it in playtests.
+Scratchers outrun a Kindled who backs away at 0.85 × 100 = 85 px/s; that is deliberate (they are on you), and the Haul and a dodge answer it (on the Watch list).
 
 **Scratcher.** Moves straight at the carrier of the most wild glass; circles at the edge of its range while its attack cools down, as the Peeling does. *Snatch*: a short lunge, 450 ms wind-up (it crouches, pink, one arm out), 140 ms active, 450 ms recovery; 6 damage and, on a hit, it takes up to 2 wild glass from the run's pack and **flees** at 110 px/s toward the nearest spawn point (`S`), leaving the map after 4 s with what it took. Staggering it (the Haul, a shell break) or killing it drops everything it carries where it stands. Only one steal per Scratcher. Perfect dodge on the Snatch: voided, and the Scratcher overreaches and stands staggered for 300 ms. A Scratcher whose shell is broken and whose core is under 25% surrenders 15% of the time (seeded): it kneels, stops being hostile (the room can turn Calm), drops a handful of glass and leaves a message, a trace-like line in the pool LORE writes.
 
@@ -617,7 +662,7 @@ The giants' dreams, pooled in the caves under Sleeper Shards and given shape (Lo
 
 **Mahaway.** The winged giant who carried the dreams between Sleepers; the mini-boss of a Sleeper's upper floors. *Dive*: a 120 px line, 800 ms wind-up (follows 400 ms), a 250 ms dive at 300 px/s, 900 ms recovery, 20 damage. *Tablet rain*: five tablets land in a loose line over 1,200 ms, each a 14 px circle marked 900 ms ahead, no two overlapping, 12 damage each. His second layer, a tablet (24 poise), is **refilled** at one of three tablet stacks in the room: he lands there for 1,500 ms to do it, vulnerable and interruptible by a stagger. Medium weight; flies (walls never stop him; the Sling and the Haul reach him, nothing else does).
 
-**Dream-lord.** The Sleeper's own dream, at the bottom of its dungeon (one for Ohya, one for Hahya, and the lesser giant's; their names and looks are LORE's). One template here: *Reach* (a giant hand: a 36 px circle marked 1,000 ms, three in a row 700 ms apart, 20 damage), *Yawn* (a 90° cone, 100 px, 1,200 ms wind-up, follows 500 ms, 22 damage, pushes you), and three Hungerlings called now and again. At 66% and 33% core the arena **re-dreams** (shifts to another template, with a chant-like beat), and the room's mutation pool applies to what it summons. The per-Sleeper patterns are written with the dungeon pass.
+**Dream-lord.** The Sleeper's own dream, at the bottom of its dungeon (one for Ohya, one for Hahya, and the lesser giant's; their names and looks are LORE's). One template here: *Reach* (a giant hand: a 36 px circle marked 1,000 ms, three in a row 700 ms apart, 20 damage), *Yawn* (a 90° cone, 100 px, 1,200 ms wind-up, follows 500 ms, 22 damage, pushes you), and three Hungerlings called now and again. At 66% and 33% core the arena **re-dreams** (shifts to another template, with a chant-like beat), and the room's mutation pool applies to what it summons. **Where it stands:** this template is the whole boss until the **Pillar dungeon pass** (the dream-cave floors of §Encounters & dungeons) is written; that pass gives each Sleeper's Dream-lord its own pair of attacks in place of Reach and Yawn (with the lore-writer's names and looks), and nothing else changes: the summons, the 66% and 33% re-dreams, the speed, the shell and the shared rules stay as here. Every pattern keeps the rules above (a boss-tier hit up to 26, the dodge cadence of 700 between hits, a lock 170 ms ahead). Nothing in it depends on a status, so it does not wait on the Frayed ruling. The first Dream-lord to be built is the one the dungeon pass reaches first.
 
 **What is different about the family.** The fight does not hold still: waiting is paid for by mutations, and the floor and the foe change. Where the Choirs reward patience and the Unwritten punish it with theft, the Dream-Spawn punish it with the clock. Their drops are dream materials (loot data).
 
