@@ -21,5 +21,6 @@ ART DIRECTION's art jobs as they were run. Each one is a prompt David pastes int
 | [weapon-rack](weapon-rack.md) | Raw material for the holding's weapon rack (Task 8): one empty rack of lashed twisted logs; ART places it and adds its peg points | #112 |
 | [remembrance-sheathed](remembrance-sheathed.md) | Raw material for one Remembrance's sheathed Kindled (clay, tide, wing; run once each): its outfit state on SS-01's character, hands empty, idle, walk and run in 8 facings; ART makes the transitions and the recipe. Run three times: Clay #116, Tide #118, Wing #120 (the raw states, idle, walk, run); the sheets are built as kindled-clay-sheathed #117, kindled-tide-sheathed #119, kindled-wing-sheathed #121; the prompt itself is #114 | #114, #116, #118, #120 |
 | [plot-looks](plot-looks.md) | The unnamed plot (corner cairns, dashes, pebbles) and Kesh's clay tile, hand-drawn in code, no generations; the panel stays code-drawn | #156 |
+| [hung-weapons](hung-weapons.md) | The three rack weapons as hung from the pegs (16 x 24 cells with a `hang` point), hand-drawn in code, no generations | #158 |
 
 The current rules (heights, canvas sizes, colours) are in `art/anchors/style-sheet.md`, not in these prompts. New jobs start from the shared header in these prompts and the style sheet.
