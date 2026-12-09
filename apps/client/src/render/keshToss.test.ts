@@ -1,6 +1,6 @@
 import { framePoint, KESH_SHEET, KESH_TOSS_RELEASE_FRAME, plotLooksSheet, sheetCellNamed, spriteSheets } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { CLAY_TILE_SPIN, clayTileFrameAt, tossPoint, tossReleaseFrame, tossReleasePoint, tossReleased } from './keshToss.js';
+import { CLAY_TILE_SCALE, CLAY_TILE_SPIN, clayTileFrameAt, tossPoint, tossReleaseFrame, tossReleasePoint, tossReleased } from './keshToss.js';
 
 /** The toss (docs/design/holding.md "Kesh"): the release frame, the arc's start at the `hand` point, whole-pixel flight. */
 describe("Kesh's toss", () => {
@@ -65,5 +65,17 @@ describe("the clay tile's turn (ART's plot looks, #156)", () => {
 
   it('only names frames the plot-looks sheet has', () => {
     for (const f of CLAY_TILE_SPIN) expect(sheetCellNamed(plotLooksSheet, f.frame)?.name).toBe(f.frame);
+  });
+
+  it('flies at 2x (ART, fe7095f): 24 x 18 world px, centred on the hand with every edge on a whole pixel', () => {
+    expect(CLAY_TILE_SCALE).toBe(2);
+    const flat = sheetCellNamed(plotLooksSheet, 'clay-tile');
+    expect([(flat?.w ?? 0) * CLAY_TILE_SCALE, (flat?.h ?? 0) * CLAY_TILE_SCALE]).toEqual([24, 18]);
+    // Drawn from its centre (origin 0.5) at a whole-pixel point: the half sizes are whole, so no edge lands mid-pixel.
+    for (const f of CLAY_TILE_SPIN) {
+      const c = sheetCellNamed(plotLooksSheet, f.frame);
+      expect(Number.isInteger(((c?.w ?? 1) * CLAY_TILE_SCALE) / 2), f.frame).toBe(true);
+      expect(Number.isInteger(((c?.h ?? 1) * CLAY_TILE_SCALE) / 2), f.frame).toBe(true);
+    }
   });
 });

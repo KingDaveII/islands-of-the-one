@@ -14,6 +14,7 @@ import {
   sigilPath,
   sigilStyle,
   TILE_SIZE_PX,
+  WORLD_PX_PER_UNIT,
   wordDef,
   wordsInSlot,
   type CellSheet,
@@ -271,17 +272,26 @@ export function fieldGroundRect(plot: LayoutPlot, sheet: Pick<FieldGroundSheet, 
   return { x: r.x + left, y: r.y + top, w: Math.max(0, r.w - left - right), h: Math.max(0, r.h - top - bottom) };
 }
 
+/**
+ * World px per sheet px for the unnamed plot's cairns and dashes (ART, fe7095f): ×2, like the sprites and the
+ * world, so they read beside Kesh and the Kindled. The `pebbles` stay at 1 world px per sheet px, like the field
+ * ground, so the grit stays fine.
+ */
+export const PLOT_OUTLINE_SCALE = WORLD_PX_PER_UNIT;
+
 /** One piece of an unnamed plot's outline (ART's plot looks, #156): a frame of the sheet, its top-left corner (world px) and how it is turned. */
 export interface OutlinePiece {
   frame: 'corner' | 'dash';
   x: number;
   y: number;
-  /** Its box on the ground (world px): the cell's size, or its transpose. */
+  /** Its box on the ground (world px): the cell's size at `scale`, or its transpose. */
   w: number;
   h: number;
+  /** World px per sheet px it is drawn at (`PLOT_OUTLINE_SCALE`). */
+  scale: number;
   flipX: boolean;
   flipY: boolean;
-  /** A west or east dash: the 8 × 2 cell transposed (flipped on Y, then turned a quarter clockwise), 2 × 8 on the ground. */
+  /** A west or east dash: the 8 × 2 cell transposed (flipped on Y, then turned a quarter clockwise), 4 × 16 on the ground at ×2. */
   transposed: boolean;
 }
 
@@ -290,19 +300,24 @@ export interface OutlinePiece {
  * `corner` cairn at each corner (north-west as drawn, flipped on X, Y or both
  * for the others), and `dash` repeated end to end along each side between
  * the corners, along the plot's edge; the west and east dashes transposed.
+ * Every piece at `scale` world px per sheet px (a 12 px cairn is 24 world px,
+ * an 8 px dash 16).
  */
 export function unnamedOutline(
   plot: LayoutPlot,
   sheet: CellSheet = plotLooksSheet,
+  scale: number = PLOT_OUTLINE_SCALE,
 ): OutlinePiece[] {
   const r = plotWorldRect(plot);
-  const corner = sheetCellNamed(sheet, 'corner');
-  const dash = sheetCellNamed(sheet, 'dash');
-  if (!corner || !dash) return [];
+  const cornerCell = sheetCellNamed(sheet, 'corner');
+  const dashCell = sheetCellNamed(sheet, 'dash');
+  if (!cornerCell || !dashCell) return [];
+  const corner = { w: cornerCell.w * scale, h: cornerCell.h * scale };
+  const dash = { w: dashCell.w * scale, h: dashCell.h * scale };
   const out: OutlinePiece[] = [];
   const piece = (frame: OutlinePiece['frame'], x: number, y: number, flipX = false, flipY = false, transposed = false): void => {
     const c = frame === 'corner' ? corner : dash;
-    out.push({ frame, x, y, w: transposed ? c.h : c.w, h: transposed ? c.w : c.h, flipX, flipY, transposed });
+    out.push({ frame, x, y, w: transposed ? c.h : c.w, h: transposed ? c.w : c.h, scale, flipX, flipY, transposed });
   };
   for (let x = r.x + corner.w; x + dash.w <= r.x + r.w - corner.w; x += dash.w) {
     piece('dash', x, r.y);

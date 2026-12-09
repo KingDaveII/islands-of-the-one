@@ -32,7 +32,7 @@ import { RoamGaitClock, roamPose, sheetFacing, type KindledPose } from './animSt
 import { PLAYER_SHEATHED_SHEET, sheathedSheetFor } from './characters.js';
 import { DEPTH } from './depth.js';
 import { bodyDepth, PLAYER_FEET } from './feet.js';
-import { clayTileFrameAt, tossPoint, tossReleaseFrame, tossReleasePoint } from './keshToss.js';
+import { CLAY_TILE_SCALE, clayTileFrameAt, tossPoint, tossReleaseFrame, tossReleasePoint } from './keshToss.js';
 import { pickupFrameAt } from './pickupSprites.js';
 import { shadowEllipse } from './pixels.js';
 import { propShadowSizes, type ShadowSize } from './propShadow.js';
@@ -378,6 +378,8 @@ export class HoldingWorld {
     this.flight?.image.destroy();
     const image = this.scene.add
       .image(from.x, from.y, texture.key, texture.frame)
+      // The clay tile at ×2 (ART, fe7095f); the sliver's sheet and the seeds' icon at 1×.
+      .setScale(kind === 'word' ? CLAY_TILE_SCALE : 1)
       .setDepth(DEPTH.fx);
     this.layer.add(image);
     this.flight = { image, kind, from, to, startMs: this.scene.time.now, onLand };

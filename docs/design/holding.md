@@ -722,10 +722,11 @@ is passed through; only earth is drawn in M2.
 
 **The client.** Plots draw on the world camera (`render/plots.ts`, with ART's seal kit, #125, and field ground,
 #123, and plot looks, #156): nothing before the Name; an unnamed plot from ART's plot looks (`plot-looks.png` +
-`plot-looks.json`, drawn untinted at 1 world px per sheet px): a grey cairn at each corner (`corner`, the north-west
-one as drawn, flipped on X, Y or both for the others), the 8 × 2 `dash` end to end along each side between them
-(transposed on the west and east sides; `unnamedOutline`) and the seamless 64 px `pebbles` tiled over the whole plot
-from its corner, under the outline, with the USE prompt at its interact point and LORE's tooltip "Ground,
+`plot-looks.json`, drawn untinted): a grey cairn at each corner (`corner`, the north-west one as drawn, flipped on
+X, Y or both for the others), the 8 × 2 `dash` end to end along each side between them (transposed on the west and
+east sides; `unnamedOutline`), both at 2 world px per sheet px (`PLOT_OUTLINE_SCALE`, ART 2026-12-09: a 24 px cairn,
+a 16 × 4 dash, nine a side on a 192 px plot), and the seamless 64 px `pebbles` at 1 world px per sheet px, like the
+field ground, tiled over the whole plot from its corner, under the outline, with the USE prompt at its interact point and LORE's tooltip "Ground,
 but not yet ground for anything. Give it a word."; a named plot with its ground inside (ART's
 field ground, #123: `field-ground-64px.png` + `field-ground.json`, one seamless 64 px cell per state, `unsown` until
 the field is sown, `sown`, and `faded` once its line has faded, sown or not (`fieldGroundCell`), drawn untinted and
@@ -771,7 +772,8 @@ every 20 s" in its place while working here), the basket count, "Next in 12 min"
 minute; "Resting while your Writ is dark." while dark), Farming's level and XP to the next, and WORK HERE / STOP
 WORKING, TAKE ALL, BUILD HERE (§12), RENAME; faded, "Faded into the haze with your Writ's first line. Feed your
 Writ and it will remember." and no buttons. **Kesh's tosses** (§10): the `word` toss flies ART's clay tile
-(plot looks, #156), turning as it flies: `clay-tile`, `clay-tile-tilt`, `clay-tile-edge`, the tilt mirrored, one frame
+(plot looks, #156) at 2 world px per sheet px (`CLAY_TILE_SCALE`, 24 × 18, centred on the release frame's `hand`),
+turning as it flies: `clay-tile`, `clay-tile-tilt`, `clay-tile-edge`, the tilt mirrored, one frame
 every `kesh.wordSpinFrameMs` (75) from the launch (`clayTileFrameAt`), and lands showing the word's letters from the
 letter sheet for a float's time; the `seeds` toss flies the `grey-seeds` item icon and floats "+4". **The
 Words tab** of the inventory ([inventory.md](inventory.md)) lists every known tile.

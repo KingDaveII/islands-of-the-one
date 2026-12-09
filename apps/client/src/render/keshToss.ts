@@ -1,4 +1,4 @@
-import { KESH_TOSS_RELEASE_FRAME, type SpriteSheet } from '@iot/shared';
+import { KESH_TOSS_RELEASE_FRAME, WORLD_PX_PER_UNIT, type SpriteSheet } from '@iot/shared';
 import { pointInWorld } from './hookbladePoints.js';
 
 /**
@@ -47,6 +47,12 @@ export const CLAY_TILE_SPIN = [
   { frame: 'clay-tile-edge', flipX: false },
   { frame: 'clay-tile-tilt', flipX: true },
 ] as const;
+
+/**
+ * World px per sheet px for the clay tile in flight (ART, fe7095f): ×2, so the 12 × 9 tile is 24 × 18 world px,
+ * centred on the release frame's `hand` (a whole-pixel centre at ×2: 12 and 9 either side).
+ */
+export const CLAY_TILE_SCALE = WORLD_PX_PER_UNIT;
 
 export function clayTileFrameAt(elapsedMs: number, frameMs: number): (typeof CLAY_TILE_SPIN)[number] {
   const i = Math.floor(Math.max(0, elapsedMs) / Math.max(1, frameMs)) % CLAY_TILE_SPIN.length;

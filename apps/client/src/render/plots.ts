@@ -151,7 +151,7 @@ export class PlotsLayer {
         .setOrigin(0, 0)
         .setDepth(DEPTH.roomDoors + 0.25)
         .setVisible(false);
-      // ART's plot looks (#156): pebbles over the bare plot from its corner, the cairns and dashes round it.
+      // ART's plot looks (#156): pebbles over the bare plot from its corner (1×), the cairns and dashes round it (2×).
       const r = plotWorldRect(plot);
       const pebbles = scene.add
         .tileSprite(r.x, r.y, r.w, r.h, PLOT_LOOKS_TEXTURE, 'pebbles')
@@ -159,9 +159,11 @@ export class PlotsLayer {
         .setDepth(DEPTH.roomDoors + 0.25)
         .setVisible(false);
       const outline = unnamedOutline(plot).map((p) => {
-        // Centred on its box (every centre a whole pixel), so the flips and the quarter turn stay inside it.
+        // At ×2 (ART, fe7095f), centred on its box (every centre a whole pixel), so the flips and the quarter turn
+        // stay inside it.
         const image = scene.add
           .image(p.x + p.w / 2, p.y + p.h / 2, PLOT_LOOKS_TEXTURE, p.frame)
+          .setScale(p.scale)
           .setFlip(p.flipX, p.flipY || p.transposed)
           .setAngle(p.transposed ? 90 : 0)
           .setDepth(DEPTH.floor + 0.1)

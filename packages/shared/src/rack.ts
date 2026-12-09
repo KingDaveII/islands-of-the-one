@@ -31,7 +31,7 @@ export const RACK_TEXT = {
   NOT_OWNED: "That one isn't hanging on your rack.",
   /**
    * The server's `not-taken` refusal of a run's start (#272): the weapon sent is on the rack but isn't the one taken.
-   * MAIN's plain line, for LORE to confirm or replace; the start screen shows it under the weapon's name.
+   * MAIN's plain line, confirmed by LORE (Lore §14.15); the start screen shows it under the weapon's name.
    */
   NOT_TAKEN: "That isn't the weapon you took from your rack.",
   /**
