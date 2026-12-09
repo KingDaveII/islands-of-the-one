@@ -1701,7 +1701,7 @@ Also (#113, 2026-10-19): Kesh's topic is titled The rack. A weapon that isn't on
 - Tooltip: Hollow Storm: The void remembering being full. Husks are born in it.
 - Narrator: *Look, little light. For a moment it remembers what it was. Then it forgets again.*
 
-**Places:** the wild Shard (Inspect: the two traces; Sign: a trace spot by the mouth; entering starts the encounter) · the encounter, three rooms (the pack is a chest; loot and traces open on contact; the Glowing Shell is struck or picked up) · the Hollow map (the storm; Inspect on hover). Noted for GAME DESIGN: the Ration from a sailor's pack as the first consumable, the Glowing Shell as a carryable unbroken item with its own slot, and the scripted first storm are proposals.
+**Places:** the wild Shard (Inspect: the two traces; Sign: a trace spot by the mouth; entering starts the encounter) · the encounter, three rooms (the pack is a chest; loot and traces open on contact; the Glowing Shell is struck or picked up) · the Hollow map (the storm; Inspect on hover). Noted for GAME DESIGN: the Ration from a sailor's pack is the first consumable (decided); the Glowing Shell as a carryable unbroken item with its own slot, and the scripted first storm, are proposals.
 
 ### 14.18 Back to Malkhut: the Weighing (beat 12)
 
@@ -2254,6 +2254,7 @@ Card text grows more personal the deeper the glass comes from (§8).
 | **Grey seeds** | *Small, hard and grey. They don't look alive. They are.* | Kesh's gift; Farming |
 | **Pale shoots** (growing) | *Barely green. They lean toward the post, the way plants lean toward a window.* |  |
 | **Pale grain** (from pale barley) | *Grain the color of old paper. It tastes of nothing and fills you up.* | For Cooking |
+| **Ration** (plural: rations) | *Hard bread wrapped in sailcloth, from a sailor's pack. Nobody came back for it.* / *It tastes of little and fills you up.* | The first consumable (decided; game-design, Combat, The Ration). From the sailor's pack (§14.17); card cited as CV2-I01. Plural for the float: +2 rations |
 
 ### 16.4 Ships and sailing gear
 
@@ -2354,7 +2355,7 @@ More build mode lines (M2 Task 6, #104; decided 2026-10-19):
 - Moving or taking down a piece that isn't there: That piece isn't standing here.
 - After "That doesn't fit there.", the reason: It has to stand inside the plot's ring. / It's on top of the signpost. / It's on top of another piece. / It would block the way to the signpost.
 - Touch button: TURN.
-- Taking down: one float per item, with its plural from items.json: +300 twisted logs, then +150 black stone. Never a bare total. Plurals (confirmed 2026-10-19): sealed gin, wild slivers, humming glass, deep glass, twisted logs, black stone, streaked stone, grey seeds, pale grain; the mass nouns don't change (40 black stone).
+- Taking down: one float per item, with its plural from items.json: +300 twisted logs, then +150 black stone. Never a bare total. Plurals (confirmed 2026-10-19): sealed gin, wild slivers, humming glass, deep glass, twisted logs, black stone, streaked stone, grey seeds, pale grain, rations (added 2026-12-09); the mass nouns don't change (40 black stone).
 
 ## 17. Locations
 
