@@ -18,6 +18,7 @@ import {
 import {
   CONSUMABLE_SLOTS,
   cycleSlot,
+  defaultSortStorage,
   EMPTY_INVENTORY,
   headerLine,
   headerTotals,
@@ -32,11 +33,14 @@ import {
   PACK_ROWS,
   packCells,
   packUsed,
+  readSort,
   REFUSAL_LIFE_MS,
   refusalPane,
   refusalVisible,
   scrollToShow,
   slotViews,
+  SORT_KEY,
+  SORTED_LINE,
   storeCells,
   TAB_LABELS,
   toggleAssign,
@@ -45,6 +49,7 @@ import {
   wordLine,
   wordRows,
   wordTooltipLines,
+  writeSort,
   type Cell,
   type Direction,
   type Focus,
@@ -60,6 +65,7 @@ import { menuCursor, menuGlyph, padFamilyNow, touchBackButton } from '../render/
 import { ITEM_ICON_TEXTURE, preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { body, label, place, preloadFonts, registerFonts, type Text } from '../render/text.js';
 import { abilitySlot, divider, panel } from '../render/ui.js';
+import { BUTTON_H, button, type Button } from '../render/button.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { menuCamera } from '../render/cameras.js';
 
@@ -80,6 +86,8 @@ const STORE_W = PANE_PAD * 2 + STORE_COLS * PITCH - (PITCH - CELL);
 const PANE_H = GRID_Y + PACK_ROWS * PITCH - (PITCH - CELL) + PANE_PAD;
 const HEADER_Y = 28;
 const TABS_Y = 42;
+/** SORT (#245) sits at the right end of the tab row, over the store's right edge; its "KIND, NAME" line left of it while on. */
+const SORT_Y = TABS_Y - Math.floor((BUTTON_H - 8) / 2);
 const ITEMS_Y = PANE_Y + PANE_H + 8;
 /** The consumable slots' key glyphs sit centred under them, as the HUD shows its key hints. */
 const ITEM_SLOT = 14;
@@ -154,6 +162,10 @@ export class InventoryScene extends Phaser.Scene {
   /** The store's page counter with the page glyphs on either side. */
   private pager!: HintRow;
   private tabTexts: Text[] = [];
+  /** SORT (#245): the button, the line beside it while on, and whether it is on (remembered on this device). */
+  private sortButton!: Button;
+  private sortNote!: Text;
+  private sorted = false;
   private cellTexts: Text[] = [];
   /** ART's item icons in the cells (#77); the initials stand in for an item without one. */
   private cellIcons: Phaser.GameObjects.Image[] = [];
@@ -279,8 +291,23 @@ export class InventoryScene extends Phaser.Scene {
       x += Math.round(t.width) + 12;
     }
 
+    // SORT (#245): by kind, then name, in both panes; a click or a tap, R on the keyboard, R3 on the pad.
+    this.sorted = readSort(defaultSortStorage());
+    const sortRight = STORE_X + STORE_W;
+    this.sortButton = button(this, 0, SORT_Y, 'SORT', false, () => {
+      this.toggleSort();
+    });
+    this.sortButton.container.setX(sortRight - this.sortButton.width);
+    this.sortNote = place(
+      label(this, 0, 0, SORTED_LINE, Palette.uiInkMuted),
+      sortRight - this.sortButton.width - 4,
+      TABS_Y,
+      1,
+    );
+
     // The consumable slots (Q / F): a choice saved on the profile. A click or tap cycles a slot through the consumables
-    // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it.
+    // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it
+    // (which is why SORT is R3 on the pad, not Triangle).
     place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + 3);
     this.itemHints = CONSUMABLE_SLOTS.map(() => new HintRow(this));
     CONSUMABLE_SLOTS.forEach((_action, i) => {
@@ -390,6 +417,9 @@ export class InventoryScene extends Phaser.Scene {
     kb?.on('keydown-TAB', (e: KeyboardEvent) => {
       this.cycleTab(e.shiftKey ? -1 : 1);
     });
+    kb?.on(`keydown-${SORT_KEY}`, () => {
+      this.toggleSort();
+    });
 
     this.sync();
     this.syncHints();
@@ -445,6 +475,14 @@ export class InventoryScene extends Phaser.Scene {
     this.tab = tab;
     this.scrollRow = 0;
     this.wordHover = null;
+    this.sync();
+  }
+
+  /** SORT on or off: only the drawing order changes, so nothing is asked of the server; the choice is remembered on this device. */
+  private toggleSort(): void {
+    if (this.tab === 'words') return;
+    this.sorted = !this.sorted;
+    writeSort(defaultSortStorage(), this.sorted);
     this.sync();
   }
 
@@ -546,8 +584,8 @@ export class InventoryScene extends Phaser.Scene {
   /** Redraw everything from the inventory and the tab. */
   private sync(): void {
     this.cells = {
-      pack: packCells(this.inventory, this.tab),
-      store: storeCells(this.inventory, this.tab),
+      pack: packCells(this.inventory, this.tab, this.sorted),
+      store: storeCells(this.inventory, this.tab, this.sorted),
     };
     const max = maxScroll(this.cells.store.length, STORE_COLS, STORE_ROWS);
     this.scrollRow = Math.min(this.scrollRow, max);
@@ -572,6 +610,10 @@ export class InventoryScene extends Phaser.Scene {
     const showFocus = deviceStore.get() === 'gamepad' || this.keyNav;
     this.packTitle.setVisible(this.tab !== 'words');
     this.storeTitle.setVisible(this.tab !== 'words');
+    // The Words tab has nothing to sort: SORT hides there (and takes no presses).
+    this.sortButton.container.setVisible(this.tab !== 'words');
+    for (const o of this.sortButton.container.list) if (o.input) o.input.enabled = this.tab !== 'words';
+    this.sortNote.setVisible(this.tab !== 'words' && this.sorted);
     if (this.tab === 'words') {
       this.syncWords(showFocus);
       this.pager.setVisible(false);
@@ -888,6 +930,8 @@ export class InventoryScene extends Phaser.Scene {
           word('tabs  ·'),
           ...glyphs([menuGlyph(MENU_BUTTONS.controls)], this.family),
           word('slot  ·'),
+          ...glyphs([menuGlyph(MENU_BUTTONS.sort)], this.family),
+          word('sort  ·'),
           ...glyphs([menuGlyph(MENU_BUTTONS.back), ...glyphsFor(preset, 'inventory')], this.family),
           word('back'),
         ]
@@ -900,6 +944,8 @@ export class InventoryScene extends Phaser.Scene {
           word('tabs  ·'),
           ...glyphs([keyboardBinding('item1'), keyboardBinding('item2')], 'keyboard'),
           word('slot  ·'),
+          ...glyphs([SORT_KEY], 'keyboard'),
+          word('sort  ·'),
           ...glyphs([keyboardBinding('menu'), keyboardBinding('inventory')], 'keyboard'),
           word('back'),
         ];
@@ -960,6 +1006,7 @@ export class InventoryScene extends Phaser.Scene {
     else if (edges.includes(MENU_BUTTONS.one)) this.moveFocused(false);
     else if (edges.includes(MENU_BUTTONS.tabPrev)) this.cycleTab(-1);
     else if (edges.includes(MENU_BUTTONS.tabNext)) this.cycleTab(1);
+    else if (edges.includes(MENU_BUTTONS.sort)) this.toggleSort();
     const dpad: [number, Direction][] = [
       [MENU_BUTTONS.up, 'up'],
       [MENU_BUTTONS.down, 'down'],

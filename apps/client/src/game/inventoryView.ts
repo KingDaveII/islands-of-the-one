@@ -197,13 +197,89 @@ export function wordTooltipLines(row: WordRow): TooltipLines {
 }
 
 /**
- * The pack's cells, always PACK_SLOTS of them: the pack's stacks split into
- * slots (full ones first, then the remainder, in the server's order), the
- * tab's items only, then empty cells. A tab hides the other kinds' slots but
- * they still take their room: the grid keeps the pack's true count free.
+ * SORT (#245; GAME DESIGN, M2 screens → Inventory, UI kit gap G3): the panes
+ * by kind, then name. Kinds go in the tabs' order (materials, Sparkglass,
+ * consumables, lore objects), so ALL reads like the tabs left to right; a
+ * kind no tab names comes after them. Names compare as the player reads them
+ * (case-insensitive), ties by id, so the order never depends on the answer's.
+ * Off, the panes keep the server's order (items.json's). Only the drawing
+ * order: what is held and where is the server's, and a move names an item,
+ * never a cell, so the order changes nothing a move does.
  */
-export function packCells(inventory: InventoryResponse, tab: InventoryTab): Cell[] {
-  const shown = packSlots(filterTab(inventory.pack, tab));
+export function sortEntries(entries: readonly InventoryEntry[]): InventoryEntry[] {
+  const kindRank = (itemId: string): number => {
+    const i = (INVENTORY_TABS as readonly string[]).indexOf(kindOf(itemId));
+    return i < 0 ? INVENTORY_TABS.length : i;
+  };
+  const nameOf = (itemId: string): string => (itemDef(itemId)?.name ?? itemId).toLowerCase();
+  return [...entries].sort((a, b) => {
+    const byKind = kindRank(a.itemId) - kindRank(b.itemId);
+    if (byKind !== 0) return byKind;
+    const an = nameOf(a.itemId);
+    const bn = nameOf(b.itemId);
+    if (an !== bn) return an < bn ? -1 : 1;
+    return a.itemId < b.itemId ? -1 : a.itemId > b.itemId ? 1 : 0;
+  });
+}
+
+/** A tab's entries in the order the panes draw them: sorted while SORT is on, else the server's. */
+const shownEntries = (entries: readonly InventoryEntry[], tab: InventoryTab, sorted: boolean): InventoryEntry[] => {
+  const shown = filterTab(entries, tab);
+  return sorted ? sortEntries(shown) : shown;
+};
+
+/** The keyboard key for SORT on the inventory screen (a menu key like Enter and Tab; the pad's is `MENU_BUTTONS.sort`). */
+export const SORT_KEY = 'R';
+
+/** Where SORT's choice is remembered on this device: a view choice, like the pad preset, not a thing of value. */
+export const SORT_STORAGE_KEY = 'iot.inventory.sort';
+
+/** What SORT's memory needs of `localStorage`. */
+export interface SortStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** The browser's localStorage, or null where there is none (node, a blocked store). */
+export function defaultSortStorage(): SortStorage | null {
+  try {
+    const g = globalThis as { localStorage?: SortStorage };
+    return g.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether SORT is on, as last remembered; off without storage or a record. */
+export function readSort(storage: SortStorage | null): boolean {
+  try {
+    return storage?.getItem(SORT_STORAGE_KEY) === 'kind-name';
+  } catch {
+    return false;
+  }
+}
+
+/** Remember SORT's choice; without storage it lasts until the page reloads. */
+export function writeSort(storage: SortStorage | null, sorted: boolean): void {
+  try {
+    storage?.setItem(SORT_STORAGE_KEY, sorted ? 'kind-name' : 'server');
+  } catch {
+    // Private mode or storage disabled: the choice just doesn't persist.
+  }
+}
+
+/** The line beside the SORT button while it is on. */
+export const SORTED_LINE = 'KIND, NAME';
+
+/**
+ * The pack's cells, always PACK_SLOTS of them: the pack's stacks split into
+ * slots (full ones first, then the remainder, in the server's order, or by
+ * kind then name while SORT is on), the tab's items only, then empty cells.
+ * A tab hides the other kinds' slots but they still take their room: the
+ * grid keeps the pack's true count free.
+ */
+export function packCells(inventory: InventoryResponse, tab: InventoryTab, sorted = false): Cell[] {
+  const shown = packSlots(shownEntries(inventory.pack, tab, sorted));
   const cells: Cell[] = shown.slice(0, PACK_SLOTS);
   while (cells.length < PACK_SLOTS) cells.push(null);
   return cells;
@@ -219,8 +295,8 @@ export function packUsed(inventory: InventoryResponse): number {
  * cell is at most a pack slot's worth), so clicking a cell moves what fits
  * in one slot. No empty cells: the grid is as long as the store is.
  */
-export function storeCells(inventory: InventoryResponse, tab: InventoryTab): PackSlot[] {
-  return packSlots(filterTab(inventory.store, tab));
+export function storeCells(inventory: InventoryResponse, tab: InventoryTab, sorted = false): PackSlot[] {
+  return packSlots(shownEntries(inventory.store, tab, sorted));
 }
 
 /** The header: the purse's gin and the Sparkglass totals across the pack and the store. */

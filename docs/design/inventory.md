@@ -335,6 +335,15 @@ initials for an item the sheet lacks.
   slots but they still take their room.
 - **The header** shows the purse (gin) and the Sparkglass totals across the pack and the store: wild
   slivers, humming glass, deep glass.
+- **SORT** (#245; GAME DESIGN, M2 screens → Inventory, UI kit gap G3): a button at the right end of the tab row
+  orders both panes **by kind, then name** (`sortEntries`): kinds in the tabs' order (materials, Sparkglass,
+  consumables, lore objects), names case-insensitive, ties by id; an item this build doesn't know sorts with the
+  materials, as its tab does. A click or a tap, **R** on the keyboard, **R3** on the pad (not Triangle, which toggles a
+  consumable's slot here). It is a toggle: on, "KIND, NAME" sits muted beside it and the panes stay sorted as items
+  come and go; off, they keep the server's order (items.json's). It changes only the drawing order: the pack has no
+  slot positions on the server (its slots are derived), and a move names an item and a quantity, never a cell, so the
+  server is never asked. The choice is remembered on the device (`localStorage` `iot.inventory.sort`, like the pad
+  preset), not on the profile (MAIN 2026-12-09). Hidden on the Words tab.
 - **The two consumable slots** (Q / F, the `item1` and `item2` bindings) sit under the pack, drawn as the
   HUD draws them: the icon and the count the next run takes (`slotViews`), sunken when unassigned or when the pack
   has none. A click or a tap on a slot cycles it through the consumables held (pack or store) and back to empty
@@ -344,7 +353,7 @@ initials for an item the sheet lacks.
 - **Moving items** goes to the other pane: mouse, click moves the cell's stack, right-click moves one,
   drag to the other pane moves the stack; pad, Cross moves the stack, Square moves one, the D-pad or
   the left stick moves the focus, L1/R1 switch tabs; touch, tap moves the stack, long-press moves one;
-  keyboard, the arrows or WASD move the focus, Enter moves the stack, Tab switches tabs. Every move is
+  keyboard, the arrows or WASD move the focus, Enter moves the stack, Tab switches tabs, R sorts. Every move is
   a `POST /api/inventory/move`; the screen redraws from the answer, never optimistically, and takes no
   other move while one is in flight. A refusal shows its reason in one line, right-aligned in the
   header row of the pane the move went to (the store's limit in the store's header; over the holding a full pack is
@@ -379,7 +388,9 @@ racing for the pack's last slots (exactly one wins) and one ref sent many times 
 has a Postgres service for it and fails without it; `scripts/cloud-setup.sh` creates `game_test` for
 Claude Code on the web; elsewhere the suite only runs when the variable is set.
 `apps/client/src/game/inventoryView.test.ts` covers the screen's layout logic: the pack slots from an
-inventory answer, the tab filters, the header, the tooltip lines, the grid navigation and the consumable slots.
+inventory answer, the tab filters, the header, the tooltip lines, the grid navigation, the consumable slots and SORT
+(the order in both panes and per tab, independent of the answer's order, its memory, its key and button clear of the
+screen's others).
 `apps/server/test/runs.test.ts` plays runs with the sim as the client would and checks the server's replay: the slot
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
 run, a second end changing nothing, a full pack sending the found ones to the store, death keeping them, an abandoned

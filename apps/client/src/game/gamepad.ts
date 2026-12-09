@@ -76,7 +76,7 @@ export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
  * Menu navigation on a pad, by standard-mapping index: Cross or Start
  * confirms, Circle goes back, Triangle opens the controls screen, the D-pad
  * steps through choices and rows; on the inventory screen Square moves one
- * item (Cross the stack) and L1/R1 switch tabs. Not bindings (controls.json
+ * item (Cross the stack), L1/R1 switch tabs and R3 sorts. Not bindings (controls.json
  * is for the game's actions; the inventory's own open/close binding is
  * there): the menus read these directly.
  */
@@ -88,6 +88,8 @@ export const MENU_BUTTONS = {
   one: GLYPH_BUTTON.Square ?? 2,
   tabPrev: GLYPH_BUTTON.L1 ?? 4,
   tabNext: GLYPH_BUTTON.R1 ?? 5,
+  /** SORT on the inventory screen (#245): R3, since Triangle there toggles a consumable's slot (#204). */
+  sort: GLYPH_BUTTON.R3 ?? 11,
   left: GLYPH_BUTTON.Left ?? 14,
   right: GLYPH_BUTTON.Right ?? 15,
   up: GLYPH_BUTTON.Up ?? 12,
