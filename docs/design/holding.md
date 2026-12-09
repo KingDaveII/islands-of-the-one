@@ -325,7 +325,8 @@ the Kindled and stops at the layout's edges.
 **Touch** (M2 Task 10, [controls.md](controls.md) §6): the left stick roams (walk, then run, as the pad). The
 action cluster holds the USE button alone, over the pack button, whenever a prompt is up (the prompt shows its verb
 alone on touch); the **gear**, top right, is the `menu` binding: it closes what is open, else leaves for the start
-screen, as `back()` does. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
+left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control

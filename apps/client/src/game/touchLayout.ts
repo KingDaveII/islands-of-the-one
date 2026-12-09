@@ -181,6 +181,58 @@ export function touchLayout(screen: TouchScreen, opts: TouchLayoutOptions, data:
 }
 
 /**
+ * The menu gear for a mouse or a pad (GAME DESIGN, Controls → Menu and the Holding HUD, #244): drawn on every device,
+ * beside the top-right panel (the purse on the holding, the room counter in a run), so a mouse player always sees a
+ * way into the menu. Whole UI px, not CSS px: a pointer needs no thumb's room. 20 px holds the 16 px gear glyph inside
+ * the outline and the bevel (the run HUD's slot size).
+ */
+export const POINTER_GEAR_PX = 20;
+/** The space between the pointer gear and the panel it sits beside, and the inset from the screen's edge without one (UI px). */
+export const POINTER_GEAR_GAP = 4;
+export const POINTER_GEAR_INSET = 8;
+
+export interface PointerLayoutOptions {
+  /** The panel the gear sits left of, top-aligned (the purse, the room counter); null or empty: the screen's top-right corner. */
+  anchor: Rect | null;
+  /** Rectangles the gear may not cover: the HUD's panels, build mode's side list (UI px). */
+  avoid?: readonly Rect[];
+}
+
+/**
+ * The layout when touch is not the device: the gear alone, `POINTER_GEAR_PX` across, left of the anchor panel and
+ * top-aligned with it. Over a panel (build mode's side list covers the purse) it moves to the nearest free place to
+ * the left, then down, as the touch layer's controls do; it never leaves the screen.
+ */
+export function pointerLayout(screen: TouchScreen, opts: PointerLayoutOptions, data: TouchData = TOUCH): TouchLayout {
+  const z = screen.cssPerUi > 0 ? screen.cssPerUi : 1;
+  const size = POINTER_GEAR_PX;
+  const gap = POINTER_GEAR_GAP;
+  const a = opts.anchor && opts.anchor.w > 0 && opts.anchor.h > 0 ? opts.anchor : null;
+  const home: Rect = a
+    ? { x: a.x - gap - size, y: a.y, w: size, h: size }
+    : { x: screen.w - POINTER_GEAR_INSET - size, y: POINTER_GEAR_INSET, w: size, h: size };
+  const blocked = (opts.avoid ?? []).filter((r) => r.w > 0 && r.h > 0).map((r) => grow(r, gap));
+  const free = (r: Rect): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= screen.w && r.y + r.h <= screen.h && !blocked.some((b) => overlaps(b, r));
+  let rect = home;
+  for (const [dx, dy] of offsetsWithin(Math.ceil(Math.max(screen.w, screen.h) / 2))) {
+    const r = { ...home, x: home.x - dx, y: home.y + dy };
+    if (free(r)) {
+      rect = r;
+      break;
+    }
+  }
+  return {
+    screen,
+    controls: [{ id: 'gear', shape: 'square', rect, cx: rect.x + size / 2, cy: rect.y + size / 2, size }],
+    stickRadius: Math.max(1, Math.round(data.stickRadiusCssPx / z)),
+    aimDrag: data.aimDragCssPx / z,
+    tapMove: data.tapMaxCssPx / z,
+    tapMaxMs: data.tapMaxMs,
+    topCentre: topCentreRect(screen, data),
+  };
+}
+
+/**
  * Where a control's transient line goes (ART on #136; the gear's "Tap again to leave the run."): on the control's own
  * row, its right edge against the control's left edge, so it covers a readout (ROOM 1/3) and never something to tap.
  * When that place would leave the screen or cover another control, it moves to the same row centred on the screen

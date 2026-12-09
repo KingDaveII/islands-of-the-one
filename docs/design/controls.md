@@ -44,7 +44,7 @@ The `keyboard` block, one key per action. Move and aim are not actions and stay 
 | Chart peek             | hold Tab (no function yet)              |
 | Journal                | J (no function yet)                     |
 | Inventory              | I (opens and closes the inventory screen) |
-| Menu                   | Esc (back, on the controls screen)      |
+| Menu                   | Esc (back, on the controls screen), or a click on the gear (§6) |
 | Tuning / debug         | F2 / F3 (`tuning`, `debug`)             |
 | Controls screen        | C on the start screen (`controls`)      |
 
@@ -243,6 +243,20 @@ to leave the run." on a plain panel on the gear's own row, its right edge agains
 hides for those 2 s and comes back on the same frame as the line leaves, never a control covered; centred on that row when it doesn't fit there; `notePlace`, ART on #136), and after the window the gear resets (GAME DESIGN, 2026-10-21; `TapAgain`,
 `game/tapAgain.ts`). Once deaths cost the pack, leaving a run will count as a death (GAME DESIGN's note; nothing in
 M2).
+
+**The gear on every device** (GAME DESIGN, Controls → Menu and the Holding HUD; #244, UI kit gap G2): the gear is
+drawn with a mouse and a pad too, so a pointer player always sees a way into the menu; Esc and Options stay as
+shortcuts. Off touch the layer draws the gear alone (`pointerLayout` in `game/touchLayout.ts`), whole UI px rather
+than a thumb's CSS px: `POINTER_GEAR_PX` (20, the run HUD's slot, so the 16 px glyph sits inside the outline and the
+bevel) across, `POINTER_GEAR_GAP` (4) left of the top-right panel and top-aligned with it: the purse on the holding,
+the room counter in a run; with no panel, the top-right corner at the 8 px inset. Over another panel (build mode's
+side list covers the purse) it moves to the nearest free place to the left, then down. Same look as on touch
+(the chamfered square, ART's gear glyph); a left mouse button pressed on it sinks it, and letting go on it is the
+gear's `onControl`, the same as a tap: on the holding `back()`, in a run the tap-again rule unchanged (the first
+click shows "Tap again to leave the run." left of the gear, the second within `leaveConfirmMs` leaves). A press on
+the gear is never a mouse button for the sim (`Controls.pointerTaken`: no LIGHT from the click), nor the scene's
+(build mode, the talk box); the away card still takes the first click. Off touch the room counter stays while the
+line shows (it is beside the gear, not on the counter's row). The touch layout is unchanged.
 
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,
 `overscroll-behavior: none`, no long-press callout or text selection, no tap flash), the form inputs opting back

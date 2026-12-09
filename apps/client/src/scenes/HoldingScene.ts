@@ -453,6 +453,8 @@ export class HoldingScene extends Phaser.Scene {
       layer: this.hudLayer,
       uiZoom: () => this.uiFit.zU,
       avoid: () => [...this.hud.panelRects(), ...(this.build ? [this.build.rect()] : [])],
+      // The gear beside the purse on every device (#244); the touch layout places it among the thumb controls.
+      gearAnchor: () => this.hud.purseRect,
       // USE whenever a prompt is up (ART's answer 3), the gear always.
       showing: (id) => id !== 'use' || this.prompt.container.visible,
       stickAllowed: () => !this.modalOpen(),
@@ -462,7 +464,7 @@ export class HoldingScene extends Phaser.Scene {
         this.touchTap(x, y);
       },
       onControl: (id) => {
-        // The gear is the menu binding (Esc): it closes what is open, else leaves for the start screen.
+        // The gear (a tap, or a click on every device) is the menu binding (Esc): it closes what is open, else leaves for the start screen.
         if (id === 'gear') this.back();
       },
       onTouch: () => {
@@ -470,6 +472,8 @@ export class HoldingScene extends Phaser.Scene {
       },
     });
     this.controls.touch = this.touch.input;
+    // A click on the gear is the gear's, never a mouse button for the roam.
+    this.controls.pointerTaken = (p) => this.touch.hits(p);
     this.session.steer = (s, manual) => this.steerWalk(s, manual);
 
     // Keys from controls.json: the inventory opens the inventory, the menu key backs out (the panel first);
@@ -578,8 +582,8 @@ export class HoldingScene extends Phaser.Scene {
           this.awayDismiss = true;
           return;
         }
-        // A touch on the gear or USE is the touch layer's alone.
-        if (p.wasTouch && this.touch.hits(p)) return;
+        // A touch on the gear or USE, or a click on the gear, is the touch layer's alone.
+        if (this.touch.hits(p)) return;
         if (this.talkBox) {
           if (over.length === 0 && this.talk.step.kind === 'line') this.talkAdvance();
           return;

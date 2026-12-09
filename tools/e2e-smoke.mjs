@@ -10,7 +10,8 @@
  *
  * Path: an account and a Kindled through the API (as the screenshot scripts
  * do), the start screen, a click on HOLDING, the holding, Esc back to the
- * start screen, a click on START RUN, then `__iot.startRun(SEED)` with the
+ * start screen, the holding again and a mouse click on the menu gear beside the
+ * purse back to the start screen (#244), a click on START RUN, then `__iot.startRun(SEED)` with the
  * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
  * check: `replayHash(record())` must equal `hash()`, and the server's replay of
  * the run's log (`runSettle()`) must give the same hash, with the Rations it
@@ -314,6 +315,24 @@ async function main() {
   await page.keyboard.press('Escape');
   await sceneActive('start');
   check('back on the start screen');
+
+  // The holding again, and back by a mouse click on the menu gear, drawn beside the purse on every device (#244).
+  await click('start', 'HOLDING');
+  await until('the holding answered again', () => window.__iot.holding()?.response != null);
+  await until('the gear beside the purse', () => (window.__iot.holding()?.touch.controls ?? []).some((c) => c.id === 'gear'));
+  const gear = await page.evaluate(() => {
+    const s = window.__iot.game.scene.getScene('holding');
+    const g = window.__iot.holding().touch.controls.find((c) => c.id === 'gear');
+    const cam = s.cameras.cameras[s.cameras.cameras.length - 1];
+    const c = s.game.canvas;
+    const r = c.getBoundingClientRect();
+    const sx = g.cx * cam.zoom + cam.x;
+    const sy = g.cy * cam.zoom + cam.y;
+    return { x: r.left + (sx * r.width) / c.width, y: r.top + (sy * r.height) / c.height };
+  });
+  await page.mouse.click(gear.x, gear.y);
+  await sceneActive('start');
+  check('the gear led back to the start screen');
 
   // Into a run by its button, then the fixed seed with the autopilot.
   await click('start', 'START RUN');
