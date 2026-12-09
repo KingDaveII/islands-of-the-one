@@ -28,6 +28,8 @@ export interface InventoryData {
   slotSize: Readonly<Record<Exclude<ItemKind, 'currency' | 'weapon'>, number>>;
   /** The most of one item the store keeps, by kind; a kind left out has no store limit of its own. */
   storeLimit: Readonly<Partial<Record<ItemKind, number>>>;
+  /** Per consumable item: `foundPerTide`, the most found in runs' chests a player's settles credit per tide. */
+  consumables: Readonly<Record<string, { foundPerTide: number }>>;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -43,7 +45,7 @@ export function validateInventoryData(
   if (!isObject(data)) return { ok: false, problems: ['expected an object'] };
   const problems: string[] = [];
   const extra = Object.keys(data).filter(
-    (k) => !['$comment', 'packSlots', 'slotSize', 'storeLimit'].includes(k),
+    (k) => !['$comment', 'packSlots', 'slotSize', 'storeLimit', 'consumables'].includes(k),
   );
   if (extra.length > 0) problems.push(`unknown field(s) ${extra.join(', ')}`);
   if (!isCount(data.packSlots)) problems.push('packSlots must be a positive integer');
@@ -70,6 +72,17 @@ export function validateInventoryData(
       else if (!isCount(v)) problems.push(`storeLimit.${k} must be a positive integer`);
     }
   }
+  const consumables = data.consumables ?? {};
+  const consumablesOut: Record<string, { foundPerTide: number }> = {};
+  if (!isObject(consumables)) problems.push('consumables must be an object by consumable item id');
+  else {
+    for (const [id, v] of Object.entries(consumables)) {
+      if (itemDef(id)?.kind !== 'consumable') problems.push(`consumables: ${id} is not a consumable item`);
+      else if (!isObject(v) || Object.keys(v).some((k) => k !== 'foundPerTide') || !isCount(v.foundPerTide))
+        problems.push(`consumables.${id} must be { foundPerTide: a positive integer }`);
+      else consumablesOut[id] = { foundPerTide: v.foundPerTide };
+    }
+  }
   if (problems.length > 0) return { ok: false, problems };
   return {
     ok: true,
@@ -77,6 +90,7 @@ export function validateInventoryData(
       packSlots: data.packSlots as number,
       slotSize: slotSize as InventoryData['slotSize'],
       storeLimit: storeLimit as InventoryData['storeLimit'],
+      consumables: consumablesOut,
     },
   };
 }
@@ -139,6 +153,11 @@ export function storeLimitOf(itemId: string): number {
   const def = itemDef(itemId);
   if (!def) return MAX_QUANTITY;
   return inventoryData.storeLimit[def.kind] ?? def.stackLimit ?? MAX_QUANTITY;
+}
+
+/** The most of a consumable found in runs' chests that a player's settles credit per tide, or null: no cap. */
+export function foundPerTide(itemId: string): number | null {
+  return inventoryData.consumables[itemId]?.foundPerTide ?? null;
 }
 
 /** One count of an item in a place. */

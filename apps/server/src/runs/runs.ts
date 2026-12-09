@@ -2,12 +2,14 @@ import {
   CONSUMABLE_SLOT_COUNT,
   defaultTuning,
   fillSlots,
+  foundPerTide,
   InventoryReason,
   isSlotItem,
   normalizeSlots,
   roomTemplates,
   runItems,
   runPaceOk,
+  tideIndex,
   type InventoryResponse,
   type RunEndResponse,
   type RunEndStatus,
@@ -16,11 +18,11 @@ import {
   type RunStartResponse,
 } from '@iot/shared';
 import { createRun, hashRunState, isWeaponAvailable, stepRun, type RoomTemplate, type Tuning } from '@iot/sim';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, isNotNull } from 'drizzle-orm';
 import type { Database, Transaction } from '../db/client.js';
 import { kindled, runs, type RunRow } from '../db/schema.js';
 import type { Inventory, ItemChange } from '../inventory/index.js';
-import { assignFound, placeChanges, tallyRun } from './settle.js';
+import { assignFound, capFinds, placeChanges, tallyRun, type ChestOpen } from './settle.js';
 
 /**
  * Runs (docs/design/inventory.md "Runs"). The client plays a run with the
@@ -98,7 +100,7 @@ export function replay(row: Pick<RunRow, 'seed' | 'weapon' | 'rooms' | 'slots'>,
     weapon: row.weapon,
     items: runItems(row.slots),
   });
-  const chests: { item: string; count: number; found: number }[] = [];
+  const chests: ChestOpen[] = [];
   for (const input of inputs) {
     if (run.state.status !== 'playing') break;
     for (const e of stepRun(run, input)) if (e.type === 'chestOpened') chests.push(e);
@@ -114,6 +116,20 @@ export interface RunsOptions {
    * the smoke and the screenshot tools can pick rooms and play at `setSpeed(5)`. Off in production.
    */
   playtest?: boolean;
+}
+
+/** The finds credited by a Kindled's runs settled in `tide`, by item (each settled run's `result.items[].found`). */
+async function creditedFinds(tx: Transaction, kindledId: string, tide: number): Promise<Map<string, number>> {
+  const rows = await tx
+    .select({ result: runs.result })
+    .from(runs)
+    .where(and(eq(runs.kindledId, kindledId), eq(runs.tide, tide), isNotNull(runs.result)));
+  const out = new Map<string, number>();
+  for (const { result } of rows) {
+    if (!isStoredResult(result)) continue;
+    for (const item of result.items) out.set(item.itemId, (out.get(item.itemId) ?? 0) + item.found);
+  }
+  return out;
 }
 
 export function createRuns(db: Database, inventory: Inventory, { playtest = false }: RunsOptions = {}): Runs {
@@ -171,7 +187,15 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
         if (!playtest && !runPaceOk(req.inputs.length, now.getTime() - row.startedAt.getTime()))
           return { ok: false, error: 'too-fast', message: 'That run is longer than the time since it started.' };
         const { run, status, ticks, hash, chests } = replay(row, req.inputs);
-        const tallies = tallyRun(row.slots, run.state.player.items, chests).filter((t) => isSlotItem(t.itemId));
+        // The outcome decides which finds count (a left run: only chests opened in a cleared room), then the per-tide
+        // cap on finds (the credited finds of this Kindled's runs settled in the running tide).
+        const tide = tideIndex(now);
+        const credited = await creditedFinds(tx, k.id, tide);
+        const tallies = capFinds(
+          tallyRun(row.slots, run.state.player.items, chests, status).filter((t) => isSlotItem(t.itemId)),
+          credited,
+          foundPerTide,
+        );
         const before = await inventory.view(k.id, tx);
         const items = placeChanges(tallies, status === 'dead', before.pack, before.store);
         const changes: ItemChange[] = [];
@@ -190,7 +214,7 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
         const result: StoredResult = { status, ticks, hash, items };
         await tx
           .update(runs)
-          .set({ endedAt: now, status, result: { ...result } })
+          .set({ endedAt: now, status, result: { ...result }, tide })
           .where(eq(runs.id, row.id));
         return { ok: true, value: { ...result, inventory: await inventory.view(k.id, tx) } };
       });

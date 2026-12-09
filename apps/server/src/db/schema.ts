@@ -304,6 +304,12 @@ export const runs = pgTable(
     endedAt: timestamp('ended_at', { withTimezone: true }),
     status: text('status'),
     result: jsonb('result').$type<Record<string, unknown>>(),
+    /**
+     * The tide the run was settled in (`tideIndex` of `ended_at`): the per-tide cap on found consumables sums the
+     * credited finds (`result.items[].found`) of the Kindled's runs settled in the running tide. Null when not
+     * settled. Migration 0012, expand-only.
+     */
+    tide: integer('tide'),
   },
   (t) => [index('runs_kindled_id_idx').on(t.kindledId)],
 );

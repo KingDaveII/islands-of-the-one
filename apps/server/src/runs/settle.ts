@@ -25,17 +25,38 @@ export interface Tally {
   start: number;
   /** In the slots at the end. */
   end: number;
-  /** What the run's chests held of it. */
+  /** What the run's chests held of it that the run's outcome keeps (a left run: only chests opened in a cleared room). */
   found: number;
-  /** Of that, what went into the slots (the rest waited in the run's loot). */
+  /** What went into the slots from every chest, kept or not (what the slots could have used). */
   taken: number;
+}
+
+/** How a replayed run ended: cleared, dead, or left before either. */
+export type Outcome = 'cleared' | 'dead' | 'left';
+
+/** One chest as the replay saw it open (the sim's `chestOpened`). */
+export interface ChestOpen {
+  item: string;
+  count: number;
+  found: number;
+  roomCleared: boolean;
+}
+
+/**
+ * Whether a run's outcome keeps a chest's finds (GAME DESIGN, The Ration, "Into a run and out of it"): a cleared
+ * run and a death keep all of them; a left run only those of chests opened while their room was already Calm,
+ * fully cleared. (An abandoned run is never replayed: it settles nothing.)
+ */
+export function keepsFinds(outcome: Outcome, chest: Pick<ChestOpen, 'roomCleared'>): boolean {
+  return outcome !== 'left' || chest.roomCleared;
 }
 
 /** The tallies of a replayed run, by item in first-seen order: start slots, end slots, then the chests. */
 export function tallyRun(
   start: readonly RunSlot[],
   end: readonly ItemSlot[],
-  chests: readonly { item: string; count: number; found: number }[],
+  chests: readonly ChestOpen[],
+  outcome: Outcome = 'cleared',
 ): Tally[] {
   const out = new Map<string, Tally>();
   const of = (itemId: string): Tally => {
@@ -51,10 +72,28 @@ export function tallyRun(
   for (const c of chests) {
     if (c.item === '' || c.found <= 0) continue;
     const t = of(c.item);
-    t.found += c.found;
+    if (keepsFinds(outcome, c)) t.found += c.found;
     t.taken += c.count;
   }
   return [...out.values()];
+}
+
+/**
+ * The per-tide cap on found consumables (GAME DESIGN, The Ration, "Found"): each tally's finds credited only up to
+ * what is left of its item's `foundPerTide` after the finds already credited this tide (`creditedThisTide`).
+ * Chests past the cap still opened in the run; the surplus is not added. An item without a cap keeps all.
+ */
+export function capFinds(
+  tallies: readonly Tally[],
+  creditedThisTide: ReadonlyMap<string, number>,
+  capOf: (itemId: string) => number | null,
+): Tally[] {
+  return tallies.map((t) => {
+    const cap = capOf(t.itemId);
+    if (cap === null) return t;
+    const left = Math.max(0, cap - (creditedThisTide.get(t.itemId) ?? 0));
+    return { ...t, found: Math.min(t.found, left) };
+  });
 }
 
 /** How many were used: what the slots had and took in, less what they end with. */

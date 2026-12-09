@@ -5,6 +5,8 @@ import {
   isRunEndResponse,
   isRunStartResponse,
   roomTemplates,
+  foundPerTide,
+  nextFullOfTide,
   RUN_MAX_TICKS,
   RUN_PACE_SLACK_MS,
   runItems,
@@ -34,7 +36,7 @@ import { createDb, type DbHandle } from '../src/db/client.js';
 import { accounts, kindled, runs } from '../src/db/schema.js';
 import { createInventory, type Inventory } from '../src/inventory/index.js';
 import { runRef } from '../src/runs/runs.js';
-import { assignFound, netChange, placeChanges, tallyRun, usedOf, type Tally } from '../src/runs/settle.js';
+import { assignFound, capFinds, netChange, placeChanges, tallyRun, usedOf, type Tally } from '../src/runs/settle.js';
 
 /**
  * Runs and the consumable slots on in-memory PGlite (docs/design/inventory.md
@@ -138,6 +140,11 @@ function play(started: RunStartResponse, steps: { policy: Policy; until: (run: R
   return run;
 }
 const firstChestOpen = (run: Run): boolean => run.state.chestsOpened > 0;
+/** Clear the first room with the autopilot (it stays Calm: the door is never taken), then open its chest. */
+const clearThenChest = [
+  { policy: ((r) => autopilot(r.state, r.params, {})) as Policy, until: (r: Run) => r.state.room.phase === 'cleared' },
+  { policy: toChest, until: firstChestOpen },
+];
 const firstChestHolds = TUNING.run.chests[0]?.count ?? 0;
 
 beforeAll(async () => {
@@ -184,7 +191,7 @@ describe('a run', () => {
       { itemId: null, count: 0 },
       { itemId: null, count: 0 },
     ]);
-    const run = play(started, [{ policy: toChest, until: firstChestOpen }]);
+    const run = play(started, clearThenChest);
     expect(run.state.chestsOpened).toBe(1);
     expect(run.state.player.items[0]).toEqual({ id: 'ration', count: firstChestHolds });
     const settled = await end(cookie, started.runId, run.record.inputs);
@@ -202,7 +209,7 @@ describe('a run', () => {
   it('the next run starts with them in the slot; using one lowers the pack after the run; a second end changes nothing', async () => {
     const { cookie } = await player();
     const first = await start(cookie);
-    await end(cookie, first.runId, play(first, [{ policy: toChest, until: firstChestOpen }]).record.inputs);
+    await end(cookie, first.runId, play(first, clearThenChest).record.inputs);
     const second = await start(cookie);
     expect(second.slots).toEqual([
       { itemId: 'ration', count: firstChestHolds },
@@ -227,7 +234,7 @@ describe('a run', () => {
     const filled = await inv.apply([{ kindledId, itemId: 'black-stone', place: 'pack', delta: 20 * 50 }], 'admin');
     expect(filled.ok).toBe(true);
     const started = await start(cookie);
-    const settled = await end(cookie, started.runId, play(started, [{ policy: toChest, until: firstChestOpen }]).record.inputs);
+    const settled = await end(cookie, started.runId, play(started, clearThenChest).record.inputs);
     expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, pack: 0, store: firstChestHolds }]);
     expect(countIn(settled.inventory.pack, 'ration')).toBe(0);
     expect(countIn(settled.inventory.store, 'ration')).toBe(firstChestHolds);
@@ -236,7 +243,7 @@ describe('a run', () => {
   it('death takes no Rations: the found ones are kept and only the used one goes', async () => {
     const { cookie } = await player();
     const first = await start(cookie);
-    await end(cookie, first.runId, play(first, [{ policy: toChest, until: firstChestOpen }]).record.inputs);
+    await end(cookie, first.runId, play(first, clearThenChest).record.inputs);
     const second = await start(cookie);
     // Use one, walk to the chest, then stand still until the Husks bring the Kindled down.
     const run = play(second, [
@@ -302,6 +309,54 @@ describe('a run', () => {
   });
 });
 
+describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The Ration)', () => {
+  it('a left run keeps no finds from a chest opened while its room still fought, and still takes the Ration used', async () => {
+    const { cookie, kindledId } = await player();
+    await inv.apply([{ kindledId, itemId: 'ration', place: 'pack', delta: 3 }], 'admin');
+    await call(ApiRoute.InventorySlot, cookie, { body: { slot: 0, itemId: 'ration' } });
+    const started = await start(cookie);
+    // Eat one at once, then straight to the chest, the room's Husks still standing; then leave.
+    const run = play(started, [{ policy: toChest, until: firstChestOpen, press: true }]);
+    expect(run.state.room.phase).not.toBe('cleared');
+    const settled = await end(cookie, started.runId, run.record.inputs);
+    expect(settled.status).toBe('left');
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 1, found: 0, pack: -1, store: 0 }]);
+    expect(countIn(settled.inventory.pack, 'ration')).toBe(2);
+  });
+
+  it('a left run keeps the finds of a chest opened once its room was cleared', async () => {
+    const { cookie } = await player();
+    const started = await start(cookie);
+    const settled = await end(cookie, started.runId, play(started, clearThenChest).record.inputs);
+    expect(settled.status).toBe('left');
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, pack: firstChestHolds, store: 0 }]);
+  });
+
+  it('credits at most foundPerTide (5) found Rations a tide across runs, and again from the next tide', async () => {
+    const cap = foundPerTide('ration') ?? 0;
+    expect(cap).toBe(5);
+    const { cookie } = await player();
+    const runOnce = async () => {
+      const started = await start(cookie);
+      return (await end(cookie, started.runId, play(started, clearThenChest).record.inputs)).items.find((i) => i.itemId === 'ration');
+    };
+    const credited: number[] = [];
+    for (let i = 0; i < 4; i++) credited.push((await runOnce())?.found ?? 0);
+    // 2 + 2 + 1 (the cap's rest) + 0; the chests still opened every time.
+    expect(credited).toEqual([firstChestHolds, firstChestHolds, cap - 2 * firstChestHolds, 0]);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap);
+    // The next tide: the cap is fresh.
+    const saved = clock.t;
+    clock.t = nextFullOfTide(clock.t).getTime() + 60_000;
+    try {
+      expect((await runOnce())?.found).toBe(firstChestHolds);
+      expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap + firstChestHolds);
+    } finally {
+      clock.t = saved;
+    }
+  });
+});
+
 describe('a run in production (no playtest runs)', () => {
   let prod: App;
   const pclock = { t: T0 };
@@ -331,7 +386,7 @@ describe('a run in production (no playtest runs)', () => {
   it('refuses a log longer than the time since the start allows (a scripted loop to a chest), and takes it once that time has passed', async () => {
     const { cookie } = await player();
     const started = await startOn(cookie);
-    const run = play(started, [{ policy: toChest, until: firstChestOpen }]);
+    const run = play(started, clearThenChest);
     const ticks = run.record.inputs.length;
     expect(ticks * (1000 / 60)).toBeGreaterThan(RUN_PACE_SLACK_MS);
     // At once: refused, nothing settled, the run still open.
@@ -370,11 +425,7 @@ describe('a run at the 20-minute cap', () => {
     const { cookie } = await player();
     const started = await start(cookie);
     // Clear the first room (the autopilot), open its chest, then stand there, never taking the door, until the cap.
-    const run = play(started, [
-      { policy: (r) => autopilot(r.state, r.params, {}), until: (r) => r.state.room.phase === 'cleared' },
-      { policy: toChest, until: firstChestOpen },
-      { policy: still, until: (r) => r.state.tick >= RUN_MAX_TICKS },
-    ]);
+    const run = play(started, [...clearThenChest, { policy: still, until: (r) => r.state.tick >= RUN_MAX_TICKS }]);
     expect(run.state.status).toBe('playing');
     expect(run.record.inputs).toHaveLength(RUN_MAX_TICKS);
     const over = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: [...run.record.inputs, 0] } });
@@ -403,12 +454,30 @@ describe('the settle arithmetic', () => {
         { id: '', count: 0 },
       ],
       [
-        { item: 'ration', count: 1, found: 2 },
-        { item: 'ration', count: 0, found: 1 },
+        { item: 'ration', count: 1, found: 2, roomCleared: false },
+        { item: 'ration', count: 0, found: 1, roomCleared: true },
       ],
     );
     expect(t).toEqual({ itemId: 'ration', start: 7, end: 5, found: 3, taken: 1 });
     if (t) expect(usedOf(t)).toBe(3);
+  });
+
+  it('a left run counts only the finds of chests opened in a cleared room; taken still counts every chest', () => {
+    const chests = [
+      { item: 'ration', count: 2, found: 2, roomCleared: false },
+      { item: 'ration', count: 1, found: 1, roomCleared: true },
+    ];
+    expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'left')).toEqual([{ itemId: 'ration', start: 0, end: 3, found: 1, taken: 3 }]);
+    expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'dead')[0]?.found).toBe(3);
+  });
+
+  it('caps finds at what is left of the tide\'s allowance; an item without a cap keeps all', () => {
+    const t = { itemId: 'ration', start: 0, end: 0, found: 4, taken: 0 };
+    const cap = (id: string) => (id === 'ration' ? 5 : null);
+    expect(capFinds([t], new Map([['ration', 3]]), cap)[0]?.found).toBe(2);
+    expect(capFinds([t], new Map([['ration', 7]]), cap)[0]?.found).toBe(0);
+    expect(capFinds([t], new Map(), cap)[0]?.found).toBe(4);
+    expect(capFinds([{ ...t, itemId: 'other' }], new Map([['other', 99]]), cap)[0]?.found).toBe(4);
   });
 
   it('death keeps everything unless DEATH_TAKES_CONSUMABLES is turned on', () => {
