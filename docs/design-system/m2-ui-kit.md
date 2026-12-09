@@ -46,13 +46,13 @@ Status: built = shipped in the client and matches the list; partial = shipped wi
 
 ## Gap list (what lead-dev should build; each can be a dev issue)
 
-- G1. Station icons for the chip. The chip draws the station's initials ("TT", "F"). Needs ART's 16 px station icons (Field, Twisted trees, Stone outcrop, Writ post, later pieces) in a new engine sheet `station-icons-16px.png` + JSON, then `chipState` returns an icon name. ART does the sheet first.
-- G2. Menu gear on desktop. The list puts "the menu gear" top right with the purse. Today only touch draws it. Decide: draw a small gear button beside the purse on every device (mouse click opens the menu), or drop it for keyboard and pad and amend the list (GAME DESIGN).
-- G3. Inventory sort. "Move, sort, filter" is in the list. No sort control or binding exists. Proposal: a SORT button in the header (by kind, then name), and Triangle or R on pad.
+- G1 (sheet done, #243 e2c12d4; chip hook-up is #280). Station icons for the chip. The chip draws the station's initials ("TT", "F"). Needs ART's 16 px station icons (Field, Twisted trees, Stone outcrop, Writ post, later pieces) in a new engine sheet `station-icons-16px.png` + JSON, then `chipState` returns an icon name. ART does the sheet first.
+- G2 (built, #244 62b92a4). Menu gear on desktop. The list puts "the menu gear" top right with the purse. Today only touch draws it. Decide: draw a small gear button beside the purse on every device (mouse click opens the menu), or drop it for keyboard and pad and amend the list (GAME DESIGN).
+- G3 (built, #245 7927c7f: R on keyboard, R3 on pad, since Triangle is taken by slot assignment). Inventory sort. "Move, sort, filter" is in the list. No sort control or binding exists. Proposal: a SORT button in the header (by kind, then name), and Triangle or R on pad.
 - G4. Q and F consumable assignment. Waits on the Ration (#167) and an `inventory` assign intent; the slots already draw.
-- G5. Icons for the items the rack and the pack will hold: Hookblade, Sling, Keelmaul and the Ration (the sheet has 9 cells). ART job needed (about 4 icons); the Hookblade has a design-system SVG to start from.
+- G5 (weapon icons done in the item-icon sheet, #247 24d9bf1; rack/pack hook-up is #285). Icons for the items the rack and the pack will hold: Hookblade, Sling, Keelmaul and the Ration (the sheet has 9 cells). ART job needed (about 4 icons); the Hookblade has a design-system SVG to start from.
 - G6. Basket pile art (optional): a few stacked states of the item in the basket picture instead of the plain prop. Polish, not a gap in the list.
-- G7. Randomize appearance on the Creation step 2 (a RANDOM button; the pick must still go through the safe guards, and it only chooses among tones, so no filter risk).
+- G7 (open, being built, #246). Randomize appearance on the Creation step 2 (a RANDOM button; the pick must still go through the safe guards, and it only chooses among tones, so no filter risk).
 - G8. Restyle pass, one dev task: the away card and the toast strip use the early panel look (see `docs/design/holding.md`: "the UI kit restyles the card and the strip"). Move both to `panel()` plus `divider()`, and the inventory cells to the kit's slot (inventory.md: "ART's M2 UI kit replaces the look, not the layout logic"). No layout change.
 
 ## For the design system
