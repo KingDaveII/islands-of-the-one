@@ -175,8 +175,29 @@ for x0, y0 in [(2, 1), (6, 0), (10, 1)]:
     stamp(grain, HEAD, x0, y0)
 ICONS["pale-grain"] = ["".join(r) for r in grain]
 
+ICONS["ration"] = [
+    "................",
+    "................",
+    "................",
+    "..ooooooooooo...",
+    ".oLLsssbWPPPEo..",
+    ".oLsssqbWPPPEEo.",
+    ".osssqqbWPLPEEo.",
+    ".osssqqbWPPPEEo.",
+    ".oqsqqqbWPPEEEo.",
+    ".oqqqqqbWPEEEEo.",
+    "..oqqqqbWEEEEo..",
+    "...ooooooooooo..",
+    "................",
+    "................",
+    "................",
+    "................",
+]
+# The Ration (#205, CV1 c-ration, Lore 14.17): hard bread (soil, ochre) wrapped in sailcloth (paper, eye-white)
+# with a bronze cord. Bread end left, cloth right: reads on a lit and on a sunken slot (dark outline all round).
+
 ORDER = ["sealed-gin", "wild-sliver", "glass-chip", "deep-glass", "twisted-log", "black-stone",
-         "streaked-stone", "grey-seeds", "pale-grain"]
+         "streaked-stone", "grey-seeds", "pale-grain", "ration"]
 
 
 def rgb(name):
@@ -186,7 +207,8 @@ def rgb(name):
 
 def main():
     items = [it["id"] for it in json.loads((ROOT / "packages/shared/data/items.json").read_text())["items"]]
-    assert sorted(items) == sorted(ORDER), (items, ORDER)
+    # gear (hookblade, sling, keelmaul) has no icon here; "ration" joins items.json with #167
+    assert set(ORDER) <= set(items) | {"ration"}, (items, ORDER)
     img = Image.new("RGBA", (S * len(ORDER), S), (0, 0, 0, 0))
     cells = []
     for i, name in enumerate(ORDER):
