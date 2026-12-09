@@ -14,8 +14,8 @@ Kind kindled, outline player, cell 96×80, origin (48, 64).
 - Held frames (identical neighbours): none.
 - Frames with more than 12 colours: none.
 - Skin regions to resolve: 0.
-- Missing against the contract's table: carry_idle (all facings), carry_walk (all facings), sit (all facings).
-- Optional (after M1, or awaiting art: a finished sheet may leave them out, but carries every facing of any it has): carry_idle (M2), carry_walk (M2), sit (M2).
+- Missing against the contract's table: carry_idle (all facings), carry_walk (all facings), sit (all facings), lie_down (all facings).
+- Optional (after M1, or awaiting art: a finished sheet may leave them out, but carries every facing of any it has): carry_idle (M2), carry_walk (M2), sit (M2), lie_down (M2).
 
 ## Review images
 

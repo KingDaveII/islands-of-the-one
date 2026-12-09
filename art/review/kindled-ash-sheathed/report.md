@@ -14,8 +14,8 @@ Kind kindled, outline player, cell 96×80, origin (48, 64).
 - Held frames (identical neighbours): none.
 - Frames with more than 12 colours: idle_SE_0, idle_SE_1, idle_SW_0, idle_SW_1, walk_SE_0, walk_SE_1, walk_SE_2, walk_SE_3, walk_SE_4, walk_SE_5, walk_SW_0, walk_SW_1, walk_SW_2, walk_SW_3, walk_SW_4, walk_SW_5, run_SE_0, run_SE_1, run_SE_2, run_SE_3, run_SE_4, run_SE_5, run_SE_6, run_SE_7, run_SW_0, run_SW_1, run_SW_2, run_SW_3, run_SW_4, run_SW_5, run_SW_6, run_SW_7, run_start_SE_0, run_start_SE_1, run_start_SW_0, run_start_SW_1, run_stop_SE_0, run_stop_SE_1, run_stop_SW_0, run_stop_SW_1.
 - Skin regions to resolve: 0.
-- Missing against the contract's table: carry_idle (all facings), carry_walk (all facings), sit (all facings).
-- Optional (after M1, or awaiting art: a finished sheet may leave them out, but carries every facing of any it has): carry_idle (M2), carry_walk (M2), sit (M2).
+- Missing against the contract's table: carry_idle (all facings), carry_walk (all facings), sit (all facings), lie_down (all facings).
+- Optional (after M1, or awaiting art: a finished sheet may leave them out, but carries every facing of any it has): carry_idle (M2), carry_walk (M2), sit (M2), lie_down (M2).
 
 ## Review images
 
