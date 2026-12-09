@@ -153,7 +153,8 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   (the `inventory` binding, I and the DualSense Touchpad, opens and closes it too; on the inventory screen
   Cross moves a stack, Square one item, L1/R1 switch tabs, Triangle toggles a consumable's slot and R3 sorts, R on the
   keyboard (#245: GAME DESIGN named Triangle or R; Triangle was already the slot toggle, so R3, which is free on that
-  screen); [`inventory.md`](inventory.md)), the D-pad
+  screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
+  (#246; nothing else on that screen reads either, [`accounts.md`](accounts.md) → Creation), the D-pad
   (left/right) steps through choices (the weapon on the start screen, the preset on the controls
   screen).
 

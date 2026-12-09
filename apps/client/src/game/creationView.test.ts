@@ -1,4 +1,4 @@
-import { CREATION_TEXT, CREATION_TIMING, SPRITE_FACINGS, tiny5Font, measureText } from '@iot/shared';
+import { CREATION_CLAY_TONES, CREATION_TEXT, CREATION_TIMING, isClayTone, SPRITE_FACINGS, tiny5Font, measureText } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import { sheathedSheetFor } from '../render/characters.js';
 import {
@@ -22,11 +22,14 @@ import {
   narratorRows,
   nextLabel,
   press,
+  RANDOM_KEY,
+  randomTone,
   skipOpening,
   tick,
   turnByHand,
   type CreationState,
 } from './creationView.js';
+import { MENU_BUTTONS } from './gamepad.js';
 import { UI_W } from './view.js';
 
 const { openingMs, closingMs, turnMs } = CREATION_TIMING;
@@ -68,7 +71,7 @@ describe('creation: the steps', () => {
     const s = atRemembrance();
     expect(goBack(s, 0)).toBe(s);
     expect(focusRows('remembrance')).toEqual(['cards', 'next']);
-    expect(focusRows('appearance')).toEqual(['tones', 'figure', 'back', 'next']);
+    expect(focusRows('appearance')).toEqual(['tones', 'random', 'figure', 'back', 'next']);
     expect(focusRows('name')).toEqual(['field', 'back', 'next']);
     expect(goBack(atAppearance(), 0).phase).toBe('remembrance');
     expect(goBack(atName(), 0).phase).toBe('appearance');
@@ -92,6 +95,8 @@ describe('creation: the steps', () => {
     let s = atAppearance();
     expect(s.focus).toBe('tones');
     s = moveFocus(s, 1);
+    expect(s.focus).toBe('random');
+    s = moveFocus(s, 1);
     expect(s.focus).toBe('figure');
     expect(moveFocus(moveFocus(s, 1), 1).focus).toBe('next');
     expect(moveFocus(atAppearance(), -1).focus).toBe('next');
@@ -114,6 +119,7 @@ describe('creation: the steps', () => {
     expect(activate(atRemembrance())).toBe('next');
     expect(activate(focusRow(atName(), 'back'))).toBe('back');
     expect(activate(focusRow(atName(), 'field'))).toBe('next');
+    expect(activate(focusRow(atAppearance(), 'random'))).toBe('random');
   });
 
   it('chooses a card or a swatch on a click or a tap, focusing its row', () => {
@@ -220,5 +226,63 @@ describe("creation: the figure's sheet", () => {
     expect(sheathedSheetFor('clay', clayOnly)).toBe('kindled-clay-sheathed');
     expect(sheathedSheetFor('tide', clayOnly)).toBe('kindled-ash-sheathed');
     expect(sheathedSheetFor('wing', () => true)).toBe('kindled-wing-sheathed');
+  });
+});
+
+describe('creation: RANDOM on the Appearance step (#246)', () => {
+  const rolls = [0, 0.1, 0.25, 0.34, 0.5, 0.66, 0.75, 0.9, 0.999999];
+
+  it('picks an offered tone, never the one already chosen, and every other tone for some roll', () => {
+    for (const from of CREATION_CLAY_TONES) {
+      const s = { ...atAppearance(), tone: from };
+      const picked = new Set(rolls.map((r) => randomTone(s, r).tone));
+      expect([...picked].sort()).toEqual(CREATION_CLAY_TONES.filter((t) => t !== from).sort());
+      for (const t of picked) expect(isClayTone(t)).toBe(true);
+    }
+  });
+
+  it('stays among the offered tones for any roll, even out of range or not a number', () => {
+    const s = atAppearance();
+    for (const r of [-1, 1, 2, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+      const t = randomTone(s, r).tone;
+      expect(CREATION_CLAY_TONES).toContain(t);
+      expect(t).not.toBe(s.tone);
+    }
+  });
+
+  it('changes only the tone: the focus, the Remembrance and the turning stay', () => {
+    const s = turnByHand(focusRow(atAppearance(), 'figure'), 1, 0);
+    const r = randomTone(s, 0.5);
+    expect(r).toEqual({ ...s, tone: r.tone });
+  });
+
+  it('does nothing off the Appearance step', () => {
+    for (const s of [initialCreation(0), atRemembrance(), atName(), close(atName(), 0)]) expect(randomTone(s, 0.5)).toBe(s);
+  });
+
+  it('is a focus row on Appearance: Enter or Cross on it is RANDOM, Left/Right do nothing there', () => {
+    const s = focusRow(atAppearance(), 'random');
+    expect(s.focus).toBe('random');
+    expect(activate(s)).toBe('random');
+    expect(press(s, 1, 0)).toBe(s);
+    // The other steps have no RANDOM row.
+    expect(focusRow(atRemembrance(), 'random').focus).toBe('cards');
+    expect(focusRow(atName(), 'random').focus).toBe('field');
+  });
+
+  it('is R on the keyboard and Square on the pad, clear of every other key and button the creation screen reads', () => {
+    expect(RANDOM_KEY).toBe('r');
+    // The screen's keys: Escape, Enter, Tab, the arrows; on the Name step typing goes to the name (R only works on Appearance).
+    expect(['escape', 'enter', 'tab', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown']).not.toContain(RANDOM_KEY);
+    const others = [
+      ...MENU_BUTTONS.confirm,
+      MENU_BUTTONS.back,
+      MENU_BUTTONS.up,
+      MENU_BUTTONS.down,
+      MENU_BUTTONS.left,
+      MENU_BUTTONS.right,
+    ];
+    expect(MENU_BUTTONS.random).toBe(2);
+    expect(others).not.toContain(MENU_BUTTONS.random);
   });
 });

@@ -21,15 +21,15 @@ import { UI_W } from './view.js';
  * Name) with BACK and NEXT, the closing on black; the focus on each step,
  * what Left/Right, BACK and NEXT do, which Narrator line shows, and the
  * Appearance figure turning through the 8 facings (by itself, or by hand,
- * which pauses it until the player leaves the step). CreationScene draws it
- * and talks to the server.
+ * which pauses it until the player leaves the step), and RANDOM on the
+ * Appearance step (#246). CreationScene draws it and talks to the server.
  */
 
 /** Where creation is: on black before, one of the steps, on black after (`closing`), then over (`done`). */
 export type CreationPhase = 'opening' | CreationStep | 'closing' | 'done';
 
-/** A focus row: a step's choices (the cards, the tones, the figure, the name field) or a button. */
-export type FocusRow = 'cards' | 'tones' | 'figure' | 'field' | 'back' | 'next';
+/** A focus row: a step's choices (the cards, the tones, RANDOM, the figure, the name field) or a button. */
+export type FocusRow = 'cards' | 'tones' | 'random' | 'figure' | 'field' | 'back' | 'next';
 
 /** What the pointer is over: a Remembrance card, a tone swatch, or neither. */
 export type Hover = 'card' | 'tone' | null;
@@ -95,7 +95,7 @@ export function nextLabel(step: CreationStep): 'NEXT' | 'CONFIRM' {
 export function focusRows(step: CreationStep): FocusRow[] {
   const choices: Record<CreationStep, FocusRow[]> = {
     remembrance: ['cards'],
-    appearance: ['tones', 'figure'],
+    appearance: ['tones', 'random', 'figure'],
     name: ['field'],
   };
   return [...choices[step], ...(backEnabled(step) ? (['back'] as const) : []), 'next'];
@@ -143,9 +143,29 @@ export function close(s: CreationState, now: number): CreationState {
   return { ...s, phase: 'closing', since: now, hover: null };
 }
 
-/** What Enter (Cross) does: BACK when BACK has the focus, else NEXT. */
-export function activate(s: CreationState): 'back' | 'next' {
-  return s.focus === 'back' ? 'back' : 'next';
+/** What Enter (Cross) does: BACK or RANDOM when it has the focus, else NEXT. */
+export function activate(s: CreationState): 'back' | 'random' | 'next' {
+  return s.focus === 'back' || s.focus === 'random' ? s.focus : 'next';
+}
+
+/** RANDOM's key on the Appearance step (`KeyboardEvent.key`, either case); on the Name step letters go to the name. */
+export const RANDOM_KEY = 'r';
+
+/**
+ * RANDOM (#246; GAME DESIGN, M2 screens → Creation, UI kit gap G7): a tone
+ * picked at random among the offered clay tones (`CREATION_CLAY_TONES`), never
+ * the one already chosen, so every press shows a change; only on the
+ * Appearance step. `roll` is a number in [0, 1) (the scene passes
+ * Math.random; tests pass fixed rolls). The focus stays where it is (a click
+ * or a tap on the button focuses it first). The server checks the tone again.
+ */
+export function randomTone(s: CreationState, roll: number): CreationState {
+  if (s.phase !== 'appearance') return s;
+  const others = CREATION_CLAY_TONES.filter((t) => t !== s.tone);
+  if (others.length === 0) return s;
+  const r = Number.isFinite(roll) ? Math.min(Math.max(roll, 0), 1 - Number.EPSILON) : 0;
+  const tone = others[Math.floor(r * others.length)] ?? others[0] ?? s.tone;
+  return { ...s, tone };
 }
 
 /** Up/Down, Tab and Shift+Tab: the next or previous focus row, wrapping. */
@@ -169,7 +189,7 @@ const wrapAt = <T>(list: readonly T[], current: T, delta: number): T => {
 /**
  * Left/Right (the D-pad): the Remembrance on the cards, the tone on the tones,
  * one facing on the figure (pausing the turning), between BACK and NEXT on the
- * buttons; nothing on the name field (the input moves its caret).
+ * buttons; nothing on RANDOM or the name field (the input moves its caret).
  */
 export function press(s: CreationState, delta: number, now: number): CreationState {
   switch (s.focus) {
@@ -184,6 +204,7 @@ export function press(s: CreationState, delta: number, now: number): CreationSta
       const buttons = focusRows(isStep(s.phase) ? s.phase : 'remembrance').filter((r) => r === 'back' || r === 'next');
       return { ...s, focus: wrapAt(buttons, s.focus, delta) };
     }
+    case 'random':
     case 'field':
       return s;
   }
