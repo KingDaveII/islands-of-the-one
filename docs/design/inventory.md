@@ -234,7 +234,8 @@ grants anything), for the consumables first. The sim never reads the inventory, 
 - **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`) and the room
   names (playtests only, refused in production; default every template); then, under the Kindled's lock, that the
   weapon is the one taken from the rack ([holding.md](holding.md) §14 "The run takes the weapon taken"; `not-owned` /
-  `not-taken`, 409, nothing written); then it fills the slots from the pack (`fillSlots`) and stores the run
+  `not-taken`, 409: no run recorded and an open run left open; the one write a refused start may make is the kit,
+  given first to a Kindled who owns no weapon, which is due anyway and given once by its ref); then it fills the slots from the pack (`fillSlots`) and stores the run
   (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011). The answer's `slots` become the
   run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
   in the pack. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
@@ -342,7 +343,8 @@ initials for an item the sheet lacks.
   orders both panes **by kind, then name** (`sortEntries`): kinds in the tabs' order (materials, Sparkglass,
   consumables, lore objects), names case-insensitive, ties by id; an item this build doesn't know sorts with the
   materials, as its tab does. A click or a tap, **R** on the keyboard, **R3** on the pad (not Triangle, which toggles a
-  consumable's slot here). It is a toggle: on, "KIND, NAME" sits muted beside it and the panes stay sorted as items
+  consumable's slot here). R is also the build's `rotate`, which is allowed: the holding pauses under the inventory
+  (its build ghost closed first), so only the screen's own keys and the window-level F2 / F3 can fire. It is a toggle: on, "KIND, NAME" sits muted beside it and the panes stay sorted as items
   come and go; off, they keep the server's order (items.json's). It changes only the drawing order: the pack has no
   slot positions on the server (its slots are derived), and a move names an item and a quantity, never a cell, so the
   server is never asked. The choice is remembered on the device (`localStorage` `iot.inventory.sort`, like the pad
@@ -396,7 +398,8 @@ Claude Code on the web; elsewhere the suite only runs when the variable is set.
 `apps/client/src/game/inventoryView.test.ts` covers the screen's layout logic: the pack slots from an
 inventory answer, the tab filters, the header, the tooltip lines, the grid navigation, the consumable slots and SORT
 (the order in both panes and per tab, independent of the answer's order, its memory, its key and button clear of the
-screen's others).
+screen's others: every keyboard binding in `controls.json` sorted into the screen's own, the window-level ones and
+the paused or stopped scene's under it, so a new binding has to be placed; every preset's inventory button).
 `apps/server/test/runs.test.ts` plays runs with the sim as the client would and checks the server's replay: the slot
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
 run, a second end changing nothing, a full pack sending the found ones to the store, death keeping them, an abandoned

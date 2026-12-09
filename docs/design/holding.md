@@ -1154,8 +1154,9 @@ refs, so a START RUN pressed before the start screen's holding answer came back,
 without the holding, still finds the Hookblade on the rack); then `runWeaponRefusal` in `holding/rack.ts` refuses a
 weapon not on the rack (`not-owned`, 409, `RACK_TEXT.NOT_OWNED`) and one on the rack that isn't the weapon taken, the
 choice resolved as the holding answers it (`resolveChosen`; `not-taken`, 409, `RACK_TEXT.NOT_TAKEN`, MAIN's plain
-line for LORE to confirm: "That isn't the weapon you took from your rack."). Refused, nothing is written: no run, and
-an open run stays open. In M2 only the Hookblade fights and the kit always hangs it, so no player sees either refusal.
+line for LORE to confirm: "That isn't the weapon you took from your rack."). Refused, no run is recorded and an open
+run stays open; the one write a refused start may make is the kit given just before the check, which is due anyway
+and given once by its ref, so it stays given. In M2 only the Hookblade fights and the kit always hangs it, so no player sees either refusal.
 The start screen keeps a rack refusal on screen (`serverRuns.begin` answers a `RackRefusal`): it reads the holding again
 for the weapon taken and shows the server's line where "Taken from your weapon rack." stood; START RUN then takes the
 weapon read. Any other refusal of a start plays the run on its own, as before. A new error code, not a breaking change:
@@ -1169,7 +1170,7 @@ choose body), `places.test.ts` (the `rack` place), `kesh.test.ts` (the topic and
 on PGlite (the kit given once and never with the scaffold off, `inventory.apply` refusing a weapon off the rack, a
 material on it and a second Hookblade, choose: ok, `not-owned`, `not-ready`, `bad-request` and the guards, `chosen`
 resolved when null or stale, migration 0010, the inventory view without weapons, `runWeaponRefusal`'s not-owned and
-not-taken), `runs.test.ts` (a run's start gives the kit once and refuses a weapon off the rack, writing nothing) and `holding.postgres.test.ts` (first
+not-taken), `runs.test.ts` (a run's start gives the kit once and refuses a weapon off the rack, recording no run and writing no more than the kit) and `holding.postgres.test.ts` (first
 requests racing give the kit once); `apps/client/src/game/rackView.test.ts` (the rows and their states, the focus, the
 start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
 `tools/screenshots-m2-8.mjs` runs it end to end (shots: `docs/screenshots/m2-8/`): the rack beside the post with the Use

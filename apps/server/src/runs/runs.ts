@@ -158,7 +158,9 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
         const k = await lockKindled(tx, kindledId);
         if (!k) return { ok: false, error: 'no-run', message: 'No such Kindled.' } as const;
         // The weapon is the one taken from the rack (#272). A Kindled who owns none yet gets the kit first, as from a
-        // holding request (a run started before the start screen's holding answer came back).
+        // holding request (a run started before the start screen's holding answer came back). The kit is due either way
+        // (holding.md §14) and given once by its ref, so it is the one write a refused start may make: a refusal below
+        // records no run and leaves an open run open, but a kit just given stays given.
         await giveKit(tx, inventory, k.id, await inventory.holdings(k.id, tx));
         const refused = runWeaponRefusal(await inventory.holdings(k.id, tx), k.runWeapon, req.weapon);
         if (refused) return { ok: false, ...refused } as const;
