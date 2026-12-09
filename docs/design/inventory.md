@@ -18,6 +18,7 @@ on load (`validateItemsData`; a bad file throws, and `packages/shared/test/items
 | `stackLimit`  | the most of the item one place holds (a positive integer), or `"unlimited"`; see "Places" for which apply |
 | `description` | LORE's card text, word for word, only characters the game can draw                                        |
 | `skill`       | optional: `woodcutting`, `mining`, `farming` (the gathering skills, `GATHERING_SKILLS`, which have XP) or `cooking` (the skill that makes the item; no station or XP yet) (`ITEM_SKILLS`); the tooltip's kind line names it |
+| `from`        | optional: where the item comes from, the tooltip's last line after "From: " (GAME DESIGN, Item tooltip; the Ration's `cooked from pale grain; chests`), non-empty text the game can draw; left out until written, and then the tooltip has no From line |
 | `kit`         | a weapon's moves in input order, as the rack shows them (GAME DESIGN; M2 Task 8): the Hookblade's `["Arc", "Hook-thrust", "Haul"]`. Required and non-empty on a weapon that can fight (`weaponCanFight`: unlocked in `tuning.json`'s `weaponRoster` with data in `weapons`), allowed empty on a locked one, allowed on no other kind |
 
 No id or name may use a word the glossary retires (`RETIRED_WORDS`: void, island, tether, crystal,
@@ -369,7 +370,10 @@ initials for an item the sheet lacks.
   shows its key hints.
 - **The tooltip** (hover with the mouse, focus on the pad) takes no input: the name, the kind line
   (`Material · Mining`, or just the kind), the card text muted under a 1 px divider, the count in
-  this pane.
+  this pane, then for a consumable its number line from `tuning.json`'s `consumables.<id>` (the
+  Ration's "Heals 30% of your health over 5 s": `healFraction` as a whole percent, rounded as the sim's
+  permille, and `durationMs` in seconds; read from the live tuning, so an F2 edit shows; never a number
+  in the code; `effectLine`), and last "From: " and the item's `from` when it has one (#271).
 - **Nothing can be destroyed**: there is no delete or drop anywhere.
 
 ## Testing

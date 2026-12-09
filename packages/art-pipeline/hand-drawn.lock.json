@@ -184,7 +184,7 @@
     "art/clean/item-icons/icons.py": {
       "reads": {
         "art/clean/item-icons/icons.py": "3b9361da7c179d9f9074625b1e7975fd00ffc021d9b34b163b89079de4c626d5",
-        "packages/shared/data/items.json": "1d1ff6c8e1dd87bc20cbad18261e7a4e70c27e4d58b538706605acdf70107caf",
+        "packages/shared/data/items.json": "57723d07ccf945ac16e2fa1f40c3bcb9f9653a2754186dbf753fbeff1b8a2c37",
         "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
       },
       "writes": {

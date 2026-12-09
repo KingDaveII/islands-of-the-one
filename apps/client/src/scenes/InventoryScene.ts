@@ -5,6 +5,7 @@ import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
+import { tuningStore } from '../game/tuningStore.js';
 import {
   buttonsFor,
   connectedPad,
@@ -871,7 +872,8 @@ export class InventoryScene extends Phaser.Scene {
       (at.pane === 'pack' ? this.inventory.pack : this.inventory.store).find(
         (e) => e.itemId === cell.itemId,
       )?.quantity ?? 0;
-    const lines = tooltipLines(cell.itemId, inPane, at.pane);
+    // The number line reads the live tuning (F2), the values the next run takes.
+    const lines = tooltipLines(cell.itemId, inPane, at.pane, tuningStore.get());
     const x = pos.x + CELL + 4 + TOOLTIP_W <= UI_W - 4 ? pos.x + CELL + 4 : pos.x - 4 - TOOLTIP_W;
     this.drawTip(lines, { x, y: pos.y });
   }
@@ -885,7 +887,14 @@ export class InventoryScene extends Phaser.Scene {
     const text = body(this, 0, 0, lines.text, Palette.uiInkMuted, inner);
     // The count line wraps too: a word's is LORE's two sentences ("A word, not an item. Once learned, …").
     const count = body(this, 0, 0, lines.count, Palette.uiInk, inner);
-    const h = PANE_PAD + 10 + 11 + 4 + 1 + 4 + Math.round(text.height) + 4 + Math.max(11, Math.round(count.height)) + PANE_PAD;
+    // Then what it does (a consumable's heal) and where it comes from, each wrapped, only when there is one.
+    const after = [lines.effect, lines.from]
+      .filter((l): l is string => l !== null)
+      .map((l) => body(this, 0, 0, l, Palette.uiInk, inner));
+    const lineH = (t: { height: number }): number => Math.max(11, Math.round(t.height));
+    const h =
+      PANE_PAD + 10 + 11 + 4 + 1 + 4 + Math.round(text.height) + 4 + lineH(count) +
+      after.reduce((sum, t) => sum + lineH(t), 0) + PANE_PAD;
     const y = Math.max(2, Math.min(UI_H - 2 - h, pos.y));
     panel(this.tip, x, y, TOOLTIP_W, h, { plain: true });
     let ly = y + PANE_PAD;
@@ -898,7 +907,12 @@ export class InventoryScene extends Phaser.Scene {
     place(text, x + PANE_PAD, ly);
     ly += Math.round(text.height) + 4;
     place(count, x + PANE_PAD, ly);
-    this.tipTexts.push(name, kind, text, count);
+    ly += lineH(count);
+    for (const t of after) {
+      place(t, x + PANE_PAD, ly);
+      ly += lineH(t);
+    }
+    this.tipTexts.push(name, kind, text, count, ...after);
     for (const t of this.tipTexts) t.setDepth(TIP_DEPTH);
   }
 

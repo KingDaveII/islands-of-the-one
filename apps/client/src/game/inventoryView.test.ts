@@ -1,6 +1,7 @@
-import { PACK_SLOTS, slotsFor, type InventoryResponse } from '@iot/shared';
+import { defaultTuning, PACK_SLOTS, slotsFor, type InventoryResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  effectLine,
   cycleSlot,
   EMPTY_INVENTORY,
   filterTab,
@@ -165,6 +166,8 @@ describe('the inventory screen layout', () => {
       kind: 'Material · Mining',
       text: 'Heavy, dense and faintly warm. Good for walls, hearths and anything that has to stay put.',
       count: '50 in pack',
+      effect: null,
+      from: null,
     });
     expect(tooltipLines('wild-sliver', 3, 'store')).toMatchObject({
       kind: 'Sparkglass',
@@ -176,6 +179,8 @@ describe('the inventory screen layout', () => {
       kind: '',
       text: '',
       count: '1 in store',
+      effect: null,
+      from: null,
     });
   });
 
@@ -327,6 +332,8 @@ describe('the Words tab (M2 Task 5)', () => {
       kind: 'Ground · Earth',
       text: '"Tilled ground." Ground that\'s ready to be worked. Earth.',
       count: "A word, not an item. Once learned, it's yours for good.",
+      effect: null,
+      from: null,
     });
   });
 });
@@ -374,6 +381,25 @@ describe('the consumable slots', () => {
 
   it("the Ration's tooltip names Cooking on its kind line", () => {
     expect(tooltipLines('ration', 2, 'pack')).toMatchObject({ name: 'Ration', kind: 'Consumable · Cooking', count: '2 in pack' });
+  });
+
+  it("the Ration's tooltip has its heal line from the tuning and its From line from items.json (#271)", () => {
+    const { healFraction, durationMs } = defaultTuning.consumables.ration;
+    const percent = Math.round(healFraction * 100);
+    expect(tooltipLines('ration', 2, 'pack')).toMatchObject({
+      effect: `Heals ${percent}% of your health over ${durationMs / 1000} s`,
+      from: 'From: cooked from pale grain; chests',
+    });
+    // GAME DESIGN's shipped values read as their spec says.
+    expect(effectLine('ration')).toBe('Heals 30% of your health over 5 s');
+    // The numbers follow the tuning (an F2 edit), never a number in the code.
+    const edited = structuredClone(defaultTuning);
+    edited.consumables.ration = { ...edited.consumables.ration, healFraction: 0.45, durationMs: 2500 };
+    expect(tooltipLines('ration', 1, 'store', edited).effect).toBe('Heals 45% of your health over 2.5 s');
+    // Not a consumable, or no heal in the tuning: no number line.
+    expect(effectLine('black-stone')).toBeNull();
+    expect(effectLine('later-thing')).toBeNull();
+    expect(tooltipLines('black-stone', 1, 'pack').from).toBeNull();
   });
 });
 

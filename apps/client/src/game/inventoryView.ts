@@ -1,4 +1,5 @@
 import {
+  defaultTuning,
   fillSlots,
   isSlotItem,
   itemDef,
@@ -12,6 +13,7 @@ import {
   type ItemKind,
   type PackSlot,
   type RunSlot,
+  type TuningData,
   type WordDef,
   wordDef,
 } from '@iot/shared';
@@ -193,6 +195,8 @@ export function wordTooltipLines(row: WordRow): TooltipLines {
     kind: wordKindLine(row),
     text: displayable(row.card),
     count: WORD_TOOLTIP_LINE,
+    effect: null,
+    from: null,
   };
 }
 
@@ -340,14 +344,51 @@ export function initials(itemId: string): string {
 }
 
 /** The tooltip's lines for a cell: name, the kind line, the card text, the count in this pane. */
+/**
+ * A tooltip's lines (GAME DESIGN, Item tooltip): the name, the kind line, the
+ * card text, the count, then what it does (a consumable's number line, null
+ * for the rest) and where it comes from ("From: ...", null until the item's
+ * data says).
+ */
 export interface TooltipLines {
   name: string;
   kind: string;
   text: string;
   count: string;
+  effect: string | null;
+  from: string | null;
 }
 
-export function tooltipLines(itemId: string, inPane: number, pane: 'pack' | 'store'): TooltipLines {
+/** Whole seconds as they are, else one decimal ("5", "2.5"). */
+const seconds = (ms: number): string => {
+  const tenths = Math.round(ms / 100);
+  return tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
+};
+
+/**
+ * A consumable's number line from its tuning (`consumables.<id>`), never a
+ * number written here: the Ration's "Heals 30% of your health over 5 s"
+ * (GAME DESIGN, The Ration). The percent rounds as the sim's permille does.
+ * Null for an item that is not a consumable or has no heal in the tuning.
+ */
+export function effectLine(itemId: string, tuning: TuningData = defaultTuning): string | null {
+  if (itemDef(itemId)?.kind !== 'consumable') return null;
+  const entry: unknown = (tuning.consumables as Record<string, unknown>)[itemId];
+  if (typeof entry !== 'object' || entry === null) return null;
+  const { healFraction, durationMs } = entry as { healFraction?: unknown; durationMs?: unknown };
+  if (typeof healFraction !== 'number' || !Number.isFinite(healFraction) || healFraction <= 0) return null;
+  const percent = Math.round(healFraction * 100);
+  if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs <= 0)
+    return `Heals ${percent}% of your health`;
+  return `Heals ${percent}% of your health over ${seconds(durationMs)} s`;
+}
+
+export function tooltipLines(
+  itemId: string,
+  inPane: number,
+  pane: 'pack' | 'store',
+  tuning: TuningData = defaultTuning,
+): TooltipLines {
   const def = itemDef(itemId);
   const kind = def ? KIND_NAMES[def.kind] : '';
   const skill = def?.skill ? SKILL_NAMES[def.skill] : null;
@@ -356,6 +397,8 @@ export function tooltipLines(itemId: string, inPane: number, pane: 'pack' | 'sto
     kind: skill ? `${kind} · ${skill}` : kind,
     text: displayable(def?.description ?? ''),
     count: `${inPane} in ${pane}`,
+    effect: effectLine(itemId, tuning),
+    from: def?.from ? displayable(`From: ${def.from}`) : null,
   };
 }
 
