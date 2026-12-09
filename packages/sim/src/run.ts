@@ -408,6 +408,7 @@ function updateChests(ctx: Ctx): void {
       item: contents?.item ?? '',
       count,
       found: contents?.count ?? 0,
+      roomCleared: s.room.phase === 'cleared',
     });
   }
 }

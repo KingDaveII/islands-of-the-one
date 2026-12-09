@@ -1,8 +1,10 @@
 import { roomTemplates } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  atan2,
   autopilot,
   createRun,
+  encodeInput,
   hashRunState,
   replayRun,
   stepRun,
@@ -94,10 +96,39 @@ describe('consumable slots from the run config', () => {
     run.state.player.x = chest.x + 4 * SUB;
     run.state.player.y = chest.y;
     const opened = stepRun(run, input()).find((e) => e.type === 'chestOpened');
-    expect(opened).toMatchObject({ item: 'ration', count: 1, found: 2 });
+    expect(opened).toMatchObject({ item: 'ration', count: 1, found: 2, roomCleared: false });
     expect(run.state.player.items).toEqual([
       { id: 'ration', count: 5 },
       { id: 'ration', count: 5 },
     ]);
+  });
+
+  it('a chest says whether its room was cleared at the opening tick, the same on a replay', () => {
+    const open = (clearFirst: boolean) => {
+      const run = createRun({ seed: 3, tuning, rooms: roomTemplates, weapon: WEAPON });
+      // Clear the room by the autopilot first, or walk straight to the chest.
+      for (let i = 0; i < 60 * 120 && clearFirst && run.state.room.phase !== 'cleared' && run.state.status === 'playing'; i++)
+        stepRun(run, autopilot(run.state, run.params, {}));
+      const events: SimEvent[] = [];
+      for (let i = 0; i < 60 * 30 && run.state.chestsOpened === 0 && run.state.status === 'playing'; i++) {
+        const s = run.state;
+        const chest = s.chests.find((c) => !c.opened);
+        const dir = chest ? (atan2(chest.y - s.player.y, chest.x - s.player.x) >> 4) & 255 : 0;
+        events.push(...stepRun(run, encodeInput({ aim: 0, moveDir: dir, moveMag: chest ? 7 : 0, buttons: 0 })));
+      }
+      return { run, opened: events.find((e) => e.type === 'chestOpened') };
+    };
+    const early = open(false);
+    expect(early.opened).toMatchObject({ item: 'ration', roomCleared: false });
+    const late = open(true);
+    expect(late.run.state.room.phase).toBe('cleared');
+    expect(late.opened).toMatchObject({ item: 'ration', roomCleared: true });
+    // A replay of the same inputs opens the same chest with the same flag (the server reads it from its replay).
+    const r = late.run.record;
+    const again = createRun({ seed: r.seed, tuning: r.tuning, rooms: r.rooms, weapon: r.weapon });
+    const replayed: SimEvent[] = [];
+    for (const input of r.inputs) replayed.push(...stepRun(again, input));
+    expect(replayed.find((e) => e.type === 'chestOpened')).toEqual(late.opened);
+    expect(hashRunState(again.state)).toBe(hashRunState(late.run.state));
   });
 });
