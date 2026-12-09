@@ -185,7 +185,7 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
         }
         // A log longer than the clock allows was not played (a scripted loop to a chest): refused, the run stays open.
         if (!playtest && !runPaceOk(req.inputs.length, now.getTime() - row.startedAt.getTime()))
-          return { ok: false, error: 'too-fast', message: 'That run is longer than the time since it started.' };
+          return { ok: false, error: 'too-fast', message: 'That run is longer than the clock allows.' };
         const { run, status, ticks, hash, chests } = replay(row, req.inputs);
         // The outcome decides which finds count (a left run: only chests opened in a cleared room), then the per-tide
         // cap on finds (the credited finds of this Kindled's runs settled in the running tide).
