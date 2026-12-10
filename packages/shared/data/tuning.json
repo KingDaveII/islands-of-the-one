@@ -293,6 +293,17 @@
       "innerRegrowMs": 8000
     }
   },
+  "enemyRules": {
+    "telegraphFloorMs": 400,
+    "lockLeadMs": 170,
+    "dodgeCadenceMs": 640,
+    "damageCeiling": {
+      "light": 12,
+      "medium": 20,
+      "heavy": 24,
+      "bossTier": 26
+    }
+  },
   "consumables": {
     "slots": 2,
     "ration": {

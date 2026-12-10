@@ -31,5 +31,6 @@ export * from './scaffold.js';
 export * from './tide.js';
 export * from './away.js';
 export * from './consumables.js';
+export * from './enemy-rules.js';
 export * from './rack.js';
 export * from './content.js';
