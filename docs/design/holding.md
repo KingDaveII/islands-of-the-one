@@ -1129,7 +1129,10 @@ taken.
 
 **The panel** (Use on the rack; `ui/rackPanel.ts`, its logic pure in `game/rackView.ts`; GAME DESIGN's row with LORE's
 words): the title `Weapon rack`, then LORE's tooltip line, muted: `Every weapon you own hangs here. Take one out with you;
-the others wait.` One row per weapon owned, in roster order: the weapon's name; its card, muted and wrapped; its kit in
+the others wait.` One row per weapon owned, in roster order: on its left the weapon's 16 px cell from ART's item-icon sheet
+(`render/itemIcon.ts`), 1 UI px per px, centred in a 24 px cell drawn as the item slot's two states (`itemSlot` at 24 px,
+#285): lit for a weapon that can go out (Taken or TAKE), sunken for one not ready yet (`rackCellLit`), the icon in its
+own colours in both; then the weapon's name; its card, muted and wrapped; its kit in
 input order joined by ` · ` (`Arc · Hook-thrust · Haul`); and on the right its state: the weapon going out next run,
 LORE's `Taken` (highlighted); an owned weapon that can fight, LORE's **TAKE** button; an owned weapon that can't fight
 yet, greyed, with LORE's `Your hands aren't ready for this one yet.` under its kit; a weapon not owned has no row. In M2

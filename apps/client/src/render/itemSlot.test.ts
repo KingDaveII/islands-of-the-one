@@ -55,6 +55,19 @@ describe('the consumable slot (#270)', () => {
     expect(at(r.fills, 2, 2)).toBe(Palette.uiBevel);
   });
 
+  it('draws the same two states at 24 px for the rack panel, its outline and frame around the bigger inside (#285)', () => {
+    const lit = recorder();
+    itemSlot(lit.g, 0, 0, { empty: false, ready: false }, 24);
+    const sunk = recorder();
+    itemSlot(sunk.g, 0, 0, { empty: true, ready: false }, 24);
+    expect(at(lit.fills, 23, 23)).toBe(Palette.uiOutline);
+    expect(at(lit.fills, 22, 22)).toBe(Palette.uiBevelLight);
+    expect(at(lit.fills, 21, 21)).toBe(Palette.uiBevel);
+    expect(at(lit.fills, 24, 24)).toBeUndefined();
+    expect(at(sunk.fills, 21, 21)).toBe(Palette.uiPanel);
+    expect(at(sunk.fills, 22, 22)).toBe(Palette.uiBevel);
+  });
+
   it('has a sheet icon for every consumable', () => {
     const cells = new Set(itemIconsSheet.cells.map((c) => c.name));
     const consumables = ITEMS.filter((i) => i.kind === 'consumable');

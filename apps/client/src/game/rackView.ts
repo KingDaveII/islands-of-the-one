@@ -56,6 +56,14 @@ export function rackRows(rack: RackView): RackRow[] {
   });
 }
 
+/**
+ * Whether a row's 24 px icon cell is lit (the weapon can go out: Taken or TAKE) or sunken (not ready yet), the two
+ * states of ART's review board, art/review/item-icons.png (#285). The icon shows in its own colours in both.
+ */
+export function rackCellLit(row: RackRow): boolean {
+  return row.state !== 'not-ready';
+}
+
 /** Up and down through the rows, wrapping; nothing to focus with no rows. */
 export function moveRackFocus(count: number, focus: number, delta: number): number {
   if (count <= 0) return 0;
