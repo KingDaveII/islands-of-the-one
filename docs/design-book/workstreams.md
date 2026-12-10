@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-10 | #290: every item in `items.json` carries LORE's From line (§16.3), word for word; `items.test.ts` pins all thirteen and fails on an item without one, while the validator keeps `from` optional | Inventory / data | MAIN |
 | 2026-12-10 | #287: every `tools/` script that launches a browser resolves it through `tools/lib/chrome-path.mjs` (`CHROME_PATH`, with `CHROMIUM_PATH` as an alias, then an installed Chrome, then Playwright's Chromium in `chrome-linux64/` or `chrome-linux/`); a test fails any script that keeps its own copy | Tooling | MAIN |
 | 2026-12-10 | #292: the `lie_down` S frames 1 and 2 were drawn on cell row 53 (canvas coordinates), ten rows above the soles row, so a lying Kindled floated over its shadow; they are redrawn with the soles on cell row 63 like frame 0 and the E frames; no engine or shadow change. The soles row is 63 in the 96×80 cell (53 in the 64×64 canvas at y=10): hand-drawn scripts that draw in canvas coordinates add the 10 rows when saving | Art / sprites | ART DIRECTION |
 | 2026-12-10 | #290: a From line for every item, in `lore-and-setting.md` §16.3 (lower-case, about 30 characters at most, plain ASCII, nearest source first, a semicolon between sources); lines for sources the game lacks yet follow the book (Husks and wrecks, rings, Concord counters, the wreck's rack) | Items / tooltip | LORE |
