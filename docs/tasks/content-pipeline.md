@@ -92,6 +92,8 @@ Done in session 2026-12-10-1545 (#257); what was built is described in `docs/des
 
 ### CP2. Script lines with slots (size M)
 
+Done in session 2026-12-10-1545 (#258); what was built is described in `docs/design/content.md` ("Script lines"). Decided there, beyond this plan: a seventh speaker, `ui` (the game's own cards, panels and screens), since the card's title, its lines and the SLEEP button are nobody's voice; five more slot kinds the three tables needed (`items`, `item-count`, `skill`, `charge`, `line`); a line that differs between one and several is two lines the game chooses between (`writFadedOne`, `writFadedMany`), never a choice written into the text; and a script file's module lists the lines the game shows and the slots it fills in each, so a slot used where nothing fills it fails the check instead of the screen. The joiner between the skills on the card's skills line (`SKILL_JOIN`) stays in code: it is no line.
+
 - `script.ts`: the speakers, the line parser (from `kesh.ts`, which then uses it with its own extra fields), `fillLine`, the slot kinds and the "every value the slot can take" check.
 - `data/script/away.json`: `AWAY_TEXT`, `SLEEP_TEXT` and `TOAST_TEXT` as data; `away.ts` builds the same strings from it. A test pins today's output for a set of inputs (every station kind, one and several baskets, the Writ lit, dark and faded, every skill) and must pass unchanged before and after.
 - Tests: unknown slot, undeclared slot, a slot filled with an undrawable value, `{a|an}` before a vowel and a consonant, a Kesh line still validated as before.

@@ -556,7 +556,8 @@ the menu's focus, the pointer hovers and clicks a row.
 
 **The lines** live in [`packages/shared/data/kesh.json`](../../packages/shared/data/kesh.json), validated on
 load (`validateKeshData`), LORE's and GAME DESIGN's word for word; every line passes `DRAWABLE_CHARS`, and a
-character the fonts lack fails the test by name instead of changing the text. A line is
+character the fonts lack fails the test by name instead of changing the text. Each line is read by the shared line
+parser ([`content.md`](content.md), "Script lines"); Kesh's lines carry no slots. A line is
 `{ who: kesh | narrator | hint, text }`, optionally with a `toss` (`sliver`, `word` or `seeds`: the thrown
 thing leaves his hand on that line), an `only` (`first-sliver`: shown only while his first sliver hasn't been
 given; `tide-taken`: only while the first has been given and the tide's isn't due, "One a tide. I'm a
@@ -929,9 +930,12 @@ M2 Task 7 (GAME DESIGN, "Holding & village", "Spaces and interaction", the M2 sc
 LORE's lines, Lore §14.22, 2026-10-19; ART's "→" glyph and toast glyph sheet, #109; the no-fade rule of the decision
 log, 2026-10-15; MAIN's decisions of 2026-10-19). Numbers in `holding.json`, validated with the rest: `awayCardMinMs`
 (1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepLieMs` (1000), `sleepMs` (1500). A tide is 24 h of
-server time (`TIDE_MS` in [`packages/shared/src/away.ts`](../../packages/shared/src/away.ts), which holds every line
-of text the card, the sleep screen and the toasts show, `AWAY_TEXT`, `SLEEP_TEXT`, `TOAST_TEXT`, LORE's and GAME
-DESIGN's word for word, read by the tests). The card and the strip draw with the parts of
+server time (`TIDE_MS`). Every line of text the card, the sleep screen and the toasts show is data, in
+[`packages/shared/data/script/away.json`](../../packages/shared/data/script/away.json): LORE's and GAME DESIGN's word
+for word, as script lines with slots ([`content.md`](content.md), "Script lines"), validated on load.
+[`packages/shared/src/away.ts`](../../packages/shared/src/away.ts) reads them as `AWAY_TEXT`, `SLEEP_TEXT` and
+`TOAST_TEXT`, fills the slots and decides which line is shown when; `packages/shared/test/away-pin.test.ts` pins what
+they say. The card and the strip draw with the parts of
 ART's M2 UI kit ([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md); checked against it in #248, gap
 G8): the card is the kit's full `panel()` with its lines and, over the muted hint, the rim `divider()`; the strip is
 the plain `panel()` of a HUD cluster, with no divider since a toast is one line. Both are laid out as GAME DESIGN
@@ -1005,7 +1009,7 @@ each only when it has something to say:
    the island is unnamed (its Writ has nothing to say yet).
 
 Six lines at most, which M2 never passes (the time away, three kinds, the skills, the Writ). LORE's fold line, "More
-is waiting at the stations.", sits in `AWAY_TEXT` for the milestones that bring visitors, the Board and Hearth-warm,
+is waiting at the stations.", sits in `away.json` (`AWAY_TEXT.MORE`) for the milestones that bring visitors, the Board and Hearth-warm,
 and is not drawn. Every line passes `isDrawable` and the banned-names test (`packages/shared/test/away.test.ts`).
 
 **Plot labels** (LORE, the same decision): "A station is called by its Virtue's epithet and its kind, so a field named

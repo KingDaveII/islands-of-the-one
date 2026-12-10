@@ -3,14 +3,14 @@
 How design output becomes data: where each kind of content lives, what checks it, the one command
 that says what is wrong with an edit, and who may change what. The plan behind it is
 [`docs/tasks/content-pipeline.md`](../tasks/content-pipeline.md) (tasks CP1 to CP4); this file
-describes what is built. Today that is CP1: the registry, the command, the message format and the
-room templates. Script lines with slots (CP2), interactables (CP3) and the guestbook pools (CP4) get
-their sections here when they land.
+describes what is built. Today that is CP1 (the registry, the command, the message format and the
+room templates) and CP2 (script lines with slots). Interactables (CP3) and the guestbook pools (CP4)
+get their sections here when they land.
 
 ## The formats
 
 - Content is JSON in [`packages/shared/data/`](../../packages/shared/data/), one file per kind
-  (script lines will get one directory, `data/script/`). Each file's `$comment` says what every
+  (script lines have one directory, `data/script/`, a file per scene or voice). Each file's `$comment` says what every
   field is. No YAML and no schema library: `packages/shared` has no runtime dependencies, and the
   validators check things a schema can't (a room can be walked, the fonts can draw a line, letters
   pass the safe-letters filter).
@@ -24,9 +24,11 @@ their sections here when they land.
   problem per line. So a bad file never reaches the game: the server won't start, the client
   won't build, and `pnpm check` fails.
 - Ids are kebab-case (`isKebabId`), unique in their file and **permanent once shipped**: the
-  database and the ledger store them. A rename is a migration, never a data edit. Room templates
-  are the one exception to kebab-case: a template is known by its `name` ("Shell Gallery"), which
-  the server's room filter and the tile rule's hash read, so it is as permanent as an id.
+  database and the ledger store them. A rename is a migration, never a data edit. Two exceptions
+  to kebab-case: a room template is known by its `name` ("Shell Gallery"), which the server's room
+  filter and the tile rule's hash read, so it is as permanent as an id; and a script file's line
+  ids and slot names are the code's own names for them (`writDark`, `duration`), a lowercase
+  letter and then letters and digits.
 
 ## The registry
 
@@ -42,6 +44,7 @@ module, add its entry to `CONTENT_FILES`, add its row below.
 | `items.json` | `validateItemsData`, then `itemIconProblems` (`items.ts`) | LORE: `name`, `plural`, `description`. GAME DESIGN: the rest. ART: each item's icon cell |
 | `words.json` | `validateWordsData` (`words.ts`) | LORE: letters and text. GAME DESIGN: slot, element, `builds`, `effect` |
 | `kesh.json` | `validateKeshData` (`kesh.ts`) | LORE: the lines. GAME DESIGN: gifts, tosses, conditions |
+| `script/away.json` | `validateAwayScript` (`away.ts`), on `validateScriptData` (`script.ts`) | LORE and GAME DESIGN: every line's text. MAIN: the line ids and the slots |
 | `stations.json` | `validateStationsData` (`holding.ts`) | GAME DESIGN: yields, cycles, XP. LORE: names |
 | `holding.json` | `validateHoldingData` (`holding.ts`) | GAME DESIGN |
 | `pieces.json` | `validatePiecesData` (`pieces.ts`) | GAME DESIGN: costs, footprints, effects. LORE: names |
@@ -76,18 +79,18 @@ It validates the files on disk against the registry, prints one line per problem
 ```
 rooms.json templates[1] (Crossing): row 3 is 30 wide, the first row is 32; GAME DESIGN evens the rows (nothing pads them) (game-designer)
 rooms.json templates[4] (Spill): no player start (P); there must be exactly one; GAME DESIGN places it (game-designer)
-content:check: 2 problems in 1 file (14 checked, 6 out of scope)
+content:check: 2 problems in 1 file (15 checked, 6 out of scope)
 ```
 
-A clean run prints `content:check: 14 files checked, 6 out of scope, no problems`.
+A clean run prints `content:check: 15 files checked, 6 out of scope, no problems`.
 
 - It is not a new gate. The same check runs inside `pnpm check`: each module validates its file on
   load, and `content.test.ts` runs the registry over the shipped data. The command exists so a
   design role can check an edit without reading a test trace.
 - Besides the validators' problems it reports a file that is not valid JSON, a file in `data/` the
   registry doesn't name, and a registered file that is missing.
-- Ids one file takes from another (a word's plot kind from `stations.json`) are read from the same
-  directory; when that file is missing or broken itself, the shipped ids stand in and the broken
+- Ids one file takes from another (a word's plot kind from `stations.json`, the items and words a
+  script line's slots can name) are read from the same directory; when that file is missing or broken itself, the shipped ids stand in and the broken
   file reports its own problems.
 - One limit, from the load-time check: the game's modules import the shipped files, so when a
   shipped file has problems the registry cannot load at all. The command then prints that file's
@@ -142,8 +145,119 @@ checks every file repeats, so the words are the same everywhere:
 | `isKnownId(value, ids)` | an id another file defines, from `refs` |
 | `tooLong(text, cap)` | a length cap, in characters |
 
-`items.ts`, `creation.ts`, `skills.ts` and `rooms.ts` use them; the other validators move onto them
-when a task touches them and the change is mechanical.
+`items.ts`, `creation.ts`, `skills.ts`, `rooms.ts` and `script.ts` use them; the other validators
+move onto them when a task touches them and the change is mechanical.
+
+## Script lines
+
+The one format for a line of text the game shows, in
+[`packages/shared/src/script.ts`](../../packages/shared/src/script.ts):
+
+```json
+{ "who": "ui", "text": "Writ: dark for {duration}. It still remembers everything." }
+```
+
+- **`who`** is the speaker, a closed list (`SPEAKERS`): `narrator`, `hint`, `kesh`, `tooltip`,
+  `toast`, `sign`, and `ui` (the game's own cards, panels and screens: a title, a button, a label,
+  a card's line). The speaker says how the client draws the line. A new voice is one entry in
+  `SPEAKERS` and its style in the client, then data.
+- **`text`** is the line, word for word. It may carry **slots**, a name in braces (`{duration}`),
+  which the game fills when it shows the line, and the article **`{a|an}`** (or `{A|An}`), which
+  becomes "an" when the next letter, once the slots are filled, is a, e, i, o or u, and "a"
+  otherwise. It reads spelling, not sound: before a word like "hour", write the article out.
+  Nothing else goes in braces, and a line has no other markup.
+- A file may allow more fields on a line (Kesh's `toss`, `only`, `m2Scaffold`); the shared parser
+  hands them back to the file's own validator.
+
+**`fillLine(line, values)`** is the one function that fills a line: a value for every slot the
+text uses, each as its kind takes it. A slot with no value throws (a line with a hole in it is the
+caller's bug, and the check below keeps a shipped file from causing it). An id nothing knows is
+drawn as itself, the way `itemCount` always did.
+
+### Slots and their kinds
+
+A script file declares the slots its lines may use, each with its kind (`SLOT_KINDS`). A new kind
+is a code change in `script.ts`, then data.
+
+| Kind | The game gives | The line shows |
+| --- | --- | --- |
+| `count` | a whole number | its digits, "14". The declaration may give the largest it can be, `max` |
+| `duration` | a span in ms | LORE's words (`duration`): "40 minutes", "5 hours", "1 tide and 3 hours" |
+| `item` | an item id | the item's name, as `items.json` has it |
+| `items` | an item id | the item's `plural` |
+| `item-count` | an item id and a quantity | "1 twisted log", "18 twisted logs", "14 pale grain" |
+| `skill` | a skill id | the skill's name |
+| `epithet` | a word id | that Virtue's epithet (`words.json`) |
+| `tiles` | Old Letters | the letters, drawn from the letter sheet: a Name pressed as tiles, the Writ's reading |
+| `charge` | the Writ's charge in words (`chargeWords`) | "about four days", "less than a day" |
+| `line` | the text of another line of the file | that text: a label inside a longer line. The declaration lists which lines, `of`, and they carry no slots themselves |
+
+Old Letters are never typed into a line: the fonts don't hold them, so they are always a `tiles`
+slot, drawn from the letter sheet. The game fills one only with letters that already passed the
+safe-letters filter (a Name the server accepted; the Writ's dark reading, tested in
+`script.test.ts`).
+
+A line that reads differently for one and for several is **two lines**, and the game picks:
+`writFadedOne` ("its outer line has faded") and `writFadedMany` ("its outer {lines} lines have
+faded"). The text never carries a choice of its own beyond `{a|an}`.
+
+### A script file
+
+`packages/shared/data/script/<scene-or-voice>.json`:
+
+```json
+{
+  "$comment": "what every line and slot is",
+  "slots": { "duration": { "kind": "duration" }, "level": { "kind": "count", "max": 200 } },
+  "lines": { "writDark": { "who": "ui", "text": "Writ: dark for {duration}. It still remembers everything." } }
+}
+```
+
+The module that reads the file lists the lines the game shows from it and the slots it fills in
+each (`AWAY_SCRIPT_LINES` in `away.ts`), and its validator hands that list to
+`validateScriptData`. So the line ids are the code's: a new line starts in the module, then gets
+its text in the file; LORE and GAME DESIGN change the words, never the ids.
+
+What the check refuses, each as one line naming the line or the slot:
+
+1. A field the format doesn't have, a speaker that isn't one, an empty text.
+2. Braces that are no slot (`{}`, `{a|the}`, `{two words}`), or a brace without its pair.
+3. A slot the file doesn't declare, and a declaration with a kind the code doesn't have.
+4. A slot the game doesn't fill in that line (`{lines}` in a line that only gets `{duration}`).
+5. A line the game doesn't show, and a line it shows that is missing from the file.
+6. Old Letters typed into a text.
+7. A character the fonts can't draw (`DRAWABLE_CHARS`), in the text, or in **any value a slot can
+   take**: every item for an item's name, every epithet of `words.json`, each line a `line` slot
+   lists, 1 and the largest for a count, a spread of durations and charges. The problem names the
+   value and the character; the text is never changed.
+
+```
+script/away.json lines.away: {days} is a slot this file doesn't declare (it declares {duration}, {label}); use a declared slot, or ask MAIN for a new one (lead-dev)
+script/away.json lines.made: {made} can be "1 ash ☃", and the fonts can't draw "☃"; don't change the text, flag it to LORE
+```
+
+### `script/away.json`
+
+The While you were away card, the sleep screen and the toasts (`holding.md`, "Sleep, the away card
+and toasts"): 27 lines, LORE's and GAME DESIGN's, word for word. `away.ts` reads them as
+`AWAY_TEXT`, `SLEEP_TEXT` and `TOAST_TEXT` and keeps the rules for which line is shown when (the
+label's One or Many and "basket" or "baskets" by how many stations of a kind made something, the
+Writ's line by its state). `packages/shared/test/away-pin.test.ts` compares what they say, for
+every station kind, one and several baskets, each Writ state, every skill and every item, with a
+golden written while the lines were still code (`test/golden/away-text.json`): the move changed
+no byte, and the golden changes only when a line's words do. The joiner between the skills on the
+card's skills line (`SKILL_JOIN`, " · ") is no line and stays in code.
+
+### Kesh
+
+`kesh.json` keeps its own shape and name (flows and topics; the talk box reads it), and
+`validateKeshData` reads each line through the same parser, `parseScriptLine`, with Kesh's three
+speakers and his own fields. His lines carry no slots, so a brace in one is a problem. What it
+refuses is what it refused before; one message now reads in this file's format (`the fonts can't
+draw "✦"; don't change the text, flag it to LORE`).
+
+Text that is still in code (the plot, build and rack lines, a few client lines) moves to
+`data/script/` when a task touches it, not all at once. New script text arrives as data.
 
 ## Room templates
 
