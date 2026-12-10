@@ -6,6 +6,7 @@ import {
   findTiles,
   hashRunState,
   replayRun,
+  roomFromTemplate,
   runResults,
   stepRun,
   type Run,
@@ -188,6 +189,22 @@ describe('replay determinism', () => {
     const run = createRun({ seed: 2024, tuning: t, rooms: roomTemplates, weapon: WEAPON });
     drive(run, 60 * 30);
     expect(hashRunState(run.state)).toMatchInlineSnapshot(`2269631612`);
+  });
+
+  it("roomFromTemplate takes a checked template as it is: every shipped room's rows unchanged, none padded", () => {
+    roomTemplates.forEach((t, i) => {
+      const room = roomFromTemplate(i, t);
+      expect(room.tiles, t.name).toEqual(t.tiles);
+      expect([room.cols, room.rows], t.name).toEqual([t.tiles[0]?.length, t.tiles.length]);
+      for (const row of room.tiles) expect(row.length, t.name).toBe(room.cols);
+    });
+  });
+
+  it('roomFromTemplate refuses a ragged template rather than padding it with wall (rooms.json is validated before the sim)', () => {
+    expect(() => roomFromTemplate(0, { name: 'Ragged', tiles: ['#####', '#.P', '#####'] })).toThrow(
+      'room "Ragged": row 1 is 3 wide, the first row is 5; rows are never padded',
+    );
+    expect(() => roomFromTemplate(0, { name: 'Wider', tiles: ['###', '#.P.#', '###'] })).toThrow('row 1 is 5 wide, the first row is 3');
   });
 
   it('cloneTuning does not alias the data file', () => {

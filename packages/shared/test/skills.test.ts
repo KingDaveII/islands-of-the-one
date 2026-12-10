@@ -6,6 +6,7 @@ import {
   SKILLS,
   skillProgress,
   skillTable,
+  validateSkillsData,
   xpForLevel,
   xpToNext,
 } from '../src/index.js';
@@ -73,5 +74,31 @@ describe('the skill curve', () => {
     expect(Number.isSafeInteger(at250)).toBe(true);
     expect(skillProgress(at250)).toEqual({ xp: at250, level: 250, into: 0, toNext: xpToNext(250) });
     expect(skillProgress(at250 - 1)).toMatchObject({ level: 249, toNext: 1 });
+  });
+});
+
+describe('validateSkillsData (the check on load)', () => {
+  const regenerate = 'MAIN regenerates the file with tools/skills-table.mjs (lead-dev)';
+
+  it('passes the shipped table and returns it', () => {
+    expect(validateSkillsData({ levels: [...skillTable] })).toEqual({ ok: true, data: { levels: [...skillTable] } });
+  });
+
+  it('lists every problem: the wrong number of levels, a level that is no integer, one not above the last, a first that is not 0', () => {
+    const levels: unknown[] = [...skillTable];
+    levels[0] = 1;
+    levels[5] = 2.5;
+    levels[9] = levels[8];
+    levels.pop();
+    expect(validateSkillsData({ levels })).toEqual({
+      ok: false,
+      problems: [
+        `levels: 199 levels, there must be 200; ${regenerate}`,
+        `levels[0]: level 1 must be at 0 XP; ${regenerate}`,
+        `levels[5]: not a safe integer; ${regenerate}`,
+        `levels[9]: not above the level before; ${regenerate}`,
+      ],
+    });
+    expect(validateSkillsData(null)).toEqual({ ok: false, problems: [`expected { levels: [...] }; ${regenerate}`] });
   });
 });

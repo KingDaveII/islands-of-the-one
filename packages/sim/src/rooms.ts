@@ -7,6 +7,10 @@ import type { RoomState } from './state.js';
  *   #  wall          o  pillar (wall)
  *   .  floor         P  player start
  *   S  spawn point   D  exit door (solid until the room is cleared)
+ *   C  chest
+ *
+ * `roomFromTemplate` takes a checked template: rows of one width, legend
+ * characters only. It never pads a short row; it throws on one.
  */
 export interface RoomTemplate {
   name: string;
@@ -15,12 +19,19 @@ export interface RoomTemplate {
 
 export function roomFromTemplate(index: number, template: RoomTemplate): RoomState {
   const rows = template.tiles.length;
-  const cols = template.tiles.reduce((m, r) => Math.max(m, r.length), 0);
+  const cols = template.tiles[0]?.length ?? 0;
+  // A template's rows are all one width: the data's validator checks it (`validateRoomsData` for rooms.json,
+  // `holdingLayoutProblems` for the holding), and nothing is padded here, so a ragged room stops rather than
+  // quietly growing wall.
+  template.tiles.forEach((r, row) => {
+    if (r.length !== cols)
+      throw new Error(`room "${template.name}": row ${row} is ${r.length} wide, the first row is ${cols}; rows are never padded`);
+  });
   return {
     template: index,
     cols,
     rows,
-    tiles: template.tiles.map((r) => r.padEnd(cols, '#')),
+    tiles: [...template.tiles],
     doorOpen: false,
     phase: 'intro',
     wave: 0,

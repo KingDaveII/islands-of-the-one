@@ -1,6 +1,8 @@
 import itemsJson from '../data/items.json' with { type: 'json' };
 import tellingJson from '../data/telling.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
+import { isDuplicate, isKebabId, isObject, ownerFix, problem, retiredWord, unknownFields } from './content-checks.js';
+import type { CellSheet } from './sheets.js';
 import { isWeaponId, weaponCanFight } from './weapons.js';
 
 /**
@@ -64,23 +66,7 @@ export interface ItemDef {
 /** The largest balance or delta the ledger stores (quantities are bigint, read as JS numbers). */
 export const MAX_QUANTITY = Number.MAX_SAFE_INTEGER;
 
-/**
- * Words the glossary retires (docs/design/glossary.md, "Retired terms"): no
- * item id or name may use them. "shard" is there because a Shard is always an
- * island, never a piece of something.
- */
-export const RETIRED_WORDS = ['void', 'island', 'tether', 'crystal', 'fishing', 'shard'] as const;
-
-const ITEM_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const ITEM_KEYS = ['id', 'name', 'plural', 'kind', 'stackLimit', 'description', 'skill', 'from', 'kit'];
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const usesRetiredWord = (text: string): string | undefined => {
-  const words = text.toLowerCase().split(/[^a-z]+/);
-  return RETIRED_WORDS.find((w) => words.includes(w));
-};
 
 /** Check items.json-shaped data; every problem is listed, not just the first. */
 export function validateItemsData(
@@ -98,21 +84,20 @@ export function validateItemsData(
       return;
     }
     const { id, name, plural, kind, stackLimit, description, skill, from, kit } = entry;
-    const extra = Object.keys(entry).filter((k) => !ITEM_KEYS.includes(k));
-    if (extra.length > 0) problems.push(`${at}: unknown field(s) ${extra.join(', ')}`);
-    if (typeof id !== 'string' || !ITEM_ID.test(id)) {
+    const extra = unknownFields(entry, ITEM_KEYS);
+    if (extra) problems.push(`${at}: ${extra}`);
+    if (!isKebabId(id)) {
       problems.push(`${at}: id must be kebab-case`);
       return;
     }
     const where = `${at} (${id})`;
-    if (seen.has(id)) problems.push(`${where}: duplicate id`);
-    seen.add(id);
+    if (isDuplicate(seen, id)) problems.push(`${where}: duplicate id`);
     if (typeof name !== 'string' || name.trim() === '' || !isDrawable(name))
       problems.push(`${where}: name must be non-empty text the game can draw`);
     if (typeof plural !== 'string' || plural.trim() === '' || plural !== plural.toLowerCase() || !isDrawable(plural))
       problems.push(`${where}: plural must be non-empty lowercase text the game can draw`);
     for (const text of [id, typeof name === 'string' ? name : '', typeof plural === 'string' ? plural : '']) {
-      const retired = usesRetiredWord(text);
+      const retired = retiredWord(text);
       if (retired) problems.push(`${where}: "${text}" uses the retired word "${retired}"`);
     }
     if (typeof kind !== 'string' || !(ITEM_KINDS as readonly string[]).includes(kind))
@@ -154,6 +139,36 @@ export function validateItemsData(
     });
   });
   return problems.length > 0 ? { ok: false, problems } : { ok: true, items };
+}
+
+/** The size of an item's icon cell, sheet px. */
+export const ITEM_ICON_PX = 16;
+
+/**
+ * Where the items and the item-icon sheet (ART's `item-icons`) disagree, one
+ * line per fault in the content format (docs/design/content.md), naming who
+ * fixes it: an item with no cell named by its id, a cell that isn't
+ * `ITEM_ICON_PX` square, a cell no item has. An empty list is a sheet that
+ * draws every item and nothing else. The icons are ART's: a missing one is
+ * reported, never stood in for.
+ */
+export function itemIconProblems(items: readonly Pick<ItemDef, 'id'>[], sheet: Pick<CellSheet, 'cells'>): string[] {
+  const problems: string[] = [];
+  items.forEach((item, i) => {
+    const cell = sheet.cells.find((c) => c.name === item.id);
+    if (!cell)
+      problems.push(problem(`items[${i}]`, item.id, `no ${ITEM_ICON_PX} px cell "${item.id}" in item-icons`, ownerFix('ART', 'adds it')));
+    else if (cell.w !== ITEM_ICON_PX || cell.h !== ITEM_ICON_PX)
+      problems.push(
+        problem(`items[${i}]`, item.id, `its item-icons cell is ${cell.w} × ${cell.h} px, not ${ITEM_ICON_PX} × ${ITEM_ICON_PX}`, ownerFix('ART', 'redraws it')),
+      );
+  });
+  for (const cell of sheet.cells)
+    if (!items.some((item) => item.id === cell.name))
+      problems.push(
+        problem('items', null, `item-icons has a cell "${cell.name}" and no item has that id`, `${ownerFix('ART', 'removes the cell')}, or ${ownerFix('MAIN', 'adds the item')}`),
+      );
+  return problems;
 }
 
 function loadItems(): readonly ItemDef[] {

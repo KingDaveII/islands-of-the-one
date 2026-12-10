@@ -1,4 +1,5 @@
 import creation from '../data/creation.json' with { type: 'json' };
+import { isObject, type ContentResult } from './content-checks.js';
 import { isDrawable } from './fonts.js';
 import type { ClayTone } from './sprites.js';
 
@@ -65,12 +66,16 @@ export const CREATION_TIMING: { readonly openingMs: number; readonly closingMs: 
  */
 export const KINDLED_NAME_REFUSED: string = creation.refused;
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** creation.json once checked: the file as it is (its lines are LORE's, word for word). */
+export type CreationData = typeof creation;
 
-/** The problems with creation data, [] when it is sound: the shape, every line drawable and non-empty, the timings. */
-export function creationProblems(data: unknown): string[] {
+/**
+ * Check creation.json-shaped data; every problem is listed, not just the
+ * first: the shape, every line drawable and non-empty, the timings.
+ */
+export function validateCreationData(data: unknown): ContentResult<CreationData> {
   const problems: string[] = [];
-  if (!isObject(data)) return ['not an object'];
+  if (!isObject(data)) return { ok: false, problems: ['not an object'] };
   const line = (where: string, v: unknown): void => {
     if (typeof v !== 'string' || v.trim() === '') problems.push(`${where} is not a line`);
     else if (!isDrawable(v)) problems.push(`${where} has characters the fonts can't draw`);
@@ -104,8 +109,8 @@ export function creationProblems(data: unknown): string[] {
     const ms = data[key];
     if (typeof ms !== 'number' || !Number.isInteger(ms) || ms <= 0) problems.push(`${key} is not a positive whole number of ms`);
   }
-  return problems;
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, data: data as CreationData };
 }
 
-const problems = creationProblems(creation);
-if (problems.length) throw new Error(`data/creation.json: ${problems.join('; ')}`);
+const checked = validateCreationData(creation);
+if (!checked.ok) throw new Error(`data/creation.json:\n${checked.problems.join('\n')}`);
