@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-10 | #280: the active-action chip draws the `station-icons` cell named by the workplace's kind (the plot kind for a plot, else the station kind), 1:1 with no sunken box behind it; the initials in the sunken box stay only for a kind with no cell; `stationIconCell` maps kind to cell, so a later kind (forge) needs no code | Holding HUD | MAIN |
 | 2026-12-10 | #277: Ash's `lie_down` S frames 1 and 2 are drawn by hand (`art/clean/kindled-ash-sheathed/_scripts/lie_south.py`, read flat by squashing the figure short and wide on the open cloak); `sit_lie.py` no longer writes them; no generations | Art / kindled-ash-sheathed | ART DIRECTION |
 | 2026-12-10 | #284: in a run, Esc and the pad's Options (button 9) arm the same "again to leave" rule as the gear (one `TapAgain`, `touch.leaveConfirmMs` 2000); they bind nothing else in a run; the holding is unchanged | Controls | GAME DESIGN & COMBAT |
 | 2026-12-10 | #281: the leave-run line follows the input that armed it: touch "Tap again to leave the run.", mouse "Click again to leave the run.", Esc / Options "Press again to leave the run."; a second input of another kind re-arms instead of confirming | Controls | GAME DESIGN & COMBAT |
