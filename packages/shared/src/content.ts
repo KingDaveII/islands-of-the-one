@@ -1,16 +1,18 @@
+import { validateAwayScript } from './away.js';
 import { validateCreationData } from './creation.js';
 import { PLOT_KINDS, STATIONS, validateHoldingData, validateStationsData, type StationDef } from './holding.js';
-import { itemIconProblems, validateItemsData } from './items.js';
+import { ITEMS, itemIconProblems, validateItemsData } from './items.js';
 import { validateKeshData } from './kesh.js';
 import { validatePiecesData } from './pieces.js';
 import { validateInventoryData } from './places.js';
 import { validateRoomsData } from './rooms.js';
 import { validateScaffoldData } from './scaffold.js';
+import type { ScriptRefs } from './script.js';
 import { itemIconsSheet } from './sheets.js';
 import { validateSigilData } from './sigil.js';
 import { validateSkillsData } from './skills.js';
 import { validateTideData } from './tide.js';
-import { validateWordsData } from './words.js';
+import { validateWordsData, WORDS } from './words.js';
 import { validateWritData } from './writ-data.js';
 
 /**
@@ -58,6 +60,15 @@ function stationsFrom(read: ReadContent): { stations: readonly StationDef[]; plo
   return { stations: STATIONS, plotKindIds: PLOT_KINDS.map((p) => p.id) };
 }
 
+/** The items and words a script file's slots read, from the set being checked, or the shipped ones when that file is missing or broken. */
+function scriptRefsFrom(read: ReadContent): ScriptRefs {
+  const itemsFile = read('items.json');
+  const items = itemsFile === undefined ? null : validateItemsData(itemsFile);
+  const wordsFile = read('words.json');
+  const words = wordsFile === undefined ? null : validateWordsData(wordsFile, stationsFrom(read).plotKindIds);
+  return { items: items?.ok ? items.items : ITEMS, words: words?.ok ? words.words : WORDS };
+}
+
 export const CONTENT_FILES: readonly ContentFile[] = [
   {
     file: 'items.json',
@@ -76,6 +87,11 @@ export const CONTENT_FILES: readonly ContentFile[] = [
     file: 'kesh.json',
     values: "LORE: every line's text. GAME DESIGN: the gifts, tosses and conditions.",
     validate: (data) => problemsOf(validateKeshData(data)),
+  },
+  {
+    file: 'script/away.json',
+    values: "LORE and GAME DESIGN: every line's text. MAIN: the line ids and the slots.",
+    validate: (data, read) => problemsOf(validateAwayScript(data, scriptRefsFrom(read))),
   },
   {
     file: 'stations.json',

@@ -1,6 +1,7 @@
 import keshJson from '../data/kesh.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
 import { isItemId } from './items.js';
+import { parseScriptLine, type Speaker } from './script.js';
 import { isWordId } from './words.js';
 
 /**
@@ -9,11 +10,13 @@ import { isWordId } from './words.js';
  * items.json (a bad file throws, and test/kesh.test.ts fails). The talk
  * box plays them one line at a time; the server never reads them. A line
  * that the pixel fonts can't draw is a problem by name, never changed in
- * the text.
+ * the text. The file keeps its own shape (flows and topics); each line is
+ * read by the shared line parser (script.ts, docs/design/content.md), with
+ * Kesh's own fields beside `who` and `text`. His lines carry no slots.
  */
 
-/** Who speaks a line: Kesh (`talk` plays), the Narrator (the muted style), or a hint (no speaker, the hint style). */
-export const KESH_SPEAKERS = ['kesh', 'narrator', 'hint'] as const;
+/** Who speaks a line: Kesh (`talk` plays), the Narrator (the muted style), or a hint (no speaker, the hint style). Three of script.ts's speakers. */
+export const KESH_SPEAKERS = ['kesh', 'narrator', 'hint'] as const satisfies readonly Speaker[];
 export type KeshSpeaker = (typeof KESH_SPEAKERS)[number];
 
 /**
@@ -74,6 +77,8 @@ export const KESH_GOODBYE_TOPIC = 'goodbye';
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
+/** A Kesh line's fields beside `who` and `text`. */
+const LINE_FIELDS = ['toss', 'only', 'm2Scaffold'] as const;
 const FLOWS = ['afterNaming', 'afterFirstPlot', 'afterFirstFeeding', 'tideSliver'] as const;
 
 function parseLines(value: unknown, at: string, problems: string[]): KeshLine[] {
@@ -84,27 +89,18 @@ function parseLines(value: unknown, at: string, problems: string[]): KeshLine[] 
   const lines: KeshLine[] = [];
   value.forEach((entry: unknown, i) => {
     const here = `${at}[${i}]`;
-    if (!isObject(entry)) {
-      problems.push(`${here}: not an object`);
-      return;
-    }
-    const extra = Object.keys(entry).filter((k) => !['who', 'text', 'toss', 'only', 'm2Scaffold'].includes(k));
-    if (extra.length > 0) problems.push(`${here}: unknown field(s) ${extra.join(', ')}`);
-    const { who, text, toss, only, m2Scaffold } = entry;
+    // The shared line format (script.ts): who, text, the fonts; Kesh's own fields come back to be checked here.
+    const parsed = parseScriptLine(entry, here, problems, { speakers: KESH_SPEAKERS, fields: LINE_FIELDS });
+    if (!parsed) return;
+    const { toss, only, m2Scaffold } = parsed.extra;
     if (m2Scaffold !== undefined && m2Scaffold !== true) problems.push(`${here}: m2Scaffold must be true when present`);
-    if (typeof who !== 'string' || !(KESH_SPEAKERS as readonly string[]).includes(who))
-      problems.push(`${here}: who must be one of ${KESH_SPEAKERS.join(', ')}`);
-    if (typeof text !== 'string' || text.trim() === '') problems.push(`${here}: text must be a non-empty string`);
-    else if (!isDrawable(text)) {
-      const missing = [...new Set(Array.from(text).filter((ch) => !isDrawable(ch)))];
-      problems.push(`${here}: the fonts can't draw ${missing.map((ch) => JSON.stringify(ch)).join(', ')} (don't change the text; flag it)`);
-    }
     if (toss !== undefined && (typeof toss !== 'string' || !(KESH_TOSSES as readonly string[]).includes(toss)))
       problems.push(`${here}: toss must be one of ${KESH_TOSSES.join(', ')}`);
     if (only !== undefined && (typeof only !== 'string' || !(KESH_LINE_CONDITIONS as readonly string[]).includes(only)))
       problems.push(`${here}: only must be one of ${KESH_LINE_CONDITIONS.join(', ')}`);
-    if (toss !== undefined && who !== 'kesh') problems.push(`${here}: only Kesh tosses`);
-    const line: KeshLine = { who: who as KeshSpeaker, text: text as string };
+    if (toss !== undefined && isObject(entry) && entry.who !== 'kesh') problems.push(`${here}: only Kesh tosses`);
+    if (!parsed.line) return;
+    const line: KeshLine = { who: parsed.line.who, text: parsed.line.text };
     if (toss !== undefined) line.toss = toss as KeshToss;
     if (only !== undefined) line.only = only as KeshLineCondition;
     if (m2Scaffold === true) line.m2Scaffold = true;

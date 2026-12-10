@@ -83,13 +83,20 @@ describe('pnpm content:check (runContentCheck)', () => {
   it('prints one line per problem, file first, grouped by file, naming who fixes it: exact lines on a fixture directory', () => {
     const result = runContentCheck({
       dir: FIXTURE_DIR,
-      only: ['rooms.json', 'data/skills.json', 'packages/shared/data/tide.json', 'stray.json'],
+      only: ['rooms.json', 'data/skills.json', 'packages/shared/data/tide.json', 'stray.json', 'script/away.json'],
       registry: CONTENT_FILES,
       check: checkContent,
     });
     const tide = result.problems.find((line) => line.startsWith('tide.json'));
     expect(tide).toMatch(/^tide\.json: not valid JSON \(.+\); fix the syntax, the content check reads nothing else of the file until then$/);
     expect(result.problems).toEqual([
+      // A script file (CP2): the shipped away.json with six mistakes; the line and the slot by name, and who acts.
+      "script/away.json lines.title: the game doesn't fill {duration} in this line (it fills none here); take it out, or ask MAIN to fill it here (lead-dev)",
+      "script/away.json lines.away: {days} is a slot this file doesn't declare (it declares {duration}, {label}, {made}, {where}, {skill}, {from}, {to}, {level}, {charge}, {lines}, {reading}, {items}); use a declared slot, or ask MAIN for a new one (lead-dev)",
+      'script/away.json lines.writDark: the fonts can\'t draw "\u2603"; don\'t change the text, flag it to LORE',
+      'script/away.json lines.toastWritDark: Old Letters are typed into the text; they are drawn from the letter sheet: MAIN gives the line a slot of kind tiles for them (lead-dev)',
+      'script/away.json lines.goodNight: the game shows no line of this name; a new line is a code change first, MAIN adds it (lead-dev)',
+      "script/away.json lines.more: missing: the game shows this line; LORE's or GAME DESIGN's text goes back in, word for word",
       'rooms.json templates[0] (Ragged): row 2 is 6 wide, the first row is 8; GAME DESIGN evens the rows (nothing pads them) (game-designer)',
       'rooms.json templates[0] (Ragged): row 3 has "x", not in the legend (# o . P S D C); GAME DESIGN uses a legend character (game-designer)',
       'rooms.json templates[1] (Twins): 2 player starts (P) at (1, 1) (6, 1); there must be exactly one; GAME DESIGN keeps one (game-designer)',
@@ -99,7 +106,7 @@ describe('pnpm content:check (runContentCheck)', () => {
       'skills.json levels[2]: not above the level before; MAIN regenerates the file with tools/skills-table.mjs (lead-dev)',
       'stray.json: not in the content registry; MAIN registers it with a validator in packages/shared/src/content.ts (lead-dev)',
     ]);
-    expect(result.summary).toBe('content:check: 8 problems in 4 files (2 checked, 0 out of scope)');
+    expect(result.summary).toBe('content:check: 14 problems in 5 files (3 checked, 0 out of scope)');
     expect(result.code).toBe(1);
   });
 
@@ -129,9 +136,10 @@ describe('pnpm content:check (runContentCheck)', () => {
     expect(result.problems).toEqual([
       'gone.json: the file is missing; MAIN restores it, or takes it off the registry in packages/shared/src/content.ts (lead-dev)',
       'rooms.json: not in the content registry; MAIN registers it with a validator in packages/shared/src/content.ts (lead-dev)',
+      'script/away.json: not in the content registry; MAIN registers it with a validator in packages/shared/src/content.ts (lead-dev)',
       'tide.json: not in the content registry; MAIN registers it with a validator in packages/shared/src/content.ts (lead-dev)',
     ]);
-    expect(result.summary).toBe('content:check: 3 problems in 3 files (1 checked, 1 out of scope)');
+    expect(result.summary).toBe('content:check: 4 problems in 4 files (1 checked, 1 out of scope)');
   });
 
   it("turns a data module's load error into the same lines (a shipped file with a problem throws at import)", () => {
