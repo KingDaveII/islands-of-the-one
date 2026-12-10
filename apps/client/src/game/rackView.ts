@@ -75,6 +75,40 @@ export function rackPressable(row: RackRow | undefined): boolean {
   return row?.state === 'take';
 }
 
+/** The panel's padding inside its frame, and the height of one line of body text (UI px). */
+export const RACK_PAD = 8;
+export const RACK_LINE = 11;
+/** The gap under each weapon's row; the last row's is the footer's when there is one. */
+export const RACK_ROW_GAP = 4;
+/** Above the rows: the padding, the title and its gap, then (after the tooltip) a gap, the divider and a gap. */
+const RACK_HEAD = RACK_PAD + 10 + 3;
+const RACK_HEAD_RULE = 4 + 1 + 6;
+/** The footer: a gap, the divider, a gap and the refusal's one line. */
+const RACK_FOOTER = 2 + 1 + 4 + RACK_LINE;
+
+/**
+ * The panel's height (UI px) from the tooltip's height and each row's height (its gap included). The footer (a
+ * divider and the refusal's line) is there only while a refusal shows (#295): without one the panel ends its padding
+ * under the last row, with no blank strip.
+ */
+export function rackPanelHeight(tipH: number, rowHeights: readonly number[], footer: boolean): number {
+  const rowsH = rowHeights.reduce((h, r) => h + r, 0);
+  const head = RACK_HEAD + tipH + RACK_HEAD_RULE;
+  return footer ? head + rowsH + RACK_FOOTER + RACK_PAD : head + Math.max(0, rowsH - RACK_ROW_GAP) + RACK_PAD;
+}
+
+/**
+ * The panel's top (UI px): where the panel without a footer is centred in the frame, so a refusal's footer grows it
+ * downward and nothing above moves while the line blinks. Only when the footer would run past the frame's bottom
+ * does the top move up, and never above the frame's top.
+ */
+export function rackPanelTop(frame: { y: number; h: number }, tipH: number, rowHeights: readonly number[]): number {
+  const rest = rackPanelHeight(tipH, rowHeights, false);
+  const full = rackPanelHeight(tipH, rowHeights, true);
+  const centred = Math.round(frame.y + frame.h / 2 - rest / 2);
+  return Math.max(frame.y, Math.min(centred, frame.y + frame.h - full));
+}
+
 /** What the start screen shows and starts with: the weapon's id and name, and the line under it (null when it didn't come from the rack). */
 export interface StartWeapon {
   weapon: string;

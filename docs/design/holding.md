@@ -1140,7 +1140,11 @@ LORE's `Taken` (highlighted); an owned weapon that can fight, LORE's **TAKE** bu
 yet, greyed, with LORE's `Your hands aren't ready for this one yet.` under its kit; a weapon not owned has no row. In M2
 the panel shows one row, the Hookblade, Taken. TAKE is `POST /api/holding/rack/choose`; the rows redraw from the answer,
 never ahead of it; a refusal is one line in the panel's footer with the inventory's blink-and-hold timing (panel refusals
-stay panel lines). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
+stay panel lines). The footer (a divider and that line, 22 UI px) is there only for a refusal's life, from its arrival
+through its blinks until the line has gone (#295): without one the panel ends its padding under the last row, with no
+blank strip. The panel's top stays where the panel without a footer is centred, so the footer grows it downward and
+nothing above moves (it moves up only if the footer would pass the frame's bottom; `rackPanelHeight` and `rackPanelTop`
+in `game/rackView.ts`). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
 closes; keys the same with the arrows, Enter and Esc; the mouse clicks a row or its button, touch taps them. GAME
 DESIGN's row reuses the book's Found-weapons line, `It needs a smith who knows it`, for the not-ready state; in the book
 that line is for a *rusted* weapon of a kind the game can't play yet, so the rack shows LORE's line and GAME DESIGN's is
@@ -1184,8 +1188,9 @@ material on it and a second Hookblade, choose: ok, `not-owned`, `not-ready`, `ba
 resolved when null or stale, migration 0010, the inventory view without weapons, `runWeaponRefusal`'s not-owned and
 not-taken), `runs.test.ts` (a run's start gives the kit once and refuses a weapon off the rack, recording no run and writing no more than the kit) and `holding.postgres.test.ts` (first
 requests racing give the kit once); `apps/client/src/game/rackView.test.ts` (the rows and their states, the focus, the
-start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
+panel's height with and without the footer and its top, the start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
 `tools/screenshots-m2-8.mjs` runs it end to end (shots: `docs/screenshots/m2-8/`): the rack beside the post with the Use
 prompt, the panel with the Hookblade Taken and its kit line, a refusal in the footer (`keelmaul` chosen: `not-owned`), the
 start screen with the chosen weapon and "Taken from your weapon rack.", Kesh's "The rack" topic, and a run started from it
-with that weapon.
+with that weapon. `tools/screenshots-295.mjs` shoots the panel without a footer and with a refusal's footer, and checks the footer
+gone with its line (`docs/reports/media/2026-12-10-1545/`).

@@ -2,7 +2,18 @@ import type Phaser from 'phaser';
 import { RACK_TEXT, type RackView } from '@iot/shared';
 import type { Rect as ViewRect } from '../game/view.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
-import { moveRackFocus, rackCellLit, rackPressable, rackRows, type RackRow } from '../game/rackView.js';
+import {
+  moveRackFocus,
+  RACK_LINE,
+  RACK_PAD,
+  RACK_ROW_GAP,
+  rackCellLit,
+  rackPanelHeight,
+  rackPanelTop,
+  rackPressable,
+  rackRows,
+  type RackRow,
+} from '../game/rackView.js';
 import { Palette } from '../palette.js';
 import { button, BUTTON_H, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
@@ -15,11 +26,11 @@ const ICON_CELL = 24;
 const ICON_GAP = 6;
 /** The panel (UI px): wide enough for the icon cell, a card's lines and the state on the right of a name. */
 const W = 300 + ICON_CELL + ICON_GAP;
-const PAD = 8;
+const PAD = RACK_PAD;
 const INNER = W - 2 * PAD;
 /** The texts' column, right of the icon cell. */
 const TEXT_X = PAD + ICON_CELL + ICON_GAP;
-const ROW = 11;
+const ROW = RACK_LINE;
 /** The card's column stops short of the right edge, where the state stands on the name's row. */
 const CARD_W = W - PAD - TEXT_X - 60;
 
@@ -57,7 +68,9 @@ interface Row {
  * weapon going out next run, the TAKE button on an owned weapon that can
  * fight, and LORE's "Your hands aren't ready for this one yet." greyed on one
  * the sim can't run (never shown in M2). A refusal is one line in the footer
- * with the inventory's blink-and-hold timing. Up and Down move the focus
+ * with the inventory's blink-and-hold timing; the footer (a divider and that
+ * line) is there only while a refusal shows, growing the panel downward from
+ * a top that stays put (#295). Up and Down move the focus
  * through the rows, Cross or Enter chooses the focused row's weapon, Circle
  * or Esc closes (the scene's); the mouse clicks a row or its button, touch
  * taps them. The rows redraw from the server's answer, never ahead of it.
@@ -158,11 +171,13 @@ export class RackPanel {
     const frame = this.host.frame();
     const tipH = Math.round(this.tooltip.height);
     const textH = (r: Row): number => ROW + Math.round(r.card.height) + 2 + (r.kit.text === '' ? 0 : ROW) + (r.row.state === 'not-ready' ? ROW : 0);
-    const rowH = (r: Row): number => Math.max(textH(r), ICON_CELL) + 4;
-    const rowsH = this.rows.reduce((h, r) => h + rowH(r), 0);
-    const h = PAD + 10 + 3 + tipH + 4 + 1 + 6 + rowsH + 2 + 1 + 4 + ROW + PAD;
+    const rowH = (r: Row): number => Math.max(textH(r), ICON_CELL) + RACK_ROW_GAP;
+    const rowHeights = this.rows.map(rowH);
+    // The footer stands for a refusal's whole life, through its blinks, so the panel changes height twice, not per blink.
+    const footer = this.footer();
+    const h = rackPanelHeight(tipH, rowHeights, footer);
     const x = Math.round(frame.x + frame.w / 2 - W / 2);
-    const y = Math.round(frame.y + frame.h / 2 - h / 2);
+    const y = rackPanelTop(frame, tipH, rowHeights);
     this.box = { x, y, w: W, h: h + 1 };
     const key = `${x},${y},${h},${this.focus},${this.host.showFocus()},${this.rows.map((r) => r.row.state).join()}`;
     if (key === this.placed) return;
@@ -179,7 +194,7 @@ export class RackPanel {
     this.rows.forEach((r, i) => {
       const focused = this.host.showFocus() && i === this.focus;
       const top = ly;
-      r.zone.setPosition(x + PAD, ly).setSize(INNER, rowH(r) - 4);
+      r.zone.setPosition(x + PAD, ly).setSize(INNER, rowH(r) - RACK_ROW_GAP);
       // The icon cell, lit or sunken as on ART's review board; the icon centred in it, 1 UI px per px.
       itemSlot(this.g, x + PAD, ly, { empty: !rackCellLit(r.row), ready: false }, ICON_CELL);
       r.icon?.setPosition(x + PAD + (ICON_CELL - ITEM_ICON) / 2, ly + (ICON_CELL - ITEM_ICON) / 2);
@@ -203,17 +218,22 @@ export class RackPanel {
         place(r.state, x + W - PAD, ly, 1);
         ly += ROW;
       }
-      ly = Math.max(ly, top + ICON_CELL) + 4;
+      ly = Math.max(ly, top + ICON_CELL) + RACK_ROW_GAP;
     });
+    if (!footer) return;
     ly += 2;
     divider(this.g, x + PAD, ly, INNER);
     ly += 1 + 4;
     place(this.result, x + W - PAD, ly, 1);
   }
 
-  /** Every frame: the layout and the result line's timing. */
+  /** Whether the footer is drawn: from a refusal's arrival until its line has gone. */
+  private footer(): boolean {
+    return this.resultAt >= 0;
+  }
+
+  /** Every frame: the result line's timing, then the layout (so the footer leaves in the frame its line does). */
   update(): void {
-    this.layout();
     if (this.resultAt >= 0) {
       const elapsed = this.host.scene.time.now - this.resultAt;
       if (elapsed >= REFUSAL_LIFE_MS) {
@@ -221,6 +241,7 @@ export class RackPanel {
         this.resultAt = -1;
       } else this.result.setVisible(refusalVisible(elapsed));
     }
+    this.layout();
   }
 
   /** What the playtests read. */
@@ -230,6 +251,9 @@ export class RackPanel {
     rows: { itemId: string; name: string; card: string; kit: string; state: RackRow['state']; stateText: string | null; button: string | null; icon: boolean; lit: boolean }[];
     focus: number;
     result: string;
+    /** Whether the footer row is there, and the panel's height as laid out (UI px, without its drop shadow). */
+    footer: boolean;
+    height: number;
   } {
     return {
       title: this.title.text,
@@ -247,6 +271,8 @@ export class RackPanel {
       })),
       focus: this.focus,
       result: this.result.visible ? this.result.text : '',
+      footer: this.footer(),
+      height: this.box.h - 1,
     };
   }
 
