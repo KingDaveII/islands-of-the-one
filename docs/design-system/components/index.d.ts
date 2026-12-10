@@ -24,7 +24,7 @@ export declare function WritBar(props: WritBarProps): HTMLElement;
 export declare function Inscription(props: InscriptionProps): HTMLElement;
 export interface PromptProps { type?: 'inspect' | 'talk' | 'use' | 'station' | 'board' | 'sign' | 'pickup'; verb?: string; name: string; key?: string }
 export declare function Prompt(props: PromptProps): HTMLElement;
-export interface ToastProps { kind: 'chart' | 'foot' | 'scratch' | 'tablet' | 'ember' | 'anchor' | 'bell'; text: string }
+export interface ToastProps { kind: 'skill-level' | 'writ-low' | 'writ-dark' | 'store-full' | 'pack-full'; skill?: 'woodcutting' | 'mining' | 'farming'; text: string }
 export declare function Toast(props: ToastProps): HTMLElement;
 export interface RingProps { value: number }
 export declare function Ring(props: RingProps): HTMLElement;
