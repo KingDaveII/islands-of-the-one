@@ -108,10 +108,11 @@
  *   node tools/screenshots-g15.mjs --backpedal [outDir] [baseUrl]
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -202,22 +203,9 @@ const SIZES = [
   { name: '844x390@3', width: 844, height: 390, dpr: 3 },
 ];
 
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ executablePath: chromiumPath() });
+const browser = await chromium.launch({ executablePath: chromePath() });
 
 const scenesOf = (page) =>
   page.evaluate(() => window.__iot?.game.scene.getScenes(true).map((s) => s.scene.key) ?? []);

@@ -30,12 +30,13 @@
  * CHROME_PATH picks the browser; else the usual install paths. Nothing is downloaded.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
+import { chromePath } from './lib/chrome-path.mjs';
 import { labelAt } from './lib/iot-page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,27 +75,6 @@ const redact = (text) =>
   text
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, '<addr>')
     .replace(/localhost(?::\d+)?/g, '<addr>');
-
-function chromePath() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  const candidates = [
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ];
-  for (const p of candidates) if (existsSync(p)) return p;
-  // Claude Code cloud sessions also carry Playwright's own Chromium.
-  const pw = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  if (existsSync(pw)) {
-    for (const dir of readdirSync(pw)) {
-      const p = join(pw, dir, 'chrome-linux/chrome');
-      if (dir.startsWith('chromium-') && existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chrome found: set CHROME_PATH');
-}
 
 function freePort() {
   return new Promise((ok, fail) => {

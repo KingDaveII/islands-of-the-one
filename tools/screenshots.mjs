@@ -13,33 +13,21 @@
  *
  *   pnpm --filter @iot/client build && node tools/screenshots.mjs [outDir]
  *
- * Needs playwright-core (a root devDependency) and a Chromium: the one
- * Playwright installed (PLAYWRIGHT_BROWSERS_PATH) or CHROMIUM_PATH.
+ * Needs playwright-core (a root devDependency) and a browser: CHROME_PATH, an
+ * installed Chrome, or the Chromium Playwright installed (tools/lib/chrome-path.mjs).
  */
-import { mkdirSync, readdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'apps/client/dist');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots'));
 const ZOOM = 2;
 const VIEW = { w: 480, h: 270 };
-
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
 
 /** A static server for the built client (vite preview without the CLI). */
 async function serve(dir) {
@@ -143,7 +131,7 @@ async function main() {
     throw new Error('build the client first: pnpm --filter @iot/client build');
   const { server, url } = await serve(DIST);
   const browser = await chromium.launch({
-    executablePath: chromiumPath(),
+    executablePath: chromePath(),
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const page = await browser.newPage({
