@@ -254,6 +254,12 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-10 | #226: confirmed that the Seraph's breakable face plating (core invulnerable in phase 1, 14 s fallback) fits §6.3, and that a delivering Malakh stays non-hostile until struck | Bestiary | LORE |
+| 2026-12-10 | #226: names and cards for 16 construct-part and dream-material drops (§6.6.5); Malakhim drop lore, not parts | Items / loot data | LORE |
+| 2026-12-10 | #226: the three dream-lords are titles, not the giants' names: the Unnamed Child (Almoni), the Last Gardener (Hahya), the Washed Scribe (Ohya); killing one does not wake its Sleeper (§6.6.4) | Enemy lore | LORE |
+| 2026-12-10 | #226: a pool of 12 Malakh offer lines (true statements, at most 40 characters, none depends on #220), in §6.6.3 | Enemy lore | LORE |
+| 2026-12-10 | #226: Frayed's card text is a draft only; it applies only if #216 is answered yes | Enemy lore | LORE |
+| 2026-12-10 | #226: a pool of 12 surrender lines for the Scratcher (at most 40 characters, plain ASCII, no promise of mercy and no threat, so they hold under #217 and #218), in §6.6.1 | Enemy lore | LORE |
 | 2026-12-10 | #289: the hand-drawn lock has `roots` (`art/raw`, `docs/tasks`, `packages/shared/test/fixtures`, `tools`); a `.py` under them is pinned or skipped like one under `art/clean/`, and a test fails on any `.py` in the repo that no root covers, except three listed ones. `tools/bitmap-fonts.py` is skipped, not pinned (it needs freetype-py, fontTools and brotli and reads every client scene file; its own `--check` stays the way to verify the atlases). `palette.json` is now pinned by `clay`, `elements`, `tokens`, so a clay tone change needs a re-pin | Art pipeline | MAIN |
 | 2026-12-10 | #294: on the holding the pad's Options leaves for the start screen (as Esc) only while nothing is open; with a panel, the talk box or build mode open it stays the confirm, because Cross is the Calm interact on every preset | Controls / holding | MAIN |
 | 2026-12-10 | #288: the hand-drawn lock pins a JSON input by the part named in the lock's `jsonFields` (`items.json` by `items/*/id`, `palette.json` by `tokens` and `elements`; one list per file, shared by every script that reads it); other files stay pinned whole. `art:pin` proves the list by serving scripts only that part; "pass when the outputs still match" was rejected because `art:check` cannot rerun the scripts | Art pipeline | MAIN |
