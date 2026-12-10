@@ -1,6 +1,6 @@
 import { roomTemplates } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { hitHusk, type Ctx } from '../src/combat.js';
+import { hitEnemy, type Ctx } from '../src/combat.js';
 import {
   canStart,
   createRun,
@@ -13,7 +13,7 @@ import {
   type Run,
   type SimEvent,
 } from '../src/index.js';
-import { addHusk, arena, Button, cloneTuning, retune, step, steps, stepUntil, toChainPoint, tuning, WEAPON } from './helpers.js';
+import { addEnemy, arena, Button, cloneTuning, retune, step, steps, stepUntil, toChainPoint, tuning, WEAPON } from './helpers.js';
 
 const swings = (events: SimEvent[]) => events.filter((e) => e.type === 'swing');
 const hits = (events: SimEvent[]) => events.filter((e) => e.type === 'hit');
@@ -275,8 +275,8 @@ describe('multi-hit hitstop', () => {
     const run = arena();
     still(run);
     // The thrust steps forward during startup/active, so the far husk is reached a few ticks after the near one.
-    addHusk(run, 'peeling', 20, { shell: [0], core: 1000 });
-    addHusk(run, 'peeling', 48, { shell: [0], core: 1000 });
+    addEnemy(run, 'peeling', 20, { shell: [0], core: 1000 });
+    addEnemy(run, 'peeling', 48, { shell: [0], core: 1000 });
     const { ticks, events } = thrustTicks(run);
     expect(hits(events)).toHaveLength(2);
     expect(ticks - base).toBe(run.params.weapon.heavy.hitstop);
@@ -286,7 +286,7 @@ describe('multi-hit hitstop', () => {
     const run = arena();
     still(run);
     const p = run.state.player;
-    for (const y of [-10, 0, 10]) addHusk(run, 'peeling', 18, { shell: [0], core: 1000, y: p.y + y * SUB });
+    for (const y of [-10, 0, 10]) addEnemy(run, 'peeling', 18, { shell: [0], core: 1000, y: p.y + y * SUB });
     step(run, Button.Light, 0);
     const events = stepUntil(run, () => p.hitIds.length > 0);
     expect(hits(events)).toHaveLength(3);
@@ -297,15 +297,15 @@ describe('multi-hit hitstop', () => {
     const run = arena();
     const s = run.state;
     const ctx: Ctx = { s, P: run.params, events: [] };
-    const [a, b, c] = [20, 30, 40].map((d) => addHusk(run, 'peeling', d, { shell: [0], core: 1000 }));
+    const [a, b, c] = [20, 30, 40].map((d) => addEnemy(run, 'peeling', d, { shell: [0], core: 1000 }));
     if (!a || !b || !c) throw new Error('husks');
     const hit = (hitstop: number) => ({ damage: 1, shellDamage: 1, knockback: 0, hitstop, shake: 0, hold: 0, shove: 0 });
     s.player.swingHitstop = 0;
-    hitHusk(ctx, a, hit(3), s.player.x, s.player.y);
+    hitEnemy(ctx, a, hit(3), s.player.x, s.player.y);
     expect(s.player.hitstop).toBe(3);
-    hitHusk(ctx, b, hit(5), s.player.x, s.player.y);
+    hitEnemy(ctx, b, hit(5), s.player.x, s.player.y);
     expect(s.player.hitstop).toBe(5);
-    hitHusk(ctx, c, hit(4), s.player.x, s.player.y);
+    hitEnemy(ctx, c, hit(4), s.player.x, s.player.y);
     expect(s.player.hitstop).toBe(5);
     expect(c.hitstop).toBe(5);
   });
@@ -324,7 +324,7 @@ describe('weight classes', () => {
     const p = run.state.player;
     p.nextCombo = 2;
     p.comboTimer = 10;
-    const h = addHusk(run, 'peeling', 20, { shell: [0], core: 1000 });
+    const h = addEnemy(run, 'peeling', 20, { shell: [0], core: 1000 });
     const x0 = h.x;
     step(run, Button.Light, 0);
     stepUntil(run, () => p.hitIds.length > 0);
@@ -355,7 +355,7 @@ describe('weight classes', () => {
     const p = run.state.player;
     p.nextCombo = 2;
     p.comboTimer = 10;
-    const h = addHusk(run, 'nutshell', 22, { shell: [0, 0], core: 1000 });
+    const h = addEnemy(run, 'nutshell', 22, { shell: [0, 0], core: 1000 });
     const [x0, y0] = [h.x, h.y];
     step(run, Button.Light, 0);
     const events = stepUntil(run, () => p.action === 'idle');
@@ -368,8 +368,8 @@ describe('weight classes', () => {
   it('pulls scale by weight class the same way', () => {
     const run = arena();
     const ctx: Ctx = { s: run.state, P: run.params, events: [] };
-    const pe = addHusk(run, 'peeling', 40);
-    const nu = addHusk(run, 'nutshell', 40, { y: run.state.player.y + 30 * SUB });
+    const pe = addEnemy(run, 'peeling', 40);
+    const nu = addEnemy(run, 'nutshell', 40, { y: run.state.player.y + 30 * SUB });
     const toward = HALF_TURN; // husks are to the right; pull them left
     displace(ctx, pe, toward, 16 * SUB);
     displace(ctx, nu, toward, 16 * SUB);
@@ -389,7 +389,7 @@ describe('armor frames', () => {
     }
     const run = arena(t);
     const p = run.state.player;
-    addHusk(run, 'peeling', 14, { action: 'attack', t: 0, attackDir: HALF_TURN, attackHit: false });
+    addEnemy(run, 'peeling', 14, { action: 'attack', t: 0, attackDir: HALF_TURN, attackHit: false });
     const events = step(run, Button.Light, AWAY);
     for (let i = 0; i < 10 && !events.some((e) => e.type === 'playerHurt'); i++) events.push(...step(run, 0, AWAY));
     return { run, p, events };

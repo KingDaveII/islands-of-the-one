@@ -1,4 +1,4 @@
-import { huskParams, SUB, type HuskKind, type Params } from '@iot/sim';
+import { enemyParams, SUB, type EnemyKind, type Params } from '@iot/sim';
 import { DEPTH } from './depth.js';
 import { snapToArt } from './scale.js';
 
@@ -13,8 +13,8 @@ import { snapToArt } from './scale.js';
 export const PLAYER_FEET = 5;
 
 /** A Husk's feet below its body center, sim px: its radius. */
-export function huskFeet(P: Params, kind: HuskKind): number {
-  return Math.round(huskParams(P, kind).radius / SUB);
+export function huskFeet(P: Params, kind: EnemyKind): number {
+  return Math.round(enemyParams(P, kind).radius / SUB);
 }
 
 /**
@@ -23,7 +23,7 @@ export function huskFeet(P: Params, kind: HuskKind): number {
  */
 export type Body =
   | { kind: 'kindled' }
-  | { kind: 'husk'; husk: HuskKind; P: Params }
+  | { kind: 'husk'; husk: EnemyKind; P: Params }
   | { kind: 'chest' }
   /** A holding station's prop (M2 Task 3b): its base, like a chest's. */
   | { kind: 'prop' };

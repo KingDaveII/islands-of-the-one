@@ -1,11 +1,11 @@
 import { accelerate, brake, moveBody } from './body.js';
 import {
-  hitHusk,
+  hitEnemy,
   hookSnags,
-  huskParams,
+  enemyParams,
   pickHaulTarget,
   slide,
-  staggerHusk,
+  staggerEnemy,
   strikeArc,
   strikeCircle,
   strikeRect,
@@ -26,7 +26,7 @@ import {
   type StrikePhase,
 } from './moves.js';
 import type { Ability, Haul, Params, Strike } from './tuning.js';
-import type { BufferedAction, HuskState, PlayerState } from './state.js';
+import type { BufferedAction, EnemyState, PlayerState } from './state.js';
 import { atan2, dirX, dirY } from './trig.js';
 
 /** Linear interpolation across the charge window (chargeMin..chargeMax), integer result. */
@@ -326,7 +326,7 @@ function launchHook(ctx: Ctx, haul: Haul): void {
 }
 
 /** The hook landed: damage, stagger, and the pull by weight class. */
-function hookHit(ctx: Ctx, a: Ability, haul: Haul, h: HuskState): void {
+function hookHit(ctx: Ctx, a: Ability, haul: Haul, h: EnemyState): void {
   const { s, P } = ctx;
   const p = s.player;
   const hk = p.hook;
@@ -340,11 +340,11 @@ function hookHit(ctx: Ctx, a: Ability, haul: Haul, h: HuskState): void {
     hold: 0,
     shove: 0,
   };
-  hitHusk(ctx, h, hit, p.x, p.y);
+  hitEnemy(ctx, h, hit, p.x, p.y);
   hk.hitId = h.id;
   hk.x = h.x;
   hk.y = h.y;
-  const weightClass = huskParams(P, h.kind).weightClass;
+  const weightClass = enemyParams(P, h.kind).weightClass;
   if (h.core <= 0) {
     // The hook killed it: nothing to pull.
     ctx.events.push({ type: 'haulHit', id: h.id, kind: h.kind, weightClass, pull: 'husk', x: h.x, y: h.y });
@@ -354,11 +354,11 @@ function hookHit(ctx: Ctx, a: Ability, haul: Haul, h: HuskState): void {
   const d = length(h.x - p.x, h.y - p.y);
   if (weightClass === 'heavy') {
     // Too heavy to move: the chain pulls the player to it instead.
-    staggerHusk(h, haul.staggerHeavy);
+    staggerEnemy(h, haul.staggerHeavy);
     hk.pull = 'player';
     hk.pullLeft = idiv(Math.max(0, d - haul.playerPull) + a.speed - 1, Math.max(1, a.speed)) + 1;
   } else {
-    staggerHusk(h, haul.stagger);
+    staggerEnemy(h, haul.stagger);
     const full = Math.max(0, d - haul.pullLight);
     const dist = weightClass === 'medium' ? idiv(full * haul.pullMedium, 1000) : full;
     slide(ctx, h, atan2(p.y - h.y, p.x - h.x), dist);
@@ -393,7 +393,7 @@ function stepHook(ctx: Ctx, a: Ability, haul: Haul): boolean {
     if (found) {
       hk.x = found.x;
       hk.y = found.y;
-      hookHit(ctx, a, haul, found.husk);
+      hookHit(ctx, a, haul, found.enemy);
       return p.hook !== null;
     }
     hk.x = nx;

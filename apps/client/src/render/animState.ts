@@ -9,13 +9,13 @@ import {
 import {
   abilityAt,
   heavyTiming,
-  huskParams,
+  enemyParams,
   lightStrike,
   playerAttackPhase,
   SUB,
   TICK_HZ,
   TURN,
-  type HuskState,
+  type EnemyState,
   type Params,
   type PlayerState,
   type RoamState,
@@ -540,14 +540,14 @@ function abilityPose(p: PlayerState, P: Params, sheet: SpriteSheet): KindledPose
 }
 
 /** Index of the first broken shell layer from the outside, counting how many are gone. */
-function brokenLayers(h: HuskState): number {
+function brokenLayers(h: EnemyState): number {
   let gone = 0;
   for (const v of h.shell) if (v <= 0) gone++;
   return gone;
 }
 
 /** The Husk's resting pose: its chipped frame once a shell layer is gone, else the idle breath. */
-function huskBase(h: HuskState, sheet: SpriteSheet, tick: number): Pose {
+function huskBase(h: EnemyState, sheet: SpriteSheet, tick: number): Pose {
   const gone = brokenLayers(h);
   const idle = sheet.anims.idle;
   if (gone === 0 || !idle) return { anim: 'idle', frame: idle ? loopFrame(idle, tick) : 0 };
@@ -573,12 +573,12 @@ function huskBase(h: HuskState, sheet: SpriteSheet, tick: number): Pose {
 export function huskPose(
   s: RunState,
   P: Params,
-  h: HuskState,
+  h: EnemyState,
   sheet: SpriteSheet,
   clocks: Clocks,
   blink: boolean,
 ): Pose {
-  const hp = huskParams(P, h.kind);
+  const hp = enemyParams(P, h.kind);
   if (h.action === 'spawn') {
     const spawn = sheet.anims.spawn;
     if (!spawn) return { anim: 'idle', frame: 0 };
@@ -642,7 +642,7 @@ export function huskPose(
  * east): while winding up, lunging or recovering, by the attack direction;
  * otherwise by its movement, keeping the previous flip when still.
  */
-export function huskFlip(h: HuskState, prev: boolean): boolean {
+export function huskFlip(h: EnemyState, prev: boolean): boolean {
   if (h.action === 'windup' || h.action === 'attack' || h.action === 'recover') {
     const a = h.attackDir & (TURN - 1);
     return a > TURN / 4 && a < (3 * TURN) / 4;

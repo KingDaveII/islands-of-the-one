@@ -9,15 +9,18 @@ export { collideChests } from './body.js';
 export {
   displace,
   hookSnags,
-  huskParams,
+  enemyParams,
   isHittable,
   pickHaulTarget,
   slide,
-  staggerHusk,
+  staggerEnemy,
+  strikeArc,
+  strikeCircle,
   strikeRect,
   sweepHook,
   type Hit,
 } from './combat.js';
+export { createEnemy, enemyAggro, updateEnemy } from './enemies.js';
 export { huskAggro, slamCenter } from './husks.js';
 export * from './moves.js';
 export { backpedalFactor, canStart, heavyHit, type Intent } from './player.js';

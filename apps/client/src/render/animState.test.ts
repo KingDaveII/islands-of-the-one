@@ -9,7 +9,7 @@ import {
   spriteSheets,
   type SpriteSheet,
 } from '@iot/shared';
-import { autopilot, createRun, stepRun, TURN, type HuskKind, type HuskState, type Run } from '@iot/sim';
+import { autopilot, createRun, stepRun, TURN, type EnemyKind, type EnemyState, type Run } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import {
   BACKPEDAL_OFF_DEG,
@@ -98,9 +98,9 @@ function newRun(seed: number): Run {
 }
 
 /** The Husk animations a playthrough showed, per kind. */
-type HuskShown = Record<HuskKind, Set<string>>;
+type HuskShown = Record<EnemyKind, Set<string>>;
 
-const HUSK_SHEETS: Record<HuskKind, SpriteSheet> = { peeling: PEELING, nutshell: NUTSHELL };
+const HUSK_SHEETS: Record<EnemyKind, SpriteSheet> = { peeling: PEELING, nutshell: NUTSHELL };
 
 /**
  * Drive a run with the autopilot through the state machine, collecting the
@@ -699,7 +699,7 @@ describe('the Kindled state machine', () => {
   });
 });
 
-function fakeHusk(id: number, kind: 'peeling' | 'nutshell'): HuskState {
+function fakeHusk(id: number, kind: 'peeling' | 'nutshell'): EnemyState {
   const hp = defaultTuning.husks[kind];
   return {
     id,

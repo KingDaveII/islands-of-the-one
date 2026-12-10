@@ -2,14 +2,14 @@ import type Phaser from 'phaser';
 import {
   heavyTiming,
   hookSnags,
-  huskParams,
+  enemyParams,
   lightStrike,
   playerAttackPhase,
   slamCenter,
   SUB,
   TILE_PX,
   TURN,
-  type HuskState,
+  type EnemyState,
   type Run,
   type RunState,
 } from '@iot/sim';
@@ -207,7 +207,7 @@ export class WorldRenderer {
     const pl = session.lerp('p', s.player.x, s.player.y);
     const player = { x: Math.round(pl.x), y: Math.round(pl.y) };
     const pw = toWorld(pl);
-    const huskAt = (h: HuskState): Point => huskW.get(h.id) ?? toWorld({ x: h.x / SUB, y: h.y / SUB });
+    const huskAt = (h: EnemyState): Point => huskW.get(h.id) ?? toWorld({ x: h.x / SUB, y: h.y / SUB });
 
     // Floor layer: telegraph decals, grounding shadows, chests, pickups, the chain.
     for (const h of s.husks) this.drawTelegraphDecal(f, run, h, huskAt(h));
@@ -215,7 +215,7 @@ export class WorldRenderer {
     for (const h of s.husks) {
       if (h.action === 'spawn') continue;
       const raw = huskRaw.get(h.id) ?? { x: h.x / SUB, y: h.y / SUB };
-      const r = huskParams(run.params, h.kind).radius / SUB;
+      const r = enemyParams(run.params, h.kind).radius / SUB;
       const k = r / Math.max(1, playerR);
       this.shadowAt(f, snapToArt(raw.x), snapToArt(raw.y + r), SHADOW_W * k, SHADOW_H * k);
     }
@@ -274,8 +274,8 @@ export class WorldRenderer {
   }
 
   /** Husk effects that are not in the sheet (world px): the spawn-in ring and the stagger marks. */
-  private drawHuskEffects(g: G, run: Run, h: HuskState, pos: Point, timeMs: number): void {
-    const hp = huskParams(run.params, h.kind);
+  private drawHuskEffects(g: G, run: Run, h: EnemyState, pos: Point, timeMs: number): void {
+    const hp = enemyParams(run.params, h.kind);
     const r = Math.round(worldPx(hp.radius / SUB));
     const { x, y } = pos;
     if (h.action === 'spawn') {
@@ -440,10 +440,10 @@ export class WorldRenderer {
   }
 
   /** Telegraph ground decals (world px): Peeling lunge path, Nutshell slam area. */
-  private drawTelegraphDecal(g: G, run: Run, h: HuskState, pos: Point): void {
+  private drawTelegraphDecal(g: G, run: Run, h: EnemyState, pos: Point): void {
     if (h.action !== 'windup') return;
     const P = run.params;
-    const hp = huskParams(P, h.kind);
+    const hp = enemyParams(P, h.kind);
     const f = Math.min(1, h.t / hp.startup);
     if (h.kind === 'peeling') {
       const len = worldPx((P.husks.peeling.lungeSpeed * P.husks.peeling.active) / SUB);
@@ -478,13 +478,13 @@ export class WorldRenderer {
   private drawHuskShape(
     g: G,
     run: Run,
-    h: HuskState,
+    h: EnemyState,
     pos: { x: number; y: number },
     fx: Fx,
     timeMs: number,
   ): void {
     const P = run.params;
-    const hp = huskParams(P, h.kind);
+    const hp = enemyParams(P, h.kind);
     const r = Math.round(hp.radius / SUB);
     let { x, y } = pos;
     if (h.action === 'spawn') return;
@@ -555,7 +555,7 @@ export class WorldRenderer {
   /** Cracks on the current shell layer: one below 100%, three below 30% (same thresholds as the poise bar). */
   private drawCracks(
     g: G,
-    h: HuskState,
+    h: EnemyState,
     x: number,
     y: number,
     r: number,
@@ -599,9 +599,9 @@ export class WorldRenderer {
    * damage. Crack notch under 30%; broken (staggered or no shell left) gets a
    * lit outline: it marks the player's opening. World px over the Husk.
    */
-  private drawPoise(g: G, run: Run, h: HuskState, pos: Point, timeMs: number): void {
+  private drawPoise(g: G, run: Run, h: EnemyState, pos: Point, timeMs: number): void {
     if (h.action === 'spawn') return;
-    const hp = huskParams(run.params, h.kind);
+    const hp = enemyParams(run.params, h.kind);
     const damaged = h.shell.some((v, i) => v < (hp.shell[i] ?? 0)) || h.core < hp.core;
     if (!damaged) return;
     const layer = h.shell.findIndex((v) => v > 0);

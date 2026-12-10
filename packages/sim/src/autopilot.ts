@@ -1,9 +1,9 @@
-import { huskParams } from './combat.js';
+import { enemyParams } from './combat.js';
 import { idiv, length, TILE, TURN } from './fixed.js';
 import { Button, encodeInput, MOVE_DIRS, MOVE_MAG_MAX } from './input.js';
 import { isFullyCharged, playerAttackPhase } from './moves.js';
 import { isSolid, tileAt, tileOf } from './rooms.js';
-import type { HuskState, RunState } from './state.js';
+import type { EnemyState, RunState } from './state.js';
 import { atan2 } from './trig.js';
 import type { Params } from './tuning.js';
 
@@ -91,18 +91,23 @@ function goTo(s: RunState, P: Params, x: number, y: number): { moveDir: number; 
   return moveToward(atan2(step.y - p.y, step.x - p.x));
 }
 
-function threat(s: RunState, P: Params, h: HuskState): boolean {
+/** True when this enemy's attack is about to land. One case per kind: an enemy task teaches the bot its attacks. */
+function threat(s: RunState, P: Params, h: EnemyState): boolean {
   const p = s.player;
   const d = length(p.x - h.x, p.y - h.y);
-  if (h.kind === 'peeling') {
-    const pe = P.husks.peeling;
-    const reach = P.player.radius + pe.radius + pe.hitPad;
-    // Dodge as the lunge is about to connect (within ~2 ticks of travel).
-    if (h.action === 'attack' && !h.attackHit) return d <= reach + pe.lungeSpeed * 2;
-    return h.action === 'windup' && pe.startup - h.t <= 0 && d <= reach + pe.lungeSpeed;
+  switch (h.kind) {
+    case 'peeling': {
+      const pe = P.husks.peeling;
+      const reach = P.player.radius + pe.radius + pe.hitPad;
+      // Dodge as the lunge is about to connect (within ~2 ticks of travel).
+      if (h.action === 'attack' && !h.attackHit) return d <= reach + pe.lungeSpeed * 2;
+      return h.action === 'windup' && pe.startup - h.t <= 0 && d <= reach + pe.lungeSpeed;
+    }
+    case 'nutshell': {
+      const nu = P.husks.nutshell;
+      return h.action === 'windup' && nu.startup - h.t <= 2 && d <= nu.slamRadius + nu.slamOffset + P.player.radius;
+    }
   }
-  const nu = P.husks.nutshell;
-  return h.action === 'windup' && nu.startup - h.t <= 2 && d <= nu.slamRadius + nu.slamOffset + P.player.radius;
 }
 
 /** Use a Ration (any slot holding one) when hurt and not already healing. */
@@ -144,7 +149,7 @@ export function autopilot(s: RunState, P: Params, opts: AutopilotOptions = {}): 
     return encodeInput({ aim, ...move, buttons });
   }
 
-  let target = targets[0] as HuskState;
+  let target = targets[0] as EnemyState;
   let best = Number.MAX_SAFE_INTEGER;
   for (const h of targets) {
     const d = length(h.x - p.x, h.y - p.y);
@@ -155,7 +160,7 @@ export function autopilot(s: RunState, P: Params, opts: AutopilotOptions = {}): 
   }
   aim = atan2(target.y - p.y, target.x - p.x);
   const reach = P.weapon.light[0]?.reach ?? TILE;
-  const tr = huskParams(P, target.kind).radius;
+  const tr = enemyParams(P, target.kind).radius;
   const phase = playerAttackPhase(p, P);
 
   // Defend: dodge through incoming attacks just before they land.

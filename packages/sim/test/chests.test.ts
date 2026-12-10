@@ -11,7 +11,7 @@ import {
   type Run,
   type SimEvent,
 } from '../src/index.js';
-import { addHusk, arena, Button, input, step, stepUntil, tuning } from './helpers.js';
+import { addEnemy, arena, Button, input, step, stepUntil, tuning } from './helpers.js';
 
 /**
  * Chests are solid (GAME DESIGN 2026-10-17): a round pillar of
@@ -120,7 +120,7 @@ describe('chests are solid pillars', () => {
     chest.x = p.x + 40 * SUB;
     const at = { x: chest.x, y: chest.y };
     // A Peeling chasing the player from beyond the chest, dead on its line.
-    const h = addHusk(run, 'peeling', 80, { cooldown: 100_000 });
+    const h = addEnemy(run, 'peeling', 80, { cooldown: 100_000 });
     const hr = run.params.husks.peeling.radius + run.params.run.chestRadius;
     let closest = Number.MAX_SAFE_INTEGER;
     for (let i = 0; i < 150; i++) {
@@ -138,7 +138,7 @@ describe('chests are solid pillars', () => {
   it('lets the Haul hook and the pickups pass over it', () => {
     const run = arena();
     const chest = openRoom(run, 40, 0);
-    const h = addHusk(run, 'peeling', 80, { shell: [0], core: 1000 });
+    const h = addEnemy(run, 'peeling', 80, { shell: [0], core: 1000 });
     const s = run.state;
     s.room.timer = -1_000_000;
     const events = step(run, Button.Ability1, EAST);

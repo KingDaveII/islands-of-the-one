@@ -1,3 +1,5 @@
+import type { EnemyKind } from './tuning.js';
+
 /**
  * Plain-data run state. Everything here is integers, strings, booleans and
  * arrays (no Maps/Sets, no classes) so it can be hashed, cloned and compared,
@@ -16,11 +18,15 @@ export interface HookState {
   dir: number;
   /** Units flown so far. */
   travel: number;
-  /** Husk the hook locked on at launch (-1: flies along the aim). */
+  /** Enemy the hook locked on at launch (-1: flies along the aim). */
   targetId: number;
-  /** Husk the hook hit (-1 while flying). */
+  /** Enemy the hook hit (-1 while flying). */
   hitId: number;
-  /** Who slides after the hit: the husk (light/medium) or the player (heavy). */
+  /**
+   * Who slides after the hit: the enemy (light/medium) or the player (heavy).
+   * `'husk'` means the enemy, whatever its family: the value is part of the
+   * hashed state, so it keeps its M1 spelling (see `RunState.husks`).
+   */
   pull: 'none' | 'husk' | 'player';
   /** Ticks of pull left. */
   pullLeft: number;
@@ -59,11 +65,11 @@ export interface PlayerState {
   charge: number;
   /** Ability slot executing while action is 'ability'. */
   abilitySlot: number;
-  /** Husk ids already hit by the current attack. */
+  /** Enemy ids already hit by the current attack. */
   hitIds: number[];
   /**
    * Strongest hitstop the current swing has played so far. A swing that hits
-   * several husks freezes once, at its strongest hit's level, never summed.
+   * several enemies freezes once, at its strongest hit's level, never summed.
    */
   swingHitstop: number;
   dodgeCooldown: number;
@@ -97,8 +103,7 @@ export interface PlayerState {
   healAcc: number;
 }
 
-export type HuskKind = 'peeling' | 'nutshell';
-export type HuskAction = 'spawn' | 'chase' | 'windup' | 'attack' | 'recover' | 'stagger' | 'flinch' | 'held';
+export type EnemyAction = 'spawn' | 'chase' | 'windup' | 'attack' | 'recover' | 'stagger' | 'flinch' | 'held';
 
 /** Pinned on the Hook-thrust: frozen for `left` ticks, then shoved `shove` units along `dir`. */
 export interface HeldState {
@@ -109,9 +114,15 @@ export interface HeldState {
   broke: boolean;
 }
 
-export interface HuskState {
+/**
+ * One enemy of any kind. Its numbers are its kind's row of the enemy table
+ * (`enemyParams`). State only one kind needs is an optional field that is
+ * absent on every other kind, so adding a kind never changes the hash of a
+ * run without it (docs/tasks/enemy-families-plan.md §2 rule 2).
+ */
+export interface EnemyState {
   id: number;
-  kind: HuskKind;
+  kind: EnemyKind;
   x: number;
   y: number;
   vx: number;
@@ -119,7 +130,7 @@ export interface HuskState {
   /** Remaining HP per shell layer, outermost first. */
   shell: number[];
   core: number;
-  action: HuskAction;
+  action: EnemyAction;
   t: number;
   attackDir: number;
   attackHit: boolean;
@@ -193,7 +204,13 @@ export interface RunState {
   roomOrder: number[];
   room: RoomState;
   player: PlayerState;
-  husks: HuskState[];
+  /**
+   * Every enemy in the room, of every family, in spawn order. The key keeps
+   * its M1 name: the state hash covers key names, so renaming it to `enemies`
+   * moves every golden hash without changing what happens. That rename is one
+   * commit of its own (the behaviour pin in test/run.test.ts stays as it is).
+   */
+  husks: EnemyState[];
   pickups: PickupState[];
   chests: ChestState[];
   /** Chests opened so far this run (indexes the scripted contents). */
@@ -219,7 +236,7 @@ export type SimEvent =
   | {
       type: 'hit';
       id: number;
-      kind: HuskKind;
+      kind: EnemyKind;
       x: number;
       y: number;
       dir: number;
@@ -232,10 +249,10 @@ export type SimEvent =
     }
   /** `armored`: the hit landed during armor frames (damage taken, no interrupt). */
   | { type: 'playerHurt'; x: number; y: number; damage: number; shake: number; dir: number; armored: boolean }
-  /** The Hook-thrust pinned a husk. */
-  | { type: 'held'; id: number; kind: HuskKind; ms: number }
+  /** The Hook-thrust pinned an enemy. */
+  | { type: 'held'; id: number; kind: EnemyKind; ms: number }
   /** The hook landed: `pull` says which side slides along the chain. */
-  | { type: 'haulHit'; id: number; kind: HuskKind; weightClass: string; pull: 'husk' | 'player'; x: number; y: number }
+  | { type: 'haulHit'; id: number; kind: EnemyKind; weightClass: string; pull: 'husk' | 'player'; x: number; y: number }
   | { type: 'haulMiss'; x: number; y: number; refund: number }
   | { type: 'itemUsed'; slot: number; id: string }
   /**
@@ -243,13 +260,13 @@ export type SimEvent =
    * the run); `roomCleared`: its room was Calm, fully cleared, at the opening tick (a left run keeps only those finds).
    */
   | { type: 'chestOpened'; id: number; x: number; y: number; item: string; count: number; found: number; roomCleared: boolean }
-  | { type: 'shellRegrow'; id: number; kind: HuskKind }
+  | { type: 'shellRegrow'; id: number; kind: EnemyKind }
   | { type: 'dodge'; x: number; y: number; dir: number }
   | { type: 'perfectDodge'; x: number; y: number; bonus: number }
-  | { type: 'telegraph'; id: number; kind: HuskKind }
-  | { type: 'huskAttack'; id: number; kind: HuskKind }
-  | { type: 'huskDeath'; id: number; kind: HuskKind; x: number; y: number }
-  | { type: 'spawn'; id: number; kind: HuskKind; x: number; y: number }
+  | { type: 'telegraph'; id: number; kind: EnemyKind }
+  | { type: 'enemyAttack'; id: number; kind: EnemyKind }
+  | { type: 'enemyDeath'; id: number; kind: EnemyKind; x: number; y: number }
+  | { type: 'spawn'; id: number; kind: EnemyKind; x: number; y: number }
   | { type: 'pickup'; x: number; y: number; value: number }
   /** An interact press the sim accepted (Calm only); nothing to interact with yet in M1. */
   | { type: 'interact'; x: number; y: number }

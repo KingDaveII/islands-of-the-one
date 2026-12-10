@@ -4,17 +4,18 @@ import {
   createRun,
   encodeInput,
   hashValue,
-  huskParams,
+  enemyParams,
   lightStrike,
   setRunTuning,
   stepRun,
   SUB,
-  type HuskKind,
-  type HuskState,
+  type EnemyKind,
+  type EnemyState,
   type Run,
   type RunState,
   type SimEvent,
   type Tuning,
+  type WaveTuning,
 } from '../src/index.js';
 
 /** The real data file must satisfy the sim's tuning type. */
@@ -26,11 +27,25 @@ export function cloneTuning(): Tuning {
   return JSON.parse(JSON.stringify(tuning)) as Tuning;
 }
 
-/** A run in its first room with wave spawning disabled, so tests control the husks. */
+/** A run in its first room with wave spawning disabled, so tests control the enemies. */
 export function arena(t: Tuning = tuning, seed = 7): Run {
   const run = createRun({ seed, tuning: t, rooms: roomTemplates, weapon: WEAPON });
   run.state.room.timer = -1_000_000;
   return run;
+}
+
+/**
+ * The family fixture (docs/tasks/enemy-families-plan.md §2 rules 4 and 5): a
+ * seeded run of one room whose one wave is `kinds`, made by the config alone,
+ * so its record replays (`replayRun`). Pass a family's frozen tuning fixture
+ * as `t` where a hash is pinned.
+ */
+export function arenaWith(kinds: readonly EnemyKind[], t: Tuning = tuning, seed = 7): Run {
+  const arenaTuning = JSON.parse(JSON.stringify(t)) as Tuning;
+  const wave: WaveTuning = {};
+  for (const kind of kinds) wave[kind] = (wave[kind] ?? 0) + 1;
+  arenaTuning.run.rooms = [{ waves: [wave] }];
+  return createRun({ seed, tuning: arenaTuning, rooms: roomTemplates, weapon: WEAPON });
 }
 
 export function input(buttons = 0, aim = 0, moveMag = 0, moveDir = 0): number {
@@ -77,11 +92,11 @@ export function toChainPoint(run: Run): void {
   stepUntil(run, () => p.action !== 'light' || p.t >= chain);
 }
 
-/** Place a husk `distPx` to the right of the player (aim 0 points at it). */
-export function addHusk(run: Run, kind: HuskKind, distPx: number, patch: Partial<HuskState> = {}): HuskState {
+/** Place an enemy `distPx` to the right of the player (aim 0 points at it). */
+export function addEnemy(run: Run, kind: EnemyKind, distPx: number, patch: Partial<EnemyState> = {}): EnemyState {
   const s = run.state;
-  const hp = huskParams(run.params, kind);
-  const h: HuskState = {
+  const hp = enemyParams(run.params, kind);
+  const h: EnemyState = {
     id: s.nextId++,
     kind,
     x: s.player.x + distPx * SUB,

@@ -11,7 +11,7 @@ import {
   type Run,
   type SimEvent,
 } from '../src/index.js';
-import { addHusk, arena, Button, retune, step, steps, stepUntil, WEAPON } from './helpers.js';
+import { addEnemy, arena, Button, retune, step, steps, stepUntil, WEAPON } from './helpers.js';
 
 const hits = (events: SimEvent[]) => events.filter((e) => e.type === 'hit');
 const haulHits = (events: SimEvent[]) =>
@@ -42,7 +42,7 @@ function haul(run: Run, aim = 0): SimEvent[] {
 function husk(run: Run, kind: 'peeling' | 'nutshell', distPx: number, deg: number, patch = {}) {
   const p = run.state.player;
   const a = (deg * Math.PI) / 180;
-  return addHusk(run, kind, 0, {
+  return addEnemy(run, kind, 0, {
     x: p.x + Math.round(Math.cos(a) * distPx * SUB),
     y: p.y + Math.round(Math.sin(a) * distPx * SUB),
     shell: [0],
@@ -308,7 +308,7 @@ describe('Haul: combo step and miss refund', () => {
     const run = arena();
     still(run);
     const p = run.state.player;
-    addHusk(run, 'peeling', 14, {
+    addEnemy(run, 'peeling', 14, {
       action: 'attack',
       t: 0,
       attackDir: 2048,

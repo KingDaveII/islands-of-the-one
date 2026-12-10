@@ -12,7 +12,7 @@ import {
   stepRun,
   type SimEvent,
 } from '../src/index.js';
-import { addHusk, arena, Button, input, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
+import { addEnemy, arena, Button, input, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
 
 /**
  * The input context (docs/design/controls.md): Combat while a hostile is
@@ -28,7 +28,7 @@ describe('input context', () => {
     expect(run.params.calmDelayTicks).toBe(30);
 
     // A spawning Husk is not awake yet.
-    const h = addHusk(run, 'peeling', 60, { action: 'spawn', t: 0 });
+    const h = addEnemy(run, 'peeling', 60, { action: 'spawn', t: 0 });
     expect(isAwakeHostile(h)).toBe(false);
     let events = step(run);
     expect(s.context).toBe('calm');
@@ -54,7 +54,7 @@ describe('input context', () => {
     expect(events.filter((e) => e.type === 'context')).toEqual([{ type: 'context', context: 'calm' }]);
 
     // A second hostile waking turns it Combat again at once (no delay the other way).
-    addHusk(run, 'nutshell', 80);
+    addEnemy(run, 'nutshell', 80);
     step(run);
     expect(s.context).toBe('combat');
     expect(s.calmTimer).toBe(run.params.calmDelayTicks);
@@ -63,13 +63,13 @@ describe('input context', () => {
   it('a hostile dying and another waking within the delay keeps Combat with the timer reset', () => {
     const run = arena();
     const s = run.state;
-    const a = addHusk(run, 'peeling', 60);
+    const a = addEnemy(run, 'peeling', 60);
     step(run);
     expect(s.context).toBe('combat');
     a.core = 0;
     steps(run, 10);
     expect(s.context).toBe('combat');
-    addHusk(run, 'peeling', 60);
+    addEnemy(run, 'peeling', 60);
     steps(run, 40);
     expect(s.context).toBe('combat');
     expect(s.calmTimer).toBe(run.params.calmDelayTicks);
@@ -79,7 +79,7 @@ describe('input context', () => {
     const t = JSON.parse(JSON.stringify(tuning)) as typeof tuning;
     t.input.calmDelayMs = 0;
     const run = arena(t);
-    const h = addHusk(run, 'peeling', 60);
+    const h = addEnemy(run, 'peeling', 60);
     step(run);
     expect(run.state.context).toBe('combat');
     h.core = 0;
@@ -90,8 +90,8 @@ describe('input context', () => {
   it('the context and timer are part of the hashed state', () => {
     const a = arena();
     const b = arena();
-    addHusk(a, 'peeling', 60);
-    addHusk(b, 'peeling', 60);
+    addEnemy(a, 'peeling', 60);
+    addEnemy(b, 'peeling', 60);
     step(a);
     step(b);
     expect(hashRunState(a.state)).toBe(hashRunState(b.state));
@@ -149,8 +149,8 @@ describe('the Interact button', () => {
     // Two identical runs in Combat: one presses Interact, the other nothing. Their states stay the same.
     const twin = arena();
     stepRun(twin, input(Button.Interact));
-    addHusk(run, 'peeling', 80);
-    addHusk(twin, 'peeling', 80);
+    addEnemy(run, 'peeling', 80);
+    addEnemy(twin, 'peeling', 80);
     step(run);
     step(twin);
     expect(run.state.context).toBe('combat');

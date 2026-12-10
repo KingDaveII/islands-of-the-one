@@ -64,7 +64,7 @@ describe('run flow', () => {
 
   it('room 3 includes Nutshells', () => {
     const waves = tuning.run.rooms[2]?.waves ?? [];
-    expect(waves.some((w) => w.nutshell > 0)).toBe(true);
+    expect(waves.some((w) => (w.nutshell ?? 0) > 0)).toBe(true);
   });
 
   it('a clear keeps all Sparkglass', () => {
