@@ -294,7 +294,9 @@ the Kindled and stops at the layout's edges.
 
 **The HUD** (`render/holdingHud.ts`, placeholder panels until ART's kit):
 
-- **Bottom centre, the active-action chip:** the station's placeholder icon (its initials), the skill
+- **Bottom centre, the active-action chip:** the station's icon (ART's 16 px `station-icons` cell named by its kind,
+  the plot kind for a plot, else the station kind, drawn 1:1, `stationIconCell`; its initials in a sunken box for a
+  kind with no cell), the skill
   name and level, a progress ring for the current cycle drawn from `startedAt`, the cycle and the
   server's clock offset (`clockOffset`, `cycleProgress` in `game/holdingView.ts`), a thin XP bar to the
   next level; empty while idle. The bar, the level and the station panel's "XP to next" are live (`liveSkill`):

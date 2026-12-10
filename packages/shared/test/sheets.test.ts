@@ -27,6 +27,9 @@ import {
   PLOT_LOOKS_CELLS,
   plotLooksSheet,
   sheetCellNamed,
+  STATION_ICON_CELLS,
+  STATION_ICON_PX,
+  stationIconsSheet,
   type CellSheet,
   type HookbladeFxSheet,
   type SheetCell,
@@ -58,6 +61,7 @@ const SHEETS: [string, CellSheet & { meta?: { tinted?: boolean } }, (image: stri
   ['touch-glyphs-24', touchGlyphs24Sheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['field-ground', fieldGroundSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['plot-looks', plotLooksSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
+  ['station-icons', stationIconsSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['hung-weapons', hungWeaponsSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['hookblade-fixture', fixtureSheet, (image) => new URL(`./fixtures/${image}`, import.meta.url)],
 ];
@@ -303,6 +307,15 @@ describe('the toast glyphs (ART, #109; M2 Task 7)', () => {
     );
     for (const c of toastGlyphsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, TOAST_GLYPH_PX, TOAST_GLYPH_PX]);
     expect(engineSheetMeta(toastGlyphsSheet).tinted).toBe(false);
+  });
+});
+
+describe('the station icons (ART, #243; #280)', () => {
+  it('has one 16 px cell per kind with an active action, drawn in colour at 1 UI px per px', () => {
+    expect(stationIconsSheet.cells.map((c) => c.name)).toEqual([...STATION_ICON_CELLS]);
+    for (const c of stationIconsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, STATION_ICON_PX, STATION_ICON_PX]);
+    expect(stationIconsSheet.cell).toBe(STATION_ICON_PX);
+    expect(engineSheetMeta(stationIconsSheet)).toEqual({ version: '2', pixelScale: 1, tinted: false });
   });
 });
 
