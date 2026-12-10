@@ -7,8 +7,9 @@ import { buildAndWrite, checkAll, recipeNames, REPO_ROOT } from './sheets.js';
  * pnpm art:build <sheet> | --all   build recipes and write their outputs
  * pnpm art:check                   rebuild every recipe in memory, fail on any difference, and check
  *                                  the hand-drawn sheets against their pins
- * pnpm art:pin <script> | --all    rerun ART's drawing scripts under art/clean/ (python3 + Pillow)
- *                                  and pin what they read and wrote (handDrawn.ts)
+ * pnpm art:pin <script> | --all    rerun ART's drawing scripts under art/clean/ and the generators under
+ *                                  the lock's roots (python3 + Pillow) and pin what they read and wrote
+ *                                  (handDrawn.ts)
  */
 function main(argv: string[]): number {
   const [command, ...rest] = argv;
@@ -61,7 +62,7 @@ function main(argv: string[]): number {
     try {
       const targets = resolveTargets(rest, REPO_ROOT, readLock(REPO_ROOT));
       if (!targets.length) {
-        console.error('usage: pnpm art:pin <script or art/clean folder> [...] | --all');
+        console.error('usage: pnpm art:pin <script or folder> [...] | --all');
         return 2;
       }
       const r = pin(REPO_ROOT, targets);

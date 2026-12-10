@@ -3,8 +3,10 @@ import {
   cpSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -42,8 +44,9 @@ function put(path: string, text: string) {
 }
 const hashOf = (path: string) => sha256(readFileSync(join(root, path)));
 
-function pinAll(skip: Record<string, string> = {}) {
+function pinAll(skip: Record<string, string> = {}, roots: string[] = []) {
   const lock: HandDrawnLock = {
+    roots,
     skip,
     jsonFields: {},
     scripts: {
@@ -359,7 +362,12 @@ FIELD = "id"
     put(ICONS, DRAW);
     put(
       HAND_DRAWN_LOCK,
-      formatLock({ skip: {}, jsonFields: fields ? { [ITEMS]: fields } : {}, scripts: {} }),
+      formatLock({
+        roots: [],
+        skip: {},
+        jsonFields: fields ? { [ITEMS]: fields } : {},
+        scripts: {},
+      }),
     );
   }
   const drawn = () => readFileSync(join(root, ICONS_SHEET), 'utf8');
@@ -479,6 +487,118 @@ describe('art:pin planning', () => {
   });
 });
 
+describe("scripts outside art/clean/ (the lock's roots, #289)", () => {
+  beforeEach(() => {
+    put('tools/fonts.py', 'print("fonts")\n');
+    put('tools/node_modules/pkg/setup.py', '');
+    put('tools/dist/built.py', '');
+    put('art/raw/job1/reduce.py', 'print("reduce")\n');
+    put('art/raw/job1/pick.png', 'pick bytes');
+    put('art/raw/job1/pick-16.png', 'reduced bytes');
+    put('docs/notes/sketch.py', '');
+  });
+  const pinReduce = (lock: HandDrawnLock) => {
+    lock.scripts['art/raw/job1/reduce.py'] = {
+      reads: {
+        'art/raw/job1/reduce.py': hashOf('art/raw/job1/reduce.py'),
+        'art/raw/job1/pick.png': hashOf('art/raw/job1/pick.png'),
+      },
+      writes: { 'art/raw/job1/pick-16.png': hashOf('art/raw/job1/pick-16.png') },
+    };
+    put(HAND_DRAWN_LOCK, formatLock(lock));
+    return lock;
+  };
+
+  it('walks a folder root and takes a single script as a root, each script once', () => {
+    expect(scriptPaths(root)).toEqual([
+      'art/clean/_lib/lib.py',
+      'art/clean/ground/ground.py',
+      'art/clean/seal/kit.py',
+    ]);
+    expect(scriptPaths(root, ['tools', 'art/raw/job1/reduce.py', 'art/raw', 'gone'])).toEqual([
+      'art/clean/_lib/lib.py',
+      'art/clean/ground/ground.py',
+      'art/clean/seal/kit.py',
+      'art/raw/job1/reduce.py',
+      'tools/fonts.py',
+    ]);
+  });
+
+  it('ignores a script outside every root, and fails one under a root until it is pinned or skipped', () => {
+    pinAll();
+    expect(checkHandDrawn(root)).toEqual([]);
+    const lock = pinAll({}, ['art/raw', 'tools']);
+    expect(checkHandDrawn(root)).toEqual([
+      `art/raw/job1/reduce.py is not pinned: run pnpm art:pin art/raw/job1/reduce.py and commit ${HAND_DRAWN_LOCK}, or add it to its skip list with the reason`,
+      `tools/fonts.py is not pinned: run pnpm art:pin tools/fonts.py and commit ${HAND_DRAWN_LOCK}, or add it to its skip list with the reason`,
+    ]);
+    lock.skip['tools/fonts.py'] = 'needs a font library';
+    pinReduce(lock);
+    expect(checkHandDrawn(root)).toEqual([]);
+  });
+
+  it('fails a script under a root that changed, and its output edited by hand', () => {
+    pinReduce(pinAll({ 'tools/fonts.py': 'needs a font library' }, ['art/raw', 'tools']));
+    put('art/raw/job1/reduce.py', 'print("reduce, changed")\n');
+    put('art/raw/job1/pick-16.png', 'edited');
+    expect(checkHandDrawn(root)).toEqual([
+      'art/raw/job1/reduce.py changed since it was pinned: run pnpm art:pin art/raw/job1/reduce.py and commit what it writes',
+      'art/raw/job1/pick-16.png differs from what art/raw/job1/reduce.py draws: run pnpm art:pin art/raw/job1/reduce.py and commit what it writes (never edit a drawn file by hand)',
+    ]);
+  });
+
+  it('fails a root that no longer exists or is neither a folder nor a script', () => {
+    pinAll({}, ['art/raw/job1/pick.png', 'gone']);
+    expect(checkHandDrawn(root)).toEqual([
+      `art/raw/job1/pick.png is in roots of ${HAND_DRAWN_LOCK} but is neither a folder nor a .py file: remove it`,
+      `gone is in roots of ${HAND_DRAWN_LOCK} but no longer exists: remove it`,
+    ]);
+  });
+
+  it('reports malformed roots: a path out of the repo, a trailing slash, a root listed twice', () => {
+    for (const bad of [
+      ['../elsewhere'],
+      ['/tools'],
+      ['tools/'],
+      ['tools', 'tools'],
+      'tools',
+      [7],
+    ]) {
+      put(HAND_DRAWN_LOCK, JSON.stringify({ roots: bad, skip: {}, scripts: {} }));
+      expect(checkHandDrawn(root)).toEqual([
+        `${HAND_DRAWN_LOCK}: roots must list repo-relative folders or .py files such as "tools", each once, without a trailing slash`,
+      ]);
+    }
+  });
+
+  it('keeps the roots when art:pin rewrites the lock, sorted, and reads a lock without them', () => {
+    const lock = pinAll({}, ['tools', 'art/raw']);
+    expect(readLock(root).roots).toEqual(['art/raw', 'tools']);
+    expect(formatLock(lock).startsWith('{\n  "roots": [\n    "art/raw",\n    "tools"\n  ],')).toBe(
+      true,
+    );
+    put(HAND_DRAWN_LOCK, JSON.stringify({ skip: {}, scripts: {} }));
+    expect(readLock(root).roots).toEqual([]);
+  });
+
+  it('names a script under a root by its path or its folder, and --all takes the roots in', () => {
+    const lock = pinAll({ 'tools/fonts.py': 'needs a font library' }, ['art/raw', 'tools']);
+    expect(resolveTargets(['art/raw/job1/reduce.py'], root, lock)).toEqual([
+      'art/raw/job1/reduce.py',
+    ]);
+    expect(resolveTargets(['art/raw/job1/'], root, lock)).toEqual(['art/raw/job1/reduce.py']);
+    expect(resolveTargets(['--all'], root, lock)).toEqual([
+      'art/clean/_lib/lib.py',
+      'art/clean/ground/ground.py',
+      'art/clean/seal/kit.py',
+      'art/raw/job1/reduce.py',
+    ]);
+    expect(() => resolveTargets(['docs/notes/sketch.py'], root, lock)).toThrow(
+      /names no script under art\/clean\/ or the roots of/,
+    );
+  });
+});
+
 describe('the committed lock', () => {
   it('pins every script under art/clean/ and every hash matches (a stale hand-drawn sheet fails here)', () => {
     expect(checkHandDrawn(REPO_ROOT)).toEqual([]);
@@ -504,13 +624,13 @@ describe('the committed lock', () => {
     const lock = readLock(REPO_ROOT);
     expect(lock.jsonFields).toEqual({
       'packages/shared/data/items.json': ['items/*/id'],
-      'packages/shared/data/palette.json': ['elements', 'tokens'],
+      'packages/shared/data/palette.json': ['clay', 'elements', 'tokens'],
     });
     // a price and a card text are outside the part, an id and a colour inside it
     interface Data {
       items: Record<string, unknown>[];
       tokens: Record<string, string>;
-      clay: unknown;
+      signals: unknown;
     }
     const hash = (path: string, edit: (json: Data) => void) => {
       const json = JSON.parse(readFileSync(join(REPO_ROOT, path), 'utf8')) as Data;
@@ -528,10 +648,50 @@ describe('the committed lock', () => {
       }),
     ).toBe(pinned[items]);
     expect(hash(items, (j) => void j.items.push({ id: 'new-item' }))).not.toBe(pinned[items]);
-    expect(hash(palette, (j) => void (j.clay = {}))).toBe(pinned[palette]);
+    expect(hash(palette, (j) => void (j.signals = {}))).toBe(pinned[palette]);
     expect(hash(palette, (j) => void (j.tokens['hollow-light'] = '#000000'))).not.toBe(
       pinned[palette],
     );
+  });
+
+  it('covers the Python generators outside art/clean/ (#289)', () => {
+    const lock = readLock(REPO_ROOT);
+    expect(lock.roots).toEqual(['art/raw', 'docs/tasks', 'packages/shared/test/fixtures', 'tools']);
+    // pinned: they rerun with python3 + Pillow alone and draw exactly the committed files
+    expect(lock.scripts['art/raw/g13b-job1/reduce_icons.py']?.writes).toHaveProperty([
+      'art/raw/g13b-job1/b/icon-ration/icon-ration-16.png',
+    ]);
+    for (const name of [
+      'hookblade-fixture',
+      'kindled-fixture',
+      'prop-chest',
+      'prop-sparkglass',
+      'tiles-fixture',
+    ])
+      expect(lock.scripts[`packages/shared/test/fixtures/${name}.py`]?.writes).toHaveProperty([
+        `packages/shared/test/fixtures/${name}.png`,
+      ]);
+    // skipped, each with its reason
+    for (const s of ['tools/bitmap-fonts.py', 'docs/tasks/steering-ground/scene.py'])
+      expect(lock.skip[s]).toMatch(/\S/);
+  });
+
+  it('leaves no Python file in the repo outside the lock but the ones listed here (#289)', () => {
+    // A new .py anywhere else fails here: put its folder in the lock's roots (then pin or skip it), or
+    // add it to this list with the reason it is no generator.
+    const outside: Record<string, string> = {
+      'packages/art-pipeline/py/trace.py': "art:pin's own tracer",
+      'docs/design/reference/old-letters-transliteration.py':
+        'a reference for the TypeScript transliteration; takes its input as arguments and writes no file',
+      'apps/steering/tools/scene.py':
+        "the steering app's scene script: under a protected path, so a session can neither pin nor rerun it",
+    };
+    const tops = readdirSync(REPO_ROOT).filter(
+      (name) => !name.startsWith('.') && statSync(join(REPO_ROOT, name)).isDirectory(),
+    );
+    const covered = new Set(scriptPaths(REPO_ROOT, readLock(REPO_ROOT).roots));
+    const loose = scriptPaths(REPO_ROOT, tops).filter((p) => !covered.has(p));
+    expect(loose).toEqual(Object.keys(outside).sort());
   });
 
   it('is written in the format art:pin writes', () => {

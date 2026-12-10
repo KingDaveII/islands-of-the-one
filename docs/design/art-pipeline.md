@@ -17,7 +17,7 @@ canvas, the animation table, facings) and `palette.json` from `@iot/shared`, so 
 | `pnpm art:build --all` | Builds every recipe in `art/sheets/`. |
 | `pnpm art:check` | Rebuilds every recipe in memory and fails if any committed output differs byte for byte, or is missing. |
 | `pnpm art:build item-icons` | Rebuilds the item-icon review board, `art/review/item-icons.png`, from the committed icon sheet (below). |
-| `pnpm art:pin <script>` / `--all` | Reruns ART's drawing scripts under `art/clean/` and pins what they read and wrote ("Hand-drawn sheets" below). Needs `python3` with Pillow (`PYTHON` picks another). |
+| `pnpm art:pin <script>` / `--all` | Reruns ART's drawing scripts under `art/clean/` (and the generators under the lock's `roots`) and pins what they read and wrote ("Hand-drawn sheets" below). Needs `python3` with Pillow (`PYTHON` picks another). |
 
 `pnpm check` runs the same check as a test (`packages/art-pipeline/test/check.test.ts`), so a hand-edited
 sheet, review image or report fails CI. Change the recipe or the source files and rebuild instead.
@@ -29,7 +29,8 @@ from a recipe: `field-ground/ground.py`, `plot-looks/looks.py`, `hung-weapons/hu
 `icons.py`, the glyph sheets, the composed tiles, the props and the cleaned Kindled frames, every `.py` there.
 CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinned by hash (#255):
 
-- `pnpm art:pin <script>` reruns the script (a path, or a folder under `art/clean/` for all its scripts) with
+- `pnpm art:pin <script>` reruns the script (a path, or a folder for all its scripts: its repo path, or its
+  path under `art/clean/`) with
   an audit hook that records every file it opens (`packages/art-pipeline/py/trace.py`), then writes, in
   `packages/art-pipeline/hand-drawn.lock.json`, the sha256 of every repo file it read (the script itself, the
   modules it imports, raw frames, built sheets; for `palette.json` and `items.json` the part named in
@@ -39,7 +40,34 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
 - `pnpm art:check` (and so `pnpm check`) compares those hashes with the files, without Python. It fails when a
   script changed and was not rerun, when a file a script read changed under it (a palette colour, a new item id
   in `items.json`, a rebuilt sheet it draws on), when a drawn file was edited by hand or is missing, and when a
-  script under `art/clean/` is neither pinned, imported by a pinned one, nor in the lock's `skip` list.
+  script under `art/clean/` or one of the lock's `roots` is neither pinned, imported by a pinned one, nor in the
+  lock's `skip` list.
+- `roots` (edited by hand, kept by `art:pin`) lists where else Python generators with committed outputs live
+  (#289): repo-relative folders (every `.py` under them counts, as under `art/clean/`) or single `.py` files,
+  without a trailing slash. `art/clean/` is always walked and is not listed.
+
+  ```json
+  "roots": ["art/raw", "docs/tasks", "packages/shared/test/fixtures", "tools"]
+  ```
+
+  - Pinned from them: `art/raw/g13b-job1/reduce_icons.py` (the 16 px icons beside their 32 px picks) and the five
+    test-fixture scripts in `packages/shared/test/fixtures/` (each draws its `.png` and `.json`; `kindled-fixture.py`
+    reads the clay tones, which is why `clay` is in `palette.json`'s `jsonFields`).
+  - Skipped, with the reason in the lock: `tools/bitmap-fonts.py` (the font atlases in
+    `packages/shared/assets/fonts`). It needs freetype-py, fontTools and brotli besides Pillow, and it reads every
+    client scene, render and game source file for its character set, so a pin would fail on each client change.
+    Its own `python3 tools/bitmap-fonts.py --check` compares the committed atlases where those libraries are
+    installed; `pnpm check` does not run it. Also skipped: `tools/measure-points.py` (a one-off that wrote
+    kindled-ash's first points into its recipe, where ART corrects them by hand), `tools/screenshot-strips.py` (takes a folder as its argument) and
+    `docs/tasks/steering-ground/scene.py` (takes its output paths as arguments; the `scene.svg` beside it was
+    reformatted after it was drawn).
+  - A walk never enters `node_modules`, `dist`, `__pycache__` or `.git`. A root that no longer exists fails the
+    check.
+  - Outside every root, and so not checked: `packages/art-pipeline/py/trace.py` (the tracer),
+    `docs/design/reference/old-letters-transliteration.py` (a reference that writes no file) and
+    `apps/steering/tools/scene.py` (the steering app's, a protected path). A test in
+    `packages/art-pipeline/test/handDrawn.test.ts` lists these three and fails on any other `.py` in the repo that
+    no root covers: add its folder to `roots`, or the file to that list with the reason.
 - `skip` (edited by hand, kept by `art:pin`) lists the scripts that cannot be rerun as they are, each with its
   reason: the one-off passes over raw frames that take folders as arguments (`kindled-ash/_scripts/blade_ew.py`
   and its kin; their output is cleaned frames, which the recipe downstream checks), and report-only tools.
@@ -49,15 +77,15 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
   ```json
   "jsonFields": {
     "packages/shared/data/items.json": ["items/*/id"],
-    "packages/shared/data/palette.json": ["elements", "tokens"]
+    "packages/shared/data/palette.json": ["clay", "elements", "tokens"]
   }
   ```
 
   - A field is a path of keys joined by `/`; `*` stands for every key of an object or every element of an
     array. `items/*/id` is every item's id, `tokens` the whole `tokens` object. The part keeps the file's
     shape and order (an array keeps its length), so a new, removed, renamed or reordered item is a change, and
-    so is any colour under `tokens` or `elements`. An item's name, card text, `from` line or stack limit, and
-    the palette's `source` note, `signals`, `clay` and `remembranceOutfit`, are outside the parts: changing
+    so is any colour under `tokens`, `elements` or `clay`. An item's name, card text, `from` line or stack limit, and
+    the palette's `source` note, `signals` and `remembranceOutfit`, are outside the parts: changing
     them passes `pnpm check` with no re-pin. The pinned hash is the sha256 of the part written as compact JSON,
     so the file's layout does not count either. One list per file, for every script that reads it; a JSON file
     not listed is pinned whole, as before.
@@ -78,8 +106,8 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
   `controller-glyphs-12px.png`) both pin its final hash; re-pinning one reruns the other too.
 - Text inputs (`.py`, `.json`, …) are hashed with CRLF read as LF, so a checkout that converts line endings
   (Windows with `core.autocrlf`) still passes; PNGs are hashed byte for byte.
-- Every `.py` under `art/clean/` counts, tracked or not: an untracked scratch script there fails a local
-  `pnpm check` with "is not pinned". Keep scratch files outside `art/clean/`, or pin or skip them.
+- Every `.py` under `art/clean/` and the `roots` counts, tracked or not: an untracked scratch script there fails
+  a local `pnpm check` with "is not pinned". Keep scratch files outside them, or pin or skip them.
 - A script that draws its sheet the same way every run is what makes this work: seed any randomness (as
   `ground.py` and `looks.py` do) and write PNGs with Pillow's defaults.
 
@@ -622,7 +650,10 @@ unless the message says otherwise; read failures give the file's own.
 | `…: jsonFields must map a .json path to a list of fields such as "items/*/id"` | The lock's `jsonFields` is malformed: each entry is a `.json` path and a non-empty list of `/`-joined keys. |
 | `<file>, read by <script>, is missing: …` | Restore the file, or change the script so it no longer reads it, and rerun. |
 | `<file> differs from what <script> draws: … (never edit a drawn file by hand)` / `<file> is missing: run pnpm art:pin <script> …` | The drawn file was edited or deleted. Move the change into the script and rerun it. |
-| `<script> is not pinned: run pnpm art:pin <script> and commit packages/art-pipeline/hand-drawn.lock.json, or add it to its skip list with the reason` | A new script under `art/clean/`: pin it, or skip it with the reason if it takes arguments or only reports. |
+| `<script> is not pinned: run pnpm art:pin <script> and commit packages/art-pipeline/hand-drawn.lock.json, or add it to its skip list with the reason` | A new script under `art/clean/` or one of the lock's `roots`: pin it, or skip it with the reason if it takes arguments or only reports. |
+| `<root> is in roots of … but no longer exists: remove it` / `… but is neither a folder nor a .py file: remove it` | A folder or script named in the lock's `roots` was moved or deleted (or the entry names another kind of file): fix or remove the entry. |
+| `…: roots must list repo-relative folders or .py files such as "tools", each once, without a trailing slash` | The lock's `roots` is malformed: a list of repo-relative paths, no `..`, no leading or trailing `/`, none twice. |
+| `<arg> names no script under art/clean/ or the roots of …` (from `art:pin`) | The path or folder given to `art:pin` holds no script the lock covers: check the spelling, or add its folder to `roots`. |
 | `<script> is pinned in … but no longer exists` / `<script> is in the skip list of … but no longer exists: remove it` | A script was moved or deleted: `pnpm art:pin --all`, or remove its `skip` line. |
 | `<script> wrote no committed file: …` (from `art:pin`) | The script wrote nothing tracked by git and nothing imports it: skip it with the reason. |
 | `<script> failed (exit <n>): …` (from `art:pin`) | The script itself failed; its last lines of output follow. A `KeyError` on a `jsonFields` file means the script uses a field outside the pinned part: add the field to the list. |
