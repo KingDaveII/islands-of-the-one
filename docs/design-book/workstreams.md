@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-10 | After #275: the `lie_down` contract in `sprites.md` (§4 row and the engine notes) now says sleep plays it after `sit` in the sit's facing, held until `sleepLieMs`; a doc sync, made by ART | Sprites contract | ART DIRECTION |
 | 2026-12-10 | #285: the rack panel draws each weapon's 16 px icon in a 24 px cell (`itemSlot` at 24 px), lit for Taken or TAKE and sunken for not ready; the panel is 30 px wider so the card wrap is unchanged; the pack has no weapon entries to draw (weapons live only on the rack, `inventory.md`, `holding.md` §14) | Holding / rack panel | MAIN |
 | 2026-12-10 | #283: the menu gear shows the hand cursor on the holding (mouse and keyboard only, only while the scene would take the click, checked every frame; `game/gearCursor.ts`); in a run the OS cursor stays hidden over it (`controls.md` §2, the reticle is the cursor); the smoke test waits for the hand before clicking the gear | Client / controls | MAIN |
 | 2026-12-10 | #281, #284 wired: Esc and Options in a run feed the gear's `TapAgain`; the line follows the arming input (`LEAVE_RUN_LINES` in `game/tapAgain.ts`), another kind re-arms instead of confirming; Esc key repeats and an Options press already held when the run starts do not count; the run scene never reads Start as a menu confirm | Controls | MAIN |
