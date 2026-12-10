@@ -61,8 +61,8 @@
     "frames": 168,
     "offPalette": 0,
     "maxDeltaE": 0,
-    "outlineGaps": 930,
-    "masked": 12698
+    "outlineGaps": 926,
+    "masked": 12427
   },
   "flags": {
     "seam": [
@@ -2657,9 +2657,9 @@
       "dx": 0,
       "dy": 0,
       "shift": -2,
-      "outlineGaps": 2,
-      "colours": 9,
-      "masked": 218
+      "outlineGaps": 0,
+      "colours": 10,
+      "masked": 58
     },
     {
       "name": "lie_down_S_2",
@@ -2669,9 +2669,9 @@
       "dx": 0,
       "dy": 0,
       "shift": -2,
-      "outlineGaps": 2,
-      "colours": 11,
-      "masked": 171
+      "outlineGaps": 0,
+      "colours": 9,
+      "masked": 60
     },
     {
       "name": "lie_down_E_0",

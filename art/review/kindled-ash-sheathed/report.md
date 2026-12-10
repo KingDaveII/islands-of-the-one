@@ -7,8 +7,8 @@ Kind kindled, outline player, cell 96×80, origin (48, 64).
 
 - Frames: 168.
 - Off-palette pixels snapped: 0 (largest ΔE 0).
-- Outline gaps (edge pixels not in an outline colour): 930.
-- Masked skin pixels: 12698.
+- Outline gaps (edge pixels not in an outline colour): 926.
+- Masked skin pixels: 12427.
 - Loop seam flags (last → first above 1.5× the mean change): walk_S.
 - Body bob flags (top row moves more than 2 px): none.
 - Held frames (identical neighbours): none.
@@ -241,8 +241,8 @@ Shift: rows the grounding moved the frame against its canvas's row 53 (positive 
 | sit_S_0 | `art/clean/kindled-ash-sheathed/sit/south 0` | 0 | 0 | -2 | 0, 0 | 0 | 12 | 165 |
 | sit_E_0 | mirrored from `art/clean/kindled-ash-sheathed/sit/west 0` | 0 | 0 | -2 | 0, 0 | 0 | 11 | 78 |
 | lie_down_S_0 | `art/clean/kindled-ash-sheathed/lie_down/south 0` | 0 | 0 | -2 | 0, 0 | 0 | 11 | 191 |
-| lie_down_S_1 | `art/clean/kindled-ash-sheathed/lie_down/south 1` | 0 | 0 | -2 | 0, 0 | 2 | 9 | 218 |
-| lie_down_S_2 | `art/clean/kindled-ash-sheathed/lie_down/south 2` | 0 | 0 | -2 | 0, 0 | 2 | 11 | 171 |
+| lie_down_S_1 | `art/clean/kindled-ash-sheathed/lie_down/south 1` | 0 | 0 | -2 | 0, 0 | 0 | 10 | 58 |
+| lie_down_S_2 | `art/clean/kindled-ash-sheathed/lie_down/south 2` | 0 | 0 | -2 | 0, 0 | 0 | 9 | 60 |
 | lie_down_E_0 | mirrored from `art/clean/kindled-ash-sheathed/lie_down/west 0` | 0 | 0 | -2 | 0, 0 | 0 | 11 | 128 |
 | lie_down_E_1 | mirrored from `art/clean/kindled-ash-sheathed/lie_down/west 1` | 0 | 0 | -2 | 0, 0 | 1 | 9 | 111 |
 | lie_down_E_2 | mirrored from `art/clean/kindled-ash-sheathed/lie_down/west 2` | 0 | 0 | -2 | 0, 0 | 10 | 11 | 77 |
