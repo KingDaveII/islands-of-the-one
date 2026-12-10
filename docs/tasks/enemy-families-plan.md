@@ -5,6 +5,14 @@ into tasks of **at most one session each**, each with its replay test, and says 
 playable first. Nothing here is built yet, and none of it is approved: the task list at the end is for
 David to approve, and the producer files the approved rows as issues.
 
+**Status, 2026-12-10 (#263): EF-1 is built, but for one step.** The generic enemy type, the enemy table,
+the kind-to-count waves, `enemyRules` with its rule test, the behaviour pin, `arenaWith(kinds)` and
+`families.test.ts` are in. Still to do, as one commit of its own: the hashed state keeps the key
+`husks` for the enemy list and the value `'husk'` for the hook's pull, because renaming them
+(`s.enemies`, `'enemy'`) is the one change in EF-1 that moves the golden hashes (the two in
+`packages/sim/test/` and the smoke test's replay hash), and the session's producer asked that no golden
+move without a word first. §1 below describes the sim before EF-1.
+
 Sources: `docs/design-book/game-design.md` → Enemy mechanics per family (the specs, with tonight's two
 changes: the Figurehead's slam has a 400 ms startup with the rail cell marked first, and the Chorister's
 chant is not pink), `docs/design/readability.md` §2b/§2c (ART's telegraph shapes and the rail),
