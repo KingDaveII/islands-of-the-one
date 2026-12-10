@@ -2318,6 +2318,24 @@ Card text grows more personal the deeper the glass comes from (§8).
 | **Pale grain** (from pale barley) | *Grain the color of old paper. It tastes of nothing and fills you up.* | For Cooking |
 | **Ration** (plural: rations) | *Hard bread wrapped in sailcloth, from a sailor's pack. Nobody came back for it.* / *It tastes of little and fills you up.* | The first consumable (decided; game-design, Combat, The Ration). From the sailor's pack (§14.17); card cited as CV2-I01. Plural for the float: +2 rations |
 
+**From lines** (2026-12-10, #290). The tooltip's last line is "From: " and the item's `from` text (`items.json`, optional). Rules: lower-case except proper names and glossary terms (Kesh, Concord, Husks); at most about 30 characters (the Ration's length); plain ASCII letters, digits and basic punctuation only; a semicolon between two sources, the nearest source first; say where the item comes from, never what it does. Rings are written with Roman numerals. The last column says what a line rests on: **game** means a source the game has today (`stations.json`, `holding.md`, Kesh's gifts, the rack), **book** means a source the book has decided that the game does not have yet; when the game gains the source, the line is already right, and when a source changes the line changes with it.
+
+| id | from | Rests on |
+| --- | --- | --- |
+| sealed-gin | Concord counters; trade | book (§16.2: counters, trade; no gin source in the game yet) |
+| wild-sliver | Kesh's gift; Husks; wrecks | game for Kesh's gift (`holding.md` §10); book for Husks and wrecks (§16.2) |
+| glass-chip | Husks and wrecks, rings II-III | book (§16.2) |
+| deep-glass | deep Husks, rings IV-V | book (§16.2) |
+| twisted-log | twisted trees | game (the twisted trees station) |
+| black-stone | stone outcrop | game (the stone outcrop station) |
+| streaked-stone | pale veins in black stone | book (§16.3: the unnamed first sighting; the outcrop yields only black stone today) |
+| grey-seeds | Kesh's gift; fields | game (Kesh's four seeds; a field's sow item) |
+| pale-grain | grown in fields | game (the field plot's yield) |
+| ration | cooked from pale grain; chests | game (already in data) |
+| hookblade | the first wreck's rack | book (§14.5, §16.5; the game gives all three weapons on the rack today) |
+| sling | the first wreck's rack | book (same) |
+| keelmaul | the first wreck's rack | book (same) |
+
 ### 16.4 Ships and sailing gear
 
 - **Shell-raft:** curved plates of pale shell lashed with rope; no Veil, no sail; it only drifts. Every Kindled wakes on one.
