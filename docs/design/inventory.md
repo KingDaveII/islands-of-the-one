@@ -8,6 +8,9 @@ authority: the client sees items and asks for moves, never changes them.
 [`packages/shared/data/items.json`](../../packages/shared/data/items.json) lists every item, in
 display order, and [`packages/shared/src/items.ts`](../../packages/shared/src/items.ts) validates it
 on load (`validateItemsData`; a bad file throws, and `packages/shared/test/items.test.ts` fails).
+`pnpm content:check items.json` says what is wrong with an edit, one line per problem, and also checks
+that every item has its 16 px cell in ART's `item-icons` sheet (`itemIconProblems`; a missing cell
+names ART). [`content.md`](content.md) has the command and the message format.
 
 | Field         | Rule                                                                                                      |
 | ------------- | --------------------------------------------------------------------------------------------------------- |

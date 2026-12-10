@@ -81,6 +81,8 @@ Each is one session or less, on its own branch from the latest `main`, one PR, `
 
 ### CP1. The check: registry, command, message format, rooms (size M)
 
+Done in session 2026-12-10-1545 (#257); what was built is described in `docs/design/content.md`. Two things the plan did not spell out, decided there: `rooms.json`'s cap is `maxCols` 64 and `maxRows` 64, and a template needs at least one door (a room nobody can leave ends the run).
+
 - `content.ts` (`CONTENT_FILES`), `content-checks.ts` (the shared helpers), the `content:check` CLI and root script, the "every data file is registered" test.
 - `validateRoomsData` with §4's rules, loaded through the same pattern; `data.ts` exports the validated templates; `roomFromTemplate` no longer pads.
 - The item icon check moves from a bare `expect` to a problem in the §2 format naming ART; `creationProblems` and `skills.json`'s loader return the `{ ok, problems }` shape.

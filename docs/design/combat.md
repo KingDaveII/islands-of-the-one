@@ -315,6 +315,11 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   | `D`      | exit door    |
   | `C`      | chest        |
 
+  The file is validated on load (`validateRoomsData`): even rows, legend characters only, a closed
+  border, one `P`, at least one `S` and one door, every `S`, `D` and `C` reachable from `P`, and the
+  chest clearance. The sim takes only checked templates and never pads a row. The rules and the
+  messages are in [`content.md`](content.md) ("Room templates").
+
 - **Waves:** each room has its waves in `run.rooms[i].waves`. The door opens when the last wave is
   dead, and walking into it loads the next room. Room 3 is the tough one, with Nutshells.
 - **Chests:** every room has one (`C`). A chest is solid (§2). It opens when the Kindled touches
