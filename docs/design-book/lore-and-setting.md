@@ -616,7 +616,8 @@ flowchart TD
 - **Ranks:** *Scratchers* (boarding grunts), *Veil-Cutters* (slash your Veil to expose your crew to erosion), *Choristers of the Fled* (support casters who chant to erase buffs), *Figureheads* (below), *Blank Captains* (faces of smooth clay with מת pressed into the brow).
 - **Figureheads.** Every ship's figurehead is carved for its ship's name, and sailors of the Hollow will tell you the name lives in it. When the Unwritten strip a captured ship's name from its prow, the figurehead wakes with the name trapped inside: a carved saint, maiden or beast crawling on legs of rope and barnacled timber, singing the lost name under its breath. Unwritten crews chain them on deck and loose them in boarding fights. Heavy and slow, a Figurehead grabs a player and drags them toward the rail. Speaking its name back stuns it: a Scribing rubbing of the ship's name, read aloud. Sailors' dread of a ship stripped of its name is old lore \[R26\].
 - **Pixel art:** ragged sailors whose sprites lose pixels at the edges; the older the raider, the more "missing" they are. Figureheads keep their painted colors but move wrong, like puppets with cut strings.
-- **Behavior:** they board fast and disrupt, steal Sparkglass before they kill, and some surrender and leave *messages* instead of loot.
+- **Behavior:** they board fast and disrupt, steal Sparkglass before they kill, and some surrender and leave *messages* instead of loot (the pool is §6.6.1). A surrendered Scratcher speaks in the Unwritten's own manner: plain, short, a little ashamed, never begging for a particular outcome, because what a Kindled may do to a kneeling raider is David's call (ticket #218).
+- **Frayed (draft, only if ticket #216 is answered yes).** The Veil-Cutter's Cut slices the thread that ties a Kindled's light to their Name, so for a few moments the Hollow leans in on them. In-world it is the same cut that unpicks a ship's Veil, made small. The card is in §6.6.2. If #216 is answered no, the Cut is plain damage and nothing in this bullet is used.
 - **Appears in:** boarding fights, wrecks, raider-fleet map events, attacks on Work supply routes.
 
 ### 6.3 The Choirs: *the jailers of the way*
@@ -626,9 +627,9 @@ flowchart TD
 
 | Rank | Unit | What it is | Pixel art and behavior |
 | --- | --- | --- | --- |
-| Lowest | **Malakhim** ("messengers") | The Chariot's heralds | Paper-white, faceless figures in long linen girded with a thin gold cord, under a plain halo disc, each carrying a folded warning in the Choir hand; the ones that roam dungeons also carry a thin messenger's staff. The Scriptorium sells a partial cipher; the community finishes it (§4.5). They sometimes deliver lore instead of attacking \[R18, R28\]. |
+| Lowest | **Malakhim** ("messengers") | The Chariot's heralds | Paper-white, faceless figures in long linen girded with a thin gold cord, under a plain halo disc, each carrying a folded warning in the Choir hand; the ones that roam dungeons also carry a thin messenger's staff. The Scriptorium sells a partial cipher; the community finishes it (§4.5). They sometimes deliver lore instead of attacking \[R18, R28\]. A delivering Malakh never starts a fight: its word is its whole errand, and it turns on you only if struck, after which the word is lost (confirmed 2026-12-10; it fits §15.4, where a Herald never attacks at a waymark). The offer lines are §6.6.3. |
 | Top triad | **Ophanim** (Wheels) | The Chariot's wheels: a wheel within a wheel, rims full of eyes \[R8\] | Concentric rotating rings studded with blinking eyes. They come in fours and never turn as they move; beams fire wherever an eye is open, and players close eyes by hitting them. |
-| Top triad | **Seraphim** (Burning Ones) | The Chariot's fire, with six wings: two cover the face, two the feet, two fly \[R9\] | Six-winged flame sentinels. Phase 1 they shield the face (invulnerable), phase 2 the feet (grounded), phase 3 they fly and attack. Each change is telegraphed by a three-beat chant, "Holy, holy, holy" (ΑΓΙΟΣ). |
+| Top triad | **Seraphim** (Burning Ones) | The Chariot's fire, with six wings: two cover the face, two the feet, two fly \[R9\] | Six-winged flame sentinels. Phase 1 they shield the face (invulnerable), phase 2 the feet (grounded), phase 3 they fly and attack. Confirmed 2026-12-10: the veil of the first phase is two wings folded over the face, so the **core is invulnerable** while only the **face plating**, the wings' outer feather-plates, can be broken; forcing them open is the Kindled's doing, but the Seraph also unveils on its own when the hymn's first verse runs out (the 14 s cap), because a Seraph covers its face only for as long as it sings, so the phase can be broken but not waited out. Each change is telegraphed by a three-beat chant, "Holy, holy, holy" (ΑΓΙΟΣ). |
 | Top triad | **Cherubim** (Gatekeepers of the Turning Blade) | The Chariot's bearers, set to guard the way with a turning flame \[R10\] | Four-faced (human, lion, ox, eagle) door-guards with an orbiting sword that sweeps the room; each face has its own pattern. Boss-tier. Their doors are closed with Solomonic seals (§4.5). |
 
 - **Appears in:** wherever the Chariot left something to guard. Ruins from before the Breaking were its waystations. Wheel-Pillars are pieces of the Chariot itself, so its crew still tends them. Deep dungeons lie on the way to the center, which the Choirs were ordered to keep closed. And in world events they come out wherever someone gets close to the center, such as a Work nearly finished.
@@ -639,7 +640,7 @@ flowchart TD
 - **Who the Nephilim are.** The Watchers' children with the first peoples (§2.2): the **Nephilim**, too big for the Adamah and always hungry, half of the Choirs and half of the ground \[R6\]\[R7\]. The Scriptorium's *Giants' Tablets* tell how two of them, **Ohya** and **Hahya**, dreamed of the end: a garden tended by gardeners and then destroyed by water and fire, and a tablet thrown into the water until all but a few names were washed away. They sent **Mahaway**, a giant who could fly, to have the dreams read. A third, lesser giant lies under Netzach. The Tablets never name him, so the Scattered call him Almoni (אלמוני), the everyday word for someone whose name nobody knows.
 - **Why they sleep (official).** When the Breaking came, only the giants were big enough to hold the falling land. They lay down beneath the largest Shards and became them: the Sleeper-Pillars. The Concord calls them "the Givers".
 - **Why they sleep (secret).** They were condemned, as their fathers were. The Watchers were chained; their sons were made to sleep, holding the world up with their bodies while they dream its end. Fathers and sons are both prisoners under the cities (Layer 3).
-- **Dream-Spawn.** The dreams pool in the caves under Sleeper Shards and take shape. Ranks: *Hungerlings* (the giants' appetite given legs), *Felled Gardeners* (from the dream of the garden destroyed), *Tablet-Wraiths* (carrying dripping tablets whose names wash away as they fight), **Mahaway** (a winged mini-boss carrying tablets between Sleeper Shards), and each Sleeper's **dream-lord** at the bottom of its dungeon.
+- **Dream-Spawn.** The dreams pool in the caves under Sleeper Shards and take shape. Ranks: *Hungerlings* (the giants' appetite given legs), *Felled Gardeners* (from the dream of the garden destroyed), *Tablet-Wraiths* (carrying dripping tablets whose names wash away as they fight), **Mahaway** (a winged mini-boss carrying tablets between Sleeper Shards), and each Sleeper's **dream-lord** at the bottom of its dungeon. A dream-lord is the Sleeper's dream standing up in the giant's likeness; it has its own title, never the giant's name, and killing it does not wake the Sleeper or free the Pillar (names and looks: §6.6.4).
 - **Pixel art:** wrong-scale things: tiny giants, huge infants, figures with too many shadows. The palette shifts toward warm flesh tones and night blue.
 - **Behavior:** floors rearrange and enemies "re-dream" (respawn with mutated stats) if the player lingers; the dream changes with the Works the server has finished.
 - **Appears in:** Sleeper-Pillar caves, deep dungeons in the outer rings, and as adds in world-boss fights.
@@ -659,6 +660,98 @@ The Scattered say three beasts were made before the Bowls, one each for sea, lan
 | **The Eclipse** | The Ziz, whose wings shut out the light | A bird whose wingspan darkens the whole Hollow during the event; erosion speeds up while it flies | All Writs drain faster during the event |
 
 **Secret:** the Concord sells world-boss events as "defense." In truth the Menders *need* the Withheld dead: their flesh is the missing mortar of the Mending. That is the Feast, the banquet of the three beasts, reinterpreted. Every kill advances a hidden Mending counter.
+
+### 6.6 Words and names for the enemy specs (2026-12-10, #226, #224)
+
+What the specs in `game-design.md` (Enemy mechanics per family) and `docs/tasks/enemy-families-plan.md` ask LORE for. Everything the game will draw is plain ASCII (letters, digits, `. , ' -` and `?`), in the glossary's terms, and no sequence of Old Letters appears anywhere in this section, so nothing needs the safe-letters filter.
+
+#### 6.6.1 The Scratcher's surrender pool (UN-2)
+
+One line is drawn by the seeded index when a Scratcher kneels. **12 lines, each at most 40 characters** (the longest is 38). They are spoken by a raider with a Name struck out, so they are plain and a little ashamed. None begs for mercy, none promises to leave and none threatens, so they hold whatever ticket #218 (may a kneeling Scratcher be killed, and what it costs) is answered, and "the glass" is only the handful the spec says it drops, so they also hold whatever #217 (escaped glass) is answered. If a later answer wants a line that names the choice (spare or strike), it goes in a second pool.
+
+| # | Line | Chars |
+| --- | --- | --- |
+| 1 | I am done. The rope was never mine. | 35 |
+| 2 | Somebody should know I was here. | 32 |
+| 3 | It stopped hurting when the name went. | 38 |
+| 4 | I cannot remember my first letter. | 34 |
+| 5 | The ship was hungry. So was I. | 30 |
+| 6 | Say my crew's name when you pass. | 33 |
+| 7 | The Captain has no face. Mind that. | 35 |
+| 8 | Take the glass. It never warmed me. | 35 |
+| 9 | I scratched it out myself. Why? | 31 |
+| 10 | Mine is blank now. Do not read it. | 34 |
+| 11 | Nobody left a trace for me. | 27 |
+| 12 | It was quieter before I fled. | 29 |
+
+Lines 4 and 9 hint at the struck aleph (§6.2) and line 7 at the Blank Captains; line 6 is a seed for a later Unwritten defector (Ret, §11.2). Nothing here reveals the First Who Fled.
+
+#### 6.6.2 Frayed: card text (draft, only if ticket #216 is answered yes)
+
+Not for the game until David says a third status is allowed. If he says no, delete this subsection and the Veil-Cutter's Cut is plain damage. The card says what the status is, never its numbers (the +25% and the 6 s are GAME DESIGN's effect line, shown apart).
+
+- **Name:** Frayed
+- **Card:** Something cut the Veil around you, and the Hollow leans in. Everything hurts more until it mends. (104 characters)
+- **When it ends by time, or on a perfect dodge or a cure:** The Veil holds again. (21 characters)
+- **Cure items** (a Live Coal, a status draught) would say "mends the Veil" in their own cards; they are not written yet.
+
+#### 6.6.3 The Malakh's offer pool (CH-1)
+
+A delivering Malakh offers one line, once, by the seeded index. Everything a Malakh says is true (§15.4), nothing names the One or the Throne's maker, and none depends on ticket #220 (where the Cherub guards). **12 lines, at most 40 characters** (the longest is 37). The game shows the translation; the Choir hand itself is ART's and the cipher's (§4.5), and the in-game text is our own words, never Angelical.
+
+| # | Line | Chars |
+| --- | --- | --- |
+| 1 | The way is guarded. It always was. | 35 |
+| 2 | Ten bowls fell. Some things stayed. | 35 |
+| 3 | Five ranks went down. None came back. | 37 |
+| 4 | A seat was made before the bowls. | 33 |
+| 5 | The sleepers hold the ground up. | 32 |
+| 6 | Go no nearer the center. | 24 |
+| 7 | We carry. We do not choose. | 27 |
+| 8 | Count your steps. We counted ours. | 34 |
+| 9 | The light you carry was not yours. | 34 |
+| 10 | Eyes were made to be closed. | 28 |
+| 11 | We are not kind. We are true. | 29 |
+| 12 | Fire sings before it burns. | 27 |
+
+Lines 10 and 12 are fair warnings for the Ophanim and the Seraphim. Line 9 is the one line that points at the Kindled's origin (§7) and can be held back for a later ring if GAME DESIGN wants the pool to stay harmless in Ring I.
+
+#### 6.6.4 The three dream-lords (names and looks)
+
+Each Sleeper's dream-lord is the dream taking the giant's shape. Titles, not names, because a dream has no Name to read back. Shared look, from ART's Dream-Spawn palette (warm flesh tones and night blue, shadows doubled): wrong in scale, a body that does not agree with itself, two shadows that fall different ways.
+
+| Sleeper (city, ring) | Title | Look | What it dreams | Fit with the spec |
+| --- | --- | --- | --- | --- |
+| **Almoni** (Netzach, II) | **the Unnamed Child** | A huge infant seated in the cave, one hand giant and the other tiny, its face smooth and blank like a tablet never written on; its mouth is the only thing that moves. | Being born without a name | The template as written is its whole fight: the giant hand is the Reach, the yawn is the Yawn. It is the easiest dungeon's lord. |
+| **Hahya** (Chesed, III) | **the Last Gardener** | A giant gardener in a robe of leaves, drowned down one side (kelp-green, dripping) and burnt down the other (charred, glowing at the edges), a ring of cut hedge for a crown, pruning hooks for hands; one wet shadow and one burnt shadow. | The garden under water and fire | The Felled Gardeners are its servants, so they are its summons. |
+| **Ohya** (Chokhmah, IV) | **the Washed Scribe** | A giant kneeling at a slab, its torso itself a clay tablet down which writing runs in streaks of water; the face a smooth wet patch; one shadow that is a puddle. Three small marks are all that stays dry (drawn as scratches, not letters). | The tablet thrown into the water | Its tablets and the Tablet-Wraiths are its summons; Mahaway flies to it from Hahya's cave (§12.3). |
+
+For the Pillar dungeon pass (GAME DESIGN's, a proposal only): the Last Gardener's own pair could be a flood and a fire (water and fire from the dream), the Washed Scribe's a wash (writing on the floor erasing in a sweep) and a stroke (a reed laid down in a line); the Unnamed Child keeps Reach and Yawn. The drops are in 6.6.5.
+
+#### 6.6.5 Drop names (construct parts and dream materials)
+
+Display names and cards (what an item is, never what it does) for the loot data; `lead-dev` makes the ids. Cards are about 100 characters at most; the `from` text follows the §16.3 rules (30 characters at most, lower case but for glossary terms). Malakhim drop lore, not parts (§6.3), and the Choirs never drop Sparkglass.
+
+| Id (proposed) | Display name | Card | from |
+| --- | --- | --- | --- |
+| ring-plate | Ring-plate | A curved plate of paper-white metal from a ring within a ring. It never rusts and never quite cools. | Ophanim |
+| closed-eye | Closed eye | A glass eye from a rim, shut. It was open a moment ago. | Ophanim |
+| ember-feather | Ember feather | A feather of cooled flame, weightless and warm. It does not scorch what it lies on. | Seraphim |
+| face-plate-human | Human face-plate | A pale plate shaped like a face that has just understood something. | Cherubim |
+| face-plate-lion | Lion face-plate | A pale plate with a snarl set in it. The snarl is cold. | Cherubim |
+| face-plate-ox | Ox face-plate | A pale plate with a patient, heavy face. It looks at you the way a field does. | Cherubim |
+| face-plate-eagle | Eagle face-plate | A pale plate with a hooked brow and a stare that has not blinked in ages. | Cherubim |
+| blade-chip | Blade chip | A chip of the turning blade. Held in the palm, it keeps slowly turning. | Cherubim |
+| dream-wax | Dream-wax | Warm pale wax that forms where a dream has stood. It keeps the shape of whatever pressed it last. | Dream-Spawn |
+| milk-tooth | Milk tooth | A baby tooth as long as your hand. Somebody huge lost it, and was sorry. | Hungerlings |
+| bed-thorn | Bed thorn | A thorn from a bed that never bloomed. It is wet, and smells of cut grass and smoke. | Felled Gardeners |
+| dripping-slate | Dripping slate | A slate that is always damp. Whatever was written on it is running off. | Tablet-Wraiths |
+| bearer-strap | Bearer's strap | A leather strap worn into a groove by the weight of tablets. It is long enough for a giant. | Mahaway |
+| cradle-bead | Cradle-bead | A smooth bead, warm as a held hand. It rattles with nothing inside. | the Unnamed Child |
+| flooded-seed | Flooded seed | A seed that has been underwater and on fire. It is trying to sprout anyway. | the Last Gardener |
+| unwashed-name | Unwashed name | A chip of clay where one name stayed dry. You don't know it. It seems to know you. | the Washed Scribe |
+
+Notes. "Face-plate" is hyphenated like Ring-plate and Dream-wax; "Wheel" is not used for an Ophan part (a city's Wheel is a place, §9). The Unwashed name's art shows a scratch, not Old Letters; if ART wants letters on it, they go through the safe-letters filter first. A Keelmaul or Hook-thrust smith recipe for the plates is GAME DESIGN's.
 
 ## 7. The player's origin
 
@@ -791,6 +884,8 @@ Nine layers, from surface rumor to the unresolved deepest truth. Each layer is b
 | **the Fleet of the Seal** | The Concord's navy: tenders, sukkal cutters, tithe-barges, seal-ships | §3.1 |
 | **element seals** | Combat words grouped by fire, water, air and earth | §4.5 |
 | **Almoni** | The nameless giant under Netzach | §6.4, §12.3 |
+| **dream-lord** | A Sleeper's dream in the giant's shape, at the bottom of its dungeon: the Unnamed Child (Almoni), the Last Gardener (Hahya), the Washed Scribe (Ohya) | §6.6.4 |
+| **Frayed** | Draft status, only if ticket #216 is answered yes: the Veil cut around a Kindled by a Veil-Cutter | §6.6.2 |
 | **the Hush**; **the Tellings** | The night that ends each Telling, when the map tears in two; the nine-month cycles of the world | §13 |
 | **the Mended**, **the Kept-Apart** | The two halves of the torn world: Mercy and Severity | §13.2 |
 | **Writ post** | The stone post that grows up to hold a Writ; its warm crack points at the nearest Pillared City | §16.1 |
