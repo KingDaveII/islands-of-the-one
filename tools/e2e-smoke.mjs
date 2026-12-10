@@ -11,7 +11,8 @@
  * Path: an account and a Kindled through the API (as the screenshot scripts
  * do), the start screen, a click on HOLDING, the holding, Esc back to the
  * start screen, the holding again and a mouse click on the menu gear beside the
- * purse back to the start screen (#244, the hand cursor over it first, #283), a click on START RUN, then `__iot.startRun(SEED)` with the
+ * purse back to the start screen (#244, the hand cursor over it first, #283), the holding a third time and a fake
+ * pad's Options back to the start screen (#294), a click on START RUN, then `__iot.startRun(SEED)` with the
  * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
  * check: `replayHash(record())` must equal `hash()`, and the server's replay of
  * the run's log (`runSettle()`) must give the same hash, with the Rations it
@@ -318,6 +319,41 @@ async function main() {
   await page.mouse.click(gear.x, gear.y);
   await sceneActive('start');
   check('the gear led back to the start screen');
+
+  // The holding a third time, and back by the pad's Options (#294): a fake standard-mapping pad, button 9. It is
+  // let go and taken away again on the start screen, where a fresh Options press would start a run.
+  await click('start', 'HOLDING');
+  await until('the holding answered a third time', () => window.__iot.holding()?.response != null);
+  await page.evaluate(() => {
+    const pad = {
+      id: 'smoke pad',
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })),
+      timestamp: 0,
+    };
+    window.__smokePad = { pad, real: navigator.getGamepads.bind(navigator) };
+    navigator.getGamepads = () => [pad];
+  });
+  await frames(2);
+  if ((await page.evaluate(() => window.__iot.game.scene.isActive('holding'))) !== true)
+    throw new Error('a pad with nothing pressed left the holding');
+  await page.evaluate(() => {
+    Object.assign(window.__smokePad.pad.buttons[9], { pressed: true, touched: true, value: 1 });
+  });
+  await sceneActive('start');
+  await page.evaluate(() => {
+    Object.assign(window.__smokePad.pad.buttons[9], { pressed: false, touched: false, value: 0 });
+  });
+  await frames(2);
+  await page.evaluate(() => {
+    navigator.getGamepads = window.__smokePad.real;
+  });
+  await frames(2);
+  await sceneActive('start');
+  check("the pad's Options led back to the start screen");
 
   // Into a run by its button, then the fixed seed with the autopilot.
   await click('start', 'START RUN');

@@ -83,7 +83,10 @@ export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
  */
 export const MENU_BUTTONS = {
   confirm: [GLYPH_BUTTON.Cross ?? 0, GLYPH_BUTTON.Start ?? 9],
-  /** Options (Start): in a run, the leave rule's pad button like Esc (GAME DESIGN, 2026-12-10, #284); never a confirm there. */
+  /**
+   * Options (Start): in a run, the leave rule's pad button like Esc (GAME DESIGN, 2026-12-10, #284); never a confirm
+   * there. On the holding with nothing open it is the menu, as Esc (`holdingPadMenu`, #294).
+   */
   options: GLYPH_BUTTON.Start ?? 9,
   back: GLYPH_BUTTON.Circle ?? 1,
   controls: GLYPH_BUTTON.Triangle ?? 3,
@@ -117,6 +120,16 @@ export function padEdges(state: { prev: boolean[] }): number[] {
   const edges = now.flatMap((down, i) => (down && !(state.prev[i] ?? false) ? [i] : []));
   state.prev = now;
   return edges;
+}
+
+/**
+ * Whether this frame's pad presses open the menu on the holding (#294): Options, as Esc and the gear do, but only
+ * while nothing is open over the holding. With a panel, the talk box or build mode open Options stays what it was
+ * there, the menu convention's second confirm (`MENU_BUTTONS.confirm`), and Circle is the pad's way out. `edges` are
+ * `padEdges`' presses, so an Options held since the scene started waits for its release and a held one never repeats.
+ */
+export function holdingPadMenu(edges: readonly number[], open: boolean): boolean {
+  return !open && edges.includes(MENU_BUTTONS.options);
 }
 
 /** Which glyph family a hint is drawn in: keyboard caps and mouse buttons, DualSense (ps) or Xbox (xb). */

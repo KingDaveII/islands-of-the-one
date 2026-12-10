@@ -328,7 +328,9 @@ the Kindled and stops at the layout's edges.
 action cluster holds the USE button alone, over the pack button, whenever a prompt is up (the prompt shows its verb
 alone on touch); the **gear**, top right, is the `menu` binding: it closes what is open, else leaves for the start
 screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
-left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. The pad's
+Options is that `back()` too while nothing is open, so it leaves for the start screen as Esc does; with a panel, the
+talk box or build mode open it stays a confirm and Circle backs out (#294, [controls.md](controls.md) §6). **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control
@@ -344,7 +346,7 @@ headway gives up. Any stick or key, a new tap or anything opening stops the walk
 reach is still used. The server is never asked where the Kindled is.
 
 **Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
-the inventory; Esc, Circle or the gear backs out, all from `controls.json`): Use on the Writ post opens the Writ panel, or the Name screen first
+the inventory; Esc, Circle or the gear backs out, and Options with nothing open, the keys from `controls.json`): Use on the Writ post opens the Writ panel, or the Name screen first
 while the island has no Name (§9); Use on the holding store opens the inventory with the store pane; Use on the
 weapon rack opens the rack panel (§14);
 Use on a tree or the outcrop opens a small station panel
