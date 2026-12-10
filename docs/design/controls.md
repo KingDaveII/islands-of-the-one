@@ -260,7 +260,10 @@ below (the first click shows "Click again to leave the run." left of the gear, t
 leaves). A press on
 the gear is never a mouse button for the sim (`Controls.pointerTaken`: no LIGHT from the click), nor the scene's
 (build mode, the talk box); the away card still takes the first click. Off touch the room counter stays while the
-line shows (it is beside the gear, not on the counter's row). The touch layout is unchanged.
+line shows (it is beside the gear, not on the counter's row). On the holding the mouse on the gear shows the hand
+cursor, as over the pack button (#283; `gearHand` and `CursorSwap` in `game/gearCursor.ts`, checked every frame): with
+the keyboard and mouse as the device, and only while the scene would take the click (not over the away card). In a run
+it stays hidden and the reticle stays the cursor (§2; `handCursor: false`). The touch layout is unchanged.
 
 **Leaving a run: the gear, Esc and Options** (GAME DESIGN, Controls → Menu, decided 2026-12-10, #281 and #284). Until
 runs have a pause, three inputs leave a run by one rule (`TapAgain`, `game/tapAgain.ts`): the gear (tapped or

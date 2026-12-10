@@ -158,6 +158,8 @@ export class GameScene extends Phaser.Scene {
     this.touch = new TouchControls(this, {
       mode: 'run',
       layer: this.hudLayer,
+      // In a run the OS cursor is always hidden and the reticle is the cursor (controls.md §2): no hand over the gear (#283).
+      handCursor: false,
       uiZoom: () => this.uiFit.zU,
       avoid: () => Object.values(this.hud.panelRects()),
       // With a mouse or a pad the gear sits left of the room counter, top right (#244).
