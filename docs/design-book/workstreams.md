@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-10 | #282: the menu gear does not join the HUD panels that dither when a body is behind them: its face is already the permanent 50 % `ui-panel` checkerboard on every device, so a body behind it shows through; if it is ever drawn solid it joins them with the purse's trigger and hold (`readability.md` §3) | Readability | ART DIRECTION |
 | 2026-12-09 | A refused run start still gives the kit first (due anyway, given once by its ref); docs and test say so instead of "nothing written"; no run is recorded and an open run stays open (review of #272) | Runs / holding §14 | MAIN |
 | 2026-12-09 | The hand-drawn check reads CRLF as LF in text inputs (no `.gitattributes`), and pinned scripts that write the same file are rerun together (review of #255) | Art pipeline | MAIN |
 | 2026-12-09 | #270: the consumable slots (HUD Q/F and the inventory's two) draw ART's 16 px item icon at 1 UI px per px, so they grow from 14 to 20 px (`itemSlot` in `render/ui.ts`; the dodge slot stays 14 px, bottom-aligned with them, the top-left panel 6 px taller); lit (hollow-below inside) while holding some, sunken (hollow-deep) when empty, the icon in its own colours in both as on `art/review/item-icons.png`, the frame in focus while a Ration heals; the vector Ration glyph is gone and `render/itemIcon.ts` is the one way to draw an item cell (for #285) | Run HUD / Inventory | MAIN |
