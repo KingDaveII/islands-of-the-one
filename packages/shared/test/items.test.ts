@@ -113,12 +113,34 @@ describe('items.json', () => {
     );
     // Its tooltip's From line (GAME DESIGN, The Ration; #271): data, not client code.
     expect(itemDef('ration')?.from).toBe('cooked from pale grain; chests');
-    expect(itemDef('black-stone')?.from).toBeNull();
     expect(SKILL_NAMES.cooking).toBe('Cooking');
     expect(itemDef('wild-sliver')?.skill).toBeNull();
     expect(ITEM_KINDS).toEqual(['currency', 'sparkglass', 'material', 'consumable', 'lore', 'weapon']);
     for (const item of ITEMS) expect(item.kit === null, item.id).toBe(item.kind !== 'weapon');
     for (const skill of ITEM_SKILLS) expect(SKILL_NAMES[skill]).toMatch(/^[A-Z][a-z]+$/);
+  });
+
+  it("has LORE's From line for every item, word for word (lore-and-setting.md §16.3; #290)", () => {
+    expect(Object.fromEntries(ITEMS.map((i) => [i.id, i.from]))).toEqual({
+      'sealed-gin': 'Concord counters; trade',
+      'wild-sliver': "Kesh's gift; Husks; wrecks",
+      'glass-chip': 'Husks and wrecks, rings II-III',
+      'deep-glass': 'deep Husks, rings IV-V',
+      'twisted-log': 'twisted trees',
+      'black-stone': 'stone outcrop',
+      'streaked-stone': 'pale veins in black stone',
+      'grey-seeds': "Kesh's gift; fields",
+      'pale-grain': 'grown in fields',
+      ration: 'cooked from pale grain; chests',
+      hookblade: "the first wreck's rack",
+      sling: "the first wreck's rack",
+      keelmaul: "the first wreck's rack",
+    });
+    // Every item has one (a new item's is LORE's to write, in that table, before it ships), in the fonts' characters.
+    for (const item of ITEMS) {
+      expect(item.from, item.id).not.toBeNull();
+      expect(Array.from(item.from ?? '').filter((ch) => !DRAWABLE_CHARS.has(ch)), item.id).toEqual([]);
+    }
   });
 
   it("has every item's plural as data: count nouns take an s, mass nouns stay, grey seeds stay grey seeds", () => {

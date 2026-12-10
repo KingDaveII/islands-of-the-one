@@ -1,4 +1,4 @@
-import { controlsData, defaultTuning, PACK_SLOTS, slotsFor, type ControlAction, type InventoryResponse } from '@iot/shared';
+import { controlsData, defaultTuning, ITEMS, PACK_SLOTS, slotsFor, type ControlAction, type InventoryResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
   effectLine,
@@ -168,7 +168,7 @@ describe('the inventory screen layout', () => {
       text: 'Heavy, dense and faintly warm. Good for walls, hearths and anything that has to stay put.',
       count: '50 in pack',
       effect: null,
-      from: null,
+      from: 'From: stone outcrop',
     });
     expect(tooltipLines('wild-sliver', 3, 'store')).toMatchObject({
       kind: 'Sparkglass',
@@ -400,7 +400,9 @@ describe('the consumable slots', () => {
     // Not a consumable, or no heal in the tuning: no number line.
     expect(effectLine('black-stone')).toBeNull();
     expect(effectLine('later-thing')).toBeNull();
-    expect(tooltipLines('black-stone', 1, 'pack').from).toBeNull();
+    // Every item has its From line (#290); one the data does not know has none.
+    for (const item of ITEMS) expect(tooltipLines(item.id, 1, 'pack').from, item.id).toBe(`From: ${item.from}`);
+    expect(tooltipLines('later-thing', 1, 'pack').from).toBeNull();
   });
 });
 
