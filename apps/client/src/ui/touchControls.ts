@@ -21,7 +21,8 @@ import { ditherRect, icon, panel } from '../render/ui.js';
  * The gear shows on every device (GAME DESIGN, Controls → Menu, #244): with a
  * mouse or a pad it is the pointer layout's (`pointerLayout`: a 20 px gear left
  * of the top-right panel), and a left click on it is the same `onControl('gear')`
- * a tap is. Esc and Options stay the scenes' own shortcuts.
+ * a tap is (told apart by `via`, so a run's leave line says "Click", #281). Esc
+ * and Options stay the scenes' own shortcuts.
  *
  * ART's look (2026-10-20): the buttons are the plain HUD panel, a hollow-deep
  * face as the 50 % checker dither (every other pixel shows the world), a 1 px
@@ -71,8 +72,8 @@ export interface TouchControlsOptions {
   claim?: (pointer: Phaser.Input.Pointer, onControl: boolean) => boolean;
   /** A tap on the world (UI px): down and up, short and still, on nothing else. */
   onTap?: (x: number, y: number) => void;
-  /** The gear or USE let go on itself (USE also presses interact for the sampler). */
-  onControl?: (id: TouchControlId) => void;
+  /** The gear or USE let go on itself (USE also presses interact for the sampler); `via`: a finger or the mouse (the gear's line follows it, #281). */
+  onControl?: (id: TouchControlId, via: 'touch' | 'mouse') => void;
   /** A finger landed on the stick or a button: the scene drops what a tap started (the tap walk). */
   onTouch?: (zone: 'stick' | 'control') => void;
   state?: (id: TouchControlId) => TouchButtonState;
@@ -182,7 +183,7 @@ export class TouchControls {
       if (!p.wasTouch) {
         if (p.button !== 0 || !this.mouseGear) return;
         this.mouseGear = false;
-        if (this.hits(p)) opts.onControl?.('gear');
+        if (this.hits(p)) opts.onControl?.('gear', 'mouse');
         return;
       }
       const at = this.toUi(p);
@@ -209,7 +210,7 @@ export class TouchControls {
 
   private released(r: TouchRelease): void {
     if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y);
-    else if (r.kind === 'control') this.opts.onControl?.(r.id);
+    else if (r.kind === 'control') this.opts.onControl?.(r.id, 'touch');
   }
 
   /** A pointer on the UI grid (UI px): the canvas px over the UI zoom. */

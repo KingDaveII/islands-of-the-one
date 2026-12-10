@@ -74,7 +74,7 @@ export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
 
 /**
  * Menu navigation on a pad, by standard-mapping index: Cross or Start
- * confirms, Circle goes back, Triangle opens the controls screen, the D-pad
+ * confirms (in menus; in a run Options only arms leaving, `options`), Circle goes back, Triangle opens the controls screen, the D-pad
  * steps through choices and rows; on the inventory screen Square moves one
  * item (Cross the stack), L1/R1 switch tabs and R3 sorts; on creation's
  * Appearance step Square is RANDOM. Not bindings (controls.json
@@ -83,6 +83,8 @@ export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
  */
 export const MENU_BUTTONS = {
   confirm: [GLYPH_BUTTON.Cross ?? 0, GLYPH_BUTTON.Start ?? 9],
+  /** Options (Start): in a run, the leave rule's pad button like Esc (GAME DESIGN, 2026-12-10, #284); never a confirm there. */
+  options: GLYPH_BUTTON.Start ?? 9,
   back: GLYPH_BUTTON.Circle ?? 1,
   controls: GLYPH_BUTTON.Triangle ?? 3,
   inventory: GLYPH_BUTTON.Square ?? 2,
