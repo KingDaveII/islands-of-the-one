@@ -12,6 +12,7 @@ import {
   plotKindDef,
   plotLabel,
   shapeLetters,
+  SLEEP_LIE_MS,
   SLEEP_SIT_MS,
   TILE_SIZE_PX,
   TOAST_TEXT,
@@ -123,6 +124,7 @@ import { HOLDING_SHEET, preloadTileSheet } from '../render/roomTiles.js';
 import { simPx, worldPx } from '../render/scale.js';
 import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { preloadSpriteSheets, registerSpriteSheets } from '../render/spriteSheets.js';
+import { sleepCutMs } from '../render/sleepPose.js';
 import {
   blinkOut,
   body,
@@ -1234,8 +1236,9 @@ export class HoldingScene extends Phaser.Scene {
 
   /**
    * SLEEP (M2 Task 7, GAME DESIGN): the panel closes, the Kindled turns to the post and sits down against it (the
-   * `sit` row when the sheet has it, else idle, held) for `sleepSitMs`, then the scene cuts, with no fade, to the
-   * sleep scene, which logs out after `sleepMs`. This scene's shutdown stops the heartbeat; the active action keeps
+   * `sit` row when the sheet has it, else idle, held) for `sleepSitMs`, then, where the sheet has `lie_down` (#275),
+   * lies down in the same facing for `sleepLieMs` (`sleepPose`), then the scene cuts, with no fade, to the sleep
+   * scene, which logs out after `sleepMs`. This scene's shutdown stops the heartbeat; the active action keeps
    * running on the server up to the cap.
    */
   private sleep(): void {
@@ -1253,9 +1256,9 @@ export class HoldingScene extends Phaser.Scene {
       : p;
     // The facing in the sim's 1/4096 turn, 0 east, screen y down.
     const angle = Math.round((Math.atan2(at.y - p.y, at.x - p.x) / (2 * Math.PI)) * 4096) & 4095;
-    this.world.sitting = { angle };
+    this.world.sitting = { angle, at: this.time.now };
     const dark = (this.response?.writ.chargeMs ?? 1) === 0;
-    this.time.delayedCall(SLEEP_SIT_MS, () => {
+    this.time.delayedCall(sleepCutMs(this.world.playerSheet, angle, SLEEP_SIT_MS, SLEEP_LIE_MS), () => {
       if (this.alive) this.scene.start('sleep', { dark });
     });
   }
@@ -2440,7 +2443,7 @@ export class HoldingScene extends Phaser.Scene {
     awayRect: ViewRect | null;
     /** The toasts showing, oldest first. */
     toasts: ReturnType<typeof toastStore.snapshot>;
-    /** Sleep's moment at the post: the Kindled sitting (or standing, without a sit row) before the cut. */
+    /** Sleep's moment at the post: the Kindled sitting (or standing, without a sit row), then lying down where the sheet has the row, before the cut. */
     sitting: boolean;
     /** Touch (M2 Task 10): a tap walk under way, and the touch layer as laid out and whether it shows. */
     walking: boolean;

@@ -380,8 +380,9 @@ panel at the three window sizes.
   drawn, #256),
   and M3's wreck, which takes the kit's place (`m2Scaffold`); the Forge's rusted-weapon state (`NEEDS_SMITH`).
 - **Boats:** the `landing` on the south shore.
-- **Task 7, sleep, the away card and toasts:** done (§13). What stays for later: ART's `sit` row on the sheathed
-  Kindled sheet (sleep holds `idle` until then); visitors, the Board and Hearth-warm join the card in later
+- **Task 7, sleep, the away card and toasts:** done (§13); sleep sits, then lies down where the sheathed sheet has
+  `sit` and `lie_down` (#275; Ash's has both). What stays for later: the other Remembrances' `sit` and `lie_down`
+  rows (their sheets fall back to the sit, or to `idle`, held); visitors, the Board and Hearth-warm join the card in later
   milestones, and LORE's fold line waits for them; the UI kit restyles the card and the strip.
 - **Visits and voyages:** `inRange(kindled, station)` and `canReachStore(kindled)`.
 
@@ -925,7 +926,7 @@ lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.
 M2 Task 7 (GAME DESIGN, "Holding & village", "Spaces and interaction", the M2 screen list and the toasts, 2026-10-19;
 LORE's lines, Lore §14.22, 2026-10-19; ART's "→" glyph and toast glyph sheet, #109; the no-fade rule of the decision
 log, 2026-10-15; MAIN's decisions of 2026-10-19). Numbers in `holding.json`, validated with the rest: `awayCardMinMs`
-(1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepMs` (1500). A tide is 24 h of
+(1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepLieMs` (1000), `sleepMs` (1500). A tide is 24 h of
 server time (`TIDE_MS` in [`packages/shared/src/away.ts`](../../packages/shared/src/away.ts), which holds every line
 of text the card, the sleep screen and the toasts show, `AWAY_TEXT`, `SLEEP_TEXT`, `TOAST_TEXT`, LORE's and GAME
 DESIGN's word for word, read by the tests). The UI kit isn't in yet: the card and the strip are the existing panel
@@ -938,10 +939,14 @@ FEED and FILL; Left/Right step FEED, FILL, SLEEP round), with LORE's hint under 
 the game. Your holding keeps working while you sleep, until the Writ runs low." The Name screen, which opens instead
 of the panel while the island is unnamed, has the same button and hint at its foot, so sleep is there whether or not
 the island is named. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
-`sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; no sheet has it yet, so the
-stand-in holds `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
-2026-10-19; `sitPose` in `render/holdingWorld.ts`) for `sleepSitMs`; then the scene cuts, with no fade, to the
-sleep scene (`scenes/SleepScene.ts`): the Hollow's background and LORE's line in the body font, "You lie down by the
+`sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; a sheet without it holds
+the stand-in `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
+2026-10-19; `sitPose` in `render/sleepPose.ts`) for `sleepSitMs`. Where the sheet also has `lie_down` (#275; 3 frames
+at 6 fps, once, the last held; `docs/design/sprites.md` §4) the Kindled then lies down in the facing it sat in, never
+turning round (there are only S and E rows, like `sit`, so a post to the west lies it down in E, drawn, never
+flipped), and holds the last frame until `sleepLieMs` after the lie began (500 ms of play, then 500 ms lying still;
+`sleepPose` and `sleepCutMs`, `render/sleepPose.test.ts`). Without `lie_down`, or from the `idle` stand-in, the pose
+holds to the cut at `sleepSitMs`, as before. Then the scene cuts, with no fade, to the sleep scene (`scenes/SleepScene.ts`): the Hollow's background and LORE's line in the body font, "You lie down by the
 Writ. Its hum is the last thing you hear.", or while the Writ is dark "You lie down by the Writ. It doesn't hum
 tonight.". The holding scene is gone, so its heartbeat has stopped; after `sleepMs` the client sends `POST
 /api/logout` and lands on the start screen logged out, the way the start screen's LOG OUT does; a failed log-out lands

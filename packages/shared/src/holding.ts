@@ -186,8 +186,10 @@ export interface HoldingData {
   toastMs: number;
   /** How many toasts stack at most. */
   toastMax: number;
-  /** How long the Kindled sits against the post (or stands, without a `sit` row) before the cut to the sleep screen. */
+  /** How long the Kindled sits against the post (or stands, without a `sit` row) before it lies down, or before the cut without a `lie_down` row. */
   sleepSitMs: number;
+  /** From the start of `lie_down` to the cut to the sleep screen, its last frame held for the rest (#275; only where the sheet has the row). */
+  sleepLieMs: number;
   /** How long the sleep screen holds before the log-out lands on the start screen. */
   sleepMs: number;
   /** How far past every edge of the layout the camera may scroll into the void (tiles), so the HUD never covers the shore or Kesh's rock. */
@@ -640,7 +642,7 @@ export function validateHoldingData(
   if (!isObject(data)) return { ok: false, problems: ['expected an object'] };
   const problems: string[] = [];
   const extra = Object.keys(data).filter(
-    (k) => !['$comment', 'offlineCapHours', 'heartbeatMs', 'cameraMarginTiles', 'awayCardMinMs', 'toastMs', 'toastMax', 'sleepSitMs', 'sleepMs', 'layouts'].includes(k),
+    (k) => !['$comment', 'offlineCapHours', 'heartbeatMs', 'cameraMarginTiles', 'awayCardMinMs', 'toastMs', 'toastMax', 'sleepSitMs', 'sleepLieMs', 'sleepMs', 'layouts'].includes(k),
   );
   if (extra.length > 0) problems.push(`unknown field(s) ${extra.join(', ')}`);
   if (!isCount(data.offlineCapHours)) problems.push('offlineCapHours must be a positive integer');
@@ -650,6 +652,7 @@ export function validateHoldingData(
   if (!isCount(data.toastMs)) problems.push('toastMs must be a positive integer');
   if (!isCount(data.toastMax)) problems.push('toastMax must be a positive integer');
   if (!isCount(data.sleepSitMs)) problems.push('sleepSitMs must be a positive integer');
+  if (!isCount(data.sleepLieMs)) problems.push('sleepLieMs must be a positive integer');
   if (!isCount(data.sleepMs)) problems.push('sleepMs must be a positive integer');
   const layouts: HoldingLayout[] = [];
   if (!Array.isArray(data.layouts) || data.layouts.length === 0) problems.push('layouts must be a non-empty list');
@@ -766,6 +769,7 @@ export function validateHoldingData(
       toastMs: data.toastMs as number,
       toastMax: data.toastMax as number,
       sleepSitMs: data.sleepSitMs as number,
+      sleepLieMs: data.sleepLieMs as number,
       sleepMs: data.sleepMs as number,
       cameraMarginTiles: data.cameraMarginTiles as number,
       layouts,
@@ -830,8 +834,10 @@ export const AWAY_CARD_MIN_MS: number = holdingData.awayCardMinMs;
 export const TOAST_MS: number = holdingData.toastMs;
 /** How many toasts stack at most. */
 export const TOAST_MAX: number = holdingData.toastMax;
-/** How long the Kindled sits against the post (or stands, without a `sit` row) before the cut to the sleep screen. */
+/** How long the Kindled sits against the post (or stands, without a `sit` row) before it lies down, or before the cut without a `lie_down` row. */
 export const SLEEP_SIT_MS: number = holdingData.sleepSitMs;
+/** From the start of `lie_down` to the cut to the sleep screen (#275; only where the sheet has the row). */
+export const SLEEP_LIE_MS: number = holdingData.sleepLieMs;
 /** How long the sleep screen holds before the log-out lands on the start screen. */
 export const SLEEP_MS: number = holdingData.sleepMs;
 /** Every Kindled's holding today: the one layout. */
