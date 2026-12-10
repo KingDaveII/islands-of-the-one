@@ -83,7 +83,7 @@ export class Session {
     const p = s.player;
     const soft = this.run.tuning.softlock;
     return {
-      enemies: s.husks
+      enemies: s.enemies
         .filter((h) => h.core > 0 && h.action !== 'spawn')
         .map((h) => ({ id: h.id, dx: (h.x - p.x) / SUB, dy: (h.y - p.y) / SUB })),
       context: s.context,
@@ -94,7 +94,7 @@ export class Session {
   private snapshot(): void {
     const s = this.run.state;
     this.prev.set('p', { x: s.player.x, y: s.player.y });
-    for (const h of s.husks) this.prev.set(`h${h.id}`, { x: h.x, y: h.y });
+    for (const h of s.enemies) this.prev.set(`h${h.id}`, { x: h.x, y: h.y });
     for (const k of s.pickups) this.prev.set(`k${k.id}`, { x: k.x, y: k.y });
   }
 

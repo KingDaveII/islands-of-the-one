@@ -145,7 +145,7 @@ function enterRoom(ctx: Ctx, templates: RoomTemplate[], index: number): void {
   p.y = start.y;
   p.vx = 0;
   p.vy = 0;
-  s.husks = [];
+  s.enemies = [];
   s.pickups = [];
   s.chests = findTiles(s.room, 'C').map((c) => ({ id: s.nextId++, x: c.x, y: c.y, opened: false }));
   ctx.events.push({ type: 'roomEnter', index });
@@ -166,7 +166,7 @@ export function createRun(config: RunConfig): Run {
     roomOrder: [],
     room: placeholderRoom,
     player: newPlayer(P, 0, 0),
-    husks: [],
+    enemies: [],
     pickups: [],
     chests: [],
     chestsOpened: 0,
@@ -230,7 +230,7 @@ function spawnWave(ctx: Ctx): void {
   kinds.forEach((kind, i) => {
     const pt = pool[i % pool.length] ?? { x: 0, y: 0 };
     const jitter = 4 * SUB;
-    s.husks.push(createEnemy(ctx, kind, pt.x + randInt(s, -jitter, jitter), pt.y + randInt(s, -jitter, jitter)));
+    s.enemies.push(createEnemy(ctx, kind, pt.x + randInt(s, -jitter, jitter), pt.y + randInt(s, -jitter, jitter)));
   });
 }
 
@@ -248,7 +248,7 @@ function updateRoom(ctx: Ctx, templates: RoomTemplate[]): void {
       }
       break;
     case 'fighting':
-      if (s.husks.length > 0) break;
+      if (s.enemies.length > 0) break;
       if (room.wave + 1 < waves.length) {
         room.wave++;
         room.phase = 'intro';
@@ -289,7 +289,7 @@ export function isAwakeHostile(h: EnemyState): boolean {
 function updateContext(ctx: Ctx): void {
   const { s, P } = ctx;
   const was = s.context;
-  if (s.husks.some(isAwakeHostile)) {
+  if (s.enemies.some(isAwakeHostile)) {
     s.context = 'combat';
     s.calmTimer = P.calmDelayTicks;
   } else if (s.context === 'combat') {
@@ -307,7 +307,7 @@ function separate(ctx: Ctx): void {
   if (p.action !== 'dodge' && p.action !== 'ability' && p.action !== 'dead') {
     bodies.push({ b: p, r: P.player.radius, w: P.player.mass });
   }
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (h.action === 'spawn' || h.core <= 0) continue;
     const hp = enemyParams(P, h.kind);
     bodies.push({ b: h, r: hp.radius, w: hp.mass });
@@ -374,7 +374,7 @@ function collideBodiesWithChests(ctx: Ctx): void {
   const { s, P } = ctx;
   const r = P.run.chestRadius;
   if (collideChests(s.chests, s.player, P.player.radius, r)) collideWalls(s.room, s.player, P.player.radius);
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     const radius = enemyParams(P, h.kind).radius;
     if (collideChests(s.chests, h, radius, r)) collideWalls(s.room, h, radius);
   }
@@ -421,13 +421,13 @@ export function stepRun(run: Run, packedInput: number): SimEvent[] {
   s.tick++;
 
   updatePlayer(ctx, decodeInput(packedInput));
-  s.husks = s.husks.filter((h) => h.core > 0);
-  for (const h of s.husks) updateEnemy(ctx, h);
-  s.husks = s.husks.filter((h) => h.core > 0);
+  s.enemies = s.enemies.filter((h) => h.core > 0);
+  for (const h of s.enemies) updateEnemy(ctx, h);
+  s.enemies = s.enemies.filter((h) => h.core > 0);
   updateContext(ctx);
   separate(ctx);
   collideWalls(s.room, s.player, run.params.player.radius);
-  for (const h of s.husks) collideWalls(s.room, h, enemyParams(run.params, h.kind).radius);
+  for (const h of s.enemies) collideWalls(s.room, h, enemyParams(run.params, h.kind).radius);
   collideBodiesWithChests(ctx);
   updatePickups(ctx);
   updateChests(ctx);

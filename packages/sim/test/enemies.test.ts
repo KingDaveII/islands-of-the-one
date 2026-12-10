@@ -112,8 +112,8 @@ describe('waves are a kind-to-count map', () => {
     const t = cloneTuning();
     t.run.rooms = [{ waves: [{ peeling: 3, nutshell: 2 }] }];
     const run = createRun({ seed: 5, tuning: t, rooms: roomTemplates, weapon: WEAPON });
-    stepUntil(run, () => run.state.husks.length > 0);
-    expect(run.state.husks.map((e) => e.kind)).toEqual(['nutshell', 'nutshell', 'peeling', 'peeling', 'peeling']);
+    stepUntil(run, () => run.state.enemies.length > 0);
+    expect(run.state.enemies.map((e) => e.kind)).toEqual(['nutshell', 'nutshell', 'peeling', 'peeling', 'peeling']);
   });
 });
 
@@ -175,7 +175,7 @@ describe('the Haul and every strike take any hittable enemy, not only Husks', ()
     expect(pickHaulTarget(ctxOf(run), p.x, p.y, 0, haul.halfCone, haul.range)).toBe(e.id);
     expect(sweepHook(ctxOf(run), p.x, p.y, e.x, e.y, SUB)?.enemy).toBe(e);
     const events = [...step(run, Button.Ability1, 0), ...stepUntil(run, () => p.action === 'idle', 400)];
-    expect(events).toContainEqual(expect.objectContaining({ type: 'haulHit', id: e.id, weightClass: 'light', pull: 'husk' }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'haulHit', id: e.id, weightClass: 'light', pull: 'enemy' }));
     expect(e.x - p.x).toBeLessThan(70 * SUB);
     expect(Math.abs(e.x - p.x - haul.pullLight)).toBeLessThanOrEqual(2 * SUB);
   });
@@ -221,7 +221,7 @@ describe('the Haul and every strike take any hittable enemy, not only Husks', ()
     expect(events.some((ev) => ev.type === 'telegraph' || ev.type === 'enemyAttack')).toBe(false);
     // Walk into light reach and kill it: it counts, drops its glass and leaves the list.
     e.x = s.player.x + 16 * SUB;
-    const kill = [...step(run, Button.Light, 0), ...stepUntil(run, () => s.husks.length === 0, 120)];
+    const kill = [...step(run, Button.Light, 0), ...stepUntil(run, () => s.enemies.length === 0, 120)];
     expect(kill).toContainEqual(expect.objectContaining({ type: 'enemyDeath', id: e.id, kind: 'peeling' }));
     expect(s.stats.kills).toBe(1);
   });

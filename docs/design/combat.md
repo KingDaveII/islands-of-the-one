@@ -320,9 +320,10 @@ flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KI
   never changes the hash of a run without it.
 - **Aggro from carried Sparkglass is the Husks' alone** (`enemyAggro` is 1000 for any other
   family).
-- **In the state the list's key is still `husks`**, and the hook's `pull` still says `'husk'` for
-  "the enemy slides": the hash covers key names and values, so renaming them moves every golden
-  hash with no change in behaviour. Both mean "enemy" and are renamed in one commit of their own.
+- **In the state the list is `enemies`**, and the hook's `pull` says `'enemy'` for "the enemy
+  slides" (`'player'` for a heavy target). The hash covers key names and values, so renaming
+  either moves every golden hash with no change in behaviour; the behaviour pins beside the golden
+  hashes (`runResults` and a checksum of positions, HP and core) tell the two apart.
 
 **The rules every enemy attack keeps** (`enemyRules` in tuning.json; GAME DESIGN's four rules):
 

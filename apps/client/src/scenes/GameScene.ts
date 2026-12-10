@@ -313,7 +313,7 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'held': {
           // Pinned on the hook: a tight ring that snaps shut around the husk.
-          const h = this.session.state.husks.find((x) => x.id === e.id);
+          const h = this.session.state.enemies.find((x) => x.id === e.id);
           if (h) this.fx.ring(h.x / SUB, h.y / SUB, 10, 3, e.ms, Palette.blade, 1);
           break;
         }
@@ -335,7 +335,7 @@ export class GameScene extends Phaser.Scene {
           if (e.count > 0) this.fx.float(e.x / SUB, e.y / SUB - 14, `+${e.count} ${e.item.toUpperCase()}`, 900, Palette.spark);
           break;
         case 'shellRegrow': {
-          const h = this.session.state.husks.find((x) => x.id === e.id);
+          const h = this.session.state.enemies.find((x) => x.id === e.id);
           if (h) this.fx.ring(h.x / SUB, h.y / SUB, 2, 10, 260, Palette.shell, 1);
           this.world.characters.regrow(e.id);
           break;
@@ -351,7 +351,7 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'enemyAttack':
           if (e.kind === 'nutshell') {
-            const h = this.session.state.husks.find((x) => x.id === e.id);
+            const h = this.session.state.enemies.find((x) => x.id === e.id);
             if (h) {
               const r = P.husks.nutshell.slamRadius / SUB;
               const cx = h.x / SUB + Math.cos(rad(h.attackDir)) * (P.husks.nutshell.slamOffset / SUB);
@@ -524,7 +524,7 @@ export class GameScene extends Phaser.Scene {
     const rects: BodyRect[] = [];
     const p = this.session.lerp('p', s.player.x, s.player.y);
     rects.push(this.boxToUi(Math.round(p.x) - 8, Math.round(p.y) - 14, 16, 24));
-    for (const h of s.husks) {
+    for (const h of s.enemies) {
       if (h.action === 'spawn' || h.core <= 0) continue;
       const r = enemyParams(this.session.run.params, h.kind).radius / SUB;
       const pos = this.session.lerp(`h${h.id}`, h.x, h.y);

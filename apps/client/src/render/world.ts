@@ -198,7 +198,7 @@ export class WorldRenderer {
     const huskRaw = new Map<number, Point>();
     const huskPos = new Map<number, Point>();
     const huskW = new Map<number, Point>();
-    for (const h of s.husks) {
+    for (const h of s.enemies) {
       const p = session.lerp(`h${h.id}`, h.x, h.y);
       huskRaw.set(h.id, p);
       huskPos.set(h.id, { x: Math.round(p.x), y: Math.round(p.y) });
@@ -210,9 +210,9 @@ export class WorldRenderer {
     const huskAt = (h: EnemyState): Point => huskW.get(h.id) ?? toWorld({ x: h.x / SUB, y: h.y / SUB });
 
     // Floor layer: telegraph decals, grounding shadows, chests, pickups, the chain.
-    for (const h of s.husks) this.drawTelegraphDecal(f, run, h, huskAt(h));
+    for (const h of s.enemies) this.drawTelegraphDecal(f, run, h, huskAt(h));
     const playerR = run.params.player.radius / SUB;
-    for (const h of s.husks) {
+    for (const h of s.enemies) {
       if (h.action === 'spawn') continue;
       const raw = huskRaw.get(h.id) ?? { x: h.x / SUB, y: h.y / SUB };
       const r = enemyParams(run.params, h.kind).radius / SUB;
@@ -241,7 +241,7 @@ export class WorldRenderer {
 
     // Bodies: the sprites, posed from the sim state; Husk spawn-in and stagger marks are engine effects.
     const blink = Math.floor((timeMs / 1000) * this.juice().telegraphBlinkHz) % 2 === 0;
-    for (const h of s.husks) this.drawHuskEffects(g, run, h, huskAt(h), timeMs);
+    for (const h of s.enemies) this.drawHuskEffects(g, run, h, huskAt(h), timeMs);
     this.characters.draw(session, fx, pl, huskRaw, blink, dtWorldMs, dtRealMs);
     // The chain (floor layer) and the spark leave from points in the player's frame, so they come after it is posed.
     const frame = this.playerFrame(s.player.action);
@@ -250,7 +250,7 @@ export class WorldRenderer {
 
     // Overlays: poise bars, the charge meter, and on the pad the Haul guide and the reticle
     // (the mouse reticle is the cursor: the UI camera draws it, GameScene).
-    for (const h of s.husks) this.drawPoise(g, run, h, huskAt(h), timeMs);
+    for (const h of s.enemies) this.drawPoise(g, run, h, huskAt(h), timeMs);
     this.drawChargeMeter(g, run, pw);
     if (reticle?.kind === 'pad') {
       this.drawHaulGuide(g, run, pw, reticle.aim);
@@ -260,7 +260,7 @@ export class WorldRenderer {
     }
 
     if (debugFlags.shapes) {
-      for (const h of s.husks)
+      for (const h of s.enemies)
         this.drawHuskShape(this.debug, run, h, huskPos.get(h.id) ?? h, fx, timeMs);
       this.drawKindledShape(this.debug, session, player, fx);
     }
@@ -388,7 +388,7 @@ export class WorldRenderer {
       return;
     }
     const flashing = phase === 'active' || (phase === 'recovery' && p.t <= activeEnd + 3);
-    const held = run.state.husks.filter((k) => k.action === 'held');
+    const held = run.state.enemies.filter((k) => k.action === 'held');
     if (!flashing && held.length === 0) return;
     if (flashing) {
       const reach =
@@ -720,7 +720,7 @@ export class WorldRenderer {
     const lift = worldPx(3);
     const target = reticle.targetId === null ? undefined : huskW.get(reticle.targetId);
     const husk =
-      reticle.targetId === null ? undefined : s.husks.find((h) => h.id === reticle.targetId);
+      reticle.targetId === null ? undefined : s.enemies.find((h) => h.id === reticle.targetId);
     if (target && husk && husk.core > 0 && husk.action !== 'spawn')
       return { x: target.x, y: target.y - lift };
     const a = rad(reticle.aim);

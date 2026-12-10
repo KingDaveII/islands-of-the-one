@@ -42,7 +42,7 @@ describe('input context', () => {
     // Kill it: Combat holds for the calm delay, then Calm.
     h.core = 0;
     step(run);
-    expect(s.husks).toEqual([]);
+    expect(s.enemies).toEqual([]);
     expect(s.context).toBe('combat');
     expect(s.calmTimer).toBe(run.params.calmDelayTicks - 1);
     events = steps(run, run.params.calmDelayTicks - 2);

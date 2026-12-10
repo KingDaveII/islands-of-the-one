@@ -35,8 +35,8 @@ describe('the Husk family arena', () => {
   it('is one room whose one wave is the kinds asked for', () => {
     const run = arenaWith(KINDS, FROZEN_HUSKS, 31);
     expect(run.params.run.rooms).toEqual([{ waves: [{ nutshell: 1, peeling: 3 }] }]);
-    while (run.state.husks.length === 0) stepRun(run, 0);
-    expect(run.state.husks.map((e) => e.kind)).toEqual(['nutshell', 'peeling', 'peeling', 'peeling']);
+    while (run.state.enemies.length === 0) stepRun(run, 0);
+    expect(run.state.enemies.map((e) => e.kind)).toEqual(['nutshell', 'peeling', 'peeling', 'peeling']);
   });
 
   it('replays from its record to the same hash', () => {
@@ -65,7 +65,7 @@ describe('the Husk family arena', () => {
   it('is pinned to a golden hash, with its behaviour pin beside it', () => {
     const run = arenaWith(KINDS, FROZEN_HUSKS, 31);
     const checksum = fight(run, 60 * 60);
-    expect(hashRunState(run.state)).toMatchInlineSnapshot(`2923271899`);
+    expect(hashRunState(run.state)).toMatchInlineSnapshot(`1645672897`);
     expect({ results: runResults(run), checksum }).toMatchInlineSnapshot(`
       {
         "checksum": 1295928800,

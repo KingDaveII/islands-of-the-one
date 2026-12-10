@@ -41,13 +41,13 @@ describe('run flow', () => {
   it('spawns waves, opens the door when cleared, and moves to the next room', () => {
     const run = createRun({ seed: 3, tuning, rooms: roomTemplates, weapon: WEAPON });
     const s = run.state;
-    stepUntil(run, () => s.husks.length > 0);
+    stepUntil(run, () => s.enemies.length > 0);
     expect(s.room.phase).toBe('fighting');
     expect(s.room.doorOpen).toBe(false);
     const waves = run.params.run.rooms[0]?.waves.length ?? 0;
     for (let w = 0; w < waves; w++) {
-      stepUntil(run, () => s.husks.length > 0);
-      s.husks = [];
+      stepUntil(run, () => s.enemies.length > 0);
+      s.enemies = [];
       step(run);
     }
     expect(s.room.phase).toBe('cleared');
@@ -99,10 +99,10 @@ describe('run flow', () => {
     const eager = createRun({ seed: 2, tuning, rooms: roomTemplates, weapon: WEAPON });
     eager.state.sparkglass = 50;
     const dist = (r: Run) => {
-      stepUntil(r, () => r.state.husks.some((h) => h.action === 'chase'));
+      stepUntil(r, () => r.state.enemies.some((h) => h.action === 'chase'));
       steps(r, 20);
       const p = r.state.player;
-      return Math.min(...r.state.husks.map((h) => Math.hypot(h.x - p.x, h.y - p.y)));
+      return Math.min(...r.state.enemies.map((h) => Math.hypot(h.x - p.x, h.y - p.y)));
     };
     expect(dist(eager)).toBeLessThan(dist(calm));
   });
@@ -134,7 +134,7 @@ describe('headless playtest (autopilot)', () => {
     t.husks.peeling.weightClass = 'medium';
     const run = createRun({ seed: 11, tuning: t, rooms: roomTemplates, weapon: WEAPON });
     const events = drive(run, 60 * 60 * 5);
-    expect(haulsBy(events, 'medium')).toEqual(expect.arrayContaining([expect.objectContaining({ pull: 'husk' })]));
+    expect(haulsBy(events, 'medium')).toEqual(expect.arrayContaining([expect.objectContaining({ pull: 'enemy' })]));
   });
 });
 
@@ -188,7 +188,7 @@ describe('replay determinism', () => {
     const t: Tuning = golden;
     const run = createRun({ seed: 2024, tuning: t, rooms: roomTemplates, weapon: WEAPON });
     drive(run, 60 * 30);
-    expect(hashRunState(run.state)).toMatchInlineSnapshot(`2269631612`);
+    expect(hashRunState(run.state)).toMatchInlineSnapshot(`1120136066`);
   });
 
   it('is pinned to a behaviour pin beside the golden hash: a shape change moves the hash and leaves this alone', () => {

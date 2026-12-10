@@ -190,7 +190,7 @@ export function strikeArc(
 ): void {
   const { s, P } = ctx;
   const struck: EnemyState[] = [];
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (!isHittable(h) || hitIds.includes(h.id)) continue;
     const r = enemyParams(P, h.kind).radius;
     const dx = h.x - x;
@@ -218,7 +218,7 @@ export function strikeCircle(
 ): void {
   const { s, P } = ctx;
   const struck: EnemyState[] = [];
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (!isHittable(h) || hitIds.includes(h.id)) continue;
     const maxR = radius + enemyParams(P, h.kind).radius;
     const dx = h.x - x;
@@ -249,7 +249,7 @@ export function strikeRect(
   const struck: EnemyState[] = [];
   const c = cos(dir);
   const sn = sin(dir);
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (!isHittable(h) || hitIds.includes(h.id)) continue;
     const r = enemyParams(P, h.kind).radius;
     const dx = h.x - x;
@@ -277,7 +277,7 @@ export function pickHaulTarget(ctx: Ctx, x: number, y: number, aim: number, half
   const { s, P } = ctx;
   let best = -1;
   let bestDist = Number.MAX_SAFE_INTEGER;
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (!isHittable(h)) continue;
     const dx = h.x - x;
     const dy = h.y - y;
@@ -310,7 +310,7 @@ export function sweepHook(
   const aby = y1 - y0;
   const den = abx * abx + aby * aby;
   let best: { enemy: EnemyState; x: number; y: number; at: number } | null = null;
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (!isHittable(h)) continue;
     const num = den === 0 ? 0 : clamp((h.x - x0) * abx + (h.y - y0) * aby, 0, den);
     const cx = den === 0 ? x0 : x0 + idiv(abx * num, den);

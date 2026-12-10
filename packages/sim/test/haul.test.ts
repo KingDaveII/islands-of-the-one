@@ -145,7 +145,7 @@ describe('Haul: pull by weight class', () => {
     const h = husk(run, 'peeling', 90, 0);
     const events = haul(run);
     expect(haulHits(events)).toEqual([
-      expect.objectContaining({ id: h.id, weightClass: 'light', pull: 'husk' }),
+      expect.objectContaining({ id: h.id, weightClass: 'light', pull: 'enemy' }),
     ]);
     const d = length(h.x - p.x, h.y - p.y);
     expect(Math.abs(d - haulParams(run).pullLight)).toBeLessThanOrEqual(SUB);

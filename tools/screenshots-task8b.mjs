@@ -88,7 +88,7 @@ const placeHusk = ({ kind, dx, dy, patch = {} }) => {
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h.id;
 };
 

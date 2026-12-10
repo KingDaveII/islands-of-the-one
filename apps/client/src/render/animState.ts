@@ -361,7 +361,7 @@ function transientPose(sheet: SpriteSheet, name: string, angle: number, ms: numb
 
 /** True while a Hook-thrust pins a Husk (the engine shows `heavy_hold`). */
 function pinning(s: RunState): boolean {
-  return s.husks.some((h) => h.action === 'held');
+  return s.enemies.some((h) => h.action === 'held');
 }
 
 /**
@@ -523,7 +523,7 @@ function abilityPose(p: PlayerState, P: Params, sheet: SpriteSheet): KindledPose
   if (phase === 'active' && hk && hk.hitId >= 0) {
     if (hk.pull === 'player')
       return kindledPoseOf(sheet, 'haul_slide', p.dir, (anim) => loopFrame(anim, p.t));
-    if (hk.pull === 'husk')
+    if (hk.pull === 'enemy')
       return kindledPoseOf(sheet, 'haul_pull', p.dir, (anim) => loopFrame(anim, p.t));
   }
   // The throw: the arm goes out over the startup, then the last frame holds only while the hook flies.

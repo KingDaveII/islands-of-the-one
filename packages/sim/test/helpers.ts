@@ -120,7 +120,7 @@ export function addEnemy(run: Run, kind: EnemyKind, distPx: number, patch: Parti
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h;
 }
 
@@ -132,7 +132,7 @@ export function addEnemy(run: Run, kind: EnemyKind, distPx: number, patch: Parti
  */
 export function behaviourChecksum(s: RunState, prev: number): number {
   const p = s.player;
-  return hashValue([p.x, p.y, p.hp, ...s.husks.flatMap((e) => [e.x, e.y, e.core])], prev);
+  return hashValue([p.x, p.y, p.hp, ...s.enemies.flatMap((e) => [e.x, e.y, e.core])], prev);
 }
 
 export function retune(run: Run, edit: (t: Tuning) => void): void {

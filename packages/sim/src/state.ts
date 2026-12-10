@@ -23,11 +23,10 @@ export interface HookState {
   /** Enemy the hook hit (-1 while flying). */
   hitId: number;
   /**
-   * Who slides after the hit: the enemy (light/medium) or the player (heavy).
-   * `'husk'` means the enemy, whatever its family: the value is part of the
-   * hashed state, so it keeps its M1 spelling (see `RunState.husks`).
+   * Who slides after the hit: the enemy (light/medium), whatever its family,
+   * or the player (heavy). The value is part of the hashed state.
    */
-  pull: 'none' | 'husk' | 'player';
+  pull: 'none' | 'enemy' | 'player';
   /** Ticks of pull left. */
   pullLeft: number;
 }
@@ -205,12 +204,10 @@ export interface RunState {
   room: RoomState;
   player: PlayerState;
   /**
-   * Every enemy in the room, of every family, in spawn order. The key keeps
-   * its M1 name: the state hash covers key names, so renaming it to `enemies`
-   * moves every golden hash without changing what happens. That rename is one
-   * commit of its own (the behaviour pin in test/run.test.ts stays as it is).
+   * Every enemy in the room, of every family, in spawn order. The state hash
+   * covers key names, so renaming this key moves every golden hash.
    */
-  husks: EnemyState[];
+  enemies: EnemyState[];
   pickups: PickupState[];
   chests: ChestState[];
   /** Chests opened so far this run (indexes the scripted contents). */
@@ -252,7 +249,7 @@ export type SimEvent =
   /** The Hook-thrust pinned an enemy. */
   | { type: 'held'; id: number; kind: EnemyKind; ms: number }
   /** The hook landed: `pull` says which side slides along the chain. */
-  | { type: 'haulHit'; id: number; kind: EnemyKind; weightClass: string; pull: 'husk' | 'player'; x: number; y: number }
+  | { type: 'haulHit'; id: number; kind: EnemyKind; weightClass: string; pull: 'enemy' | 'player'; x: number; y: number }
   | { type: 'haulMiss'; x: number; y: number; refund: number }
   | { type: 'itemUsed'; slot: number; id: string }
   /**

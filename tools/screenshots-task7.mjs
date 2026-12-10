@@ -87,7 +87,7 @@ const placeHusk = ({ kind, dx, dy, patch = {} }) => {
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h.id;
 };
 const OPEN_SPOT = `
@@ -167,7 +167,7 @@ async function main() {
         action: s.player.action,
         t: s.player.t,
         pose: window.__iot.pose(),
-        husks: s.husks.map((h) => ({
+        husks: s.enemies.map((h) => ({
           action: h.action,
           t: h.t,
           vx: h.vx,
@@ -184,7 +184,7 @@ async function main() {
       clip: clip ?? (await clipAroundPlayer(160, 110)),
     });
     const st = await state();
-    const husk = st.husks[0] ? ` husk ${st.husks[0].action} t${st.husks[0].t}` : '';
+    const husk = st.enemies[0] ? ` husk ${st.enemies[0].action} t${st.enemies[0].t}` : '';
     console.log(`${name}: ${st.pose.anim} #${st.pose.frame} (player ${st.action} t${st.t})${husk}`);
   };
   const waitFor = async (fn, arg, timeout = 15000) => {
@@ -215,7 +215,7 @@ async function main() {
     for (const [i, f] of [0, 0.4, 0.75].entries()) {
       await page.evaluate(
         ({ id, t }) => {
-          const h = window.__iot.scene().session.run.state.husks.find((x) => x.id === id);
+          const h = window.__iot.scene().session.run.state.enemies.find((x) => x.id === id);
           h.t = t;
         },
         { id, t: Math.floor(spawn * f) },
@@ -273,7 +273,7 @@ async function main() {
     const scene = window.__iot.scene();
     const s = scene.session.run.state;
     const P = scene.session.run.params;
-    const h = s.husks[0];
+    const h = s.enemies[0];
     h.x = s.player.x + 26 * 256;
     h.y = s.player.y;
     h.vx = 0;
@@ -292,7 +292,7 @@ async function main() {
     () => window.__iot.huskPoses()[0]?.anim === 'slam' && window.__iot.huskPoses()[0]?.frame === 1,
   );
   await shot('nutshell-slam-1', await clipAroundPlayer(200, 110));
-  await waitFor(() => window.__iot.scene().session.run.state.husks[0]?.action === 'recover');
+  await waitFor(() => window.__iot.scene().session.run.state.enemies[0]?.action === 'recover');
   await shot('nutshell-slam-2-recover', await clipAroundPlayer(200, 110));
 
   // 4. The Kindled hit: the flinch, then the stagger held to the end of the stun (a Peeling's lunge lands).

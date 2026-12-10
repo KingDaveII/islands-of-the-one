@@ -139,7 +139,7 @@ export function autopilot(s: RunState, P: Params, opts: AutopilotOptions = {}): 
     }
   }
 
-  const targets = s.husks.filter((h) => h.core > 0 && h.action !== 'spawn');
+  const targets = s.enemies.filter((h) => h.core > 0 && h.action !== 'spawn');
   if (targets.length === 0) {
     // Between waves: grab an unopened chest, else hover around the room middle.
     const chest = s.chests.find((c) => !c.opened);
@@ -177,7 +177,7 @@ export function autopilot(s: RunState, P: Params, opts: AutopilotOptions = {}): 
   }
 
   // Patient: watch the pin and the recovery instead of cancelling into the next move.
-  if (opts.patient && (phase === 'recovery' || s.husks.some((h) => h.action === 'held'))) {
+  if (opts.patient && (phase === 'recovery' || s.enemies.some((h) => h.action === 'held'))) {
     return encodeInput({ aim, ...move, buttons });
   }
 

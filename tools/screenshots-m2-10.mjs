@@ -357,7 +357,7 @@ const run = () =>
     return {
       context: st.context,
       player: { x: st.player.x, y: st.player.y, action: st.player.action, hp: st.player.hp, aim: st.player.aim },
-      husks: st.husks.filter((h) => h.core > 0 && h.action !== 'spawn').map((h) => ({ id: h.id, x: h.x, y: h.y })),
+      husks: st.enemies.filter((h) => h.core > 0 && h.action !== 'spawn').map((h) => ({ id: h.id, x: h.x, y: h.y })),
       reticle: s.controls.reticle(),
       input: s.controls.lastInput,
       touch: s.touch.shown,

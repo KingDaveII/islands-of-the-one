@@ -379,7 +379,7 @@ async function main() {
       const s = window.__iot.scene();
       if (!s) return false;
       const st = s.session.state;
-      const fight = st.tick >= tick && st.husks.some((h) => h.core > 0 && h.action !== 'spawn');
+      const fight = st.tick >= tick && st.enemies.some((h) => h.core > 0 && h.action !== 'spawn');
       if (!fight && st.status === 'playing') return false;
       window.__iot.setSpeed(0);
       return true;

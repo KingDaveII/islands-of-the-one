@@ -149,7 +149,7 @@ describe('chests are solid pillars', () => {
     expect(chest.opened).toBe(false);
     // A Sparkglass piece scattered west over the chest from beyond it reaches the Kindled.
     s.pickups.push({ id: 901, x: chest.x + 20 * SUB, y: chest.y, vx: -6 * SUB, vy: 0, value: 1 });
-    s.husks = [];
+    s.enemies = [];
     const got = stepUntil(run, () => s.pickups.length === 0, 300, 0, HALF_TURN);
     expect(got.some((e) => e.type === 'pickup')).toBe(true);
   });

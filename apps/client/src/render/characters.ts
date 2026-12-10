@@ -313,7 +313,7 @@ export class CharacterSprites {
     // The Husks.
     const seen = new Set<number>();
     this.huskPoses = [];
-    for (const h of s.husks) {
+    for (const h of s.enemies) {
       seen.add(h.id);
       let entry = this.husks.get(h.id);
       if (!entry) {

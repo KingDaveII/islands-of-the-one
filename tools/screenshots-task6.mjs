@@ -115,7 +115,7 @@ const placeHusk = ({ kind, dx, dy, patch = {} }) => {
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h.id;
 };
 const OPEN_SPOT = `
@@ -230,7 +230,7 @@ async function main() {
     // Haul on cooldown: the guide hides, the reticle stays.
     await page.evaluate(setPad, { axes: [0, 0, 0.9, -0.4] });
     await page.evaluate(() => {
-      window.__iot.scene().session.run.state.husks.length = 0;
+      window.__iot.scene().session.run.state.enemies.length = 0;
       window.__iot.scene().session.run.state.player.cooldowns[0] = 300;
     });
     await page.waitForTimeout(600);
@@ -421,7 +421,7 @@ async function main() {
       const s = scene.session.run.state;
       s.room.phase = 'fighting';
       s.room.wave = scene.session.run.params.run.rooms[0].waves.length - 1;
-      s.husks.length = 0;
+      s.enemies.length = 0;
       window.__iot.setSpeed(1);
     });
     await page.waitForFunction(

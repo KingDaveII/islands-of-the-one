@@ -137,7 +137,7 @@ function playthrough(
     expect(pose.frame).toBeLessThan(sheet.anims[pose.anim]?.frames.length ?? 0);
     hits.add(pose.name);
     const blink = Math.floor((ms(tick) / 1000) * blinkHz) % 2 === 0;
-    for (const h of run.state.husks) {
+    for (const h of run.state.enemies) {
       const hs = HUSK_SHEETS[h.kind];
       const hit = huskHitAt.get(h.id);
       const regrow = regrowAt.get(h.id);
@@ -625,11 +625,11 @@ describe('the Kindled state machine', () => {
     p.t = tm.startup + 1;
     expect(kindledPose(s, P, KINDLED, NO_CLOCKS)).toMatchObject({ name: 'heavy_thrust', frame: 1 });
     // The pin: heavy_hold from the hit (still in the active phase, through the hitstop) until the Husk is let go.
-    s.husks.push({ ...fakeHusk(1, 'peeling'), action: 'held' });
+    s.enemies.push({ ...fakeHusk(1, 'peeling'), action: 'held' });
     expect(kindledPose(s, P, KINDLED, NO_CLOCKS)).toMatchObject({ name: 'heavy_hold', frame: 0 });
     p.t = tm.startup + tm.active + 1;
     expect(kindledPose(s, P, KINDLED, NO_CLOCKS)).toMatchObject({ name: 'heavy_hold', frame: 0 });
-    s.husks = [];
+    s.enemies = [];
     expect(kindledPose(s, P, KINDLED, NO_CLOCKS)).toMatchObject({
       name: 'heavy_recover',
       frame: 0,
@@ -650,7 +650,7 @@ describe('the Kindled state machine', () => {
     p.hook = { x: 0, y: 0, dir: 0, travel: 0, targetId: -1, hitId: -1, pull: 'none', pullLeft: 0 };
     expect(kindledPose(s, P, KINDLED, NO_CLOCKS)).toMatchObject({ name: 'haul_throw', frame: 1 });
     p.hook.hitId = 1;
-    p.hook.pull = 'husk';
+    p.hook.pull = 'enemy';
     expect(kindledPose(s, P, KINDLED, NO_CLOCKS).name).toBe('haul_pull');
     p.hook.pull = 'player';
     expect(kindledPose(s, P, KINDLED, NO_CLOCKS).name).toBe('haul_slide');
