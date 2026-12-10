@@ -8,13 +8,22 @@
     "art/clean/kindled-ash/_scripts/heavy_s.py": "a one-off pass over raw frames that takes arguments; its output is cleaned frames, checked downstream by the kindled-ash recipe",
     "art/clean/kindled-ash/_scripts/run_fix.py": "a one-off pass over raw frames that takes their folders as arguments, after blade_ew.py; its output is cleaned frames, checked downstream by the kindled-ash recipe"
   },
+  "jsonFields": {
+    "packages/shared/data/items.json": [
+      "items/*/id"
+    ],
+    "packages/shared/data/palette.json": [
+      "elements",
+      "tokens"
+    ]
+  },
   "scripts": {
     "art/clean/app-icon/icon.py": {
       "reads": {
         "art/clean/app-icon/icon.py": "5b53f2bb2ff37d0cc7f8e9e957cf2d32801584296c257b772b05843dfdab8aa1",
         "packages/shared/assets/sprites/kindled-ash-sheathed.json": "5cdabaeb87cccb9ea7fbf3a87c6cbce760c90a5f8825e310592b1d552b6044aa",
         "packages/shared/assets/sprites/kindled-ash-sheathed.png": "43d50b9592017debdc79bb4d30fe6212c1abd73ad7c375bd9690391d0fa6621d",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "apps/client/public/icons/apple-touch-icon-180.png": "381d1561786a1cd9e9d921104af8d568b2780e14370d2cc57702b8e074c52029",
@@ -57,7 +66,7 @@
         "art/clean/field-pieces/pieces.py": "d293124c4c35469ee0868df09246ea92a6998a08491ab9d28d8ddabaae9074a7",
         "art/raw/field-pieces/seed-jars/across/pick.png": "be3d480d0a26acd0dc1ee5b1c98e2a35046b960ba8dbe3d14429eb0e958d29c8",
         "art/raw/field-pieces/threshing-floor/pick.png": "624cd2861c3515fa50d3cd480b06ccbb502c1d8956591cee109c3249299af3f2",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/prop-clay-channel/idle/frame-0.png": "349cee00d43547edb66a5a54927c8af47c47b6f196a59e6697031e8775eda49e",
@@ -84,7 +93,7 @@
         "art/raw/holding/twisted-tree/pick.png": "a19050907a88d0fe510a3d7c26ac250de12c117c8285f4ef3938c77888ae3863",
         "art/raw/holding/writ-post/pick.png": "df2d6399d7ead0a6e31095c1f2bb351a724915b3780105f4d300241e7e71ffc4",
         "art/raw/weapon-rack/pick.png": "9a15020055790b3dbde5efc65012d02472e672d856b1d71408723dd42443488a",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/prop-holding-store/idle/frame-0.png": "789ae068aa57ee8eb10c634bf1763388d600e5535f2aefd8e58465f0a276f70e",
@@ -101,7 +110,7 @@
     "art/clean/hookblade-fx/hookblade_fx.py": {
       "reads": {
         "art/clean/hookblade-fx/hookblade_fx.py": "a3d1a51bd9647110166c49b04c4b8bbab981e3d493b97cae7ecab5141465fb8a",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "packages/shared/assets/hookblade-fx.json": "73b6b42d30f67e169a4edfd8c34933cda85bf0d3e331b486d8e7949c946b2066",
@@ -123,7 +132,7 @@
       "reads": {
         "art/clean/husks/husk_lib.py": "58d0383ec4743d1617ef03e4e7660ea780d53dce94be2cfc5266ea51a2413ae9",
         "art/clean/husks/nutshell.py": "e8fb2b78c04a261ff90ba7fd0aeda2a75e11ad3cf07cc4223b0097c7bb95f9dd",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/husk-nutshell/chipped_inner/frame-0.png": "b3b5a5ae906e48cd29b7784bedd8c4b8dc7b266df54635a843df060b0fa0116f",
@@ -158,7 +167,7 @@
         "art/anchors/husk-peeling-64.png": "8d6497ac2d06ad326d25fa41e07613b7cf329af50cb4d75a1610919cdd1f2d82",
         "art/clean/husks/husk_lib.py": "58d0383ec4743d1617ef03e4e7660ea780d53dce94be2cfc5266ea51a2413ae9",
         "art/clean/husks/peeling.py": "ea6b611543abf4e27c49fc7817d1556dc35e357e8c42c4afcfbc19f0d3325902",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/husk-peeling/chipped/frame-0.png": "29daecd6850823b4eeddd90176d9e2e6bc430425655d14168f65679c76ee93ea",
@@ -184,8 +193,8 @@
     "art/clean/item-icons/icons.py": {
       "reads": {
         "art/clean/item-icons/icons.py": "3b9361da7c179d9f9074625b1e7975fd00ffc021d9b34b163b89079de4c626d5",
-        "packages/shared/data/items.json": "b34afb20d0ff8cfbb4f20a0bec2644fe7d01689517d43dc797a2d0bd47f3f3b6",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/items.json": "cf0858c9c52ae4482b467cbe5d2bb211bd5bcdfd8d51872424de7033d10de228",
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "packages/shared/assets/item-icons-16px.png": "a2c62666910b8816e87fa76dd4cbd9df4a06ce98b84d025adf387d13ddb7e101",
@@ -1474,7 +1483,7 @@
         "art/raw/kesh/fishing/toss/south-east/frame-4.png": "b596b722d74b7a9c97c1d453ee9474539741a1e10981df0f3b6748cded86b5fe",
         "art/raw/kesh/fishing/toss/south-east/frame-5.png": "cd98d7bc6897eb693ae424e64066a4a36299ac1b29a01084cb85f2dc9db341e3",
         "art/raw/kesh/fishing/toss/south-east/frame-6.png": "fa9169a43cc7923b345a207c00e86cd439f8ce6812184de2d355f4e6aaf4e6ff",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/npc-kesh/fish/frame-0.png": "9b1d3448017211a307117cc1ac191a28f86caf8a2677955205417255dfb27076",
@@ -1506,7 +1515,7 @@
     "art/clean/prop-chest/chest.py": {
       "reads": {
         "art/clean/prop-chest/chest.py": "41c454978cae9550dafb53db43de72ebbba61d4d130cf6725c9315293a3733f2",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/prop-chest/closed/frame-0.png": "2ad4eec4afeda2aed47f0b761f78ddc82ed33cc0bdb70074835eeedbf8dc9fd5",
@@ -1522,7 +1531,7 @@
       "reads": {
         "art/clean/husks/husk_lib.py": "58d0383ec4743d1617ef03e4e7660ea780d53dce94be2cfc5266ea51a2413ae9",
         "art/clean/prop-sparkglass/sparkglass.py": "aaa9f92d78fce729601244485a96cbcbd327ea387c9b25eb7c1317e8dd586770",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/prop-sparkglass/idle/frame-0.png": "9e6777a195854c89301b9a176d728b9e3f450c38d8c10a7a480d9937be8dc034",
@@ -1538,7 +1547,7 @@
         "packages/shared/assets/field-ground.json": "2f1419148eb66eca42bdb83128a45082216caa55985d6216f8fa2580e6864f0c",
         "packages/shared/assets/old-letters-8px.png": "56460a160a906408c9f643169b130e413aa39425d44f28e334bb737dfc819e00",
         "packages/shared/assets/old-letters.json": "f736204fe058f291663fd1cce4b94153d4e6297a9f96172a029728abe73ec866",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/prop-signpost-faded/idle/frame-0.png": "4c130f35180ef3ef39377f1105934d55efbeeae3c94d2c3c04f44547e754557c",
@@ -1550,7 +1559,7 @@
     "art/clean/station-icons/icons.py": {
       "reads": {
         "art/clean/station-icons/icons.py": "80241717d9dfdd88b42715376bfda309f4a06dbc7c16a39fe7c22a676270c03f",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "packages/shared/assets/station-icons-16px.png": "8f9eacc4f283afac90064360e6ce9dcdb81b238c3187621d2a40875bc3404143",
@@ -1560,7 +1569,7 @@
     "art/clean/tiles-cave/_scripts/blockouts.py": {
       "reads": {
         "art/clean/tiles-cave/_scripts/blockouts.py": "a1c49437fe47a93d96ff568f4e369ff10a1f87b1bd0ff7948a306d9be050059b",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/anchors/tiles-blockout-door-64.png": "465afa2d83b59ab9c922e82f92e04217278301caa07e3a5f23ee69f23e934420",
@@ -1571,7 +1580,7 @@
       "reads": {
         "art/clean/tiles-cave/_scripts/compose.py": "b398583e64fcd384b7e451302716c8034740851a5c1d19ce32d6ecdac43c9124",
         "art/raw/tiles-cave/floor/tiles-reduced/wang_15.png": "7b25c214b3b8286975030ac409dafb45d8ab3d32b07b030b6eeb042eac889072",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/tiles-cave/corner_ne.png": "2767fe4f577a41fb45931ca463c836d6baa90f89e9400a8e488a4a9969f0b9e0",
@@ -1634,7 +1643,7 @@
         "art/clean/tiles-holding/_scripts/compose.py": "b65b35ed087a497d4edd9f4e259c41170d52f33e399cbc0e662ce36c98e786bc",
         "art/raw/holding/ground/tiles-reduced/wang_0.png": "338033b4b4b1c2d0f9ad6516bb429d5cd5c29fd0ceeaf437bde04973c5a14447",
         "art/raw/holding/ground/tiles-reduced/wang_15.png": "a5b48585e65fbccd42d7cb87a748bc2f98e42403f413fa17bcfe6208742820c6",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "art/clean/tiles-holding/drop_corner_e.png": "cc9cec1ddbd20a1fb78d9fdabffd9ec20e6b4085a495169b69269aa1feac507e",
@@ -1658,7 +1667,7 @@
     "art/clean/toast-glyphs/glyphs.py": {
       "reads": {
         "art/clean/toast-glyphs/glyphs.py": "5b5f574b33a22b509df3e8a164aef77cb3bad2601b57cc7f1cbf084c992d37b7",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "packages/shared/assets/toast-glyphs-12px.png": "3dc949a6f451f515b756d36ae5beea23628eab10175ecb32200b2b0d2daad5f4",
@@ -1668,7 +1677,7 @@
     "art/clean/touch-glyphs/glyphs.py": {
       "reads": {
         "art/clean/touch-glyphs/glyphs.py": "dbc26d64d29db8e9638825cc2f6809e74f8c23ade9581c5de0bdef8cd0e52f3f",
-        "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
+        "packages/shared/data/palette.json": "a7bbe0da8d3ac7fc5bf76b1002675f3c106256ffbefd423dffb52fc1b4863dbf"
       },
       "writes": {
         "docs/screenshots/touch-glyphs/buttons-24.png": "6584509ac2a013d737a09fd88079494ccc5bcebe91b5133bc8385adce124514e",

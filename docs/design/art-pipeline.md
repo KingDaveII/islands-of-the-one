@@ -32,17 +32,48 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
 - `pnpm art:pin <script>` reruns the script (a path, or a folder under `art/clean/` for all its scripts) with
   an audit hook that records every file it opens (`packages/art-pipeline/py/trace.py`), then writes, in
   `packages/art-pipeline/hand-drawn.lock.json`, the sha256 of every repo file it read (the script itself, the
-  modules it imports, `palette.json`, `items.json`, raw frames, built sheets) and of every committed file it
-  wrote. It also reruns the pinned scripts that read what it wrote (`seal-kit/kit.py` reads the field ground),
+  modules it imports, raw frames, built sheets; for `palette.json` and `items.json` the part named in
+  `jsonFields`, below) and of every committed file it wrote. It also reruns the pinned scripts that read what it wrote (`seal-kit/kit.py` reads the field ground),
   in dependency order. It prints the files that now differ from git: review them and commit them with the
   lock. `--all` reruns every script.
 - `pnpm art:check` (and so `pnpm check`) compares those hashes with the files, without Python. It fails when a
-  script changed and was not rerun, when a file a script read changed under it (a palette colour, a new item in
-  `items.json`, a rebuilt sheet it draws on), when a drawn file was edited by hand or is missing, and when a
+  script changed and was not rerun, when a file a script read changed under it (a palette colour, a new item id
+  in `items.json`, a rebuilt sheet it draws on), when a drawn file was edited by hand or is missing, and when a
   script under `art/clean/` is neither pinned, imported by a pinned one, nor in the lock's `skip` list.
 - `skip` (edited by hand, kept by `art:pin`) lists the scripts that cannot be rerun as they are, each with its
   reason: the one-off passes over raw frames that take folders as arguments (`kindled-ash/_scripts/blade_ew.py`
   and its kin; their output is cleaned frames, which the recipe downstream checks), and report-only tools.
+- `jsonFields` (edited by hand, kept by `art:pin`) pins a JSON input by the part the scripts use instead of the
+  whole file (#288), so a game-data edit that cannot change a drawn pixel needs no re-pin:
+
+  ```json
+  "jsonFields": {
+    "packages/shared/data/items.json": ["items/*/id"],
+    "packages/shared/data/palette.json": ["elements", "tokens"]
+  }
+  ```
+
+  - A field is a path of keys joined by `/`; `*` stands for every key of an object or every element of an
+    array. `items/*/id` is every item's id, `tokens` the whole `tokens` object. The part keeps the file's
+    shape and order (an array keeps its length), so a new, removed, renamed or reordered item is a change, and
+    so is any colour under `tokens` or `elements`. An item's name, card text, `from` line or stack limit, and
+    the palette's `source` note, `signals`, `clay` and `remembranceOutfit`, are outside the parts: changing
+    them passes `pnpm check` with no re-pin. The pinned hash is the sha256 of the part written as compact JSON,
+    so the file's layout does not count either. One list per file, for every script that reads it; a JSON file
+    not listed is pinned whole, as before.
+  - Why this is safe: `art:pin` does not trust the list. It cuts the part out of each listed file and the
+    tracer gives a script that copy whenever it opens the file to read it (`open()`, `Path.read_text()`), so
+    the script draws from the part and nothing else. A script that needs a field outside it fails there (a
+    `KeyError` in its output) and is not pinned; one that reads the file another way (`os.open`, `io.FileIO`)
+    got the whole file and is refused too. So what the check lets through is exactly what no script was given.
+    The check itself cannot rerun a script, which is why "the outputs still match" was not chosen as the
+    rule: without Python the committed outputs always match their pins, whatever the inputs say.
+  - To let a script use more of a file, add the field and run `pnpm art:pin` on the scripts that read the file.
+    Any hand edit of a list changes the hash of the part (or of the whole file, when the list is removed), so
+    it fails the check until re-pinned. A field that names nothing in its file fails `art:pin`; a list for a
+    file no pinned script reads fails the check. A script must not write a file that has a list.
+  - The recipes' own use of `palette.json` (the clay tones, the snap) is not part of this: `art:check` rebuilds
+    every recipe in memory from the whole file.
 - Two scripts that patch the same file in place (`controller-glyphs/key_r.py` and `touchpad.py` both edit
   `controller-glyphs-12px.png`) both pin its final hash; re-pinning one reruns the other too.
 - Text inputs (`.py`, `.json`, …) are hashed with CRLF read as LF, so a checkout that converts line endings
@@ -586,12 +617,18 @@ unless the message says otherwise; read failures give the file's own.
 | `<sheet>: <any build failure>` | The recipe no longer builds (a source moved, the palette or contract changed). Fix it as above. |
 | `<script> changed since it was pinned: run pnpm art:pin <script> and commit what it writes` | Rerun it with `pnpm art:pin` and commit the lock and the files it lists. |
 | `<file>, read by <script>, changed since the script was pinned: …` | Something the script draws from changed (the palette, `items.json`, a raw frame, a sheet it reads). Rerun it the same way; if its output changes, check it. |
+| `the pinned part of <file> (<fields>), read by <script>, changed since the script was pinned: …` | The part of a `jsonFields` file the scripts draw from changed (a new or renamed item id, a palette colour), the file no longer parses, or its list of fields was edited. Rerun the script with `pnpm art:pin`; for a new item, first add its icon and its place in `ORDER`. |
+| `<file> is in jsonFields of … but no pinned script reads it: remove it` | No pinned script reads that file any more: remove its list from the lock. |
+| `…: jsonFields must map a .json path to a list of fields such as "items/*/id"` | The lock's `jsonFields` is malformed: each entry is a `.json` path and a non-empty list of `/`-joined keys. |
 | `<file>, read by <script>, is missing: …` | Restore the file, or change the script so it no longer reads it, and rerun. |
 | `<file> differs from what <script> draws: … (never edit a drawn file by hand)` / `<file> is missing: run pnpm art:pin <script> …` | The drawn file was edited or deleted. Move the change into the script and rerun it. |
 | `<script> is not pinned: run pnpm art:pin <script> and commit packages/art-pipeline/hand-drawn.lock.json, or add it to its skip list with the reason` | A new script under `art/clean/`: pin it, or skip it with the reason if it takes arguments or only reports. |
 | `<script> is pinned in … but no longer exists` / `<script> is in the skip list of … but no longer exists: remove it` | A script was moved or deleted: `pnpm art:pin --all`, or remove its `skip` line. |
 | `<script> wrote no committed file: …` (from `art:pin`) | The script wrote nothing tracked by git and nothing imports it: skip it with the reason. |
-| `<script> failed (exit <n>): …` (from `art:pin`) | The script itself failed; its last lines of output follow. |
+| `<script> failed (exit <n>): …` (from `art:pin`) | The script itself failed; its last lines of output follow. A `KeyError` on a `jsonFields` file means the script uses a field outside the pinned part: add the field to the list. |
+| `<script> read <file> without open() or read_text(), so it saw more than the file's jsonFields part: …` (from `art:pin`) | The script read a `jsonFields` file in a way the tracer cannot serve the part through. Read it with `open()` or `Path.read_text()`, or remove the file's list so it is pinned whole. |
+| `<file> has nothing at <field>, a field of its jsonFields in …` / `<file> is in jsonFields of … but does not exist` (from `art:pin`) | A list names a field or a file that is not there (a typo, a renamed key): fix the list. |
+| `<script> writes <file>: a file a script writes cannot be in jsonFields of …` (from `art:pin`) | Remove the file's list; a file a script writes is pinned whole, as its output. |
 
 ## The first recipes (G1.2)
 
