@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-10 | #295: the rack panel draws its footer (divider + refusal line, 22 UI px) only for a refusal's life; the top stays where the footer-less panel is centred, so the footer grows it downward (the top moves up only if the footer would pass the frame's bottom) | Holding / rack | MAIN |
 | 2026-12-10 | #226: confirmed that the Seraph's breakable face plating (core invulnerable in phase 1, 14 s fallback) fits §6.3, and that a delivering Malakh stays non-hostile until struck | Bestiary | LORE |
 | 2026-12-10 | #226: names and cards for 16 construct-part and dream-material drops (§6.6.5); Malakhim drop lore, not parts | Items / loot data | LORE |
 | 2026-12-10 | #226: the three dream-lords are titles, not the giants' names: the Unnamed Child (Almoni), the Last Gardener (Hahya), the Washed Scribe (Ohya); killing one does not wake its Sleeper (§6.6.4) | Enemy lore | LORE |
