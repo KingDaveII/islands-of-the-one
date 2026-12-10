@@ -1,6 +1,7 @@
 import { controlsData, defaultTuning, ITEMS, PACK_SLOTS, slotsFor, type ControlAction, type InventoryResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  cellSlot,
   effectLine,
   cycleSlot,
   EMPTY_INVENTORY,
@@ -294,6 +295,17 @@ describe('the inventory screen layout', () => {
     // The visible steps are whole: the function answers only true or false.
     for (let t = 0; t < REFUSAL_LIFE_MS + 100; t += 7)
       expect(typeof refusalVisible(t)).toBe('boolean');
+  });
+});
+
+describe('the grid cells as the kit slot (#248)', () => {
+  it('is lit while it holds a stack, sunken when empty, its frame in focus only while pointed at', () => {
+    const cell = { itemId: 'twisted-log', quantity: 3 };
+    expect(cellSlot(cell, false)).toEqual({ empty: false, ready: false });
+    expect(cellSlot(cell, true)).toEqual({ empty: false, ready: true });
+    expect(cellSlot(null, false)).toEqual({ empty: true, ready: false });
+    // An empty cell under the focus still shows where the focus is.
+    expect(cellSlot(null, true)).toEqual({ empty: true, ready: true });
   });
 });
 

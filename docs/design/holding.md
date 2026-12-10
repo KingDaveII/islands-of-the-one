@@ -385,7 +385,7 @@ panel at the three window sizes.
 - **Task 7, sleep, the away card and toasts:** done (§13); sleep sits, then lies down where the sheathed sheet has
   `sit` and `lie_down` (#275; Ash's has both). What stays for later: the other Remembrances' `sit` and `lie_down`
   rows (their sheets fall back to the sit, or to `idle`, held); visitors, the Board and Hearth-warm join the card in later
-  milestones, and LORE's fold line waits for them; the UI kit restyles the card and the strip.
+  milestones, and LORE's fold line waits for them. The card and the strip are in the M2 UI kit's look (#248).
 - **Visits and voyages:** `inRange(kindled, station)` and `canReachStore(kindled)`.
 
 ## 8. Tests and shots
@@ -931,8 +931,11 @@ log, 2026-10-15; MAIN's decisions of 2026-10-19). Numbers in `holding.json`, val
 (1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepLieMs` (1000), `sleepMs` (1500). A tide is 24 h of
 server time (`TIDE_MS` in [`packages/shared/src/away.ts`](../../packages/shared/src/away.ts), which holds every line
 of text the card, the sleep screen and the toasts show, `AWAY_TEXT`, `SLEEP_TEXT`, `TOAST_TEXT`, LORE's and GAME
-DESIGN's word for word, read by the tests). The UI kit isn't in yet: the card and the strip are the existing panel
-style, laid out as GAME DESIGN describes and with ART's glyph placement, for the kit to restyle.
+DESIGN's word for word, read by the tests). The card and the strip draw with the parts of
+ART's M2 UI kit ([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md); checked against it in #248, gap
+G8): the card is the kit's full `panel()` with its lines and, over the muted hint, the rim `divider()`; the strip is
+the plain `panel()` of a HUD cluster, with no divider since a toast is one line. Both are laid out as GAME DESIGN
+describes, with ART's glyph placement.
 
 **Sleep** (GAME DESIGN: "Lying down by the Writ post is the in-world log-out; the hint says so plainly. It is the
 SLEEP button at the foot of the Writ panel, with no spot or prompt of its own"). A **SLEEP** button at the foot of

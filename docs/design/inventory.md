@@ -325,10 +325,15 @@ non-zero exit code.
 The inventory screen (`apps/client/src/scenes/InventoryScene.ts`; its layout logic, tested in node,
 in `apps/client/src/game/inventoryView.ts`) opens with I on the keyboard, the Touchpad on a DualSense
 (both the `inventory` binding in `controls.json`), the start screen's **INVENTORY** button (Square on
-the pad); Esc, Circle or I closes it. Placeholder UI in the existing panel style and BitmapText until
-ART's M2 UI kit replaces the look (not the layout logic); each cell draws the item's
+the pad); Esc, Circle or I closes it. The look is ART's M2 UI kit
+([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md)), the layout logic unchanged by it: the panes
+are `panel()`, and every cell is the kit's slot (#248, gap G8; `itemSlot` in `render/ui.ts` at 24 px, the slot the
+HUD's consumable slots and the rack panel draw; `cellSlot` in `inventoryView.ts`): lit while it holds a stack
+(a hollow-dusk frame round a hollow-below inside), sunken when empty (a hollow-below frame round hollow-deep), its
+frame in `ui-focus` under the pointer or the focus. Each cell draws the item's
 16 px icon from ART's `item-icons` sheet (#77), centred in the 24 px cell, and falls back to the item's
-initials for an item the sheet lacks.
+initials for an item the sheet lacks; its count stands bottom right inside the frame, in ink on an outline-coloured
+backing over the icon, as the consumable slots draw theirs.
 
 - **Two panes**: the **pack**, a 5 × 4 grid of its derived slots (`packSlots`, the server's order),
   each cell an icon placeholder and its count, titled with the slots used; the **store**, a scrolling

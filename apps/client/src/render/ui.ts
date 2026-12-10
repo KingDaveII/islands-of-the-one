@@ -194,17 +194,18 @@ export const ITEM_SLOT = RUN_HUD_ITEM;
 export interface ItemSlotState {
   /** Nothing to use: no item chosen, or none left. */
   empty: boolean;
-  /** The frame lights (a Ration heals). */
+  /** The frame lights (a Ration heals; an inventory cell is pointed at). */
   ready: boolean;
 }
 
 /**
- * ItemSlot (20×20, the consumable slots of the HUD and the inventory): the two states of
+ * ItemSlot (the kit's slot, docs/design-system/m2-ui-kit.md; 20×20, the consumable slots of the HUD and the
+ * inventory): the two states of
  * art/review/item-icons.png. Holding something it is lit, its inside hollow-below in a hollow-dusk frame;
  * empty it is sunken, its inside hollow-deep in a hollow-below frame. The frame is in focus while a Ration
  * heals. The item's icon is an image laid over the 16 px inside at (x + 2, y + 2) (render/itemIcon.ts), in
  * its own colours in both states; the count is the caller's. `size` draws the same two states larger (the
- * rack panel's 24 px weapon cells), the icon then centred in it.
+ * rack panel's 24 px weapon cells and the inventory's 24 px grid cells, #248), the icon then centred in it.
  */
 export function itemSlot(g: G, x: number, y: number, s: ItemSlotState, size = ITEM_SLOT): void {
   g.fillStyle(Palette.uiOutline, 1).fillRect(x, y, size, size);
