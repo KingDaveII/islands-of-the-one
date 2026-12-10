@@ -14,7 +14,7 @@ import {
   type Tuning,
 } from '../src/index.js';
 import golden from './fixtures/golden-tuning.json' with { type: 'json' };
-import { cloneTuning, retune, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
+import { behaviourChecksum, cloneTuning, retune, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
 
 function drive(run: Run, maxTicks: number, reckless = false): SimEvent[] {
   const events: SimEvent[] = [];
@@ -189,6 +189,33 @@ describe('replay determinism', () => {
     const run = createRun({ seed: 2024, tuning: t, rooms: roomTemplates, weapon: WEAPON });
     drive(run, 60 * 30);
     expect(hashRunState(run.state)).toMatchInlineSnapshot(`2269631612`);
+  });
+
+  it('is pinned to a behaviour pin beside the golden hash: a shape change moves the hash and leaves this alone', () => {
+    // The golden run again, read without key names (docs/tasks/enemy-families-plan.md §2 rule 3): its results, and a
+    // per-tick checksum of the player's position and HP and each enemy's position and core. Renaming a state field or
+    // adding one moves the golden hash above and must leave this pin as it is; a behaviour change moves both.
+    const t: Tuning = golden;
+    const run = createRun({ seed: 2024, tuning: t, rooms: roomTemplates, weapon: WEAPON });
+    let checksum = 0;
+    for (let i = 0; i < 60 * 30 && run.state.status === 'playing'; i++) {
+      stepRun(run, autopilot(run.state, run.params));
+      checksum = behaviourChecksum(run.state, checksum);
+    }
+    expect({ results: runResults(run), checksum }).toMatchInlineSnapshot(`
+      {
+        "checksum": 1730743835,
+        "results": {
+          "kills": 17,
+          "perfectDodges": 2,
+          "roomsCleared": 2,
+          "sparkglassCollected": 19,
+          "sparkglassKept": 9,
+          "status": "playing",
+          "ticks": 1800,
+        },
+      }
+    `);
   });
 
   it("roomFromTemplate takes a checked template as it is: every shipped room's rows unchanged, none padded", () => {

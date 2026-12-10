@@ -3,6 +3,7 @@ import {
   Button,
   createRun,
   encodeInput,
+  hashValue,
   huskParams,
   lightStrike,
   setRunTuning,
@@ -11,6 +12,7 @@ import {
   type HuskKind,
   type HuskState,
   type Run,
+  type RunState,
   type SimEvent,
   type Tuning,
 } from '../src/index.js';
@@ -105,6 +107,17 @@ export function addHusk(run: Run, kind: HuskKind, distPx: number, patch: Partial
   };
   s.husks.push(h);
   return h;
+}
+
+/**
+ * One tick of the behaviour pin (docs/tasks/enemy-families-plan.md §2 rule 3):
+ * the player's position and HP and each enemy's position and core, in list
+ * order, folded into `prev`. Numbers only, no key names, so a renamed or added
+ * state field leaves it alone and only a change in what happens moves it.
+ */
+export function behaviourChecksum(s: RunState, prev: number): number {
+  const p = s.player;
+  return hashValue([p.x, p.y, p.hp, ...s.husks.flatMap((e) => [e.x, e.y, e.core])], prev);
 }
 
 export function retune(run: Run, edit: (t: Tuning) => void): void {
