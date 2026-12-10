@@ -885,6 +885,28 @@
         "art/clean/kindled-clay-sheathed/walk/west/frame-5.png": "a083bc8938ea2172c6adb5150dfbb43a0efda8d3b9ed08994204cda0885bc9f4"
       }
     },
+    "art/clean/kindled-clay-sheathed/_scripts/sit_lie.py": {
+      "reads": {
+        "art/clean/_shared/pose_frames.py": "9b56853f718dd3779a6bb9645557b040806ca1052d8948a580865431cfb27c66",
+        "art/clean/kindled-clay-sheathed/_scripts/sit_lie.py": "2614b356a7bb54d0eeda9d61b482f9e35cfd7ce3f3634d5ea33fa8d3ccb66dd2",
+        "art/raw/sit-lie-down-kindled-clay/lean/south.png": "2b1b1beada5e4f5a800295e4ef5b383292cb3a9b2e6c80b21f6c292e0371d663",
+        "art/raw/sit-lie-down-kindled-clay/lean/west.png": "07bd802a67534ea38eb6db90828e94d58459ef05c6d03c9cf97df2e534711f62",
+        "art/raw/sit-lie-down-kindled-clay/lie/west.png": "ca5ab40fde7368a989a392e35ae32ec236c3f9ff93c203053e1f184dc0937c4c",
+        "art/raw/sit-lie-down-kindled-clay/prop2/west.png": "7757609162c7251a51c5464f1a44a832a971548c623ba99529e2f0a6521067e1",
+        "art/raw/sit-lie-down-kindled-clay/sit/south.png": "b685d654d62eef802f4514b4467469785be6f83af8d77f4e28e4e4152dc94078",
+        "art/raw/sit-lie-down-kindled-clay/sit/west.png": "9455578c6606376cf2f2913a1e18945c5535692e0c426dd8b27978e29e0b8807"
+      },
+      "writes": {
+        "art/clean/kindled-clay-sheathed/lie_down/south/frame-0.png": "552b123edb823ee303bb6d0f934d0cc5d557a2b49f5abc3459c6af72bbe92f47",
+        "art/clean/kindled-clay-sheathed/lie_down/south/frame-1.png": "dd2beb0d6dd88f7d72514b6d95bcb584011ee02be83279281cb3b919889c7ee9",
+        "art/clean/kindled-clay-sheathed/lie_down/south/frame-2.png": "7f9306f871f94d934cc5a6f2d7a4e51fed968fb6ae991c4188630b274bbcc19b",
+        "art/clean/kindled-clay-sheathed/lie_down/west/frame-0.png": "5f8d7805c8faadee44772bef7c8d375915d8e373ea88f456ab49768c0ab0db52",
+        "art/clean/kindled-clay-sheathed/lie_down/west/frame-1.png": "dd2beb0d6dd88f7d72514b6d95bcb584011ee02be83279281cb3b919889c7ee9",
+        "art/clean/kindled-clay-sheathed/lie_down/west/frame-2.png": "7f9306f871f94d934cc5a6f2d7a4e51fed968fb6ae991c4188630b274bbcc19b",
+        "art/clean/kindled-clay-sheathed/sit/south/frame-0.png": "99925fa456797ad4b19c5b1025a1a92e8bc7fec6d74fd16b453b66ef9bbb271c",
+        "art/clean/kindled-clay-sheathed/sit/west/frame-0.png": "c4b4612fd09c986a42d9f14b34fab3c49ab7988c88b00c61988b4b1ca4c5b209"
+      }
+    },
     "art/clean/kindled-tide-sheathed/_scripts/clean.py": {
       "reads": {
         "art/clean/_shared/sheathed.py": "b93ebb55abfba769b5390ba6bd990f50533720cc602ee81fdefe2c244853bc8c",
@@ -1183,6 +1205,28 @@
         "art/clean/kindled-tide-sheathed/walk/west/frame-5.png": "2c3be4e7f14e1684cc7f2b1c94f48a8106e6c3f29f2bab3145aef01c65bbe650"
       }
     },
+    "art/clean/kindled-tide-sheathed/_scripts/sit_lie.py": {
+      "reads": {
+        "art/clean/_shared/pose_frames.py": "9b56853f718dd3779a6bb9645557b040806ca1052d8948a580865431cfb27c66",
+        "art/clean/kindled-tide-sheathed/_scripts/sit_lie.py": "e481e5d6d20b3b98f930d80dce7bdcf12bf134db4e8cf93cf80ed8b9d636fc3a",
+        "art/raw/sit-lie-down-kindled-tide/lean/south.png": "b735813b36e1de9fe95e626be41a476b1d81b96d26a73a1a31445584cabdc37c",
+        "art/raw/sit-lie-down-kindled-tide/lean/west.png": "b209f41553d8bab45e2350ee8ecc77b2d1095e0101e612f11ae655d9719981d1",
+        "art/raw/sit-lie-down-kindled-tide/lie/west.png": "0ba3f5786a2d7e7dadf7cd45d59b1a8ddd0b9f536dcdd1d39a0e918802fb20d2",
+        "art/raw/sit-lie-down-kindled-tide/prop2/west.png": "66e192325f87ae5a9f6674c1d0c1376de92c1df862d3b7caa6cf08c16d7079c5",
+        "art/raw/sit-lie-down-kindled-tide/sit/south.png": "69bcc0a4d1d7632837e658f0fc29dd8913e3fd1f3f7435851692ed53717f0933",
+        "art/raw/sit-lie-down-kindled-tide/sit/west.png": "4feaf74f343fcbb060469a657414e7f618c9170ea865bf1b79aa3987da869f4f"
+      },
+      "writes": {
+        "art/clean/kindled-tide-sheathed/lie_down/south/frame-0.png": "365e3d937d2d13f55e7dc4d09c69eb8b033bbb19fac95ad5a3f41481ea0f7d6e",
+        "art/clean/kindled-tide-sheathed/lie_down/south/frame-1.png": "f503867ddefacb421858b4c79426494b3a16672d578c698c3fee6d1267e68145",
+        "art/clean/kindled-tide-sheathed/lie_down/south/frame-2.png": "c8f07d64a700ad963d64ece905bdde06d70118dcd732c92a70c3bb61953d9389",
+        "art/clean/kindled-tide-sheathed/lie_down/west/frame-0.png": "7b78bfdbb8fa244525c601a009fd7a62daf0f1f1ecf3826ba1e649f0b680b2e9",
+        "art/clean/kindled-tide-sheathed/lie_down/west/frame-1.png": "f503867ddefacb421858b4c79426494b3a16672d578c698c3fee6d1267e68145",
+        "art/clean/kindled-tide-sheathed/lie_down/west/frame-2.png": "c8f07d64a700ad963d64ece905bdde06d70118dcd732c92a70c3bb61953d9389",
+        "art/clean/kindled-tide-sheathed/sit/south/frame-0.png": "6ad02686ed565331f4a13278079af1583ac9e3ed546800eacba558258dcdae67",
+        "art/clean/kindled-tide-sheathed/sit/west/frame-0.png": "416cfc41c34d5928fe8211f8c8e71408b2b1cb47bdc1717e215f5ce29417d96e"
+      }
+    },
     "art/clean/kindled-wing-sheathed/_scripts/clean.py": {
       "reads": {
         "art/clean/_shared/sheathed.py": "b93ebb55abfba769b5390ba6bd990f50533720cc602ee81fdefe2c244853bc8c",
@@ -1479,6 +1523,28 @@
         "art/clean/kindled-wing-sheathed/walk/west/frame-3.png": "ab9805b185823bcad06ff47bc157c522ce9f3996dd0392556a97b36126841910",
         "art/clean/kindled-wing-sheathed/walk/west/frame-4.png": "98787d4b27dbf0c93f204e08fd6d910987069c50d6662b41d3fca53c392fbb02",
         "art/clean/kindled-wing-sheathed/walk/west/frame-5.png": "bf4d62ef26af683cfc667c13215fe501bb43cb4050270dc466faab2331833ac7"
+      }
+    },
+    "art/clean/kindled-wing-sheathed/_scripts/sit_lie.py": {
+      "reads": {
+        "art/clean/_shared/pose_frames.py": "9b56853f718dd3779a6bb9645557b040806ca1052d8948a580865431cfb27c66",
+        "art/clean/kindled-wing-sheathed/_scripts/sit_lie.py": "b36b9fb2010bb1d64f85a5ed104160fc948173673152af3a69b1e2267fd87562",
+        "art/raw/sit-lie-down-kindled-wing/lean/south.png": "b067cdf9a7a2697faa0dbfc905d3477edec2652c6379a5bfb164807c51b6a1f9",
+        "art/raw/sit-lie-down-kindled-wing/lean/west.png": "d15aa177fe12750280e34533165e1f7892b95a8cb83517dcdaf35226806be3ac",
+        "art/raw/sit-lie-down-kindled-wing/lie/west.png": "cf725eaaa5469341d1388878e3e24ac90dcf1474c702d02ec1a063ea4c374f33",
+        "art/raw/sit-lie-down-kindled-wing/prop2/west.png": "2f64f9fece9b2940455a8569a0a99c3e52077d3e0424963a10a2f23c742a2c2a",
+        "art/raw/sit-lie-down-kindled-wing/sit/south.png": "456dbcc4d6514dd24697e8807cd456f453e5b6fc8d567796d8ffbf2855065905",
+        "art/raw/sit-lie-down-kindled-wing/sit/west.png": "84bd4bd2664c8dd8f7ec20b7a281d0a4468fd6f343a47397fbe83f9ecd1e72b4"
+      },
+      "writes": {
+        "art/clean/kindled-wing-sheathed/lie_down/south/frame-0.png": "4bcdc13627b295c26ec1fe3f7b5543c1d7a9e95fc8fc3d5224514ce8f1114262",
+        "art/clean/kindled-wing-sheathed/lie_down/south/frame-1.png": "8146a26ca6fecaa11f3a9034cb4b945b54c1c5a2534d6c15e81a56a1f6ca7e6c",
+        "art/clean/kindled-wing-sheathed/lie_down/south/frame-2.png": "dcb6b0be0519ab769fe8fe5ce247ba89f80c78bc367124ac46beb4aa9eb53993",
+        "art/clean/kindled-wing-sheathed/lie_down/west/frame-0.png": "b3702aaa09e1b871151d2f0ea76f94f8b388027873694436fd5d2147a37e1273",
+        "art/clean/kindled-wing-sheathed/lie_down/west/frame-1.png": "8146a26ca6fecaa11f3a9034cb4b945b54c1c5a2534d6c15e81a56a1f6ca7e6c",
+        "art/clean/kindled-wing-sheathed/lie_down/west/frame-2.png": "dcb6b0be0519ab769fe8fe5ce247ba89f80c78bc367124ac46beb4aa9eb53993",
+        "art/clean/kindled-wing-sheathed/sit/south/frame-0.png": "b92551d88ef67aa2b358d86abcd8c5e10baf5ab57b05dcf5e8d5179d803e8025",
+        "art/clean/kindled-wing-sheathed/sit/west/frame-0.png": "130fe5b358304a635a011060fe35c846e773a62059a5ba14d22160abf91d23cf"
       }
     },
     "art/clean/npc-kesh/kesh.py": {

@@ -137,7 +137,7 @@ holding draws the Kindled from its Remembrance's sheathed sheet, and so does cre
 loaded, else Ash's (`PLAYER_SHEATHED_SHEET`, `kindled-ash-sheathed`, ART #87). Clay's, Tide's and Wing's
 (`REMEMBRANCE_SHEATHED_SHEETS`, ART's job #114, one at a time) are optional (`OPTIONAL_SPRITE_SHEETS`): once on disk
 each is checked against this table like Ash's and loads with its skin mask; an optional Kindled sheet without its
-mask is refused by the sheet test and not used by the client (it could not take the clay tones). Encounters keep the
+mask is refused by the sheet test and not used by the client (it could not take the clay tones). All four sheathed sheets carry `sit` and `lie_down` (S and E; #168 Ash, #276 Clay, Tide and Wing, from each Remembrance's own pose states): in `lie_down` S, frame 0 is the sit leaning back, frames 1 and 2 of Clay, Tide and Wing lie sideways on the cell (the head east), since a body lying head-up seen from the south read as standing. Encounters keep the
 combat sheet, `kindled-ash`, for every Remembrance: the other combat sheets wait for M3.
 
 ### Peeling
