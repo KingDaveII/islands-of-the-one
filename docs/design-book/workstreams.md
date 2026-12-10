@@ -254,6 +254,8 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-10 | #284: in a run, Esc and the pad's Options (button 9) arm the same "again to leave" rule as the gear (one `TapAgain`, `touch.leaveConfirmMs` 2000); they bind nothing else in a run; the holding is unchanged | Controls | GAME DESIGN & COMBAT |
+| 2026-12-10 | #281: the leave-run line follows the input that armed it: touch "Tap again to leave the run.", mouse "Click again to leave the run.", Esc / Options "Press again to leave the run."; a second input of another kind re-arms instead of confirming | Controls | GAME DESIGN & COMBAT |
 | 2026-12-10 | #282: the menu gear does not join the HUD panels that dither when a body is behind them: its face is already the permanent 50 % `ui-panel` checkerboard on every device, so a body behind it shows through; if it is ever drawn solid it joins them with the purse's trigger and hold (`readability.md` §3) | Readability | ART DIRECTION |
 | 2026-12-09 | A refused run start still gives the kit first (due anyway, given once by its ref); docs and test say so instead of "nothing written"; no run is recorded and an open run stays open (review of #272) | Runs / holding §14 | MAIN |
 | 2026-12-09 | The hand-drawn check reads CRLF as LF in text inputs (no `.gitattributes`), and pinned scripts that write the same file are rerun together (review of #255) | Art pipeline | MAIN |
