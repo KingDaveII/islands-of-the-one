@@ -139,7 +139,8 @@ export function autopilot(s: RunState, P: Params, opts: AutopilotOptions = {}): 
     }
   }
 
-  const targets = s.enemies.filter((h) => h.core > 0 && h.action !== 'spawn');
+  // The bot fights hostiles only: a non-hostile enemy (EF-5) is left alone, so its run plays as its family intends.
+  const targets = s.enemies.filter((h) => h.core > 0 && h.action !== 'spawn' && h.hostile !== false);
   if (targets.length === 0) {
     // Between waves: grab an unopened chest, else hover around the room middle.
     const chest = s.chests.find((c) => !c.opened);

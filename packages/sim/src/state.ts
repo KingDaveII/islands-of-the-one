@@ -146,6 +146,22 @@ export interface EnemyState {
   held: HeldState | null;
   /** Ticks since the shell was last hit (capped), for the inner layer's regrow. */
   sinceHit: number;
+  /*
+   * EF-5's fields (docs/design/combat.md §8, "Spawns, exits and non-hostiles"). Each is absent on an
+   * enemy that does not use it, so a run without spawners, leavers or non-hostiles hashes as before.
+   */
+  /** The enemy that spawned this one (`spawnEnemy`); absent on a wave's enemies. */
+  spawnedBy?: number;
+  /** How many enemies this one has spawned in all (`spawnEnemy`'s `total` limit); absent until its first. */
+  spawned?: number;
+  /** Not hostile (surrendered, delivering): holds neither the Combat context nor the door. Absent: hostile. */
+  hostile?: false;
+  /** Sparkglass it carries: dropped where it dies, gone with it when it leaves the room. */
+  carried?: number;
+  /** Ticks until it leaves the room on its own (`scheduleLeave`); absent: it is not leaving. */
+  leaveIn?: number;
+  /** It left the room this tick (`leaveRoom`); the run drops it from the list before the tick ends. */
+  left?: true;
 }
 
 export interface ChestState {
@@ -263,7 +279,10 @@ export type SimEvent =
   | { type: 'telegraph'; id: number; kind: EnemyKind }
   | { type: 'enemyAttack'; id: number; kind: EnemyKind }
   | { type: 'enemyDeath'; id: number; kind: EnemyKind; x: number; y: number }
-  | { type: 'spawn'; id: number; kind: EnemyKind; x: number; y: number }
+  /** `by`: the enemy that spawned it (absent for a wave's enemies). */
+  | { type: 'spawn'; id: number; kind: EnemyKind; x: number; y: number; by?: number }
+  /** An enemy left the room without dying, taking `carried` Sparkglass with it (not a kill, no drop). */
+  | { type: 'enemyLeft'; id: number; kind: EnemyKind; x: number; y: number; carried: number }
   | { type: 'pickup'; x: number; y: number; value: number }
   /** An interact press the sim accepted (Calm only); nothing to interact with yet in M1. */
   | { type: 'interact'; x: number; y: number }

@@ -372,6 +372,10 @@ export class GameScene extends Phaser.Scene {
         case 'spawn':
           this.fx.ring(e.x / SUB, e.y / SUB, 14, 2, 400, Palette.floorEdge, 1);
           break;
+        case 'enemyLeft':
+          // Gone through an exit (EF-5): the spawn ring played in reverse; its sprite drops with the state. No kind leaves yet.
+          this.fx.ring(e.x / SUB, e.y / SUB, 2, 14, 400, Palette.floorEdge, 1);
+          break;
         case 'pickup':
           this.fx.burst(e.x / SUB, e.y / SUB, 4, Palette.spark, 50, { life: 220 });
           break;

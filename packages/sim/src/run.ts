@@ -2,7 +2,7 @@ import { brake, collideChests, moveBody } from './body.js';
 import { enemyParams, type Ctx } from './combat.js';
 import { idiv, isqrt, length, SUB, TILE } from './fixed.js';
 import { hashValue } from './hash.js';
-import { createEnemy, updateEnemy } from './enemies.js';
+import { createEnemy, holdsRoom, updateEnemy } from './enemies.js';
 import { decodeInput } from './input.js';
 import { updatePlayer } from './player.js';
 import { randInt, shuffle } from './rng.js';
@@ -255,7 +255,8 @@ function updateRoom(ctx: Ctx, templates: RoomTemplate[]): void {
       }
       break;
     case 'fighting':
-      if (s.enemies.length > 0) break;
+      // Every hostile enemy still in the room keeps it fighting, spawned ones included; a non-hostile one does not (EF-5).
+      if (s.enemies.some(holdsRoom)) break;
       if (room.wave + 1 < waves.length) {
         room.wave++;
         room.phase = 'intro';
@@ -283,9 +284,13 @@ function updateRoom(ctx: Ctx, templates: RoomTemplate[]): void {
   }
 }
 
-/** True for a hostile of any family that is awake: spawned in and alive. (An unstruck Glowing Shell will not count.) */
+/**
+ * True for a hostile of any family that is awake: spawned in, alive, still in
+ * the room and not turned non-hostile (EF-5: a surrendered or delivering
+ * enemy, later an unstruck Glowing Shell, does not count).
+ */
 export function isAwakeHostile(h: EnemyState): boolean {
-  return h.core > 0 && h.action !== 'spawn';
+  return holdsRoom(h) && h.action !== 'spawn';
 }
 
 /**
@@ -418,6 +423,11 @@ function updateChests(ctx: Ctx): void {
   }
 }
 
+/** Still in the room's list: alive and not gone through an exit (EF-5). */
+function inRoom(h: EnemyState): boolean {
+  return h.core > 0 && !h.left;
+}
+
 /** Advance the run by one tick. Returns this tick's presentation events. */
 export function stepRun(run: Run, packedInput: number): SimEvent[] {
   const s = run.state;
@@ -428,9 +438,14 @@ export function stepRun(run: Run, packedInput: number): SimEvent[] {
   s.tick++;
 
   updatePlayer(ctx, decodeInput(packedInput));
-  s.enemies = s.enemies.filter((h) => h.core > 0);
-  for (const h of s.enemies) updateEnemy(ctx, h);
-  s.enemies = s.enemies.filter((h) => h.core > 0);
+  s.enemies = s.enemies.filter(inRoom);
+  // Enemies spawned this tick (EF-5) are appended after the ones counted here and act from the next tick.
+  const acting = s.enemies.length;
+  for (let i = 0; i < acting; i++) {
+    const h = s.enemies[i];
+    if (h && h.core > 0 && !h.left) updateEnemy(ctx, h);
+  }
+  s.enemies = s.enemies.filter(inRoom);
   updateContext(ctx);
   separate(ctx);
   collideWalls(s.room, s.player, run.params.player.radius);
