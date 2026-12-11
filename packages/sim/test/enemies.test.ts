@@ -5,6 +5,7 @@ import {
   compileTuning,
   createEnemy,
   createRun,
+  encounterOf,
   ENEMY_FAMILIES,
   ENEMY_FAMILY,
   ENEMY_KINDS,
@@ -25,7 +26,7 @@ import {
   type Tuning,
 } from '../src/index.js';
 import golden from './fixtures/golden-tuning.json' with { type: 'json' };
-import { addEnemy, arena, Button, cloneTuning, retune, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
+import { addEnemy, arena, Button, cloneTuning, retune, setRooms, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
 
 /**
  * The generic enemy (EF-1, #263; docs/design/combat.md §8): one enemy type,
@@ -88,29 +89,30 @@ describe('waves are a kind-to-count map', () => {
   const waveOf = (t: Tuning) => compileTuning(t, WEAPON).run.rooms[0]?.waves[0];
 
   it("M1's { peeling, nutshell } waves still compile, the frozen fixture's too", () => {
-    expect(waveOf(tuning)).toEqual({ nutshell: tuning.run.rooms[0]?.waves[0]?.nutshell, peeling: tuning.run.rooms[0]?.waves[0]?.peeling });
+    const first = encounterOf(tuning).rooms[0]?.waves[0];
+    expect(waveOf(tuning)).toEqual({ nutshell: first?.nutshell, peeling: first?.peeling });
     const frozen: Tuning = golden;
     expect(compileTuning(frozen, WEAPON).run.rooms.map((r) => r.waves)).toEqual(
-      frozen.run.rooms.map((r) => r.waves.map((w) => ({ nutshell: w.nutshell ?? 0, peeling: w.peeling ?? 0 }))),
+      (frozen.run.rooms ?? []).map((r) => r.waves.map((w) => ({ nutshell: w.nutshell ?? 0, peeling: w.peeling ?? 0 }))),
     );
   });
 
   it('a kind a wave leaves out is none of it; a key that is no kind is refused', () => {
     const t = cloneTuning();
-    t.run.rooms = [{ waves: [{ peeling: 2 }, { nutshell: 1 }, {}] }];
+    setRooms(t, [{ waves: [{ peeling: 2 }, { nutshell: 1 }, {}] }]);
     expect(compileTuning(t, WEAPON).run.rooms[0]?.waves).toEqual([
       { nutshell: 0, peeling: 2 },
       { nutshell: 1, peeling: 0 },
       { nutshell: 0, peeling: 0 },
     ]);
     const bad = cloneTuning();
-    bad.run.rooms = [{ waves: [{ peeling: 1, wisp: 3 } as Record<string, number>] }];
+    setRooms(bad, [{ waves: [{ peeling: 1, wisp: 3 } as Record<string, number>] }]);
     expect(() => compileTuning(bad, WEAPON)).toThrow('unknown enemy kind "wisp" in a wave');
   });
 
   it('a wave spawns every kind it counts, in the table order', () => {
     const t = cloneTuning();
-    t.run.rooms = [{ waves: [{ peeling: 3, nutshell: 2 }] }];
+    setRooms(t, [{ waves: [{ peeling: 3, nutshell: 2 }] }]);
     const run = createRun({ seed: 5, tuning: t, rooms: roomTemplates, weapon: WEAPON });
     stepUntil(run, () => run.state.enemies.length > 0);
     expect(run.state.enemies.map((e) => e.kind)).toEqual(['nutshell', 'nutshell', 'peeling', 'peeling', 'peeling']);

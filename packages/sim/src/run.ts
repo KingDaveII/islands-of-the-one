@@ -182,7 +182,14 @@ export function createRun(config: RunConfig): Run {
     s,
     config.rooms.map((_, i) => i),
   );
-  s.roomOrder = P.run.rooms.map((_, i) => order[i % order.length] ?? 0);
+  // The seed orders the templates (always, so an encounter that names its rooms draws the same numbers after);
+  // a room of the encounter that names its template plays that one (EF-6).
+  s.roomOrder = P.run.rooms.map((r, i) => {
+    if (r.template === undefined) return order[i % order.length] ?? 0;
+    const at = config.rooms.findIndex((t) => t.name === r.template);
+    if (at < 0) throw new Error(`encounter "${P.run.encounter}" names room template "${r.template}", which the run was not given`);
+    return at;
+  });
   if (config.items) fillSlots(s.player, P, config.items);
   const run: Run = {
     state: s,
