@@ -227,9 +227,13 @@ is a code change in `script.ts`, then data.
 | `line` | the text of another line of the file | that text: a label inside a longer line. The declaration lists which lines, `of`, and they carry no slots themselves |
 
 Old Letters are never typed into a line: the fonts don't hold them, so they are always a `tiles`
-slot, drawn from the letter sheet. The game fills one only with letters that already passed the
-safe-letters filter (a Name the server accepted; the Writ's dark reading, tested in
-`script.test.ts`).
+slot, drawn from the letter sheet. `fillLine` runs every `tiles` value through the safe-letters
+filter (`isSafe`: the ban itself, in any script, written or reversed) and throws on one that fails
+it, without quoting the letters, so no caller can put such a run into a line (tested in
+`script.test.ts` with the filter's own runs, read as alphabet positions). The fill is not strict:
+the stand-in pairs are a Name's rule and stay with whoever takes the Name (`validateIslandName`,
+`fadedPlotEntry`), since not every run of tiles is a Name. The game fills a `tiles` slot only with
+letters that already passed the filter (a Name the server accepted; the Writ's dark reading).
 
 A line that reads differently for one and for several is **two lines**, and the game picks:
 `writFadedOne` ("its outer line has faded") and `writFadedMany` ("its outer {lines} lines have
@@ -326,8 +330,8 @@ line parser:
   Name). The first combination of an Old field in its owner's book is the entry of Lore §14.30,
   word for word (tested).
 - **The island Name** in a neighbour's book is a `tiles` slot: Old Letters drawn from the letter
-  sheet, never typed. `fillLine` writes a `tiles` value as given, so `fadedPlotEntry` passes the
-  Name through the safe-letters filter, strict (as `validateIslandName` does), itself. A Name that
+  sheet, never typed. `fillLine` refuses only the ban itself in a `tiles` value, so `fadedPlotEntry`
+  passes the Name through the safe-letters filter, strict (as `validateIslandName` does), itself. A Name that
   fails it, an empty one or none (a reader who can't be shown the Name) gives the owner's
   signature, which stops at the label (Lore §14.30). Tested with a passing Name and with a
   strict-pair one built from alphabet positions.

@@ -1,6 +1,7 @@
 import { isObject, problem, undrawableChars, unknownFields, type ContentResult } from './content-checks.js';
 import { PLOT_KINDS } from './holding.js';
 import { ITEMS, SKILL_NAMES } from './items.js';
+import { isSafe } from './safe-letters.js';
 import { WORDS } from './words.js';
 import { chargeWords, HOUR_MS } from './writ.js';
 
@@ -118,7 +119,8 @@ export function duration(ms: number): string {
 const NAME = /^[a-z][A-Za-z0-9]*$/;
 /** The article: `{a|an}`, or `{A|An}` at the start of a sentence. */
 const ARTICLES: Readonly<Record<string, readonly [string, string]>> = { 'a|an': ['a', 'an'], 'A|An': ['A', 'An'] };
-const OLD_LETTERS = /[֐-׿יִ-ﭏ]/;
+/** Old Letters as text: the Hebrew block (U+0590 to U+05FF) and its presentation forms (U+FB1D to U+FB4F). */
+const OLD_LETTERS = /[\u0590-\u05FF\uFB1D-\uFB4F]/;
 
 type Token =
   | { type: 'text'; text: string }
@@ -192,9 +194,15 @@ function shown(spec: SlotSpec, value: SlotValue, refs: ScriptRefs): string {
       return typeof value === 'string' ? (refs.words.find((w) => w.id === value)?.epithet ?? '').toLowerCase() : '';
     case 'ground':
       return typeof value === 'string' ? (refs.plotKinds.find((k) => k.id === value)?.name ?? value).toLowerCase() : '';
+    case 'tiles': {
+      if (typeof value !== 'string') return '';
+      // The value is never quoted in the error: letters the filter refuses are not written anywhere.
+      const safe = isSafe(value);
+      if (!safe.ok) throw new Error(`fillLine: a tiles value fails the safe-letters filter (${safe.reason ?? 'refused'})`);
+      return value;
+    }
     case 'label':
     case 'count':
-    case 'tiles':
     case 'charge':
     case 'line':
       return typeof value === 'object' ? '' : String(value);
@@ -239,8 +247,11 @@ function fill(line: ScriptLine, values: Readonly<Record<string, SlotValue>>, ref
  * sound, so a word like "hour" needs its article written out.
  *
  * A `tiles` value is written as given, and the letters are drawn from the
- * letter sheet: the caller passes only letters that already passed the
- * safe-letters filter (a Name the server accepted, the Writ's reading).
+ * letter sheet. It goes through the safe-letters filter here (`isSafe`, the
+ * ban itself, in any script), and a value that fails it throws without being
+ * quoted: no path puts such letters into a line. The strict rule for Names
+ * (the stand-in pairs) stays with whoever takes the Name (`validateIslandName`,
+ * `fadedPlotEntry`), since not every run of tiles is a Name.
  * `refs` are the items, words and plot kinds the slots read: the shipped
  * ones unless a validator checks another set.
  */
