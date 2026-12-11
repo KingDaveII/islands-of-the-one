@@ -270,8 +270,8 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   fully cleared, at the opening tick). Per consumable (`apps/server/src/runs/settle.ts`):
   - used = start + taken − end, `taken` counting every chest;
   - **found counts by outcome** (GAME DESIGN, The Ration, "Into a run and out of it"; `keepsFinds`): a cleared run
-    and a death keep every chest's finds; a **left** run only those of chests opened with `roomCleared`, so leaving
-    right after the first chest of a room still fighting gains nothing. An abandoned run is never replayed and
+    keeps every chest's finds; a **death** none of them (below); a **left** run only those of chests opened with
+    `roomCleared`, so leaving right after the first chest of a room still fighting gains nothing. An abandoned run is never replayed and
     settles nothing;
   - **the per-tide cap** (GAME DESIGN, "Found"; `capFinds`): found is credited only up to what is left of the
     item's `foundPerTide` (`inventory.json` `consumables.ration.foundPerTide`, 5; `foundPerTide()` in
@@ -280,8 +280,8 @@ grants anything), for the consumables first. The sim never reads the inventory, 
     `data/tide.json`, the same tide as Kesh's sliver). Each settled run stores its tide (`runs.tide`, migration 0012)
     and its credited finds (`result.items[].found`); the cap sums those. Chests past the cap still open in the run
     and show their float; the surplus is not added;
-  - **the pack's net change** is credited found − max(0, used − U), U being every uncredited find (chests opened
-    while their room fought on a left run, plus finds over the per-tide cap on any run; `netChange`, GAME DESIGN's
+  - **the pack's net change** is credited found − max(0, used − U), U being every uncredited find (every find on a
+    death, chests opened while their room fought on a left run, plus finds over the per-tide cap on any run; `netChange`, GAME DESIGN's
     ruling of 2026-12-09): a Ration found and eaten in the run costs the pack nothing whether or not it was credited,
     and only the Rations used beyond the uncredited finds come off the pack. The same in every outcome that settles
     (cleared, dead, left).
@@ -295,9 +295,15 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   credited number), and the inventory. A second end answers the stored result and changes nothing. The results screen
   shows `RATIONS  USED 2  FOUND 1  TO STORE 1` under the panel, each part only when not 0 and the line only when
   something moved (`rationLine`); FOUND is the credited number.
-- **Death takes no Rations** (GAME DESIGN: processed goods, like gear; the run's own are kept). Ticket #209 asks David
-  to confirm; the rule is one constant, `DEATH_TAKES_CONSUMABLES` in `apps/server/src/runs/settle.ts` (true: a death
-  takes off the pack what the slots started with and keeps nothing found).
+- **Death costs the Rations found in the run** (David, 2026-12-11, #209; GAME DESIGN, Preparation and death and The
+  Ration). "Found" is what the run's chests spilled, eaten or still in the run's loot: on a death none is credited
+  (`keepsFinds` answers false for `dead`), so none reaches the pack or the store, `items[].found` is 0 and the
+  results line has no FOUND part, no slot is assigned from them, and they do not count toward the per-tide cap. They
+  are lost whole (not halved like the wild glass, and they do not sink into a haze-bank). The pack's net change is
+  the rule above with every find in U: −max(0, used − found in the run), so only Rations brought and eaten are taken,
+  and the ones carried in and not eaten stay in the pack. There is no number for it in the data: the rule is all or
+  nothing. (An abandoned run costs the same finds and spares the eaten Rations a death takes; accepted by GAME
+  DESIGN.)
 - Signed out (screenshots, the M1 run) there is no server run: the run plays with empty slots and settles nothing.
 - Not yet: Sparkglass and other loot still settle nowhere; the weapon is checked against the sim, not the rack.
 
@@ -414,7 +420,7 @@ screen's others: every keyboard binding in `controls.json` sorted into the scree
 the paused or stopped scene's under it, so a new binding has to be placed; every preset's inventory button).
 `apps/server/test/runs.test.ts` plays runs with the sim as the client would and checks the server's replay: the slot
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
-run, a second end changing nothing, a full pack sending the found ones to the store, death keeping them, an abandoned
+run, a second end changing nothing, a full pack sending the found ones to the store, death losing the found ones and taking only those brought and eaten, an abandoned
 run, the refusals, and the settle arithmetic on its own; `packages/sim/test/slots.test.ts` is the replay test for the
 slots in the run config. The rack's rules
 (`wrong-place` off it and on it, `stack-limit` for a second weapon, the view without weapons) run in

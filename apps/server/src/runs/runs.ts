@@ -243,7 +243,7 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
         if (!playtest && !runPaceOk(req.inputs.length, now.getTime() - row.startedAt.getTime()))
           return { ok: false, error: 'too-fast', message: 'That run is longer than the clock allows.' };
         const { run, status, ticks, hash, chests } = replay(row, req.inputs);
-        // The outcome decides which finds count (a left run: only chests opened in a cleared room), then the per-tide
+        // The outcome decides which finds count (a death: none; a left run: only chests opened in a cleared room), then the per-tide
         // cap on finds (the credited finds of this Kindled's runs settled in the running tide).
         const tide = tideIndex(now);
         const credited = await creditedFinds(tx, k.id, tide);
@@ -253,7 +253,7 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
           foundPerTide,
         );
         const before = await inventory.view(k.id, tx);
-        const items = placeChanges(tallies, status === 'dead', before.pack, before.store);
+        const items = placeChanges(tallies, before.pack, before.store);
         const changes: ItemChange[] = [];
         for (const it of items) {
           if (it.pack !== 0) changes.push({ kindledId: k.id, itemId: it.itemId, place: 'pack', delta: it.pack });
