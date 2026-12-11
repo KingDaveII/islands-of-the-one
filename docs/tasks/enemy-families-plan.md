@@ -19,6 +19,12 @@ sim (an old `run.rooms` tuning reads as its one encounter), the start screen's E
 `RunStartRequest.encounter` and `runs.encounter` (migration 0013) so the server replays the same encounter.
 No golden hash moved. A family task adds its encounter to `run.encounters` (`unwritten-test`, `boarding`, …).
 
+**Status, 2026-12-11 (#265): EF-5 is built.** `spawnEnemy` (a `{ alive, total? }` limit, `spawnedBy` on the spawn,
+`spawned` on the spawner), `leaveRoom` and `scheduleLeave` (the `enemyLeft` event, `carried` gone with it; `dropCarried`
+on a death), and `setHostile` (`hostile: false`: not in `isAwakeHostile`, not in `holdsRoom`, so the room turns Calm and
+the door opens with it standing there) in `packages/sim/src/enemies.ts`; replay tests in `packages/sim/test/spawns.test.ts`
+driven by test-only limits. No shipped kind uses them; no golden hash moved. combat.md §8 describes them.
+
 Sources: `docs/design-book/game-design.md` → Enemy mechanics per family (the specs, with tonight's two
 changes: the Figurehead's slam has a 400 ms startup with the rail cell marked first, and the Chorister's
 chant is not pink), `docs/design/readability.md` §2b/§2c (ART's telegraph shapes and the rail),

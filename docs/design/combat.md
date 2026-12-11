@@ -311,7 +311,7 @@ flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KI
 
 - **What is the same for every enemy:** being created and spawning in, being hit (§6), hooked and
   pulled (§5), pushed apart and stopped by walls and chests (§2), holding the room in Combat while
-  awake (`isAwakeHostile`), counting toward the room's clear and the kills, and dropping its
+  awake and hostile (`isAwakeHostile`), counting toward the room's clear and the kills, and dropping its
   Sparkglass.
 - **What a family brings:** its state machine and its attacks (`updateEnemy` hands each enemy to its
   family's). The families are `husk`, `unwritten`, `choir` and `dreamSpawn`; only the Husks have
@@ -324,6 +324,36 @@ flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KI
   slides" (`'player'` for a heavy target). The hash covers key names and values, so renaming
   either moves every golden hash with no change in behaviour; the behaviour pins beside the golden
   hashes (`runResults` and a checksum of positions, HP and core) tell the two apart.
+
+**Spawns, exits and non-hostiles** (EF-5, `packages/sim/src/enemies.ts`). Generic plumbing for the
+family tasks; no shipped kind uses it yet, so nothing in today's game changes. Each adds an optional field
+that is absent on an enemy that does not use it, so a run without them hashes as before.
+
+- **An enemy may spawn others** (a summon, a rally, a hatch, a fling): `spawnEnemy(ctx, by, kind, x, y, limit)`.
+  The new enemy carries `spawnedBy` (its spawner's id; the `spawn` event carries it as `by`), materializes
+  like a wave's enemy, goes into the room's list at once and acts from the next tick (the tick's update
+  loop covers only the enemies it started with). It counts like any other: it holds Combat once awake,
+  keeps the door shut, is a kill and drops its Sparkglass. The `limit` is `{ alive, total? }`: at most
+  `alive` of the spawner's spawns in the room at once, and at most `total` over its life (counted in the
+  spawner's `spawned`). The numbers are the spawning kind's, from its family's block; the sim has no
+  default. A spawn is refused when the spawner is dead or gone or the room is not `fighting` (a cleared
+  room stays cleared), and one asked for inside a wall appears at the spawner. A spawner's death leaves
+  its spawns in the room. "Once per fight" (a rally) is the family's own state.
+- **An enemy may leave the room without dying** (a fleeing thief): `leaveRoom(ctx, e)` at once, or
+  `scheduleLeave(e, ticks)` for its own clock (`leaveIn`, counted down at the start of each of its updates,
+  through hitstop; it leaves on the update that reaches 0, and dying first cancels it). A leaver is out of
+  the list before the tick ends, with an `enemyLeft` event saying what it `carried`. It is not a kill and
+  drops nothing; what it carried goes with it. **`carried`** is the Sparkglass an enemy holds: on its death
+  it drops after its own drop, as pickups of 1 (`dropCarried`, which a family also calls for a drop
+  without a death, such as a stagger).
+- **An enemy may be not hostile** (surrendered, a delivering Malakh, later an unstruck Glowing Shell):
+  `setHostile(e, false)` sets `hostile: false`; `setHostile(e, true)` removes the field, so an enemy turned
+  back hashes like one that never turned. A non-hostile enemy is not awake for the input context
+  (`isAwakeHostile`), so the room turns Calm `calmDelayTicks` after the last hostile, and it does not keep
+  the room fighting or the door shut (`holdsRoom`). It can still be hit, hooked and killed; what a hit
+  does to it is its family's answer (CH-1, UN-2). Until a family brings a non-hostile behaviour, a
+  non-hostile enemy **stands**: it finishes materializing, slides with a push, never attacks, and drops a
+  hit reaction (flinch, stagger, hold) on its next tick. The autopilot leaves non-hostiles alone.
 
 **The rules every enemy attack keeps** (`enemyRules` in tuning.json; GAME DESIGN's four rules):
 
