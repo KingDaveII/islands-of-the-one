@@ -40,8 +40,8 @@ which no longer carries a name. There are no lore items yet. **The weapons**
 weapon's id must be a key of `tuning.json`'s `weapons` or an entry of its `weaponRoster` (`WEAPON_IDS`,
 `packages/shared/src/weapons.ts`; the roster's placeholders `locked-2` and `locked-3` became `sling` and `keelmaul`,
 still locked, so the roster and the items share ids); the Sling and the Keelmaul carry an empty `kit` until their
-combat lands. Weapons take no pack slot and never show in the inventory's panes or its icon sheet: the rack is where
-they are seen.
+combat lands. Weapons take no pack slot and never show in the inventory's panes: the rack is where they are seen.
+ART's item-icon sheet has a 16 px cell for each (#247), which the rack panel draws (#285, [holding.md](holding.md) §14).
 Plot-sentence word tiles are not items: they are knowledge, the `known_words` table ([holding.md](holding.md)
 §11), shown on the inventory's Words tab.
 

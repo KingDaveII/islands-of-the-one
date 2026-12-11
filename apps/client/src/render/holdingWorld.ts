@@ -13,13 +13,13 @@ import {
   type HoldingLayout,
   type KeshTuning,
   type RackView,
-  SPRITE_FACINGS,
+  SLEEP_SIT_MS,
   type SpriteSheet,
   type SpriteSheetName,
   type TileRect,
   TILE_WORLD_PX,
 } from '@iot/shared';
-import { TURN, type RoamState } from '@iot/sim';
+import type { RoamState } from '@iot/sim';
 import {
   nearestPart,
   opaqueBoundsIn,
@@ -28,7 +28,7 @@ import {
   standsOnGround,
 } from '../game/holdingView.js';
 import { hungWeapons, type HungWeapon } from '../game/rackView.js';
-import { RoamGaitClock, roamPose, sheetFacing, type KindledPose } from './animState.js';
+import { RoamGaitClock, roamPose, type KindledPose } from './animState.js';
 import { PLAYER_SHEATHED_SHEET, sheathedSheetFor } from './characters.js';
 import { DEPTH } from './depth.js';
 import { bodyDepth, PLAYER_FEET } from './feet.js';
@@ -40,6 +40,7 @@ import { HOLDING_SHEET, TileRoom } from './roomTiles.js';
 import { HUNG_WEAPONS_TEXTURE, ITEM_ICON_TEXTURE, PLOT_LOOKS_TEXTURE } from './sheets.js';
 import { Palette } from '../palette.js';
 import { snapToArt } from './scale.js';
+import { sleepPose } from './sleepPose.js';
 import { animKey, optionalSheet, sheetNamed, texturePixels, toneTextureKey } from './spriteSheets.js';
 import { StrideMeter } from './stride.js';
 
@@ -122,8 +123,11 @@ export class HoldingWorld {
   readonly playerSheet: SpriteSheet;
   /** The pose shown this frame (playtests). */
   pose: KindledPose | null = null;
-  /** Sleep (M2 Task 7): the Kindled sits against the post facing `angle` (the `sit` row when the sheet has it, else `idle`), still. */
-  sitting: { angle: number } | null = null;
+  /**
+   * Sleep (M2 Task 7, #275): the Kindled at the post facing `angle` since the scene time `at` (ms), posed by
+   * `sleepPose`: `sit` (else `idle`) for `sleepSitMs`, then `lie_down` in the same facing where the sheet has it.
+   */
+  sitting: { angle: number; at: number } | null = null;
   /** Old Kesh on his rock. */
   private readonly kesh: Phaser.GameObjects.Sprite;
   private readonly keshBounds: { x: number; y: number; w: number; h: number } | null;
@@ -538,7 +542,7 @@ export class HoldingWorld {
     this.shadowAt(snapToArt(player.x), snapToArt(player.y + PLAYER_FEET), SHADOW_W, SHADOW_H);
     const distancePx = this.stride.step(player.x, player.y);
     const pose = this.sitting
-      ? sitPose(this.playerSheet, this.sitting.angle)
+      ? sleepPose(this.playerSheet, this.sitting.angle, this.scene.time.now - this.sitting.at, SLEEP_SIT_MS)
       : roamPose(s, this.playerSheet, this.gait.update(s), { distancePx, cycles: this.anim() });
     this.pose = pose;
     const frame =
@@ -553,21 +557,4 @@ export class HoldingWorld {
       .setVisible(true)
       .setDepth(bodyDepth({ kind: 'kindled' }, player.y));
   }
-}
-
-/**
- * The sleep pose (M2 Task 7): `sit` when the sheet has the row (2 facings, S
- * or E, by the angle to the post), frame 0, held. Without the row the
- * stand-in is `idle_S`: the Kindled sits with its back to the post (ART,
- * 2026-10-19), so it faces the player, never the post, and nothing turns
- * round when the row lands.
- */
-export function sitPose(sheet: SpriteSheet, angle: number): KindledPose {
-  const FACING_S_ANGLE = TURN / 4; // The sim's angle: clockwise from east, screen y down, so a quarter turn faces south.
-  if (SPRITE_FACINGS.some((f) => `sit_${f}` in sheet.anims)) {
-    const facing = sheetFacing(sheet, 'sit', angle);
-    return { name: 'sit', facing, anim: `sit_${facing}`, frame: 0 };
-  }
-  const facing = sheetFacing(sheet, 'idle', FACING_S_ANGLE);
-  return { name: 'idle', facing, anim: `idle_${facing}`, frame: 0 };
 }

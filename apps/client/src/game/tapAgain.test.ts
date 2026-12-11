@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { leaveRunView, LEAVE_RUN_AGAIN, TapAgain } from './tapAgain.js';
+import { DRAWABLE_CHARS } from '@iot/shared';
+import { glyphsFor, MENU_BUTTONS, PRESETS } from './gamepad.js';
+import { KEYBOARD_ACTIONS, keyboardKeys } from './keyboard.js';
+import { leaveRunView, LEAVE_RUN_AGAIN, LEAVE_RUN_LINES, TapAgain, type LeaveInput } from './tapAgain.js';
 import { TOUCH } from './touchLayout.js';
 
 describe("the gear in a run: tap again to leave (GAME DESIGN, 2026-10-21)", () => {
@@ -60,5 +63,61 @@ describe('the room counter hides exactly while the tap-again line shows (ART on 
         expect(v.roomHidden, `${now} ${touch}`).toBe(touch && v.note !== null);
       }
     }
+  });
+});
+
+describe('Esc and Options leave a run by the same rule as the gear (GAME DESIGN, 2026-12-10, #281 and #284)', () => {
+  it('words the line for the input that armed it, every character drawable', () => {
+    expect(LEAVE_RUN_LINES).toEqual({
+      touch: 'Tap again to leave the run.',
+      mouse: 'Click again to leave the run.',
+      press: 'Press again to leave the run.',
+    });
+    for (const line of Object.values(LEAVE_RUN_LINES)) for (const ch of line) expect(DRAWABLE_CHARS.has(ch), ch).toBe(true);
+  });
+
+  it.each<LeaveInput>(['touch', 'mouse', 'press'])('a %s press arms, its second within the window leaves, else it lapses', (input) => {
+    const rule = new TapAgain(TOUCH.leaveConfirmMs);
+    expect(rule.tap(1000, input)).toBe(false);
+    expect(leaveRunView(rule, 1000, false).note).toBe(LEAVE_RUN_LINES[input]);
+    expect(leaveRunView(rule, 3000, false).note).toBe(LEAVE_RUN_LINES[input]);
+    expect(rule.tap(3000, input)).toBe(true);
+    expect(leaveRunView(rule, 3000, false).note).toBeNull();
+    // Lapsed: nothing cancels it but the window; a late second press only arms again.
+    expect(rule.tap(4000, input)).toBe(false);
+    expect(leaveRunView(rule, 6001, false).note).toBeNull();
+    expect(rule.tap(6001, input)).toBe(false);
+    expect(rule.tap(6500, input)).toBe(true);
+  });
+
+  it('a press of another kind re-arms with its own line instead of confirming', () => {
+    const rule = new TapAgain(2000);
+    expect(rule.tap(0, 'mouse')).toBe(false);
+    expect(rule.tap(500, 'press')).toBe(false);
+    expect(leaveRunView(rule, 500, false).note).toBe('Press again to leave the run.');
+    // The window restarts from the re-arm.
+    expect(rule.armed(2500)).toBe(true);
+    expect(rule.tap(900, 'touch')).toBe(false);
+    expect(leaveRunView(rule, 900, true)).toEqual({ note: LEAVE_RUN_AGAIN, roomHidden: true });
+    expect(rule.tap(1200, 'mouse')).toBe(false);
+    expect(rule.tap(1300, 'mouse')).toBe(true);
+  });
+
+  it('the room counter hides only while the touch layer draws, whatever armed the line', () => {
+    const rule = new TapAgain(2000);
+    rule.tap(0, 'press');
+    expect(leaveRunView(rule, 10, false)).toEqual({ note: LEAVE_RUN_LINES.press, roomHidden: false });
+    expect(leaveRunView(rule, 10, true)).toEqual({ note: LEAVE_RUN_LINES.press, roomHidden: true });
+  });
+
+  it('Esc and Options are bound to nothing else, so the leave press never reaches the sim', () => {
+    const esc = keyboardKeys('menu');
+    expect(esc).toContain('Esc');
+    for (const action of KEYBOARD_ACTIONS)
+      if (action !== 'menu') for (const k of esc) expect(keyboardKeys(action), action).not.toContain(k);
+    expect(MENU_BUTTONS.options).toBe(9);
+    for (const preset of PRESETS)
+      for (const action of Object.keys(preset.bindings) as (keyof typeof preset.bindings)[])
+        expect(glyphsFor(preset, action), `${preset.id} ${action}`).not.toContain('Start');
   });
 });

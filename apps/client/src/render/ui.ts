@@ -203,13 +203,14 @@ export interface ItemSlotState {
  * art/review/item-icons.png. Holding something it is lit, its inside hollow-below in a hollow-dusk frame;
  * empty it is sunken, its inside hollow-deep in a hollow-below frame. The frame is in focus while a Ration
  * heals. The item's icon is an image laid over the 16 px inside at (x + 2, y + 2) (render/itemIcon.ts), in
- * its own colours in both states; the count is the caller's.
+ * its own colours in both states; the count is the caller's. `size` draws the same two states larger (the
+ * rack panel's 24 px weapon cells), the icon then centred in it.
  */
-export function itemSlot(g: G, x: number, y: number, s: ItemSlotState): void {
-  g.fillStyle(Palette.uiOutline, 1).fillRect(x, y, ITEM_SLOT, ITEM_SLOT);
+export function itemSlot(g: G, x: number, y: number, s: ItemSlotState, size = ITEM_SLOT): void {
+  g.fillStyle(Palette.uiOutline, 1).fillRect(x, y, size, size);
   const frame = s.ready ? Palette.uiFocus : s.empty ? Palette.uiBevel : Palette.uiBevelLight;
-  g.fillStyle(frame, 1).fillRect(x + 1, y + 1, ITEM_SLOT - 2, ITEM_SLOT - 2);
-  g.fillStyle(s.empty ? Palette.uiPanel : Palette.uiBevel, 1).fillRect(x + 2, y + 2, ITEM_SLOT - 4, ITEM_SLOT - 4);
+  g.fillStyle(frame, 1).fillRect(x + 1, y + 1, size - 2, size - 2);
+  g.fillStyle(s.empty ? Palette.uiPanel : Palette.uiBevel, 1).fillRect(x + 2, y + 2, size - 4, size - 4);
 }
 
 /**

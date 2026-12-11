@@ -226,6 +226,19 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   dither** of `ui-panel` (every other pixel shows the room) and its ink, bars, icons and glyphs
   stay solid: the readout keeps its contrast and the colours stay in the palette, where an alpha
   fade would blend off-palette and drop the ink to 2.4:1.
+- **The menu gear is already see-through, so it is not in `panelsBehind`** (ART on #282). On every
+  device (touch, mouse, pad; `pointerLayout` and the touch layout alike) the gear is drawn by
+  `touchControls.ts` as a touch button: its face is always the 50 % checkerboard of `ui-panel`
+  (`ditherRect(g, x + 2, y + 2, w - 4, h - 4, Palette.uiPanel)`, the phase `(x + py) & 1`, the same
+  pattern `panel(..., { dither: true })` draws), with the 1 px `dream-night` chamfered outline, the
+  bevel, the hard drop shadow and the solid glyph. A Kindled, Kesh or hostile walking behind it
+  therefore already shows through every other pixel at all times. Nothing is added: no
+  `HudPanel` key for the gear, no behind-test, no `BEHIND_HOLD_MS` hold, no second or denser
+  pattern (a 25 % or 75 % step would be a new look; a solid gear would hide the body, and a
+  solid-then-dither flip would flicker for no gain). The rule for HUD panels stays: solid at rest,
+  dithered while a body is behind; the touch layer's buttons (gear, discs, slots, stick) are
+  dithered always and so are outside it. If the gear is ever drawn solid (a future skin), it
+  joins the panels that dither, with the same trigger and hold as the purse.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys

@@ -13,7 +13,7 @@
       "reads": {
         "art/clean/app-icon/icon.py": "5b53f2bb2ff37d0cc7f8e9e957cf2d32801584296c257b772b05843dfdab8aa1",
         "packages/shared/assets/sprites/kindled-ash-sheathed.json": "5cdabaeb87cccb9ea7fbf3a87c6cbce760c90a5f8825e310592b1d552b6044aa",
-        "packages/shared/assets/sprites/kindled-ash-sheathed.png": "4e043ef9b026c9d02ca7c31e317e2efd6b3aa6a0bc750a4248afc2ca468f857a",
+        "packages/shared/assets/sprites/kindled-ash-sheathed.png": "78a187321f8b613c3643d986ae524096d49a233697bbaad734289f694d231931",
         "packages/shared/data/palette.json": "4fc6b1bf39bd902975325c40f92ce48f9d9af5fea3924256d6cc4e9849b8fcd9"
       },
       "writes": {
@@ -192,6 +192,15 @@
         "packages/shared/assets/item-icons.json": "2e1a7ec8c0841858d88dfd7acd8b247d897e88934456e894ec0efb45a3020581"
       }
     },
+    "art/clean/kindled-ash-sheathed/_scripts/lie_south.py": {
+      "reads": {
+        "art/clean/kindled-ash-sheathed/_scripts/lie_south.py": "b81fb5e5d496ee074ea6c43f301d1c89d265174eae14add909bae0147b7c9764"
+      },
+      "writes": {
+        "art/clean/kindled-ash-sheathed/lie_down/south/frame-1.png": "09be905297b2f52d82bfef0d983fc976bca4ecde1db45546c5a5f184e2c4fc10",
+        "art/clean/kindled-ash-sheathed/lie_down/south/frame-2.png": "4a95571ed72a974e1718200514c1c24e92322a2db9094dbcf839b9a2ffaa465a"
+      }
+    },
     "art/clean/kindled-ash-sheathed/_scripts/sheathe.py": {
       "reads": {
         "art/clean/kindled-ash-sheathed/_scripts/sheathe.py": "e51bd42552cf7c28c140cc7fd87e0e7b9968f434f5e115b206482a156b3f2e5a",
@@ -331,20 +340,16 @@
     },
     "art/clean/kindled-ash-sheathed/_scripts/sit_lie.py": {
       "reads": {
-        "art/clean/kindled-ash-sheathed/_scripts/sit_lie.py": "5f2dfa1dd64d92a61505816f0f263e2b4d7e56acc969796e13d97bf0e8ded209",
+        "art/clean/kindled-ash-sheathed/_scripts/sit_lie.py": "efe31f5d1f0187ee826029d7d2a8545a753be810255178bb54c6835d75f6fd2c",
         "art/raw/sit-lie-down-kindled-ash/lean2/south.png": "a0bee870ecfcbf37846ef53755efbac40ed6af8735d8b07d62e5c7eb4b0ed6d3",
         "art/raw/sit-lie-down-kindled-ash/lean2/west.png": "cb6e7a04570478b1331bcb0972b0c6fddd5e53f7e1587d57fa4c1216a5635763",
-        "art/raw/sit-lie-down-kindled-ash/lie/south.png": "8d1bdc894c29615ff73e9e84d85cbf6121bf1eb99910cfe53669e55c23050a45",
         "art/raw/sit-lie-down-kindled-ash/lie/west.png": "b9f0cdc017339ab27ee928f5dde01948d9e35d42f097a2cea6238d2c170fccf9",
-        "art/raw/sit-lie-down-kindled-ash/prop2/south.png": "d80e107720b4f90ff98de7b0d4fb6f4862de3749477f8685baeee829c0c9246c",
         "art/raw/sit-lie-down-kindled-ash/prop2/west.png": "4e981c35ef9857ade05442309b2207f30476263728b77750ca978dec0d741866",
         "art/raw/sit-lie-down-kindled-ash/sit/south.png": "db425b9541933d5a00c5a367c2370be37458b60852db6c71157aabe1901228dc",
         "art/raw/sit-lie-down-kindled-ash/sit/west.png": "1d4a3f5da8347bf0ed2622393de975837c40d0dbcf1544ad8ae7141cb3caad81"
       },
       "writes": {
         "art/clean/kindled-ash-sheathed/lie_down/south/frame-0.png": "904fe60a6d87d44ad9ef41a9ca8f8d1596a16bb4bc83e06c48f14b45ed4b8bb5",
-        "art/clean/kindled-ash-sheathed/lie_down/south/frame-1.png": "3343889678a30d687d015d597819e591cfad6f434abf31031e903856b6d87726",
-        "art/clean/kindled-ash-sheathed/lie_down/south/frame-2.png": "f9098fd098a1389e50cd7064a16eba8eddac3be2dad0c5240974d426b260928e",
         "art/clean/kindled-ash-sheathed/lie_down/west/frame-0.png": "fd06020867143c543b2c1beb5342152846b0aa988a0247f48a7818a73a8707e8",
         "art/clean/kindled-ash-sheathed/lie_down/west/frame-1.png": "47f4b00fb4eda302cf9db36aa5c1805a99460c6d8e7b46fd618d98ab82253193",
         "art/clean/kindled-ash-sheathed/lie_down/west/frame-2.png": "52f853106aa866e30dd98fd8a3d37e99980b50e1ab37b4026ae5d7a8e6da8eee",

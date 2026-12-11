@@ -22,7 +22,7 @@ import {
   type TouchMode,
 } from './touchLayout.js';
 import { quantizeMove } from './quantize.js';
-import { LEAVE_RUN_AGAIN } from './tapAgain.js';
+import { LEAVE_RUN_LINES } from './tapAgain.js';
 import { deviceSize, fitUi, fitWorldView, viewInUi, type Rect } from './view.js';
 
 /** The four test screens (M2 Task 10): CSS size and device pixel ratio. */
@@ -164,7 +164,7 @@ describe.each(SCREENS)("the gear's tap-again line on the %s (ART on #136)", (_na
     const { layout } = layoutFor('run', w, h, dpr, ['ability1']);
     const gear = layout.controls.find((c) => c.id === 'gear');
     if (!gear) throw new Error('no gear');
-    const nw = measureText(tiny5Font, LEAVE_RUN_AGAIN) + 8;
+    const nw = Math.max(...Object.values(LEAVE_RUN_LINES).map((l) => measureText(tiny5Font, l))) + 8;
     const at = notePlace(layout, 'gear', nw, 14);
     if (!at) throw new Error('no place');
     expect(at.y).toBe(Math.round(gear.cy - 7));
@@ -224,7 +224,8 @@ describe.each(DESKTOPS)('the menu gear with a mouse or a pad on %s (GAME DESIGN,
     expect(gear.rect).toEqual({ x: run.tr.x - POINTER_GEAR_GAP - POINTER_GEAR_PX, y: run.tr.y, w: 20, h: 20 });
     expect(gear.cx).toBeGreaterThan(screen.w / 2);
     for (const a of avoid.run) expect(overlaps(gear.rect, a)).toBe(false);
-    const at = notePlace(layout, 'gear', measureText(tiny5Font, LEAVE_RUN_AGAIN) + 8, 14);
+    const nw = Math.max(...Object.values(LEAVE_RUN_LINES).map((l) => measureText(tiny5Font, l))) + 8;
+    const at = notePlace(layout, 'gear', nw, 14);
     if (!at) throw new Error('no place');
     expect(at.x + at.w).toBe(gear.rect.x);
     expect(overlaps(at, run.tr)).toBe(false);

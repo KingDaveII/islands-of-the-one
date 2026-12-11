@@ -2,20 +2,26 @@ import type Phaser from 'phaser';
 import { RACK_TEXT, type RackView } from '@iot/shared';
 import type { Rect as ViewRect } from '../game/view.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
-import { moveRackFocus, rackPressable, rackRows, type RackRow } from '../game/rackView.js';
+import { moveRackFocus, rackCellLit, rackPressable, rackRows, type RackRow } from '../game/rackView.js';
 import { Palette } from '../palette.js';
 import { button, BUTTON_H, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
+import { ITEM_ICON, itemIconImage } from '../render/itemIcon.js';
 import { body, label, place, type Text } from '../render/text.js';
-import { divider, panel } from '../render/ui.js';
+import { divider, itemSlot, panel } from '../render/ui.js';
 
-/** The panel (UI px): wide enough for a card's lines and the state on the right of a name. */
-const W = 300;
+/** The weapon's icon cell on the left of its row (UI px): ART's 16 px icon centred in it, as the pack's cells (#285). */
+const ICON_CELL = 24;
+const ICON_GAP = 6;
+/** The panel (UI px): wide enough for the icon cell, a card's lines and the state on the right of a name. */
+const W = 300 + ICON_CELL + ICON_GAP;
 const PAD = 8;
 const INNER = W - 2 * PAD;
+/** The texts' column, right of the icon cell. */
+const TEXT_X = PAD + ICON_CELL + ICON_GAP;
 const ROW = 11;
 /** The card's column stops short of the right edge, where the state stands on the name's row. */
-const CARD_W = INNER - 60;
+const CARD_W = W - PAD - TEXT_X - 60;
 
 export interface RackPanelHost {
   scene: Phaser.Scene;
@@ -34,6 +40,8 @@ interface Row {
   kit: Text;
   state: Text;
   take: Button | null;
+  /** ART's 16 px icon of the weapon, or null while the sheet has no cell for it (the cell stays, empty). */
+  icon: Phaser.GameObjects.Image | null;
   zone: Phaser.GameObjects.Zone;
   row: RackRow;
 }
@@ -42,7 +50,9 @@ interface Row {
  * The weapon rack's panel (docs/design/holding.md "The weapon rack", M2
  * Task 8; GAME DESIGN's row with LORE's words): Use on the rack opens it. The
  * title, LORE's tooltip line muted under it, then one row per weapon owned in
- * roster order: the name, the card muted and wrapped, the kit in input order
+ * roster order: on the left the weapon's 16 px icon centred in a 24 px cell,
+ * lit for a weapon that can go out and sunken for one not ready yet (#285),
+ * then the name, the card muted and wrapped, the kit in input order
  * joined by " · ", and on the right its state: "Taken" (highlighted) on the
  * weapon going out next run, the TAKE button on an owned weapon that can
  * fight, and LORE's "Your hands aren't ready for this one yet." greyed on one
@@ -78,7 +88,7 @@ export class RackPanel {
     for (const r of this.rows) this.destroyRow(r);
     const { scene, layer } = this.host;
     this.rows = rackRows(rack).map((row, i) => {
-      const zone = scene.add.zone(0, 0, INNER, ROW).setOrigin(0, 0).setInteractive({ useHandCursor: rackPressable(row) });
+      const zone = scene.add.zone(0, 0, INNER, ICON_CELL).setOrigin(0, 0).setInteractive({ useHandCursor: rackPressable(row) });
       zone.on('pointerdown', () => {
         this.focus = i;
         this.placed = '';
@@ -94,11 +104,13 @@ export class RackPanel {
         kit: body(scene, 0, 0, row.kit, row.state === 'not-ready' ? Palette.uiInkMuted : Palette.uiInk),
         state: body(scene, 0, 0, row.stateText ?? '', row.state === 'taken' ? Palette.spark : Palette.uiInkMuted),
         take,
+        icon: itemIconImage(scene, 0, 0, row.itemId),
         zone,
         row,
       };
       const objects: (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Depth)[] = [drawn.name, drawn.card, drawn.kit, drawn.state, drawn.zone];
       if (take) objects.push(take.container);
+      if (drawn.icon) objects.push(drawn.icon);
       layer.add(objects);
       for (const o of objects) o.setDepth(DEPTH.prompt);
       return drawn;
@@ -110,6 +122,7 @@ export class RackPanel {
   private destroyRow(r: Row): void {
     for (const o of [r.name, r.card, r.kit, r.state, r.zone]) o.destroy();
     r.take?.container.destroy(true);
+    r.icon?.destroy();
   }
 
   /** A refusal's line from the server, in the footer, with the inventory's blink-and-hold timing. */
@@ -144,7 +157,8 @@ export class RackPanel {
   private layout(): void {
     const frame = this.host.frame();
     const tipH = Math.round(this.tooltip.height);
-    const rowH = (r: Row): number => ROW + Math.round(r.card.height) + 2 + (r.kit.text === '' ? 0 : ROW) + (r.row.state === 'not-ready' ? ROW : 0) + 4;
+    const textH = (r: Row): number => ROW + Math.round(r.card.height) + 2 + (r.kit.text === '' ? 0 : ROW) + (r.row.state === 'not-ready' ? ROW : 0);
+    const rowH = (r: Row): number => Math.max(textH(r), ICON_CELL) + 4;
     const rowsH = this.rows.reduce((h, r) => h + rowH(r), 0);
     const h = PAD + 10 + 3 + tipH + 4 + 1 + 6 + rowsH + 2 + 1 + 4 + ROW + PAD;
     const x = Math.round(frame.x + frame.w / 2 - W / 2);
@@ -164,9 +178,13 @@ export class RackPanel {
     ly += 1 + 6;
     this.rows.forEach((r, i) => {
       const focused = this.host.showFocus() && i === this.focus;
-      r.zone.setPosition(x + PAD, ly);
+      const top = ly;
+      r.zone.setPosition(x + PAD, ly).setSize(INNER, rowH(r) - 4);
+      // The icon cell, lit or sunken as on ART's review board; the icon centred in it, 1 UI px per px.
+      itemSlot(this.g, x + PAD, ly, { empty: !rackCellLit(r.row), ready: false }, ICON_CELL);
+      r.icon?.setPosition(x + PAD + (ICON_CELL - ITEM_ICON) / 2, ly + (ICON_CELL - ITEM_ICON) / 2);
       r.name.setTint(focused ? Palette.uiFocus : r.row.state === 'not-ready' ? Palette.uiInkMuted : Palette.uiInk);
-      place(r.name, x + PAD, ly);
+      place(r.name, x + TEXT_X, ly);
       // The state on the right of the name's row: Taken, or the TAKE button; the not-ready line gets its own row below.
       if (r.take) {
         r.take.container.setPosition(x + W - PAD - r.take.width, ly - Math.round((BUTTON_H - ROW) / 2));
@@ -175,17 +193,17 @@ export class RackPanel {
       r.state.setVisible(r.row.state === 'taken' || r.row.state === 'not-ready');
       if (r.row.state === 'taken') place(r.state, x + W - PAD, ly, 1);
       ly += ROW;
-      place(r.card, x + PAD, ly);
+      place(r.card, x + TEXT_X, ly);
       ly += Math.round(r.card.height) + 2;
       if (r.kit.text !== '') {
-        place(r.kit, x + PAD, ly);
+        place(r.kit, x + TEXT_X, ly);
         ly += ROW;
       }
       if (r.row.state === 'not-ready') {
         place(r.state, x + W - PAD, ly, 1);
         ly += ROW;
       }
-      ly += 4;
+      ly = Math.max(ly, top + ICON_CELL) + 4;
     });
     ly += 2;
     divider(this.g, x + PAD, ly, INNER);
@@ -209,7 +227,7 @@ export class RackPanel {
   snapshot(): {
     title: string;
     tooltip: string;
-    rows: { itemId: string; name: string; card: string; kit: string; state: RackRow['state']; stateText: string | null; button: string | null }[];
+    rows: { itemId: string; name: string; card: string; kit: string; state: RackRow['state']; stateText: string | null; button: string | null; icon: boolean; lit: boolean }[];
     focus: number;
     result: string;
   } {
@@ -224,6 +242,8 @@ export class RackPanel {
         state: r.row.state,
         stateText: r.row.stateText,
         button: r.take ? RACK_TEXT.TAKE : null,
+        icon: r.icon !== null,
+        lit: rackCellLit(r.row),
       })),
       focus: this.focus,
       result: this.result.visible ? this.result.text : '',

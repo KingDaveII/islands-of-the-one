@@ -4,6 +4,7 @@ import hookbladeFx from '../assets/hookblade-fx.json' with { type: 'json' };
 import hungWeapons from '../assets/hung-weapons.json' with { type: 'json' };
 import itemIcons from '../assets/item-icons.json' with { type: 'json' };
 import plotLooks from '../assets/plot-looks.json' with { type: 'json' };
+import stationIcons from '../assets/station-icons.json' with { type: 'json' };
 import toastGlyphs from '../assets/toast-glyphs.json' with { type: 'json' };
 import touchGlyphs from '../assets/touch-glyphs.json' with { type: 'json' };
 import touchGlyphs24 from '../assets/touch-glyphs-24.json' with { type: 'json' };
@@ -137,6 +138,26 @@ export interface PlotLooksSheet extends CellSheet {
 }
 
 export const plotLooksSheet: PlotLooksSheet = plotLooks;
+
+/** The station icons' cells (ART, #243): one per station or plot kind with an active action, named by that kind. */
+export const STATION_ICON_CELLS = ['field', 'trees', 'outcrop', 'forge'] as const;
+export type StationIconCell = (typeof STATION_ICON_CELLS)[number];
+/** A station icon's size (UI px): drawn at 1 UI px per px in the active-action chip's icon box. */
+export const STATION_ICON_PX = 16;
+
+/**
+ * The station icons (ART, #243; the chip's initials retired, #280): a 16 px
+ * cell per kind (`field` and `forge` plot kinds, `trees` and `outcrop`
+ * station kinds), drawn in colour with their own outline, untinted, at 1 UI
+ * px per px in the holding HUD's active-action chip. The post, store and rack
+ * have none (they have no active action).
+ */
+export interface StationIconsSheet extends CellSheet {
+  cell: number;
+  meta?: Partial<EngineSheetMeta>;
+}
+
+export const stationIconsSheet: StationIconsSheet = stationIcons;
 
 /** A hung weapon's cell: one per rack weapon, named by its item id, with `hang`, the cord loop's top pixel (cell px), the spot on the peg tip. */
 export interface HungWeaponCell extends SheetCell {

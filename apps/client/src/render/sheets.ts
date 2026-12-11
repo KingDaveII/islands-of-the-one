@@ -1,11 +1,12 @@
 import type Phaser from 'phaser';
-import { controllerGlyphsSheet, fieldGroundSheet, hookbladeFxSheet, hungWeaponsSheet, itemIconsSheet, plotLooksSheet, toastGlyphsSheet, touchGlyphs24Sheet, touchGlyphsSheet, type CellSheet } from '@iot/shared';
+import { controllerGlyphsSheet, fieldGroundSheet, hookbladeFxSheet, hungWeaponsSheet, itemIconsSheet, plotLooksSheet, stationIconsSheet, toastGlyphsSheet, touchGlyphs24Sheet, touchGlyphsSheet, type CellSheet } from '@iot/shared';
 import fieldGroundUrl from '@iot/shared/assets/field-ground-64px.png';
 import glyphsUrl from '@iot/shared/assets/controller-glyphs-12px.png';
 import hookbladeUrl from '@iot/shared/assets/hookblade-fx.png';
 import hungWeaponsUrl from '@iot/shared/assets/hung-weapons.png';
 import itemIconsUrl from '@iot/shared/assets/item-icons-16px.png';
 import plotLooksUrl from '@iot/shared/assets/plot-looks.png';
+import stationIconsUrl from '@iot/shared/assets/station-icons-16px.png';
 import toastGlyphsUrl from '@iot/shared/assets/toast-glyphs-12px.png';
 import touchGlyphsUrl from '@iot/shared/assets/touch-glyphs-16px.png';
 import touchGlyphs24Url from '@iot/shared/assets/touch-glyphs-24px.png';
@@ -32,6 +33,8 @@ export const FIELD_GROUND_TEXTURE = 'field-ground';
 export const PLOT_LOOKS_TEXTURE = 'plot-looks';
 /** ART's hung weapons (#158): a frame per rack weapon (hookblade, sling, keelmaul), 16 × 24, hung on the rack's pegs, untinted. */
 export const HUNG_WEAPONS_TEXTURE = 'hung-weapons';
+/** ART's station icons (#243): a frame per station or plot kind with an active action (field, trees, outcrop, forge), 16 px, untinted; the holding chip draws them (#280). */
+export const STATION_ICON_TEXTURE = 'station-icons';
 
 const SHEETS: [string, string, CellSheet][] = [
   [GLYPH_TEXTURE, glyphsUrl, controllerGlyphsSheet],
@@ -43,6 +46,7 @@ const SHEETS: [string, string, CellSheet][] = [
   [FIELD_GROUND_TEXTURE, fieldGroundUrl, fieldGroundSheet],
   [PLOT_LOOKS_TEXTURE, plotLooksUrl, plotLooksSheet],
   [HUNG_WEAPONS_TEXTURE, hungWeaponsUrl, hungWeaponsSheet],
+  [STATION_ICON_TEXTURE, stationIconsUrl, stationIconsSheet],
 ];
 
 export function preloadSheets(scene: Phaser.Scene): void {

@@ -1,8 +1,8 @@
-import { defaultTuning, hungWeaponsSheet, RACK_SHEET, RACK_TEXT, type RackView, type SpriteSheet } from '@iot/shared';
+import { defaultTuning, hungWeaponsSheet, itemIconsSheet, ITEMS, RACK_SHEET, RACK_TEXT, type RackView, type SpriteSheet } from '@iot/shared';
 import rackJson from '@iot/shared/assets/sprites/prop-weapon-rack.json' with { type: 'json' };
 import type { Tuning } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
-import { hungWeapons, moveRackFocus, rackPressable, rackRows, startWeapon, weaponName } from './rackView.js';
+import { hungWeapons, moveRackFocus, rackCellLit, rackPressable, rackRows, startWeapon, weaponName } from './rackView.js';
 
 /**
  * The weapon rack's client logic (docs/design/holding.md "The weapon rack",
@@ -56,6 +56,16 @@ describe('rackRows', () => {
     const rows = rackRows(three);
     expect(rows.map(rackPressable)).toEqual([true, false, false]);
     expect(rackPressable(undefined)).toBe(false);
+  });
+
+  it('lights the icon cell of a weapon that can go out (Taken, TAKE) and sinks one not ready yet (#285)', () => {
+    expect(rackRows(three).map(rackCellLit)).toEqual([true, false, true]);
+    expect(rackRows(m2).map(rackCellLit)).toEqual([true]);
+  });
+
+  it("every weapon has a cell in ART's item-icon sheet, so each row draws its icon (#285)", () => {
+    const cells = new Set(itemIconsSheet.cells.map((c) => c.name));
+    for (const w of ITEMS.filter((i) => i.kind === 'weapon')) expect(cells.has(w.id), w.id).toBe(true);
   });
 });
 

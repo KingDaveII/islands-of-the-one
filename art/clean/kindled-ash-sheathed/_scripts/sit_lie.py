@@ -8,6 +8,7 @@ sideways so the body's centre of mass (the hips' column for a sit, the middle of
 
     sit              = raw sit
     lie_down 0..2    = lean2, prop2, lie
+lie_down S 1 and 2 are hand-drawn (lie_south.py), not made here.
 E is the west drawing mirrored (flipX in the recipe), so the script writes west for E.
 
     python3 art/clean/kindled-ash-sheathed/_scripts/sit_lie.py
@@ -85,6 +86,8 @@ def main():
     for anim, states in FRAMES.items():
         for d in FACES:
             for n, s in enumerate(states):
+                if anim == "lie_down" and d == "south" and n in (1, 2):
+                    continue   # drawn by hand: lie_south.py (ART #277)
                 im = mask_rules(snap(Image.open(RAW / s / f"{d}.png").convert("RGBA")))
                 dst = OUT / anim / d
                 dst.mkdir(parents=True, exist_ok=True)

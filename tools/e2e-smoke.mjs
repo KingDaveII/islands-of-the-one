@@ -11,7 +11,7 @@
  * Path: an account and a Kindled through the API (as the screenshot scripts
  * do), the start screen, a click on HOLDING, the holding, Esc back to the
  * start screen, the holding again and a mouse click on the menu gear beside the
- * purse back to the start screen (#244), a click on START RUN, then `__iot.startRun(SEED)` with the
+ * purse back to the start screen (#244, the hand cursor over it first, #283), a click on START RUN, then `__iot.startRun(SEED)` with the
  * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
  * check: `replayHash(record())` must equal `hash()`, and the server's replay of
  * the run's log (`runSettle()`) must give the same hash, with the Rations it
@@ -330,6 +330,11 @@ async function main() {
     const sy = g.cy * cam.zoom + cam.y;
     return { x: r.left + (sx * r.width) / c.width, y: r.top + (sy * r.height) / c.height };
   });
+  // The mouse on the gear shows the hand cursor, as over the pack button (#283).
+  await page.mouse.move(gear.x - 40, gear.y + 40);
+  await page.mouse.move(gear.x, gear.y, { steps: 4 });
+  await until('the hand cursor over the gear', () => window.__iot.game.canvas.style.cursor === 'pointer');
+  check('the hand cursor over the gear');
   await page.mouse.click(gear.x, gear.y);
   await sceneActive('start');
   check('the gear led back to the start screen');

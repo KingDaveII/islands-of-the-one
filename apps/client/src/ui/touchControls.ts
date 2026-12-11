@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { TOUCH_GLYPH_LARGE_CELLS } from '@iot/shared';
 import { deviceStore } from '../game/activeDevice.js';
+import { CursorSwap, gearHand } from '../game/gearCursor.js';
 import { TouchInput, type TouchRelease } from '../game/touchInput.js';
 import { controlAt, notePlace, pointerLayout, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
 import type { Rect } from '../game/view.js';
@@ -21,7 +22,9 @@ import { ditherRect, icon, panel } from '../render/ui.js';
  * The gear shows on every device (GAME DESIGN, Controls → Menu, #244): with a
  * mouse or a pad it is the pointer layout's (`pointerLayout`: a 20 px gear left
  * of the top-right panel), and a left click on it is the same `onControl('gear')`
- * a tap is. Esc and Options stay the scenes' own shortcuts.
+ * a tap is (told apart by `via`, so a run's leave line says "Click", #281). Esc
+ * and Options stay the scenes' own shortcuts. The mouse on the gear shows the
+ * hand cursor, as over the pack button (#283; `handCursor`, off in a run).
  *
  * ART's look (2026-10-20): the buttons are the plain HUD panel, a hollow-deep
  * face as the 50 % checker dither (every other pixel shows the world), a 1 px
@@ -71,11 +74,13 @@ export interface TouchControlsOptions {
   claim?: (pointer: Phaser.Input.Pointer, onControl: boolean) => boolean;
   /** A tap on the world (UI px): down and up, short and still, on nothing else. */
   onTap?: (x: number, y: number) => void;
-  /** The gear or USE let go on itself (USE also presses interact for the sampler). */
-  onControl?: (id: TouchControlId) => void;
+  /** The gear or USE let go on itself (USE also presses interact for the sampler); `via`: a finger or the mouse (the gear's line follows it, #281). */
+  onControl?: (id: TouchControlId, via: 'touch' | 'mouse') => void;
   /** A finger landed on the stick or a button: the scene drops what a tap started (the tap walk). */
   onTouch?: (zone: 'stick' | 'control') => void;
   state?: (id: TouchControlId) => TouchButtonState;
+  /** Whether the mouse on the gear shows the hand cursor (default true; a run passes false: its OS cursor is always hidden, controls.md §2). */
+  handCursor?: boolean;
 }
 
 /** The touch-glyph cell each control draws (the abilities by their id; the item slots draw the item). */
@@ -138,6 +143,8 @@ export class TouchControls {
   private visible = false;
   /** A left mouse button went down on the gear and has not been let go (it draws pressed; the release on it acts). */
   private mouseGear = false;
+  /** The canvas's hand cursor while the mouse is on the gear (#283). */
+  private readonly cursor: CursorSwap;
   private now = 0;
   private readonly readyUntil = new Map<TouchControlId, number>();
   private readonly prevCooldown = new Map<TouchControlId, number>();
@@ -154,6 +161,8 @@ export class TouchControls {
     this.g = scene.add.graphics().setDepth(DEPTH.touch);
     this.noteG = scene.add.graphics().setDepth(DEPTH.touch);
     opts.layer.add([this.g, this.noteG]);
+    const manager = scene.input.manager;
+    this.cursor = new CursorSwap(manager.canvas, () => manager.defaultCursor);
     this.offDevice = deviceStore.subscribe((d) => {
       if (d !== 'touch') this.input.cancelAll();
     });
@@ -182,7 +191,7 @@ export class TouchControls {
       if (!p.wasTouch) {
         if (p.button !== 0 || !this.mouseGear) return;
         this.mouseGear = false;
-        if (this.hits(p)) opts.onControl?.('gear');
+        if (this.hits(p)) opts.onControl?.('gear', 'mouse');
         return;
       }
       const at = this.toUi(p);
@@ -192,6 +201,7 @@ export class TouchControls {
     const letGo = (): void => {
       this.input.cancelAll();
       this.mouseGear = false;
+      this.cursor.set(false);
     };
     scene.events.on('pause', letGo);
     scene.events.on('resume', letGo);
@@ -209,7 +219,7 @@ export class TouchControls {
 
   private released(r: TouchRelease): void {
     if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y);
-    else if (r.kind === 'control') this.opts.onControl?.(r.id);
+    else if (r.kind === 'control') this.opts.onControl?.(r.id, 'touch');
   }
 
   /** A pointer on the UI grid (UI px): the canvas px over the UI zoom. */
@@ -251,6 +261,7 @@ export class TouchControls {
     for (const [event, fn] of this.sceneHandlers) this.scene.events.off(event, fn);
     this.sceneHandlers.length = 0;
     this.input.cancelAll();
+    this.cursor.set(false);
     this.g.destroy();
     this.noteG.destroy();
     this.noteText?.destroy();
@@ -279,6 +290,27 @@ export class TouchControls {
     for (const c of this.input.layout.controls) if (this.showing(c.id)) this.drawControl(c);
     if (this.visible) this.drawStick();
     this.drawNote();
+    this.updateCursor();
+  }
+
+  /** The hand cursor while the mouse is on the gear and the scene would take the click (every frame: the HUD can move the gear under a still mouse). */
+  private updateCursor(): void {
+    const p = this.scene.input.activePointer;
+    const onGear = this.hits(p);
+    this.cursor.set(
+      gearHand({
+        device: deviceStore.get(),
+        wasTouch: p.wasTouch,
+        onGear,
+        takes: onGear && (!this.opts.claim || this.opts.claim(p, true)),
+        allowed: this.opts.handCursor ?? true,
+      }),
+    );
+  }
+
+  /** Whether the hand cursor is up over the gear (playtests read it). */
+  get handCursor(): boolean {
+    return this.cursor.hand;
   }
 
   /** Shows a short line beside a control until it is cleared (null): the gear's tap-again line in a run. */

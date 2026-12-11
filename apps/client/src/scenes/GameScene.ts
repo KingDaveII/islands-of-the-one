@@ -22,8 +22,10 @@ import { blinkOut, place, preloadFonts, registerFonts, worldWord, type Text } fr
 import { drawReticle, rad, WorldRenderer } from '../render/world.js';
 import { TouchControls, type TouchButtonState } from '../ui/touchControls.js';
 import { ABILITY_CONTROLS, TOUCH, type TouchControlId } from '../game/touchLayout.js';
-import { leaveRunView, TapAgain } from '../game/tapAgain.js';
+import { leaveRunView, TapAgain, type LeaveInput } from '../game/tapAgain.js';
 import { deviceStore } from '../game/activeDevice.js';
+import { MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
+import { eventKeyFor, keyboardKeys } from '../game/keyboard.js';
 
 const END_DELAY_MS = 1900;
 /** The room banner's line, UI px below the top of the world view (M1's 84 of 270). */
@@ -83,8 +85,13 @@ export class GameScene extends Phaser.Scene {
   private settled = false;
   /** The touch layer (M2 Task 10): the stick, LIGHT, HEAVY, DODGE, the Haul's arc, the item slots, USE and the gear. */
   touch!: TouchControls;
-  /** The gear in a run: leaves on a second tap within `leaveConfirmMs` (GAME DESIGN, 2026-10-21). */
+  /**
+   * Leaving the run: the gear (tap or click), Esc and the pad's Options, on a second press of the same kind within
+   * `leaveConfirmMs` (GAME DESIGN, 2026-10-21; Esc and Options 2026-12-10, #281 and #284).
+   */
   private readonly leaveRun = new TapAgain(TOUCH.leaveConfirmMs);
+  /** The pad's buttons last frame, for Options' press (one already held when the run starts waits for its release). */
+  private pad: { prev: boolean[] } = { prev: [] };
   private endAt = -1;
   private camX = 0;
   private camY = 0;
@@ -151,6 +158,8 @@ export class GameScene extends Phaser.Scene {
     this.touch = new TouchControls(this, {
       mode: 'run',
       layer: this.hudLayer,
+      // In a run the OS cursor is always hidden and the reticle is the cursor (controls.md §2): no hand over the gear (#283).
+      handCursor: false,
       uiZoom: () => this.uiFit.zU,
       avoid: () => Object.values(this.hud.panelRects()),
       // With a mouse or a pad the gear sits left of the room counter, top right (#244).
@@ -166,10 +175,10 @@ export class GameScene extends Phaser.Scene {
       onTap: (x, y) => {
         this.tapAt(x, y);
       },
-      onControl: (id) => {
+      onControl: (id, via) => {
         // The gear (a tap, or a click on every device) is the menu: a run has no pause yet, so it leaves for the start
         // screen, on a second tap or click within `leaveConfirmMs` (GAME DESIGN, 2026-10-21: a stray thumb never ends a run).
-        if (id === 'gear' && this.leaveRun.tap(this.time.now)) this.scene.start('start');
+        if (id === 'gear') this.pressLeave(via);
       },
       state: (id) => this.touchState(id),
     });
@@ -187,7 +196,18 @@ export class GameScene extends Phaser.Scene {
     this.fitCameras();
     this.input.setDefaultCursor('none');
 
+    // Esc (the `menu` binding) feeds the same leave rule as the gear (GAME DESIGN, 2026-12-10, #284). A held key's
+    // repeats are not presses, so holding Esc never confirms; Esc is bound to nothing else in a run, never the sim's.
+    const menuKeys = keyboardKeys('menu').map((k) => eventKeyFor(k).toLowerCase());
+    const onKey = (e: KeyboardEvent): void => {
+      if (!e.repeat && menuKeys.includes(e.key.toLowerCase())) this.pressLeave('press');
+    };
+    const kb = this.input.keyboard;
+    kb?.on('keydown', onKey);
+    this.pad = padEdgeState();
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      kb?.off('keydown', onKey);
       // Left before the end (the gear, a new run): the server still replays what was played and settles it.
       this.settle();
       this.touch.destroy();
@@ -220,6 +240,11 @@ export class GameScene extends Phaser.Scene {
     this.tint.setPosition(this.frame.x, this.frame.y).setSize(this.frame.w, this.frame.h);
     if (this.banner.visible) this.placeBanner();
     return true;
+  }
+
+  /** A press of the leave rule (the gear, Esc, Options): the second of the same kind within the window leaves the run. */
+  private pressLeave(via: LeaveInput): void {
+    if (this.leaveRun.tap(this.time.now, via)) this.scene.start('start');
   }
 
   /** A point of the world (sim px) on the UI grid (UI px, unrounded): through the world camera, then into UI px. */
@@ -517,6 +542,8 @@ export class GameScene extends Phaser.Scene {
 
   override update(_time: number, delta: number): void {
     this.fps = this.game.loop.actualFps;
+    // The pad's Options feeds the leave rule like Esc (#284); no preset binds it, so it never reaches the sim.
+    if (padEdges(this.pad).includes(MENU_BUTTONS.options)) this.pressLeave('press');
     const events = this.session.update(delta);
     this.onEvents(events);
     if (this.session.isEnded()) this.settle();
