@@ -281,7 +281,10 @@ offline time, up to the cap. It prints the `away_cards` row too, if one exists (
 
 **The start screen's main action is HOLDING** (Enter, Cross); the M1 run stays as a secondary entry
 (START RUN, Shift+Enter, Start on the pad), the combat test bed, until boats reach encounters. Since Task 8 it has
-no weapon picker: the run takes the weapon chosen at the rack (§14).
+no weapon picker: the run takes the weapon chosen at the rack (§14). For `ui.startGuardMs` (600, `controls.json`)
+after the screen opens, START RUN ignores Shift+Enter and the pad's Start / Options, so a double-tap of the Options
+that left the holding starts no run; a press in that time is dropped, not queued, and a click or tap on the button
+is never guarded (#310, [controls.md](controls.md) §6 "The start screen's guard").
 
 **The holding scene** (`apps/client/src/scenes/HoldingScene.ts`) runs on the world and UI cameras as
 runs do. In the world: the island (`HoldingWorld`, `render/holdingWorld.ts`, the shore set over the hollow

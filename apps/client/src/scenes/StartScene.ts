@@ -7,6 +7,7 @@ import { controlsStore } from '../game/controlsStore.js';
 import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
+import { StartGuard } from '../game/startGuard.js';
 import { isRackRefusal, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
 import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, nextEncounter, startTuning } from '../game/encounter.js';
@@ -48,7 +49,9 @@ const HINT_PANEL_PAD = 6;
  * (tuning.json `run.encounters`, `cave` first); NEXT steps through them. It
  * is a development and testing tool (#330): drawn only once the server has
  * said its picker is on, signed in or not; otherwise START RUN plays the
- * default encounter.
+ * default encounter. START RUN by press (Shift+Enter, the pad's Start /
+ * Options) does nothing for `ui.startGuardMs` after the screen opens
+ * (`StartGuard`, #310); the button itself is never guarded.
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
@@ -65,6 +68,8 @@ export class StartScene extends Phaser.Scene {
   private encounterName: Text | null = null;
   private alive = false;
   private pad = { prev: [] as boolean[] };
+  /** START RUN by press waits out a guard after arriving (#310): a double-tap of Options never starts a run. */
+  private readonly guard = new StartGuard();
   /** The two hint lines (the active device's bindings, then the menu keys) and the pad family they are drawn in. */
   private hintRows: HintRow[] = [];
   /** The plain panel behind the hint lines (the ink needs ui-panel under it, not the pale floor). */
@@ -89,6 +94,7 @@ export class StartScene extends Phaser.Scene {
     menuCamera(this);
     this.seedText = String(randomSeed());
     this.pad = padEdgeState();
+    this.guard.arrive(performance.now());
     this.loggingOut = false;
     this.alive = true;
     const t: Tuning = tuningStore.get();
@@ -204,7 +210,7 @@ export class StartScene extends Phaser.Scene {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Enter') {
-        if (e.shiftKey) this.startRun();
+        if (e.shiftKey) this.pressStartRun();
         else this.startHolding();
       }
       else if (e.key === 'Escape') this.logOut();
@@ -354,6 +360,14 @@ export class StartScene extends Phaser.Scene {
     this.scene.start('holding');
   }
 
+  /**
+   * START RUN from a key or the pad (Shift+Enter, Start / Options): dropped while the arrival guard runs, never
+   * queued (#310). The button's click or tap calls `startRun` itself, unguarded.
+   */
+  private pressStartRun(): void {
+    if (this.guard.allows(performance.now())) this.startRun();
+  }
+
   startRun(): void {
     if (this.starting) return;
     this.starting = true;
@@ -405,7 +419,7 @@ export class StartScene extends Phaser.Scene {
     this.caret.setX(Math.round(this.field.x + this.field.width + 1));
     const edges = padEdges(this.pad);
     if (edges.includes(MENU_BUTTONS.confirm[0])) this.startHolding();
-    else if (MENU_BUTTONS.confirm.slice(1).some((b) => edges.includes(b))) this.startRun();
+    else if (MENU_BUTTONS.confirm.slice(1).some((b) => edges.includes(b))) this.pressStartRun();
     else if (edges.includes(MENU_BUTTONS.controls)) this.scene.start('controls');
     else if (
       edges.includes(MENU_BUTTONS.inventory) ||
