@@ -358,6 +358,31 @@ describe('a run', () => {
     expect(plainRow?.encounter).toBeNull();
   });
 
+  it('a run on an encounter a later release no longer has ends as abandoned, settling nothing (no 500)', async () => {
+    const { cookie, kindledId } = await player();
+    await inv.apply([{ kindledId, itemId: 'ration', place: 'pack', delta: 2 }], 'admin');
+    await call(ApiRoute.InventorySlot, cookie, { body: { slot: 0, itemId: 'ration' } });
+    const started = await start(cookie, { seed: SEED, weapon: 'hookblade', encounter: 'nutshells' });
+    // A rollback-free stand-in for a release that renamed the encounter: the stored name is one the server doesn't know.
+    await handle.db.update(runs).set({ encounter: 'retired-encounter' }).where(eq(runs.id, started.runId));
+    const ledgerBefore = (await inv.ledger(kindledId)).length;
+    const packBefore = countIn((await inventoryOf(cookie)).pack, 'ration');
+    for (let i = 0; i < 2; i++) {
+      const res = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: [0, 0, 0] } });
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toMatchObject({ error: 'no-run' });
+    }
+    const [row] = await handle.db.select({ status: runs.status, endedAt: runs.endedAt, result: runs.result }).from(runs).where(eq(runs.id, started.runId));
+    expect(row?.status).toBe('abandoned');
+    expect(row?.endedAt).not.toBeNull();
+    expect(row?.result).toBeNull();
+    expect((await inv.ledger(kindledId)).length).toBe(ledgerBefore);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(packBefore);
+    // The Kindled can start (and end) the next run as usual.
+    const next = await start(cookie);
+    expect((await end(cookie, next.runId, [])).status).toBe('left');
+  });
+
   it('refuses an unknown encounter, and one whose room a playtest\'s room list leaves out', async () => {
     const { cookie } = await player();
     for (const body of [

@@ -413,6 +413,12 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
     order) or the F2 panel's `run.encounter` select. The choice is sent with the run's start
     (`RunStartRequest.encounter`), the server records it (`runs.encounter`) and replays the run with
     its own tuning playing that encounter, so the hashes still match. It is taken in production too.
+    The client sends it only when it is not the default (absent means the default), so a default run's
+    start still passes an older server's guard after a rollback.
+  - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
+    so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
+    run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
+    abandoned, settling nothing (its consumables never left the pack), and answers `no-run`.
   - `encounterOf(tuning)` (`packages/sim/src/tuning.ts`) reads the choice; an unknown name is refused,
     and a tuning with both `encounters` and the old `run.rooms` is refused. A tuning made before
     encounters (the frozen fixtures, older records) has only `run.rooms`, which is read as its one

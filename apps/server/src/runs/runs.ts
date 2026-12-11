@@ -54,7 +54,11 @@ import { assignFound, capFinds, placeChanges, tallyRun, type ChestOpen } from '.
  *   `inventory.apply` (reason `run`, ref `run:<id>`): the used ones off the
  *   pack, the found ones onto it, what doesn't fit into the store (with
  *   `overfillStore`: a run always ends on the holding, nothing is lost and
- *   nothing refused). A second end answers the first one's result.
+ *   nothing refused). A second end answers the first one's result. A run
+ *   whose recorded encounter the server no longer knows (a later release
+ *   renamed or removed it; combat.md §9 keeps names append-only) can't be
+ *   replayed: its end closes it as abandoned, settling nothing, and answers
+ *   `no-run`, as for a run abandoned by a later start.
  */
 
 /** The shipped tuning, as the client's runs start from it; the replay uses it, never the client's. */
@@ -87,6 +91,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function templatesOf(names: readonly string[] | null): RoomTemplate[] {
   if (names === null) return [...roomTemplates];
   return roomTemplates.filter((t) => names.includes(t.name));
+}
+
+/** True when the server can replay a run on this encounter (null: the tuning's default). */
+export function knownEncounter(encounter: string | null): boolean {
+  return encounter === null || encounterNames(TUNING).includes(encounter);
 }
 
 /** The tuning a run's replay plays: the server's, with the run's encounter (null: the tuning's default). */
@@ -173,7 +182,7 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
       if (rooms && (rooms.some((n) => !roomTemplates.some((t) => t.name === n)) || templatesOf(rooms).length === 0))
         return { ok: false, error: 'bad-request', message: 'No such room template.' };
       const encounter = req.encounter ?? null;
-      if (encounter !== null && !encounterNames(TUNING).includes(encounter))
+      if (!knownEncounter(encounter))
         return { ok: false, error: 'bad-request', message: 'No such encounter.' };
       // An encounter that names its room templates needs them among the run's (a playtest's room list can leave one out).
       const given = templatesOf(rooms);
@@ -223,6 +232,12 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
           // Settled before: the same answer (the inventory as it is now). Abandoned: there is nothing to settle.
           if (!isStoredResult(row.result)) return noRun;
           return { ok: true, value: { ...row.result, inventory: await inventory.view(k.id, tx) } };
+        }
+        // An encounter this release no longer has can't be replayed: the run is closed as abandoned and settles nothing
+        // (its consumables never left the pack), so a later start or end finds nothing open.
+        if (!knownEncounter(row.encounter)) {
+          await tx.update(runs).set({ endedAt: now, status: 'abandoned' }).where(eq(runs.id, row.id));
+          return { ok: false, error: 'no-run', message: 'That run\'s encounter is gone: it was closed and settled nothing.' };
         }
         // A log longer than the clock allows was not played (a scripted loop to a chest): refused, the run stays open.
         if (!playtest && !runPaceOk(req.inputs.length, now.getTime() - row.startedAt.getTime()))
