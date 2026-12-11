@@ -326,8 +326,8 @@ async function main() {
   await sceneActive('start');
   check('the gear led back to the start screen');
 
-  // The holding a third time, and back by the pad's Options (#294): a fake standard-mapping pad, button 9. It is
-  // let go and taken away again on the start screen, where a fresh Options press would start a run.
+  // The holding a third time, with a fake standard-mapping pad: Cross on a panel (#298), then back by Options (#294),
+  // button 9. It is let go and taken away again on the start screen, where a fresh Options press would start a run.
   await click('start', 'HOLDING');
   await until('the holding answered a third time', () => window.__iot.holding()?.response != null);
   await page.evaluate(() => {
@@ -346,6 +346,36 @@ async function main() {
   await frames(2);
   if ((await page.evaluate(() => window.__iot.game.scene.isActive('holding'))) !== true)
     throw new Error('a pad with nothing pressed left the holding');
+  // With a panel open the pad's Cross presses its focused button (#298), though every preset binds Cross as the Calm
+  // interact: the outcrop's WORK HERE starts the work and the same button, now STOP, stops it. Then Options is a full
+  // Esc: the first press closes the panel and stays on the holding, the next leaves.
+  const padTap = async (i) => {
+    for (const down of [true, false]) {
+      await page.evaluate(
+        ({ i, down }) => Object.assign(window.__smokePad.pad.buttons[i], { pressed: down, touched: down, value: down ? 1 : 0 }),
+        { i, down },
+      );
+      await frames(2);
+    }
+  };
+  await page.evaluate(() => window.__iot.holdingScene().openPanel('stone-outcrop'));
+  await until('the outcrop panel', () => window.__iot.holding()?.panel === 'stone-outcrop');
+  await frames(2);
+  const working = () => page.evaluate(() => window.__iot.holding()?.response?.activity?.stationId === 'stone-outcrop');
+  if (await working()) throw new Error('the outcrop was already being worked');
+  await padTap(0);
+  await until("the pad's Cross pressed WORK HERE", () => window.__iot.holding()?.response?.activity?.stationId === 'stone-outcrop');
+  if ((await page.evaluate(() => window.__iot.holding()?.panel)) !== 'stone-outcrop')
+    throw new Error("the pad's Cross closed the panel instead of pressing its button");
+  await padTap(0);
+  await until("the pad's Cross pressed STOP", () => window.__iot.holding()?.response?.activity == null);
+  check("the pad's Cross pressed the panel's focused button");
+  await padTap(9);
+  await until("the pad's Options closed the panel", () => window.__iot.holding()?.panel == null);
+  await frames(2);
+  if ((await page.evaluate(() => window.__iot.game.scene.isActive('holding'))) !== true)
+    throw new Error("the pad's Options that closed the panel also left the holding");
+  check("the pad's Options closed the panel and stayed");
   await page.evaluate(() => {
     Object.assign(window.__smokePad.pad.buttons[9], { pressed: true, touched: true, value: 1 });
   });

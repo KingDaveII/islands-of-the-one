@@ -74,7 +74,7 @@ export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
 
 /**
  * Menu navigation on a pad, by standard-mapping index: Cross or Start
- * confirms (in menus; in a run Options only arms leaving, `options`), Circle goes back, Triangle opens the controls screen, the D-pad
+ * confirms (in menus; in a run Options only arms leaving, `options`; on the holding Cross alone, `select`), Circle goes back, Triangle opens the controls screen, the D-pad
  * steps through choices and rows; on the inventory screen Square moves one
  * item (Cross the stack), L1/R1 switch tabs and R3 sorts; on creation's
  * Appearance step Square is RANDOM. Not bindings (controls.json
@@ -83,9 +83,11 @@ export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
  */
 export const MENU_BUTTONS = {
   confirm: [GLYPH_BUTTON.Cross ?? 0, GLYPH_BUTTON.Start ?? 9],
+  /** Cross alone: the holding's confirm while something is open over it, else Use (`holdingPadPress`, #298). */
+  select: GLYPH_BUTTON.Cross ?? 0,
   /**
    * Options (Start): in a run, the leave rule's pad button like Esc (GAME DESIGN, 2026-12-10, #284); never a confirm
-   * there. On the holding with nothing open it is the menu, as Esc (`holdingPadMenu`, #294).
+   * there. On the holding it is Esc's `back()`, never a confirm (`holdingPadPress`, #294, #298).
    */
   options: GLYPH_BUTTON.Start ?? 9,
   back: GLYPH_BUTTON.Circle ?? 1,
@@ -122,14 +124,23 @@ export function padEdges(state: { prev: boolean[] }): number[] {
   return edges;
 }
 
+/** What one frame's pad presses do on the holding: back out, confirm what is open, Use, or nothing. */
+export type HoldingPadPress = 'back' | 'confirm' | 'use' | null;
+
 /**
- * Whether this frame's pad presses open the menu on the holding (#294): Options, as Esc and the gear do, but only
- * while nothing is open over the holding. With a panel, the talk box or build mode open Options stays what it was
- * there, the menu convention's second confirm (`MENU_BUTTONS.confirm`), and Circle is the pad's way out. `edges` are
- * `padEdges`' presses, so an Options held since the scene started waits for its release and a held one never repeats.
+ * The holding's own reading of the pad (holding.md §6, controls.md §5 and §6; #298), one action per frame so one press
+ * has one effect. Circle and Options are the holding's `back()`, as Esc and the gear: close what is open, else leave for
+ * the start screen. Cross is the confirm while something is open over the holding (`open`: a panel, the Name screen,
+ * the talk box, build mode, the sleep or the seal), so it presses a panel's focus and places in build mode; with nothing
+ * open it is Use when the preset binds it to interact (all three do). Another button bound to interact is Use whatever
+ * is open, as E is. Options is never a confirm here. `edges` are `padEdges`' presses (a button held since the scene
+ * started waits for its release, a held one never repeats); `interact` is `buttonsFor(preset, 'interact', 'calm')`.
  */
-export function holdingPadMenu(edges: readonly number[], open: boolean): boolean {
-  return !open && edges.includes(MENU_BUTTONS.options);
+export function holdingPadPress(edges: readonly number[], interact: readonly number[], open: boolean): HoldingPadPress {
+  if (edges.includes(MENU_BUTTONS.back) || edges.includes(MENU_BUTTONS.options)) return 'back';
+  if (open && edges.includes(MENU_BUTTONS.select)) return 'confirm';
+  if (interact.some((b) => edges.includes(b))) return 'use';
+  return null;
 }
 
 /** Which glyph family a hint is drawn in: keyboard caps and mouse buttons, DualSense (ps) or Xbox (xb). */

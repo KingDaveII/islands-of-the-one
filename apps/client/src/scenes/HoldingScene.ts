@@ -46,7 +46,7 @@ import {
 } from '../game/buildView.js';
 import { Controls } from '../game/controls.js';
 import { controlsStore } from '../game/controlsStore.js';
-import { buttonsFor, connectedPad, holdingPadMenu, MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
+import { buttonsFor, connectedPad, holdingPadPress, MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import {
   chipState,
   clockOffset,
@@ -1937,7 +1937,7 @@ export class HoldingScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** Esc / Circle / the gear: close the Name screen, the talk box or a panel, else back to the start screen (the pad's Options too, with nothing open). */
+  /** Esc / Circle / Options / the gear: close the Name screen, the talk box or a panel, else back to the start screen. */
   private back(): void {
     if (this.nameScreen) {
       this.closeNameScreen();
@@ -2552,15 +2552,13 @@ export class HoldingScene extends Phaser.Scene {
     )
       this.syncPanel();
 
-    // The pad: Circle backs out, the D-pad moves the panel's focus, Cross presses it (Cross is also interact in
-    // Calm, which `use` handles through the roam's input while no panel is open). No stop binding: the chip and the panel.
-    // Options with nothing open is the menu, as Esc and the gear (#294); with something open it is still a confirm.
+    // The pad (#298): Circle and Options back out as Esc does; with something open the D-pad moves the focus and Cross
+    // presses it (places, in build mode); with nothing open Cross is Use. The roam never sees the pad's interact
+    // (`padInteract: false`), so this is the one place a press is read, and it does one thing: a Cross that opens a
+    // panel here does not also press its focus. No stop binding: the chip and the panel.
     const edges = padEdges(this.pad);
-    const preset = controlsStore.get();
-    const confirmed = (): boolean =>
-      (edges.includes(MENU_BUTTONS.confirm[0]) &&
-        !buttonsFor(preset, 'interact', 'calm').includes(MENU_BUTTONS.confirm[0])) ||
-      MENU_BUTTONS.confirm.slice(1).some((b) => edges.includes(b));
+    const press = holdingPadPress(edges, buttonsFor(controlsStore.get(), 'interact', 'calm'), this.modalOpen());
+    const confirmed = (): boolean => press === 'confirm';
     if (this.away) {
       // Any pad button, or a stick pushed past the menu threshold, closes the card and does nothing else.
       const axes = connectedPad()?.axes ?? [];
@@ -2568,7 +2566,8 @@ export class HoldingScene extends Phaser.Scene {
       if (edges.length > 0 || pushed) this.awayDismiss = true;
       return;
     }
-    if (edges.includes(MENU_BUTTONS.back) || holdingPadMenu(edges, this.modalOpen())) this.back();
+    if (press === 'back') this.back();
+    else if (press === 'use') this.use();
     else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];
