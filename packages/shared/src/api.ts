@@ -228,13 +228,16 @@ export function runPaceOk(ticks: number, elapsedMs: number): boolean {
 }
 
 /**
- * POST /api/run/start: the run's seed (the start screen's), weapon and,
- * for playtests, the room templates by name (default: every one; refused in
- * production). The server fills the slots from the pack and remembers all of it.
+ * POST /api/run/start: the run's seed (the start screen's), weapon, the
+ * encounter by name (one of tuning.json's `run.encounters`; default
+ * `run.encounter`, the `cave`) and, for playtests, the room templates by name
+ * (default: every one; refused in production). The server fills the slots
+ * from the pack and remembers all of it.
  */
 export interface RunStartRequest {
   seed: number;
   weapon: string;
+  encounter?: string;
   rooms?: string[];
 }
 
@@ -697,10 +700,11 @@ export function isInventorySlotRequest(value: unknown): value is InventorySlotRe
   );
 }
 
-/** Shape only: the route then checks the weapon and the room names against the data. */
+/** Shape only: the route then checks the weapon, the encounter and the room names against the data. */
 export function isRunStartRequest(value: unknown): value is RunStartRequest {
-  if (!isObject(value) || !hasOnly(value, ['seed', 'weapon', 'rooms'])) return false;
+  if (!isObject(value) || !hasOnly(value, ['seed', 'weapon', 'encounter', 'rooms'])) return false;
   if (!isUint32(value.seed) || !isShortString(value.weapon)) return false;
+  if (value.encounter !== undefined && !isShortString(value.encounter)) return false;
   return (
     value.rooms === undefined ||
     (Array.isArray(value.rooms) && value.rooms.length > 0 && value.rooms.length <= MAX_ROOMS && value.rooms.every(isShortString))

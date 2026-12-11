@@ -53,6 +53,9 @@ describe('the run protocol', () => {
     expect(isRunStartRequest({ seed: 1, weapon: 'hookblade' })).toBe(true);
     expect(isRunStartRequest({ seed: 2 ** 32, weapon: 'hookblade' })).toBe(false);
     expect(isRunStartRequest({ seed: 1, weapon: 'hookblade', rooms: [] })).toBe(false);
+    expect(isRunStartRequest({ seed: 1, weapon: 'hookblade', encounter: 'nutshells' })).toBe(true);
+    expect(isRunStartRequest({ seed: 1, weapon: 'hookblade', encounter: '' })).toBe(false);
+    expect(isRunStartRequest({ seed: 1, weapon: 'hookblade', encounter: 3 })).toBe(false);
     expect(isRunEndRequest({ runId: 'x', inputs: [0, 4294967295] })).toBe(true);
     expect(isRunEndRequest({ runId: 'x', inputs: new Array<number>(RUN_MAX_TICKS + 1).fill(0) })).toBe(false);
   });

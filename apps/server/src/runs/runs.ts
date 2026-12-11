@@ -17,7 +17,17 @@ import {
   type RunSlot,
   type RunStartResponse,
 } from '@iot/shared';
-import { createRun, hashRunState, isWeaponAvailable, stepRun, type RoomTemplate, type Tuning } from '@iot/sim';
+import {
+  createRun,
+  encounterNames,
+  encounterOf,
+  hashRunState,
+  isWeaponAvailable,
+  stepRun,
+  withEncounter,
+  type RoomTemplate,
+  type Tuning,
+} from '@iot/sim';
 import { and, eq, isNull, isNotNull } from 'drizzle-orm';
 import type { Database, Transaction } from '../db/client.js';
 import { kindled, runs, type RunRow } from '../db/schema.js';
@@ -32,13 +42,15 @@ import { assignFound, capFinds, placeChanges, tallyRun, type ChestOpen } from '.
  *
  * - **start**: the weapon must be the one taken from the Kindled's rack
  *   (#272; the kit is given first to a Kindled who owns no weapon, as a
- *   holding request gives it). The seed, the weapon and the rooms are recorded, and each
+ *   holding request gives it). The seed, the weapon, the encounter (EF-6; any of
+ *   the shipped tuning's `run.encounters`, default its `run.encounter`) and the
+ *   rooms are recorded, and each
  *   assigned consumable slot is filled with up to its cap from the pack. The
  *   counts go back to the client as the run config's `items`: the sim never
  *   reads the inventory. Nothing moves yet; the Rations stay in the pack. A
  *   run of the Kindled still open is closed as abandoned, settling nothing.
  * - **end**: the client sends the input log; the server replays it with its
- *   own tuning and rooms and settles the consumables in one
+ *   own tuning (playing the recorded encounter) and rooms and settles the consumables in one
  *   `inventory.apply` (reason `run`, ref `run:<id>`): the used ones off the
  *   pack, the found ones onto it, what doesn't fit into the store (with
  *   `overfillStore`: a run always ends on the holding, nothing is lost and
@@ -49,7 +61,7 @@ import { assignFound, capFinds, placeChanges, tallyRun, type ChestOpen } from '.
 const TUNING: Tuning = defaultTuning;
 
 export type RunError =
-  /** A weapon the sim can't run, or a room template that isn't in rooms.json, or a slot or item that can't be. */
+  /** A weapon the sim can't run, an encounter the tuning has not, a room template that isn't in rooms.json, or a slot or item that can't be. */
   | 'bad-request'
   /** A run's weapon not on the Kindled's rack (#272). */
   | 'not-owned'
@@ -63,7 +75,7 @@ export type RunError =
 export type RunResult<T> = { ok: true; value: T } | { ok: false; error: RunError; message: string };
 
 export interface Runs {
-  start(kindledId: string, req: { seed: number; weapon: string; rooms?: string[] }, now: Date): Promise<RunResult<RunStartResponse>>;
+  start(kindledId: string, req: { seed: number; weapon: string; encounter?: string; rooms?: string[] }, now: Date): Promise<RunResult<RunStartResponse>>;
   end(kindledId: string, req: { runId: string; inputs: readonly number[] }, now: Date): Promise<RunResult<RunEndResponse>>;
   /** Assign a consumable to a slot, or clear it (null). Answers the inventory. */
   setSlot(kindledId: string, slot: number, itemId: string | null): Promise<RunResult<InventoryResponse>>;
@@ -75,6 +87,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 function templatesOf(names: readonly string[] | null): RoomTemplate[] {
   if (names === null) return [...roomTemplates];
   return roomTemplates.filter((t) => names.includes(t.name));
+}
+
+/** The tuning a run's replay plays: the server's, with the run's encounter (null: the tuning's default). */
+export function tuningFor(encounter: string | null): Tuning {
+  return encounter === null ? TUNING : withEncounter(TUNING, encounter);
 }
 
 /** What a settled run stored: its answer but the inventory, which is read fresh. */
@@ -96,13 +113,14 @@ export const runRef = (runId: string): string => `run:${runId}`;
 
 /**
  * Replay a run as recorded at its start with the client's inputs: the
- * server's tuning and rooms, the seed, the weapon, the slots. Stops at the
+ * server's tuning playing the run's encounter, the rooms, the seed, the
+ * weapon, the slots. Stops at the
  * end of the run (inputs past it are ignored, as the sim does).
  */
-export function replay(row: Pick<RunRow, 'seed' | 'weapon' | 'rooms' | 'slots'>, inputs: readonly number[]) {
+export function replay(row: Pick<RunRow, 'seed' | 'weapon' | 'encounter' | 'rooms' | 'slots'>, inputs: readonly number[]) {
   const run = createRun({
     seed: row.seed,
-    tuning: TUNING,
+    tuning: tuningFor(row.encounter),
     rooms: templatesOf(row.rooms),
     weapon: row.weapon,
     items: runItems(row.slots),
@@ -154,6 +172,15 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
       const rooms = req.rooms ? [...new Set(req.rooms)] : null;
       if (rooms && (rooms.some((n) => !roomTemplates.some((t) => t.name === n)) || templatesOf(rooms).length === 0))
         return { ok: false, error: 'bad-request', message: 'No such room template.' };
+      const encounter = req.encounter ?? null;
+      if (encounter !== null && !encounterNames(TUNING).includes(encounter))
+        return { ok: false, error: 'bad-request', message: 'No such encounter.' };
+      // An encounter that names its room templates needs them among the run's (a playtest's room list can leave one out).
+      const given = templatesOf(rooms);
+      const missing = encounterOf(tuningFor(encounter)).rooms.find(
+        (r) => r.template !== undefined && !given.some((t) => t.name === r.template),
+      );
+      if (missing) return { ok: false, error: 'bad-request', message: `That encounter needs the room ${missing.template}.` };
       return db.transaction(async (tx) => {
         const k = await lockKindled(tx, kindledId);
         if (!k) return { ok: false, error: 'no-run', message: 'No such Kindled.' } as const;
@@ -173,7 +200,7 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
         const slots: RunSlot[] = fillSlots(normalizeSlots(k.consumableSlots), view.pack);
         const [row] = await tx
           .insert(runs)
-          .values({ kindledId: k.id, seed: req.seed >>> 0, weapon: req.weapon, rooms, slots, startedAt: now })
+          .values({ kindledId: k.id, seed: req.seed >>> 0, weapon: req.weapon, encounter, rooms, slots, startedAt: now })
           .returning({ id: runs.id });
         if (!row) throw new Error('run insert returned nothing');
         return { ok: true, value: { runId: row.id, slots } } as const;
