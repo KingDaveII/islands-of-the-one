@@ -48,7 +48,20 @@ import {
   type CookieSpec,
   type LoginLimits,
 } from './auth.js';
+import {
+  CHAT_LIMITS,
+  CHAT_MODELS,
+  type ChatEvent,
+  type ChatView,
+  type DraftResponse,
+  type Problem,
+  type SourceSheet,
+} from '../shared/chat.js';
 import { buildRemarkBody, hasSignature, isBuild, remarkTitle } from './bodies.js';
+import { ChatRefused, createChats, type ChatHandle, type ChatOptions, type Chats } from './chat.js';
+import { headingAt, readFile, readSection } from './library.js';
+import { renderFile } from './markdown.js';
+import { problemsLine, publicProblems } from './record.js';
 import { withCache, type CachedGitHub } from './cache.js';
 import type { Fire } from './fire.js';
 import { GitHubError, WriteRefused, type GitHub, type Issue, type PullDetail } from './github.js';
@@ -116,6 +129,11 @@ export interface AppOptions extends BaseOptions {
    * calendar; null or omitted: it starts none.
    */
   fire?: Fire | ReadonlyMap<string, Fire> | null;
+  /**
+   * The chat beside a ticket: Anthropic's API key, the models and the month's budget
+   * (config.ts). Null or omitted: no "Start chat"; everything else works as without it.
+   */
+  chat?: ChatOptions | null;
 }
 
 /** A route as registered: what the auth test walks. */
@@ -133,6 +151,13 @@ export const LIMITS = {
 } as const;
 
 const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+
+/** A record that may not go to the public repo: the parts to remove, by position. */
+class NotPublic extends Error {
+  constructor(readonly problems: Problem[]) {
+    super(problemsLine(problems));
+  }
+}
 
 class BadRequest extends Error {
   constructor(
@@ -512,6 +537,18 @@ export function buildApp(options: AppOptions): SteeringApp {
         .code(err.status)
         .send({ error: err.code, message: err.message } satisfies ApiError);
     }
+    if (err instanceof ChatRefused) {
+      return reply
+        .code(err.status)
+        .send({ error: err.code, message: err.message } satisfies ApiError);
+    }
+    if (err instanceof NotPublic) {
+      return reply.code(422).send({
+        error: 'not_public',
+        message: err.message,
+        problems: err.problems,
+      } satisfies ApiError & { problems: Problem[] });
+    }
     if (err instanceof Conflict) {
       return reply.code(409).send({ error: 'conflict', message: err.message } satisfies ApiError);
     }
@@ -544,6 +581,20 @@ export function buildApp(options: AppOptions): SteeringApp {
   });
 
   const ok = (): OkResponse => ({ ok: true });
+
+  // --- the chat beside a ticket: only with a key --------------------------------------------
+
+  const chats: Chats | null =
+    options.chat == null
+      ? null
+      : createChats({
+          github: gh,
+          options: options.chat,
+          now,
+          log: (line) => {
+            app.log.warn(line);
+          },
+        });
 
   /** The issue as GitHub has it now (not cached), checked before any write to it. */
   async function target(
@@ -631,6 +682,10 @@ export function buildApp(options: AppOptions): SteeringApp {
       login: auth !== null,
       trustedAuthor: TRUSTED_AUTHOR,
       repoUrl: `https://github.com/${gh.repo}`,
+      chat:
+        chats === null
+          ? null
+          : { models: chats.models.map((id) => ({ id, name: CHAT_MODELS[id]?.name ?? id })) },
     }),
   );
   app.get(r('api/builds'), async () => ({ builds: await views.builds(gh) }));
@@ -790,6 +845,232 @@ export function buildApp(options: AppOptions): SteeringApp {
     );
     return ok();
   });
+
+  /** Say something: David's comment on a task that waits on him and has no ticket yet. */
+  app.post(r('api/issues/:n/say'), async (req) => {
+    const n = issueNumber(req);
+    const said = text(body(req), 'text', LIMITS.answer, { required: true });
+    await target(n, 'task', (i) =>
+      i.labels.includes(LABEL.blocked) ? null : `#${n} does not wait on you.`,
+    );
+    await gh.createComment(n, said);
+    return ok();
+  });
+
+  // --- the chat ---------------------------------------------------------------------------------
+
+  if (chats !== null) {
+    const publicRules = { hosts: options.allowedHosts ?? [] };
+
+    /** The open ticket or task a chat is about, as GitHub has it now. */
+    async function subject(n: number): Promise<{ issue: Issue; kind: 'ticket' | 'task' }> {
+      let issue: Issue;
+      try {
+        issue = await gh.fresh.getIssue(n);
+      } catch (err) {
+        if (err instanceof GitHubError && err.status === 404) {
+          throw new BadRequest('not_found', `There is no issue #${n}.`, 404);
+        }
+        throw err;
+      }
+      if (!isTrusted(issue)) throw new BadRequest('not_found', `#${n} is not listed here.`, 404);
+      const kind = kindOf(issue);
+      if (kind === 'remark') {
+        throw new BadRequest('wrong_kind', 'A chat is about a ticket or a task.', 409);
+      }
+      if (issue.state !== 'open') throw new BadRequest('closed', `#${n} is closed.`, 409);
+      return { issue, kind };
+    }
+
+    const chatOf = (n: number): ChatHandle => {
+      const chat = chats.get(n);
+      if (chat === null) {
+        throw new BadRequest('no_chat', `There is no chat on #${n} (they are kept a day).`, 404);
+      }
+      return chat;
+    };
+
+    /**
+     * A reply as server-sent events on the POST's own answer: `status` lines while it reads,
+     * `delta`s of text, then `done` with the chat, or `error`. The headers every answer carries
+     * are written here by hand, since the stream bypasses Fastify's own sending.
+     */
+    async function streamed(
+      reply: FastifyReply,
+      chat: ChatHandle,
+      said: string | null,
+    ): Promise<void> {
+      reply.hijack();
+      const raw = reply.raw;
+      // What the hooks set so far (a renewed session cookie), then every answer's headers.
+      for (const [name, value] of Object.entries(reply.getHeaders())) {
+        if (value !== undefined) raw.setHeader(name, value);
+      }
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) raw.setHeader(name, value);
+      raw.setHeader('content-type', 'text/event-stream; charset=utf-8');
+      raw.setHeader('x-accel-buffering', 'no');
+      raw.writeHead(200);
+      const emit = (e: ChatEvent): void => {
+        // David may have closed the panel: the reply is still written, and kept.
+        if (!raw.destroyed && !raw.writableEnded) {
+          raw.write(`event: ${e.kind}\ndata: ${JSON.stringify(e)}\n\n`);
+        }
+      };
+      try {
+        await chat.reply(said, emit);
+        emit({ kind: 'done', chat: await chat.view() });
+      } catch (err) {
+        const message = err instanceof ChatRefused ? err.message : 'The chat failed; try again.';
+        if (!(err instanceof ChatRefused)) reply.log.error('a chat reply failed');
+        const view = await chat.view().catch(() => null);
+        emit({ kind: 'error', message, chat: view });
+      } finally {
+        raw.end();
+      }
+    }
+
+    /** The chat on an issue as the server remembers it; `chat: null` when there is none. */
+    app.get(r('api/chat/:n'), async (req): Promise<{ chat: ChatView | null }> => {
+      const chat = chats.get(issueNumber(req));
+      return { chat: chat === null ? null : await chat.view() };
+    });
+
+    /** Start chat: the briefing, written before David asks anything. */
+    app.post(r('api/chat/:n/start'), async (req, reply) => {
+      const n = issueNumber(req);
+      const model = oneOf(body(req), 'model', ['', ...chats.models], '');
+      let chat = chats.get(n);
+      if (chat === null) {
+        const { issue, kind } = await subject(n);
+        const comments = issue.comments > 0 ? await gh.fresh.listComments(n) : [];
+        chat = await chats.start({ issue, kind, comments }, model === '' ? null : model);
+      } else if ((await chat.view()).messages.length > 0) {
+        throw new ChatRefused('exists', `There is a chat on #${n} already.`);
+      }
+      await streamed(reply, chat, null);
+    });
+
+    app.post(r('api/chat/:n/say'), async (req, reply) => {
+      const chat = chatOf(issueNumber(req));
+      const said = text(body(req), 'text', CHAT_LIMITS.text, { required: true });
+      const view = await chat.view();
+      if (view.busy) throw new ChatRefused('busy', 'The chat is still writing.');
+      if (view.messages.length === 0) throw new ChatRefused('order', 'The briefing comes first.');
+      if (view.left <= 0) {
+        throw new ChatRefused(
+          'limit',
+          `This chat has had its ${String(CHAT_LIMITS.messages)} messages. Close and record it.`,
+          429,
+        );
+      }
+      await streamed(reply, chat, said);
+    });
+
+    /** The chat's model, and which commit it reads (main or the newest waiting session). */
+    app.post(r('api/chat/:n/settings'), async (req): Promise<ChatView> => {
+      const chat = chatOf(issueNumber(req));
+      const b = body(req);
+      const model = oneOf(b, 'model', ['', ...chats.models], '');
+      const ref = oneOf(b, 'ref', ['', 'main', 'session'] as const, '');
+      await chat.set({
+        ...(model === '' ? {} : { model }),
+        ...(ref === '' ? {} : { ref }),
+      });
+      return chat.view();
+    });
+
+    /** Close and record: the model's draft of the record, checked for what may not be public. */
+    app.post(r('api/chat/:n/draft'), async (req): Promise<DraftResponse> => {
+      const chat = chatOf(issueNumber(req));
+      body(req);
+      const draft = await chat.draft();
+      return { text: draft, problems: publicProblems(draft, publicRules) };
+    });
+
+    /** The check alone, as David edits the record. */
+    app.post(r('api/chat/check'), (req): Promise<{ problems: Problem[] }> => {
+      const record = body(req).text;
+      if (typeof record !== 'string' || record.length > CHAT_LIMITS.record) {
+        throw new BadRequest('bad_body', 'text must be the record.');
+      }
+      return Promise.resolve({ problems: publicProblems(record, publicRules) });
+    });
+
+    /** Post: the record becomes David's comment on the ticket (or the task). Nothing else posts. */
+    app.post(r('api/chat/:n/post'), async (req) => {
+      const n = issueNumber(req);
+      const chat = chatOf(n);
+      const raw = body(req).text;
+      // Checked on the text exactly as sent, so the positions are the page's.
+      if (typeof raw === 'string') {
+        const problems = publicProblems(raw, publicRules);
+        if (problems.length > 0) throw new NotPublic(problems);
+      }
+      const record = text(body(req), 'text', CHAT_LIMITS.record, { required: true });
+      await target(n, chat.kind);
+      await gh.createComment(n, record);
+      chat.recorded();
+      return ok();
+    });
+
+    const shaOf = (q: Record<string, unknown>): string => {
+      const ref = q.ref;
+      if (typeof ref !== 'string' || !/^[0-9a-f]{40}$/.test(ref)) {
+        throw new BadRequest('bad_ref', 'ref must be a commit.');
+      }
+      return ref;
+    };
+    const pathOfQuery = (q: Record<string, unknown>): string => {
+      const path = q.path;
+      if (typeof path !== 'string' || path.length > 300 || path.includes('..')) {
+        throw new BadRequest('bad_path', 'path must be a file of the library.');
+      }
+      return path;
+    };
+
+    /** A picture the chat shows: only the library's picture folders and types, by content. */
+    app.get(r('api/chat/picture'), async (req, reply) => {
+      const q = req.query as Record<string, unknown>;
+      const picture = await chats.picture(shaOf(q), pathOfQuery(q));
+      if (picture === null) throw new BadRequest('not_found', 'No such picture.', 404);
+      return reply
+        .type(picture.type)
+        .header('content-disposition', 'inline')
+        .send(Buffer.from(picture.bytes));
+    });
+
+    /** A source chip's section, rendered: the original, without leaving the chat. */
+    app.get(r('api/chat/source'), async (req): Promise<SourceSheet> => {
+      const q = req.query as Record<string, unknown>;
+      const path = pathOfQuery(q);
+      const lib = await chats.library(shaOf(q));
+      const doc = lib?.docs.get(path);
+      if (lib === null || doc === undefined) {
+        throw new BadRequest('not_found', 'The library does not hold that file now.', 404);
+      }
+      const heading = typeof q.heading === 'string' ? q.heading.slice(0, 400) : '';
+      const line = typeof q.line === 'string' && /^\d{1,7}$/.test(q.line) ? Number(q.line) : null;
+      const at = line === null ? null : headingAt(doc, line);
+      const passage =
+        (heading === '' ? null : readSection(lib, path, heading)) ??
+        (at === null ? null : readSection(lib, path, at.trail.join(' → '))) ??
+        (line === null || doc.headings.length > 0
+          ? readFile(lib, path)
+          : readFile(lib, path, Math.max(1, line - 20), line + 40));
+      if (passage === null) throw new BadRequest('not_found', 'No such section.', 404);
+      const code = !path.endsWith('.md');
+      return {
+        path,
+        heading: passage.heading ?? [],
+        from: passage.from,
+        to: passage.to,
+        html: renderFile(code ? `\`\`\`\`json\n${passage.text}\n\`\`\`\`` : passage.text, {
+          issueLinks: false,
+        }),
+        cut: passage.cut,
+      };
+    });
+  }
 
   // --- the Nights tab: steering/config.json through a PR the app merges ---------------------
 

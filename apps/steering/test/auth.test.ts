@@ -218,6 +218,9 @@ function setup(basePath: string, extra: Partial<AppOptions> = {}): SteeringApp {
     allowedHosts: [HOST],
     clientDir,
     auth: { passwordHash: PHC, secureCookie: true },
+    // With a key, so the chat's routes are in the table the walk below goes through. No request
+    // here reaches Claude's API: every one is refused before that.
+    chat: { apiKey: 'sk-ant-api03-TESTKEY_never_sent', models: ['claude-sonnet-5-5'] },
     ...extra,
   });
   open.push(app);
@@ -266,7 +269,15 @@ for (const base of ['/', '/steer/']) {
       ]);
       expect(app.routes.length).toBeGreaterThan(20);
       // The routes this test knows must be in the table it walks.
-      for (const known of [...publicRoutes, `GET ${base}api/meta`, `POST ${base}api/logout`]) {
+      for (const known of [
+        ...publicRoutes,
+        `GET ${base}api/meta`,
+        `POST ${base}api/logout`,
+        `POST ${base}api/chat/:n/start`,
+        `POST ${base}api/chat/:n/post`,
+        `GET ${base}api/chat/picture`,
+        `GET ${base}api/chat/source`,
+      ]) {
         expect(app.routes.map((r) => `${r.method} ${r.url}`)).toContain(known);
       }
       const walked: string[] = [];
