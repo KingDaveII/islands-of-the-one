@@ -13,7 +13,7 @@ How every animated character reaches the engine: a 1× PNG plus a JSON contract,
 ## 2. Frame grid
 
 One contract, **v2** (G1.5): option B's art (PixelLab, G1.3b), every sprite on a 64×64 canvas with
-the soles on row 53, drawn at 1 world px per sheet px in the 2× world, built through the pipeline
+the soles on row 53 **of the canvas** (the canvas's own row; the row in the sheet cell depends on where the cell puts the canvas: **cell row 63** in the Kindled's 96×80 cell, 117 in the tall props' 96×128, 63 in the weapon rack's 64×72, 53 in the 64×64 cell; the table below), drawn at 1 world px per sheet px in the 2× world, built through the pipeline
 ([`art-pipeline.md`](art-pipeline.md): recipes, `pnpm art:build`, `pnpm art:check`). M1's v1 sheets
 (drawn at 2 world px per sheet px) are retired; the §6 test rejects one (history in §8). Heights,
 proportions and drawing rules belong to ART:

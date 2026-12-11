@@ -19,7 +19,7 @@ Rules every screen follows (design system README is the full text): UI grid 480x
 | Writ face (emet, Name letters lit, flickering, dark; chip) | `WritBar`, `Inscription`, `Sigil` | `holdingHud.ts`, `writPanel.ts`, `letters.ts` | HUD, Writ panel |
 | Progress ring and XP bar | `Ring`, `XpBar` | `holdingHud.ts` (7 px ring, 66x2 bar) | active-action chip |
 | Prompt (glyph, verb, name) | `Prompt` | `HintRow` | interact prompt |
-| Toast (glyph and one line) | `Toast` | `ui/toasts.ts`, `toast-glyphs-12px.png` | toast strip |
+| Toast (glyph and one line) | `Toast` | `ui/toasts.ts`, `packages/shared/assets/toast-glyphs-12px.png` | toast strip |
 | Rim divider, tier pips | `Tooltip`, `InventorySlot` | `divider()`, `tierPips()` | cards, tooltips |
 | Controller, key, touch glyphs | `assets/Icons` | `controller-glyphs`, `touch-glyphs` | prompts, hints, touch layer |
 | Item icons, 16 px | `assets/Icons` | `item-icons-16px.png` (9 cells) | slots, panels |

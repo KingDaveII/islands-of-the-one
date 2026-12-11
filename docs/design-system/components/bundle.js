@@ -510,7 +510,7 @@
     return n;
   }
   /* A toast: one line, bottom left above the consumable slots, body font, a 12 px glyph for its kind from the client's toast glyph sheet
-     (assets/Icons/toast-glyphs-12px.png, drawn in colour, never tinted); holds 3 s then drops in one frame (no fade), at most two stack,
+     (packages/shared/assets/toast-glyphs-12px.png, embedded below as TOAST_GLYPHS, drawn in colour, never tinted); holds 3 s then drops in one frame (no fade), at most two stack,
      never takes input. kinds (TOAST_KINDS): skill-level (with skill: woodcutting, mining, farming), writ-low, writ-dark, store-full, pack-full. */
   var TOAST_GLYPHS = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAAMCAYAAAD8tppbAAACpklEQVR4nO2WsWsTYRjGf9EsgQpHp7aEahavRVu0BQchU4dMGUrQRbBkydYi2D+gmwgRJC5yDoeVChaqYEHIkKlDQVqHHFTtEluCdrEcpOBSicPlu97d910ulwa6+MDB8X7P+3zvPd977x38x0CRCFtIZ3Jtcd9sVJU8LyeK20+OijtIvionbv1BfjIs6dsXk6cv32Mam6QzuXYw0csR2N3eApwNVYWJHMCXZxoo9TeWbku1WTt1VlDXUyzlJb6oScUH2N165uPPZula/9Lcd7J3xgHY+nxIpebXlgwNGjU9pVG3bIlTLOWZmCnSbFQT6UyuXS60MK0rTE9pHZZ/I6E7MVOUHrpYyrO7rbXrli09yKR+CMDX2g+sI03KDeLmyC1ef3jRlZPO5NpBIwUePdQBeL6KVD9ApaZTqYmo7q4JrrJDvd0DdEzyG2Qam8pT/PTxXSLs1RMHEIybBu1iKU/d2pRy1tfszp2mkpTgNXNhfjHSXC/evDKUcdEwKhzaPwHcTlUaeuP3W5Y3vN3mR/DkyoVWR1iX1lU5qjXTQHkIAFMjNpNz1wCvwdHoZuZs9jErdy/7YlqPulevO7Yd7J8yro25pgJc8hL95kDdst0rbKYIfqWmRw70MITNPwHrSGN9ze7ZzIX5xUhOudBiaNTmOLXH0KjtXsepPY5Te5H5956klHG3Q+OaM2gznY+HjPsPtJ7np0Cc17wfHOyfEjYCknCxZpYLLZYNZ3aqdJyu1PqR74qTX47mMBonf87iw+5ef/vSTV60mWL2qnSsnXoszbAuV2Fo1Aacj8q4NubGz+ah7uMHeTLfQVIE45gzSDPDdJqNamKF3n/UnVj8H/te0GxUE5Wa8w+qgvcZEoDyx70b4vLDNESx59E57/5hCPsIR3H/Ae7l2CDRi9asAAAAAElFTkSuQmCC";
   var TOAST_CELLS = { "skill-woodcutting": 0, "skill-mining": 1, "skill-farming": 2, "writ-low": 3, "writ-dark": 4, "store-full": 5, "pack-full": 6 };
@@ -522,7 +522,15 @@
     var g = el("span", "io-toast__glyph");
     g.style.backgroundImage = "url(" + TOAST_GLYPHS + ")";
     g.style.backgroundPosition = (-cell * 48) + "px 0";
-    var n = el("span", "io-root io-toast", [g, el("span", "io-toast__text", props.text || "")]);
+    /* Old Letters in the text (the Writ-dark toast reads a word of them) are drawn from the letter sheet through Inscription, as the client
+       does, never set in the text font, which has no Hebrew block and would fall back to a system face. */
+    var t = el("span", "io-toast__text");
+    String(props.text || "").split(/([\u0590-\u05ff]+)/).forEach(function (part) {
+      if (!part) return;
+      if (/^[\u0590-\u05ff]+$/.test(part)) t.appendChild(Inscription({ text: part, state: "ink", label: part }));
+      else t.appendChild(document.createTextNode(part));
+    });
+    var n = el("span", "io-root io-toast", [g, t]);
     n.setAttribute("role", "status");
     return n;
   }
