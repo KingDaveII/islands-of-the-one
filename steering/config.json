@@ -42,7 +42,8 @@
       },
       { "date": "2026-12-09", "at": "05:00", "preset": "heavy" },
       { "date": "2026-12-09", "at": "09:00", "preset": "heavy" },
-      { "date": "2026-12-10", "at": "15:45", "preset": "heavy", "models": { "producer": "fable" } }
+      { "date": "2026-12-10", "at": "15:45", "preset": "heavy", "models": { "producer": "fable" } },
+      { "date": "2026-12-11", "at": "21:15", "preset": "normal" }
     ],
     "changed": [],
     "max_unreviewed": 7
