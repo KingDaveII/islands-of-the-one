@@ -1,7 +1,7 @@
 import { defaultTuning, DRAWABLE_CHARS } from '@iot/shared';
 import { encounterNames } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
-import { choose, currentEncounter, encounterLabel, nextEncounter } from './encounter.js';
+import { choose, currentEncounter, encounterField, encounterLabel, nextEncounter } from './encounter.js';
 
 describe('the encounter picker', () => {
   it('starts on cave and steps through every encounter, wrapping round', () => {
@@ -27,5 +27,11 @@ describe('the encounter picker', () => {
   it('writes every encounter name in characters the fonts can draw', () => {
     for (const name of encounterNames(defaultTuning))
       for (const ch of encounterLabel(name)) expect(DRAWABLE_CHARS.has(ch), `${name}: ${ch}`).toBe(true);
+  });
+
+  it('sends the encounter with a run start only when it is not the default', () => {
+    expect(encounterField(defaultTuning)).toEqual({});
+    expect(encounterField(choose(defaultTuning, 'cave'))).toEqual({});
+    expect(encounterField(choose(defaultTuning, 'nutshells'))).toEqual({ encounter: 'nutshells' });
   });
 });

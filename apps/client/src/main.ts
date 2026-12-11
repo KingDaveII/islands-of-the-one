@@ -27,7 +27,7 @@ import { TestScene } from './scenes/TestScene.js';
 import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
-import { choose, currentEncounter } from './game/encounter.js';
+import { choose, encounterField } from './game/encounter.js';
 import { isRackRefusal, serverRuns } from './game/serverRun.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
@@ -172,8 +172,8 @@ function startGame(): void {
       // Stopping a run's scene sends its log to the server; the start below waits its turn behind it.
       game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
       if (encounter !== undefined) tuningStore.set(choose(tuningStore.get(), encounter));
-      const chosen = currentEncounter(tuningStore.get());
-      const begun = await serverRuns.begin({ seed, weapon, encounter: chosen, ...(rooms ? { rooms } : {}) });
+      // The default encounter is not sent (the server plays it for an absent one, and an older server's guard takes that).
+      const begun = await serverRuns.begin({ seed, weapon, ...encounterField(tuningStore.get()), ...(rooms ? { rooms } : {}) });
       // The rack refused the weapon (#272): no run plays, and the playtest fails loudly.
       if (isRackRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
       const serverRun = begun;

@@ -9,7 +9,7 @@ import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { isRackRefusal, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
-import { choose, currentEncounter, encounterLabel, nextEncounter } from '../game/encounter.js';
+import { choose, currentEncounter, encounterField, encounterLabel, nextEncounter } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
@@ -350,10 +350,11 @@ export class StartScene extends Phaser.Scene {
     this.starting = true;
     const seed = parseSeed(this.seedText || '0');
     const weapon = this.weapon;
-    // The run plays the tuning's encounter; the server records it and replays the same one (EF-6).
-    const encounter = currentEncounter(tuningStore.get());
+    // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
+    // not sent: the server plays it for an absent one, and an older server's guard still takes that start.
+    const encounter = encounterField(tuningStore.get());
     // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
-    void serverRuns.begin({ seed, weapon, encounter }).then((serverRun) => {
+    void serverRuns.begin({ seed, weapon, ...encounter }).then((serverRun) => {
       if (!this.scene.isActive()) return;
       if (isRackRefusal(serverRun)) {
         this.refuseStart(serverRun.refused);
