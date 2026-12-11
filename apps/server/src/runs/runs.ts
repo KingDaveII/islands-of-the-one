@@ -19,6 +19,7 @@ import {
 } from '@iot/shared';
 import {
   createRun,
+  DEFAULT_ENCOUNTER,
   encounterNames,
   encounterOf,
   hashRunState,
@@ -43,7 +44,8 @@ import { assignFound, capFinds, placeChanges, tallyRun, type ChestOpen } from '.
  * - **start**: the weapon must be the one taken from the Kindled's rack
  *   (#272; the kit is given first to a Kindled who owns no weapon, as a
  *   holding request gives it). The seed, the weapon, the encounter (EF-6; any of
- *   the shipped tuning's `run.encounters`, default its `run.encounter`) and the
+ *   the shipped tuning's `run.encounters` while the encounter picker is on,
+ *   #330, else only the default, its `run.encounter`) and the
  *   rooms are recorded, and each
  *   assigned consumable slot is filled with up to its cap from the pack. The
  *   counts go back to the client as the run config's `items`: the sim never
@@ -92,6 +94,9 @@ function templatesOf(names: readonly string[] | null): RoomTemplate[] {
   if (names === null) return [...roomTemplates];
   return roomTemplates.filter((t) => names.includes(t.name));
 }
+
+/** The encounter a start without one plays: the shipped tuning's `run.encounter`, else the sim's default (`cave`). */
+const DEFAULT_RUN_ENCOUNTER: string = TUNING.run.encounter ?? DEFAULT_ENCOUNTER;
 
 /** True when the server can replay a run on this encounter (null: the tuning's default). */
 export function knownEncounter(encounter: string | null): boolean {
@@ -150,6 +155,12 @@ export interface RunsOptions {
    * the smoke and the screenshot tools can pick rooms and play at `setSpeed(5)`. Off in production.
    */
   playtest?: boolean;
+  /**
+   * The encounter picker (#330), a development and testing tool: a start may name an encounter other than the
+   * tuning's default. Off (production unless `ENCOUNTER_PICKER` is set), such a start is refused: in the game an
+   * encounter belongs to a place, and the player does not choose it.
+   */
+  encounterPicker?: boolean;
 }
 
 /** The finds credited by a Kindled's runs settled in `tide`, by item (each settled run's `result.items[].found`). */
@@ -166,7 +177,7 @@ async function creditedFinds(tx: Transaction, kindledId: string, tide: number): 
   return out;
 }
 
-export function createRuns(db: Database, inventory: Inventory, { playtest = false }: RunsOptions = {}): Runs {
+export function createRuns(db: Database, inventory: Inventory, { playtest = false, encounterPicker = false }: RunsOptions = {}): Runs {
   const lockKindled = async (tx: Transaction, kindledId: string) => {
     const [row] = await tx.select().from(kindled).where(eq(kindled.id, kindledId)).for('no key update');
     return row;
@@ -182,6 +193,10 @@ export function createRuns(db: Database, inventory: Inventory, { playtest = fals
       if (rooms && (rooms.some((n) => !roomTemplates.some((t) => t.name === n)) || templatesOf(rooms).length === 0))
         return { ok: false, error: 'bad-request', message: 'No such room template.' };
       const encounter = req.encounter ?? null;
+      // The picker is off: only the default encounter (named or not) starts. Checked before the name, so a refusal
+      // says nothing of which encounters exist.
+      if (!encounterPicker && encounter !== null && encounter !== DEFAULT_RUN_ENCOUNTER)
+        return { ok: false, error: 'bad-request', message: 'Picking an encounter is for development and testing.' };
       if (!knownEncounter(encounter))
         return { ok: false, error: 'bad-request', message: 'No such encounter.' };
       // An encounter that names its room templates needs them among the run's (a playtest's room list can leave one out).

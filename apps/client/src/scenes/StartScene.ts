@@ -9,7 +9,7 @@ import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { isRackRefusal, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
-import { choose, currentEncounter, encounterField, encounterLabel, nextEncounter } from '../game/encounter.js';
+import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, nextEncounter, startTuning } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
@@ -45,7 +45,10 @@ const HINT_PANEL_PAD = 6;
  * weapon that can fight, and the line says nothing. Keep or type a seed. The
  * signed-in Kindled shows top right, with the log-out button (Esc, Circle).
  * The ENCOUNTER row (EF-6, the picker) names the encounter START RUN plays
- * (tuning.json `run.encounters`, `cave` first); NEXT steps through them.
+ * (tuning.json `run.encounters`, `cave` first); NEXT steps through them. It
+ * is a development and testing tool (#330): drawn only once the server has
+ * said its picker is on, signed in or not; otherwise START RUN plays the
+ * default encounter.
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
@@ -58,7 +61,8 @@ export class StartScene extends Phaser.Scene {
   private caret!: Phaser.GameObjects.Rectangle;
   private weaponName!: Text;
   private weaponNote!: Text;
-  private encounterName!: Text;
+  /** The ENCOUNTER row's name; null while the row isn't drawn (the server's picker is off, or hasn't answered). */
+  private encounterName: Text | null = null;
   private alive = false;
   private pad = { prev: [] as boolean[] };
   /** The two hint lines (the active device's bindings, then the menu keys) and the pad family they are drawn in. */
@@ -154,12 +158,17 @@ export class StartScene extends Phaser.Scene {
     controls.container.setX(Math.round(cx - controls.width / 2));
 
     // The encounter picker (EF-6): what START RUN plays, laid out as the seed row. The choice is the tuning's.
+    // Drawn only when the server says its picker is on (#330): the row is not made at all until then.
+    this.encounterName = null;
     const encounterY = seedY + 66;
-    place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
-    this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
-    button(this, cx + 50, encounterY, 'NEXT', false, () => {
-      const t = tuningStore.get();
-      tuningStore.set(choose(t, nextEncounter(t)));
+    void encounterPicker.ask().then(() => {
+      if (!this.alive || this.encounterName || !encounterPicker.on()) return;
+      place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
+      this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
+      button(this, cx + 50, encounterY, 'NEXT', false, () => {
+        const t = tuningStore.get();
+        tuningStore.set(choose(t, nextEncounter(t)));
+      });
     });
 
     // The build, bottom right, in the band between the buttons and the hint panel.
@@ -351,10 +360,16 @@ export class StartScene extends Phaser.Scene {
     const seed = parseSeed(this.seedText || '0');
     const weapon = this.weapon;
     // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
-    // not sent: the server plays it for an absent one, and an older server's guard still takes that start.
-    const encounter = encounterField(tuningStore.get());
-    // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
-    void serverRuns.begin({ seed, weapon, ...encounter }).then((serverRun) => {
+    // not sent: the server plays it for an absent one, and an older server's guard still takes that start. With the
+    // server's picker off (#330) the run plays the default, whatever the tuning held, and nothing is sent.
+    const begin = encounterPicker.ask().then(() => {
+      const picker = encounterPicker.on();
+      const tuning = startTuning(tuningStore.get(), picker);
+      if (tuning !== tuningStore.get()) tuningStore.set(tuning);
+      // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
+      return serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker) });
+    });
+    void begin.then((serverRun) => {
       if (!this.scene.isActive()) return;
       if (isRackRefusal(serverRun)) {
         this.refuseStart(serverRun.refused);
@@ -386,7 +401,7 @@ export class StartScene extends Phaser.Scene {
       this.syncHints();
     }
     this.field.setText(this.seedText);
-    this.encounterName.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
+    this.encounterName?.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
     this.caret.setX(Math.round(this.field.x + this.field.width + 1));
     const edges = padEdges(this.pad);
     if (edges.includes(MENU_BUTTONS.confirm[0])) this.startHolding();

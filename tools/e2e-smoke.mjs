@@ -152,7 +152,8 @@ async function main() {
   // No DATABASE_URL or PGLITE_DIR (PGlite in memory), no NODE_ENV (plain-HTTP cookies), migrations applied.
   const { DATABASE_URL, PGLITE_DIR, NODE_ENV, SKIP_MIGRATIONS, ...inherited } = process.env;
   void [DATABASE_URL, PGLITE_DIR, NODE_ENV, SKIP_MIGRATIONS];
-  const env = { ...inherited, PORT: String(serverPort), HOST: '127.0.0.1' };
+  // The encounter picker is a development and testing tool (#330): on for the smoke's server, whose encounter leg uses it.
+  const env = { ...inherited, PORT: String(serverPort), HOST: '127.0.0.1', ENCOUNTER_PICKER: '1' };
   server = spawn(process.execPath, ['dist/main.js'], {
     cwd: join(ROOT, 'apps/server'),
     env,

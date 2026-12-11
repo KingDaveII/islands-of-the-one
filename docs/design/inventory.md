@@ -200,7 +200,7 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | `GET /api/inventory`       |                                  | `200` `{ purse, pack, store, baskets }` · `401` not-signed-in · `404` no-kindled                                         |
 | `POST /api/inventory/move` | `{ itemId, from, to, quantity }` | `200` the new inventory · `400` bad-request · `409` pack-full / stack-limit / insufficient / wrong-place · `401` · `404` |
 | `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
-| `POST /api/run/start`      | `{ seed, weapon, encounter?, rooms? }` | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; an encounter the tuning has not, or one whose room `rooms` leaves out; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
+| `POST /api/run/start`      | `{ seed, weapon, encounter?, rooms? }` | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; an encounter the tuning has not, or one whose room `rooms` leaves out; any encounter but the default while the server's encounter picker is off; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
 | `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
@@ -235,8 +235,9 @@ grants anything), for the consumables first. The sim never reads the inventory, 
 (`apps/server/src/runs/`):
 
 - **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`), the encounter
-  (EF-6, [combat.md](combat.md) §9: one of the shipped tuning's `run.encounters`, taken in production too, since
-  the picker is how a new enemy is played on staging; absent, the tuning's default `run.encounter`, the `cave`) and
+  (EF-6, [combat.md](combat.md) §9: one of the shipped tuning's `run.encounters`; absent, the tuning's default
+  `run.encounter`, the `cave`; any other is taken only while the server's encounter picker is on, `ENCOUNTER_PICKER`,
+  a development and testing tool, #330: off, it is refused as `bad-request` whether the name exists or not) and
   the room names (playtests only, refused in production; default every template; an encounter that names a room
   needs it among them); then, under the Kindled's lock, that the
   weapon is the one taken from the rack ([holding.md](holding.md) §14 "The run takes the weapon taken"; `not-owned` /

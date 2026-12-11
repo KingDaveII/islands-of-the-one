@@ -164,9 +164,9 @@ beforeAll(async () => {
   handle = await createDb();
   await handle.migrate();
   inv = createInventory(handle.db);
-  // Playtest runs (as outside production): the runs below are played in no time on a still clock.
+  // Playtest runs and the encounter picker (as outside production): the runs below are played in no time on a still clock.
   const open = { max: 1000, timeWindowMs: 60_000 };
-  app = await createApp({ db: handle, now: () => new Date(clock.t), playtestRuns: true, rateLimit: { login: open, register: open } });
+  app = await createApp({ db: handle, now: () => new Date(clock.t), playtestRuns: true, encounterPicker: true, rateLimit: { login: open, register: open } });
 });
 afterAll(async () => {
   await app.close();
@@ -549,11 +549,42 @@ describe('a run in production (no playtest runs)', () => {
     expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds);
   });
 
-  it('takes an encounter from the client (staging runs as production, and the picker is how a new enemy is played)', async () => {
-    const { cookie } = await player();
-    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter: 'nutshells' }, on: prod });
+  it('refuses a picked encounter while the picker is off (#330), known or not, records no run, and still takes the default one', async () => {
+    const { cookie, kindledId } = await player();
+    const count = async () => (await handle.db.select({ id: runs.id }).from(runs).where(eq(runs.kindledId, kindledId))).length;
+    for (const encounter of ['nutshells', 'nowhere']) {
+      const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter }, on: prod });
+      expect(res.statusCode, encounter).toBe(400);
+      expect(res.json()).toEqual({ error: 'bad-request', message: 'Picking an encounter is for development and testing.' });
+    }
+    expect(await count()).toBe(0);
+    // The default is no pick, named (here) or not (the other starts of this block; three starts a minute on this app).
+    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter: 'cave' }, on: prod });
     expect(res.statusCode).toBe(200);
     expect(isRunStartResponse(res.json())).toBe(true);
+    expect(await count()).toBe(1);
+    expect((await prod.http.inject({ method: 'GET', url: '/health' })).json()).toMatchObject({ encounterPicker: false });
+  });
+
+  it('takes a picked encounter in production once the picker is on (ENCOUNTER_PICKER on staging), and still no rooms', async () => {
+    const picker = await createApp({ db: handle, now: () => new Date(pclock.t), encounterPicker: true });
+    try {
+      const { cookie } = await player();
+      const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter: 'nutshells' }, on: picker });
+      expect(res.statusCode).toBe(200);
+      const started: unknown = res.json();
+      if (!isRunStartResponse(started)) throw new Error(res.body);
+      const [row] = await handle.db.select({ encounter: runs.encounter }).from(runs).where(eq(runs.id, started.runId));
+      expect(row?.encounter).toBe('nutshells');
+      expect((await picker.http.inject({ method: 'GET', url: '/health' })).json()).toMatchObject({ encounterPicker: true });
+      const rooms = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', rooms: [roomTemplates[0]?.name ?? ''] }, on: picker });
+      expect(rooms.json()).toMatchObject({ error: 'bad-request' });
+      // A run started on a picked encounter still ends after the picker goes off: the end replays what the start recorded.
+      const off = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: [] }, on: prod });
+      expect(off.statusCode).toBe(200);
+    } finally {
+      await picker.http.close();
+    }
   });
 
   it('refuses room templates from the client', async () => {

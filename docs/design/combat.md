@@ -409,12 +409,28 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   - **`nutshells`** is the test bed for the existing kinds in another mix: Core Ring (a Nutshell and
     two Peelings, then two Nutshells), then Spill (two Nutshells, three Peelings). A new enemy gets an
     encounter here the night it lands (`unwritten-test`, `boarding` in the plan).
-  - **Picking one:** the start screen's ENCOUNTER row (NEXT steps through the names in the data's
-    order) or the F2 panel's `run.encounter` select. The choice is sent with the run's start
-    (`RunStartRequest.encounter`), the server records it (`runs.encounter`) and replays the run with
-    its own tuning playing that encounter, so the hashes still match. It is taken in production too.
-    The client sends it only when it is not the default (absent means the default), so a default run's
-    start still passes an older server's guard after a rollback.
+  - **Picking one** is a development and testing tool (David, 2026-12-11, #330): in the game an
+    encounter belongs to a place and the player does not choose it. The picker is the start screen's
+    ENCOUNTER row (NEXT steps through the names in the data's order) and the F2 panel's
+    `run.encounter` select. The choice is sent with the run's start (`RunStartRequest.encounter`),
+    the server records it (`runs.encounter`) and replays the run with its own tuning playing that
+    encounter, so the hashes still match. The client sends it only when it is not the default (absent
+    means the default), so a default run's start still passes an older server's guard after a rollback.
+  - **The picker's switch** is the server's: the environment variable `ENCOUNTER_PICKER` (`1` or
+    `true` on, `0` or `false` off; unset or anything else: off in production, on elsewhere, so
+    `pnpm dev`, the tests' apps that ask for it and the smoke's server have it). Staging runs as
+    production, so it is off there until the variable is set.
+    - **Off:** a run start naming any encounter but the default is refused (`400` `bad-request`,
+      "Picking an encounter is for development and testing.", before the name is looked up; no run is
+      recorded). The default, named or absent, starts as ever, and a run already open on a picked
+      encounter still ends (its end replays what its start recorded).
+    - **The client never decides it:** `GET /health` answers `encounterPicker` (a boolean; absent
+      from an older server, read as off), which the client asks for signed in or not
+      (`encounterPicker` in `apps/client/src/game/encounter.ts`). Until it has answered on, and when
+      the server can't be reached, there is no ENCOUNTER row and no F2 encounter select, a start sends
+      no encounter, and the run starts on the default one whatever the tuning held (`startTuning`), a
+      run played without the server included. `window.__iot.startRun(…, encounter)` throws while it is
+      off; `window.__iot.encounterPicker()` reads it.
   - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
     so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
     run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
@@ -507,7 +523,7 @@ follow [`readability.md`](readability.md).
 - **F2** opens the tuning panel: a slider for every numeric value in `tuning.json` (all move
   timings, cooldowns, armor windows, weight-class multipliers, the thrust, the Haul, the
   consumables, the Nutshell's layers and regrow, the soft-lock angles, …), a select for enums (an
-  enemy's `weightClass`, an ability's `kind`, the run's `encounter`), read-only flags (`locked`), and the gamepad preset.
+  enemy's `weightClass`, an ability's `kind`, and the run's `encounter` while the server's encounter picker is on, §9), read-only flags (`locked`), and the gamepad preset.
   - Changes apply live and are recorded into the current run's record, so the run still replays.
   - New runs take the current values as their config.
   - **Export JSON** copies the values in the file's exact shape to paste over `tuning.json`.
