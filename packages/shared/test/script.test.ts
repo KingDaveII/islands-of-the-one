@@ -14,6 +14,7 @@ import {
   keshData,
   MET,
   parseScriptLine,
+  PLOT_KINDS,
   pluralItemName,
   SKILL_NAMES,
   SLOT_KIND_IDS,
@@ -59,6 +60,12 @@ describe('fillLine', () => {
     expect(fillLine(line('Writ: {charge} left', { charge: { kind: 'charge' } }), { charge: chargeWords(4 * TIDE_MS) })).toBe('Writ: about four days left');
     expect(fillLine(line('{label}: ready', { label: { kind: 'line', of: ['fieldOne'] } }), { label: 'Field' })).toBe('Field: ready');
     expect(fillLine(line('Your Writ reads {reading}.', { reading: { kind: 'tiles' } }), { reading: MET })).toBe(`Your Writ reads ${MET}.`);
+    // The guestbook's kinds (CP4): an epithet and a plot kind as they read inside a sentence, and a plot's label as given.
+    const opening = line('I was {a|an} {epithet} {ground}.', { epithet: { kind: 'epithet-lower' }, ground: { kind: 'ground' } });
+    expect(fillLine(opening, { epithet: 'yashan', ground: 'field' })).toBe('I was an old field.');
+    expect(fillLine(line('- the one who was the {label}', { label: { kind: 'label' } }), { label: 'Field 2' })).toBe('- the one who was the Field 2');
+    // With other refs, a plot kind nothing knows is drawn as its id.
+    expect(fillLine(line('a {ground}', { ground: { kind: 'ground' } }), { ground: 'Orchard' }, { items: ITEMS, words: WORDS, plotKinds: [] })).toBe('a orchard');
   });
 
   it('draws an id nothing knows as itself, the way itemCount does, and never refuses it', () => {
@@ -147,6 +154,7 @@ describe('validateScriptData', () => {
         { id: 'ram', epithet: 'High†' },
         { id: 'adamah', epithet: null },
       ],
+      plotKinds: PLOT_KINDS,
     };
     const slots = { thing: { kind: 'item' }, made: { kind: 'item-count' }, items: { kind: 'items' }, epithet: { kind: 'epithet' } };
     expect(problemsOf(file('{thing}', slots), { refs })).toEqual(['lines.only: {thing} can be "Ash ☃ Salt", and the fonts can\'t draw "☃"; don\'t change the text, flag it to LORE']);
@@ -211,7 +219,7 @@ describe('validateScriptData', () => {
       'lines.bad-id: text must be a non-empty string',
       'lines.flat: not an object',
     ]);
-    expect(SPEAKER_IDS).toEqual(['narrator', 'hint', 'kesh', 'tooltip', 'toast', 'sign', 'ui']);
+    expect(SPEAKER_IDS).toEqual(['narrator', 'hint', 'kesh', 'tooltip', 'toast', 'sign', 'ui', 'youth', 'faded']);
     expect(problemsOf(file('Fine.', {}, { stray: { who: 'ui', text: 'Also fine.' } }), { lines: { only: [], title: [] } })).toEqual([
       'lines.stray: the game shows no line of this name; a new line is a code change first, MAIN adds it (lead-dev)',
       "lines.title: missing: the game shows this line; LORE's or GAME DESIGN's text goes back in, word for word",
@@ -272,7 +280,7 @@ describe('data/script/away.json', () => {
       problems: ["lines.more: missing: the game shows this line; LORE's or GAME DESIGN's text goes back in, word for word"],
     });
     // An item the fonts can't draw fails the lines that name items, by the value.
-    const refs: ScriptRefs = { items: [{ id: 'ash-salt', name: 'Ash ☃', plural: 'ash ☃' }], words: WORDS };
+    const refs: ScriptRefs = { items: [{ id: 'ash-salt', name: 'Ash ☃', plural: 'ash ☃' }], words: WORDS, plotKinds: PLOT_KINDS };
     const bad = validateAwayScript(awayJson, refs);
     expect(bad.ok ? [] : bad.problems).toEqual([
       'lines.made: {made} can be "1 ash ☃", and the fonts can\'t draw "☃"; don\'t change the text, flag it to LORE',

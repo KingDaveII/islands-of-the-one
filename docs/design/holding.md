@@ -329,8 +329,11 @@ action cluster holds the USE button alone, over the pack button, whenever a prom
 alone on touch); the **gear**, top right, is the `menu` binding: it closes what is open, else leaves for the start
 screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
 left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. The pad's
-Options is that `back()` too while nothing is open, so it leaves for the start screen as Esc does; with a panel, the
-talk box or build mode open it stays a confirm and Circle backs out (#294, [controls.md](controls.md) §6). **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+Options is that `back()` too, as Esc: it closes what is open, else leaves for the start screen, one press one effect
+(#294, #298, [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
+is open (it presses the focused button, advances the talk box, places in build mode), and Use only while nothing is
+open (#298). The Name screen reads no pad yet: while it is open Cross does nothing (it is not Use either), and Circle
+or Options closes it as Esc does; the Name is typed and confirmed with the keyboard, the mouse or touch. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control
@@ -346,7 +349,7 @@ headway gives up. Any stick or key, a new tap or anything opening stops the walk
 reach is still used. The server is never asked where the Kindled is.
 
 **Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
-the inventory; Esc, Circle or the gear backs out, and Options with nothing open, the keys from `controls.json`): Use on the Writ post opens the Writ panel, or the Name screen first
+the inventory; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
 while the island has no Name (§9); Use on the holding store opens the inventory with the store pane; Use on the
 weapon rack opens the rack panel (§14);
 Use on a tree or the outcrop opens a small station panel
@@ -358,7 +361,17 @@ buttons WORK HERE (STOP WORKING while working here) and TAKE ALL. Use on a plot:
 while unnamed, its field's panel once named (§11). After Take all what moved floats over the
 station ("+3", `takeFloat`); "Store: twisted logs full." is a toast (§13, `storeFullToast`), no longer the
 panel's line; a refusal (work, take, sow) is still the panel's one line, with the inventory's blink-and-hold
-timing. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
+timing. **Refusal rows** (#295, #301): every holding panel with a refusal line (the station panel, the Writ panel, the
+plot sentence panel, build mode's side list and the rack panel, §14) keeps the line's row only for the line's life,
+from its arrival through its blinks until it has gone; without one the panel ends its padding under what it shows,
+with no blank strip. The panel's top stays where the panel without the row is centred, so the row grows it downward
+and nothing above it moves; it moves up only if the row would pass the frame's bottom (`footerPanelTop` in
+`game/panelFooter.ts`, tested). On the station and plot panels the row is the panel's last, under the buttons; on the
+Writ panel it stays under FEED, so only the foot (SLEEP and its hint) moves down while a line shows (a refusal there
+only ever answers FEED or FILL; SLEEP closes the panel). Build mode's side list hangs from the frame's top: the
+divider under its rows opens the part with the selected piece's buttons and the refusal's line, there only while one
+of them is (`buildListHeight` in `game/buildView.ts`, tested). The Name screen keeps its error line's row: that line
+sits above CONFIRM and stays until the next try, so growing it would move the button just pressed. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
 M2 toast; above the chip's band where the frame is too narrow for both, `toastStripBottom`), counted in
 `panelsBehind` like the others; `render/keshFraming.test.ts` checks it meets neither the chip nor the pack
 panel at the three window sizes.
@@ -401,7 +414,7 @@ guards and error codes; migrations 0004 and 0005; the away hook; the Writ: the p
 across the dark moment, naming, feeding, Fill, the relight, `writ:set`) and `holding.postgres.test.ts` on a real
 Postgres (settles racing for one Kindled credit each cycle once; a take-all racing a settle keeps the
 basket's totals; feeds racing on one Writ never overfill it); `apps/client/src/game/holdingView.test.ts` (the ring and XP bar values, the chip
-states, the station panel's lines), `writView.test.ts` (§9) and `render/roamPose.test.ts`. `tools/screenshots-m2-3b.mjs` is the
+states, the station panel's lines), `writView.test.ts` (§9) and `render/roamPose.test.ts`. `game/panelFooter.test.ts` and `buildView.test.ts` cover the refusal rows (§6); `tools/screenshots-301.mjs` opens the Writ, plot sentence, field and build panels without and with a server refusal and checks each row comes and goes with its line, the top fixed (`docs/reports/media/2026-12-11-0207/`). `tools/screenshots-m2-3b.mjs` is the
 end-to-end run: it logs in and lands on the holding, walks (a walk and a run), works the trees for a
 few cycles, takes all, opens the inventory and moves the logs to the pack, reloads and sees the counts
 kept, moves the action 60 h back with the away hook and checks the basket holds the cap's worth, fills
@@ -517,7 +530,7 @@ slivers); on a full Writ the preview reads "Full." and the buttons are disabled.
 server's answer, never ahead of it; on a relight from dark or fading the aleph returns first, then each
 line one after another (`relightProgress`), whole frames. Inputs: mouse and touch on the rows and buttons;
 the arrows (D-pad or left stick) move through the kinds and the buttons, Left/Right change the gin count or
-the button, Enter (Cross) presses; Esc, Circle or the post's Use again closes it. Not in 4a: fitting a
+the button, Enter (Cross) presses; Esc, Circle, Options or the post's Use again (E, a tap, USE) closes it. Not in 4a: fitting a
 rim-band, scribing a line, renaming.
 
 **Tests:** `packages/shared/test/hear-name.test.ts` (LORE's table, the property test over thousands of
@@ -1151,7 +1164,7 @@ stay panel lines). The footer (a divider and that line, 22 UI px) is there only 
 through its blinks until the line has gone (#295): without one the panel ends its padding under the last row, with no
 blank strip. The panel's top stays where the panel without a footer is centred, so the footer grows it downward and
 nothing above moves (it moves up only if the footer would pass the frame's bottom; `rackPanelHeight` and `rackPanelTop`
-in `game/rackView.ts`). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
+in `game/rackView.ts`, the top from §6's `footerPanelTop`; the other holding panels follow the same rule, §6). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
 closes; keys the same with the arrows, Enter and Esc; the mouse clicks a row or its button, touch taps them. GAME
 DESIGN's row reuses the book's Found-weapons line, `It needs a smith who knows it`, for the not-ready state; in the book
 that line is for a *rusted* weapon of a kind the game can't play yet, so the rack shows LORE's line and GAME DESIGN's is

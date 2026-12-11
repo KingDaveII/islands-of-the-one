@@ -200,7 +200,7 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | `GET /api/inventory`       |                                  | `200` `{ purse, pack, store, baskets }` · `401` not-signed-in · `404` no-kindled                                         |
 | `POST /api/inventory/move` | `{ itemId, from, to, quantity }` | `200` the new inventory · `400` bad-request · `409` pack-full / stack-limit / insufficient / wrong-place · `401` · `404` |
 | `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
-| `POST /api/run/start`      | `{ seed, weapon, rooms? }`       | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
+| `POST /api/run/start`      | `{ seed, weapon, encounter?, rooms? }` | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; an encounter the tuning has not, or one whose room `rooms` leaves out; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
 | `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
@@ -234,12 +234,16 @@ Engineering's run verification (`engineering.md`: the client uploads the input l
 grants anything), for the consumables first. The sim never reads the inventory, and the client decides nothing
 (`apps/server/src/runs/`):
 
-- **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`) and the room
-  names (playtests only, refused in production; default every template); then, under the Kindled's lock, that the
+- **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`), the encounter
+  (EF-6, [combat.md](combat.md) §9: one of the shipped tuning's `run.encounters`, taken in production too, since
+  the picker is how a new enemy is played on staging; absent, the tuning's default `run.encounter`, the `cave`) and
+  the room names (playtests only, refused in production; default every template; an encounter that names a room
+  needs it among them); then, under the Kindled's lock, that the
   weapon is the one taken from the rack ([holding.md](holding.md) §14 "The run takes the weapon taken"; `not-owned` /
   `not-taken`, 409: no run recorded and an open run left open; the one write a refused start may make is the kit,
   given first to a Kindled who owns no weapon, which is due anyway and given once by its ref); then it fills the slots from the pack (`fillSlots`) and stores the run
-  (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011). The answer's `slots` become the
+  (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011; the encounter, null for the
+  default, migration 0013). The end's replay plays the server's tuning with that encounter (`tuningFor`). The answer's `slots` become the
   run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
   in the pack. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
   nothing; its end answers `no-run`.

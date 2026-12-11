@@ -75,6 +75,12 @@ export interface SampleContext {
   context: InputContext;
   /** Soft-lock angle for the active preset, degrees. */
   softLockDeg: number;
+  /**
+   * Whether the pad's interact press goes into the input (default yes). The holding says no: there the scene reads
+   * the pad's interact itself, so Cross is Use with nothing open and the confirm with something open, one press one
+   * effect (holding.md §6, controls.md §5; #298). The keyboard's and touch's interact are untouched.
+   */
+  padInteract?: boolean;
 }
 
 /**
@@ -290,7 +296,8 @@ export class Controls {
       const edge = (action: ControlAction) =>
         buttonsFor(preset, action, context).some((i) => (padButtons[i] ?? false) && !(this.prevPadButtons[i] ?? false));
       // A button bound per context (Cross: dodge in Combat, interact in Calm) resolves to this tick's context only.
-      for (const action of PRESS_ACTIONS) if (edge(action)) buttons |= PRESS_BUTTON[action] ?? 0;
+      for (const action of PRESS_ACTIONS)
+        if ((action !== 'interact' || ctx.padInteract !== false) && edge(action)) buttons |= PRESS_BUTTON[action] ?? 0;
       if (down('heavy')) held = true;
       if (down('light')) buttons |= Button.Light;
       this.prevPadButtons = padButtons;

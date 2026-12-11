@@ -393,7 +393,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
     return runReply(reply, await runs.setSlot(k.id, req.body.slot, req.body.itemId));
   });
 
-  // A run starts: the server records its seed, weapon and rooms and fills the slots from the pack.
+  // A run starts: the server records its seed, weapon, encounter and rooms and fills the slots from the pack.
   app.post(path(ApiRoute.RunStart), { bodyLimit: BODY_LIMIT, config: perSession(opts.rateLimit.runStart ?? DEFAULT_RATE_LIMITS.runStart) }, async (req, reply) => {
     const account = await signedIn(req, reply);
     if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
@@ -401,8 +401,11 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
     if (!k) return fail(reply, 404, ApiErrorCode.NoKindled, 'This account has no Kindled yet.');
     if (!isRunStartRequest(req.body))
       return fail(reply, 400, ApiErrorCode.BadRequest, 'Malformed request.');
-    const { seed, weapon, rooms } = req.body;
-    return runReply(reply, await runs.start(k.id, { seed, weapon, ...(rooms ? { rooms } : {}) }, now()));
+    const { seed, weapon, encounter, rooms } = req.body;
+    return runReply(
+      reply,
+      await runs.start(k.id, { seed, weapon, ...(encounter !== undefined ? { encounter } : {}), ...(rooms ? { rooms } : {}) }, now()),
+    );
   });
 
   // A run ends: the server replays the input log and settles the consumables in one inventory.apply.

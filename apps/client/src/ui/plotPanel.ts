@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { PLOT_TEXT, shapeLetters, sigilPath, type PlotView, type WordSlot } from '@iot/shared';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
+import { footerPanelTop } from '../game/panelFooter.js';
 import {
   groundElement,
   noWordsLine,
@@ -27,6 +28,8 @@ const W = 244;
 const PAD = 8;
 const INNER = W - 2 * PAD;
 const ROW = 11;
+/** The refusal's row: the gap under CONFIRM and the line, there only while a refusal shows (#301). */
+const FOOTER = 4 + ROW;
 /** The two slots on the ring: each this wide and tall, the letters at 2 UI px per sheet px inside. */
 const SLOT_W = 64;
 const SLOT_H = 26;
@@ -327,7 +330,7 @@ export class PlotPanel {
     if (!l) return;
     const rows = this.choices.length || 1;
     const previewRows = (l.builds ? 1 : 0) + (l.effect ? 1 : 0);
-    const h =
+    const rest =
       PAD +
       10 +
       4 +
@@ -345,12 +348,13 @@ export class PlotPanel {
       3 * ROW +
       4 +
       15 +
-      4 +
-      ROW +
       PAD;
+    // The refusal's row only for the line's life (#301): it grows the panel downward from the top it has without it.
+    const footer = this.footer();
+    const h = rest + (footer ? FOOTER : 0);
     const w = W;
     const x = Math.round(frame.x + frame.w / 2 - w / 2);
-    const y = Math.round(frame.y + frame.h / 2 - h / 2);
+    const y = footerPanelTop(frame, rest, FOOTER);
     this.box = { x, y, w: w, h: h + 1 };
     const key = `${x},${y},${h},${this.slot},${JSON.stringify(this.focus)},${this.host.showFocus()},${JSON.stringify(this.picked)},${this.choices.length},${this.tipOver ?? ''}`;
     if (key === this.placed) return;
@@ -433,7 +437,7 @@ export class PlotPanel {
     this.confirmButton.container.setPosition(x + PAD, ly);
     this.confirmButton.setFocused(this.host.showFocus() && 'confirm' in this.focus);
     ly += 15 + 4;
-    place(this.result, x + w - PAD, ly, 1);
+    if (footer) place(this.result, x + w - PAD, ly, 1);
     // The tooltips: the cost's over its line, the preview's over the sigil.
     const tipText =
       this.tipOver === 'cost' ? l.costTip : this.tipOver === 'preview' ? l.previewTip : null;
@@ -536,10 +540,14 @@ export class PlotPanel {
     if (last) g.fillStyle(color, 1).fillRect(last.x - 2, last.y - 1, 5, 1);
   }
 
-  /** Every frame: the layout, the sheet once it loads, the result line's timing. */
+  /** Whether the refusal's row is there: from a refusal's arrival until its line has gone. */
+  private footer(): boolean {
+    return this.resultAt >= 0;
+  }
+
+  /** Every frame: the result line's timing, then the layout (so its row leaves in the frame the line does) and the sheet once it loads. */
   update(): void {
     if (this.host.sheet() !== this.sheetDrawn) this.placed = '';
-    this.layout();
     if (this.resultAt >= 0) {
       const elapsed = this.host.scene.time.now - this.resultAt;
       if (elapsed >= REFUSAL_LIFE_MS) {
@@ -547,6 +555,7 @@ export class PlotPanel {
         this.resultAt = -1;
       } else this.result.setVisible(refusalVisible(elapsed));
     }
+    this.layout();
   }
 
   /** What the playtests read. */
@@ -563,6 +572,9 @@ export class PlotPanel {
     level: string;
     confirmOn: boolean;
     result: string;
+    /** Whether the refusal's row is there, and the panel's height as laid out (UI px, without its drop shadow). */
+    footer: boolean;
+    height: number;
     tip: string | null;
     sigilSteps: number;
   } {
@@ -580,6 +592,8 @@ export class PlotPanel {
       level: l?.level ?? '',
       confirmOn: l?.confirmEnabled ?? false,
       result: this.result.visible ? this.result.text : '',
+      footer: this.footer(),
+      height: this.box.h - 1,
       tip: this.tip.visible ? this.tip.text : null,
       sigilSteps: sigilPath(l?.letters ?? '').steps.length,
     };

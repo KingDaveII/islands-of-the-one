@@ -3,7 +3,7 @@ import type { AwayCard, PlotView, WritView } from './api.js';
 import type { ContentResult } from './content-checks.js';
 import { type HoldingLayout, plotKindDef, stationDef } from './holding.js';
 import { SKILL_NAMES } from './items.js';
-import { fillLine, validateScriptData, type ScriptData, type ScriptLine, type ScriptRefs, type SlotValue } from './script.js';
+import { baseLabelOf, fillLine, validateScriptData, type ScriptData, type ScriptLine, type ScriptRefs, type SlotValue } from './script.js';
 import { SKILLS, type Skill } from './skills.js';
 import { wordDef } from './words.js';
 import { writFromView, writView } from './writ.js';
@@ -179,8 +179,7 @@ function baseLabel(plot: Pick<PlotView, 'kind' | 'virtue'>): string | null {
   const kind = plot.kind === null ? undefined : plotKindDef(plot.kind);
   if (!kind) return null;
   const epithet = plot.virtue === null ? null : (wordDef(plot.virtue)?.epithet ?? null);
-  const label = epithet === null ? kind.name : `${epithet} ${kind.name.toLowerCase()}`;
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return baseLabelOf(epithet, kind.name);
 }
 
 /** The station kinds the card sums, in GAME DESIGN's order: the fields, the trees, the outcrop. */

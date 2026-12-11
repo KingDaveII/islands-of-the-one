@@ -165,7 +165,7 @@ const setup = await page.evaluate(
 if (setup.join() !== '201,201') throw new Error(`setup failed: ${setup.join()}`);
 // Before any holding request: no weapon. The first one gives the kit.
 let r = await api('/api/inventory');
-expectEq('nothing held yet', JSON.stringify(r.body), JSON.stringify({ purse: [], pack: [], store: [], baskets: {} }));
+expectEq('nothing held yet', JSON.stringify(r.body), JSON.stringify({ purse: [], pack: [], store: [], baskets: {}, slots: [null, null] }));
 let h = await land();
 expectEq('the kit on the rack, chosen', JSON.stringify(h.response.rack), JSON.stringify({ weapons: [{ itemId: 'hookblade', ready: true }], chosen: 'hookblade' }));
 r = await api('/api/inventory');
@@ -241,7 +241,11 @@ await until((x) => x.promptLabel === 'TALK', 'the TALK prompt');
 await page.keyboard.press('KeyE');
 h = await until((x) => x.talk?.kind === 'menu', 'the menu');
 expectEq('the topics', h.talk.topics.join('|'), 'The Old Letters|Sparkglass|Where the crack points|The rack|Goodbye');
-for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+// One press at a time, as a hand presses them (back-to-back presses in one frame can land as more moves).
+for (let i = 0; i < 3; i++) {
+  await page.keyboard.press('ArrowDown');
+  await sleep(150);
+}
 await until((x) => x.talk?.focus === 3, 'The rack focused');
 await page.keyboard.press('Enter');
 h = await until((x) => x.talk?.kind === 'line' && x.talk.text === rackTopic.lines[0].text, "Kesh's first rack line");

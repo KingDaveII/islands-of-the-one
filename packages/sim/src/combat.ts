@@ -170,11 +170,30 @@ function killEnemy(ctx: Ctx, h: EnemyState): void {
   h.core = 0;
   s.stats.kills++;
   ctx.events.push({ type: 'enemyDeath', id: h.id, kind: h.kind, x: h.x, y: h.y });
-  for (let i = 0; i < hp.drop; i++) {
+  scatterGlass(ctx, h.x, h.y, hp.drop);
+  dropCarried(ctx, h);
+}
+
+/** Scatter `count` Sparkglass pickups of 1 from (x, y), each with a seeded direction and speed. */
+function scatterGlass(ctx: Ctx, x: number, y: number, count: number): void {
+  const { s, P } = ctx;
+  for (let i = 0; i < count; i++) {
     const a = randInt(s, 0, 4095);
     const speed = idiv(P.run.pickupScatter * randInt(s, 500, 1000), 1000);
-    s.pickups.push({ id: s.nextId++, x: h.x, y: h.y, vx: dirX(a, speed), vy: dirY(a, speed), value: 1 });
+    s.pickups.push({ id: s.nextId++, x, y, vx: dirX(a, speed), vy: dirY(a, speed), value: 1 });
   }
+}
+
+/**
+ * Drop the Sparkglass an enemy carries (EF-5) where it stands, as pickups of
+ * 1, after its own drop when it dies. A family calls it for a drop without a
+ * death (a stagger that shakes a thief's haul loose). An enemy that carries
+ * nothing draws no numbers, so runs without carriers hash as before.
+ */
+export function dropCarried(ctx: Ctx, h: EnemyState): void {
+  const carried = h.carried ?? 0;
+  if (h.carried !== undefined) delete h.carried;
+  scatterGlass(ctx, h.x, h.y, carried);
 }
 
 /** Melee arc test from (x, y) along dir. Hits each enemy once per attack. */

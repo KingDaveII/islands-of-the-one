@@ -311,7 +311,7 @@ flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KI
 
 - **What is the same for every enemy:** being created and spawning in, being hit (§6), hooked and
   pulled (§5), pushed apart and stopped by walls and chests (§2), holding the room in Combat while
-  awake (`isAwakeHostile`), counting toward the room's clear and the kills, and dropping its
+  awake and hostile (`isAwakeHostile`), counting toward the room's clear and the kills, and dropping its
   Sparkglass.
 - **What a family brings:** its state machine and its attacks (`updateEnemy` hands each enemy to its
   family's). The families are `husk`, `unwritten`, `choir` and `dreamSpawn`; only the Husks have
@@ -324,6 +324,36 @@ flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KI
   slides" (`'player'` for a heavy target). The hash covers key names and values, so renaming
   either moves every golden hash with no change in behaviour; the behaviour pins beside the golden
   hashes (`runResults` and a checksum of positions, HP and core) tell the two apart.
+
+**Spawns, exits and non-hostiles** (EF-5, `packages/sim/src/enemies.ts`). Generic plumbing for the
+family tasks; no shipped kind uses it yet, so nothing in today's game changes. Each adds an optional field
+that is absent on an enemy that does not use it, so a run without them hashes as before.
+
+- **An enemy may spawn others** (a summon, a rally, a hatch, a fling): `spawnEnemy(ctx, by, kind, x, y, limit)`.
+  The new enemy carries `spawnedBy` (its spawner's id; the `spawn` event carries it as `by`), materializes
+  like a wave's enemy, goes into the room's list at once and acts from the next tick (the tick's update
+  loop covers only the enemies it started with). It counts like any other: it holds Combat once awake,
+  keeps the door shut, is a kill and drops its Sparkglass. The `limit` is `{ alive, total? }`: at most
+  `alive` of the spawner's spawns in the room at once, and at most `total` over its life (counted in the
+  spawner's `spawned`). The numbers are the spawning kind's, from its family's block; the sim has no
+  default. A spawn is refused when the spawner is dead or gone or the room is not `fighting` (a cleared
+  room stays cleared), and one asked for inside a wall appears at the spawner. A spawner's death leaves
+  its spawns in the room. "Once per fight" (a rally) is the family's own state.
+- **An enemy may leave the room without dying** (a fleeing thief): `leaveRoom(ctx, e)` at once, or
+  `scheduleLeave(e, ticks)` for its own clock (`leaveIn`, counted down at the start of each of its updates,
+  through hitstop; it leaves on the update that reaches 0, and dying first cancels it). A leaver is out of
+  the list before the tick ends, with an `enemyLeft` event saying what it `carried`. It is not a kill and
+  drops nothing; what it carried goes with it. **`carried`** is the Sparkglass an enemy holds: on its death
+  it drops after its own drop, as pickups of 1 (`dropCarried`, which a family also calls for a drop
+  without a death, such as a stagger).
+- **An enemy may be not hostile** (surrendered, a delivering Malakh, later an unstruck Glowing Shell):
+  `setHostile(e, false)` sets `hostile: false`; `setHostile(e, true)` removes the field, so an enemy turned
+  back hashes like one that never turned. A non-hostile enemy is not awake for the input context
+  (`isAwakeHostile`), so the room turns Calm `calmDelayTicks` after the last hostile, and it does not keep
+  the room fighting or the door shut (`holdsRoom`). It can still be hit, hooked and killed; what a hit
+  does to it is its family's answer (CH-1, UN-2). Until a family brings a non-hostile behaviour, a
+  non-hostile enemy **stands**: it finishes materializing, slides with a push, never attacks, and drops a
+  hit reaction (flinch, stagger, hold) on its next tick. The autopilot leaves non-hostiles alone.
 
 **The rules every enemy attack keeps** (`enemyRules` in tuning.json; GAME DESIGN's four rules):
 
@@ -369,8 +399,34 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
 
 ## 9. Run structure
 
-- **Rooms:** 3 rooms stitched from the hand-made templates in
-  [`rooms.json`](../../packages/shared/data/rooms.json), chosen and ordered by the seed.
+- **Encounters** (EF-6): a run plays one **named encounter**, `run.encounters[name]` in tuning.json:
+  its rooms in order, each with its waves and, optionally, the room `template` it plays in (by name).
+  `run.encounter` is the one a run plays (absent: `cave`, the default, `DEFAULT_ENCOUNTER`). The choice
+  is part of the tuning, so the run record carries it with the tuning it already stores, a replay
+  plays it, and an F2 edit of it is recorded like any other (the rest of the run's rooms take the new
+  encounter's waves; the room order was fixed at the start).
+  - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.
+  - **`nutshells`** is the test bed for the existing kinds in another mix: Core Ring (a Nutshell and
+    two Peelings, then two Nutshells), then Spill (two Nutshells, three Peelings). A new enemy gets an
+    encounter here the night it lands (`unwritten-test`, `boarding` in the plan).
+  - **Picking one:** the start screen's ENCOUNTER row (NEXT steps through the names in the data's
+    order) or the F2 panel's `run.encounter` select. The choice is sent with the run's start
+    (`RunStartRequest.encounter`), the server records it (`runs.encounter`) and replays the run with
+    its own tuning playing that encounter, so the hashes still match. It is taken in production too.
+    The client sends it only when it is not the default (absent means the default), so a default run's
+    start still passes an older server's guard after a rollback.
+  - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
+    so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
+    run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
+    abandoned, settling nothing (its consumables never left the pack), and answers `no-run`.
+  - `encounterOf(tuning)` (`packages/sim/src/tuning.ts`) reads the choice; an unknown name is refused,
+    and a tuning with both `encounters` and the old `run.rooms` is refused. A tuning made before
+    encounters (the frozen fixtures, older records) has only `run.rooms`, which is read as its one
+    encounter (`legacy`), so those records replay unchanged.
+- **Rooms:** an encounter's rooms are stitched from the hand-made templates in
+  [`rooms.json`](../../packages/shared/data/rooms.json), chosen and ordered by the seed; a room whose
+  encounter names its template plays that one instead (the seed's shuffle is drawn either way, so
+  naming a template moves no other number).
 
   | Tile     | Meaning      |
   | -------- | ------------ |
@@ -386,11 +442,11 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   chest clearance. The sim takes only checked templates and never pads a row. The rules and the
   messages are in [`content.md`](content.md) ("Room templates").
 
-- **Waves:** each room has its waves in `run.rooms[i].waves`. A wave is a map from enemy kind to
+- **Waves:** each room has its waves in `run.encounters[name].rooms[i].waves`. A wave is a map from enemy kind to
   count (`{ "peeling": 4, "nutshell": 1 }`); a kind it leaves out is none, and a key that is no
   enemy kind is refused when the tuning is compiled. Its enemies spawn in the table's order
   (`ENEMY_KINDS`: Nutshells, then Peelings; a new kind is appended). The door opens when the last
-  wave is dead, and walking into it loads the next room. Room 3 is the tough one, with Nutshells.
+  wave is dead, and walking into it loads the next room. In `cave`, room 3 is the tough one, with Nutshells.
 - **Chests:** every room has one (`C`). A chest is solid (§2). It opens when the Kindled touches
   it, its edge within `run.chestOpenReachPx` of the chest's edge, at any time; it spills its items
   and stays standing with its lid open, **still solid**. Its contents are **scripted by the order
@@ -399,9 +455,10 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   (`CHEST_CLEAR_TILES`, `packages/shared/src/rooms.ts`), so a chest never closes a corridor;
   `packages/shared/test/rooms.test.ts` reports the templates that break it (GAME DESIGN owns the
   layouts).
-- **End of a run:** death, or clearing room 3.
+- **End of a run:** death, or clearing the encounter's last room (room 3 in `cave`).
   - Sparkglass kept: 100% on a clear, `run.sparkglassKeptOnDeath` (50%) on death.
-  - The results screen shows time, rooms, kills, perfect dodges and Sparkglass found/kept.
+  - The results screen shows time, rooms (cleared of the encounter's), kills, perfect dodges and
+    Sparkglass found/kept.
 
 ## 10. Consumables
 
@@ -450,7 +507,7 @@ follow [`readability.md`](readability.md).
 - **F2** opens the tuning panel: a slider for every numeric value in `tuning.json` (all move
   timings, cooldowns, armor windows, weight-class multipliers, the thrust, the Haul, the
   consumables, the Nutshell's layers and regrow, the soft-lock angles, …), a select for enums (an
-  enemy's `weightClass`, an ability's `kind`), read-only flags (`locked`), and the gamepad preset.
+  enemy's `weightClass`, an ability's `kind`, the run's `encounter`), read-only flags (`locked`), and the gamepad preset.
   - Changes apply live and are recorded into the current run's record, so the run still replays.
   - New runs take the current values as their config.
   - **Export JSON** copies the values in the file's exact shape to paste over `tuning.json`.

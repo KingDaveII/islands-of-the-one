@@ -299,6 +299,11 @@ export const runs = pgTable(
     seed: bigint('seed', { mode: 'number' }).notNull(),
     weapon: text('weapon').notNull(),
     rooms: jsonb('rooms').$type<string[]>(),
+    /**
+     * The encounter the run plays (EF-6), one of tuning.json's `run.encounters`; null: the tuning's default
+     * (`run.encounter`, the `cave`). The end's replay plays it. Migration 0013, expand-only.
+     */
+    encounter: text('encounter'),
     slots: jsonb('slots').$type<{ itemId: string | null; count: number }[]>().notNull(),
     startedAt: timestamp('started_at', { withTimezone: true }).notNull(),
     endedAt: timestamp('ended_at', { withTimezone: true }),

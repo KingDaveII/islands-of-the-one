@@ -255,6 +255,24 @@ export interface ChestTuning {
 export type WaveTuning = Partial<Record<EnemyKind, number>>;
 
 /**
+ * One room of an encounter: its waves, and optionally the room template it
+ * plays in, by name (rooms.json). Without a template the room is the one the
+ * seed picked for that place in the run (every room of `cave`).
+ */
+export interface EncounterRoomTuning {
+  template?: string;
+  waves: WaveTuning[];
+}
+
+/** A named encounter (EF-6, docs/design/combat.md §9): its rooms in order, each with its waves. */
+export interface EncounterTuning {
+  rooms: EncounterRoomTuning[];
+}
+
+/** The encounter a run plays when its tuning names none: today's run. */
+export const DEFAULT_ENCOUNTER = 'cave';
+
+/**
  * The rules every enemy attack in the data keeps (GAME DESIGN's four rules;
  * docs/design/combat.md §8). Checked from the data by `enemyRuleProblems` in
  * @iot/shared; the sim does not read them yet.
@@ -345,7 +363,20 @@ export interface Tuning {
     ration: ConsumableTuning;
   };
   run: {
-    rooms: { waves: WaveTuning[] }[];
+    /**
+     * The named encounters (EF-6), by name. A run plays `encounters[encounter]`
+     * (`DEFAULT_ENCOUNTER` when `encounter` is absent); the run record carries
+     * the choice in the tuning it already stores.
+     */
+    encounters?: Record<string, EncounterTuning>;
+    /** Which of `encounters` the run plays. */
+    encounter?: string;
+    /**
+     * The one encounter of records made before EF-6 (the frozen fixture and
+     * older runs): read only when `encounters` is absent; a tuning with both is
+     * refused.
+     */
+    rooms?: { waves: WaveTuning[] }[];
     chests: ChestTuning[];
     /** A chest is a solid round pillar of this radius (GAME DESIGN 2026-10-17): it blocks the Kindled and every Husk alike. */
     chestRadiusPx: number;
@@ -545,7 +576,10 @@ export interface Params {
     kinds: Consumable[];
   };
   run: {
-    rooms: { waves: Wave[] }[];
+    /** The encounter played (EF-6): its name (`legacy` for a pre-EF-6 tuning) and its rooms. */
+    encounter: string;
+    /** Each room's waves, and its template by name where the encounter names one. */
+    rooms: { template?: string; waves: Wave[] }[];
     chests: { item: string; count: number }[];
     chestRadius: number;
     /** A chest opens within this (units) of the Kindled's edge. */
@@ -721,6 +755,41 @@ function husk(kind: EnemyKind, h: HuskTuning, classes: Record<WeightClass, numbe
   };
 }
 
+/** The name `encounterOf` gives the one encounter of a tuning made before EF-6 (`run.rooms`). */
+export const LEGACY_ENCOUNTER = 'legacy';
+
+/** The encounters a tuning offers, by name, in the data's order (none for a pre-EF-6 tuning). */
+export function encounterNames(t: Tuning): string[] {
+  return Object.keys(t.run.encounters ?? {});
+}
+
+/**
+ * The encounter a tuning plays: `run.encounters[run.encounter]` (the default
+ * `cave` when `run.encounter` is absent), or the old `run.rooms` of a tuning
+ * made before EF-6. Throws on a name the tuning has no encounter for, and on
+ * a tuning with both (which of the two it meant can't be told). The rooms
+ * returned are the tuning's own (not a copy).
+ */
+export function encounterOf(t: Tuning): EncounterTuning & { name: string } {
+  const { encounters, rooms } = t.run;
+  if (encounters) {
+    if (rooms) throw new Error('run has both "encounters" and the old "rooms"');
+    const name = t.run.encounter ?? DEFAULT_ENCOUNTER;
+    const e = Object.prototype.hasOwnProperty.call(encounters, name) ? encounters[name] : undefined;
+    if (!e) throw new Error(`unknown encounter "${name}"`);
+    return { name, rooms: e.rooms };
+  }
+  if (!rooms) throw new Error('run has no encounters');
+  return { name: LEGACY_ENCOUNTER, rooms };
+}
+
+/** A copy of the tuning that plays `name` (one of its `encounters`); throws on an unknown name. */
+export function withEncounter(t: Tuning, name: string): Tuning {
+  const out: Tuning = { ...t, run: { ...t.run, encounter: name } };
+  encounterOf(out);
+  return out;
+}
+
 /** True when the roster offers this weapon and it has data. */
 export function isWeaponAvailable(t: Tuning, weaponId: string): boolean {
   return t.weaponRoster.some((w) => w.id === weaponId && !w.locked) && weaponId in t.weapons;
@@ -743,7 +812,8 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
   if (!weapon) throw new Error(`unknown weapon "${weaponId}"`);
   if (weapon.light.length === 0) throw new Error('weapon needs at least one light strike');
   if (weapon.abilities.length !== ABILITY_SLOTS) throw new Error(`weapon needs exactly ${ABILITY_SLOTS} ability slots`);
-  if (t.run.rooms.length === 0) throw new Error('run needs at least one room');
+  const encounter = encounterOf(t);
+  if (encounter.rooms.length === 0) throw new Error('run needs at least one room');
   const pTun = t.husks.peeling;
   const nTun = t.husks.nutshell;
   const classes = t.husks.weightClasses;
@@ -814,7 +884,9 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
       kinds: consumableKinds(t),
     },
     run: {
-      rooms: t.run.rooms.map((r) => ({
+      encounter: encounter.name,
+      rooms: encounter.rooms.map((r) => ({
+        ...(r.template !== undefined ? { template: r.template } : {}),
         waves: r.waves.map(wave),
       })),
       chests: t.run.chests.map((c) => ({ item: c.item, count: Math.max(0, int(c.count)) })),

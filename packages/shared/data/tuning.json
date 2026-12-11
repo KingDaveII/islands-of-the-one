@@ -313,44 +313,75 @@
     }
   },
   "run": {
-    "rooms": [
-      {
-        "waves": [
+    "encounter": "cave",
+    "encounters": {
+      "cave": {
+        "rooms": [
           {
-            "peeling": 3,
-            "nutshell": 0
+            "waves": [
+              {
+                "peeling": 3,
+                "nutshell": 0
+              },
+              {
+                "peeling": 4,
+                "nutshell": 0
+              }
+            ]
           },
           {
-            "peeling": 4,
-            "nutshell": 0
+            "waves": [
+              {
+                "peeling": 4,
+                "nutshell": 0
+              },
+              {
+                "peeling": 5,
+                "nutshell": 0
+              }
+            ]
+          },
+          {
+            "waves": [
+              {
+                "peeling": 4,
+                "nutshell": 1
+              },
+              {
+                "peeling": 4,
+                "nutshell": 2
+              }
+            ]
           }
         ]
       },
-      {
-        "waves": [
+      "nutshells": {
+        "rooms": [
           {
-            "peeling": 4,
-            "nutshell": 0
+            "template": "Core Ring",
+            "waves": [
+              {
+                "nutshell": 1,
+                "peeling": 2
+              },
+              {
+                "nutshell": 2,
+                "peeling": 0
+              }
+            ]
           },
           {
-            "peeling": 5,
-            "nutshell": 0
-          }
-        ]
-      },
-      {
-        "waves": [
-          {
-            "peeling": 4,
-            "nutshell": 1
-          },
-          {
-            "peeling": 4,
-            "nutshell": 2
+            "template": "Spill",
+            "waves": [
+              {
+                "nutshell": 2,
+                "peeling": 3
+              }
+            ]
           }
         ]
       }
-    ],
+    },
     "waveDelayMs": 700,
     "clearDelayMs": 1500,
     "spawnMinDistancePx": 90,

@@ -13,6 +13,7 @@ import {
 } from '@iot/shared';
 import { isWeaponAvailable, type Tuning } from '@iot/sim';
 import { displayable } from './drawable.js';
+import { footerPanelTop } from './panelFooter.js';
 
 /**
  * The weapon rack on the client (docs/design/holding.md "The weapon rack",
@@ -104,9 +105,7 @@ export function rackPanelHeight(tipH: number, rowHeights: readonly number[], foo
  */
 export function rackPanelTop(frame: { y: number; h: number }, tipH: number, rowHeights: readonly number[]): number {
   const rest = rackPanelHeight(tipH, rowHeights, false);
-  const full = rackPanelHeight(tipH, rowHeights, true);
-  const centred = Math.round(frame.y + frame.h / 2 - rest / 2);
-  return Math.max(frame.y, Math.min(centred, frame.y + frame.h - full));
+  return footerPanelTop(frame, rest, rackPanelHeight(tipH, rowHeights, true) - rest);
 }
 
 /** What the start screen shows and starts with: the weapon's id and name, and the line under it (null when it didn't come from the rack). */

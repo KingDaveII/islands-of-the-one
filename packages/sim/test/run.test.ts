@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   autopilot,
   createRun,
+  encounterOf,
   findTiles,
   hashRunState,
   replayRun,
@@ -63,7 +64,7 @@ describe('run flow', () => {
   });
 
   it('room 3 includes Nutshells', () => {
-    const waves = tuning.run.rooms[2]?.waves ?? [];
+    const waves = encounterOf(tuning).rooms[2]?.waves ?? [];
     expect(waves.some((w) => (w.nutshell ?? 0) > 0)).toBe(true);
   });
 

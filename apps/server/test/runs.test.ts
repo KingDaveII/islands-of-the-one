@@ -29,6 +29,7 @@ import {
   encodeInput,
   hashRunState,
   stepRun,
+  withEncounter,
   type Run,
   type Tuning,
 } from '@iot/sim';
@@ -337,6 +338,63 @@ describe('a run', () => {
     for (let i = 0; i < 300; i++) stepRun(run, toChest(run));
     expect((await end(cookie, started.runId, run.record.inputs)).hash).toBe(hashRunState(run.state));
   });
+
+  it('a start with an encounter (EF-6) records it, and the end replays that encounter', async () => {
+    const { cookie } = await player();
+    const started = await start(cookie, { seed: SEED, weapon: 'hookblade', encounter: 'nutshells' });
+    const [row] = await handle.db.select({ encounter: runs.encounter }).from(runs).where(eq(runs.id, started.runId));
+    expect(row?.encounter).toBe('nutshells');
+    const tuning = withEncounter(TUNING, 'nutshells');
+    const run = createRun({ seed: SEED, tuning, rooms: [...roomTemplates], weapon: 'hookblade', items: runItems(started.slots) });
+    for (let i = 0; i < 60 * 60 && run.state.status === 'playing'; i++) stepRun(run, autopilot(run.state, run.params, {}));
+    // The same seed and inputs in the default encounter end elsewhere: the server must have played the recorded one.
+    const cave = createRun({ seed: SEED, tuning: TUNING, rooms: [...roomTemplates], weapon: 'hookblade', items: runItems(started.slots) });
+    for (const input of run.record.inputs) stepRun(cave, input);
+    expect(hashRunState(cave.state)).not.toBe(hashRunState(run.state));
+    expect((await end(cookie, started.runId, run.record.inputs)).hash).toBe(hashRunState(run.state));
+    // A start without one records none: the tuning's default.
+    const plain = await start(cookie);
+    const [plainRow] = await handle.db.select({ encounter: runs.encounter }).from(runs).where(eq(runs.id, plain.runId));
+    expect(plainRow?.encounter).toBeNull();
+  });
+
+  it('a run on an encounter a later release no longer has ends as abandoned, settling nothing (no 500)', async () => {
+    const { cookie, kindledId } = await player();
+    await inv.apply([{ kindledId, itemId: 'ration', place: 'pack', delta: 2 }], 'admin');
+    await call(ApiRoute.InventorySlot, cookie, { body: { slot: 0, itemId: 'ration' } });
+    const started = await start(cookie, { seed: SEED, weapon: 'hookblade', encounter: 'nutshells' });
+    // A rollback-free stand-in for a release that renamed the encounter: the stored name is one the server doesn't know.
+    await handle.db.update(runs).set({ encounter: 'retired-encounter' }).where(eq(runs.id, started.runId));
+    const ledgerBefore = (await inv.ledger(kindledId)).length;
+    const packBefore = countIn((await inventoryOf(cookie)).pack, 'ration');
+    for (let i = 0; i < 2; i++) {
+      const res = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: [0, 0, 0] } });
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toMatchObject({ error: 'no-run' });
+    }
+    const [row] = await handle.db.select({ status: runs.status, endedAt: runs.endedAt, result: runs.result }).from(runs).where(eq(runs.id, started.runId));
+    expect(row?.status).toBe('abandoned');
+    expect(row?.endedAt).not.toBeNull();
+    expect(row?.result).toBeNull();
+    expect((await inv.ledger(kindledId)).length).toBe(ledgerBefore);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(packBefore);
+    // The Kindled can start (and end) the next run as usual.
+    const next = await start(cookie);
+    expect((await end(cookie, next.runId, [])).status).toBe('left');
+  });
+
+  it('refuses an unknown encounter, and one whose room a playtest\'s room list leaves out', async () => {
+    const { cookie } = await player();
+    for (const body of [
+      { seed: 1, weapon: 'hookblade', encounter: 'nowhere' },
+      { seed: 1, weapon: 'hookblade', encounter: 'toString' },
+      { seed: 1, weapon: 'hookblade', encounter: 'nutshells', rooms: [roomTemplates[0]?.name ?? ''] },
+    ]) {
+      const res = await call(ApiRoute.RunStart, cookie, { body });
+      expect(res.statusCode, JSON.stringify(body)).toBe(400);
+      expect(res.json()).toMatchObject({ error: 'bad-request' });
+    }
+  });
 });
 
 describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The Ration)', () => {
@@ -453,6 +511,13 @@ describe('a run in production (no playtest runs)', () => {
     const ok = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: run.record.inputs }, on: prod });
     expect(ok.statusCode).toBe(200);
     expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds);
+  });
+
+  it('takes an encounter from the client (staging runs as production, and the picker is how a new enemy is played)', async () => {
+    const { cookie } = await player();
+    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter: 'nutshells' }, on: prod });
+    expect(res.statusCode).toBe(200);
+    expect(isRunStartResponse(res.json())).toBe(true);
   });
 
   it('refuses room templates from the client', async () => {

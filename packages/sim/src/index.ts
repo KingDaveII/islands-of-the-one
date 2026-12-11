@@ -8,6 +8,7 @@ export * from './rooms.js';
 export { collideChests } from './body.js';
 export {
   displace,
+  dropCarried,
   hookSnags,
   enemyParams,
   isHittable,
@@ -20,7 +21,17 @@ export {
   sweepHook,
   type Hit,
 } from './combat.js';
-export { createEnemy, enemyAggro, updateEnemy } from './enemies.js';
+export {
+  createEnemy,
+  enemyAggro,
+  holdsRoom,
+  leaveRoom,
+  scheduleLeave,
+  setHostile,
+  spawnEnemy,
+  updateEnemy,
+  type SpawnLimit,
+} from './enemies.js';
 export { huskAggro, slamCenter } from './husks.js';
 export * from './moves.js';
 export { backpedalFactor, canStart, heavyHit, type Intent } from './player.js';

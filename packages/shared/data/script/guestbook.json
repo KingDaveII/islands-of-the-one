@@ -1,0 +1,139 @@
+{
+  "$comment": "The system entries of a guestbook (game-design.md, Holding & village -> Visits; the format is docs/design/content.md \"Script lines\" and \"Guestbook pools\"): LORE's pools, word for word (Lore §14.30, a faded plot's entry; Lore §15.10, the Youth's generic weekly entries), validated on load (validateGuestbookData in packages/shared/src/guestbook.ts). A line is { who, text }; who is faded (a faded plot's hand, sand-light) or youth (the Youth's hand, the Bowl rims). faded: a faded plot's entry is opening + keeping + waiting + thanks, then the signature. openingVirtue is for a plot with a Virtue, openingBare for one without. keeping and waiting are pools of lines (the server picks one of each; its pick is GAME DESIGN's, M5). thanksOwn is the thanks line in the owner's own book, thanksNeighbour in a neighbour's. signatureOwn ends at the plot's label; signatureNeighbour goes on with the owner's island Name, pressed as tiles, and is used only when the reader can be shown the Name. youth: entries is the generic bank of twelve; an entry's place in the list is its number in Lore §15.10 and is what the server stores, so entries are never reordered or taken out, only added at the end. earliestSlot: the first generic slot of an account the entry may fill (GAME DESIGN 2026-12-09: entries 7 and 12 are never among an account's first three generic slots, so theirs is 4; 1 for the rest). signature closes every Youth entry. Slots: epithet: the Virtue's epithet in lower case (\"old\"); ground: the plot kind's name in lower case (\"field\"); label: the plot's label as the away card writes it (\"Old field\", \"Field\", \"Field 2\"); name: the owner's island Name in Old Letters, drawn from the letter sheet and never typed here. The body (everything before the signature) of every combination runs to at most 360 characters (GAME DESIGN's cap); pnpm content:check builds them all. Don't reword a line.",
+  "slots": {
+    "epithet": {
+      "kind": "epithet-lower"
+    },
+    "ground": {
+      "kind": "ground"
+    },
+    "label": {
+      "kind": "label"
+    },
+    "name": {
+      "kind": "tiles"
+    }
+  },
+  "faded": {
+    "openingVirtue": {
+      "who": "faded",
+      "text": "I was {a|an} {epithet} {ground}."
+    },
+    "openingBare": {
+      "who": "faded",
+      "text": "I was a {ground}."
+    },
+    "keeping": [
+      {
+        "who": "faded",
+        "text": "I kept my name warm by saying it. It helped, a little."
+      },
+      {
+        "who": "faded",
+        "text": "I kept still, so as to keep my shape. It is harder than it sounds."
+      },
+      {
+        "who": "faded",
+        "text": "I counted my own rows in the dark. Most of them held."
+      }
+    ],
+    "waiting": [
+      {
+        "who": "faded",
+        "text": "Everyone I was waiting for had gone quiet, and the quiet had edges."
+      },
+      {
+        "who": "faded",
+        "text": "I waited by the post and listened for the hum. After a while I was only listening for the gap where it had been."
+      },
+      {
+        "who": "faded",
+        "text": "The haze came in the way a tide does, slowly, and nobody told me to leave."
+      }
+    ],
+    "thanksOwn": {
+      "who": "faded",
+      "text": "I'd like to thank whoever came back."
+    },
+    "thanksNeighbour": {
+      "who": "faded",
+      "text": "I'd like to thank whoever is reading this."
+    },
+    "signatureOwn": {
+      "who": "faded",
+      "text": "- the one who was the {label}"
+    },
+    "signatureNeighbour": {
+      "who": "faded",
+      "text": "- the one who was the {label} of {name}"
+    }
+  },
+  "youth": {
+    "entries": [
+      {
+        "who": "youth",
+        "text": "The tide comes in at the same hour every day. Notice who is glad of it.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "Count your glass tonight, and again tomorrow. The number is not the point. The habit is.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "A name is easy to carry and hard to set down. Ask someone who has tried.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "Read the small print on the stele. Somebody took the trouble to write it.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "Every road has two ends. Most people only look at the one they are leaving.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "I have watched a great many of you arrive. You all look up first.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "If a trace is older than the island it is scratched on, ask who carried it there.",
+        "earliestSlot": 4
+      },
+      {
+        "who": "youth",
+        "text": "Be kind to the clerks. They are counting something larger than they know.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "The haze keeps what it is given. It is not a thief. It is a patient neighbour.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "A light is also a question. Ask who it is meant to be seen by.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "Write your name somewhere that will outlast you. Then wonder why you wanted to.",
+        "earliestSlot": 1
+      },
+      {
+        "who": "youth",
+        "text": "I have said this before, in other hands: look at what you are standing on.",
+        "earliestSlot": 4
+      }
+    ],
+    "signature": {
+      "who": "youth",
+      "text": "- the Youth"
+    }
+  }
+}

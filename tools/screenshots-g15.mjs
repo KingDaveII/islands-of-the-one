@@ -361,8 +361,12 @@ async function sizeShots(size, account) {
   });
   await fight(page);
   const info = await page.evaluate(() => window.__iot.scene()?.fits());
-  console.log(`  canvas ${fits.canvas.join('×')}: zW ${info.world.zW}, view ${info.world.w}×${info.world.h}; zU ${info.ui.zU}`);
-  await shot(page, `${size.name}-fight`);
+  // The bot's run can end before the fight shot's moment comes (the run scene gone): say so and keep the
+  // inventory shot rather than stop the whole size.
+  if (info) {
+    console.log(`  canvas ${fits.canvas.join('×')}: zW ${info.world.zW}, view ${info.world.w}×${info.world.h}; zU ${info.ui.zU}`);
+    await shot(page, `${size.name}-fight`);
+  } else console.log(`  no fight shot: the run scene is gone (active: ${(await page.evaluate(() => window.__iot.game.scene.getScenes(true).map((x) => x.scene.key))).join(', ')})`);
   await page.evaluate(() => {
     const game = window.__iot.game;
     game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));

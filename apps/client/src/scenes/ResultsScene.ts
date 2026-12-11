@@ -38,7 +38,7 @@ export class ResultsScene extends Phaser.Scene {
     registerFonts(this);
     this.cameras.main.setBackgroundColor(Palette.hollow);
     menuCamera(this);
-    const { results: r, seed, weapon } = this.data_;
+    const { results: r, seed, weapon, rooms } = this.data_;
     const cleared = r.status === 'cleared';
     const cx = UI_W / 2;
     place(label(this, 0, 0, cleared ? 'SHARD CLEARED' : 'YOU FELL', cleared ? Palette.spark : Palette.healthLoss, 16), cx, 30, 0.5);
@@ -46,7 +46,7 @@ export class ResultsScene extends Phaser.Scene {
 
     const rows: [string, string, number][] = [
       ['TIME', formatTime(r.ticks), Palette.uiInk],
-      ['ROOMS', `${r.roomsCleared}/3`, Palette.uiInk],
+      ['ROOMS', rooms === undefined ? `${r.roomsCleared}` : `${r.roomsCleared}/${rooms}`, Palette.uiInk],
       ['KILLS', `${r.kills}`, Palette.uiInk],
       ['PERFECT DODGES', `${r.perfectDodges}`, Palette.spark],
       ['SPARKGLASS FOUND', `${r.sparkglassCollected}`, Palette.spark],

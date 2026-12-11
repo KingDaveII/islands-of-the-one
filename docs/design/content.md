@@ -4,8 +4,8 @@ How design output becomes data: where each kind of content lives, what checks it
 that says what is wrong with an edit, and who may change what. The plan behind it is
 [`docs/tasks/content-pipeline.md`](../tasks/content-pipeline.md) (tasks CP1 to CP4); this file
 describes what is built. Today that is CP1 (the registry, the command, the message format and the
-room templates) and CP2 (script lines with slots). Interactables (CP3) and the guestbook pools (CP4)
-get their sections here when they land.
+room templates), CP2 (script lines with slots) and CP4 (the guestbook pools). Interactables (CP3)
+get their section here when they land.
 
 ## The formats
 
@@ -45,6 +45,7 @@ module, add its entry to `CONTENT_FILES`, add its row below.
 | `words.json` | `validateWordsData` (`words.ts`) | LORE: letters and text. GAME DESIGN: slot, element, `builds`, `effect` |
 | `kesh.json` | `validateKeshData` (`kesh.ts`) | LORE: the lines. GAME DESIGN: gifts, tosses, conditions |
 | `script/away.json` | `validateAwayScript` (`away.ts`), on `validateScriptData` (`script.ts`) | LORE and GAME DESIGN: every line's text. MAIN: the line ids and the slots |
+| `script/guestbook.json` | `validateGuestbookData` (`guestbook.ts`), on `parseScriptLine` (`script.ts`) | LORE: every line's text. GAME DESIGN: each Youth entry's `earliestSlot`. MAIN: the fields and the slots |
 | `stations.json` | `validateStationsData` (`holding.ts`) | GAME DESIGN: yields, cycles, XP. LORE: names |
 | `holding.json` | `validateHoldingData` (`holding.ts`) | GAME DESIGN |
 | `pieces.json` | `validatePiecesData` (`pieces.ts`) | GAME DESIGN: costs, footprints, effects. LORE: names |
@@ -79,10 +80,10 @@ It validates the files on disk against the registry, prints one line per problem
 ```
 rooms.json templates[1] (Crossing): row 3 is 30 wide, the first row is 32; GAME DESIGN evens the rows (nothing pads them) (game-designer)
 rooms.json templates[4] (Spill): no player start (P); there must be exactly one; GAME DESIGN places it (game-designer)
-content:check: 2 problems in 1 file (15 checked, 6 out of scope)
+content:check: 2 problems in 1 file (16 checked, 6 out of scope)
 ```
 
-A clean run prints `content:check: 15 files checked, 6 out of scope, no problems`.
+A clean run prints `content:check: 16 files checked, 6 out of scope, no problems`.
 
 - It is not a new gate. The same check runs inside `pnpm check`: each module validates its file on
   load, and `content.test.ts` runs the registry over the shipped data. The command exists so a
@@ -158,8 +159,10 @@ The one format for a line of text the game shows, in
 ```
 
 - **`who`** is the speaker, a closed list (`SPEAKERS`): `narrator`, `hint`, `kesh`, `tooltip`,
-  `toast`, `sign`, and `ui` (the game's own cards, panels and screens: a title, a button, a label,
-  a card's line). The speaker says how the client draws the line. A new voice is one entry in
+  `toast`, `sign`, `ui` (the game's own cards, panels and screens: a title, a button, a label,
+  a card's line), and the two hands of a guestbook's system entries, `youth` (the Youth, in the hand
+  of the Bowl rims) and `faded` (a faded plot, in sand-light). The speaker says how the client draws
+  the line; the client has no style for `youth` and `faded` yet (the guestbook panel is M5's). A new voice is one entry in
   `SPEAKERS` and its style in the client, then data.
 - **`text`** is the line, word for word. It may carry **slots**, a name in braces (`{duration}`),
   which the game fills when it shows the line, and the article **`{a|an}`** (or `{A|An}`), which
@@ -188,6 +191,9 @@ is a code change in `script.ts`, then data.
 | `item-count` | an item id and a quantity | "1 twisted log", "18 twisted logs", "14 pale grain" |
 | `skill` | a skill id | the skill's name |
 | `epithet` | a word id | that Virtue's epithet (`words.json`) |
+| `epithet-lower` | a word id | that Virtue's epithet in lower case, as it reads before a noun: "old" |
+| `ground` | a plot kind id (what a Ground builds, `stations.json`) | its name in lower case, as it reads after an article: "field" |
+| `label` | a plot's label (`plotLabel`) | the label as given: "Old field", "Field", "Field 2" |
 | `tiles` | Old Letters | the letters, drawn from the letter sheet: a Name pressed as tiles, the Writ's reading |
 | `charge` | the Writ's charge in words (`chargeWords`) | "about four days", "less than a day" |
 | `line` | the text of another line of the file | that text: a label inside a longer line. The declaration lists which lines, `of`, and they carry no slots themselves |
@@ -227,8 +233,8 @@ What the check refuses, each as one line naming the line or the slot:
 5. A line the game doesn't show, and a line it shows that is missing from the file.
 6. Old Letters typed into a text.
 7. A character the fonts can't draw (`DRAWABLE_CHARS`), in the text, or in **any value a slot can
-   take**: every item for an item's name, every epithet of `words.json`, each line a `line` slot
-   lists, 1 and the largest for a count, a spread of durations and charges. The problem names the
+   take**: every item for an item's name, every epithet of `words.json`, every plot kind for a
+   Ground, every plot kind bare and with each epithet for a label, each line a `line` slot lists, 1 and the largest for a count, a spread of durations and charges. The problem names the
    value and the character; the text is never changed.
 
 ```
@@ -258,6 +264,64 @@ draw "✦"; don't change the text, flag it to LORE`).
 
 Text that is still in code (the plot, build and rack lines, a few client lines) moves to
 `data/script/` when a task touches it, not all at once. New script text arrives as data.
+
+## Guestbook pools
+
+`packages/shared/data/script/guestbook.json`: a guestbook's two kinds of system entry
+(game-design.md, Holding & village → Visits), LORE's text word for word: a faded plot's entry,
+built from the pools of Lore §14.30, and the Youth's twelve generic weekly entries of Lore §15.10.
+It is a script file with a shape of its own, read by
+[`packages/shared/src/guestbook.ts`](../../packages/shared/src/guestbook.ts) through the shared
+line parser:
+
+```json
+{
+  "slots": { "epithet": { "kind": "epithet-lower" }, "ground": { "kind": "ground" }, "label": { "kind": "label" }, "name": { "kind": "tiles" } },
+  "faded": {
+    "openingVirtue": { "who": "faded", "text": "I was {a|an} {epithet} {ground}." },
+    "openingBare": { "who": "faded", "text": "I was a {ground}." },
+    "keeping": ["… three lines …"],
+    "waiting": ["… three lines …"],
+    "thanksOwn": { "who": "faded", "text": "I'd like to thank whoever came back." },
+    "thanksNeighbour": { "who": "faded", "text": "I'd like to thank whoever is reading this." },
+    "signatureOwn": { "who": "faded", "text": "- the one who was the {label}" },
+    "signatureNeighbour": { "who": "faded", "text": "- the one who was the {label} of {name}" }
+  },
+  "youth": { "entries": [{ "who": "youth", "text": "…", "earliestSlot": 1 }], "signature": { "who": "youth", "text": "- the Youth" } }
+}
+```
+
+- **A faded plot's entry** is GAME DESIGN's template: opening (`openingVirtue` for a plot with a
+  Virtue, `openingBare` without) + one keeping line + one waiting line + the thanks line of the
+  book it goes into, then the signature. `fadedPlotEntry(choice)` builds it from a choice already
+  made (the plot kind, its Virtue, the two pool indexes, the book, the plot's label, the island
+  Name). The first combination of an Old field in its owner's book is the entry of Lore §14.30,
+  word for word (tested).
+- **The island Name** in a neighbour's book is a `tiles` slot: Old Letters drawn from the letter
+  sheet, never typed. `fillLine` writes a `tiles` value as given, so `fadedPlotEntry` passes the
+  Name through the safe-letters filter, strict (as `validateIslandName` does), itself. A Name that
+  fails it, an empty one or none (a reader who can't be shown the Name) gives the owner's
+  signature, which stops at the label (Lore §14.30). Tested with a passing Name and with a
+  strict-pair one built from alphabet positions.
+- **The Youth's entries** are a list in LORE's numbering. The server will store an entry's place in
+  it, so entries are never reordered or taken out, only added at the end. `earliestSlot` is the
+  first generic slot of an account the entry may fill: 4 for entries 7 and 12 (never among the
+  first three, GAME DESIGN 2026-12-09), 1 for the rest. `youthEntry(index)` gives an entry with his
+  signature.
+- **The cap.** A system entry runs to at most 360 characters before its signature
+  (`GUESTBOOK_MAX_CHARS`, GAME DESIGN's Visits). The validator builds every combination
+  (`fadedCombinations`: every plot kind bare and with each Virtue that has an epithet, times every
+  keeping line, every waiting line, both thanks lines and both signatures) and every Youth entry,
+  and names each body over the cap by the lines that build it, so `pnpm content:check` catches an
+  over-long edit. Today the longest body is 242 characters. The 8-line cap (`GUESTBOOK_MAX_LINES`)
+  needs the guestbook panel's width and is checked once the panel exists (M5).
+- Beside what every script line gets (the speaker, drawable, no Old Letters typed, only the slots
+  the game fills in that line), the check refuses: a missing line or pool, an empty pool, a field or
+  slot the code doesn't have, a slot of the wrong kind, an `earliestSlot` that is no whole number
+  from 1 to the bank's size, and a bank whose first slots can't all be filled (fewer than *p*
+  entries allowed in the first *p* generic slots).
+- Not here: which lines a plot picks, the Youth's shuffle, the guestbook panel and the server
+  writing entries. They come with guestbooks in M5 (#253).
 
 ## Room templates
 

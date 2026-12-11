@@ -2,6 +2,7 @@ import { defaultTuning, roomTemplates } from '@iot/shared';
 import {
   Button,
   createRun,
+  DEFAULT_ENCOUNTER,
   encodeInput,
   hashValue,
   enemyParams,
@@ -27,6 +28,18 @@ export function cloneTuning(): Tuning {
   return JSON.parse(JSON.stringify(tuning)) as Tuning;
 }
 
+/**
+ * Give a tuning these rooms: the rooms of the encounter it plays (EF-6), or
+ * the old `run.rooms` of a tuning made before encounters (the frozen fixture).
+ */
+export function setRooms(t: Tuning, rooms: { waves: WaveTuning[] }[]): void {
+  if (!t.run.encounters) {
+    t.run.rooms = rooms;
+    return;
+  }
+  t.run.encounters[t.run.encounter ?? DEFAULT_ENCOUNTER] = { rooms };
+}
+
 /** A run in its first room with wave spawning disabled, so tests control the enemies. */
 export function arena(t: Tuning = tuning, seed = 7): Run {
   const run = createRun({ seed, tuning: t, rooms: roomTemplates, weapon: WEAPON });
@@ -44,7 +57,7 @@ export function arenaWith(kinds: readonly EnemyKind[], t: Tuning = tuning, seed 
   const arenaTuning = JSON.parse(JSON.stringify(t)) as Tuning;
   const wave: WaveTuning = {};
   for (const kind of kinds) wave[kind] = (wave[kind] ?? 0) + 1;
-  arenaTuning.run.rooms = [{ waves: [wave] }];
+  setRooms(arenaTuning, [{ waves: [wave] }]);
   return createRun({ seed, tuning: arenaTuning, rooms: roomTemplates, weapon: WEAPON });
 }
 
