@@ -1,0 +1,42 @@
+{
+  "tileSize": 16,
+  "maxCols": 12,
+  "maxRows": 8,
+  "legend": {
+    "#": "wall",
+    "o": "pillar (wall)",
+    ".": "floor",
+    "P": "player start",
+    "S": "spawn point",
+    "D": "exit door",
+    "C": "chest"
+  },
+  "templates": [
+    {
+      "name": "Ragged",
+      "tiles": [
+        "###DD###",
+        "#..S...#",
+        "#.P..#",
+        "#...x..#",
+        "########"
+      ]
+    },
+    {
+      "name": "Twins",
+      "tiles": [
+        "###DD###",
+        "#P.S..P#",
+        "########"
+      ]
+    },
+    {
+      "name": "Twins",
+      "tiles": [
+        "###DD###",
+        "#P.S...#",
+        "########"
+      ]
+    }
+  ]
+}

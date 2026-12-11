@@ -28,6 +28,8 @@ import {
   narratorLine,
   nextLabel,
   press,
+  RANDOM_KEY,
+  randomTone,
   skipOpening,
   tick,
   turnByHand,
@@ -71,6 +73,8 @@ const SWATCH_Y = 56;
 const SWATCH = 24;
 const SWATCH_STEP = 56;
 const TIP_W = 4 * SWATCH_STEP - 8;
+/** RANDOM (#246) sits under the tooltip, this far below its last row. */
+const RANDOM_GAP = 10;
 const BIG_FIGURE = { x: 356, y: 186, scale: 2 };
 /** The figure's drag area (UI px around its feet point). */
 const FIGURE_BOX = { w: 120, h: 112 };
@@ -87,7 +91,7 @@ type G = Phaser.GameObjects.Graphics;
  * §14.0): the opening line on black, then three steps with BACK and NEXT,
  * Remembrance (four cards: the image line and the clothing, one figure for
  * the chosen card), Appearance (the clay tones, the figure larger, turning
- * through the 8 facings or by hand) and Name (the DOM name field, CONFIRM),
+ * through the 8 facings or by hand, and RANDOM, #246) and Name (the DOM name field, CONFIRM),
  * then the closing line on black and the start screen. The Narrator's line
  * sits at the foot, centred, two rows at most. The logic is creationView.ts;
  * this draws it, reads the keyboard, the pad and the pointer, and sends the
@@ -120,6 +124,8 @@ export class CreationScene extends Phaser.Scene {
   private errorText: Text | null = null;
   private back: Button | null = null;
   private next: Button | null = null;
+  /** RANDOM on the Appearance step (#246). */
+  private random: Button | null = null;
   /** A drag across the Appearance figure: where the last turn was taken (UI px). */
   private drag: { anchorX: number } | null = null;
 
@@ -241,7 +247,7 @@ export class CreationScene extends Phaser.Scene {
     this.field?.destroy();
     this.field = null;
     this.errorText = null;
-    this.back = this.next = null;
+    this.back = this.next = this.random = null;
     this.drag = null;
     this.built = this.s.phase;
     const phase = this.s.phase;
@@ -332,7 +338,14 @@ export class CreationScene extends Phaser.Scene {
         });
       this.keep(name, zone);
     });
-    this.keep(body(this, SWATCH_X - 4, SWATCH_Y + SWATCH + 22, CREATION_TEXT.toneTip, Palette.uiInkMuted, TIP_W));
+    const tip = body(this, SWATCH_X - 4, SWATCH_Y + SWATCH + 22, CREATION_TEXT.toneTip, Palette.uiInkMuted, TIP_W);
+    this.keep(tip);
+    // RANDOM (#246): a random offered tone; a click or a tap, R on the keyboard, Square on the pad, Enter when focused.
+    const random = button(this, SWATCH_X - 4, Math.round(tip.y + tip.height + RANDOM_GAP), 'RANDOM', false, () => {
+      this.apply(this.rollTone(focusRow(this.s, 'random')));
+    });
+    this.keep(random.container);
+    this.random = random;
 
     this.makeFigure(BIG_FIGURE);
     const { x, y } = BIG_FIGURE;
@@ -378,6 +391,11 @@ export class CreationScene extends Phaser.Scene {
     return toneTextureKey(this, sheathedSheetFor(this.s.remembrance), this.s.tone);
   }
 
+  /** RANDOM: a random offered tone (creationView's `randomTone`; presentation randomness, the server checks the tone). */
+  private rollTone(s: CreationState): CreationState {
+    return randomTone(s, Math.random());
+  }
+
   private onNext(): void {
     if (this.busy) return;
     if (this.s.phase === 'name') this.form.submit();
@@ -403,8 +421,12 @@ export class CreationScene extends Phaser.Scene {
       // In the field, Enter submits the form itself.
       if (inField) return;
       e.preventDefault();
-      if (activate(this.s) === 'back') this.apply(goBack(this.s, now));
-      else this.onNext();
+      this.onActivate(now);
+      return;
+    }
+    if (this.s.phase === 'appearance' && e.key.toLowerCase() === RANDOM_KEY && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      this.apply(this.rollTone(this.s));
       return;
     }
     if (e.key === 'Tab' || e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -420,6 +442,14 @@ export class CreationScene extends Phaser.Scene {
     // Typing on another row of the Name step goes to the name: focusing the input during keydown sends it the key.
     if (this.s.phase === 'name' && !inField && Array.from(e.key).length === 1 && !e.ctrlKey && !e.metaKey)
       this.apply(focusRow(this.s, 'field'));
+  }
+
+  /** Enter or Cross: what the focused row does (BACK, RANDOM, else NEXT). */
+  private onActivate(now: number): void {
+    const what = activate(this.s);
+    if (what === 'back') this.apply(goBack(this.s, now));
+    else if (what === 'random') this.apply(this.rollTone(this.s));
+    else this.onNext();
   }
 
   /** CONFIRM: the name checked here first (the server checks it again), then the Kindled made and the closing line. */
@@ -478,8 +508,9 @@ export class CreationScene extends Phaser.Scene {
         ...menu(MENU_BUTTONS.confirm[0]),
         word(`${nextLabel(this.s.phase).toLowerCase()}  ·`),
         ...menu(MENU_BUTTONS.back),
-        word('back'),
+        word(this.s.phase === 'appearance' ? 'back  ·' : 'back'),
       ];
+      if (this.s.phase === 'appearance') return [...items, ...menu(MENU_BUTTONS.random), word('random')];
       return this.s.phase === 'name' ? [...items, word('·  type the name with the keyboard')] : items;
     }
     return [
@@ -489,7 +520,8 @@ export class CreationScene extends Phaser.Scene {
       word('back  ·'),
       ...glyphs(['Tab'], 'keyboard'),
       word('row  ·'),
-      ...(this.s.phase === 'name' ? [word('type the name')] : [...glyphs(['Left', 'Right'], 'keyboard'), word(choose)]),
+      ...(this.s.phase === 'name' ? [word('type the name')] : [...glyphs(['Left', 'Right'], 'keyboard'), word(this.s.phase === 'appearance' ? `${choose}  ·` : choose)]),
+      ...(this.s.phase === 'appearance' ? [...glyphs([RANDOM_KEY.toUpperCase()], 'keyboard'), word('random')] : []),
     ];
   }
 
@@ -529,6 +561,7 @@ export class CreationScene extends Phaser.Scene {
       this.field.update();
     }
     this.back?.setFocused(s.focus === 'back');
+    this.random?.setFocused(s.focus === 'random');
     this.next?.setFocused(s.focus === 'next');
 
     const marker = this.markerAt(s.focus);
@@ -550,6 +583,7 @@ export class CreationScene extends Phaser.Scene {
         return [MARGIN - 9, CARD_Y + CARD_PAD];
       case 'tones':
         return [SWATCH_X - 12, SWATCH_Y + 8];
+      case 'random':
       case 'figure':
         return null;
       case 'field':
@@ -591,9 +625,7 @@ export class CreationScene extends Phaser.Scene {
     else if (edges.includes(MENU_BUTTONS.left)) this.apply(press(this.s, -1, now));
     else if (edges.includes(MENU_BUTTONS.right)) this.apply(press(this.s, 1, now));
     else if (edges.includes(MENU_BUTTONS.back)) this.apply(goBack(this.s, now));
-    else if (MENU_BUTTONS.confirm.some((b) => edges.includes(b))) {
-      if (activate(this.s) === 'back') this.apply(goBack(this.s, now));
-      else this.onNext();
-    }
+    else if (this.s.phase === 'appearance' && edges.includes(MENU_BUTTONS.random)) this.apply(this.rollTone(this.s));
+    else if (MENU_BUTTONS.confirm.some((b) => edges.includes(b))) this.onActivate(now);
   }
 }

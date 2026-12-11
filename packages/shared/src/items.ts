@@ -1,6 +1,8 @@
 import itemsJson from '../data/items.json' with { type: 'json' };
 import tellingJson from '../data/telling.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
+import { isDuplicate, isKebabId, isObject, ownerFix, problem, retiredWord, unknownFields } from './content-checks.js';
+import type { CellSheet } from './sheets.js';
 import { isWeaponId, weaponCanFight } from './weapons.js';
 
 /**
@@ -13,8 +15,16 @@ import { isWeaponId, weaponCanFight } from './weapons.js';
 export const ITEM_KINDS = ['currency', 'sparkglass', 'material', 'consumable', 'lore', 'weapon'] as const;
 export type ItemKind = (typeof ITEM_KINDS)[number];
 
-/** The gathering skills an item's tooltip can name on its kind line ("Material · Mining"); 3b gives them rules. */
-export const ITEM_SKILLS = ['woodcutting', 'mining', 'farming'] as const;
+/** The gathering skills: the holding's skills with XP (skills.ts); 3b gives them rules. */
+export const GATHERING_SKILLS = ['woodcutting', 'mining', 'farming'] as const;
+export type GatheringSkill = (typeof GATHERING_SKILLS)[number];
+
+/**
+ * The skills an item's tooltip can name on its kind line ("Material · Mining",
+ * "Consumable · Cooking"): the gathering skills, and Cooking, which makes the
+ * Ration (GAME DESIGN, The Ration). Cooking has no station or XP yet.
+ */
+export const ITEM_SKILLS = [...GATHERING_SKILLS, 'cooking'] as const;
 export type ItemSkill = (typeof ITEM_SKILLS)[number];
 
 /** The display name of a skill. */
@@ -22,6 +32,7 @@ export const SKILL_NAMES: Readonly<Record<ItemSkill, string>> = {
   woodcutting: 'Woodcutting',
   mining: 'Mining',
   farming: 'Farming',
+  cooking: 'Cooking',
 };
 
 export interface ItemDef {
@@ -36,8 +47,14 @@ export interface ItemDef {
   stackLimit: number | null;
   /** Card text (LORE's; may be empty until written). */
   description: string;
-  /** The gathering skill the tooltip's kind line names, or null. */
+  /** The skill the tooltip's kind line names (a gathering skill, or the one that makes it), or null. */
   skill: ItemSkill | null;
+  /**
+   * Where the item comes from, the tooltip's last line after "From: " (GAME
+   * DESIGN, Item tooltip; the Ration's "cooked from pale grain; chests"), or
+   * null while nobody has written it.
+   */
+  from: string | null;
   /**
    * A weapon's moves in input order, as the rack shows them (M2 Task 8; GAME
    * DESIGN): the Hookblade's Arc, Hook-thrust, Haul. Empty on a weapon whose
@@ -49,23 +66,7 @@ export interface ItemDef {
 /** The largest balance or delta the ledger stores (quantities are bigint, read as JS numbers). */
 export const MAX_QUANTITY = Number.MAX_SAFE_INTEGER;
 
-/**
- * Words the glossary retires (docs/design/glossary.md, "Retired terms"): no
- * item id or name may use them. "shard" is there because a Shard is always an
- * island, never a piece of something.
- */
-export const RETIRED_WORDS = ['void', 'island', 'tether', 'crystal', 'fishing', 'shard'] as const;
-
-const ITEM_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-const ITEM_KEYS = ['id', 'name', 'plural', 'kind', 'stackLimit', 'description', 'skill', 'kit'];
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-
-const usesRetiredWord = (text: string): string | undefined => {
-  const words = text.toLowerCase().split(/[^a-z]+/);
-  return RETIRED_WORDS.find((w) => words.includes(w));
-};
+const ITEM_KEYS = ['id', 'name', 'plural', 'kind', 'stackLimit', 'description', 'skill', 'from', 'kit'];
 
 /** Check items.json-shaped data; every problem is listed, not just the first. */
 export function validateItemsData(
@@ -82,22 +83,21 @@ export function validateItemsData(
       problems.push(`${at}: not an object`);
       return;
     }
-    const { id, name, plural, kind, stackLimit, description, skill, kit } = entry;
-    const extra = Object.keys(entry).filter((k) => !ITEM_KEYS.includes(k));
-    if (extra.length > 0) problems.push(`${at}: unknown field(s) ${extra.join(', ')}`);
-    if (typeof id !== 'string' || !ITEM_ID.test(id)) {
+    const { id, name, plural, kind, stackLimit, description, skill, from, kit } = entry;
+    const extra = unknownFields(entry, ITEM_KEYS);
+    if (extra) problems.push(`${at}: ${extra}`);
+    if (!isKebabId(id)) {
       problems.push(`${at}: id must be kebab-case`);
       return;
     }
     const where = `${at} (${id})`;
-    if (seen.has(id)) problems.push(`${where}: duplicate id`);
-    seen.add(id);
+    if (isDuplicate(seen, id)) problems.push(`${where}: duplicate id`);
     if (typeof name !== 'string' || name.trim() === '' || !isDrawable(name))
       problems.push(`${where}: name must be non-empty text the game can draw`);
     if (typeof plural !== 'string' || plural.trim() === '' || plural !== plural.toLowerCase() || !isDrawable(plural))
       problems.push(`${where}: plural must be non-empty lowercase text the game can draw`);
     for (const text of [id, typeof name === 'string' ? name : '', typeof plural === 'string' ? plural : '']) {
-      const retired = usesRetiredWord(text);
+      const retired = retiredWord(text);
       if (retired) problems.push(`${where}: "${text}" uses the retired word "${retired}"`);
     }
     if (typeof kind !== 'string' || !(ITEM_KINDS as readonly string[]).includes(kind))
@@ -113,6 +113,8 @@ export function validateItemsData(
       problems.push(`${where}: description must be text the game can draw (may be empty)`);
     if (skill !== undefined && !(ITEM_SKILLS as readonly string[]).includes(skill as string))
       problems.push(`${where}: skill must be one of ${ITEM_SKILLS.join(', ')} (or left out)`);
+    if (from !== undefined && (typeof from !== 'string' || from.trim() === '' || !isDrawable(from)))
+      problems.push(`${where}: from must be non-empty text the game can draw (or left out)`);
     // A weapon (M2 Task 8): an id the tuning names, one of each on the rack, no skill, and its kit: the moves in
     // input order, non-empty once the sim can run it. Only a weapon carries a kit.
     if (kind === 'weapon') {
@@ -132,10 +134,41 @@ export function validateItemsData(
       stackLimit: stackLimit === 'unlimited' ? null : (stackLimit as number),
       description: description as string,
       skill: skill === undefined ? null : (skill as ItemSkill),
+      from: from === undefined ? null : (from as string),
       kit: kind === 'weapon' ? [...(kit as string[])] : null,
     });
   });
   return problems.length > 0 ? { ok: false, problems } : { ok: true, items };
+}
+
+/** The size of an item's icon cell, sheet px. */
+export const ITEM_ICON_PX = 16;
+
+/**
+ * Where the items and the item-icon sheet (ART's `item-icons`) disagree, one
+ * line per fault in the content format (docs/design/content.md), naming who
+ * fixes it: an item with no cell named by its id, a cell that isn't
+ * `ITEM_ICON_PX` square, a cell no item has. An empty list is a sheet that
+ * draws every item and nothing else. The icons are ART's: a missing one is
+ * reported, never stood in for.
+ */
+export function itemIconProblems(items: readonly Pick<ItemDef, 'id'>[], sheet: Pick<CellSheet, 'cells'>): string[] {
+  const problems: string[] = [];
+  items.forEach((item, i) => {
+    const cell = sheet.cells.find((c) => c.name === item.id);
+    if (!cell)
+      problems.push(problem(`items[${i}]`, item.id, `no ${ITEM_ICON_PX} px cell "${item.id}" in item-icons`, ownerFix('ART', 'adds it')));
+    else if (cell.w !== ITEM_ICON_PX || cell.h !== ITEM_ICON_PX)
+      problems.push(
+        problem(`items[${i}]`, item.id, `its item-icons cell is ${cell.w} × ${cell.h} px, not ${ITEM_ICON_PX} × ${ITEM_ICON_PX}`, ownerFix('ART', 'redraws it')),
+      );
+  });
+  for (const cell of sheet.cells)
+    if (!items.some((item) => item.id === cell.name))
+      problems.push(
+        problem('items', null, `item-icons has a cell "${cell.name}" and no item has that id`, `${ownerFix('ART', 'removes the cell')}, or ${ownerFix('MAIN', 'adds the item')}`),
+      );
+  return problems;
 }
 
 function loadItems(): readonly ItemDef[] {
@@ -195,6 +228,8 @@ export const InventoryReason = {
   Build: 'build',
   /** What a Kindled is given to start with (M2 Task 8): the Hookblade onto the rack, once, behind m2Scaffold. */
   Kit: 'kit',
+  /** A run settled (docs/design/inventory.md "Runs"): the consumables it used off the pack, the ones it found onto it (what doesn't fit, into the store). */
+  Run: 'run',
 } as const;
 export type InventoryReason = (typeof InventoryReason)[keyof typeof InventoryReason];
 

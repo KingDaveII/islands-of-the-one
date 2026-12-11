@@ -42,6 +42,14 @@ renders state; it never decides an outcome.
 - **Every sim change needs a replay test.** The golden hash (`packages/sim/test/run.test.ts`) uses a
   frozen copy of the tuning, so balance edits don't churn it. Update it only for an intentional
   change to sim code, and say so in the commit.
+- **The behaviour pin stands beside the golden hash.** The hash covers the state's key names, so a
+  renamed or added field moves it even when nothing happens differently. The pin is the same golden
+  run read without key names: its results, and a checksum over every tick of the player's position
+  and HP and each enemy's position and core (`behaviourChecksum`, `packages/sim/test/helpers.ts`).
+  A change to the state's shape may move the golden hash and must leave the pin alone; a change in
+  behaviour moves both. Each enemy family has an arena of its own pinned the same way
+  (`packages/sim/test/families.test.ts`, made with `arenaWith(kinds)` on that family's frozen
+  tuning fixture).
 
 ## 2. Movement and aim
 
@@ -99,9 +107,11 @@ into ticks at load:
 | Heavy (charged) | `weapons.<id>.heavy.charged.startupMs` …      | the thrust line hits                                          |
 | Abilities 1–3   | `weapons.<id>.abilities[i].startupMs` …       | the ability moves and hits (Haul: the hook flies, then pulls) |
 | Dodge           | `dodge.startupMs` / `activeMs` / `recoveryMs` | i-frames (recovery still slides)                              |
-| Husk attacks    | `husks.<kind>.attack.startupMs` …             | startup = wind-up/telegraph, active = lunge/slam              |
+| Enemy attacks   | `husks.<kind>.attack.startupMs` … (§8)        | startup = wind-up/telegraph, active = lunge/slam              |
 
-Startup and active frames are committed; recovery is where cancels happen (§4).
+Startup and active frames are committed; recovery is where cancels happen (§4). Every enemy attack
+is timed this way and keeps the four rules of §8; only the Husks have numbers in the data so far,
+and §8 says where the other families' will live.
 
 **Armor frames.** Any player move can mark a window of its frames as armored with `armorStartMs`
 and `armorEndMs` (counted from the start of the move; `0`/`0` means none). While armored, an enemy
@@ -169,7 +179,7 @@ picker, and:
   `comboResetMs` of idling; after the last step it wraps to the first.
 - **Heavy, the Hook-thrust:** a straight thrust. Its hitbox is a **rectangle**
   `heavy.thrust.lengthPx` long (from the player's center along the aim) and `heavy.thrust.widthPx`
-  wide, against each Husk's circle, not a cone: what stands beside the line is missed.
+  wide, against each enemy's circle, not a cone: what stands beside the line is missed.
   - **Tap:** released before `heavy.charge.minMs` of hold. Timing `heavy.tap.*`; damage is
     `heavy.tap.damageFactor` × the first light hit's damage; poise (shell) damage
     `heavy.tap.shellDamage`.
@@ -201,12 +211,14 @@ picker, and:
   wider arc and longer hitstop.
 - **Heavy:** the Hook-thrust above; the shell breaker.
 - **Slot 1, "Haul":** fires the hook (`kind: haul`).
-  - **Targeting:** on launch, the nearest hittable Husk inside a cone of `haul.coneDeg` around the
+  - **Targeting:** on launch, the nearest hittable enemy inside a cone of `haul.coneDeg` around the
     aim and within `haul.rangePx` is locked and the hook flies at it; with nothing in the cone it
     flies along the aim. It travels at `haul.speed` for at most `activeMs`, never beyond the range,
-    and stops at the **first** Husk its head (`hitRadiusPx`) touches, or at a wall (a miss).
-    Only Husks are ever candidates: the Kindled, allies and pickups are never hooked. The head is
-    `hitRadiusPx` wide (5 since Playtest 2, up from 4, so a hook thrown a touch off still lands).
+    and stops at the **first** enemy its head (`hitRadiusPx`) touches, or at a wall (a miss).
+    **Every hittable enemy is a candidate, whatever its family** (alive and done spawning in,
+    `isHittable`); nothing else ever is: the Kindled, allies, pickups and chests are never hooked.
+    The head is `hitRadiusPx` wide (5 since Playtest 2, up from 4, so a hook thrown a touch off
+    still lands).
   - **On hit:** the ability's damage/poise/hitstop land, then the pull by weight class:
     - **light:** the Husk slides along the chain to `haul.pullLightPx` from the player;
     - **medium:** `haul.pullMedium` of that distance;
@@ -228,6 +240,11 @@ picker, and:
   their face buttons only fire during an encounter.
 
 ## 6. Hits, hitstop, knockback, weight, poise
+
+Everything in this section holds for every enemy, whatever its family: the strikes (the light arc,
+the thrust's rectangle, a circle) test every hittable enemy in the room, and hitstop, knockback,
+weight and poise read the struck enemy's row of the enemy table (§8). Where the text says Husk, it
+is because only Husks exist so far.
 
 - **Hitstop** freezes attacker and target for the hit's `hitstopMs`:
   - light about 50 ms, the third hit and the Haul a bit more;
@@ -284,7 +301,86 @@ picker, and:
 - Dodging earlier than the window still avoids damage while the i-frames last, but it isn't
   perfect.
 
-## 8. Enemies: the Husks
+## 8. Enemies
+
+**One enemy type.** Every enemy, of every family, is one `EnemyState` in one list in the run state,
+and its numbers are its kind's row of the **enemy table** (`Params.enemies`, read with
+`enemyParams(P, kind)`): radius, weight class, shell layers and core, speed, mass, stagger and
+flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KINDS` and
+`ENEMY_FAMILY` in `packages/sim/src/tuning.ts`), never a branch on a kind's name in shared code.
+
+- **What is the same for every enemy:** being created and spawning in, being hit (§6), hooked and
+  pulled (§5), pushed apart and stopped by walls and chests (§2), holding the room in Combat while
+  awake and hostile (`isAwakeHostile`), counting toward the room's clear and the kills, and dropping its
+  Sparkglass.
+- **What a family brings:** its state machine and its attacks (`updateEnemy` hands each enemy to its
+  family's). The families are `husk`, `unwritten`, `choir` and `dreamSpawn`; only the Husks have
+  kinds and a state machine yet (the order of the rest is `docs/tasks/enemy-families-plan.md`).
+- **State only one kind needs** is an optional field, absent on every other kind, so adding a kind
+  never changes the hash of a run without it.
+- **Aggro from carried Sparkglass is the Husks' alone** (`enemyAggro` is 1000 for any other
+  family).
+- **In the state the list is `enemies`**, and the hook's `pull` says `'enemy'` for "the enemy
+  slides" (`'player'` for a heavy target). The hash covers key names and values, so renaming
+  either moves every golden hash with no change in behaviour; the behaviour pins beside the golden
+  hashes (`runResults` and a checksum of positions, HP and core) tell the two apart.
+
+**Spawns, exits and non-hostiles** (EF-5, `packages/sim/src/enemies.ts`). Generic plumbing for the
+family tasks; no shipped kind uses it yet, so nothing in today's game changes. Each adds an optional field
+that is absent on an enemy that does not use it, so a run without them hashes as before.
+
+- **An enemy may spawn others** (a summon, a rally, a hatch, a fling): `spawnEnemy(ctx, by, kind, x, y, limit)`.
+  The new enemy carries `spawnedBy` (its spawner's id; the `spawn` event carries it as `by`), materializes
+  like a wave's enemy, goes into the room's list at once and acts from the next tick (the tick's update
+  loop covers only the enemies it started with). It counts like any other: it holds Combat once awake,
+  keeps the door shut, is a kill and drops its Sparkglass. The `limit` is `{ alive, total? }`: at most
+  `alive` of the spawner's spawns in the room at once, and at most `total` over its life (counted in the
+  spawner's `spawned`). The numbers are the spawning kind's, from its family's block; the sim has no
+  default. A spawn is refused when the spawner is dead or gone or the room is not `fighting` (a cleared
+  room stays cleared), and one asked for inside a wall appears at the spawner. A spawner's death leaves
+  its spawns in the room. "Once per fight" (a rally) is the family's own state.
+- **An enemy may leave the room without dying** (a fleeing thief): `leaveRoom(ctx, e)` at once, or
+  `scheduleLeave(e, ticks)` for its own clock (`leaveIn`, counted down at the start of each of its updates,
+  through hitstop; it leaves on the update that reaches 0, and dying first cancels it). A leaver is out of
+  the list before the tick ends, with an `enemyLeft` event saying what it `carried`. It is not a kill and
+  drops nothing; what it carried goes with it. **`carried`** is the Sparkglass an enemy holds: on its death
+  it drops after its own drop, as pickups of 1 (`dropCarried`, which a family also calls for a drop
+  without a death, such as a stagger).
+- **An enemy may be not hostile** (surrendered, a delivering Malakh, later an unstruck Glowing Shell):
+  `setHostile(e, false)` sets `hostile: false`; `setHostile(e, true)` removes the field, so an enemy turned
+  back hashes like one that never turned. A non-hostile enemy is not awake for the input context
+  (`isAwakeHostile`), so the room turns Calm `calmDelayTicks` after the last hostile, and it does not keep
+  the room fighting or the door shut (`holdsRoom`). It can still be hit, hooked and killed; what a hit
+  does to it is its family's answer (CH-1, UN-2). Until a family brings a non-hostile behaviour, a
+  non-hostile enemy **stands**: it finishes materializing, slides with a push, never attacks, and drops a
+  hit reaction (flinch, stagger, hold) on its next tick. The autopilot leaves non-hostiles alone.
+
+**The rules every enemy attack keeps** (`enemyRules` in tuning.json; GAME DESIGN's four rules):
+
+| Rule            | Key                           | What it asks                                                                  |
+| --------------- | ----------------------------- | ----------------------------------------------------------------------------- |
+| Telegraph floor | `enemyRules.telegraphFloorMs` | an attack that can hurt has at least this much startup                        |
+| Lock lead       | `enemyRules.lockLeadMs`       | it stops tracking (`trackMs`) at least this long before its active frames     |
+| Dodge cadence   | `enemyRules.dodgeCadenceMs`   | two hits the same dodge must answer are at least this far apart               |
+| Damage ceiling  | `enemyRules.damageCeiling`    | one hit takes no more than its enemy's weight class allows (`bossTier` apart) |
+
+`enemyRuleProblems` (`packages/shared/src/enemy-rules.ts`) reads every attack of every enemy in the
+family blocks of the data and reports each one that breaks a rule;
+`packages/shared/test/enemy-rules.test.ts` runs it over the shipped tuning. It also holds the
+cadence to the dodge it is named for: `dodgeCadenceMs` is never shorter than the dodge's own
+start-to-start time (`dodge.startupMs + activeMs + recoveryMs + cooldownMs`). For an enemy with one
+attack and a cooldown, "two hits apart" is the shorter of the attack played out (active, recovery,
+the shortest cooldown at full aggro, the wind-up again) and cut short by a flinch right after it
+hit (`flinchMs`, a third of the cooldown, the wind-up). The sim does not read `enemyRules` yet; the
+rules are checked from the data.
+
+**Where each family's numbers live.** The Husks' are the `husks` block. The Unwritten, the Choirs
+and the Dream-Spawn each get a top-level block of their own (`unwritten`, `choirs`, `dreamSpawn`),
+which lands with that family's first sim task and not before, so no number sits in the data with
+nothing reading it; the block is added to `ENEMY_FAMILY_BLOCKS` so the rule test covers it from the
+first day. They share `husks.weightClasses`, `husks.knockbackMs` and `husks.shellBreakCoreFactor`.
+
+### The Husks
 
 Translucent hollow shells with one bright core. They are drawn to the Sparkglass the player carries:
 pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass carried, capped at
@@ -303,8 +399,34 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
 
 ## 9. Run structure
 
-- **Rooms:** 3 rooms stitched from the hand-made templates in
-  [`rooms.json`](../../packages/shared/data/rooms.json), chosen and ordered by the seed.
+- **Encounters** (EF-6): a run plays one **named encounter**, `run.encounters[name]` in tuning.json:
+  its rooms in order, each with its waves and, optionally, the room `template` it plays in (by name).
+  `run.encounter` is the one a run plays (absent: `cave`, the default, `DEFAULT_ENCOUNTER`). The choice
+  is part of the tuning, so the run record carries it with the tuning it already stores, a replay
+  plays it, and an F2 edit of it is recorded like any other (the rest of the run's rooms take the new
+  encounter's waves; the room order was fixed at the start).
+  - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.
+  - **`nutshells`** is the test bed for the existing kinds in another mix: Core Ring (a Nutshell and
+    two Peelings, then two Nutshells), then Spill (two Nutshells, three Peelings). A new enemy gets an
+    encounter here the night it lands (`unwritten-test`, `boarding` in the plan).
+  - **Picking one:** the start screen's ENCOUNTER row (NEXT steps through the names in the data's
+    order) or the F2 panel's `run.encounter` select. The choice is sent with the run's start
+    (`RunStartRequest.encounter`), the server records it (`runs.encounter`) and replays the run with
+    its own tuning playing that encounter, so the hashes still match. It is taken in production too.
+    The client sends it only when it is not the default (absent means the default), so a default run's
+    start still passes an older server's guard after a rollback.
+  - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
+    so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
+    run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
+    abandoned, settling nothing (its consumables never left the pack), and answers `no-run`.
+  - `encounterOf(tuning)` (`packages/sim/src/tuning.ts`) reads the choice; an unknown name is refused,
+    and a tuning with both `encounters` and the old `run.rooms` is refused. A tuning made before
+    encounters (the frozen fixtures, older records) has only `run.rooms`, which is read as its one
+    encounter (`legacy`), so those records replay unchanged.
+- **Rooms:** an encounter's rooms are stitched from the hand-made templates in
+  [`rooms.json`](../../packages/shared/data/rooms.json), chosen and ordered by the seed; a room whose
+  encounter names its template plays that one instead (the seed's shuffle is drawn either way, so
+  naming a template moves no other number).
 
   | Tile     | Meaning      |
   | -------- | ------------ |
@@ -315,8 +437,16 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   | `D`      | exit door    |
   | `C`      | chest        |
 
-- **Waves:** each room has its waves in `run.rooms[i].waves`. The door opens when the last wave is
-  dead, and walking into it loads the next room. Room 3 is the tough one, with Nutshells.
+  The file is validated on load (`validateRoomsData`): even rows, legend characters only, a closed
+  border, one `P`, at least one `S` and one door, every `S`, `D` and `C` reachable from `P`, and the
+  chest clearance. The sim takes only checked templates and never pads a row. The rules and the
+  messages are in [`content.md`](content.md) ("Room templates").
+
+- **Waves:** each room has its waves in `run.encounters[name].rooms[i].waves`. A wave is a map from enemy kind to
+  count (`{ "peeling": 4, "nutshell": 1 }`); a kind it leaves out is none, and a key that is no
+  enemy kind is refused when the tuning is compiled. Its enemies spawn in the table's order
+  (`ENEMY_KINDS`: Nutshells, then Peelings; a new kind is appended). The door opens when the last
+  wave is dead, and walking into it loads the next room. In `cave`, room 3 is the tough one, with Nutshells.
 - **Chests:** every room has one (`C`). A chest is solid (§2). It opens when the Kindled touches
   it, its edge within `run.chestOpenReachPx` of the chest's edge, at any time; it spills its items
   and stays standing with its lid open, **still solid**. Its contents are **scripted by the order
@@ -325,20 +455,30 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   (`CHEST_CLEAR_TILES`, `packages/shared/src/rooms.ts`), so a chest never closes a corridor;
   `packages/shared/test/rooms.test.ts` reports the templates that break it (GAME DESIGN owns the
   layouts).
-- **End of a run:** death, or clearing room 3.
+- **End of a run:** death, or clearing the encounter's last room (room 3 in `cave`).
   - Sparkglass kept: 100% on a clear, `run.sparkglassKeptOnDeath` (50%) on death.
-  - The results screen shows time, rooms, kills, perfect dodges and Sparkglass found/kept.
+  - The results screen shows time, rooms (cleared of the encounter's), kills, perfect dodges and
+    Sparkglass found/kept.
 
 ## 10. Consumables
 
 Two item slots (`consumables.slots`), keyboard Q and F, gamepad D-pad left/right. Using an item is
-instant (no move, not buffered, any time but dead); a press on an empty slot does nothing. Items
-only come from chests for now, and they go onto a stack of the same item first (capped at its
-`stackMax`), else into an empty slot.
+instant (no move, not buffered, any time but dead); a press on an empty slot does nothing. The slots
+start as the run config's `items` say (one `{ id, count }` per slot, capped at `stackMax`; absent,
+empty): the server fills them from the pack at the run's start, and the sim never reads the
+inventory ([inventory.md](inventory.md) "Runs"; the record carries `items`, so a replay starts the
+same). Items found in chests go onto a stack of the same item first (capped at its `stackMax`), else
+into an empty slot; the chest's `chestOpened` event says what went in (`count`), what it held
+(`found`; the rest waits in the run's loot) and whether its room was Calm, fully cleared, at the
+opening tick (`roomCleared`). The server settles the finds after the run: a left run keeps only
+those of chests opened with `roomCleared`, and found Rations are credited up to 5 a tide
+([inventory.md](inventory.md) "Runs"). The flag is an event field only, so no run's state hash
+changed.
 
-- **Ration** (`consumables.ration`): heals `healFraction` of max HP spread evenly over `durationMs`
-  (the heal pauses with hitstop, like everything else), never past max HP. Using another while one
-  runs adds its heal to the pool and restarts the clock. Stacks to `stackMax` (5).
+- **Ration** (`consumables.ration`; the item `ration` in `items.json` carries its name and card):
+  heals `healFraction` of max HP spread evenly over `durationMs` (the heal pauses with hitstop, like
+  everything else), never past max HP. Using another while one runs adds its heal to the pool and
+  restarts the clock. A slot holds up to `stackMax` (5), the slot's cap, not the item's.
 
 ## 11. Feel toolkit (presentation)
 
@@ -367,7 +507,7 @@ follow [`readability.md`](readability.md).
 - **F2** opens the tuning panel: a slider for every numeric value in `tuning.json` (all move
   timings, cooldowns, armor windows, weight-class multipliers, the thrust, the Haul, the
   consumables, the Nutshell's layers and regrow, the soft-lock angles, …), a select for enums (an
-  enemy's `weightClass`, an ability's `kind`), read-only flags (`locked`), and the gamepad preset.
+  enemy's `weightClass`, an ability's `kind`, the run's `encounter`), read-only flags (`locked`), and the gamepad preset.
   - Changes apply live and are recorded into the current run's record, so the run still replays.
   - New runs take the current values as their config.
   - **Export JSON** copies the values in the file's exact shape to paste over `tuning.json`.

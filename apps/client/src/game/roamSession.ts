@@ -96,7 +96,8 @@ export class RoamSession {
       this.prev = { x: s.x, y: s.y };
       const sampled = this.inputSource
         ? this.inputSource(s)
-        : this.controls.sample(s.x / SUB, s.y / SUB, { enemies: [], context: 'calm', softLockDeg: 0 });
+        : // The pad's interact is the holding scene's to read (Use or confirm, #298), so it never arrives here too.
+          this.controls.sample(s.x / SUB, s.y / SUB, { enemies: [], context: 'calm', softLockDeg: 0, padInteract: false });
       const decoded = decodeInput(sampled);
       this.pressed |= decoded.buttons;
       let input = sampled;

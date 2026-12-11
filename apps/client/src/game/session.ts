@@ -9,6 +9,7 @@ import {
   SUB,
   TICK_HZ,
   type AutopilotOptions,
+  type ItemSlot,
   type Params,
   type RoomTemplate,
   type Run,
@@ -52,9 +53,11 @@ export class Session {
     readonly weapon: string,
     private readonly controls: Controls,
     rooms: readonly RoomTemplate[] = roomTemplates,
+    /** The consumable slots as the server filled them from the pack (absent: a run the server doesn't know, slots empty). */
+    items?: ItemSlot[],
   ) {
     // One weapon per run: it is part of the run config and never changes mid-run.
-    this.run = createRun({ seed, tuning: tuningStore.get(), rooms: [...rooms], weapon });
+    this.run = createRun({ seed, tuning: tuningStore.get(), rooms: [...rooms], weapon, ...(items ? { items } : {}) });
     this.pending = this.run.events;
     this.unsubscribe = tuningStore.subscribe((t) => {
       if (this.run.state.status === 'playing') setRunTuning(this.run, t);
@@ -80,7 +83,7 @@ export class Session {
     const p = s.player;
     const soft = this.run.tuning.softlock;
     return {
-      enemies: s.husks
+      enemies: s.enemies
         .filter((h) => h.core > 0 && h.action !== 'spawn')
         .map((h) => ({ id: h.id, dx: (h.x - p.x) / SUB, dy: (h.y - p.y) / SUB })),
       context: s.context,
@@ -91,7 +94,7 @@ export class Session {
   private snapshot(): void {
     const s = this.run.state;
     this.prev.set('p', { x: s.player.x, y: s.player.y });
-    for (const h of s.husks) this.prev.set(`h${h.id}`, { x: h.x, y: h.y });
+    for (const h of s.enemies) this.prev.set(`h${h.id}`, { x: h.x, y: h.y });
     for (const k of s.pickups) this.prev.set(`k${k.id}`, { x: k.x, y: k.y });
   }
 

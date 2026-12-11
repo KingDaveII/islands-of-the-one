@@ -44,7 +44,7 @@ The `keyboard` block, one key per action. Move and aim are not actions and stay 
 | Chart peek             | hold Tab (no function yet)              |
 | Journal                | J (no function yet)                     |
 | Inventory              | I (opens and closes the inventory screen) |
-| Menu                   | Esc (back, on the controls screen)      |
+| Menu                   | Esc (back, on the controls screen; in a run, press again to leave, §6), or a click on the gear (§6) |
 | Tuning / debug         | F2 / F3 (`tuning`, `debug`)             |
 | Controls screen        | C on the start screen (`controls`)      |
 
@@ -149,9 +149,12 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   on the mouse in mouse mode and on the pad aim in pad mode (§3).
 - **Menus**: the OS cursor shows in mouse mode and hides in pad mode. They stay navigable on the
   pad with a fixed convention (`MENU_BUTTONS` in `gamepad.ts`, not bindings): Cross or Start
-  confirms, Circle goes back, Triangle opens the controls screen from the start screen, Square the inventory screen
+  confirms (in a run Start, Options, only arms leaving; on the holding Options is the menu, as Esc, and Cross alone confirms while something is open and is Use while nothing is, §6), Circle goes back, Triangle opens the controls screen from the start screen, Square the inventory screen
   (the `inventory` binding, I and the DualSense Touchpad, opens and closes it too; on the inventory screen
-  Cross moves a stack, Square one item, L1/R1 switch tabs; [`inventory.md`](inventory.md)), the D-pad
+  Cross moves a stack, Square one item, L1/R1 switch tabs, Triangle toggles a consumable's slot and R3 sorts, R on the
+  keyboard (#245: GAME DESIGN named Triangle or R; Triangle was already the slot toggle, so R3, which is free on that
+  screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
+  (#246; nothing else on that screen reads either, [`accounts.md`](accounts.md) → Creation), the D-pad
   (left/right) steps through choices (the weapon on the start screen, the preset on the controls
   screen).
 
@@ -239,10 +242,75 @@ continue" on the results screen (GAME DESIGN's), "tap  <  >  to switch" on the c
 on touch (the inventory, the controls screen: `touchBackButton`, render/menus.ts). The controls screen has a third
 column, Touch, from the table above (the button's glyph, or a word). In a run the gear leaves for the start screen
 (a run has no pause yet), but only on a second tap within `touch.leaveConfirmMs` (2000): the first shows "Tap again
-to leave the run." on a plain panel on the gear's own row, its right edge against the gear (the ROOM readout
+to leave the run." (the line for a finger; a click and Esc / Options have their own, below) on a plain panel on the gear's own row, its right edge against the gear (the ROOM readout
 hides for those 2 s and comes back on the same frame as the line leaves, never a control covered; centred on that row when it doesn't fit there; `notePlace`, ART on #136), and after the window the gear resets (GAME DESIGN, 2026-10-21; `TapAgain`,
 `game/tapAgain.ts`). Once deaths cost the pack, leaving a run will count as a death (GAME DESIGN's note; nothing in
 M2).
+
+**The gear on every device** (GAME DESIGN, Controls → Menu and the Holding HUD; #244, UI kit gap G2): the gear is
+drawn with a mouse and a pad too, so a pointer player always sees a way into the menu; Esc and Options stay as
+shortcuts. Off touch the layer draws the gear alone (`pointerLayout` in `game/touchLayout.ts`), whole UI px rather
+than a thumb's CSS px: `POINTER_GEAR_PX` (20, the run HUD's slot, so the 16 px glyph sits inside the outline and the
+bevel) across, `POINTER_GEAR_GAP` (4) left of the top-right panel and top-aligned with it: the purse on the holding,
+the room counter in a run; with no panel, the top-right corner at the 8 px inset. Over another panel (build mode's
+side list covers the purse) it moves to the nearest free place to the left, then down. Same look as on touch
+(the chamfered square, ART's gear glyph); a left mouse button pressed on it sinks it, and letting go on it is the
+gear's `onControl` (with `via: 'mouse'`, a tap's is `'touch'`): on the holding `back()`, in a run the leave rule
+below (the first click shows "Click again to leave the run." left of the gear, the second within `leaveConfirmMs`
+leaves). A press on
+the gear is never a mouse button for the sim (`Controls.pointerTaken`: no LIGHT from the click), nor the scene's
+(build mode, the talk box); the away card still takes the first click. Off touch the room counter stays while the
+line shows (it is beside the gear, not on the counter's row). On the holding the mouse on the gear shows the hand
+cursor, as over the pack button (#283; `gearHand` and `CursorSwap` in `game/gearCursor.ts`, checked every frame): with
+the keyboard and mouse as the device, and only while the scene would take the click (not over the away card). In a run
+it stays hidden and the reticle stays the cursor (§2; `handCursor: false`). The touch layout is unchanged.
+
+**Leaving a run: the gear, Esc and Options** (GAME DESIGN, Controls → Menu, decided 2026-12-10, #281 and #284). Until
+runs have a pause, three inputs leave a run by one rule (`TapAgain`, `game/tapAgain.ts`): the gear (tapped or
+clicked), Esc (the keyboard's `menu` binding) and the pad's Options (standard-mapping button 9, `MENU_BUTTONS.options`
+in `game/gamepad.ts`). The first press arms the rule and shows a line beside the gear worded for the kind of input
+that armed it (`LEAVE_RUN_LINES`), not for the device last seen:
+
+| Armed by | Line |
+| --- | --- |
+| a finger on the gear | "Tap again to leave the run." |
+| the mouse on the gear | "Click again to leave the run." |
+| Esc, or Options on the pad | "Press again to leave the run." |
+
+A second press of the same kind within `touch.leaveConfirmMs` (2000) leaves for the start screen; a press of another
+kind re-arms the rule with its own line and a fresh window instead of confirming; nothing else cancels it, it lapses
+after the window. A held Esc's key repeats are not presses, and Options already held when the run starts waits for its
+release (`padEdgeState`). Esc and Options are bound to nothing else in a run (dodge is Space / L1), so the leave press
+never reaches the sim: no preset binds Start and no keyboard action but `menu` binds Esc (tested in
+`game/tapAgain.test.ts`), and the run scene never reads Start as a menu confirm. The room counter hides while the line
+shows only when the touch layer draws (its line sits on the counter's row); off touch it stays, whatever armed the
+line. Leaving will count as a death once deaths cost the pack.
+
+**The menu on the holding: the gear, Esc and Options** (GAME DESIGN, Controls → Menu; #294, #298). The holding has no
+leave rule: the gear, Esc, Circle and the pad's Options (`MENU_BUTTONS.options`) are all `back()`, which closes what is
+open (the Name screen, the talk box, a panel, build mode's ghost, then build mode), else leaves for the start screen,
+the menu until the game has another. One press does one of those: the Options that closes a panel never also leaves,
+so leaving with a panel open takes two presses. Options is never a confirm on the holding (#298 took back #294's
+narrowing, where it was the menu only while nothing was open and a confirm otherwise). The away card still closes on
+any button and does nothing else.
+
+**Cross on the holding** (#298; holding.md §6 and §12). Every preset binds Cross as the Calm interact, and on the
+holding the scene reads it itself (`holdingPadPress` in `game/gamepad.ts`; the roam's sampler is told
+`padInteract: false`, so the pad's interact never reaches the roam's input as well): while something is open over the
+holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build mode, the sleep or the seal) Cross is
+the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
+with nothing open it is Use. The Name screen has no pad branch yet (`ui/nameScreen.ts` reads no pad): while it is
+open Cross does nothing, and Circle or Options closes it; its Name is confirmed with the keyboard, the mouse or touch. One press has one effect: the Cross that opens a panel does not also press its focus
+(one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
+whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
+keyboard's E and touch's USE are unchanged.
+
+All of these are edges (`padEdges`): a button already held when the scene starts or resumes (the Options that left a
+run, or came back from the inventory) counts only after its release, and a held button does not repeat. No preset
+binds Options, so the press never reaches the roam (tested in `game/gamepad.test.ts`; the smoke test presses Cross on
+the outcrop's panel, then Options twice: the first closes the panel, the second leaves). On the start screen Options
+is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
+starts a run.
 
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,
 `overscroll-behavior: none`, no long-press callout or text selection, no tap flash), the form inputs opting back

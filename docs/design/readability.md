@@ -93,10 +93,10 @@ particles, text, dev panels):
 - **Chests.** ART's `prop-chest` sheet ([`sprites.md`](sprites.md) §4): closed with the clasp glint,
   the lid rising once when it opens, then open and held; the engine adds only the grounding shadow
   under it. A chest is solid (`combat.md` §2), so the Kindled and the Husks circle it.
-- **Sparkglass pickups.** ART's `prop-sparkglass` sheet once it is on disk ([`sprites.md`](sprites.md)
-  §4): the 9 × 11 chip with its 2-frame glint at each pickup's position, keeping the sim's fly-out
-  and magnet motion, with a grounding shadow by the prop rule above. Until it lands, the engine's
-  7 × 9 chip in `spark-amber` and `spark-ember` on a `hollow-deep` outline is the fallback.
+- **Sparkglass pickups.** ART's `prop-sparkglass` sheet (on disk, `packages/shared/assets/sprites/prop-sparkglass.png`;
+  [`sprites.md`](sprites.md) §4): the 9 × 11 chip with its 2-frame glint at each pickup's position, keeping the sim's fly-out
+  and magnet motion, with a grounding shadow by the prop rule above. The engine's 7 × 9 chip in
+  `spark-amber` and `spark-ember` on a `hollow-deep` outline is only the fallback while the sheet is missing.
 - **Aim.** The reticle marks the exact 360° aim: four broken rims on the diagonals around a spark,
   `hollow-light` with a `ui-outline` outline (never a cross or plus). With the mouse it sits on the
   pointer, as the cursor (UI camera, UI px); on the gamepad (Playtest 2) it is drawn in the world
@@ -126,6 +126,76 @@ particles, text, dev panels):
   would be 3.75 device pixels and 1 px strokes would come out 3 or 4 wide at random, which is
   what made the start screen's text look wrong in Playtest 2.
 
+## 2a. Which grid draws what (ART's answers to #32, 2026-12-08)
+
+One rule: **anything that is a thing in the world is on the world grid, anything the player operates is
+on the UI grid.** Each of the five calls MAIN raised on the G1.5 engine PR follows from it.
+
+1. **Engine drawings at half M1's size beside v1 sprites: moot.** The v1 sheets are retired (G1.5g);
+   every sheet and every engine world drawing is at 1 world px per pixel, so there is no mixed density
+   to judge. Keep it that way: a new engine drawing is made in world px at the sheet's density, never
+   scaled.
+2. **Chests as room art, pickups as engine drawings: moot.** Both are ART's sheets now (`prop-chest`,
+   `prop-sparkglass`, [`sprites.md`](sprites.md) §4) drawn as sprites with the prop shadow. The
+   Sparkglass chip's engine drawing is only the fallback while its sheet is missing; the engine keeps
+   the fly-out, the magnet motion and the shadow, and the glint is the sheet's.
+3. **Reticles: keep.** The mouse reticle is the cursor, so it sits on the UI grid (UI px, UI camera)
+   and stays one size at any zoom. The pad reticle is a mark in the world (out along the aim,
+   snapping to the soft-locked Husk), so it is on the world grid at 1 world px per pixel. Same
+   four-broken-rims-around-a-spark drawing in both; do not merge the grids.
+4. **Hit flash follows the sheet's density: keep.** It is a fill tint of the sprite (`setTintFill`
+   with `signal-hit`), so it is exactly the sprite's own pixels at whatever density the sheet has;
+   the engine adds no flash shape. It stays `juice.hitFlashFrames` during hitstop (section 1).
+5. **Interact prompt on the UI grid: keep.** The prompt is text and a controller glyph, and text is
+   UI-grid BitmapText. It is placed over the target by converting the target's world position once
+   (`toUi`), so it is crisp and the same size at any zoom and never scales with the world camera.
+
+## 2b. The new telegraph shapes and enemy marks (ART's answers to #225, 2026-12-09)
+
+The shapes the enemy specs of #159 ask for (`game-design.md`, Enemy mechanics per family). They add **no color and no signal**: everything is the Peeling's and the Nutshell's drawing (section 2, Telegraphs) in other shapes, and every size is the spec's sim length ×2 in world px. They are whole pixels from `pixelShapes.ts`, no alpha. A shape that is not in `pixelShapes.ts` yet is a proposal for `lead-dev` (below).
+
+**The rules every decal keeps.**
+
+1. **Pink means a wind-up before something that hurts.** Telegraph pink and its dark shade are used only for a decal or a wind-up pose that ends in damage. A ring or line that only moves or marks (the Storm-Husk's Draw, a bed still growing) is drawn in a non-signal token, below.
+2. **Projectiles and live attacks are never pink.** The decal is the warning; what flies or sweeps is drawn in its maker's own colours with a `hollow-deep` outline: the Cast-off in `unwritten-tar` and `unwritten-sail`, the Tablet-Wraith's tablets in `sleeper-soil` with a `sleeper-ochre` drip, the Choirs' beams, rings, columns and blades in `choir-flame` with a `choir-gold` leading edge and `choir-flame-deep` shade, the Cloud-Husk's core and the Mahaway's tablets in their sprites' own ramps.
+3. **Fill, then lock.** Every decal fills in as the wind-up runs, exactly as the slam circle does (the `slamDitherLevel` ramp, Bayer level 4 to 8, by the share of startup elapsed). While the attack still tracks, the decal turns with the target and **blinks**; at the lock it holds solid and stops turning. A decal of an attack that never tracks (`trackMs` 0) is solid from the first frame. The fill's colour never changes between the two.
+4. **Edge first, fill inside.** The outline is a dark-pink 1 px line (a pixel circle, arc or line) at the attack's **full reach from the first tick**, so the player sees where it will land before it fills; the telegraph-pink dither is the fill.
+5. **Under the sprites, over the fog.** Decals draw above the floor and the Cloud-Husk's fog and below every sprite (as the slam circle does), so nothing that can hurt is hidden. At most one decal per attacker shows at a time.
+6. **A hit leaves no pink behind.** On the first active tick the decal is replaced by the attack's own drawing (above) or by nothing; a decal never stays for the recovery.
+
+**The shapes.**
+
+| Shape                     | Used by                                                                                                                                                                                 | Drawing                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Ring, filling**         | Storm-Husk's Whirl (36), Fire-Husk's Burst (60), Seraph's chant pulse (72) and stomp (36), the Dream-lord's Reach (36), the Mahaway's tablet marks (14), Cherub's Ox ring at its centre | The Nutshell's slam circle: dark-pink 1 px pixel circle at the full radius, telegraph-pink ordered dither inside, Bayer 4 to 8 over the wind-up. Radius is the hitbox's, not the sprite's.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **Ring, expanding**       | Seraph's Ring of fire (to 120 px), Cherub's Ox shockwave (to 130 px), a Choir pulse                                                                                                     | The wind-up is a filling ring at the centre; at the active frames the decal goes and the **ring band** itself runs out at the spec's speed: `choir-flame` body of the spec's thickness (2 world px per sim px), a 2 world px `choir-gold` leading edge, a 2 world px `choir-flame-deep` trailing edge, 1 px `hollow-deep` outline on both sides. During the wind-up a **1 px dark-pink dashed circle** (4 on, 4 off) at the final radius shows how far it will run. The band breaks into dashes as it thins, as the fx rings do.                                                                                                                                                                                                     |
+| **Beam**                  | Ophan's eyes (10 × 160 px), later Choir lines                                                                                                                                           | A dithered strip along the eye's compass line, 20 world px wide: dark-pink 1 px edges (6 on, 2 off), telegraph-pink dither inside from Bayer 2 at the moment the eye opens (700 ms before the beam; the line is drawn at once, the spec's rule) to Bayer 8 at the shot. The active beam is a solid `choir-flame` strip with a 4 world px `choir-gold` core line and `hollow-deep` edges, 150 ms, then gone. The beams of a formation are all on the floor together, so the safe cells read as the undithered squares.                                                                                                                                                                                                                |
+| **Line**                  | Peeling's lunge (as built, dotted), Cloud-Husk's Strike (90), Figurehead's Grab (56), Seraph's dive (140), Cherub's lion (140) and eagle (112 out)                                      | The Peeling's dotted lunge line, widened to the hitbox: a dark-pink outline with a telegraph-pink dither inside once the hitbox is wider than 6 world px. Length is the spec's, drawn from the attacker's centre; it turns with the aim while tracking and holds at the lock. A dive's landing blast (28 px) is a filling ring at the line's end.                                                                                                                                                                                                                                                                                                                                                                                    |
+| **Cleave**                | Fire-Husk's Scorch (90°, 40 px), Veil-Cutter's Cut (100°, 32), Blank Captain's strokes (110°, 36), Felled Gardener's Prune (**180°**, 36), Yawn (90° cone, 100)                         | A pixel **sector**: the arc at the full reach and the two bounding radii in dark-pink 1 px, the dither inside, Bayer 4 to 8. A 180° cleave is the half disc in front of the attacker, its flat edge across the attacker's centre; it never wraps behind it. It turns with the aim while tracking and holds at the lock. The Veil-Cutter's X is two crossed 2 px dotted pink lines inside its 100° arc outline, instead of a fill, so it reads as two strokes. The Captain shows only the stroke coming: stroke 2's decal appears when stroke 1's recovery ends, never earlier.                                                                                                                                                       |
+| **Rope line**             | Figurehead's Grab                                                                                                                                                                       | A **line** of 56 px, as above. On a hit the decal goes and the rope is drawn in `watcher-bronze` and `wheel-brass-dark` with a `hollow-deep` outline, one link per 8 world px, from the Figurehead to the held Kindled (24 px behind it); the held Kindled gets no pink and no flicker (the flicker means invulnerable). The rope snaps (a perfect dodge or a stagger) as 3 dashes flying apart for 4 ticks.                                                                                                                                                                                                                                                                                                                         |
+| **Bed ring**              | Felled Gardener's Sow (20 px)                                                                                                                                                           | The bed is a prop (thorns in `wheel-patina`, `sleeper-ochre` and `hollow-deep`, one sprite per growth stage), and its ring decal is **not pink while it grows**: a `sleeper-ochre` 1 px circle with a `sleeper-ochre` dither that gains one Bayer level every 500 ms over the 3 s, so waiting players read it as a clock. For the last 1,000 ms the ring turns telegraph pink (dark-pink outline, pink dither, Bayer 4 to 8), which is the wind-up the 400 ms floor asks for. The bloom is the thorn sprite for 200 ms; a wilted bed is the ring breaking into dashes.                                                                                                                                                               |
+| **Draw ring** (no damage) | Storm-Husk's Draw (72 px), Chorister's chant (96 px)                                                                                                                                    | Not pink: a `hollow-below` 1 px dashed circle (4 on, 4 off) at 72 px with a `hollow-dusk` dither inside from Bayer 2 to 6 over the 1,000 ms, and **inward chevrons** (3 px, `hollow-below`) at 8 compass points that march one world px inward every 2 ticks during the 700 ms pull. `hollow-below` is the flake tone on the pale floor (4.8:1) and no signal. The gamepad's Haul guide uses the same token as a dotted line along the aim only, and does not look like a ring. No new token is needed. The Chorister's chant uses the same dashed circle and dither at 96 px, Bayer 2 to 6 over its 1,200 ms, with no chevrons (it pulls nothing). Her wind-up pose is not pink; the pulse is a one-tick `hollow-below` ring flash. |
+
+**Marks on the enemies.**
+
+- **Cloud-Husk glint.** The pale spark is `husk-core` (`#FFF4C7`) as a **5 px plus** (`plusPixels`, the core flare's shape) with its 1 px `hollow-deep` ring, drawn on the core's position inside the fog, for the glint's 600 ms, blinking at 4 ticks on, 4 off, and solid for the last 200 ms. It is not white (`signal-hit`) and not `spark-glow` (the dodge trail), and the pink line on the ground only appears for the last 400 ms of the wind-up, so the glint never has to share a frame with pink for more than that. No new token.
+- **Ophan's open eye.** Closed, an eye is a `hollow-deep` slit in the ring; open, it is `wheel-eye` with a `husk-core` pupil. As it **widens** (the 700 ms before the beam) the eye turns telegraph pink, as the Husks' wind-up does, two stages of 350 ms; the beam's line on the floor starts at once. A shut eye (hit while open) is a `hollow-below` scar for 9 s. Open eyes are the only pink on an Ophan, and only while the beam is coming.
+- **Seraph.** The chant is three beats, each a `choir-gold` pulse ring of 2 px at the beat (0, 600, 1,200 ms) and a wisp of three Greek letters (ΑΓΙΟΣ) rising in `choir-paper` with a `hollow-deep` 1 px outline, one per beat; the pulse's own filling ring is pink from 1,200 ms. Phase 1 is the two wings over the face (plating shows as a `choir-paper` mask), phase 2 the two wings over the feet, phase 3 the wings spread and the shadow gone from under it (it is hovering: its grounding shadow shrinks and stays on the floor). It cannot be hurt during the chant: it holds the pose and shows no poise bar.
+- **Cherub's four faces.** One face shows toward the viewer at a time in the body's front frame; the four plates sit on the plate row, each a 24 poise bar in the usual style. The face that is about to act turns telegraph pink for its wind-up (the lion's paw, the ox's brow, the eagle's brow), the human face never pink. A broken plate shows as a cracked mask, the face's pattern gone for the fight. The sword is `choir-flame` and `choir-gold` and never pink; a faster turn after each lost face is shown by more afterimage dashes behind the blade, whole pixels, no alpha.
+- **Frayed on the player** (conditional on David allowing it, #216; nothing here is decided). If it is allowed: the Kindled's outline flickers between `dream-night` and `unwritten-sail` on alternate 6-tick frames, and 3 `hollow-dusk` 1 px dashes sit on the torso as torn cloth. It is not the invulnerability flicker (alternate frames of the whole sprite) and uses no signal color. A perfect dodge that clears it shows the dashes snapping back in 2 ticks.
+
+## 2c. The rail on a boarding room (#225)
+
+A boarding room is a ship's deck; its rail is the room's wall, and it is where the Figurehead is dragging you. It must read as **a rail, not a wall**, and as the place the drag ends.
+
+- **Drawn as a tile**, ART's, as part of the boarding set (not the cave's walls): a low timber rail on the deck's edge, its posts `watcher-bronze` every 16 world px, a `wheel-brass-dark` top rail with a `hollow-dusk` lit top, a rope `hollow-below` between the posts, and a 1 px `hollow-deep` outline. The Hollow beyond it (`hollow-deep`) shows through the gaps between the posts, so the edge reads as an edge, not a block. Light from the top left, as everything.
+- **Solid, as every wall.** The collision is the room's, not the art's: the rail is where a wall is, and the player and Husks stop at it (`combat.md` §2).
+- **The slam point.** While the Figurehead holds a Kindled, the rail tile the drag is heading to carries a **dark-pink 1 px outline** around its 32 px cell and a pink dither that fills over the last 400 ms of the walk, so the slam's wall is read ahead (the player cannot move, but the party can hit the rope and the Figurehead). It is pink because the slam hurts. **Signed off (game-design.md, Figurehead):** the slam has a 400 ms startup; the cell is marked from the moment the Figurehead is within 20 px of the wall, or at once if it began there.
+- **Never a signal on the rail itself.** Only the slam's cell is ever pink; the rest of the rail stays in the bronze, brass and rope tokens.
+- **Sprite needs:** `tiles-ship-deck` (deck planks, the rail straight, its corners, an open gap for a gangway, a rail post as a prop), listed in the tracker as ENV-09.
+
+**Engine proposals for `lead-dev`** (none changes a rule or a token): `pixelShapes.ts` gets the sector (arc plus two radii, 90° to 180°), the dashed circle (4 on, 4 off), the dithered strip (a line of any width with an edge pattern), and the chevron; `plusPixels` is reused for the glint. All world-grid, all whole pixels.
+
 ## 3. HUD
 
 HUD elements sit in the **four corners of the world view** (its rectangle in UI px, rounded
@@ -138,7 +208,10 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
 | Top right    | Room counter, "ROOM 2/3"                                                                                                                                                             |
 | Bottom right | Sparkglass counter                                                                                                                                                                   |
 
-- **Ability slots** (20 × 20; the dodge slot is 14 × 14): the cooldown sweep darkens the remaining
+- **Consumable slots** (Q and F, and the inventory's item slots) are 20 × 20 with a 16 px item icon
+  drawn 1:1 inside, in full colour: lit `hollow-below` (frame `hollow-dusk`) while holding some,
+  sunken `hollow-deep` when empty. The frame turns the focus colour while a Ration heals.
+- **Ability slots** (20 × 20; the dodge slot is 14 × 14, bottom-aligned): the cooldown sweep darkens the remaining
   time clockwise from 12 o'clock, with whole seconds on top. Locked slots show a lock in
   `hollow-dusk` in a sunken frame, with no key hint. A slot's frame lights briefly when it comes
   back.
@@ -153,6 +226,19 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   dither** of `ui-panel` (every other pixel shows the room) and its ink, bars, icons and glyphs
   stay solid: the readout keeps its contrast and the colours stay in the palette, where an alpha
   fade would blend off-palette and drop the ink to 2.4:1.
+- **The menu gear is already see-through, so it is not in `panelsBehind`** (ART on #282). On every
+  device (touch, mouse, pad; `pointerLayout` and the touch layout alike) the gear is drawn by
+  `touchControls.ts` as a touch button: its face is always the 50 % checkerboard of `ui-panel`
+  (`ditherRect(g, x + 2, y + 2, w - 4, h - 4, Palette.uiPanel)`, the phase `(x + py) & 1`, the same
+  pattern `panel(..., { dither: true })` draws), with the 1 px `dream-night` chamfered outline, the
+  bevel, the hard drop shadow and the solid glyph. A Kindled, Kesh or hostile walking behind it
+  therefore already shows through every other pixel at all times. Nothing is added: no
+  `HudPanel` key for the gear, no behind-test, no `BEHIND_HOLD_MS` hold, no second or denser
+  pattern (a 25 % or 75 % step would be a new look; a solid gear would hide the body, and a
+  solid-then-dither flip would flicker for no gain). The rule for HUD panels stays: solid at rest,
+  dithered while a body is behind; the touch layer's buttons (gear, discs, slots, stick) are
+  dithered always and so are outside it. If the gear is ever drawn solid (a future skin), it
+  joins the panels that dither, with the same trigger and hold as the purse.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys

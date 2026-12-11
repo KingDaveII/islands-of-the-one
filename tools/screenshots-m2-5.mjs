@@ -22,32 +22,20 @@
  *   node tools/screenshots-m2-5.mjs [outDir] [baseUrl]
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m2-5'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ executablePath: chromiumPath() });
+const browser = await chromium.launch({ executablePath: chromePath() });
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 const page = await context.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
@@ -516,9 +504,25 @@ expectEq(
 );
 await shot('12b-sealed-with-divider');
 
+/** The stretch the Writ was dark in brings the While you were away card (Task 7) when there is one: a key closes it. */
+async function closeAway() {
+  for (let i = 0; i < 10; i++) {
+    if ((await holding()).away) {
+      await page.keyboard.press('KeyW');
+      await until((x) => x.away === null, 'the away card closed');
+      return;
+    }
+    await sleep(200);
+  }
+}
+
 // 13. A dark Writ: "Resting".
 console.log('dark:');
 cli('writ:set', '--dark-hours', '1');
+await page.evaluate(() => {
+  window.__iot.holdingScene().refresh();
+});
+await closeAway();
 await useAt(plotUse, 'the field');
 h = await until(
   (x) => x.panelLines?.next === 'Resting while your Writ is dark.',
@@ -539,15 +543,7 @@ await page.evaluate(() => {
   window.__iot.holdingScene().refresh();
 });
 await until((x) => x.plots[0].drawn === 'faded', 'the plot drawn faded');
-// The stretch the Writ was dark in brings the While you were away card (Task 7) when there is one: a key closes it.
-for (let i = 0; i < 10; i++) {
-  if ((await holding()).away) {
-    await page.keyboard.press('KeyW');
-    await until((x) => x.away === null, 'the away card closed');
-    break;
-  }
-  await sleep(200);
-}
+await closeAway();
 await shot('14-faded-plot');
 await useAt(plotUse, 'the field');
 h = await until(

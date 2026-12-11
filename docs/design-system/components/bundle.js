@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"IslandsUI","components":[{"name":"Panel"},{"name":"Button"},{"name":"Tooltip"},{"name":"InventorySlot"},{"name":"WritBar"},{"name":"Inscription"},{"name":"AbilitySlot"},{"name":"HealthBar"},{"name":"PoiseBar"},{"name":"ChargeMeter"},{"name":"Reticle"},{"name":"Sigil"},{"name":"Seal"},{"name":"Prompt"},{"name":"Toast"}]} */
+/* @ds-bundle: {"format":4,"namespace":"IslandsUI","components":[{"name":"Panel"},{"name":"Button"},{"name":"Tooltip"},{"name":"InventorySlot"},{"name":"WritBar"},{"name":"Inscription"},{"name":"AbilitySlot"},{"name":"HealthBar"},{"name":"PoiseBar"},{"name":"ChargeMeter"},{"name":"Reticle"},{"name":"Sigil"},{"name":"Seal"},{"name":"Prompt"},{"name":"Toast"},{"name":"Ring"},{"name":"XpBar"}]} */
 (function () {
   "use strict";
   var OLD = {"א": [".....", ".....", "#...#", ".#.##", "..#..", "##.#.", "#...#", "....."], "ב": [".....", ".....", "####.", "...#.", "...#.", "...#.", "#####", "....."], "ג": ["...", "...", "##.", "..#", "..#", ".##", "#.#", "..."], "ד": [".....", ".....", "#####", "...#.", "...#.", "...#.", "...#.", "....."], "ה": [".....", ".....", "####.", "....#", "#...#", "#...#", "#...#", "....."], "ו": ["..", "..", "##", ".#", ".#", ".#", ".#", ".."], "ז": ["...", "...", "###", ".#.", ".#.", ".#.", ".#.", "..."], "ח": ["......", "......", "#####.", ".#...#", ".#...#", ".#...#", ".#...#", "......"], "ט": [".....", ".....", "#.##.", "#...#", "#...#", ".#..#", ".###.", "....."], "י": ["..", "..", "##", ".#", ".#", "..", "..", ".."], "כ": ["....", "....", "###.", "...#", "...#", "...#", "###.", "...."], "ל": ["#...", "#...", "####", "...#", "...#", "..#.", ".#..", "...."], "מ": ["......", "......", "#..##.", ".###.#", ".#...#", ".#...#", ".#.###", "......"], "נ": ["...", "...", "##.", "..#", "..#", "..#", "###", "..."], "ס": ["......", "......", "#####.", ".#...#", ".#...#", "..#..#", "..###.", "......"], "ע": [".....", ".....", "#...#", ".#..#", "..#.#", "...#.", ".##..", "#...."], "פ": [".....", ".....", ".###.", "#...#", "##..#", "....#", "#####", "....."], "צ": [".....", ".....", "#...#", ".#..#", "..##.", "...#.", "#####", "....."], "ק": ["....", "....", "###.", "...#", "#..#", "#..#", "#.#.", "#..."], "ר": ["....", "....", "###.", "...#", "...#", "...#", "...#", "...."], "ש": [".....", ".....", "#.#.#", "#.#.#", "###.#", "#...#", "####.", "....."], "ת": ["......", "......", "#####.", ".#...#", ".#...#", ".#...#", "##...#", "......"], "ך": ["...", "...", "###", "..#", "..#", "..#", "..#", "..#"], "ם": ["......", "......", "#####.", ".#...#", ".#...#", ".#...#", ".#####", "......"], "ן": ["...", "...", "##.", "..#", "..#", "..#", "..#", "..#"], "ף": ["....", "....", ".##.", "#..#", "##.#", "...#", "...#", "...#"], "ץ": [".....", ".....", "#...#", ".#..#", "..##.", "...#.", "...#.", "...#."]};
@@ -495,9 +495,9 @@
   function Reticle() { return el("span", "io-root io-reticle", Icon("reticle")); }
 
   /* The interact prompt (Game design: Spaces and interaction). Walking within a tile of an interactable, or hovering it,
-     shows its name and the one verb of its type: Look, Talk, Use, Work, Board or Sign. `key` is the current binding's glyph
+     shows its name and the one verb of its type: Look, Talk, Use, Work, Board, Sign or Take (a pickup). `key` is the current binding's glyph
      (E on keyboard, R1 on a pad); the controls screen is the only place that says "press". */
-  var VERBS = { inspect: "Look", talk: "Talk", use: "Use", station: "Work", board: "Board", sign: "Sign" };
+  var VERBS = { inspect: "Look", talk: "Talk", use: "Use", station: "Work", board: "Board", sign: "Sign", pickup: "Take" };
   function Prompt(props) {
     props = props || {};
     var verb = VERBS[props.type] || props.verb || "Look";
@@ -509,22 +509,72 @@
     n.setAttribute("role", "status");
     return n;
   }
-  /* A toast: one line, bottom left above the consumable slots, body font, a small glyph for its kind; fades after 3 s,
-     at most two stack, never takes input. kinds: chart, foot, scratch, tablet, ember, anchor, bell. */
+  /* A toast: one line, bottom left above the consumable slots, body font, a 12 px glyph for its kind from the client's toast glyph sheet
+     (packages/shared/assets/toast-glyphs-12px.png, embedded below as TOAST_GLYPHS, drawn in colour, never tinted); holds 3 s then drops in one frame (no fade), at most two stack,
+     never takes input. kinds (TOAST_KINDS): skill-level (with skill: woodcutting, mining, farming), writ-low, writ-dark, store-full, pack-full. */
+  var TOAST_GLYPHS = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFQAAAAMCAYAAAD8tppbAAACpklEQVR4nO2WsWsTYRjGf9EsgQpHp7aEahavRVu0BQchU4dMGUrQRbBkydYi2D+gmwgRJC5yDoeVChaqYEHIkKlDQVqHHFTtEluCdrEcpOBSicPlu97d910ulwa6+MDB8X7P+3zvPd977x38x0CRCFtIZ3Jtcd9sVJU8LyeK20+OijtIvionbv1BfjIs6dsXk6cv32Mam6QzuXYw0csR2N3eApwNVYWJHMCXZxoo9TeWbku1WTt1VlDXUyzlJb6oScUH2N165uPPZula/9Lcd7J3xgHY+nxIpebXlgwNGjU9pVG3bIlTLOWZmCnSbFQT6UyuXS60MK0rTE9pHZZ/I6E7MVOUHrpYyrO7rbXrli09yKR+CMDX2g+sI03KDeLmyC1ef3jRlZPO5NpBIwUePdQBeL6KVD9ApaZTqYmo7q4JrrJDvd0DdEzyG2Qam8pT/PTxXSLs1RMHEIybBu1iKU/d2pRy1tfszp2mkpTgNXNhfjHSXC/evDKUcdEwKhzaPwHcTlUaeuP3W5Y3vN3mR/DkyoVWR1iX1lU5qjXTQHkIAFMjNpNz1wCvwdHoZuZs9jErdy/7YlqPulevO7Yd7J8yro25pgJc8hL95kDdst0rbKYIfqWmRw70MITNPwHrSGN9ze7ZzIX5xUhOudBiaNTmOLXH0KjtXsepPY5Te5H5956klHG3Q+OaM2gznY+HjPsPtJ7np0Cc17wfHOyfEjYCknCxZpYLLZYNZ3aqdJyu1PqR74qTX47mMBonf87iw+5ef/vSTV60mWL2qnSsnXoszbAuV2Fo1Aacj8q4NubGz+ah7uMHeTLfQVIE45gzSDPDdJqNamKF3n/UnVj8H/te0GxUE5Wa8w+qgvcZEoDyx70b4vLDNESx59E57/5hCPsIR3H/Ae7l2CDRi9asAAAAAElFTkSuQmCC";
+  var TOAST_CELLS = { "skill-woodcutting": 0, "skill-mining": 1, "skill-farming": 2, "writ-low": 3, "writ-dark": 4, "store-full": 5, "pack-full": 6 };
   function Toast(props) {
     props = props || {};
-    var n = el("span", "io-root io-toast", [
-      el("span", "io-toast__glyph", Icon("toast-" + (props.kind || "tablet"))),
-      el("span", "io-toast__text", props.text || "")
-    ]);
+    var kind = props.kind || "pack-full";
+    var name = kind === "skill-level" ? "skill-" + (props.skill || "woodcutting") : kind;
+    var cell = TOAST_CELLS[name] || 0;
+    var g = el("span", "io-toast__glyph");
+    g.style.backgroundImage = "url(" + TOAST_GLYPHS + ")";
+    g.style.backgroundPosition = (-cell * 48) + "px 0";
+    /* Old Letters in the text (the Writ-dark toast reads a word of them) are drawn from the letter sheet through Inscription, as the client
+       does, never set in the text font, which has no Hebrew block and would fall back to a system face. */
+    var t = el("span", "io-toast__text");
+    String(props.text || "").split(/([\u0590-\u05ff]+)/).forEach(function (part) {
+      if (!part) return;
+      if (/^[\u0590-\u05ff]+$/.test(part)) t.appendChild(Inscription({ text: part, state: "ink", label: part }));
+      else t.appendChild(document.createTextNode(part));
+    });
+    var n = el("span", "io-root io-toast", [g, t]);
     n.setAttribute("role", "status");
+    return n;
+  }
+
+  /* The active-action chip's progress ring (client: holdingHud.ts, 7 px radius, whole pixels). value 0..1 sweeps the cycle's
+     share clockwise from 12 o'clock in spark-amber (2 px thick) over a 1 px ui-bevel track. Drawn as pixels at 4x. */
+  function Ring(props) {
+    props = props || {};
+    var v = Math.max(0, Math.min(1, props.value == null ? 0 : props.value)), R = 7, S = R * 2 + 3, c = R + 1;
+    var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 " + S + " " + S); svg.setAttribute("shape-rendering", "crispEdges");
+    svg.style.width = S * 4 + "px"; svg.style.height = S * 4 + "px"; svg.style.display = "block";
+    function px(x, y, color) { var r = document.createElementNS(ns, "rect"); r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", 1); r.setAttribute("height", 1); r.setAttribute("fill", color); svg.appendChild(r); }
+    for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
+      var dx = x + 0.5 - c, dy = y + 0.5 - c, d = Math.sqrt(dx * dx + dy * dy);
+      if (d <= R + 0.5 && d > R - 0.5) px(x, y, "var(--ui-bevel)");
+    }
+    for (var y2 = 0; y2 < S; y2++) for (var x2 = 0; x2 < S; x2++) {
+      var ex = x2 + 0.5 - c, ey = y2 + 0.5 - c, e = Math.sqrt(ex * ex + ey * ey);
+      var a = Math.atan2(ex, -ey); if (a < 0) a += Math.PI * 2;
+      if (e <= R + 0.5 && e > R - 1.5 && a / (Math.PI * 2) < v) px(x2, y2, "var(--spark-amber)");
+    }
+    var n = el("span", "io-root io-ring", svg);
+    n.setAttribute("role", "progressbar"); n.setAttribute("aria-label", "Cycle progress");
+    n.setAttribute("aria-valuenow", String(Math.round(v * 100)));
+    return n;
+  }
+
+  /* The thin XP bar under the skill name (client: holdingHud.ts, 66 x 2 px inside a 1 px ui-outline frame, fill in spark-amber). */
+  function XpBar(props) {
+    props = props || {};
+    var v = Math.max(0, Math.min(1, props.value == null ? 0 : props.value)), w = props.width || 66;
+    var fill = el("span", "io-xp__fill"); fill.style.width = Math.round(w * v) * 4 + "px";
+    var track = el("span", "io-xp__track", fill); track.style.width = w * 4 + "px";
+    var n = el("span", "io-root io-xp", track);
+    n.setAttribute("role", "progressbar"); n.setAttribute("aria-label", "XP to the next level");
+    n.setAttribute("aria-valuenow", String(Math.round(v * 100)));
     return n;
   }
 
   window.IslandsUI = {
     Panel: Panel, Button: Button, Tooltip: Tooltip, InventorySlot: InventorySlot, WritBar: WritBar,
     Inscription: Inscription, spellChoir: spellChoir, choirHand: CHOIR_ORDER, AbilitySlot: AbilitySlot, HealthBar: HealthBar, PoiseBar: PoiseBar,
-    ChargeMeter: ChargeMeter, Reticle: Reticle, Sigil: Sigil, Seal: Seal, Icon: Icon, Prompt: Prompt, Toast: Toast,
+    ChargeMeter: ChargeMeter, Reticle: Reticle, Sigil: Sigil, Seal: Seal, Icon: Icon, Prompt: Prompt, Toast: Toast, Ring: Ring, XpBar: XpBar,
     safeLetters: safeLetters, spellName: spellName, letters: ALEPHBET, seal: SEAL, icons: Object.keys(ICONS)
   };
 })();

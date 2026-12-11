@@ -13,13 +13,25 @@ import {
   touchGlyphs24Sheet,
   TOUCH_GLYPH_LARGE_CELLS,
   TOUCH_GLYPH_LARGE_PX,
+  ITEM_ICON_PX,
+  itemIconProblems,
   ITEMS,
   controllerGlyphsSheet,
   ENGINE_SHEET_DEFAULTS,
   engineSheetMeta,
   hookbladeFxSheet,
+  hangPoint,
+  hungWeaponsSheet,
   paletteData,
+  RACK_PEGS,
+  RACK_SHEET,
+  WEAPON_ROSTER,
+  PLOT_LOOKS_CELLS,
+  plotLooksSheet,
   sheetCellNamed,
+  STATION_ICON_CELLS,
+  STATION_ICON_PX,
+  stationIconsSheet,
   type CellSheet,
   type HookbladeFxSheet,
   type SheetCell,
@@ -50,6 +62,9 @@ const SHEETS: [string, CellSheet & { meta?: { tinted?: boolean } }, (image: stri
   ['touch-glyphs', touchGlyphsSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['touch-glyphs-24', touchGlyphs24Sheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['field-ground', fieldGroundSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
+  ['plot-looks', plotLooksSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
+  ['station-icons', stationIconsSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
+  ['hung-weapons', hungWeaponsSheet, (image) => new URL(`../assets/${image}`, import.meta.url)],
   ['hookblade-fixture', fixtureSheet, (image) => new URL(`./fixtures/${image}`, import.meta.url)],
 ];
 
@@ -249,6 +264,44 @@ describe('the field ground (ART, #123)', () => {
   });
 });
 
+describe('the plot looks (ART, #156)', () => {
+  it('has the clay tile, the corner, the dash and the pebbles, drawn in colour at 1 world px per px', () => {
+    expect(plotLooksSheet.cells.map((c) => c.name)).toEqual([...PLOT_LOOKS_CELLS]);
+    expect(engineSheetMeta(plotLooksSheet).tinted).toBe(false);
+    expect(engineSheetMeta(plotLooksSheet).pixelScale).toBe(1);
+  });
+
+  it('has a square corner, a dash that steps evenly along a 6-tile side, and one seamless pebble cell', () => {
+    const corner = sheetCellNamed(plotLooksSheet, 'corner');
+    const dash = sheetCellNamed(plotLooksSheet, 'dash');
+    const pebbles = sheetCellNamed(plotLooksSheet, 'pebbles');
+    expect(corner?.w).toBe(corner?.h);
+    // A plot is 6 × 6 tiles of 32 world px (holding.json); the dashes fill each side between its two corners.
+    expect((192 - 2 * (corner?.w ?? 0)) % (dash?.w ?? 1)).toBe(0);
+    expect(dash?.h).toBeLessThan(dash?.w ?? 0);
+    expect([pebbles?.w, pebbles?.h]).toEqual([plotLooksSheet.cell, plotLooksSheet.cell]);
+  });
+});
+
+describe('the hung weapons (ART, #158; #256)', () => {
+  it('has one cell per rack weapon in roster order, the grid size, drawn in colour at 1 world px per px', () => {
+    expect(hungWeaponsSheet.cells.map((c) => c.name)).toEqual(WEAPON_ROSTER.map((w) => w.id));
+    for (const c of hungWeaponsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, hungWeaponsSheet.cell.w, hungWeaponsSheet.cell.h]);
+    expect(engineSheetMeta(hungWeaponsSheet)).toEqual({ version: '2', pixelScale: 1, tinted: false });
+  });
+
+  it("puts every cell's hang point inside it, and names the rack's sheet and pegs", () => {
+    for (const c of hungWeaponsSheet.cells) {
+      const p = hangPoint(hungWeaponsSheet, c.name);
+      expect(p, c.name).not.toBeNull();
+      expect(p && p.x >= 0 && p.x < c.w && p.y >= 0 && p.y < c.h, c.name).toBe(true);
+    }
+    expect(hungWeaponsSheet.rack.sheet).toBe(RACK_SHEET);
+    expect(hungWeaponsSheet.rack.pegs).toEqual([...RACK_PEGS]);
+    expect(hangPoint(hungWeaponsSheet, 'no-such-weapon')).toBeNull();
+  });
+});
+
 describe('the toast glyphs (ART, #109; M2 Task 7)', () => {
   it('has one 12 px cell per toast kind, a skill level per skill, drawn in colour', () => {
     expect(toastGlyphsSheet.cells.map((c) => c.name).sort()).toEqual(
@@ -256,6 +309,15 @@ describe('the toast glyphs (ART, #109; M2 Task 7)', () => {
     );
     for (const c of toastGlyphsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, TOAST_GLYPH_PX, TOAST_GLYPH_PX]);
     expect(engineSheetMeta(toastGlyphsSheet).tinted).toBe(false);
+  });
+});
+
+describe('the station icons (ART, #243; #280)', () => {
+  it('has one 16 px cell per kind with an active action, drawn in colour at 1 UI px per px', () => {
+    expect(stationIconsSheet.cells.map((c) => c.name)).toEqual([...STATION_ICON_CELLS]);
+    for (const c of stationIconsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, STATION_ICON_PX, STATION_ICON_PX]);
+    expect(stationIconsSheet.cell).toBe(STATION_ICON_PX);
+    expect(engineSheetMeta(stationIconsSheet)).toEqual({ version: '2', pixelScale: 1, tinted: false });
   });
 });
 
@@ -274,9 +336,20 @@ describe('the touch glyphs (ART, #133; M2 Task 10)', () => {
 });
 
 describe('the item icons (ART, #77)', () => {
-  it('has one 16 px cell per item in items.json but the weapons (they hang on the rack, never in a pane; M2 Task 8), named by its id, and no other', () => {
-    expect(itemIconsSheet.cells.map((c) => c.name).sort()).toEqual(ITEMS.filter((i) => i.kind !== 'weapon').map((i) => i.id).sort());
-    for (const c of itemIconsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, 16, 16]);
+  it('says what is missing as a content problem naming ART: an item with no cell, a cell of the wrong size, a cell with no item', () => {
+    const cell = (name: string, size = 16): { name: string; x: number; y: number; w: number; h: number } => ({ name, x: 0, y: 0, w: size, h: size });
+    expect(ITEM_ICON_PX).toBe(16);
+    expect(itemIconProblems([{ id: 'gin' }, { id: 'ration' }, { id: 'pale-grain' }], { cells: [cell('gin'), cell('pale-grain', 12), cell('old-coin')] })).toEqual([
+      'items[1] (ration): no 16 px cell "ration" in item-icons; ART adds it (art-director)',
+      'items[2] (pale-grain): its item-icons cell is 12 × 12 px, not 16 × 16; ART redraws it (art-director)',
+      'items: item-icons has a cell "old-coin" and no item has that id; ART removes the cell (art-director), or MAIN adds the item (lead-dev)',
+    ]);
+  });
+
+  it('has one 16 px cell per item in items.json, weapons included (#247: the rack panel and pack draw them), named by its id, and no other', () => {
+    // One line per fault, in the content format, naming who fixes it (docs/design/content.md): an icon is ART's.
+    expect(itemIconProblems(ITEMS, itemIconsSheet)).toEqual([]);
+    expect(itemIconsSheet.cells).toHaveLength(ITEMS.length);
     expect(engineSheetMeta(itemIconsSheet).tinted).toBe(false);
   });
 });

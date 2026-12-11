@@ -1,7 +1,10 @@
 import controllerGlyphs from '../assets/controller-glyphs.json' with { type: 'json' };
 import fieldGround from '../assets/field-ground.json' with { type: 'json' };
 import hookbladeFx from '../assets/hookblade-fx.json' with { type: 'json' };
+import hungWeapons from '../assets/hung-weapons.json' with { type: 'json' };
 import itemIcons from '../assets/item-icons.json' with { type: 'json' };
+import plotLooks from '../assets/plot-looks.json' with { type: 'json' };
+import stationIcons from '../assets/station-icons.json' with { type: 'json' };
 import toastGlyphs from '../assets/toast-glyphs.json' with { type: 'json' };
 import touchGlyphs from '../assets/touch-glyphs.json' with { type: 'json' };
 import touchGlyphs24 from '../assets/touch-glyphs-24.json' with { type: 'json' };
@@ -116,6 +119,76 @@ export interface FieldGroundSheet extends CellSheet {
 }
 
 export const fieldGroundSheet: FieldGroundSheet = fieldGround;
+
+/** The plot looks' cells (ART, #156): Kesh's clay tile in the toss (flat, turning, on edge) and the unnamed plot's corner cairn, outline dash and pebbles. */
+export const PLOT_LOOKS_CELLS = ['clay-tile', 'clay-tile-tilt', 'clay-tile-edge', 'corner', 'dash', 'pebbles'] as const;
+export type PlotLooksCell = (typeof PLOT_LOOKS_CELLS)[number];
+
+/**
+ * The plot looks (ART, #156; M2 Task 5's last placeholders retired), drawn
+ * untinted at 1 world px per sheet px: `corner` is the unnamed plot's
+ * north-west cairn (flipped for the other corners), `dash` an 8 × 2 stretch of
+ * its outline (repeated along each side, transposed for the west and east
+ * sides), `pebbles` a seamless `cell`-px scatter tiled over the bare plot, and
+ * the three `clay-tile` frames Kesh's word tile turning in the toss.
+ */
+export interface PlotLooksSheet extends CellSheet {
+  cell: number;
+  meta?: Partial<EngineSheetMeta>;
+}
+
+export const plotLooksSheet: PlotLooksSheet = plotLooks;
+
+/** The station icons' cells (ART, #243): one per station or plot kind with an active action, named by that kind. */
+export const STATION_ICON_CELLS = ['field', 'trees', 'outcrop', 'forge'] as const;
+export type StationIconCell = (typeof STATION_ICON_CELLS)[number];
+/** A station icon's size (UI px): drawn at 1 UI px per px in the active-action chip's icon box. */
+export const STATION_ICON_PX = 16;
+
+/**
+ * The station icons (ART, #243; the chip's initials retired, #280): a 16 px
+ * cell per kind (`field` and `forge` plot kinds, `trees` and `outcrop`
+ * station kinds), drawn in colour with their own outline, untinted, at 1 UI
+ * px per px in the holding HUD's active-action chip. The post, store and rack
+ * have none (they have no active action).
+ */
+export interface StationIconsSheet extends CellSheet {
+  cell: number;
+  meta?: Partial<EngineSheetMeta>;
+}
+
+export const stationIconsSheet: StationIconsSheet = stationIcons;
+
+/** A hung weapon's cell: one per rack weapon, named by its item id, with `hang`, the cord loop's top pixel (cell px), the spot on the peg tip. */
+export interface HungWeaponCell extends SheetCell {
+  points: { hang: number[] };
+}
+
+/**
+ * The hung weapons (ART, #158; the plan in sprites.md "The pegs", hooked up by
+ * #256): one cell per rack weapon (hookblade, sling, keelmaul), in roster
+ * order, drawn untinted at 1 world px per sheet px. `rack` names the rack's
+ * sheet and its pegs: weapon i of the rack (the owned ones, roster order)
+ * hangs from `pegs[i]`, its `hang` point on the peg, drawn after the rack; the
+ * taken weapon's peg stays bare (`hungWeapons` in the client's
+ * game/rackView.ts).
+ */
+export interface HungWeaponsSheet extends CellSheet {
+  cell: { w: number; h: number };
+  meta?: Partial<EngineSheetMeta>;
+  cells: HungWeaponCell[];
+  rack: { sheet: string; pegs: string[]; note?: string };
+}
+
+export const hungWeaponsSheet: HungWeaponsSheet = hungWeapons;
+
+/** A hung weapon's `hang` point (cell px), or null when the sheet has no cell for it or the point is malformed. */
+export function hangPoint(sheet: HungWeaponsSheet, weaponId: string): { x: number; y: number } | null {
+  const p = sheet.cells.find((c) => c.name === weaponId)?.points.hang;
+  if (!p || p.length !== 2) return null;
+  const [x, y] = p;
+  return typeof x === 'number' && typeof y === 'number' ? { x, y } : null;
+}
 
 /** The cell called `name`, or undefined. */
 export function sheetCellNamed(sheet: CellSheet, name: string): SheetCell | undefined {

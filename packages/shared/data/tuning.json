@@ -293,54 +293,95 @@
       "innerRegrowMs": 8000
     }
   },
+  "enemyRules": {
+    "telegraphFloorMs": 400,
+    "lockLeadMs": 170,
+    "dodgeCadenceMs": 640,
+    "damageCeiling": {
+      "light": 12,
+      "medium": 20,
+      "heavy": 24,
+      "bossTier": 26
+    }
+  },
   "consumables": {
     "slots": 2,
     "ration": {
-      "name": "Ration",
       "healFraction": 0.3,
       "durationMs": 5000,
       "stackMax": 5
     }
   },
   "run": {
-    "rooms": [
-      {
-        "waves": [
+    "encounter": "cave",
+    "encounters": {
+      "cave": {
+        "rooms": [
           {
-            "peeling": 3,
-            "nutshell": 0
+            "waves": [
+              {
+                "peeling": 3,
+                "nutshell": 0
+              },
+              {
+                "peeling": 4,
+                "nutshell": 0
+              }
+            ]
           },
           {
-            "peeling": 4,
-            "nutshell": 0
+            "waves": [
+              {
+                "peeling": 4,
+                "nutshell": 0
+              },
+              {
+                "peeling": 5,
+                "nutshell": 0
+              }
+            ]
+          },
+          {
+            "waves": [
+              {
+                "peeling": 4,
+                "nutshell": 1
+              },
+              {
+                "peeling": 4,
+                "nutshell": 2
+              }
+            ]
           }
         ]
       },
-      {
-        "waves": [
+      "nutshells": {
+        "rooms": [
           {
-            "peeling": 4,
-            "nutshell": 0
+            "template": "Core Ring",
+            "waves": [
+              {
+                "nutshell": 1,
+                "peeling": 2
+              },
+              {
+                "nutshell": 2,
+                "peeling": 0
+              }
+            ]
           },
           {
-            "peeling": 5,
-            "nutshell": 0
-          }
-        ]
-      },
-      {
-        "waves": [
-          {
-            "peeling": 4,
-            "nutshell": 1
-          },
-          {
-            "peeling": 4,
-            "nutshell": 2
+            "template": "Spill",
+            "waves": [
+              {
+                "nutshell": 2,
+                "peeling": 3
+              }
+            ]
           }
         ]
       }
-    ],
+    },
     "waveDelayMs": 700,
     "clearDelayMs": 1500,
     "spawnMinDistancePx": 90,
@@ -395,7 +436,8 @@
   },
   "kesh": {
     "tossMs": 600,
-    "tossArcPx": 32
+    "tossArcPx": 32,
+    "wordSpinFrameMs": 75
   },
   "plots": {
     "sealRingMs": 300,

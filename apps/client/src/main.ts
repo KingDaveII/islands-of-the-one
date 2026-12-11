@@ -27,6 +27,8 @@ import { TestScene } from './scenes/TestScene.js';
 import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
+import { choose, encounterField } from './game/encounter.js';
+import { isRackRefusal, serverRuns } from './game/serverRun.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
 import { DebugOverlay } from './ui/debugOverlay.js';
@@ -160,11 +162,27 @@ function startGame(): void {
   const hooks = {
     game,
     scene: activeGame,
-    /** Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room). */
-    startRun(seed: number, weapon = 'hookblade', rooms?: string[]): void {
+    /**
+     * Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room), and
+     * `encounter` picks one of tuning.json's `run.encounters` (EF-6; it stays the picker's choice, as on the start
+     * screen). Signed in, the server starts it first (the slots filled from the pack); resolves once the run's scene
+     * is started.
+     */
+    async startRun(seed: number, weapon = 'hookblade', rooms?: string[], encounter?: string): Promise<void> {
+      // Stopping a run's scene sends its log to the server; the start below waits its turn behind it.
       game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
-      const data: GameData = rooms ? { seed, weapon, rooms } : { seed, weapon };
+      if (encounter !== undefined) tuningStore.set(choose(tuningStore.get(), encounter));
+      // The default encounter is not sent (the server plays it for an absent one, and an older server's guard takes that).
+      const begun = await serverRuns.begin({ seed, weapon, ...encounterField(tuningStore.get()), ...(rooms ? { rooms } : {}) });
+      // The rack refused the weapon (#272): no run plays, and the playtest fails loudly.
+      if (isRackRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
+      const serverRun = begun;
+      const data: GameData = { seed, weapon, ...(rooms ? { rooms } : {}), ...(serverRun ? { serverRun } : {}) };
       game.scene.start('game', data);
+    },
+    /** The latest run the server settled: its replay's status, ticks and hash, and what it settled (null before one). */
+    runSettle() {
+      return serverRuns.last();
     },
     /** The tile room at 1× (its pieces and doors as drawn now) as a PNG data URL, or null outside a run. */
     roomImage(): Promise<string | null> {

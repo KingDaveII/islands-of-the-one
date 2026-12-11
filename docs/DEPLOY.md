@@ -58,8 +58,8 @@ should show the new SHA alone, and a `server` part means the two images are out 
   the workflow only uses `scp` and non-interactive `ssh host 'command'`.
 - SSH on a non-default port, reachable from GitHub-hosted runners.
 - `/opt/islands` owned by `deploy`, containing `.env` with `POSTGRES_PASSWORD=...` (`chmod 600`),
-  and, for the steering app, `STEERING_GITHUB_TOKEN` and `STEERING_PASSWORD_HASH_B64` (optional;
-  [The steering app](#the-steering-app)). The workflow never writes or reads this file; keep it out
+  and, for the steering app, `STEERING_GITHUB_TOKEN`, `STEERING_PASSWORD_HASH_B64` and the three
+  optional lines for PixelLab and the sessions' trigger ([The steering app](#the-steering-app)). The workflow never writes or reads this file; keep it out
   of git.
 - Ports 80/tcp, 443/tcp and 443/udp free for Caddy (nothing else in this stack publishes ports;
   Postgres is only reachable on the compose network).
@@ -163,14 +163,19 @@ the app's answers (no CORS headers, `Cross-Origin-Resource-Policy: same-origin`)
 the app's own `Origin`, the app answers only to its own name (the game's gets 421), and the session
 cookie is `__Host-steering`: host-only, `Secure`, `Path=/`, never sent to the game's name and not
 settable from it. It has a login of its own: one password, David's. What it needs from the VPS is
-two optional lines in `/opt/islands/.env`:
+these optional lines in `/opt/islands/.env`:
 
 | Line                           | What                                                                                     |
 | ------------------------------ | ---------------------------------------------------------------------------------------- |
 | `STEERING_PASSWORD_HASH_B64=…` | The login's password as an argon2id hash, base64url (printed by the CLI below).          |
 | `STEERING_GITHUB_TOKEN=…`      | David's fine-grained token ([the permissions](../apps/steering/README.md#the-token)).    |
+| `STEERING_PIXELLAB_TOKEN=…`    | PixelLab's API token: the app shows the balance (without it, "balance unknown").         |
+| `STEERING_FIRE_URL=…`          | The producer's scheduled task's fire URL (`https://api.anthropic.com/v1/claude_code/…`). |
+| `STEERING_FIRE_TOKEN=…`        | That task's fire token. With both fire lines the app starts the sessions (below).        |
+| `STEERING_FIRE_URL_FABLE=…`    | A second scheduled task's fire URL, the one set to Fable (see "A session on another model"). |
+| `STEERING_FIRE_TOKEN_FABLE=…`  | That task's fire token. The same pair exists for `_OPUS`, `_SONNET` and `_HAIKU`.        |
 
-**The game never goes down because of it.** Both lines default to empty (never `:?`), Caddy does not
+**The game never goes down because of it.** Every line defaults to empty (never `:?`), Caddy does not
 depend on the service, and it is capped at 256 MB and half a CPU. Without the password hash it serves
 only a "Steering is not configured" page (and its health route): no demo, no token. With the hash but
 no token it serves the login and then the demo data, marked as demo. If the container is down, Caddy
@@ -183,8 +188,27 @@ The compose service sets the rest: `STEERING_BASE_PATH=/`, `STEERING_HOST=0.0.0.
 `STEERING_ALLOWED_HOSTS=steer.$STAGING_DOMAIN` (any other `Host`, the game's included, gets 421)
 and `STEERING_TRUST_PROXY=uniquelocal` (the login limits take the visitor's address from Caddy's
 `X-Forwarded-For`, trusted only from the compose network; the service publishes no port). Its logs
-carry no address, cookie, password or hash. Like the game's, the name is never printed by a
+carry no address, cookie, password, hash or token. Like the game's, the name is never printed by a
 workflow: it contains the masked domain.
+
+**The app starts the sessions.** With both fire lines (and the hash and the token: never in demo
+mode) the app's scheduler is on: at each session's time on the calendar in `steering/config.json`
+it claims the session by creating the branch `claude/session-<id>` and starts the scheduled task
+through that trigger (`steering/README.md` → Who starts a session). Without them the scheduler is
+off, nothing starts, and the Calendar tab carries the line "The app cannot start sessions: the
+trigger is not set." The health route says which: `"scheduler": "on"` or `"off"`
+(`deploy.sh --steering-health`). The scheduler runs inside the one steering container, so a
+session is started only while that container is up: a slot missed by more than ten minutes is
+skipped, never run late. Its log lines carry a session's id and what was decided, never a token or
+an address.
+
+**Allow auto-merge must be on** (Settings → General → Pull Requests → "Allow auto-merge"). The
+Calendar tab changes `steering/config.json` through a PR on a `steer/config-…` branch and turns on
+auto-merge, so it lands once the required checks on `main` pass. With the setting off the tab says
+"Allow auto-merge is off in the repository settings" and leaves the PR open for a hand merge. The
+change waits only for the checks the branch rule requires: with none required GitHub reports the PR
+as ready at once and the app merges it straight away. "Automatically delete head branches" is not
+needed: the app deletes its own branches after the merge.
 
 ### David's steps
 
@@ -211,15 +235,26 @@ workflow: it contains the masked domain.
    STEERING_GITHUB_TOKEN=github_pat_…
    ```
 
+   For the PixelLab meter, and so that the app starts the sessions, also (the fire URL and token
+   are shown once, when you add an API trigger to the producer's scheduled task at
+   claude.ai/code/routines):
+
+   ```text
+   STEERING_PIXELLAB_TOKEN=…
+   STEERING_FIRE_URL=https://api.anthropic.com/v1/claude_code/routines/trig_…/fire
+   STEERING_FIRE_TOKEN=sk-ant-oat01-…
+   ```
+
    ```bash
    chmod 600 .env
    ```
 
-3. Merge the PR; staging deploys. Open `https://steer.<the staging address>/` and log in. (If you
+3. On GitHub, turn on Settings → General → Pull Requests → **Allow auto-merge** (the Calendar tab's
+   changes land through it). Merge the PR; staging deploys. Open `https://steer.<the staging address>/` and log in. (If you
    added the lines after the deploy, restart the service first, as in step 4. On the first deploy
    Caddy needs a moment for the new name's certificate.)
 
-4. To change the password or the token later: edit `.env` as in step 2, then recreate only that
+4. To change the password or a token later: edit `.env` as in step 2, then recreate only that
    service (it re-reads `.env`; the game is not touched). As the `deploy` user:
 
    ```bash
@@ -228,6 +263,54 @@ workflow: it contains the masked domain.
 
    which runs `docker compose -f compose.staging.yml --env-file .env --env-file deploy.env up -d
    --no-deps --force-recreate steering`. A restart logs you out everywhere.
+
+### Switching over to the calendar (once, with the calendar slice)
+
+Until this slice the scheduled task started itself at 02:07. From it on, the app starts every
+session. In this order:
+
+1. On the VPS, add the two trigger lines (`STEERING_FIRE_URL`, `STEERING_FIRE_TOKEN`) to
+   `/opt/islands/.env` if they are not there yet (step 2 above), and restart the service (step 4).
+2. Merge the calendar slice's PR; staging deploys.
+3. Open the app's Calendar tab and check that it does **not** carry the line "The app cannot start
+   sessions: the trigger is not set." (or run `bash /opt/islands/deploy.sh --steering-health` and
+   look for `"scheduler":"on"`).
+4. **Then** switch off the 02:07 timer of the scheduled task in Claude Code
+   (claude.ai/code/routines: remove its schedule). Keep the task itself and its API trigger: the
+   app starts it through that.
+
+Do step 4 soon after step 3, and before the next 02:07. A timer run that finds no claimed branch
+writes one line and stops, so most of the time the two are harmless together. But if the timer
+fires just after the app claimed a session at the same minute, both runs can find the branch
+without a PR and work on it at once. The scheduled task's own prompt does not change.
+
+### A session on another model
+
+The task's API trigger cannot choose a model: the model is a setting of the scheduled task. So a
+session whose **producer** should run on another model needs a scheduled task of its own for that
+model. (A role agent's model needs nothing here: the producer passes it along.) Once per model,
+for Fable:
+
+1. In Claude Code (claude.ai/code/routines) create a second scheduled task: the same repository,
+   the same environment and the same one-line prompt as the producer's task, **no schedule**, and
+   the model set to Fable in the prompt box's model selector. Give it a name that says so.
+2. Add an **API trigger** to it. Its fire URL and token are shown once.
+3. On the VPS, add the two lines to `/opt/islands/.env` (as in step 2 above; never anywhere else):
+
+   ```text
+   STEERING_FIRE_URL_FABLE=https://api.anthropic.com/v1/claude_code/routines/trig_…/fire
+   STEERING_FIRE_TOKEN_FABLE=sk-ant-oat01-…
+   ```
+
+4. Restart the service: `bash /opt/islands/deploy.sh --restart-steering`.
+5. In the app, Calendar → a session → Options → Models, set the producer to fable. The session
+   must not say "no task for this model".
+
+The first pair (`STEERING_FIRE_URL`, `STEERING_FIRE_TOKEN`) stays the task for every session that
+names no producer model. For another model use its name in capitals (`_OPUS`, `_SONNET`,
+`_HAIKU`; the compose file passes these four). A session that asks for a model with no task is
+never started on another one: the calendar marks it at once and skips it at its time. The app
+cannot see how much usage a model has left; some plans need usage credits for Fable.
 
 To check it: `bash /opt/islands/deploy.sh --status` (the `steering` row),
 `bash /opt/islands/deploy.sh --steering-health` (its health, asked inside the container) and

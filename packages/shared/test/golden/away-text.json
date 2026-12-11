@@ -1,0 +1,497 @@
+{
+  "constants": {
+    "MET": "מת",
+    "LEVEL_ARROW": "→",
+    "SKILL_JOIN": " · ",
+    "TIDE_MS": 86400000
+  },
+  "duration": [
+    [
+      -5,
+      "0 minutes"
+    ],
+    [
+      0,
+      "0 minutes"
+    ],
+    [
+      540000,
+      "0 minutes"
+    ],
+    [
+      600000,
+      "10 minutes"
+    ],
+    [
+      2399000,
+      "30 minutes"
+    ],
+    [
+      3540000,
+      "50 minutes"
+    ],
+    [
+      3600000,
+      "1 hour"
+    ],
+    [
+      7200000,
+      "2 hours"
+    ],
+    [
+      86340000,
+      "23 hours"
+    ],
+    [
+      86400000,
+      "1 tide"
+    ],
+    [
+      88800000,
+      "1 tide"
+    ],
+    [
+      90000000,
+      "1 tide and 1 hour"
+    ],
+    [
+      97200000,
+      "1 tide and 3 hours"
+    ],
+    [
+      172800000,
+      "2 tides"
+    ],
+    [
+      176400000,
+      "2 tides and 1 hour"
+    ],
+    [
+      255600000,
+      "2 tides and 23 hours"
+    ],
+    [
+      3481200000,
+      "40 tides and 7 hours"
+    ]
+  ],
+  "away": {
+    "TITLE": "While you were away",
+    "PRESS_ANY": "Press anything to wake.",
+    "MORE": "More is waiting at the stations.",
+    "BASKET": "in the basket",
+    "BASKETS": "in the baskets",
+    "KIND": {
+      "field": {
+        "one": "Field",
+        "many": "Fields"
+      },
+      "trees": {
+        "one": "Trees",
+        "many": "Trees"
+      },
+      "outcrop": {
+        "one": "Outcrop",
+        "many": "Outcrop"
+      }
+    },
+    "away": [
+      "Away 0 minutes.",
+      "Away 0 minutes.",
+      "Away 0 minutes.",
+      "Away 10 minutes.",
+      "Away 30 minutes.",
+      "Away 50 minutes.",
+      "Away 1 hour.",
+      "Away 2 hours.",
+      "Away 23 hours.",
+      "Away 1 tide.",
+      "Away 1 tide.",
+      "Away 1 tide and 1 hour.",
+      "Away 1 tide and 3 hours.",
+      "Away 2 tides.",
+      "Away 2 tides and 1 hour.",
+      "Away 2 tides and 23 hours.",
+      "Away 40 tides and 7 hours."
+    ],
+    "made": [
+      "Field: 1 sealed gin, in the basket",
+      "Field: 18 sealed gin, in the basket",
+      "Fields: 1288 sealed gin, in the baskets",
+      "Field: 1 wild sliver, in the basket",
+      "Field: 18 wild slivers, in the basket",
+      "Fields: 1288 wild slivers, in the baskets",
+      "Field: 1 humming glass, in the basket",
+      "Field: 18 humming glass, in the basket",
+      "Fields: 1288 humming glass, in the baskets",
+      "Field: 1 deep glass, in the basket",
+      "Field: 18 deep glass, in the basket",
+      "Fields: 1288 deep glass, in the baskets",
+      "Field: 1 twisted log, in the basket",
+      "Field: 18 twisted logs, in the basket",
+      "Fields: 1288 twisted logs, in the baskets",
+      "Field: 1 black stone, in the basket",
+      "Field: 18 black stone, in the basket",
+      "Fields: 1288 black stone, in the baskets",
+      "Field: 1 streaked stone, in the basket",
+      "Field: 18 streaked stone, in the basket",
+      "Fields: 1288 streaked stone, in the baskets",
+      "Field: 1 grey seeds, in the basket",
+      "Field: 18 grey seeds, in the basket",
+      "Fields: 1288 grey seeds, in the baskets",
+      "Field: 1 pale grain, in the basket",
+      "Field: 18 pale grain, in the basket",
+      "Fields: 1288 pale grain, in the baskets",
+      "Field: 1 ration, in the basket",
+      "Field: 18 rations, in the basket",
+      "Fields: 1288 rations, in the baskets",
+      "Field: 1 hookblade, in the basket",
+      "Field: 18 hookblades, in the basket",
+      "Fields: 1288 hookblades, in the baskets",
+      "Field: 1 sling, in the basket",
+      "Field: 18 slings, in the basket",
+      "Fields: 1288 slings, in the baskets",
+      "Field: 1 keelmaul, in the basket",
+      "Field: 18 keelmauls, in the basket",
+      "Fields: 1288 keelmauls, in the baskets",
+      "Trees: 1 sealed gin, in the basket",
+      "Trees: 18 sealed gin, in the basket",
+      "Trees: 1288 sealed gin, in the baskets",
+      "Trees: 1 wild sliver, in the basket",
+      "Trees: 18 wild slivers, in the basket",
+      "Trees: 1288 wild slivers, in the baskets",
+      "Trees: 1 humming glass, in the basket",
+      "Trees: 18 humming glass, in the basket",
+      "Trees: 1288 humming glass, in the baskets",
+      "Trees: 1 deep glass, in the basket",
+      "Trees: 18 deep glass, in the basket",
+      "Trees: 1288 deep glass, in the baskets",
+      "Trees: 1 twisted log, in the basket",
+      "Trees: 18 twisted logs, in the basket",
+      "Trees: 1288 twisted logs, in the baskets",
+      "Trees: 1 black stone, in the basket",
+      "Trees: 18 black stone, in the basket",
+      "Trees: 1288 black stone, in the baskets",
+      "Trees: 1 streaked stone, in the basket",
+      "Trees: 18 streaked stone, in the basket",
+      "Trees: 1288 streaked stone, in the baskets",
+      "Trees: 1 grey seeds, in the basket",
+      "Trees: 18 grey seeds, in the basket",
+      "Trees: 1288 grey seeds, in the baskets",
+      "Trees: 1 pale grain, in the basket",
+      "Trees: 18 pale grain, in the basket",
+      "Trees: 1288 pale grain, in the baskets",
+      "Trees: 1 ration, in the basket",
+      "Trees: 18 rations, in the basket",
+      "Trees: 1288 rations, in the baskets",
+      "Trees: 1 hookblade, in the basket",
+      "Trees: 18 hookblades, in the basket",
+      "Trees: 1288 hookblades, in the baskets",
+      "Trees: 1 sling, in the basket",
+      "Trees: 18 slings, in the basket",
+      "Trees: 1288 slings, in the baskets",
+      "Trees: 1 keelmaul, in the basket",
+      "Trees: 18 keelmauls, in the basket",
+      "Trees: 1288 keelmauls, in the baskets",
+      "Outcrop: 1 sealed gin, in the basket",
+      "Outcrop: 18 sealed gin, in the basket",
+      "Outcrop: 1288 sealed gin, in the baskets",
+      "Outcrop: 1 wild sliver, in the basket",
+      "Outcrop: 18 wild slivers, in the basket",
+      "Outcrop: 1288 wild slivers, in the baskets",
+      "Outcrop: 1 humming glass, in the basket",
+      "Outcrop: 18 humming glass, in the basket",
+      "Outcrop: 1288 humming glass, in the baskets",
+      "Outcrop: 1 deep glass, in the basket",
+      "Outcrop: 18 deep glass, in the basket",
+      "Outcrop: 1288 deep glass, in the baskets",
+      "Outcrop: 1 twisted log, in the basket",
+      "Outcrop: 18 twisted logs, in the basket",
+      "Outcrop: 1288 twisted logs, in the baskets",
+      "Outcrop: 1 black stone, in the basket",
+      "Outcrop: 18 black stone, in the basket",
+      "Outcrop: 1288 black stone, in the baskets",
+      "Outcrop: 1 streaked stone, in the basket",
+      "Outcrop: 18 streaked stone, in the basket",
+      "Outcrop: 1288 streaked stone, in the baskets",
+      "Outcrop: 1 grey seeds, in the basket",
+      "Outcrop: 18 grey seeds, in the basket",
+      "Outcrop: 1288 grey seeds, in the baskets",
+      "Outcrop: 1 pale grain, in the basket",
+      "Outcrop: 18 pale grain, in the basket",
+      "Outcrop: 1288 pale grain, in the baskets",
+      "Outcrop: 1 ration, in the basket",
+      "Outcrop: 18 rations, in the basket",
+      "Outcrop: 1288 rations, in the baskets",
+      "Outcrop: 1 hookblade, in the basket",
+      "Outcrop: 18 hookblades, in the basket",
+      "Outcrop: 1288 hookblades, in the baskets",
+      "Outcrop: 1 sling, in the basket",
+      "Outcrop: 18 slings, in the basket",
+      "Outcrop: 1288 slings, in the baskets",
+      "Outcrop: 1 keelmaul, in the basket",
+      "Outcrop: 18 keelmauls, in the basket",
+      "Outcrop: 1288 keelmauls, in the baskets"
+    ],
+    "madeUnknown": [
+      "pond: 1 salt reed, in the basket",
+      "pond: 2 salt reed, in the baskets"
+    ],
+    "levels": [
+      "Woodcutting 1 → 2",
+      "Woodcutting 7 → 9",
+      "Woodcutting 199 → 200",
+      "Mining 1 → 2",
+      "Mining 7 → 9",
+      "Mining 199 → 200",
+      "Farming 1 → 2",
+      "Farming 7 → 9",
+      "Farming 199 → 200",
+      "Cooking 1 → 2",
+      "Cooking 7 → 9",
+      "Cooking 199 → 200"
+    ],
+    "writ": [
+      "Writ: less than a day left",
+      "Writ: about a day left",
+      "Writ: about two days left",
+      "Writ: about four days left",
+      "Writ: about six days left"
+    ],
+    "writDark": [
+      "Writ: dark for 0 minutes. It still remembers everything.",
+      "Writ: dark for 0 minutes. It still remembers everything.",
+      "Writ: dark for 0 minutes. It still remembers everything.",
+      "Writ: dark for 10 minutes. It still remembers everything.",
+      "Writ: dark for 30 minutes. It still remembers everything.",
+      "Writ: dark for 50 minutes. It still remembers everything.",
+      "Writ: dark for 1 hour. It still remembers everything.",
+      "Writ: dark for 2 hours. It still remembers everything.",
+      "Writ: dark for 23 hours. It still remembers everything.",
+      "Writ: dark for 1 tide. It still remembers everything.",
+      "Writ: dark for 1 tide. It still remembers everything.",
+      "Writ: dark for 1 tide and 1 hour. It still remembers everything.",
+      "Writ: dark for 1 tide and 3 hours. It still remembers everything.",
+      "Writ: dark for 2 tides. It still remembers everything.",
+      "Writ: dark for 2 tides and 1 hour. It still remembers everything.",
+      "Writ: dark for 2 tides and 23 hours. It still remembers everything.",
+      "Writ: dark for 40 tides and 7 hours. It still remembers everything."
+    ],
+    "writFaded": [
+      "Writ: dark for 2 tides and 1 hour; its outer line has faded.",
+      "Writ: dark for 3 tides and 8 hours; its outer line has faded.",
+      "Writ: dark for 2 tides and 1 hour; its outer 2 lines have faded.",
+      "Writ: dark for 3 tides and 8 hours; its outer 2 lines have faded.",
+      "Writ: dark for 2 tides and 1 hour; its outer 3 lines have faded.",
+      "Writ: dark for 3 tides and 8 hours; its outer 3 lines have faded.",
+      "Writ: dark for 2 tides and 1 hour; its outer 12 lines have faded.",
+      "Writ: dark for 3 tides and 8 hours; its outer 12 lines have faded."
+    ]
+  },
+  "sleep": {
+    "SLEEP": "SLEEP",
+    "HINT": "Lie down to sleep and leave the game. Your holding keeps working while you sleep, until the Writ runs low.",
+    "LYING": "You lie down by the Writ. Its hum is the last thing you hear.",
+    "LYING_DARK": "You lie down by the Writ. It doesn't hum tonight."
+  },
+  "toast": {
+    "WRIT_LOW": "Your Writ has about a day left.",
+    "WRIT_DARK": "Your Writ reads מת.",
+    "PACK_FULL": "Pack full.",
+    "skillLevel": [
+      "Woodcutting 2.",
+      "Woodcutting 200.",
+      "Mining 2.",
+      "Mining 200.",
+      "Farming 2.",
+      "Farming 200."
+    ],
+    "storeFull": [
+      "Store: sealed gin full.",
+      "Store: wild slivers full.",
+      "Store: humming glass full.",
+      "Store: deep glass full.",
+      "Store: twisted logs full.",
+      "Store: black stone full.",
+      "Store: streaked stone full.",
+      "Store: grey seeds full.",
+      "Store: pale grain full.",
+      "Store: rations full.",
+      "Store: hookblades full.",
+      "Store: slings full.",
+      "Store: keelmauls full.",
+      "Store: salt reed full."
+    ]
+  },
+  "fixed": [
+    "While you were away",
+    "Press anything to wake.",
+    "More is waiting at the stations.",
+    "in the basket",
+    "in the baskets",
+    "Field",
+    "Fields",
+    "Trees",
+    "Trees",
+    "Outcrop",
+    "Outcrop",
+    "SLEEP",
+    "Lie down to sleep and leave the game. Your holding keeps working while you sleep, until the Writ runs low.",
+    "You lie down by the Writ. Its hum is the last thing you hear.",
+    "You lie down by the Writ. It doesn't hum tonight.",
+    "Your Writ has about a day left.",
+    "Your Writ reads מת.",
+    "Pack full."
+  ],
+  "cards": {
+    "nothing": [
+      "Away 5 hours.",
+      "Writ: about four days left"
+    ],
+    "minutes": [
+      "Away 40 minutes.",
+      "Writ: about four days left"
+    ],
+    "tides": [
+      "Away 1 tide and 3 hours.",
+      "Writ: about four days left"
+    ],
+    "badDates": [
+      "Away 0 minutes.",
+      "Writ: about four days left"
+    ],
+    "alone writ-post": [
+      "Away 5 hours.",
+      "Writ: about four days left"
+    ],
+    "alone holding-store": [
+      "Away 5 hours.",
+      "Writ: about four days left"
+    ],
+    "alone weapon-rack": [
+      "Away 5 hours.",
+      "Writ: about four days left"
+    ],
+    "alone twisted-trees": [
+      "Away 5 hours.",
+      "Trees: 1 twisted log, in the basket",
+      "Writ: about four days left"
+    ],
+    "alone stone-outcrop": [
+      "Away 5 hours.",
+      "Outcrop: 1 black stone, in the basket",
+      "Writ: about four days left"
+    ],
+    "alone plot-1": [
+      "Away 5 hours.",
+      "Field: 1 pale grain, in the basket",
+      "Writ: about four days left"
+    ],
+    "alone plot-2": [
+      "Away 5 hours.",
+      "Field: 1 pale grain, in the basket",
+      "Writ: about four days left"
+    ],
+    "alone plot-3": [
+      "Away 5 hours.",
+      "Field: 1 pale grain, in the basket",
+      "Writ: about four days left"
+    ],
+    "alone plot-4": [
+      "Away 5 hours.",
+      "Field: 1 pale grain, in the basket",
+      "Writ: about four days left"
+    ],
+    "oneFieldOfSeveral": [
+      "Away 5 hours.",
+      "Field: 14 pale grain, in the basket",
+      "Writ: about four days left"
+    ],
+    "unnamedPlotMakesNothing": [
+      "Away 5 hours.",
+      "Writ: about four days left"
+    ],
+    "everyStation": [
+      "Away 5 hours.",
+      "Fields: 62 pale grain, in the baskets",
+      "Trees: 21 twisted logs, in the basket",
+      "Outcrop: 22 black stone, in the basket",
+      "Writ: about four days left"
+    ],
+    "everySkill": [
+      "Away 5 hours.",
+      "Woodcutting 1 → 3 · Mining 2 → 5 · Farming 3 → 7",
+      "Writ: about four days left"
+    ],
+    "skill woodcutting": [
+      "Away 5 hours.",
+      "Woodcutting 7 → 9",
+      "Writ: about four days left"
+    ],
+    "skill mining": [
+      "Away 5 hours.",
+      "Mining 7 → 9",
+      "Writ: about four days left"
+    ],
+    "skill farming": [
+      "Away 5 hours.",
+      "Farming 7 → 9",
+      "Writ: about four days left"
+    ],
+    "everything": [
+      "Away 5 hours.",
+      "Fields: 62 pale grain, in the baskets",
+      "Trees: 21 twisted logs, in the basket",
+      "Outcrop: 22 black stone, in the basket",
+      "Woodcutting 1 → 3 · Mining 2 → 5 · Farming 3 → 7",
+      "Writ: about four days left"
+    ],
+    "writ 144 h": [
+      "Away 5 hours.",
+      "Writ: about six days left"
+    ],
+    "writ 96 h": [
+      "Away 5 hours.",
+      "Writ: about four days left"
+    ],
+    "writ 48 h": [
+      "Away 5 hours.",
+      "Writ: about two days left"
+    ],
+    "writ 30 h": [
+      "Away 5 hours.",
+      "Writ: about a day left"
+    ],
+    "writ 20 h": [
+      "Away 5 hours.",
+      "Writ: less than a day left"
+    ],
+    "writ 1 h": [
+      "Away 5 hours.",
+      "Writ: less than a day left"
+    ],
+    "writ -5 h": [
+      "Away 5 hours.",
+      "Writ: dark for 5 hours. It still remembers everything."
+    ],
+    "writ -26 h": [
+      "Away 5 hours.",
+      "Writ: dark for 1 tide and 2 hours. It still remembers everything."
+    ],
+    "writ -52 h": [
+      "Away 5 hours.",
+      "Writ: dark for 2 tides and 4 hours; its outer line has faded."
+    ],
+    "writ -216 h": [
+      "Away 5 hours.",
+      "Writ: dark for 9 tides; its outer line has faded."
+    ],
+    "writAnHourLater": [
+      "Away 5 hours.",
+      "Writ: dark for 6 hours. It still remembers everything."
+    ],
+    "unnamedIsland": [
+      "Away 5 hours."
+    ]
+  }
+}

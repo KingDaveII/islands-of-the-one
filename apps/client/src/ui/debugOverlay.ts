@@ -75,11 +75,11 @@ export class DebugOverlay {
     const s = run.state;
     if (this.frame++ % 30 === 0) this.hash = hashRunState(s);
     const last = run.record.inputs[run.record.inputs.length - 1] ?? 0;
-    const entities = 1 + s.husks.length + s.pickups.length;
+    const entities = 1 + s.enemies.length + s.pickups.length;
     this.stats.textContent = [
       `FPS     ${fps.toFixed(0)}`,
       `tick    ${s.tick}`,
-      `entities ${entities} (husks ${s.husks.length}, pickups ${s.pickups.length})`,
+      `entities ${entities} (husks ${s.enemies.length}, pickups ${s.pickups.length})`,
       `seed    ${scene.session.seed}`,
       `input   ${describeInput(decodeInput(last))}`,
       `player  ${s.player.action} t${s.player.t} hp${s.player.hp} buf ${s.player.buffer} charge ${s.player.charge} armor ${s.player.armor}`,

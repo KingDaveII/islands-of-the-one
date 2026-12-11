@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { RUN_HUD_ITEM } from '../game/runHud.js';
 import { Palette } from '../palette.js';
 import { squareSweep } from './pixels.js';
 
@@ -83,8 +84,7 @@ export type IconKind =
   | 'hookblade'
   | 'spark'
   | 'slash'
-  | 'thrust'
-  | 'ration';
+  | 'thrust';
 
 /** Small pixel icons, drawn into a box of `size` px at (x, y). */
 export function icon(
@@ -124,15 +124,6 @@ export function icon(
       c(m + 4, m - 2, 1, 2);
       c(m + 2, m - 2, 2, 1);
       c(m - 7, m - 1, 1, 4);
-      break;
-    case 'ration':
-      // A wrapped bundle.
-      c(m - 4, m - 2, 8, 6);
-      g.fillStyle(Palette.uiPanel, 1);
-      c(m - 1, m - 2, 1, 6);
-      c(m - 4, m + 1, 8, 1);
-      g.fillStyle(color, 1);
-      c(m - 2, m - 4, 4, 2);
       break;
     case 'slash':
       // A quick diagonal cut.
@@ -190,11 +181,37 @@ export interface SlotState {
   locked: boolean;
   /** The frame lights up for this frame (just came back / in use). */
   ready: boolean;
-  /** Small 14×14 (dodge, consumables) or 20×20. */
+  /** Small 14×14 (the dodge slot) or 20×20. */
   small?: boolean;
   active?: boolean;
-  /** An empty consumable slot: sunken, icon dimmed. */
+  /** Drawn sunken, the icon dimmed. */
   empty?: boolean;
+}
+
+/** A consumable slot (UI px): ART's 16 px item icon inside a 1 px outline and a 1 px frame. */
+export const ITEM_SLOT = RUN_HUD_ITEM;
+
+export interface ItemSlotState {
+  /** Nothing to use: no item chosen, or none left. */
+  empty: boolean;
+  /** The frame lights (a Ration heals; an inventory cell is pointed at). */
+  ready: boolean;
+}
+
+/**
+ * ItemSlot (the kit's slot, docs/design-system/m2-ui-kit.md; 20×20, the consumable slots of the HUD and the
+ * inventory): the two states of
+ * art/review/item-icons.png. Holding something it is lit, its inside hollow-below in a hollow-dusk frame;
+ * empty it is sunken, its inside hollow-deep in a hollow-below frame. The frame is in focus while a Ration
+ * heals. The item's icon is an image laid over the 16 px inside at (x + 2, y + 2) (render/itemIcon.ts), in
+ * its own colours in both states; the count is the caller's. `size` draws the same two states larger (the
+ * rack panel's 24 px weapon cells and the inventory's 24 px grid cells, #248), the icon then centred in it.
+ */
+export function itemSlot(g: G, x: number, y: number, s: ItemSlotState, size = ITEM_SLOT): void {
+  g.fillStyle(Palette.uiOutline, 1).fillRect(x, y, size, size);
+  const frame = s.ready ? Palette.uiFocus : s.empty ? Palette.uiBevel : Palette.uiBevelLight;
+  g.fillStyle(frame, 1).fillRect(x + 1, y + 1, size - 2, size - 2);
+  g.fillStyle(s.empty ? Palette.uiPanel : Palette.uiBevel, 1).fillRect(x + 2, y + 2, size - 4, size - 4);
 }
 
 /**

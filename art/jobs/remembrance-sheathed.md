@@ -22,7 +22,7 @@ At creation the player picks a Remembrance (M2 Task 9), and the holding draws th
 |---|---|---|
 | clay | A potter's wrap and a clay-stiffened apron, sleeves rolled | sleeper-ochre #9C5B4A |
 | tide | A salt-stiff sailcloth tunic with a rope belt | hollow-dusk #A99FC4 |
-| wing | A down-lined mantle over a torn harness | sleeper-soil #E3C29E |
+| wing | A down-lined mantle over a torn harness | wheel-brass #C79A3E (moved from sleeper-soil in #121) |
 
 ## Branch and PR
 - Branch `art/<rem>-sheathed` from the latest `main`; never push to main.

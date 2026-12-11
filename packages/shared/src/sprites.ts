@@ -290,7 +290,7 @@ export const SPRITE_FACINGS = ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'] as co
 export type SpriteFacing = (typeof SPRITE_FACINGS)[number];
 /** The facings of a 4-facing animation (hit, death, carry); the engine maps diagonals to the nearest. */
 export const SPRITE_FACINGS_4: readonly SpriteFacing[] = ['S', 'E', 'N', 'W'];
-/** The facings of `sit`. */
+/** The facings of `sit` and `lie_down`: S or E, by the angle to the Writ post behind the Kindled's back. */
 export const SPRITE_FACINGS_2: readonly SpriteFacing[] = ['S', 'E'];
 
 /** The milestones an animation table row can belong to, in order. */
@@ -430,8 +430,11 @@ const requiredSpec = (name: string, frames: number, fps: number, loop: boolean):
  * erases the blade from the combat sheet's own frames, so the two match frame
  * for frame. Its five roaming rows have the same counts, rates and playback
  * as `KINDLED_ANIMS`' and are its finished-sheet rule (`required`); no
- * `run_back` (backpedalling is combat only). Carry and sit live here (M2,
- * optional until `REQUIRED_MILESTONE` is M2), and the M2 station animations
+ * `run_back` (backpedalling is combat only). Carry, sit and lie_down live
+ * here (M2, optional until `REQUIRED_MILESTONE` is M2; `lie_down`, David
+ * 2026-12-07 on #168: from the `sit` pose to lying with the head towards the
+ * post, played once and held, in sit's two facings, so sleep can play sit
+ * then lie_down without turning round), and the M2 station animations
  * join them. The combat sheet keeps combat only: 2048 × 2048 holds 525 cells
  * and kindled-ash uses 456.
  */
@@ -444,6 +447,7 @@ export const KINDLED_SHEATHED_ANIMS: readonly SpriteAnimSpec[] = [
   spec('carry_idle', 2, 2, true, false, SPRITE_FACINGS_4, 'M2'),
   spec('carry_walk', 6, 10, true, false, SPRITE_FACINGS_4, 'M2'),
   spec('sit', 1, 0, false, true, SPRITE_FACINGS_2, 'M2'),
+  spec('lie_down', 3, 6, false, true, SPRITE_FACINGS_2, 'M2'),
 ];
 
 /** The suffix of a Kindled's sheathed sheet: `kindled-ash` → `kindled-ash-sheathed`. */

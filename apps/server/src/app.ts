@@ -27,6 +27,8 @@ export interface AppOptions {
   loginThrottle?: ApiOptions['loginThrottle'];
   /** Wall clock for sessions (tests move it). */
   now?: Clock;
+  /** Playtest runs: rooms from the client, no pace check (see Config.playtestRuns; off unless set). */
+  playtestRuns?: boolean;
 }
 
 export interface App {
@@ -51,6 +53,7 @@ export async function createApp({
   rateLimit = DEFAULT_RATE_LIMITS,
   loginThrottle = DEFAULT_LOGIN_THROTTLE,
   now = () => new Date(),
+  playtestRuns = false,
 }: AppOptions): Promise<App> {
   const matchmaking = createNodeMatchmakingMiddleware();
   const http = Fastify({
@@ -84,6 +87,7 @@ export async function createApp({
     now,
     rateLimit,
     loginThrottle,
+    playtestRuns,
   });
 
   const transport = new WebSocketTransport();

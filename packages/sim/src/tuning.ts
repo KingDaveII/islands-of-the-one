@@ -164,6 +164,30 @@ export interface WeaponRosterEntry {
 export const WEIGHT_CLASSES = ['light', 'medium', 'heavy'] as const;
 export type WeightClass = (typeof WEIGHT_CLASSES)[number];
 
+/**
+ * The enemy families. A family shares a state machine and a tuning block;
+ * only the Husks have either yet (docs/tasks/enemy-families-plan.md), and only
+ * the Husks are drawn to carried Sparkglass.
+ */
+export const ENEMY_FAMILIES = ['husk', 'unwritten', 'choir', 'dreamSpawn'] as const;
+export type EnemyFamily = (typeof ENEMY_FAMILIES)[number];
+
+/**
+ * Every enemy kind the sim can run, in the order a wave spawns them (heaviest
+ * first, as M1 did: Nutshells, then Peelings). A new kind is a row here and in
+ * `ENEMY_FAMILY`, compiled into `Params.enemies`; append it, so the order of
+ * the kinds before it never moves.
+ */
+export const ENEMY_KINDS = ['nutshell', 'peeling'] as const;
+export type EnemyKind = (typeof ENEMY_KINDS)[number];
+
+export const ENEMY_FAMILY: Record<EnemyKind, EnemyFamily> = { nutshell: 'husk', peeling: 'husk' };
+
+export function isEnemyKind(k: string): k is EnemyKind {
+  return (ENEMY_KINDS as readonly string[]).includes(k);
+}
+
+/** A Husk's tuning (`husks.<kind>`): one attack, timed as startup / active / recovery. */
 export interface HuskTuning {
   radiusPx: number;
   /** Shell layers, outermost first. */
@@ -208,11 +232,12 @@ export interface NutshellTuning extends HuskTuning {
   innerRegrowMs: number;
 }
 
+/** A consumable's effect; its name and card are the item's (items.json, the same id). */
 export interface ConsumableTuning {
-  name: string;
   /** Fraction of max HP healed over `durationMs`. */
   healFraction: number;
   durationMs: number;
+  /** The most one consumable slot holds (the slot's cap, not the item's). */
   stackMax: number;
 }
 
@@ -222,9 +247,45 @@ export interface ChestTuning {
   count: number;
 }
 
-export interface WaveTuning {
-  peeling: number;
-  nutshell: number;
+/**
+ * A wave: how many of each enemy kind it spawns, keyed by kind. A kind left
+ * out is none, so M1's `{ peeling, nutshell }` waves (the frozen fixture and
+ * every older record) are waves of this shape.
+ */
+export type WaveTuning = Partial<Record<EnemyKind, number>>;
+
+/**
+ * One room of an encounter: its waves, and optionally the room template it
+ * plays in, by name (rooms.json). Without a template the room is the one the
+ * seed picked for that place in the run (every room of `cave`).
+ */
+export interface EncounterRoomTuning {
+  template?: string;
+  waves: WaveTuning[];
+}
+
+/** A named encounter (EF-6, docs/design/combat.md §9): its rooms in order, each with its waves. */
+export interface EncounterTuning {
+  rooms: EncounterRoomTuning[];
+}
+
+/** The encounter a run plays when its tuning names none: today's run. */
+export const DEFAULT_ENCOUNTER = 'cave';
+
+/**
+ * The rules every enemy attack in the data keeps (GAME DESIGN's four rules;
+ * docs/design/combat.md §8). Checked from the data by `enemyRuleProblems` in
+ * @iot/shared; the sim does not read them yet.
+ */
+export interface EnemyRulesTuning {
+  /** The shortest startup (telegraph) an attack that can hurt may have. */
+  telegraphFloorMs: number;
+  /** An attack stops tracking at least this long before its active frames. */
+  lockLeadMs: number;
+  /** The dodge's start-to-start time: two hits the same dodge must answer are at least this far apart. */
+  dodgeCadenceMs: number;
+  /** The most one hit may take, by the enemy's weight class; `bossTier` is a boss pattern's exception. */
+  damageCeiling: Record<WeightClass, number> & { bossTier: number };
 }
 
 export interface Tuning {
@@ -295,12 +356,27 @@ export interface Tuning {
     peeling: PeelingTuning;
     nutshell: NutshellTuning;
   };
+  /** Absent in records made before the block existed; nothing in the sim reads it yet. */
+  enemyRules?: EnemyRulesTuning;
   consumables: {
     slots: number;
     ration: ConsumableTuning;
   };
   run: {
-    rooms: { waves: WaveTuning[] }[];
+    /**
+     * The named encounters (EF-6), by name. A run plays `encounters[encounter]`
+     * (`DEFAULT_ENCOUNTER` when `encounter` is absent); the run record carries
+     * the choice in the tuning it already stores.
+     */
+    encounters?: Record<string, EncounterTuning>;
+    /** Which of `encounters` the run plays. */
+    encounter?: string;
+    /**
+     * The one encounter of records made before EF-6 (the frozen fixture and
+     * older runs): read only when `encounters` is absent; a tuning with both is
+     * refused.
+     */
+    rooms?: { waves: WaveTuning[] }[];
     chests: ChestTuning[];
     /** A chest is a solid round pillar of this radius (GAME DESIGN 2026-10-17): it blocks the Kindled and every Husk alike. */
     chestRadiusPx: number;
@@ -399,14 +475,16 @@ export interface Heavy {
 
 export interface Consumable {
   id: string;
-  name: string;
   /** Permille of max HP. */
   heal: number;
   duration: number;
   stackMax: number;
 }
 
-export interface HuskParams {
+/** One row of the enemy table (`Params.enemies`): what the generic enemy code reads for a kind. */
+export interface EnemyParams {
+  kind: EnemyKind;
+  family: EnemyFamily;
   radius: number;
   weightClass: WeightClass;
   shell: number[];
@@ -415,7 +493,7 @@ export interface HuskParams {
   accel: number;
   friction: number;
   mass: number;
-  /** Permille of a pull/knockback distance this husk actually moves. */
+  /** Permille of a pull/knockback distance this enemy actually moves. */
   kbScale: number;
   attackRange: number;
   startup: number;
@@ -435,6 +513,9 @@ export interface HuskParams {
   /** Ticks after its last hit before the innermost layer regrows (0 = never). */
   innerRegrow: number;
 }
+
+/** A wave, compiled: a count for every kind (0 for one the data leaves out). */
+export type Wave = Record<EnemyKind, number>;
 
 export interface Params {
   player: {
@@ -469,20 +550,36 @@ export interface Params {
     /** Always three slots. */
     abilities: Ability[];
   };
+  /**
+   * The enemy table: one row per kind, whatever its family. Everything that
+   * is not a family's own state machine reads an enemy's numbers from here
+   * (`enemyParams`).
+   */
+  enemies: Record<EnemyKind, EnemyParams>;
+  /**
+   * The Husks' block. `breakCore` and `knockbackTicks` are the poise and
+   * knockback rules every enemy shares (their data keys are
+   * `husks.shellBreakCoreFactor` and `husks.knockbackMs`); the aggro is the
+   * Husk family's alone. `peeling` and `nutshell` are those kinds' rows of
+   * the table with the numbers only their own attacks read.
+   */
   husks: {
     aggroPer: number;
     aggroMax: number;
     breakCore: number;
     knockbackTicks: number;
-    peeling: HuskParams & { lungeSpeed: number; hitPad: number };
-    nutshell: HuskParams & { slamRadius: number; slamOffset: number };
+    peeling: EnemyParams & { lungeSpeed: number; hitPad: number };
+    nutshell: EnemyParams & { slamRadius: number; slamOffset: number };
   };
   consumables: {
     slots: number;
     kinds: Consumable[];
   };
   run: {
-    rooms: { waves: WaveTuning[] }[];
+    /** The encounter played (EF-6): its name (`legacy` for a pre-EF-6 tuning) and its rooms. */
+    encounter: string;
+    /** Each room's waves, and its template by name where the encounter names one. */
+    rooms: { template?: string; waves: Wave[] }[];
     chests: { item: string; count: number }[];
     chestRadius: number;
     /** A chest opens within this (units) of the Kindled's edge. */
@@ -605,19 +702,31 @@ function heavy(h: HeavyTuning, lightDamage: number): Heavy {
   };
 }
 
+/** A wave's counts for every kind; a key that is no enemy kind is refused, never dropped. */
+function wave(w: WaveTuning): Wave {
+  for (const key of Object.keys(w)) {
+    if (!isEnemyKind(key)) throw new Error(`unknown enemy kind "${key}" in a wave`);
+  }
+  return {
+    nutshell: Math.max(0, int(w.nutshell ?? 0)),
+    peeling: Math.max(0, int(w.peeling ?? 0)),
+  };
+}
+
 function consumable(id: string, c: ConsumableTuning): Consumable {
   return {
     id,
-    name: c.name,
     heal: Math.max(0, toPermille(c.healFraction)),
     duration: Math.max(1, msToTicks(c.durationMs)),
     stackMax: Math.max(1, int(c.stackMax)),
   };
 }
 
-function husk(h: HuskTuning, classes: Record<WeightClass, number>): HuskParams {
+function husk(kind: EnemyKind, h: HuskTuning, classes: Record<WeightClass, number>): EnemyParams {
   if (!isWeightClass(h.weightClass)) throw new Error(`unknown weight class "${h.weightClass}"`);
   return {
+    kind,
+    family: ENEMY_FAMILY[kind],
     radius: pxToUnits(h.radiusPx),
     weightClass: h.weightClass,
     shell: h.shell.map(int),
@@ -646,9 +755,55 @@ function husk(h: HuskTuning, classes: Record<WeightClass, number>): HuskParams {
   };
 }
 
+/** The name `encounterOf` gives the one encounter of a tuning made before EF-6 (`run.rooms`). */
+export const LEGACY_ENCOUNTER = 'legacy';
+
+/** The encounters a tuning offers, by name, in the data's order (none for a pre-EF-6 tuning). */
+export function encounterNames(t: Tuning): string[] {
+  return Object.keys(t.run.encounters ?? {});
+}
+
+/**
+ * The encounter a tuning plays: `run.encounters[run.encounter]` (the default
+ * `cave` when `run.encounter` is absent), or the old `run.rooms` of a tuning
+ * made before EF-6. Throws on a name the tuning has no encounter for, and on
+ * a tuning with both (which of the two it meant can't be told). The rooms
+ * returned are the tuning's own (not a copy).
+ */
+export function encounterOf(t: Tuning): EncounterTuning & { name: string } {
+  const { encounters, rooms } = t.run;
+  if (encounters) {
+    if (rooms) throw new Error('run has both "encounters" and the old "rooms"');
+    const name = t.run.encounter ?? DEFAULT_ENCOUNTER;
+    const e = Object.prototype.hasOwnProperty.call(encounters, name) ? encounters[name] : undefined;
+    if (!e) throw new Error(`unknown encounter "${name}"`);
+    return { name, rooms: e.rooms };
+  }
+  if (!rooms) throw new Error('run has no encounters');
+  return { name: LEGACY_ENCOUNTER, rooms };
+}
+
+/** A copy of the tuning that plays `name` (one of its `encounters`); throws on an unknown name. */
+export function withEncounter(t: Tuning, name: string): Tuning {
+  const out: Tuning = { ...t, run: { ...t.run, encounter: name } };
+  encounterOf(out);
+  return out;
+}
+
 /** True when the roster offers this weapon and it has data. */
 export function isWeaponAvailable(t: Tuning, weaponId: string): boolean {
   return t.weaponRoster.some((w) => w.id === weaponId && !w.locked) && weaponId in t.weapons;
+}
+
+/**
+ * The consumables a run knows, compiled from the tuning (no weapon needed).
+ * Each slot is capped at `stackMax` = max(1, round(tuning stackMax)). The
+ * server fills the slots with `slotCap` from @iot/shared, which uses the
+ * same rounding (apps/server/test/runs.test.ts checks they agree); if they
+ * ever differed, the sim's cap wins, since `createRun` caps what it is given.
+ */
+export function consumableKinds(t: Tuning): Consumable[] {
+  return [consumable('ration', t.consumables.ration)];
 }
 
 /** Convert tuning (human units) into integer sim parameters for one weapon. */
@@ -657,10 +812,22 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
   if (!weapon) throw new Error(`unknown weapon "${weaponId}"`);
   if (weapon.light.length === 0) throw new Error('weapon needs at least one light strike');
   if (weapon.abilities.length !== ABILITY_SLOTS) throw new Error(`weapon needs exactly ${ABILITY_SLOTS} ability slots`);
-  if (t.run.rooms.length === 0) throw new Error('run needs at least one room');
+  const encounter = encounterOf(t);
+  if (encounter.rooms.length === 0) throw new Error('run needs at least one room');
   const pTun = t.husks.peeling;
   const nTun = t.husks.nutshell;
   const classes = t.husks.weightClasses;
+  const peeling = {
+    ...husk('peeling', pTun, classes),
+    lungeSpeed: speedToUnits(pTun.lungeSpeed),
+    hitPad: pxToUnits(pTun.hitPadPx),
+  };
+  const nutshell = {
+    ...husk('nutshell', nTun, classes),
+    slamRadius: pxToUnits(nTun.slamRadiusPx),
+    slamOffset: pxToUnits(nTun.slamOffsetPx),
+    innerRegrow: msToTicks(nTun.innerRegrowMs),
+  };
   return {
     player: {
       radius: pxToUnits(t.player.radiusPx),
@@ -703,30 +870,24 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
       heavy: heavy(weapon.heavy, (weapon.light[0] as StrikeTuning).damage),
       abilities: weapon.abilities.map(ability),
     },
+    enemies: { nutshell, peeling },
     husks: {
       aggroPer: toPermille(t.husks.aggroPerSparkglass),
       aggroMax: toPermille(t.husks.aggroMax),
       breakCore: toPermille(t.husks.shellBreakCoreFactor),
       knockbackTicks: Math.max(1, msToTicks(t.husks.knockbackMs)),
-      peeling: {
-        ...husk(pTun, classes),
-        lungeSpeed: speedToUnits(pTun.lungeSpeed),
-        hitPad: pxToUnits(pTun.hitPadPx),
-      },
-      nutshell: {
-        ...husk(nTun, classes),
-        slamRadius: pxToUnits(nTun.slamRadiusPx),
-        slamOffset: pxToUnits(nTun.slamOffsetPx),
-        innerRegrow: msToTicks(nTun.innerRegrowMs),
-      },
+      peeling,
+      nutshell,
     },
     consumables: {
       slots: Math.max(1, int(t.consumables.slots)),
-      kinds: [consumable('ration', t.consumables.ration)],
+      kinds: consumableKinds(t),
     },
     run: {
-      rooms: t.run.rooms.map((r) => ({
-        waves: r.waves.map((w) => ({ peeling: int(w.peeling), nutshell: int(w.nutshell) })),
+      encounter: encounter.name,
+      rooms: encounter.rooms.map((r) => ({
+        ...(r.template !== undefined ? { template: r.template } : {}),
+        waves: r.waves.map(wave),
       })),
       chests: t.run.chests.map((c) => ({ item: c.item, count: Math.max(0, int(c.count)) })),
       chestRadius: pxToUnits(t.run.chestRadiusPx),

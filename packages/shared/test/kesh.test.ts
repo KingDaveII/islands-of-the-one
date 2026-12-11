@@ -137,7 +137,7 @@ describe('kesh.json', () => {
         'unknown field(s) extra',
         'afterNaming[0]: who must be one of kesh, narrator, hint',
         'afterNaming[0]: text must be a non-empty string',
-        'afterNaming[2]: the fonts can\'t draw "✦" (don\'t change the text; flag it)',
+        'afterNaming[2]: the fonts can\'t draw "✦"; don\'t change the text, flag it to LORE',
         'afterNaming[2]: only must be one of first-sliver, tide-taken',
         'afterNaming must carry exactly one toss, the word',
         'tideSliver must carry exactly one toss, a sliver',

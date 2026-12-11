@@ -69,6 +69,20 @@ services:
     environment:
       STEERING_GITHUB_TOKEN: ${STEERING_GITHUB_TOKEN:-}
       STEERING_PASSWORD_HASH_B64: ${STEERING_PASSWORD_HASH_B64:-}
+      # Optional: the PixelLab meter and the "Run once more" key (empty: not shown).
+      STEERING_PIXELLAB_TOKEN: ${STEERING_PIXELLAB_TOKEN:-}
+      STEERING_FIRE_URL: ${STEERING_FIRE_URL:-}
+      STEERING_FIRE_TOKEN: ${STEERING_FIRE_TOKEN:-}
+      # Optional: one further scheduled task per producer model (docs/DEPLOY.md → A session on
+      # another model). Compose passes only the names listed here.
+      STEERING_FIRE_URL_FABLE: ${STEERING_FIRE_URL_FABLE:-}
+      STEERING_FIRE_TOKEN_FABLE: ${STEERING_FIRE_TOKEN_FABLE:-}
+      STEERING_FIRE_URL_OPUS: ${STEERING_FIRE_URL_OPUS:-}
+      STEERING_FIRE_TOKEN_OPUS: ${STEERING_FIRE_TOKEN_OPUS:-}
+      STEERING_FIRE_URL_SONNET: ${STEERING_FIRE_URL_SONNET:-}
+      STEERING_FIRE_TOKEN_SONNET: ${STEERING_FIRE_TOKEN_SONNET:-}
+      STEERING_FIRE_URL_HAIKU: ${STEERING_FIRE_URL_HAIKU:-}
+      STEERING_FIRE_TOKEN_HAIKU: ${STEERING_FIRE_TOKEN_HAIKU:-}
       STEERING_BASE_PATH: /
       STEERING_HOST: 0.0.0.0
       # Only its own name: requests with the game's Host get 421.

@@ -9,6 +9,9 @@ import {
   controlPx,
   isTap,
   notePlace,
+  POINTER_GEAR_GAP,
+  POINTER_GEAR_PX,
+  pointerLayout,
   stickKnob,
   stickVector,
   TOUCH,
@@ -19,7 +22,7 @@ import {
   type TouchMode,
 } from './touchLayout.js';
 import { quantizeMove } from './quantize.js';
-import { LEAVE_RUN_AGAIN } from './tapAgain.js';
+import { LEAVE_RUN_LINES } from './tapAgain.js';
 import { deviceSize, fitUi, fitWorldView, viewInUi, type Rect } from './view.js';
 
 /** The four test screens (M2 Task 10): CSS size and device pixel ratio. */
@@ -52,7 +55,7 @@ function setup(w: number, h: number, dpr: number) {
     // The panels' drop shadow is a pixel below each.
     run: Object.values(run).map((r) => ({ ...r, h: r.h + 1 })),
   };
-  return { screen, avoid };
+  return { screen, avoid, holding, run };
 }
 
 function layoutFor(
@@ -161,7 +164,7 @@ describe.each(SCREENS)("the gear's tap-again line on the %s (ART on #136)", (_na
     const { layout } = layoutFor('run', w, h, dpr, ['ability1']);
     const gear = layout.controls.find((c) => c.id === 'gear');
     if (!gear) throw new Error('no gear');
-    const nw = measureText(tiny5Font, LEAVE_RUN_AGAIN) + 8;
+    const nw = Math.max(...Object.values(LEAVE_RUN_LINES).map((l) => measureText(tiny5Font, l))) + 8;
     const at = notePlace(layout, 'gear', nw, 14);
     if (!at) throw new Error('no place');
     expect(at.y).toBe(Math.round(gear.cy - 7));
@@ -170,6 +173,73 @@ describe.each(SCREENS)("the gear's tap-again line on the %s (ART on #136)", (_na
     // Against the gear when it fits there.
     if (gear.rect.x - nw >= 0 && !layout.controls.some((c) => c !== gear && overlaps(c.rect, { ...at, x: gear.rect.x - nw })))
       expect(at.x + at.w).toBe(gear.rect.x);
+  });
+});
+
+/** Desktop windows for the gear with a mouse or a pad (#244): CSS size and device pixel ratio. */
+const DESKTOPS: [name: string, w: number, h: number, dpr: number][] = [
+  ['960×540 @ 1 (the smoke test)', 960, 540, 1],
+  ['1280×720 @ 1', 1280, 720, 1],
+  ['1440×810 @ 1', 1440, 810, 1],
+  ['1920×1080 @ 1', 1920, 1080, 1],
+  ['laptop 1440×900 @ 2', 1440, 900, 2],
+];
+
+describe.each(DESKTOPS)('the menu gear with a mouse or a pad on %s (GAME DESIGN, Controls → Menu, #244)', (_name, w, h, dpr) => {
+  const inside = (r: Rect, screen: { w: number; h: number }): boolean => r.x >= 0 && r.y >= 0 && r.x + r.w <= screen.w && r.y + r.h <= screen.h;
+
+  it('the holding: the gear alone, beside the purse (left of it, top-aligned), clear of every HUD panel; a click on it finds it', () => {
+    const { screen, avoid, holding } = setup(w, h, dpr);
+    const layout = pointerLayout(screen, { anchor: holding.purse, avoid: avoid.holding });
+    expect(layout.controls.map((c) => c.id)).toEqual(['gear']);
+    const gear = layout.controls[0];
+    if (!gear) throw new Error('no gear');
+    expect(gear.size).toBe(POINTER_GEAR_PX);
+    expect(gear.rect).toEqual({ x: holding.purse.x - POINTER_GEAR_GAP - POINTER_GEAR_PX, y: holding.purse.y, w: 20, h: 20 });
+    expect(inside(gear.rect, screen)).toBe(true);
+    for (const a of avoid.holding) expect(overlaps(gear.rect, a)).toBe(false);
+    // The click: on the gear it is the gear's; on the purse beside it, nothing of the layer's.
+    expect(controlAt(layout, gear.cx, gear.cy)?.id).toBe('gear');
+    expect(controlAt(layout, gear.rect.x, gear.rect.y)?.id).toBe('gear');
+    expect(controlAt(layout, holding.purse.x + 2, holding.purse.y + 2)).toBeNull();
+    expect(controlAt(layout, gear.rect.x + gear.rect.w, gear.cy)).toBeNull();
+  });
+
+  it("build mode: the side list over the purse pushes the gear to the list's left, never under it", () => {
+    const { screen, avoid, holding } = setup(w, h, dpr);
+    const list: Rect = { x: holding.purse.x + holding.purse.w - 150, y: holding.purse.y, w: 150, h: 160 };
+    const layout = pointerLayout(screen, { anchor: holding.purse, avoid: [...avoid.holding, list] });
+    const gear = layout.controls[0];
+    if (!gear) throw new Error('no gear');
+    expect(overlaps(gear.rect, list)).toBe(false);
+    expect(gear.rect.x + gear.rect.w).toBe(list.x - POINTER_GEAR_GAP);
+    expect(gear.rect.y).toBe(holding.purse.y);
+  });
+
+  it("a run: the gear left of the room counter, top right, and the tap-again line left of the gear, off the counter's panel", () => {
+    const { screen, avoid, run } = setup(w, h, dpr);
+    const layout = pointerLayout(screen, { anchor: run.tr, avoid: avoid.run });
+    const gear = layout.controls[0];
+    if (!gear) throw new Error('no gear');
+    expect(gear.rect).toEqual({ x: run.tr.x - POINTER_GEAR_GAP - POINTER_GEAR_PX, y: run.tr.y, w: 20, h: 20 });
+    expect(gear.cx).toBeGreaterThan(screen.w / 2);
+    for (const a of avoid.run) expect(overlaps(gear.rect, a)).toBe(false);
+    const nw = Math.max(...Object.values(LEAVE_RUN_LINES).map((l) => measureText(tiny5Font, l))) + 8;
+    const at = notePlace(layout, 'gear', nw, 14);
+    if (!at) throw new Error('no place');
+    expect(at.x + at.w).toBe(gear.rect.x);
+    expect(overlaps(at, run.tr)).toBe(false);
+    expect(overlaps(at, run.tl)).toBe(false);
+  });
+});
+
+describe('the menu gear with no panel to sit beside', () => {
+  it('takes the top-right corner at the HUD inset', () => {
+    const screen = { w: 480, h: 270, cssPerUi: 4 };
+    for (const anchor of [null, { x: 0, y: 0, w: 0, h: 0 }]) {
+      const gear = pointerLayout(screen, { anchor }).controls[0];
+      expect(gear?.rect).toEqual({ x: 480 - 8 - 20, y: 8, w: 20, h: 20 });
+    }
   });
 });
 

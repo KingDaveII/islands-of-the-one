@@ -11,6 +11,7 @@
  *   .lamp, .toast.
  */
 @import './tokens.css';
+@import './scene.css';
 
 @font-face {
   font-family: Silkscreen;
@@ -79,22 +80,54 @@ h2 {
   font: 16px/24px var(--label);
 }
 
-/* --- the ground: the Hollow, pale bands with hard edges drifting down in steps ------------- */
+/* --- the ground: the island's edge, its sand, and the foggy Hollow beyond ------------------- */
 
+/*
+ * The scene (src/client/scene.svg, drawn by tools/scene.py, put into every page by
+ * vite.config.ts) is fixed behind the content and covers the window; `xMidYMax slice` keeps the
+ * island's edge at the bottom and cuts the sky on wide or short windows. Its colours are in
+ * scene.css, from the same script. Its motion (the fog drifts left in four layers, the shards
+ * bob, a grain falls from the rim, a piece of sparkglass glints) is in its markup and played by
+ * ground.ts, a step at a time, not by CSS animations: Chrome composites a transform animation of
+ * an SVG part and blurs its pixels.
+ */
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--hollow-light)
-    repeating-linear-gradient(
-      180deg,
-      var(--hollow-light) 0 96px,
-      var(--hollow-lavender) 96px 144px,
-      var(--hollow-light) 144px 216px,
-      var(--hollow-lavender) 216px 228px,
-      var(--hollow-dusk) 228px 232px,
-      var(--hollow-lavender) 232px 288px
-    );
-  animation: drift 16s steps(48) infinite;
+}
+.ground {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ground svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+/*
+ * Text straight on the ground (hollow-deep) reads on the sky, the fog, the sand and the dusk
+ * shards, but not on the rock rim, the shards' tips, the stones or the sparkglass's dark foot,
+ * and with the scene fixed and the page scrolling any of it can meet any of those. So it sits on
+ * a hollow-light plate two pixels (4 px) larger than the text: the line's own leading above and
+ * below, a 4 px shadow at each side (all round for the brand, whose title has no leading).
+ * test/look.test.ts holds the contrast, test/browser.test.ts that every ground text has one.
+ */
+.plate {
+  width: fit-content;
+  max-width: 100%;
+  background: var(--hollow-light);
+  box-shadow:
+    -4px 0 0 var(--hollow-light),
+    4px 0 0 var(--hollow-light);
+}
+.brand .plate {
+  box-shadow: 0 0 0 4px var(--hollow-light);
 }
 
 a {
@@ -734,6 +767,133 @@ a.card:focus-visible {
 .report {
   max-width: 920px;
 }
+/* Who works and the pins: one row each, the key at the end. */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rows li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.rows .what {
+  flex: 1 1 160px;
+  color: var(--ui-ink-muted);
+}
+.rows .key {
+  margin-left: auto;
+}
+.changed {
+  color: var(--spark-amber);
+}
+.pending-line .lit {
+  overflow-wrap: anywhere;
+}
+/* The pin mark, on the Board's cards and beside each pin. */
+.pin {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 16px;
+}
+.pin .p1 {
+  fill: var(--spark-glow);
+}
+.pin .p2 {
+  fill: var(--spark-amber);
+}
+.pin .p3 {
+  fill: var(--ui-ink-muted);
+}
+.pin.pending .p1,
+.pin.pending .p2 {
+  fill: var(--spark-ember);
+}
+.pinned {
+  display: inline-flex;
+  align-items: center;
+}
+.sr {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The PixelLab meter: one row of cells, the floor ember, what is left amber. */
+.pixellab {
+  border-top: 2px solid var(--ui-rim);
+  padding-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.meter-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font: 16px/24px var(--label);
+}
+.meter {
+  display: flex;
+  gap: 2px;
+  margin: 4px 0;
+}
+.meter span {
+  flex: 1;
+  height: 16px;
+  background: var(--ui-bevel);
+}
+.meter .amber {
+  background: var(--spark-amber);
+}
+.meter .ember {
+  background: var(--spark-ember);
+}
+/* The change and the night's work */
+.changes {
+  border-collapse: collapse;
+  width: 100%;
+}
+.changes th,
+.changes td {
+  border: 2px solid var(--ui-bevel);
+  padding: 4px 8px;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.changes th {
+  font: 16px/24px var(--label);
+  color: var(--ui-ink-muted);
+}
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.checks li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.files code {
+  white-space: nowrap;
+}
+.pr .md {
+  margin-top: 8px;
+}
 
 /* --- rendered markdown: Tiny5 16/24, headings in Silkscreen, code in a darker inset --------- */
 
@@ -853,11 +1013,6 @@ a.card:focus-visible {
 .in {
   animation: drop 0.32s steps(4);
 }
-@keyframes drift {
-  to {
-    background-position: 0 288px;
-  }
-}
 @keyframes bob {
   50% {
     transform: translateY(4px);
@@ -894,6 +1049,255 @@ a.card:focus-visible {
   *::after {
     animation: none !important;
   }
+}
+/* While the tab is hidden (ground.ts sets it, and stops the ground's own steps). */
+.away *,
+.away *::before,
+.away *::after {
+  animation-play-state: paused !important;
+}
+
+/* --- the calendar ------------------------------------------------------------------------ */
+
+.week-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.week-head h1 {
+  margin: 0 8px 0 0;
+}
+.week-name {
+  font: 16px/16px var(--label);
+  min-width: 136px;
+  text-align: center;
+}
+/* The week scrolls sideways inside its panel on a narrow screen. */
+.week-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.week-grid {
+  min-width: 720px;
+  display: grid;
+  grid-template-columns: 48px repeat(7, minmax(0, 1fr));
+  gap: 0 4px;
+}
+.day-name {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 40px;
+  padding: 0 0 6px;
+  font: 16px/16px var(--label);
+  color: var(--ui-ink-muted);
+}
+.day-name.today {
+  color: var(--spark-glow);
+}
+.day-name .tag {
+  align-self: flex-start;
+  padding: 2px 4px;
+  background: var(--spark-ember);
+  color: var(--ui-outline);
+}
+.hours {
+  position: relative;
+  height: 576px;
+  font: 16px/16px var(--label);
+  color: var(--ui-ink-muted);
+}
+.hours span {
+  position: absolute;
+  right: 6px;
+}
+/* A day: 24 hours, 24 px each, a line every three. */
+.day {
+  position: relative;
+  height: 576px;
+  background: var(--ui-outline)
+    repeating-linear-gradient(180deg, var(--ui-outline) 0 70px, var(--ui-panel) 70px 72px);
+  box-shadow: inset 0 0 0 2px var(--ui-bevel);
+}
+.day.today {
+  box-shadow: inset 0 0 0 2px var(--spark-amber);
+}
+.placing .day {
+  cursor: copy;
+}
+.day .reset {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px solid var(--spark-ember);
+  padding: 2px 4px;
+  font: 16px/16px var(--label);
+  color: var(--spark-amber);
+  pointer-events: none;
+}
+.day .now {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--spark-glow);
+  pointer-events: none;
+}
+/* A session: its weight is its colour, its height its length. */
+.block {
+  --w: var(--husk-shell);
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 2px 4px;
+  border: 2px solid var(--ui-outline);
+  border-radius: 0;
+  background: var(--w);
+  color: var(--ui-outline);
+  font: 16px/16px var(--label);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+}
+.w-light {
+  --w: var(--hollow-lavender);
+}
+.w-normal {
+  --w: var(--spark-amber);
+}
+.w-heavy {
+  --w: var(--spark-ember);
+}
+.key.weight {
+  --face: var(--w);
+  --lip: var(--w);
+  --ink: var(--ui-outline);
+  touch-action: none;
+}
+.key.weight[aria-pressed='true'] {
+  box-shadow:
+    var(--raised),
+    0 0 0 4px var(--spark-glow);
+}
+.key.weight:disabled {
+  --face: var(--w);
+  --ink: var(--ui-outline);
+  box-shadow: inset 0 0 0 2px var(--ui-outline);
+}
+.block.movable {
+  touch-action: none;
+  cursor: grab;
+}
+.block .at {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  padding: 0 2px;
+}
+.block.hatched .at {
+  background: var(--w);
+}
+/* Hollow: repeats every week. Full: this once. */
+.block .mark {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 4px;
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.block .mark.full {
+  background: currentColor;
+}
+/* Not on the usual model: two short bars at the block's right. */
+.model {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 3px;
+  border-top: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+}
+.block .model {
+  margin-left: auto;
+}
+/* No scheduled task for its producer's model: it will not start. */
+.block.notask {
+  border-style: dashed;
+}
+.rows select,
+.card-model select {
+  width: auto;
+  flex: 0 1 168px;
+}
+.card-model {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+/* Already run: outlined in its weight on the dark. */
+.block.past {
+  background: var(--ui-panel);
+  border-color: var(--w);
+  color: var(--w);
+}
+/* Pending: hard-edged stripes until the change lands. */
+.block.hatched {
+  background: repeating-linear-gradient(135deg, var(--w) 0 6px, var(--hollow-light) 6px 12px);
+}
+/* Skipped this once, or going with the pending change: an empty slot. */
+.block.gone {
+  background: repeating-linear-gradient(135deg, var(--ui-panel) 0 6px, var(--ui-outline) 6px 12px);
+  border-color: var(--ui-bevel);
+  color: var(--ui-ink-muted);
+  text-decoration: line-through;
+}
+.block.sel {
+  box-shadow: 0 0 0 4px var(--spark-glow);
+  z-index: 1;
+}
+.block:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+  z-index: 2;
+}
+.block.preview {
+  background: var(--spark-glow);
+  border-style: dashed;
+  pointer-events: none;
+}
+.block.ghost {
+  position: fixed;
+  left: 0;
+  right: auto;
+  z-index: 10;
+  min-height: 24px;
+  pointer-events: none;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-top: 8px;
+  border-top: 2px solid var(--ui-rim);
+  color: var(--ui-ink-muted);
+}
+.session .remove {
+  border-top: 2px solid var(--ui-bevel);
+  padding-top: 12px;
+}
+.ahead .numbers .n {
+  font: 32px/32px var(--label);
+}
+.own input {
+  width: 96px;
+}
+.work .list + .list {
+  margin-top: 8px;
 }
 
 /* --- phone ------------------------------------------------------------------------------- */

@@ -20,28 +20,16 @@
  *   pnpm dev   # in another shell
  *   node tools/screenshots-m2-10.mjs [outDir] [baseUrl]
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 import { activeScenes, labelAt as labelAtOn } from './lib/iot-page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m2-10'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
-
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const expectEq = (what, got, want) => {
@@ -53,7 +41,7 @@ const expect = (what, ok, detail = '') => {
 
 const PHONE = { width: 844, height: 390 };
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ executablePath: chromiumPath() });
+const browser = await chromium.launch({ executablePath: chromePath() });
 const context = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 3, hasTouch: true, isMobile: true });
 const page = await context.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
@@ -369,7 +357,7 @@ const run = () =>
     return {
       context: st.context,
       player: { x: st.player.x, y: st.player.y, action: st.player.action, hp: st.player.hp, aim: st.player.aim },
-      husks: st.husks.filter((h) => h.core > 0 && h.action !== 'spawn').map((h) => ({ id: h.id, x: h.x, y: h.y })),
+      husks: st.enemies.filter((h) => h.core > 0 && h.action !== 'spawn').map((h) => ({ id: h.id, x: h.x, y: h.y })),
       reticle: s.controls.reticle(),
       input: s.controls.lastInput,
       touch: s.touch.shown,

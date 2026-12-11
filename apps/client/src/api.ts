@@ -7,6 +7,8 @@ import {
   isInventoryResponse,
   isKindledResponse,
   isMeResponse,
+  isRunEndResponse,
+  isRunStartResponse,
   type ApiErrorCode,
   type AwaySeenRequest,
   type CreateKindledRequest,
@@ -16,6 +18,7 @@ import {
   type HoldingStationRequest,
   type InventoryMoveRequest,
   type InventoryResponse,
+  type InventorySlotRequest,
   type KindledView,
   type MeResponse,
   type PlotNameRequest,
@@ -23,6 +26,10 @@ import {
   type PlotSowRequest,
   type PlotTakeDownRequest,
   type RackChooseRequest,
+  type RunEndRequest,
+  type RunEndResponse,
+  type RunStartRequest,
+  type RunStartResponse,
   type WritFeedRequest,
   type WritNameRequest,
 } from '@iot/shared';
@@ -117,6 +124,12 @@ export interface Api {
   plotsTakeDown(body: PlotTakeDownRequest): Promise<ApiResult<HoldingResponse>>;
   /** Choose the weapon a run takes, at the rack (M2 Task 8). `not-owned`, `not-ready`. */
   rackChoose(body: RackChooseRequest): Promise<ApiResult<HoldingResponse>>;
+  /** Assign a consumable to a slot (0 is Q, 1 is F) or clear it (null); answers the inventory. `bad-request`. */
+  inventorySlot(body: InventorySlotRequest): Promise<ApiResult<InventoryResponse>>;
+  /** Start a run: the server records it and fills the slots from the pack. `bad-request`. */
+  runStart(body: RunStartRequest): Promise<ApiResult<RunStartResponse>>;
+  /** End a run with its input log: the server replays it and settles the consumables. `no-run`, `bad-request`. */
+  runEnd(body: RunEndRequest): Promise<ApiResult<RunEndResponse>>;
 }
 
 export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)): Api {
@@ -148,6 +161,9 @@ export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)):
     plotsMove: (body) => request(fetchFn, ApiRoute.PlotsMove, 'POST', body, isHoldingResponse),
     plotsTakeDown: (body) => request(fetchFn, ApiRoute.PlotsTakeDown, 'POST', body, isHoldingResponse),
     rackChoose: (body) => request(fetchFn, ApiRoute.RackChoose, 'POST', body, isHoldingResponse),
+    inventorySlot: (body) => request(fetchFn, ApiRoute.InventorySlot, 'POST', body, isInventoryResponse),
+    runStart: (body) => request(fetchFn, ApiRoute.RunStart, 'POST', body, isRunStartResponse),
+    runEnd: (body) => request(fetchFn, ApiRoute.RunEnd, 'POST', body, isRunEndResponse),
   };
 }
 

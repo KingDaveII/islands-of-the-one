@@ -1,0 +1,54 @@
+{
+  "image": "plot-looks.png",
+  "cell": 64,
+  "meta": {
+    "version": "2",
+    "pixelScale": 1,
+    "tinted": false
+  },
+  "cells": [
+    {
+      "name": "clay-tile",
+      "x": 0,
+      "y": 0,
+      "w": 12,
+      "h": 9
+    },
+    {
+      "name": "clay-tile-tilt",
+      "x": 16,
+      "y": 0,
+      "w": 12,
+      "h": 9
+    },
+    {
+      "name": "clay-tile-edge",
+      "x": 32,
+      "y": 0,
+      "w": 4,
+      "h": 9
+    },
+    {
+      "name": "corner",
+      "x": 0,
+      "y": 16,
+      "w": 12,
+      "h": 12
+    },
+    {
+      "name": "dash",
+      "x": 16,
+      "y": 16,
+      "w": 8,
+      "h": 2
+    },
+    {
+      "name": "pebbles",
+      "x": 0,
+      "y": 32,
+      "w": 64,
+      "h": 64
+    }
+  ],
+  "notes": "ART, M2 Task 5. clay-tile / clay-tile-tilt / clay-tile-edge: Kesh's word tile in the toss (flat, turning, on edge). corner: the unnamed plot's north-west corner cairn (flip for the others); dash: 8x2 dash of its outline (draw rotated for the sides); pebbles: 64 px seamless scatter tiled over the bare plot. Made by art/clean/plot-looks/looks.py."
+}

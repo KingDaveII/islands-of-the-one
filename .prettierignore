@@ -3,3 +3,5 @@ dist
 apps/server/drizzle/meta
 docs/design-book
 docs/design-system
+# Drawn by apps/steering/tools/scene.py
+apps/steering/src/client/scene.css

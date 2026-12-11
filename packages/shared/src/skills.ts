@@ -1,5 +1,6 @@
 import skillsJson from '../data/skills.json' with { type: 'json' };
-import { ITEM_SKILLS, type ItemSkill } from './items.js';
+import { isObject, ownerFix, problem, type ContentResult } from './content-checks.js';
+import { GATHERING_SKILLS, type GatheringSkill } from './items.js';
 
 /**
  * Skill XP (docs/design/holding.md, GAME DESIGN's curve). A skill has no level
@@ -11,8 +12,8 @@ import { ITEM_SKILLS, type ItemSkill } from './items.js';
  */
 
 /** The skills of M2: Woodcutting, Mining, Farming (Farming has no station until Task 5). */
-export const SKILLS: readonly ItemSkill[] = ITEM_SKILLS;
-export type Skill = ItemSkill;
+export const SKILLS: readonly GatheringSkill[] = GATHERING_SKILLS;
+export type Skill = GatheringSkill;
 
 export function isSkill(value: unknown): value is Skill {
   return typeof value === 'string' && (SKILLS as readonly string[]).includes(value);
@@ -26,15 +27,38 @@ export function xpToNext(level: number): number {
 /** How many levels the generated table covers. */
 export const SKILL_TABLE_LEVELS = 200;
 
+/** skills.json once checked: the cumulative XP per level. */
+export interface SkillsData {
+  levels: number[];
+}
+
+/**
+ * Check skills.json-shaped data; every problem is listed, not just the first:
+ * `levels` is `SKILL_TABLE_LEVELS` safe integers, the first 0 and each above
+ * the one before. The file is generated (tools/skills-table.mjs), so the fix
+ * is always to run the generator again, never to edit a number.
+ */
+export function validateSkillsData(data: unknown): ContentResult<SkillsData> {
+  const regenerate = ownerFix('MAIN', 'regenerates the file with tools/skills-table.mjs');
+  if (!isObject(data) || !Array.isArray(data.levels))
+    return { ok: false, problems: [problem('', null, 'expected { levels: [...] }', regenerate)] };
+  const problems: string[] = [];
+  const levels: unknown[] = data.levels;
+  if (levels.length !== SKILL_TABLE_LEVELS)
+    problems.push(problem('levels', null, `${levels.length} levels, there must be ${SKILL_TABLE_LEVELS}`, regenerate));
+  levels.forEach((xp, i) => {
+    const before = levels[i - 1];
+    if (!Number.isSafeInteger(xp)) problems.push(problem(`levels[${i}]`, null, 'not a safe integer', regenerate));
+    else if (i === 0 ? xp !== 0 : typeof before === 'number' && (xp as number) <= before)
+      problems.push(problem(`levels[${i}]`, null, i === 0 ? 'level 1 must be at 0 XP' : 'not above the level before', regenerate));
+  });
+  return problems.length > 0 ? { ok: false, problems } : { ok: true, data: { levels: levels as number[] } };
+}
+
 function loadTable(): readonly number[] {
-  const levels: unknown = skillsJson.levels;
-  if (
-    !Array.isArray(levels) ||
-    levels.length !== SKILL_TABLE_LEVELS ||
-    !levels.every((v, i) => Number.isSafeInteger(v) && (i === 0 ? v === 0 : v > (levels[i - 1] as number)))
-  )
-    throw new Error(`data/skills.json: levels must be ${SKILL_TABLE_LEVELS} rising safe integers from 0`);
-  return levels as number[];
+  const result = validateSkillsData(skillsJson);
+  if (!result.ok) throw new Error(`data/skills.json:\n${result.problems.join('\n')}`);
+  return result.data.levels;
 }
 
 /** `skillTable[L - 1]` is the cumulative XP level L needs (level 1 at 0, level 2 at 40). */

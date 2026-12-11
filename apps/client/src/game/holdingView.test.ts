@@ -6,6 +6,7 @@ import {
   PLOT_TEXT,
   pressedWrit,
   silkscreenFont,
+  stationIconsSheet,
   tiny5Font,
   TOAST_MAX,
   TOAST_TEXT,
@@ -38,6 +39,7 @@ import {
   rectsOverlap,
   serverTime,
   standsOnGround,
+  stationIconCell,
   stationInitials,
   stationLines,
   takeFloat,
@@ -206,6 +208,7 @@ describe('the active-action chip', () => {
     expect(chipState(idle, T0)).toBeNull();
     expect(chipState(working, T0 + 13_000)).toEqual({
       stationId: 'twisted-trees',
+      icon: 'trees',
       initials: 'TT',
       skill: 'WOODCUTTING 2',
       ring: 0.25,
@@ -215,6 +218,18 @@ describe('the active-action chip', () => {
     expect(xpFraction({ xp: 39, level: 1, into: 39, toNext: 1 })).toBe(0.975);
     expect(stationInitials('stone-outcrop')).toBe('SO');
     expect(stationInitials('writ-post')).toBe('WP');
+  });
+
+  it("names ART's station icon by the station's kind (#280), and leaves the initials to a kind without a cell", () => {
+    expect(stationIconCell('twisted-trees')).toBe('trees');
+    expect(stationIconCell('stone-outcrop')).toBe('outcrop');
+    // A kind the sheet has no cell for, and an unknown id: no icon, so the chip draws the initials.
+    expect(stationIconCell('writ-post')).toBeNull();
+    expect(stationIconCell('holding-store')).toBeNull();
+    expect(stationIconCell('no-such-station')).toBeNull();
+    const noTrees = { ...stationIconsSheet, cells: stationIconsSheet.cells.filter((c) => c.name !== 'trees') };
+    expect(stationIconCell('twisted-trees', null, noTrees)).toBeNull();
+    expect(stationIconCell('stone-outcrop', null, noTrees)).toBe('outcrop');
   });
 
   it("moves the XP bar with each cycle completed since the answer, not only on the next heartbeat", () => {
@@ -410,8 +425,9 @@ describe('the station panel', () => {
         { ...fields, activity: { stationId: 'plot-1', startedAt: iso(0), cycleMs: 20_000 } },
         T0 + 5000,
       ),
-    ).toMatchObject({ initials: 'F', skill: 'FARMING 2', ring: 0.25 });
+    ).toMatchObject({ icon: 'field', initials: 'F', skill: 'FARMING 2', ring: 0.25 });
     expect(stationInitials('plot-1', fields)).toBe('F');
+    expect(stationIconCell('plot-1', fields)).toBe('field');
   });
 
   it('floats what a take-all moved as "+3" and keeps GAME DESIGN\'s full-store line as the one panel line; an empty basket says nothing', () => {
@@ -533,6 +549,7 @@ describe('the prompt and the props', () => {
         pack: [{ itemId: 'black-stone', quantity: 120 }],
         store: [],
         baskets: {},
+        slots: [null, null],
       }),
     ).toBe('3/20');
     expect(
@@ -541,6 +558,7 @@ describe('the prompt and the props', () => {
         pack: [],
         store: [],
         baskets: {},
+        slots: [null, null],
       }),
     ).toBe(120);
     expect(purseGin(null)).toBe(0);

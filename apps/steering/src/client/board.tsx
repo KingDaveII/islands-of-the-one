@@ -5,11 +5,14 @@ import {
   type CardView,
   type Column,
   type IssueDetail,
+  DEFAULT_MODEL,
   type Role,
 } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
-import { Lamp, NIGHT_AT, toast, type LampKind } from './ui';
+import { ModelSelect, PinMark } from './parts';
+import { setSaid } from './steer';
+import { Lamp, toast, type LampKind } from './ui';
 import { Html, message, Status, useLoad, when } from './util';
 
 const COLUMN_NAMES: Record<Column, string> = {
@@ -33,7 +36,7 @@ const COLUMN_LAMPS: Record<Column, LampKind> = {
 
 const COLUMN_EMPTY: Record<Column, string> = {
   'needs-you': 'Nothing waits on you.',
-  tonight: `Nothing claimed. The night starts at ${NIGHT_AT}.`,
+  tonight: 'Nothing claimed. The next session picks from Ready.',
   'to-verify': 'Nothing waits on your eyes.',
   ready: 'Nothing approved.',
   backlog: 'Empty.',
@@ -42,16 +45,30 @@ const COLUMN_EMPTY: Record<Column, string> = {
 
 type Filter = Role | 'all' | 'none';
 
+/** A card's pin: on main, or pending (pinned or unpinned once the pending change lands). */
+type PinState = 'pinned' | 'pinning' | 'unpinning' | null;
+
+function pinState(n: number, pins: number[], pending: number[] | null): PinState {
+  const now = pins.includes(n);
+  const next = pending === null ? now : pending.includes(n);
+  if (now && next) return 'pinned';
+  if (!now && next) return 'pinning';
+  if (now && !next) return 'unpinning';
+  return null;
+}
+
 export function BoardTab({ shared, card }: { shared: Shared; card: number | null }) {
   const board = useLoad(api.board, shared.version);
   const [filter, setFilter] = useState<Filter>('all');
+  const pins = board.data?.pins ?? [];
+  const pendingPins = board.data?.pendingPins ?? null;
   const cards = (board.data?.cards ?? []).filter(
     (c) => filter === 'all' || (filter === 'none' ? c.role === null : c.role === filter),
   );
   return (
     <section class="stack board">
       <div class="board-head">
-        <h1>Board</h1>
+        <h1 class="plate">Board</h1>
         <div class="chips" role="group" aria-label="Filter by role">
           {(['all', ...ROLES, 'none'] as Filter[]).map((r) => (
             <button
@@ -69,7 +86,12 @@ export function BoardTab({ shared, card }: { shared: Shared; card: number | null
         </div>
       </div>
       {card !== null && (
-        <CardDetail key={`${card}:${shared.version}`} number={card} shared={shared} />
+        <CardDetail
+          key={`${card}:${shared.version}`}
+          number={card}
+          shared={shared}
+          pin={board.data === null ? undefined : pinState(card, pins, pendingPins)}
+        />
       )}
       <Status loaded={board} />
       <div class="columns">
@@ -77,15 +99,15 @@ export function BoardTab({ shared, card }: { shared: Shared; card: number | null
           const inCol = cards.filter((c) => c.column === col);
           return (
             <section key={col} class={`column col-${col}`} data-column={col}>
-              <h2>
+              <h2 class="plate">
                 <Lamp kind={COLUMN_LAMPS[col]} blink={col === 'needs-you'} ringed />
                 {COLUMN_NAMES[col]} <span class="count">{inCol.length}</span>
               </h2>
               {board.data !== null && inCol.length === 0 && (
-                <p class="empty">{COLUMN_EMPTY[col]}</p>
+                <p class="empty plate">{COLUMN_EMPTY[col]}</p>
               )}
               {inCol.map((c) => (
-                <CardTile key={c.number} card={c} />
+                <CardTile key={c.number} card={c} pin={pinState(c.number, pins, pendingPins)} />
               ))}
             </section>
           );
@@ -95,10 +117,22 @@ export function BoardTab({ shared, card }: { shared: Shared; card: number | null
   );
 }
 
-function CardTile({ card: c }: { card: CardView }) {
+const PIN_WORDS: Record<NonNullable<PinState>, string> = {
+  pinned: 'pinned',
+  pinning: 'pin pending',
+  unpinning: 'unpin pending',
+};
+
+function CardTile({ card: c, pin }: { card: CardView; pin: PinState }) {
   return (
     <a class="tablet in card" href={`#/board/${c.number}`} data-card={c.number}>
       <span class="top-row">
+        {pin !== null && (
+          <span class="pinned" title={PIN_WORDS[pin]} data-pin={pin}>
+            <PinMark pending={pin !== 'pinned'} />
+            <span class="sr">{PIN_WORDS[pin]}</span>
+          </span>
+        )}
         <span>#{c.number}</span>
         {c.role !== null && <span class={`chip role-${c.role}`}>{c.role}</span>}
         <span class="grow" />
@@ -110,19 +144,27 @@ function CardTile({ card: c }: { card: CardView }) {
   );
 }
 
-function CardDetail({ number, shared }: { number: number; shared: Shared }) {
+function CardDetail({
+  number,
+  shared,
+  pin,
+}: {
+  number: number;
+  shared: Shared;
+  pin: PinState | undefined;
+}) {
   const issue = useLoad(() => api.issue(number), 0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState('');
 
-  async function run(action: () => Promise<unknown>, said: string) {
+  async function run<T>(action: () => Promise<T>, said: string | ((r: T) => string)) {
     setBusy(true);
     setError(null);
     try {
-      await action();
-      toast(said);
+      const r = await action();
+      toast(typeof said === 'string' ? said : said(r));
       shared.changed();
     } catch (e) {
       setError(message(e));
@@ -179,6 +221,44 @@ function CardDetail({ number, shared }: { number: number; shared: Shared }) {
                   Approve for the nights
                 </button>
               )}
+              {pin !== undefined && (
+                <button
+                  type="button"
+                  class="key"
+                  disabled={busy}
+                  onClick={() => {
+                    const pinned = pin === 'pinned' || pin === 'pinning';
+                    void run(
+                      () => api.set([{ kind: pinned ? 'unpin' : 'pin', issue: number }]),
+                      (r) =>
+                        r.outcome === 'withdrawn'
+                          ? setSaid(r)
+                          : `${pinned ? 'Unpin' : 'Pin'}: ${setSaid(r)}`,
+                    );
+                  }}
+                >
+                  {pin === 'pinned' || pin === 'pinning' ? 'Unpin' : 'Pin'}
+                </button>
+              )}
+              {pin != null && pin !== 'pinned' && <span class="muted">{PIN_WORDS[pin]}</span>}
+              <label class="field card-model">
+                <span class="label">Model</span>
+                <ModelSelect
+                  name="model"
+                  label="Model for this task"
+                  value={d.model ?? DEFAULT_MODEL}
+                  choices={d.modelChoices}
+                  disabled={busy}
+                  onPick={(model) =>
+                    void run(
+                      () => api.setModel(number, model),
+                      model === DEFAULT_MODEL
+                        ? 'Its model is as usual again.'
+                        : `This task runs on ${model}.`,
+                    )
+                  }
+                />
+              </label>
               {d.column === 'to-verify' && (
                 <>
                   <button

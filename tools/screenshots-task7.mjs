@@ -15,31 +15,19 @@
  *   pnpm --filter @iot/client build && node tools/screenshots-task7.mjs [outDir]
  *   python3 tools/screenshot-strips.py docs/screenshots/m1-task7
  */
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'apps/client/dist');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m1-task7'));
 const VIEW = { w: 480, h: 270 };
 const ZOOM = 2;
-
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
 
 async function serve(dir) {
   const types = {
@@ -99,7 +87,7 @@ const placeHusk = ({ kind, dx, dy, patch = {} }) => {
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h.id;
 };
 const OPEN_SPOT = `
@@ -134,7 +122,7 @@ async function main() {
     throw new Error('build the client first: pnpm --filter @iot/client build');
   const { server, url } = await serve(DIST);
   const browser = await chromium.launch({
-    executablePath: chromiumPath(),
+    executablePath: chromePath(),
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const errors = [];
@@ -179,7 +167,7 @@ async function main() {
         action: s.player.action,
         t: s.player.t,
         pose: window.__iot.pose(),
-        husks: s.husks.map((h) => ({
+        husks: s.enemies.map((h) => ({
           action: h.action,
           t: h.t,
           vx: h.vx,
@@ -196,7 +184,7 @@ async function main() {
       clip: clip ?? (await clipAroundPlayer(160, 110)),
     });
     const st = await state();
-    const husk = st.husks[0] ? ` husk ${st.husks[0].action} t${st.husks[0].t}` : '';
+    const husk = st.enemies[0] ? ` husk ${st.enemies[0].action} t${st.enemies[0].t}` : '';
     console.log(`${name}: ${st.pose.anim} #${st.pose.frame} (player ${st.action} t${st.t})${husk}`);
   };
   const waitFor = async (fn, arg, timeout = 15000) => {
@@ -227,7 +215,7 @@ async function main() {
     for (const [i, f] of [0, 0.4, 0.75].entries()) {
       await page.evaluate(
         ({ id, t }) => {
-          const h = window.__iot.scene().session.run.state.husks.find((x) => x.id === id);
+          const h = window.__iot.scene().session.run.state.enemies.find((x) => x.id === id);
           h.t = t;
         },
         { id, t: Math.floor(spawn * f) },
@@ -285,7 +273,7 @@ async function main() {
     const scene = window.__iot.scene();
     const s = scene.session.run.state;
     const P = scene.session.run.params;
-    const h = s.husks[0];
+    const h = s.enemies[0];
     h.x = s.player.x + 26 * 256;
     h.y = s.player.y;
     h.vx = 0;
@@ -304,7 +292,7 @@ async function main() {
     () => window.__iot.huskPoses()[0]?.anim === 'slam' && window.__iot.huskPoses()[0]?.frame === 1,
   );
   await shot('nutshell-slam-1', await clipAroundPlayer(200, 110));
-  await waitFor(() => window.__iot.scene().session.run.state.husks[0]?.action === 'recover');
+  await waitFor(() => window.__iot.scene().session.run.state.enemies[0]?.action === 'recover');
   await shot('nutshell-slam-2-recover', await clipAroundPlayer(200, 110));
 
   // 4. The Kindled hit: the flinch, then the stagger held to the end of the stun (a Peeling's lunge lands).

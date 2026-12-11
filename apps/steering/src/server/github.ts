@@ -44,11 +44,53 @@ export interface Pull {
   url: string;
   head: string;
   headSha: string;
+  /** The branch it merges into. */
+  base: string;
+  body: string;
+  /** GraphQL's id, for the one GraphQL call (auto-merge). */
+  nodeId: string;
   draft: boolean;
+  state: 'open' | 'closed';
+  /** Auto-merge is on for it. */
+  autoMerge: boolean;
   createdAt: string;
+  closedAt: string | null;
+  mergedAt: string | null;
+}
+
+/** One pull request as GitHub has it now, with what only the single read reports. */
+export interface PullDetail extends Pull {
+  merged: boolean;
+  /** null while GitHub is still working it out. */
+  mergeable: boolean | null;
+  /** GitHub's `mergeable_state`: clean, unstable, blocked, behind, dirty, draft, unknown, … */
+  mergeableState: string;
+}
+
+export interface Branch {
+  name: string;
+  sha: string;
+}
+
+export interface Comparison {
+  ahead: number;
+  behind: number;
+  files: string[];
 }
 
 export type ChecksState = 'success' | 'failure' | 'pending' | 'unknown';
+
+export interface CheckRun {
+  name: string;
+  state: 'success' | 'failure' | 'pending' | 'skipped';
+  url: string;
+}
+
+/**
+ * What enabling auto-merge came to: on; refused because the repository does not allow it;
+ * refused because the PR can already be merged (merge it now instead); refused otherwise.
+ */
+export type AutoMergeResult = 'enabled' | 'not_allowed' | 'clean' | 'failed';
 
 export interface IssueQuery {
   state: 'open' | 'closed' | 'all';
@@ -78,8 +120,128 @@ export interface GitHub {
   getFile(path: string, ref: string): Promise<string | null>;
   /** The names of the files in a folder at a ref ([] if there is none). */
   listDirectory(path: string, ref: string): Promise<string[]>;
-  listOpenPulls(): Promise<Pull[]>;
-  checksState(sha: string): Promise<ChecksState>;
+  /** Open pull requests; closed: the 100 most recently updated. */
+  listPulls(state: 'open' | 'closed'): Promise<Pull[]>;
+  getPull(number: number): Promise<PullDetail>;
+  /** The paths a pull request changes (up to 500). */
+  listPullFiles(number: number): Promise<string[]>;
+  /** A commit's check runs, or null when they cannot be read (no Checks permission). */
+  listChecks(sha: string): Promise<CheckRun[] | null>;
+  /** A branch's head commit, or null if there is no such branch. */
+  branchSha(branch: string): Promise<string | null>;
+  /** The branches whose names start with a prefix, with their head commits. */
+  listBranches(prefix: string): Promise<Branch[]>;
+  /**
+   * How `head` stands to `base`: the commits it is ahead and behind, and the files that differ
+   * (up to 300). `behind` 0 means everything in `base` is in `head`.
+   */
+  compare(base: string, head: string): Promise<Comparison>;
+  /**
+   * Claims a session: creates its branch `claude/session-<id>` at a commit. False when the
+   * branch is already there (someone claimed it first). Only session branches.
+   */
+  claimBranch(branch: string, sha: string): Promise<boolean>;
+  /**
+   * A new commit on top of `parent` that changes one file, on no branch yet. Only the files in
+   * WRITABLE_FILES: anything else is refused before GitHub is asked.
+   */
+  commitFile(input: {
+    parent: string;
+    path: string;
+    content: string;
+    message: string;
+  }): Promise<string>;
+  /** Creates a branch at a commit, or moves one there (force). Only the app's own `steer/`. */
+  setBranch(branch: string, sha: string, mode: 'create' | 'move'): Promise<void>;
+  /** Deletes a branch (gone already is fine). Only `steer/…` and a session's branch. */
+  deleteBranch(branch: string): Promise<void>;
+  createPull(input: { title: string; body: string; head: string; base: string }): Promise<Pull>;
+  updatePull(number: number, input: { title: string; body: string }): Promise<void>;
+  closePull(number: number): Promise<void>;
+  /** Merges at `sha` (GitHub refuses if the head moved since). */
+  mergePull(number: number, input: { method: 'merge' | 'squash'; sha: string }): Promise<void>;
+  /** Turns on auto-merge (squash): GraphQL's enablePullRequestAutoMerge, the one GraphQL call. */
+  enableAutoMerge(nodeId: string): Promise<AutoMergeResult>;
+  /**
+   * Starts the failed jobs of a commit's failed GitHub Actions checks again (GitHub's
+   * rerun-failed-jobs, once per workflow run). The number of workflow runs started again: 0
+   * when no failed check is an Actions run of this repository.
+   */
+  rerunFailedChecks(sha: string): Promise<number>;
+}
+
+/** The only files the app ever writes. */
+export const WRITABLE_FILES: readonly string[] = ['steering/config.json'];
+/** The app's own branches: the only ones it creates or moves. */
+export const OWN_BRANCH_PREFIX = 'steer/';
+/** A session's branch, `claude/session-<id>`: the app creates it as its claim on the session. */
+export const SESSION_BRANCH_PREFIX = 'claude/session-';
+const SESSION_BRANCH_RE = /^claude\/session-\d{4}-\d{2}-\d{2}-\d{4}$/;
+/** The branches it may delete: its own, and a session's (or an old night's) once done with. */
+const DELETABLE_PREFIXES = [OWN_BRANCH_PREFIX, SESSION_BRANCH_PREFIX, 'claude/nightly-'];
+
+/** A write the app never makes, refused before GitHub is asked. */
+export class WriteRefused extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WriteRefused';
+  }
+}
+
+const BRANCH_RE = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+
+/** Throws unless the app may write this file. */
+export function assertWritableFile(path: string): void {
+  if (!WRITABLE_FILES.includes(path)) {
+    throw new WriteRefused(`The app writes only ${WRITABLE_FILES.join(', ')}, not ${path}.`);
+  }
+}
+
+/** Throws unless the branch is one of the app's own (`steer/…`). */
+export function assertOwnBranch(branch: string): void {
+  if (!BRANCH_RE.test(branch) || branch.includes('..') || !branch.startsWith(OWN_BRANCH_PREFIX)) {
+    throw new WriteRefused(`The app moves only its own ${OWN_BRANCH_PREFIX}… branches.`);
+  }
+}
+
+/** Throws unless the branch is a session's claim, `claude/session-YYYY-MM-DD-HHMM`. */
+export function assertSessionBranch(branch: string): void {
+  if (!SESSION_BRANCH_RE.test(branch)) {
+    throw new WriteRefused(`The app claims only ${SESSION_BRANCH_PREFIX}<id> branches.`);
+  }
+}
+
+/** Throws unless the app may delete the branch. */
+export function assertDeletableBranch(branch: string): void {
+  if (
+    !BRANCH_RE.test(branch) ||
+    branch.includes('..') ||
+    !DELETABLE_PREFIXES.some((p) => branch.startsWith(p))
+  ) {
+    throw new WriteRefused('The app deletes only its own branches and sessions’ branches.');
+  }
+}
+
+/**
+ * The workflow run an Actions check belongs to, from its link
+ * (`https://github.com/<repo>/actions/runs/<id>/job/<job>`), or null when the link is not one
+ * of this repository's runs.
+ */
+export function actionsRunId(url: string, repo: string): number | null {
+  const prefix = `https://github.com/${repo.toLowerCase()}/actions/runs/`;
+  if (!url.toLowerCase().startsWith(prefix)) return null;
+  const id = /^(\d{1,15})(?:[/?#]|$)/.exec(url.slice(prefix.length))?.[1];
+  return id === undefined ? null : Number(id);
+}
+
+/** GraphQL's refusal, classified without quoting GitHub's message (it may echo the request). */
+export function classifyAutoMergeErrors(messages: readonly string[]): AutoMergeResult {
+  const all = messages.join('\n');
+  if (/not allowed|isn't allowed|is not enabled|auto-merge is disabled/i.test(all)) {
+    return 'not_allowed';
+  }
+  if (/clean status|already mergeable|can be merged/i.test(all)) return 'clean';
+  return 'failed';
 }
 
 /** A failed GitHub call: method, path and status, never a header or the token. */
@@ -168,6 +330,44 @@ function toComment(raw: RawComment): Comment {
   };
 }
 
+interface RawPull {
+  number: number;
+  title: string;
+  html_url: string;
+  head: { ref: string; sha: string };
+  base: { ref: string };
+  body: string | null;
+  node_id: string;
+  draft?: boolean;
+  state: string;
+  auto_merge: unknown;
+  created_at: string;
+  closed_at: string | null;
+  merged_at: string | null;
+  merged?: boolean;
+  mergeable?: boolean | null;
+  mergeable_state?: string;
+}
+
+function toPull(raw: RawPull): Pull {
+  return {
+    number: raw.number,
+    title: raw.title,
+    url: raw.html_url,
+    head: raw.head.ref,
+    headSha: raw.head.sha,
+    base: raw.base.ref,
+    body: raw.body ?? '',
+    nodeId: raw.node_id,
+    draft: raw.draft === true,
+    state: raw.state === 'closed' ? 'closed' : 'open',
+    autoMerge: raw.auto_merge !== null && raw.auto_merge !== undefined,
+    createdAt: raw.created_at,
+    closedAt: raw.closed_at,
+    mergedAt: raw.merged_at,
+  };
+}
+
 const PAGE = 100;
 const MAX_PAGES = 5;
 
@@ -226,6 +426,7 @@ export function createRestGitHub(options: RestOptions): GitHub {
   }
 
   const enc = encodeURIComponent;
+  const refPath = (branch: string) => branch.split('/').map(enc).join('/');
 
   return {
     repo,
@@ -318,47 +519,210 @@ export function createRestGitHub(options: RestOptions): GitHub {
       }
     },
 
-    async listOpenPulls() {
-      const raw = await paged<{
-        number: number;
-        title: string;
-        html_url: string;
-        head: { ref: string; sha: string };
-        draft?: boolean;
-        created_at: string;
-      }>(`${repoPath}/pulls?state=open`);
-      return raw.map((p) => ({
-        number: p.number,
-        title: p.title,
-        url: p.html_url,
-        head: p.head.ref,
-        headSha: p.head.sha,
-        draft: p.draft === true,
-        createdAt: p.created_at,
-      }));
+    async listPulls(state) {
+      const raw =
+        state === 'open'
+          ? await paged<RawPull>(`${repoPath}/pulls?state=open`)
+          : await json<RawPull[]>(
+              'GET',
+              `${repoPath}/pulls?state=closed&sort=updated&direction=desc&per_page=${PAGE}`,
+            );
+      return raw.map(toPull);
     },
 
-    async checksState(sha) {
+    async getPull(number) {
+      const raw = await json<RawPull>('GET', `${repoPath}/pulls/${number}`);
+      return {
+        ...toPull(raw),
+        merged: raw.merged === true,
+        mergeable: typeof raw.mergeable === 'boolean' ? raw.mergeable : null,
+        mergeableState: raw.mergeable_state ?? 'unknown',
+      };
+    },
+
+    async listPullFiles(number) {
+      const raw = await paged<{ filename: string }>(`${repoPath}/pulls/${number}/files`);
+      return raw.map((f) => f.filename);
+    },
+
+    async listChecks(sha) {
       try {
-        const raw = await json<{ check_runs: { status: string; conclusion: string | null }[] }>(
-          'GET',
-          `${repoPath}/commits/${enc(sha)}/check-runs?per_page=100`,
-        );
-        return combineChecks(raw.check_runs);
+        const raw = await json<{
+          check_runs: {
+            name: string;
+            status: string;
+            conclusion: string | null;
+            html_url: string | null;
+          }[];
+        }>('GET', `${repoPath}/commits/${enc(sha)}/check-runs?per_page=100`);
+        return raw.check_runs.map((r) => ({
+          name: r.name,
+          state: checkState(r),
+          url: r.html_url ?? '',
+        }));
       } catch (err) {
-        // The token may lack the optional Checks permission: say "unknown", not fail the tab.
-        if (err instanceof GitHubError) return 'unknown';
+        // The token may lack the optional Checks permission: "unknown", not a failed tab.
+        if (err instanceof GitHubError) return null;
         throw err;
       }
+    },
+
+    async rerunFailedChecks(sha) {
+      const raw = await json<{
+        check_runs: {
+          status: string;
+          conclusion: string | null;
+          details_url: string | null;
+          html_url: string | null;
+          app: { slug?: string } | null;
+        }[];
+      }>('GET', `${repoPath}/commits/${enc(sha)}/check-runs?per_page=100`);
+      const ids = new Set<number>();
+      for (const r of raw.check_runs) {
+        if (checkState(r) !== 'failure' || r.app?.slug !== 'github-actions') continue;
+        const id = actionsRunId(r.details_url ?? r.html_url ?? '', repo);
+        if (id !== null) ids.add(id);
+      }
+      for (const id of ids) {
+        await call('POST', `${repoPath}/actions/runs/${id}/rerun-failed-jobs`, {});
+      }
+      return ids.size;
+    },
+
+    async branchSha(branch) {
+      try {
+        const raw = await json<{ object: { sha: string } }>(
+          'GET',
+          `${repoPath}/git/ref/heads/${refPath(branch)}`,
+        );
+        return raw.object.sha;
+      } catch (err) {
+        if (isNotFound(err)) return null;
+        throw err;
+      }
+    },
+
+    async listBranches(prefix) {
+      const raw = await paged<{ ref: string; object: { sha: string } }>(
+        `${repoPath}/git/matching-refs/heads/${refPath(prefix)}`,
+      );
+      return raw.map((r) => ({ name: r.ref.replace(/^refs\/heads\//, ''), sha: r.object.sha }));
+    },
+
+    async compare(base, head) {
+      const raw = await json<{
+        ahead_by: number;
+        behind_by: number;
+        files?: { filename: string }[];
+      }>('GET', `${repoPath}/compare/${enc(base)}...${enc(head)}?per_page=1`);
+      return {
+        ahead: raw.ahead_by,
+        behind: raw.behind_by,
+        files: (raw.files ?? []).map((f) => f.filename),
+      };
+    },
+
+    async claimBranch(branch, sha) {
+      assertSessionBranch(branch);
+      try {
+        await call('POST', `${repoPath}/git/refs`, { ref: `refs/heads/${branch}`, sha });
+        return true;
+      } catch (err) {
+        // 422: the reference already exists.
+        if (err instanceof GitHubError && err.status === 422) return false;
+        throw err;
+      }
+    },
+
+    async commitFile({ parent, path, content, message }) {
+      assertWritableFile(path);
+      const base = await json<{ tree: { sha: string } }>(
+        'GET',
+        `${repoPath}/git/commits/${enc(parent)}`,
+      );
+      const tree = await json<{ sha: string }>('POST', `${repoPath}/git/trees`, {
+        base_tree: base.tree.sha,
+        tree: [{ path, mode: '100644', type: 'blob', content }],
+      });
+      const commit = await json<{ sha: string }>('POST', `${repoPath}/git/commits`, {
+        message,
+        tree: tree.sha,
+        parents: [parent],
+      });
+      return commit.sha;
+    },
+
+    async setBranch(branch, sha, mode) {
+      assertOwnBranch(branch);
+      if (mode === 'create') {
+        await call('POST', `${repoPath}/git/refs`, { ref: `refs/heads/${branch}`, sha });
+      } else {
+        await call('PATCH', `${repoPath}/git/refs/heads/${refPath(branch)}`, { sha, force: true });
+      }
+    },
+
+    async deleteBranch(branch) {
+      assertDeletableBranch(branch);
+      try {
+        await call('DELETE', `${repoPath}/git/refs/heads/${refPath(branch)}`);
+      } catch (err) {
+        // 404 or 422: already gone.
+        if (!(err instanceof GitHubError && (err.status === 404 || err.status === 422))) throw err;
+      }
+    },
+
+    async createPull(input) {
+      return toPull(await json<RawPull>('POST', `${repoPath}/pulls`, input));
+    },
+
+    async updatePull(number, input) {
+      await call('PATCH', `${repoPath}/pulls/${number}`, input);
+    },
+
+    async closePull(number) {
+      await call('PATCH', `${repoPath}/pulls/${number}`, { state: 'closed' });
+    },
+
+    async mergePull(number, { method, sha }) {
+      await call('PUT', `${repoPath}/pulls/${number}/merge`, { merge_method: method, sha });
+    },
+
+    async enableAutoMerge(nodeId) {
+      const res = await json<{ data?: unknown; errors?: { message?: unknown }[] }>(
+        'POST',
+        '/graphql',
+        {
+          query:
+            'mutation($id: ID!) { enablePullRequestAutoMerge(input: { pullRequestId: $id, mergeMethod: SQUASH }) { pullRequest { number } } }',
+          variables: { id: nodeId },
+        },
+      );
+      const errors = res.errors ?? [];
+      if (errors.length === 0) return 'enabled';
+      return classifyAutoMergeErrors(
+        errors.map((e) => (typeof e.message === 'string' ? e.message : '')),
+      );
     },
   };
 }
 
-/** One state for a commit's check runs: any failure fails, anything running is pending. */
-export function combineChecks(runs: { status: string; conclusion: string | null }[]): ChecksState {
-  if (runs.length === 0) return 'unknown';
-  const bad = ['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure', 'stale'];
-  if (runs.some((r) => r.conclusion !== null && bad.includes(r.conclusion))) return 'failure';
-  if (runs.some((r) => r.status !== 'completed')) return 'pending';
+/** One run's state: success, failure, still running, or skipped (neutral and skipped). */
+export function checkState(run: { status: string; conclusion: string | null }): CheckRun['state'] {
+  if (run.status !== 'completed' || run.conclusion === null) return 'pending';
+  if (run.conclusion === 'success') return 'success';
+  if (run.conclusion === 'skipped' || run.conclusion === 'neutral') return 'skipped';
+  return 'failure';
+}
+
+/** One state for a list of check runs (null: they could not be read). */
+export function combineRuns(runs: readonly CheckRun[] | null): ChecksState {
+  if (runs === null || runs.length === 0) return 'unknown';
+  if (runs.some((r) => r.state === 'failure')) return 'failure';
+  if (runs.some((r) => r.state === 'pending')) return 'pending';
   return 'success';
+}
+
+/** One state for a commit's raw check runs: any failure fails, anything running is pending. */
+export function combineChecks(runs: { status: string; conclusion: string | null }[]): ChecksState {
+  return combineRuns(runs.map((r) => ({ name: '', url: '', state: checkState(r) })));
 }

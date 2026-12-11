@@ -59,6 +59,7 @@ describe('items.json', () => {
       'streaked-stone',
       'grey-seeds',
       'pale-grain',
+      'ration',
       'hookblade',
       'sling',
       'keelmaul',
@@ -67,7 +68,7 @@ describe('items.json', () => {
 
   it('uses no retired glossary word and no banned name in any id, name or card text', () => {
     for (const item of ITEMS) {
-      for (const text of [item.id, item.name, item.description]) {
+      for (const text of [item.id, item.name, item.description, item.from ?? '']) {
         expect(BANNED.test(text), text).toBe(false);
         const words = text.toLowerCase().split(/[^a-z]+/);
         for (const retired of RETIRED_WORDS) expect(words, text).not.toContain(retired);
@@ -80,7 +81,7 @@ describe('items.json', () => {
     const lacking: string[] = [];
     for (const item of ITEMS) {
       expect(item.description.trim(), item.id).not.toBe('');
-      for (const ch of `${item.name}${item.description}`)
+      for (const ch of `${item.name}${item.description}${item.from ?? ''}`)
         if (!DRAWABLE_CHARS.has(ch))
           lacking.push(`${item.id}: "${ch}" (U+${ch.codePointAt(0)?.toString(16)})`);
     }
@@ -105,10 +106,41 @@ describe('items.json', () => {
     expect(itemDef('streaked-stone')?.skill).toBe('mining');
     expect(itemDef('grey-seeds')?.skill).toBe('farming');
     expect(itemDef('pale-grain')?.skill).toBe('farming');
+    // The Ration (GAME DESIGN, The Ration): a consumable whose kind line names Cooking, LORE's card (§16.3).
+    expect(itemDef('ration')).toMatchObject({ kind: 'consumable', skill: 'cooking', plural: 'rations' });
+    expect(itemDef('ration')?.description).toBe(
+      "Hard bread wrapped in sailcloth, from a sailor's pack. Nobody came back for it. It tastes of little and fills you up.",
+    );
+    // Its tooltip's From line (GAME DESIGN, The Ration; #271): data, not client code.
+    expect(itemDef('ration')?.from).toBe('cooked from pale grain; chests');
+    expect(SKILL_NAMES.cooking).toBe('Cooking');
     expect(itemDef('wild-sliver')?.skill).toBeNull();
     expect(ITEM_KINDS).toEqual(['currency', 'sparkglass', 'material', 'consumable', 'lore', 'weapon']);
     for (const item of ITEMS) expect(item.kit === null, item.id).toBe(item.kind !== 'weapon');
     for (const skill of ITEM_SKILLS) expect(SKILL_NAMES[skill]).toMatch(/^[A-Z][a-z]+$/);
+  });
+
+  it("has LORE's From line for every item, word for word (lore-and-setting.md §16.3; #290)", () => {
+    expect(Object.fromEntries(ITEMS.map((i) => [i.id, i.from]))).toEqual({
+      'sealed-gin': 'Concord counters; trade',
+      'wild-sliver': "Kesh's gift; Husks; wrecks",
+      'glass-chip': 'Husks and wrecks, rings II-III',
+      'deep-glass': 'deep Husks, rings IV-V',
+      'twisted-log': 'twisted trees',
+      'black-stone': 'stone outcrop',
+      'streaked-stone': 'pale veins in black stone',
+      'grey-seeds': "Kesh's gift; fields",
+      'pale-grain': 'grown in fields',
+      ration: 'cooked from pale grain; chests',
+      hookblade: "the first wreck's rack",
+      sling: "the first wreck's rack",
+      keelmaul: "the first wreck's rack",
+    });
+    // Every item has one (a new item's is LORE's to write, in that table, before it ships), in the fonts' characters.
+    for (const item of ITEMS) {
+      expect(item.from, item.id).not.toBeNull();
+      expect(Array.from(item.from ?? '').filter((ch) => !DRAWABLE_CHARS.has(ch)), item.id).toEqual([]);
+    }
   });
 
   it("has every item's plural as data: count nouns take an s, mass nouns stay, grey seeds stay grey seeds", () => {
@@ -122,6 +154,7 @@ describe('items.json', () => {
       'streaked-stone': 'streaked stone',
       'grey-seeds': 'grey seeds',
       'pale-grain': 'pale grain',
+      ration: 'rations',
       hookblade: 'hookblades',
       sling: 'slings',
       keelmaul: 'keelmauls',
@@ -181,6 +214,10 @@ describe('validateItemsData', () => {
       expect(problemsOf([{ ...good, stackLimit }]), String(stackLimit)).toHaveLength(1);
     expect(problemsOf([{ ...good, description: 7 }])).toHaveLength(1);
     expect(problemsOf([{ ...good, description: 'Stone \u05d0' }])).toHaveLength(1);
+    expect(problemsOf([{ ...good, from: 'chests' }])).toEqual([]);
+    expect(problemsOf([{ ...good, from: '' }])).toHaveLength(1);
+    expect(problemsOf([{ ...good, from: 7 }])).toHaveLength(1);
+    expect(problemsOf([{ ...good, from: 'chests \u05d0' }])).toHaveLength(1);
     expect(problemsOf([{ ...good, skill: 'smithing' }])).toHaveLength(1);
     expect(problemsOf([{ ...good, skill: null }])).toHaveLength(1);
     expect(problemsOf([{ ...good, rarity: 'rare' }])).toEqual([
@@ -247,6 +284,7 @@ describe('ledger vocabulary', () => {
       'sow',
       'build',
       'kit',
+      'run',
     ]);
     expect(isInventoryReason('trade')).toBe(true);
     expect(isInventoryReason('theft')).toBe(false);

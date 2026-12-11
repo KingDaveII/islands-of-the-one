@@ -3,10 +3,10 @@ import type { RunState } from '@iot/sim';
 /**
  * The interact prompt (docs/design/controls.md): shown only in Calm, over the
  * nearest thing in reach that needs an interact press. Chests, loot and
- * traces open on contact in both contexts and never prompt. Nothing in M1
- * needs interact (the Glowing Shell pickup comes in hour two), so
- * `interactables` is empty and the prompt never shows; the code and its
- * test stay so the first interactable only has to be listed here.
+ * traces open on contact in both contexts and never prompt. No interactable
+ * is listed yet (the first is the Glowing Shell pickup), so `interactables`
+ * is empty and the prompt never shows; the code and its test stay so the
+ * first interactable only has to be listed here.
  */
 export interface Interactable {
   /** World position, sim units. */
@@ -16,7 +16,7 @@ export interface Interactable {
   label: string;
 }
 
-/** Everything in the room that needs an interact press. Empty in M1: the first is the Glowing Shell pickup (hour two). */
+/** Everything in the room that needs an interact press. Empty for now: the first will be the Glowing Shell pickup. */
 export function interactables(): Interactable[] {
   return [];
 }

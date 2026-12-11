@@ -12,6 +12,7 @@ import {
   plotKindDef,
   plotLabel,
   shapeLetters,
+  SLEEP_LIE_MS,
   SLEEP_SIT_MS,
   TILE_SIZE_PX,
   TOAST_TEXT,
@@ -45,7 +46,7 @@ import {
 } from '../game/buildView.js';
 import { Controls } from '../game/controls.js';
 import { controlsStore } from '../game/controlsStore.js';
-import { buttonsFor, connectedPad, MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
+import { buttonsFor, connectedPad, holdingPadPress, MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import {
   chipState,
   clockOffset,
@@ -68,6 +69,7 @@ import {
   type UiRect,
 } from '../game/holdingView.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
+import { footerPanelTop } from '../game/panelFooter.js';
 import {
   defaultToastStorage,
   LevelMemory,
@@ -123,6 +125,7 @@ import { HOLDING_SHEET, preloadTileSheet } from '../render/roomTiles.js';
 import { simPx, worldPx } from '../render/scale.js';
 import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { preloadSpriteSheets, registerSpriteSheets } from '../render/spriteSheets.js';
+import { sleepCutMs } from '../render/sleepPose.js';
 import {
   blinkOut,
   body,
@@ -149,6 +152,8 @@ import type { InventoryData } from './InventoryScene.js';
 /** The station panel (UI px): a small panel over the view's centre with the station's lines and its buttons. */
 const PANEL_W = 176;
 const PANEL_PAD = 8;
+/** The station panel's result line and the gap above it, there only while a line shows (#301). */
+const PANEL_FOOTER = 4 + 11;
 /** A "+1" (or a take-all's "+3") floater rises this far over its life, and blinks out over the last 200 ms. */
 const FLOAT_MS = 700;
 /** A take-down's floats, one per item (LORE), rise together one text line apart (world px) so they never overlap. */
@@ -453,6 +458,8 @@ export class HoldingScene extends Phaser.Scene {
       layer: this.hudLayer,
       uiZoom: () => this.uiFit.zU,
       avoid: () => [...this.hud.panelRects(), ...(this.build ? [this.build.rect()] : [])],
+      // The gear beside the purse on every device (#244); the touch layout places it among the thumb controls.
+      gearAnchor: () => this.hud.purseRect,
       // USE whenever a prompt is up (ART's answer 3), the gear always.
       showing: (id) => id !== 'use' || this.prompt.container.visible,
       stickAllowed: () => !this.modalOpen(),
@@ -462,7 +469,7 @@ export class HoldingScene extends Phaser.Scene {
         this.touchTap(x, y);
       },
       onControl: (id) => {
-        // The gear is the menu binding (Esc): it closes what is open, else leaves for the start screen.
+        // The gear (a tap, or a click on every device) is the menu binding (Esc): it closes what is open, else leaves for the start screen.
         if (id === 'gear') this.back();
       },
       onTouch: () => {
@@ -470,6 +477,8 @@ export class HoldingScene extends Phaser.Scene {
       },
     });
     this.controls.touch = this.touch.input;
+    // A click on the gear is the gear's, never a mouse button for the roam.
+    this.controls.pointerTaken = (p) => this.touch.hits(p);
     this.session.steer = (s, manual) => this.steerWalk(s, manual);
 
     // Keys from controls.json: the inventory opens the inventory, the menu key backs out (the panel first);
@@ -578,8 +587,8 @@ export class HoldingScene extends Phaser.Scene {
           this.awayDismiss = true;
           return;
         }
-        // A touch on the gear or USE is the touch layer's alone.
-        if (p.wasTouch && this.touch.hits(p)) return;
+        // A touch on the gear or USE, or a click on the gear, is the touch layer's alone.
+        if (this.touch.hits(p)) return;
         if (this.talkBox) {
           if (over.length === 0 && this.talk.step.kind === 'line') this.talkAdvance();
           return;
@@ -718,6 +727,8 @@ export class HoldingScene extends Phaser.Scene {
     this.syncPanel();
     this.syncWritPanel();
     this.syncRackPanel();
+    // The weapons owned and not taken hang on the rack's pegs (#256).
+    this.world.setRack(res.value.rack);
     this.syncPlotPanel();
     this.syncBuild();
     this.syncAway();
@@ -1228,8 +1239,9 @@ export class HoldingScene extends Phaser.Scene {
 
   /**
    * SLEEP (M2 Task 7, GAME DESIGN): the panel closes, the Kindled turns to the post and sits down against it (the
-   * `sit` row when the sheet has it, else idle, held) for `sleepSitMs`, then the scene cuts, with no fade, to the
-   * sleep scene, which logs out after `sleepMs`. This scene's shutdown stops the heartbeat; the active action keeps
+   * `sit` row when the sheet has it, else idle, held) for `sleepSitMs`, then, where the sheet has `lie_down` (#275),
+   * lies down in the same facing for `sleepLieMs` (`sleepPose`), then the scene cuts, with no fade, to the sleep
+   * scene, which logs out after `sleepMs`. This scene's shutdown stops the heartbeat; the active action keeps
    * running on the server up to the cap.
    */
   private sleep(): void {
@@ -1247,9 +1259,9 @@ export class HoldingScene extends Phaser.Scene {
       : p;
     // The facing in the sim's 1/4096 turn, 0 east, screen y down.
     const angle = Math.round((Math.atan2(at.y - p.y, at.x - p.x) / (2 * Math.PI)) * 4096) & 4095;
-    this.world.sitting = { angle };
+    this.world.sitting = { angle, at: this.time.now };
     const dark = (this.response?.writ.chargeMs ?? 1) === 0;
-    this.time.delayedCall(SLEEP_SIT_MS, () => {
+    this.time.delayedCall(sleepCutMs(this.world.playerSheet, angle, SLEEP_SIT_MS, SLEEP_LIE_MS), () => {
       if (this.alive) this.scene.start('sleep', { dark });
     });
   }
@@ -1928,7 +1940,7 @@ export class HoldingScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** Esc / Circle: close the Name screen, the talk box or a panel, else back to the start screen. */
+  /** Esc / Circle / Options / the gear: close the Name screen, the talk box or a panel, else back to the start screen. */
   private back(): void {
     if (this.nameScreen) {
       this.closeNameScreen();
@@ -2119,7 +2131,11 @@ export class HoldingScene extends Phaser.Scene {
     this.placePanel(p);
   }
 
-  /** Lays the panel out over the view's centre: the title (a plot's sentence under it), the lines, a divider, the buttons, the result line. */
+  /**
+   * Lays the panel out over the view's centre: the title (a plot's sentence under it), the lines, a divider, the
+   * buttons, and the result line only while one shows (#301): its row grows the panel downward from the top the panel
+   * has without it, and without one the panel ends its padding under the buttons, with no blank strip.
+   */
   private placePanel(p: StationPanel): void {
     const x = Math.round(this.frame.x + this.frame.w / 2 - PANEL_W / 2);
     const inner = PANEL_W - 2 * PANEL_PAD;
@@ -2137,8 +2153,10 @@ export class HoldingScene extends Phaser.Scene {
       15 + 4,
     );
     const buttonsH = flow.rows > 0 ? 6 + 1 + 6 + flow.rows * 15 + (flow.rows - 1) * 4 : 0;
-    const h = PANEL_PAD + 10 + 2 + lettersH + rowsH + buttonsH + 4 + 11 + PANEL_PAD;
-    const y = Math.round(this.frame.y + this.frame.h / 2 - h / 2);
+    const rest = PANEL_PAD + 10 + 2 + lettersH + rowsH + buttonsH + PANEL_PAD;
+    const footer = p.resultAt >= 0;
+    const h = rest + (footer ? PANEL_FOOTER : 0);
+    const y = footerPanelTop(this.frame, rest, PANEL_FOOTER);
     p.rect = { x, y, w: PANEL_W, h: h + 1 };
     p.g.clear();
     p.face.clear();
@@ -2166,6 +2184,7 @@ export class HoldingScene extends Phaser.Scene {
       });
       ly += flow.rows * 15 + (flow.rows - 1) * 4;
     }
+    if (!footer) return;
     ly += 4;
     place(p.result, x + PANEL_W - PANEL_PAD, ly, 1);
   }
@@ -2380,6 +2399,8 @@ export class HoldingScene extends Phaser.Scene {
     if (elapsed >= REFUSAL_LIFE_MS) {
       p.result.setVisible(false);
       p.resultAt = -1;
+      // The line's row goes with it.
+      this.placePanel(p);
     } else p.result.setVisible(refusalVisible(elapsed));
   }
 
@@ -2394,12 +2415,16 @@ export class HoldingScene extends Phaser.Scene {
     /** The station panel's lines as shown. */
     panelLines: StationLines | null;
     result: string;
+    /** The station panel's layout while open: whether the result line's row is there, and its height (UI px, without its drop shadow). */
+    panelBox: { footer: boolean; height: number } | null;
     /** The floaters alive this frame ("+1", "+3", the tile's letters). */
     floats: string[];
     prompt: boolean;
     chip: ReturnType<typeof chipState>;
     /** Every prop's sheet, frame and depth, and the Kindled's depth, for the draw-order checks. */
     props: ReturnType<HoldingWorld['propFrames']>;
+    /** The weapons hung on the rack's pegs (#256): item id, peg, the cell's top-left and depth. */
+    hung: ReturnType<HoldingWorld['hungFrames']>;
     playerDepth: number;
     /** The Writ (M2 Task 4a): the HUD's block, the panel and the Name screen while open. */
     writ: WritHud | null;
@@ -2432,7 +2457,7 @@ export class HoldingScene extends Phaser.Scene {
     awayRect: ViewRect | null;
     /** The toasts showing, oldest first. */
     toasts: ReturnType<typeof toastStore.snapshot>;
-    /** Sleep's moment at the post: the Kindled sitting (or standing, without a sit row) before the cut. */
+    /** Sleep's moment at the post: the Kindled sitting (or standing, without a sit row), then lying down where the sheet has the row, before the cut. */
     sitting: boolean;
     /** Touch (M2 Task 10): a tap walk under way, and the touch layer as laid out and whether it shows. */
     walking: boolean;
@@ -2447,10 +2472,12 @@ export class HoldingScene extends Phaser.Scene {
       panel: this.panel?.id ?? null,
       panelLines: this.panel?.lines ?? null,
       result: this.panel?.result.visible ? this.panel.result.text : '',
+      panelBox: this.panel ? { footer: this.panel.resultAt >= 0, height: this.panel.rect.h - 1 } : null,
       floats: this.floaters.map((f) => f.text.text),
       prompt: this.prompt.container.visible,
       chip: chipState(this.response, this.serverNow()),
       props: this.world.propFrames(),
+      hung: this.world.hungFrames(),
       playerDepth: this.world.playerDepth(),
       writ: this.writHud(),
       writPanel: this.writPanel?.snapshot() ?? null,
@@ -2540,14 +2567,13 @@ export class HoldingScene extends Phaser.Scene {
     )
       this.syncPanel();
 
-    // The pad: Circle backs out, the D-pad moves the panel's focus, Cross presses it (Cross is also interact in
-    // Calm, which `use` handles through the roam's input while no panel is open). No stop binding: the chip and the panel.
+    // The pad (#298): Circle and Options back out as Esc does; with something open the D-pad moves the focus and Cross
+    // presses it (places, in build mode); with nothing open Cross is Use. The roam never sees the pad's interact
+    // (`padInteract: false`), so this is the one place a press is read, and it does one thing: a Cross that opens a
+    // panel here does not also press its focus. No stop binding: the chip and the panel.
     const edges = padEdges(this.pad);
-    const preset = controlsStore.get();
-    const confirmed = (): boolean =>
-      (edges.includes(MENU_BUTTONS.confirm[0]) &&
-        !buttonsFor(preset, 'interact', 'calm').includes(MENU_BUTTONS.confirm[0])) ||
-      MENU_BUTTONS.confirm.slice(1).some((b) => edges.includes(b));
+    const press = holdingPadPress(edges, buttonsFor(controlsStore.get(), 'interact', 'calm'), this.modalOpen());
+    const confirmed = (): boolean => press === 'confirm';
     if (this.away) {
       // Any pad button, or a stick pushed past the menu threshold, closes the card and does nothing else.
       const axes = connectedPad()?.axes ?? [];
@@ -2555,7 +2581,8 @@ export class HoldingScene extends Phaser.Scene {
       if (edges.length > 0 || pushed) this.awayDismiss = true;
       return;
     }
-    if (edges.includes(MENU_BUTTONS.back)) this.back();
+    if (press === 'back') this.back();
+    else if (press === 'use') this.use();
     else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];

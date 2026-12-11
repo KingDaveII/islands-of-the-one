@@ -8,7 +8,7 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 | ---------------------- | ------------------------------------------------------------------------------ |
 | `apps/client`          | Vite + Phaser 3. Renders the sim, reads input, juice/HUD. No gameplay logic.   |
 | `apps/server`          | Fastify (HTTP, `/health`) + Colyseus 0.18 (rooms, WebSocket) sharing one port. |
-| `apps/steering`        | David's control panel for the nights (Fastify + Preact; localhost, or `steer.<staging>` behind a login). Protected. |
+| `apps/steering`        | David's control panel for the sessions (Fastify + Preact; localhost, or `steer.<staging>` behind a login). Protected. |
 | `packages/shared`      | Wire protocol (types/guards) and game data. No runtime deps.                   |
 | `packages/shared/data` | `tuning.json` (every balance/feel number), `rooms.json` (room templates).      |
 | `packages/sim`         | Deterministic combat sim: 60 Hz integer ticks, seeded RNG, replayable runs.    |
@@ -18,6 +18,8 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 |                        | `inventory.md` (items, `inventory.apply`, the ledger, the `inv:grant` CLI).    |
 |                        | `art-pipeline.md` (recipes, the build steps, every failure message).           |
 |                        | `holding.md` (the layout, stations, the active action, settling, XP, `roam`).  |
+|                        | `content.md` (the content registry, `pnpm content:check`, the message format,  |
+|                        | script lines with slots, the room template rules).                             |
 | `docs/design-book`     | The Game Design Book: game design, lore, art direction, engineering notes,     |
 |                        | operations, and `workstreams.md` (rules, roadmap, open tasks, decision log).   |
 | `docs/design-system`   | ART's design system: brand book, tokens, UI components, icons, scripts, fonts. |
@@ -37,8 +39,17 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - `pnpm dev` — server on :2567, client on :5173.
 - `pnpm --filter @iot/server db:generate` — generate a migration after editing `src/db/schema.ts`.
 - `pnpm --filter @iot/server db:migrate` — apply migrations to `DATABASE_URL` (or PGlite).
+- `pnpm content:check [file…]` — validate the content files in `packages/shared/data` against the registry
+  (`docs/design/content.md`): one line per problem, with the role that fixes it where the validator names one; exits 1
+  on any. Not a step of `pnpm check`: the same validators run when each module loads and in the tests.
 - `pnpm art:build <sheet>` / `pnpm art:build --all` — build sprite sheets and `art/review/` from recipes.
-- `pnpm art:check` — rebuild every recipe in memory; fails if a committed output differs (also run by `pnpm check`).
+- `pnpm art:check` — rebuild every recipe in memory and check the hand-drawn sheets' lock; fails if a committed output
+  differs or a drawing script, its inputs or its outputs changed without a new pin (also run by `pnpm check`). The lock
+  covers every `.py` under `art/clean/` and under the `roots` it names; a JSON input listed in its `jsonFields` is
+  pinned by the part named there, not the whole file.
+- `pnpm art:pin <script|folder>` / `--all` — rerun ART's Python drawing scripts under `art/clean/` and the generators
+  under the lock's `roots` (python3 + Pillow) and pin their inputs (a `jsonFields` file by its named part) and outputs
+  in `packages/art-pipeline/hand-drawn.lock.json`; commit the lock with the outputs.
 
 ## Design references
 
@@ -176,7 +187,7 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   `.claude/hooks/`, `.claude/agents/`, `.claude/prompts/`, `scripts/cloud-setup.sh`,
   `scripts/steer-resolve.mjs`, `docker/`, the three Dockerfiles, `apps/steering/` (David's control
   panel), `steering/`, `docs/DEPLOY.md` and `tools/guard-paths.mjs` (the one copy of the list is `PROTECTED_LIST` in `tools/guard-paths.mjs`;
-  the `guard` check fails the PR, and in nightly sessions a hook blocks the edit). If a task needs one of them, leave it out of the `claude/…` PR, say
+  the `guard` check fails the PR, and in the producer's sessions a hook blocks the edit). If a task needs one of them, leave it out of the `claude/…` PR, say
   in the PR description what should change, and David makes it on a branch with another name.
 
 ### Public repo
@@ -189,29 +200,40 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - Hosts, domains and keys are Actions **secrets**, never variables (anyone can read a variable).
   `docs/DEPLOY.md` lists them. Never attach a self-hosted runner to this repo.
 
-## Nightly sessions
+## Sessions (the nightly producer)
 
-- A scheduled Claude Code cloud session, the **nightly producer**, starts at 02:07 Europe/Berlin and
-  follows `.claude/prompts/nightly-producer.md`: it triages David's playtest remarks (issues from the
-  "Playtest remark" form; free text, split into points and routed to the roles), hands tasks to the
-  role agents in `.claude/agents/`, and leaves one PR `claude/nightly-<night>` with a report in
-  `docs/reports/<night>.md`. It never merges. What waits on David is a ticket (an issue labelled
-  `ask:david`); he answers in a comment on it and the next night reads that.
-- How much a night does (tasks, minutes, roles, the PixelLab cap) is the load dial
-  `steering/config.json`, read from `origin/main` only and resolved by `scripts/steer-resolve.mjs`;
-  `steering/README.md` explains it, the remark's and the ticket's body shape and the labels.
+- The **nightly producer** is a scheduled Claude Code cloud session that follows
+  `.claude/prompts/nightly-producer.md`. It has no timer: the steering app starts it at each
+  session's time on the calendar in `steering/config.json` (repeating sessions, one-offs and
+  changed or skipped occurrences, each with a weight). It triages David's playtest remarks (issues
+  from the "Playtest remark" form; free text, split into points and routed to the roles), hands
+  tasks to the role agents in `.claude/agents/`, and leaves one PR "Session <id>" from
+  `claude/session-<id>` with a report in `docs/reports/<id>.md`. It never merges. What waits on
+  David is a ticket (an issue labelled `ask:david`); he answers in a comment on it and the next
+  session reads that.
+- A session's id is its scheduled start in the config's time zone, `YYYY-MM-DD-HHMM`. The calendar
+  is read from `origin/main` only and by one function, `occurrences()` in
+  `scripts/steer-resolve.mjs` (`--session` prints the one starting now, or none; then the producer
+  writes one line and stops). `steering/README.md` explains the file, who starts a session, the
+  remark's and the ticket's body shape and the labels.
+- The app claims a session by creating its branch before it starts the run; the producer checks
+  that branch out and never creates one. While earlier sessions' PRs are still open the branch
+  starts from the newest of them, so a session builds on work David has not taken in yet; its own
+  work is `$(cat .claude/state/session-base)..HEAD`, and its PR still targets `main`.
 - `IOT_NIGHTLY=1` is set only in the scheduled task's cloud environment. It turns on
   `.claude/hooks/protect-paths.sh` (blocks edits to protected paths, pushes to branches not starting
-  with `claude/`, force-pushes, PixelLab API calls from Bash) and the night cap in
-  `.claude/hooks/pixellab-budget.sh`. The budget hook's floor applies in every session: paid
-  PixelLab calls are blocked when the remaining generations are at or below it, and when the balance
-  or the config on `origin/main` cannot be read. Its state is in `.claude/state/` (git-ignored).
+  with `claude/`, force-pushes, PixelLab API calls from Bash) and the session's cap (its
+  `pixellab_cap`; no session, cap 0) in `.claude/hooks/pixellab-budget.sh`. The budget hook's floor
+  applies in every session: paid PixelLab calls are blocked when the remaining generations are at
+  or below it, and when the balance or the config on `origin/main` cannot be read. Its state is in
+  `.claude/state/` (git-ignored).
 - Details: `docs/design-book/engineering.md` → The agent kit.
 
 ## Steering app
 
-- `apps/steering` (`@iot/steering`) is David's control panel: remarks, his tickets, the board and
-  the nights, with GitHub as the only store (no database). It runs on his machine
+- `apps/steering` (`@iot/steering`) is David's control panel: remarks, his tickets, the board, the
+  calendar of sessions and their work (tabs Word, Needs you, Board, Calendar, Work), with GitHub as
+  the only store (no database). It runs on his machine
   (`pnpm --filter @iot/steering dev`, http://localhost:5180, no login) and on staging as the
   `steering` service on its own host name, `steer.<STAGING_DOMAIN>` (a second Caddy site, so no
   game page shares its origin), behind a login (one password; the server holds only an argon2id
@@ -223,11 +245,34 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - Every route but the login page, its POST, `<base>api/health` and the assets needs a session (one
   allow-list in `src/server/app.ts`, tested by walking the route table). A new route is guarded by
   default; never add one to that list without a reason in the PR.
-- It is a protected path: nightly agents never change it. What a night needs from it goes in the
-  report or a ticket.
+- It is a protected path: the sessions' agents never change it. What a session needs from it goes
+  in the report or a ticket.
 - It files remarks in exactly the shape of `steering/README.md` (`src/server/bodies.ts`, tested
   against that file's examples): change the shape there and in the app together. Its comments never
   carry the producer's signature line. The game's palette and bitmap-font rules do not apply to it.
+- Its Calendar tab changes `steering/config.json` (sessions, who works, pins, the PixelLab floor)
+  only through a PR on a `steer/config-<UTC time>` branch with auto-merge on, so a change lands only
+  once the required checks pass ("Allow auto-merge" must be on). It writes no other file (fenced in
+  `src/server/github.ts`, tested). Its own branches are `steer/…`; it creates
+  `claude/session-<id>` branches as claims and otherwise touches a `claude/…` branch only to merge
+  or close a session's PR (taking one in takes in what it builds on; turning one away also turns
+  away what was built on it and reopens their tasks). No test may depend on the values in
+  `steering/config.json`, since David changes it through the app and those PRs must pass CI: tests
+  that pin values use a fixed fixture, and the live file is only round-tripped and validated
+  (`apps/steering/test/steer.test.ts`, `tools/steer-resolve.test.mjs`).
+- Its scheduler starts the sessions: every 20 seconds it asks `occurrences()` for what is due,
+  claims a due session (the branch; exactly once) and starts the scheduled task through its API
+  trigger. It is on only with `STEERING_FIRE_URL` + `STEERING_FIRE_TOKEN`, a login and a GitHub
+  token, never in demo mode; `<base>api/health` says `scheduler: "on" | "off"`. A slot missed by
+  more than 10 minutes is skipped, never run late. "Run now" adds a one-off session to the calendar.
+- Models (`steering/README.md` → Models): `models` in the config names a model per role (standing)
+  and per session, for `producer` and the six agents; a `model:<name>` label on David's issue
+  names one for that task. Label over session over role over the agent's own file; only names in
+  `models.allowed`; `default` means no choice. The producer passes a role's model with each Agent
+  call and never changes an agent file for it. Its own model is its scheduled task's: one task per
+  producer model, `STEERING_FIRE_URL_<NAME>` + `STEERING_FIRE_TOKEN_<NAME>` beside the default
+  pair, and a session whose producer model has no task is skipped, never run on another.
+  Optional: `STEERING_PIXELLAB_TOKEN` (the balance meter).
 
 ## Environment notes
 

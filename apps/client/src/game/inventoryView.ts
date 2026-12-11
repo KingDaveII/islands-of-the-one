@@ -1,5 +1,9 @@
 import {
+  defaultTuning,
+  fillSlots,
+  isSlotItem,
   itemDef,
+  ITEMS,
   packSlots,
   PACK_SLOTS,
   SKILL_NAMES,
@@ -8,6 +12,8 @@ import {
   type InventoryResponse,
   type ItemKind,
   type PackSlot,
+  type RunSlot,
+  type TuningData,
   type WordDef,
   wordDef,
 } from '@iot/shared';
@@ -60,11 +66,70 @@ export const PACK_ROWS = PACK_SLOTS / PACK_COLS;
 /** One drawn cell: an item and the count in that cell, or empty. */
 export type Cell = PackSlot | null;
 
-/** The two consumable slots under the pack (Q / F): empty until consumables exist. */
+/**
+ * How a grid cell draws as the kit's slot (`itemSlot` in render/ui.ts; #248, UI kit gap G8): lit while it holds a
+ * stack and sunken when empty, its frame in focus while it is pointed at (the pointer over it, or the keys' or the
+ * pad's focus on it), holding something or not.
+ */
+export function cellSlot(cell: Cell, pointed: boolean): { empty: boolean; ready: boolean } {
+  return { empty: cell === null, ready: pointed };
+}
+
+/** The two consumable slots under the pack (Q / F, the `item1` and `item2` bindings). */
 export const CONSUMABLE_SLOTS = ['item1', 'item2'] as const;
 
+/**
+ * What each consumable slot shows: its item and how many of the pack's it
+ * would take into the next run (up to the slot's cap; two slots of one item
+ * share the pack), the same rule the server fills a run's slots with.
+ */
+export function slotViews(inventory: InventoryResponse): RunSlot[] {
+  return fillSlots(
+    CONSUMABLE_SLOTS.map((_, i) => inventory.slots[i] ?? null),
+    inventory.pack,
+  );
+}
+
+/** The consumables a slot can be given: the ones held in the pack or the store, in items.json order. */
+export function slotCandidates(inventory: InventoryResponse): string[] {
+  const held = new Set([...inventory.pack, ...inventory.store].map((e) => e.itemId));
+  return ITEMS.filter((item) => held.has(item.id) && isSlotItem(item.id)).map((item) => item.id);
+}
+
+/** A click or tap on a slot: the next consumable held after the one it has, then empty, then the first again. */
+export function cycleSlot(inventory: InventoryResponse, slot: number): string | null {
+  const options = slotCandidates(inventory);
+  const current = inventory.slots[slot] ?? null;
+  if (current === null) return options[0] ?? null;
+  const i = options.indexOf(current);
+  return i < 0 ? (options[0] ?? null) : (options[i + 1] ?? null);
+}
+
+/**
+ * The slot key (Q or F) on a focused or hovered item: a consumable goes in
+ * that slot, or comes out of it when it is already there. Anything else:
+ * no change (null).
+ */
+export function keyAssign(inventory: InventoryResponse, slot: number, itemId: string): { slot: number; itemId: string | null } | null {
+  if (!isSlotItem(itemId)) return null;
+  return { slot, itemId: inventory.slots[slot] === itemId ? null : itemId };
+}
+
+/**
+ * The pad's assign button on a focused consumable: out of the slot holding
+ * it, else into the first empty slot, else into the first slot.
+ */
+export function toggleAssign(inventory: InventoryResponse, itemId: string): { slot: number; itemId: string | null } | null {
+  if (!isSlotItem(itemId)) return null;
+  const slots = CONSUMABLE_SLOTS.map((_, i) => inventory.slots[i] ?? null);
+  const holding = slots.indexOf(itemId);
+  if (holding >= 0) return { slot: holding, itemId: null };
+  const empty = slots.indexOf(null);
+  return { slot: empty >= 0 ? empty : 0, itemId };
+}
+
 /** An inventory with nothing in it. */
-export const EMPTY_INVENTORY: InventoryResponse = { purse: [], pack: [], store: [], baskets: {} };
+export const EMPTY_INVENTORY: InventoryResponse = { purse: [], pack: [], store: [], baskets: {}, slots: [null, null] };
 
 /** The kind of an item id (an id this build doesn't know counts as a material, the plainest kind). */
 const kindOf = (itemId: string): ItemKind => itemDef(itemId)?.kind ?? 'material';
@@ -139,17 +204,95 @@ export function wordTooltipLines(row: WordRow): TooltipLines {
     kind: wordKindLine(row),
     text: displayable(row.card),
     count: WORD_TOOLTIP_LINE,
+    effect: null,
+    from: null,
   };
 }
 
 /**
- * The pack's cells, always PACK_SLOTS of them: the pack's stacks split into
- * slots (full ones first, then the remainder, in the server's order), the
- * tab's items only, then empty cells. A tab hides the other kinds' slots but
- * they still take their room: the grid keeps the pack's true count free.
+ * SORT (#245; GAME DESIGN, M2 screens → Inventory, UI kit gap G3): the panes
+ * by kind, then name. Kinds go in the tabs' order (materials, Sparkglass,
+ * consumables, lore objects), so ALL reads like the tabs left to right; a
+ * kind no tab names comes after them. Names compare as the player reads them
+ * (case-insensitive), ties by id, so the order never depends on the answer's.
+ * Off, the panes keep the server's order (items.json's). Only the drawing
+ * order: what is held and where is the server's, and a move names an item,
+ * never a cell, so the order changes nothing a move does.
  */
-export function packCells(inventory: InventoryResponse, tab: InventoryTab): Cell[] {
-  const shown = packSlots(filterTab(inventory.pack, tab));
+export function sortEntries(entries: readonly InventoryEntry[]): InventoryEntry[] {
+  const kindRank = (itemId: string): number => {
+    const i = (INVENTORY_TABS as readonly string[]).indexOf(kindOf(itemId));
+    return i < 0 ? INVENTORY_TABS.length : i;
+  };
+  const nameOf = (itemId: string): string => (itemDef(itemId)?.name ?? itemId).toLowerCase();
+  return [...entries].sort((a, b) => {
+    const byKind = kindRank(a.itemId) - kindRank(b.itemId);
+    if (byKind !== 0) return byKind;
+    const an = nameOf(a.itemId);
+    const bn = nameOf(b.itemId);
+    if (an !== bn) return an < bn ? -1 : 1;
+    return a.itemId < b.itemId ? -1 : a.itemId > b.itemId ? 1 : 0;
+  });
+}
+
+/** A tab's entries in the order the panes draw them: sorted while SORT is on, else the server's. */
+const shownEntries = (entries: readonly InventoryEntry[], tab: InventoryTab, sorted: boolean): InventoryEntry[] => {
+  const shown = filterTab(entries, tab);
+  return sorted ? sortEntries(shown) : shown;
+};
+
+/** The keyboard key for SORT on the inventory screen (a menu key like Enter and Tab; the pad's is `MENU_BUTTONS.sort`). */
+export const SORT_KEY = 'R';
+
+/** Where SORT's choice is remembered on this device: a view choice, like the pad preset, not a thing of value. */
+export const SORT_STORAGE_KEY = 'iot.inventory.sort';
+
+/** What SORT's memory needs of `localStorage`. */
+export interface SortStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** The browser's localStorage, or null where there is none (node, a blocked store). */
+export function defaultSortStorage(): SortStorage | null {
+  try {
+    const g = globalThis as { localStorage?: SortStorage };
+    return g.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether SORT is on, as last remembered; off without storage or a record. */
+export function readSort(storage: SortStorage | null): boolean {
+  try {
+    return storage?.getItem(SORT_STORAGE_KEY) === 'kind-name';
+  } catch {
+    return false;
+  }
+}
+
+/** Remember SORT's choice; without storage it lasts until the page reloads. */
+export function writeSort(storage: SortStorage | null, sorted: boolean): void {
+  try {
+    storage?.setItem(SORT_STORAGE_KEY, sorted ? 'kind-name' : 'server');
+  } catch {
+    // Private mode or storage disabled: the choice just doesn't persist.
+  }
+}
+
+/** The line beside the SORT button while it is on. */
+export const SORTED_LINE = 'KIND, NAME';
+
+/**
+ * The pack's cells, always PACK_SLOTS of them: the pack's stacks split into
+ * slots (full ones first, then the remainder, in the server's order, or by
+ * kind then name while SORT is on), the tab's items only, then empty cells.
+ * A tab hides the other kinds' slots but they still take their room: the
+ * grid keeps the pack's true count free.
+ */
+export function packCells(inventory: InventoryResponse, tab: InventoryTab, sorted = false): Cell[] {
+  const shown = packSlots(shownEntries(inventory.pack, tab, sorted));
   const cells: Cell[] = shown.slice(0, PACK_SLOTS);
   while (cells.length < PACK_SLOTS) cells.push(null);
   return cells;
@@ -165,8 +308,8 @@ export function packUsed(inventory: InventoryResponse): number {
  * cell is at most a pack slot's worth), so clicking a cell moves what fits
  * in one slot. No empty cells: the grid is as long as the store is.
  */
-export function storeCells(inventory: InventoryResponse, tab: InventoryTab): PackSlot[] {
-  return packSlots(filterTab(inventory.store, tab));
+export function storeCells(inventory: InventoryResponse, tab: InventoryTab, sorted = false): PackSlot[] {
+  return packSlots(shownEntries(inventory.store, tab, sorted));
 }
 
 /** The header: the purse's gin and the Sparkglass totals across the pack and the store. */
@@ -210,14 +353,51 @@ export function initials(itemId: string): string {
 }
 
 /** The tooltip's lines for a cell: name, the kind line, the card text, the count in this pane. */
+/**
+ * A tooltip's lines (GAME DESIGN, Item tooltip): the name, the kind line, the
+ * card text, the count, then what it does (a consumable's number line, null
+ * for the rest) and where it comes from ("From: ...", null until the item's
+ * data says).
+ */
 export interface TooltipLines {
   name: string;
   kind: string;
   text: string;
   count: string;
+  effect: string | null;
+  from: string | null;
 }
 
-export function tooltipLines(itemId: string, inPane: number, pane: 'pack' | 'store'): TooltipLines {
+/** Whole seconds as they are, else one decimal ("5", "2.5"). */
+const seconds = (ms: number): string => {
+  const tenths = Math.round(ms / 100);
+  return tenths % 10 === 0 ? String(tenths / 10) : (tenths / 10).toFixed(1);
+};
+
+/**
+ * A consumable's number line from its tuning (`consumables.<id>`), never a
+ * number written here: the Ration's "Heals 30% of your health over 5 s"
+ * (GAME DESIGN, The Ration). The percent rounds as the sim's permille does.
+ * Null for an item that is not a consumable or has no heal in the tuning.
+ */
+export function effectLine(itemId: string, tuning: TuningData = defaultTuning): string | null {
+  if (itemDef(itemId)?.kind !== 'consumable') return null;
+  const entry: unknown = (tuning.consumables as Record<string, unknown>)[itemId];
+  if (typeof entry !== 'object' || entry === null) return null;
+  const { healFraction, durationMs } = entry as { healFraction?: unknown; durationMs?: unknown };
+  if (typeof healFraction !== 'number' || !Number.isFinite(healFraction) || healFraction <= 0) return null;
+  const percent = Math.round(healFraction * 100);
+  if (typeof durationMs !== 'number' || !Number.isFinite(durationMs) || durationMs <= 0)
+    return `Heals ${percent}% of your health`;
+  return `Heals ${percent}% of your health over ${seconds(durationMs)} s`;
+}
+
+export function tooltipLines(
+  itemId: string,
+  inPane: number,
+  pane: 'pack' | 'store',
+  tuning: TuningData = defaultTuning,
+): TooltipLines {
   const def = itemDef(itemId);
   const kind = def ? KIND_NAMES[def.kind] : '';
   const skill = def?.skill ? SKILL_NAMES[def.skill] : null;
@@ -226,6 +406,8 @@ export function tooltipLines(itemId: string, inPane: number, pane: 'pack' | 'sto
     kind: skill ? `${kind} · ${skill}` : kind,
     text: displayable(def?.description ?? ''),
     count: `${inPane} in ${pane}`,
+    effect: effectLine(itemId, tuning),
+    from: def?.from ? displayable(`From: ${def.from}`) : null,
   };
 }
 

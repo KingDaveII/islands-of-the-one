@@ -1,22 +1,24 @@
+import awayJson from '../data/script/away.json' with { type: 'json' };
 import type { AwayCard, PlotView, WritView } from './api.js';
+import type { ContentResult } from './content-checks.js';
 import { type HoldingLayout, plotKindDef, stationDef } from './holding.js';
-import { itemCount, pluralItemName, SKILL_NAMES } from './items.js';
+import { SKILL_NAMES } from './items.js';
+import { baseLabelOf, fillLine, validateScriptData, type ScriptData, type ScriptLine, type ScriptRefs, type SlotValue } from './script.js';
 import { SKILLS, type Skill } from './skills.js';
 import { wordDef } from './words.js';
-import { HOUR_MS, writFromView, writView } from './writ.js';
+import { writFromView, writView } from './writ.js';
 
 /**
  * Sleep, the While you were away card and the toasts (docs/design/holding.md
  * "Sleep, the away card and toasts", M2 Task 7). The server writes the card
  * (what an absence of `awayCardMinMs` or more made, the levels gained); this
- * module turns it into GAME DESIGN's lines, pure, and holds every line of
- * text the card, the sleep screen and the toasts show: LORE's (Lore §14.22,
- * 2026-10-19) and GAME DESIGN's, word for word, which the tests read.
+ * module turns it into GAME DESIGN's lines, pure. Every line of text the
+ * card, the sleep screen and the toasts show is data, in
+ * data/script/away.json: LORE's (Lore §14.22, 2026-10-19) and GAME DESIGN's,
+ * word for word, as script lines with slots (docs/design/content.md, "Script
+ * lines"). `AWAY_TEXT`, `SLEEP_TEXT` and `TOAST_TEXT` read them from there
+ * and fill the slots (`fillLine`); which line is shown when stays here.
  */
-
-/** A tide is 24 h of server time (Game design, "The tide and the lighting"): the away card counts time away in tides and hours. */
-export const TIDE_MS = 24 * HOUR_MS;
-const MINUTE_MS = 60_000;
 
 /** The card shows at most this many lines (GAME DESIGN's screen); M2's lines never pass it. */
 export const AWAY_MAX_LINES = 6;
@@ -29,82 +31,122 @@ export const LEVEL_ARROW = '→';
 /** Between the skills on the card's one skills line. */
 export const SKILL_JOIN = ' · ';
 
-/** `n` of a thing, the word plural when n is not 1: "1 tide", "3 hours". */
-const count = (n: number, one: string, many: string = `${one}s`): string => `${n} ${n === 1 ? one : many}`;
-
 /**
- * A span as LORE words it: whole tides first, then hours, with minutes only
- * under an hour, in tens, rounded down: "1 tide and 3 hours", "2 tides",
- * "5 hours", "40 minutes" (30 to 39 minutes read "30 minutes"). A whole
- * number of tides drops the hours; tides and minutes never meet.
+ * The lines the game shows from data/script/away.json, each with the slots it
+ * fills there. The file must hold exactly these (a missing line, or one that
+ * uses a slot the game doesn't fill in it, fails the load and `pnpm
+ * content:check`); a new line starts here, then gets its text in the file.
  */
-export function duration(ms: number): string {
-  const whole = Math.max(0, ms);
-  if (whole < HOUR_MS) return count(Math.floor(whole / (10 * MINUTE_MS)) * 10, 'minute');
-  const tides = Math.floor(whole / TIDE_MS);
-  const hours = Math.floor((whole % TIDE_MS) / HOUR_MS);
-  if (tides === 0) return count(hours, 'hour');
-  if (hours === 0) return count(tides, 'tide');
-  return `${count(tides, 'tide')} and ${count(hours, 'hour')}`;
+export const AWAY_SCRIPT_LINES = {
+  title: [],
+  pressAny: [],
+  away: ['duration'],
+  fieldOne: [],
+  fieldMany: [],
+  treesOne: [],
+  treesMany: [],
+  outcropOne: [],
+  outcropMany: [],
+  basket: [],
+  baskets: [],
+  made: ['label', 'made', 'where'],
+  levels: ['skill', 'from', 'to'],
+  writ: ['charge'],
+  writDark: ['duration'],
+  writFadedOne: ['duration'],
+  writFadedMany: ['duration', 'lines'],
+  more: [],
+  sleep: [],
+  sleepHint: [],
+  sleepLying: [],
+  sleepLyingDark: [],
+  toastSkillLevel: ['skill', 'level'],
+  toastWritLow: [],
+  toastWritDark: ['reading'],
+  toastStoreFull: ['items'],
+  toastPackFull: [],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+export type AwayScriptLine = keyof typeof AWAY_SCRIPT_LINES;
+
+/** Check data/script/away.json-shaped data: the script format, and exactly the lines above; every problem is listed. */
+export function validateAwayScript(data: unknown, refs?: ScriptRefs): ContentResult<ScriptData> {
+  return validateScriptData(data, { lines: AWAY_SCRIPT_LINES, ...(refs === undefined ? {} : { refs }) });
 }
 
-/** The card's words: LORE's and GAME DESIGN's, final. The counts use items.json's `plural` (`itemCount`): "14 pale grain", "18 twisted logs". */
+function loadAwayScript(): Readonly<Record<AwayScriptLine, ScriptLine>> {
+  const result = validateAwayScript(awayJson);
+  if (!result.ok) throw new Error(`data/script/away.json:\n${result.problems.join('\n')}`);
+  const lines = {} as Record<AwayScriptLine, ScriptLine>;
+  for (const id of Object.keys(AWAY_SCRIPT_LINES) as AwayScriptLine[]) {
+    const line = result.data.lines[id];
+    if (line === undefined) throw new Error(`data/script/away.json:\nlines.${id}: missing`);
+    lines[id] = line;
+  }
+  return lines;
+}
+
+const AWAY_SCRIPT = loadAwayScript();
+
+/** A line of data/script/away.json as the game shows it, its slots filled. */
+const say = (id: AwayScriptLine, values?: Readonly<Record<string, SlotValue>>): string => fillLine(AWAY_SCRIPT[id], values);
+
+/** The card's words: LORE's and GAME DESIGN's, final, from data/script/away.json. The counts use items.json's `plural`: "14 pale grain", "18 twisted logs". */
 export const AWAY_TEXT = {
   /** The card's title (GAME DESIGN). */
-  TITLE: 'While you were away',
+  TITLE: say('title'),
   /** Under the lines, muted (LORE): the card closes on any input, the one "press X" line allowed. */
-  PRESS_ANY: 'Press anything to wake.',
+  PRESS_ANY: say('pressAny'),
   /** Line 1 (LORE): "Away " + the duration + ".". */
-  away: (ms: number): string => `Away ${duration(ms)}.`,
+  away: (ms: number): string => say('away', { duration: ms }),
   /** The short kind labels of the station lines (GAME DESIGN), one and several. */
   KIND: {
-    field: { one: 'Field', many: 'Fields' },
-    trees: { one: 'Trees', many: 'Trees' },
-    outcrop: { one: 'Outcrop', many: 'Outcrop' },
+    field: { one: say('fieldOne'), many: say('fieldMany') },
+    trees: { one: say('treesOne'), many: say('treesMany') },
+    outcrop: { one: say('outcropOne'), many: say('outcropMany') },
   } as Readonly<Record<string, { one: string; many: string }>>,
   /** The station lines' ending (GAME DESIGN): where the things wait, "basket" for one station, "baskets" for several. */
-  BASKET: 'in the basket',
-  BASKETS: 'in the baskets',
+  BASKET: say('basket'),
+  BASKETS: say('baskets'),
   /** One line per station kind, summed (GAME DESIGN's format): "Fields: 56 pale grains, in the baskets". */
   made: (label: string, itemId: string, quantity: number, baskets: number): string =>
-    `${label}: ${itemCount(itemId, quantity)}, ${baskets > 1 ? AWAY_TEXT.BASKETS : AWAY_TEXT.BASKET}`,
+    say('made', { label, made: { itemId, quantity }, where: baskets > 1 ? AWAY_TEXT.BASKETS : AWAY_TEXT.BASKET }),
   /** One skill's levels (GAME DESIGN): "Woodcutting 7 → 9"; the skills join with " · " on one line. */
-  levels: (skill: string, from: number, to: number): string => `${skill} ${from} ${LEVEL_ARROW} ${to}`,
+  levels: (skill: string, from: number, to: number): string => say('levels', { skill, from, to }),
   /** The Writ lit or flickering (GAME DESIGN): the HUD chip's words. */
-  writ: (words: string): string => `Writ: ${words} left`,
+  writ: (words: string): string => say('writ', { charge: words }),
   /** The Writ dark, in the grace (LORE). */
-  writDark: (darkMs: number): string => `Writ: dark for ${duration(darkMs)}. It still remembers everything.`,
+  writDark: (darkMs: number): string => say('writDark', { duration: darkMs }),
   /** The Writ past the grace (LORE): one line faded, or more in later milestones. */
   writFaded: (darkMs: number, faded: number): string =>
-    `Writ: dark for ${duration(darkMs)}; its outer ${faded === 1 ? 'line has' : `${faded} lines have`} faded.`,
+    faded === 1 ? say('writFadedOne', { duration: darkMs }) : say('writFadedMany', { duration: darkMs, lines: faded }),
   /** LORE's fold line, for the milestones that pass six lines; not drawn in M2. */
-  MORE: 'More is waiting at the stations.',
+  MORE: say('more'),
 } as const;
 
 /** Sleep (GAME DESIGN: lying down by the Writ post is the in-world log-out; LORE's lines). */
 export const SLEEP_TEXT = {
   /** The button at the foot of the Writ panel. */
-  SLEEP: 'SLEEP',
+  SLEEP: say('sleep'),
   /** Under it, muted: the hint that "says so plainly" (LORE). */
-  HINT: 'Lie down to sleep and leave the game. Your holding keeps working while you sleep, until the Writ runs low.',
+  HINT: say('sleepHint'),
   /** The sleep screen's line (LORE), while the Writ hums. */
-  LYING: 'You lie down by the Writ. Its hum is the last thing you hear.',
+  LYING: say('sleepLying'),
   /** The sleep screen's line when the Writ is dark (LORE). */
-  LYING_DARK: "You lie down by the Writ. It doesn't hum tonight.",
+  LYING_DARK: say('sleepLyingDark'),
 } as const;
 
 /** The toasts of M2 (GAME DESIGN, final). */
 export const TOAST_TEXT = {
   /** A skill gains a level while on the holding: "Woodcutting 2.". */
-  skillLevel: (skill: Skill, level: number): string => `${SKILL_NAMES[skill]} ${level}.`,
+  skillLevel: (skill: Skill, level: number): string => say('toastSkillLevel', { skill, level }),
   /** The Writ falls under a day, once per drain. */
-  WRIT_LOW: 'Your Writ has about a day left.',
+  WRIT_LOW: say('toastWritLow'),
   /** The Writ goes dark (מת is drawn from the letter sheet). */
-  WRIT_DARK: `Your Writ reads ${MET}.`,
+  WRIT_DARK: say('toastWritDark', { reading: MET }),
   /** A take-all leaves some of a stack in the basket: "Store: twisted logs full." (the take-all's line, BUILD_TEXT.STORE_FULL's words). */
-  storeFull: (itemId: string): string => `Store: ${pluralItemName(itemId)} full.`,
+  storeFull: (itemId: string): string => say('toastStoreFull', { items: itemId }),
   /** Anything refused as `pack-full`. */
-  PACK_FULL: 'Pack full.',
+  PACK_FULL: say('toastPackFull'),
 } as const;
 
 /** The toast kinds of M2, each with a glyph of ART's toast glyph sheet (#109). */
@@ -137,8 +179,7 @@ function baseLabel(plot: Pick<PlotView, 'kind' | 'virtue'>): string | null {
   const kind = plot.kind === null ? undefined : plotKindDef(plot.kind);
   if (!kind) return null;
   const epithet = plot.virtue === null ? null : (wordDef(plot.virtue)?.epithet ?? null);
-  const label = epithet === null ? kind.name : `${epithet} ${kind.name.toLowerCase()}`;
-  return label.charAt(0).toUpperCase() + label.slice(1);
+  return baseLabelOf(epithet, kind.name);
 }
 
 /** The station kinds the card sums, in GAME DESIGN's order: the fields, the trees, the outcrop. */

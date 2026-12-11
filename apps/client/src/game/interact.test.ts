@@ -8,7 +8,7 @@ function state(): RunState {
 }
 
 describe('the interact prompt', () => {
-  it('has nothing to prompt for in M1: chests open on contact and are never interactables', () => {
+  it('has nothing to prompt for yet: no interactable is listed, and chests open on contact and are never interactables', () => {
     const s = state();
     expect(s.chests.length).toBeGreaterThan(0);
     expect(interactables()).toEqual([]);

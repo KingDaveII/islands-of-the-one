@@ -13,7 +13,7 @@ How every animated character reaches the engine: a 1× PNG plus a JSON contract,
 ## 2. Frame grid
 
 One contract, **v2** (G1.5): option B's art (PixelLab, G1.3b), every sprite on a 64×64 canvas with
-the soles on row 53, drawn at 1 world px per sheet px in the 2× world, built through the pipeline
+the soles on row 53 **of the canvas** (the canvas's own row; the row in the sheet cell depends on where the cell puts the canvas: **cell row 63** in the Kindled's 96×80 cell, 117 in the tall props' 96×128, 63 in the weapon rack's 64×72, 53 in the 64×64 cell; the table below), drawn at 1 world px per sheet px in the 2× world, built through the pipeline
 ([`art-pipeline.md`](art-pipeline.md): recipes, `pnpm art:build`, `pnpm art:check`). M1's v1 sheets
 (drawn at 2 world px per sheet px) are retired; the §6 test rejects one (history in §8). Heights,
 proportions and drawing rules belong to ART:
@@ -52,7 +52,7 @@ The engine, the §6 test and the G1.2 pipeline read these numbers from `packages
 
 ## 3. Facings
 
-- Kindled: **8 facings**, in this order and spelling: `S, SE, E, NE, N, NW, W, SW`. All eight are stored (the west facings are drawn, not flipped; the Hookblade sits in the right hand, except that in W it may sit in the near hand, where the generator draws it, so the blade stays visible, and NW and N may hide it behind the body; ART accepted this on 2026-10-16, as `art/anchors/style-sheet.md` says). A recipe may still build a facing from another facing's frames mirrored, where ART decides the action allows it (`flipX` in [`art-pipeline.md`](art-pipeline.md)); the sheet stores the result as that facing's own frames, so the engine never flips a Kindled. Idle and walk have all eight; attacks, dodge and Haul have all eight; hit, death and carry have four (`S, E, N, W`) and the engine maps diagonals to the nearest.
+- Kindled: **8 facings**, in this order and spelling: `S, SE, E, NE, N, NW, W, SW`. All eight are stored (the west facings are drawn, not flipped; the Hookblade sits in the right hand, except that in W it may sit in the near hand, where the generator draws it, so the blade stays visible, and NW and N may hide it behind the body; ART accepted this on 2026-10-16, as `art/anchors/style-sheet.md` says; the Haul and `run_back` sheets draw SW with the blade in the near hand too). A recipe may still build a facing from another facing's frames mirrored, where ART decides the action allows it (`flipX` in [`art-pipeline.md`](art-pipeline.md)); the sheet stores the result as that facing's own frames, so the engine never flips a Kindled. Idle and walk have all eight; attacks, dodge and Haul have all eight; hit, death and carry have four (`S, E, N, W`) and the engine maps diagonals to the nearest.
 - Husks: **no facings**. Peelings and Nutshells are radial; the engine rotates nothing, it flips horizontally when the lunge or roll direction has a west component (`"flipX": true` is allowed for Husks only).
 - NPCs (`npc-<name>`): **8 facings** in the Kindled order, for every animation; the sheet carries `meta.facings`.
 - Props (`prop-<name>`): **no facings**.
@@ -129,6 +129,7 @@ It exists because the combat sheet is nearly full: 2048 × 2048 holds 525 cells 
 | `idle`, `walk`, `run`, `run_start`, `run_stop` | 2, 6, 8, 2, 2 | 2, 10, 16, 20, 20 | as the combat rows | 8 | M2, required | the same counts, rates and playback as the combat sheet's rows of the same name; no `run_back` (backpedalling is combat only) |
 | `carry_idle`, `carry_walk` | 2, 6 | 2, 10 | yes | 4 | M2 | both arms round the Glowing Shell (hour two) |
 | `sit` | 1 | — | hold | 2 (S, E) | M2 | the ebb, by the post; sleep (M2 Task 7, [`holding.md`](holding.md) §13) sits the Kindled with its back to the post on it for `sleepSitMs` before the cut (S or E by the angle to the post), and holds `idle_S` while a sheet lacks the row (ART 2026-10-19: back to the post, so nothing turns round when the row lands) |
+| `lie_down` | 3 | 6 | no, hold last | 2 (S, E) | M2 | from the `sit` pose down to lying, the head towards the post (David 2026-12-07, #168; MAIN's numbers, ART to confirm): 0 = leaning back from the sit, 1 = halfway down, 2 = lying, held; 500 ms once. Played after `sit` in the same facing: sleep (`holding.md` §13, #275) lies the Kindled down by the post after `sleepSitMs`, holding the last frame until `sleepLieMs` after the lie began; grounded like the other actions (`{ "ref": 0 }`, frame 0's lowest row on the soles row), the body kept inside the 96×80 cell |
 
 M2 adds the station animations (`chop`, `hoe`, `fish`, `knead`: 4 frames, 8 fps, 2 facings) here too. The
 holding draws the Kindled from its Remembrance's sheathed sheet, and so does creation's figure (M2 Task 9):
@@ -136,7 +137,7 @@ holding draws the Kindled from its Remembrance's sheathed sheet, and so does cre
 loaded, else Ash's (`PLAYER_SHEATHED_SHEET`, `kindled-ash-sheathed`, ART #87). Clay's, Tide's and Wing's
 (`REMEMBRANCE_SHEATHED_SHEETS`, ART's job #114, one at a time) are optional (`OPTIONAL_SPRITE_SHEETS`): once on disk
 each is checked against this table like Ash's and loads with its skin mask; an optional Kindled sheet without its
-mask is refused by the sheet test and not used by the client (it could not take the clay tones). Encounters keep the
+mask is refused by the sheet test and not used by the client (it could not take the clay tones). All four sheathed sheets carry `sit` and `lie_down` (S and E; #168 Ash, #276 Clay, Tide and Wing, from each Remembrance's own pose states): in `lie_down` S, frame 0 is the sit leaning back, frames 1 and 2 of Clay, Tide and Wing lie sideways on the cell (the head east), since a body lying head-up seen from the south read as standing. Encounters keep the
 combat sheet, `kindled-ash`, for every Remembrance: the other combat sheets wait for M3.
 
 ### Peeling
@@ -265,11 +266,15 @@ rect in the piece tokens (`pieceFace`, `pieceShade`, a 1 px outline), the pieces
 **The pegs** (ART: "Please reserve the pegs in the contract now"): three optional named points, `RACK_PEGS`, that this
 sheet alone may carry (`PROP_POINT_ANIMS`; the sheet test refuses them on any other prop, on a Kindled sheet and on an
 NPC's, and `pointProblems` checks each one is inside the cell and off its outer ring, like `hand` on `npc-kesh`). They
-are optional: a finished rack sheet need not have them (`OPTIONAL_POINTS`, `requiredPointsFor`). **The plan, not
-built:** in M2 nothing hangs on the pegs, since the equipped weapon is under the cloak and the Hookblade is the only
-weapon (ART). Later each unequipped weapon gets a small "hung" sprite drawn at a peg, in roster order, one rack frame
-however many weapons come; the engine will map a peg to the world like Kesh's `hand` (the anchor plus the point less
-the cell origin).
+are optional: a finished rack sheet need not have them (`OPTIONAL_POINTS`, `requiredPointsFor`). **The hung weapons
+(built, #256):** ART's `hung-weapons` cell sheet (`packages/shared/assets/hung-weapons.png` + `.json`, #158; registered
+as `hungWeaponsSheet` and checked with the other cell sheets in `packages/shared/test/sheets.test.ts`) has one 16×24 cell
+per rack weapon in roster order (hookblade, sling, keelmaul), each with the point `hang`, the cord loop's top pixel, at
+(7, 1). Weapon i of the holding answer's `rack.weapons` (the owned ones, roster order) hangs from `peg_i`; the taken
+weapon's peg stays bare, and a weapon past the third peg draws nothing. Its cell's top-left is the rack frame's top-left
+(the rack's anchor less the cell origin) plus the peg less `hang`, drawn after the rack, a fraction of a depth step above
+it (`hungWeapons` in `apps/client/src/game/rackView.ts`, tested; `HoldingWorld.setRack`). In M2 nothing hangs: the
+Hookblade is the only weapon a Kindled can own and it is always taken (the equipped weapon is under the cloak, ART).
 
 #### The Sparkglass pickup (`prop-sparkglass`, M1 polish)
 
@@ -479,7 +484,7 @@ What `apps/client` does with a sheet (MAIN, M1 task 5). Nothing here is in the s
   - `haul_throw` (the arm out over the startup, the last frame only while the hook flies), `haul_pull` while the chain pulls a Husk, `haul_slide` while it pulls the player, then `haul_recover` over the recovery (its first frame while the active ticks run out after a miss);
   - `hit` through the hurt stun (180 ms): frame 0, the flinch, for the first 100 ms, frame 1, the stagger, held to the end of the stun; frame 0 alone for 100 ms after an armored hit that does not stun; `death` at the sheet's rate once the sim has stopped (a client clock, the only one besides the armored hit frame and the Nutshell regrow);
   - an animation with fewer facings than 8 takes the nearest it has: diagonals go to the nearest of the 4 (ties clockwise: SE→S, NE→E, NW→N, SW→W), `sit` to S or E. Attacks, the dodge and the Haul face the direction the sim locked at their start; idle, charge and the hit face the aim.
-  - `carry_*` and `sit` have no sim state yet (hour two, M2), so the engine never asks for them and a finished M1 sheet may leave them out (§4, milestones; `animState.test.ts` plays a run on a sheet without them).
+  - `carry_*` and `sit` have no sim state yet (hour two, M2), so the engine never asks for them and a finished M1 sheet may leave them out (§4, milestones; `animState.test.ts` plays a run on a sheet without them). `lie_down` (#168) plays in sleep after `sit`, in the sit's facing (#275, `render/sleepPose.ts`).
 - **Timing.** The sim's move windows are the authority: an animation with a window is stretched or cut to its ticks. Its frames are split between the phases by fixed shares (lights 1:1:1, dodge 1:2:1, thrust 1:1 over startup and active) and spread evenly inside each phase, so a sheet may change a frame count without touching the engine. Loops and one-shots count sim ticks at the sheet's `frameRate`, so they freeze in hitstop and slow with slow-mo.
 - **Walk and run play by distance (G1.5c).** The Kindled's `walk`, `run` and `run_back` pick their frame from how far the body has moved, not from time: `frame = floor(distance / cyclePx × frames) mod frames`, with `cyclePx` from the `anim` block of `tuning.json`, in world px per full cycle: `walkCyclePx` 64, `runCyclePx` 96, `backCyclePx` 48 (GAME DESIGN's and ART's numbers; feel values like `juice`, which ART may ask to adjust to the sheet, and live in F2). The distance is the world px between the interpolated render positions the client already has (`StrideMeter`, `apps/client/src/render/stride.ts`), summed for the whole session: it keeps growing through stops, so a restart carries on the cycle instead of popping to frame 0, and it stands still when the body does (a wall, hitstop). It only picks a frame; the sim moves the body. The `walk` that stands in for `run` plays at `runCyclePx`. At moveSpeed 100 (200 world px/s) a run cycle takes 0.48 s. Every other animation keeps its timing above, and the Nutshell's `walk` stays time-based (by design).
 - **The backpedal (G1.5h, `run_back` in the M1 polish).** Aim and movement are separate, so the Kindled often runs away from where it faces (facing E while moving W), and a forward run cycle strides the wrong way. While it runs, the engine compares the movement direction with the facing, the aim: above 112.5° apart it backpedals, so the movement in the three facings opposite the aim; it runs forwards again below 100° (`backpedals`, `BACKPEDAL_ON_DEG` / `BACKPEDAL_OFF_DEG` in `animState.ts`). The gap is hysteresis: a stick held near the boundary does not flicker. Strafing, about 90°, plays forwards. A backpedal plays `run_back` when the sheet has it (ART 2026-10-17): forwards, by distance, one cycle per `anim.backCyclePx` (48 world px, 12 a frame), from the same distance the run uses; on a sheet without it (a fixture) the run cycle plays backwards, frame `n − 1 − f` for the distance-driven frame `f` (`backpedalFrame`). The facing stays the aim's, and the distance cycle carries on through a stop as before. The movement direction comes from the same interpolated render positions the `StrideMeter` sums (`headingDeg`, the last step that moved), not from a sim input. Only the Kindled's `run` gait backpedals (`walk` standing in for it reverses with it); `walk` for its own sake and the Nutshell's walk stay as they are. The backpedal's cost in speed is the sim's (`combat.md` §2, GAME DESIGN 2026-10-17).

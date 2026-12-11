@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BUILD_TEXT, pieceDef } from '@iot/shared';
-import type { PieceRowLines } from '../game/buildView.js';
+import { BUILD_LINE, BUILD_PAD, BUILD_ROW_GAP, buildListHeight, type PieceRowLines } from '../game/buildView.js';
 import { displayable } from '../game/drawable.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
 import type { Rect as ViewRect } from '../game/view.js';
@@ -13,9 +13,9 @@ import { divider, panel } from '../render/ui.js';
 /** The side list (UI px): on the right of the view, inset from its edge. */
 const W = 156;
 const INSET = 8;
-const PAD = 6;
+const PAD = BUILD_PAD;
 const INNER = W - 2 * PAD;
-const ROW = 11;
+const ROW = BUILD_LINE;
 /** The placeholder picture: a box with the footprint drawn as tiles inside it. */
 const PICTURE = 26;
 const PICTURE_TILE = 4;
@@ -244,19 +244,27 @@ export class BuildMode {
 
   private rowHeight(l: PieceRowLines): number {
     const textRows = 10 + ROW * (l.materials.length + (l.needs ? 1 : 0) + 1);
-    return Math.max(PICTURE, textRows) + 6;
+    return Math.max(PICTURE, textRows) + BUILD_ROW_GAP;
   }
 
   private height(): number {
-    const rows = this.lines.reduce((n, l) => n + this.rowHeight(l), 0);
-    const buttons = this.selected ? ROW + 4 + 15 + 6 : 0;
-    return PAD + 10 + ROW + 4 + 1 + 4 + rows + 4 + 1 + 4 + buttons + ROW + PAD;
+    return buildListHeight(
+      this.lines.map((l) => this.rowHeight(l)),
+      this.selected !== null,
+      this.footer(),
+    );
+  }
+
+  /** Whether the refusal's row is there: from a refusal's arrival until its line has gone (#301). */
+  private footer(): boolean {
+    return this.resultAt >= 0;
   }
 
   private layout(): void {
     const r = this.rect();
     const focused = this.host.showFocus();
-    const key = JSON.stringify([r, this.header, this.lines, this.selected, this.focus, focused, this.hoverRow, this.ghostUi, this.result.visible]);
+    const footer = this.footer();
+    const key = JSON.stringify([r, this.header, this.lines, this.selected, this.focus, focused, this.hoverRow, this.ghostUi, footer]);
     if (key === this.placed) return;
     this.placed = key;
     const g = this.g;
@@ -323,10 +331,13 @@ export class BuildMode {
       if (!row.zone.input?.enabled) row.zone.setInteractive({ useHandCursor: true });
       ly += h;
     });
-    ly += 4;
-    divider(g, x, ly, INNER);
-    ly += 1 + 4;
     const showButtons = this.selected !== null;
+    // Under the rows, a divider, then the selected piece's buttons and the refusal's line, each only while there is one.
+    if (showButtons || footer) {
+      ly += 4;
+      divider(g, x, ly, INNER);
+      ly += 1 + 4;
+    }
     this.selectedLine.setVisible(showButtons);
     this.moveButton.container.setVisible(showButtons);
     this.takeDownButton.container.setVisible(showButtons);
@@ -339,7 +350,7 @@ export class BuildMode {
       this.takeDownButton.setFocused(focused && 'button' in this.focus && this.focus.button === 'take-down');
       ly += 15 + 6;
     }
-    place(this.result, x, ly);
+    if (footer) place(this.result, x, ly);
     // The card (LORE) as the tooltip of the hovered row, or the focused one on the pad and the keys.
     const tipRow = this.hoverRow ?? (focused && 'row' in this.focus ? this.focus.row : null);
     const card = tipRow === null ? null : (this.lines[tipRow]?.card ?? null);
@@ -360,17 +371,16 @@ export class BuildMode {
     if (this.ghostUi) this.turnButton.container.setPosition(Math.round(this.ghostUi.x + 3), Math.round(this.ghostUi.y));
   }
 
-  /** Every frame: the layout and the result line's timing. */
+  /** Every frame: the result line's timing, then the layout (so the line's row leaves in the frame the line does). */
   update(): void {
-    this.layout();
     if (this.resultAt >= 0) {
       const elapsed = this.host.scene.time.now - this.resultAt;
       if (elapsed >= REFUSAL_LIFE_MS) {
         this.result.setVisible(false);
         this.resultAt = -1;
-        this.placed = '';
       } else this.result.setVisible(refusalVisible(elapsed));
     }
+    this.layout();
   }
 
   /** What the playtests read. */
@@ -381,6 +391,9 @@ export class BuildMode {
     selected: string | null;
     focus: FocusItem;
     result: string;
+    /** Whether the refusal's row is there, and the list's height as laid out (UI px). */
+    footer: boolean;
+    height: number;
     tip: string | null;
     turn: boolean;
   } {
@@ -391,6 +404,8 @@ export class BuildMode {
       selected: this.selected,
       focus: this.focus,
       result: this.result.visible ? this.result.text : '',
+      footer: this.footer(),
+      height: this.height(),
       tip: this.tip.visible ? this.tip.text : null,
       turn: this.turnButton.container.visible,
     };

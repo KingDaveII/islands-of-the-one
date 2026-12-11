@@ -19,32 +19,20 @@
  *   pnpm dev   # in another shell
  *   node tools/screenshots-m2-8.mjs [outDir] [baseUrl]
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m2-8'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ executablePath: chromiumPath() });
+const browser = await chromium.launch({ executablePath: chromePath() });
 const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
 const page = await context.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
@@ -177,7 +165,7 @@ const setup = await page.evaluate(
 if (setup.join() !== '201,201') throw new Error(`setup failed: ${setup.join()}`);
 // Before any holding request: no weapon. The first one gives the kit.
 let r = await api('/api/inventory');
-expectEq('nothing held yet', JSON.stringify(r.body), JSON.stringify({ purse: [], pack: [], store: [], baskets: {} }));
+expectEq('nothing held yet', JSON.stringify(r.body), JSON.stringify({ purse: [], pack: [], store: [], baskets: {}, slots: [null, null] }));
 let h = await land();
 expectEq('the kit on the rack, chosen', JSON.stringify(h.response.rack), JSON.stringify({ weapons: [{ itemId: 'hookblade', ready: true }], chosen: 'hookblade' }));
 r = await api('/api/inventory');
@@ -253,7 +241,11 @@ await until((x) => x.promptLabel === 'TALK', 'the TALK prompt');
 await page.keyboard.press('KeyE');
 h = await until((x) => x.talk?.kind === 'menu', 'the menu');
 expectEq('the topics', h.talk.topics.join('|'), 'The Old Letters|Sparkglass|Where the crack points|The rack|Goodbye');
-for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+// One press at a time, as a hand presses them (back-to-back presses in one frame can land as more moves).
+for (let i = 0; i < 3; i++) {
+  await page.keyboard.press('ArrowDown');
+  await sleep(150);
+}
 await until((x) => x.talk?.focus === 3, 'The rack focused');
 await page.keyboard.press('Enter');
 h = await until((x) => x.talk?.kind === 'line' && x.talk.text === rackTopic.lines[0].text, "Kesh's first rack line");

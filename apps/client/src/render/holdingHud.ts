@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { shapeLetters } from '@iot/shared';
+import { shapeLetters, STATION_ICON_PX } from '@iot/shared';
 import type { Rect as ViewRect } from '../game/view.js';
 import { HUD_CHIP_H, HUD_CHIP_W, HUD_PAD, hudRects, panelsBehind, toastTextWidth, type ChipState, type HudPanel, type UiRect } from '../game/holdingView.js';
 import type { WritChip } from '../game/writView.js';
@@ -7,6 +7,7 @@ import { Palette } from '../palette.js';
 import { plotLetters, type LetterSheet } from './letters.js';
 import { arcPixels, circlePixels } from './pixelShapes.js';
 import { plot } from './pixels.js';
+import { STATION_ICON_TEXTURE } from './sheets.js';
 import { body, label, place, type Text } from './text.js';
 import { icon, panel } from './ui.js';
 
@@ -15,7 +16,7 @@ const PAD = HUD_PAD;
 /** A panel stays dithered this long after a body was last behind it, as on the run's HUD. */
 const BEHIND_HOLD_MS = 120;
 const EMPTY: UiRect = { x: 0, y: 0, w: 0, h: 0 };
-const ICON = 16;
+const ICON = STATION_ICON_PX;
 const CHIP_W = HUD_CHIP_W;
 const CHIP_H = HUD_CHIP_H;
 const RING_R = 7;
@@ -42,7 +43,7 @@ export interface WritHud {
  * typed (BitmapText) and its letters (the letter sheet) with the Writ chip
  * (the charge in words, ember under a day, מת when dark or fading, the exact
  * time as its tooltip; the chip alone before the island is named); bottom
- * centre the active-action chip (the station's placeholder icon, the skill
+ * centre the active-action chip (the station's icon, the skill
  * and level, a progress ring for the current cycle, a thin XP bar; empty
  * while idle; clicking it stops), bottom right the pack button with its fill
  * (opens the inventory with the store pane), top right the gin purse. On the
@@ -53,6 +54,8 @@ export interface WritHud {
 export class HoldingHud {
   private readonly g: Phaser.GameObjects.Graphics;
   private readonly initials: Text;
+  /** ART's station icon in the chip (#280); the initials stand in for a kind without one. */
+  private readonly icon: Phaser.GameObjects.Image;
   private readonly skill: Text;
   private readonly pack: Text;
   private readonly gin: Text;
@@ -91,6 +94,7 @@ export class HoldingHud {
   ) {
     this.g = scene.add.graphics();
     this.initials = label(scene, 0, 0, '');
+    this.icon = scene.add.image(0, 0, STATION_ICON_TEXTURE).setOrigin(0, 0).setVisible(false);
     this.skill = label(scene, 0, 0, '');
     this.pack = label(scene, 0, 0, 'PACK 0/20');
     this.gin = label(scene, 0, 0, '0');
@@ -115,6 +119,7 @@ export class HoldingHud {
     layer.add([
       this.g,
       this.initials,
+      this.icon,
       this.skill,
       this.pack,
       this.gin,
@@ -125,6 +130,11 @@ export class HoldingHud {
       this.packZone,
       this.writZone,
     ]);
+  }
+
+  /** The purse's panel drawn last frame (UI px): the menu gear sits beside it on every device (#244). */
+  get purseRect(): UiRect {
+    return this.lastRects.purse;
   }
 
   /** The panels drawn last frame (UI px; an empty one is not drawn): the touch layer keeps clear of them (M2 Task 10). */
@@ -195,6 +205,7 @@ export class HoldingHud {
     // Bottom centre: the active-action chip.
     if (!chip) {
       this.initials.setVisible(false);
+      this.icon.setVisible(false);
       this.skill.setVisible(false);
       this.chipRect = { x: 0, y: 0, w: 0, h: 0 };
       if (this.chipZone.input) this.chipZone.disableInteractive();
@@ -206,14 +217,23 @@ export class HoldingHud {
     if (!this.chipZone.input) this.chipZone.setInteractive({ useHandCursor: true });
     this.chipZone.setPosition(x, y).setSize(CHIP_W, CHIP_H);
     hitRect(this.chipZone, CHIP_W, CHIP_H);
-    // The station's placeholder icon: its initials in a sunken box.
+    // The station's icon (ART, #243): its 16 px cell at 1 UI px per px, filling the icon box (it carries its own
+    // outline); a kind without a cell (or before the sheet loads) keeps its initials in a sunken box.
     const ix = x + PAD + 1;
     const iy = y + PAD + 1;
-    g.fillStyle(Palette.uiOutline, 1).fillRect(ix, iy, ICON, ICON);
-    g.fillStyle(Palette.uiBevel, 1).fillRect(ix + 1, iy + 1, ICON - 2, ICON - 2);
-    g.fillStyle(Palette.uiPanel, 1).fillRect(ix + 2, iy + 2, ICON - 4, ICON - 4);
-    if (this.initials.text !== chip.initials) this.initials.setText(chip.initials);
-    place(this.initials.setVisible(true), ix + ICON / 2, iy + ICON / 2 - 1, 0.5, 0.5);
+    const cell = chip.icon !== null && this.icon.texture.has(chip.icon) ? chip.icon : null;
+    if (cell !== null) {
+      if (this.icon.frame.name !== cell) this.icon.setFrame(cell);
+      this.icon.setPosition(ix, iy).setVisible(true);
+      this.initials.setVisible(false);
+    } else {
+      this.icon.setVisible(false);
+      g.fillStyle(Palette.uiOutline, 1).fillRect(ix, iy, ICON, ICON);
+      g.fillStyle(Palette.uiBevel, 1).fillRect(ix + 1, iy + 1, ICON - 2, ICON - 2);
+      g.fillStyle(Palette.uiPanel, 1).fillRect(ix + 2, iy + 2, ICON - 4, ICON - 4);
+      if (this.initials.text !== chip.initials) this.initials.setText(chip.initials);
+      place(this.initials.setVisible(true), ix + ICON / 2, iy + ICON / 2 - 1, 0.5, 0.5);
+    }
     // The skill and level, with the thin XP bar to the next level under it.
     if (this.skill.text !== chip.skill) this.skill.setText(chip.skill);
     const sx = ix + ICON + PAD;

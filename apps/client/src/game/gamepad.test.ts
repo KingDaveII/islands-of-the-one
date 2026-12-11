@@ -6,6 +6,7 @@ import {
   GLYPH_BUTTON,
   hintFor,
   hints,
+  holdingPadPress,
   MENU_BUTTONS,
   padEdges,
   padEdgeState,
@@ -149,5 +150,84 @@ describe('menu pad edges', () => {
     expect(padEdges(state)).toEqual([]);
     press(MENU_BUTTONS.confirm[0], true);
     expect(padEdges(state)).toEqual([MENU_BUTTONS.confirm[0]]);
+  });
+
+  const cross = GLYPH_BUTTON.Cross ?? 0;
+  const interactOf = (id: string): number[] => buttonsFor(presetById(id), 'interact', 'calm');
+
+  it('Options backs out on the holding: once per press, and never the press already held on arrival (#294, #298)', () => {
+    const interact = interactOf(DEFAULT_PRESET_ID);
+    // Held when the scene starts (the Options that left a run, or confirmed on the start screen): not a press.
+    press(MENU_BUTTONS.options, true);
+    const state = padEdgeState();
+    expect(holdingPadPress(padEdges(state), interact, false)).toBe(null);
+    expect(holdingPadPress(padEdges(state), interact, false)).toBe(null);
+    press(MENU_BUTTONS.options, false);
+    expect(holdingPadPress(padEdges(state), interact, false)).toBe(null);
+    // A fresh press backs out on its first frame only: a held button does not repeat.
+    press(MENU_BUTTONS.options, true);
+    expect(holdingPadPress(padEdges(state), interact, false)).toBe('back');
+    expect(holdingPadPress(padEdges(state), interact, false)).toBe(null);
+    press(MENU_BUTTONS.options, false);
+    expect(holdingPadPress(padEdges(state), interact, false)).toBe(null);
+    // With something open it is a full Esc too (closes what is open), never a confirm.
+    press(MENU_BUTTONS.options, true);
+    expect(holdingPadPress(padEdges(state), interact, true)).toBe('back');
+  });
+
+  it('Cross presses the focus and places while something is open, and is Use while nothing is, on every preset (#298)', () => {
+    for (const preset of PRESETS) {
+      const interact = interactOf(preset.id);
+      // The bug: every preset binds Cross as the Calm interact, which used to swallow the confirm.
+      expect(interact, preset.id).toContain(cross);
+      expect(holdingPadPress([cross], interact, true), preset.id).toBe('confirm');
+      expect(holdingPadPress([cross], interact, false), preset.id).toBe('use');
+    }
+    // Circle backs out either way; nothing pressed does nothing.
+    const interact = interactOf(DEFAULT_PRESET_ID);
+    expect(holdingPadPress([MENU_BUTTONS.back], interact, true)).toBe('back');
+    expect(holdingPadPress([MENU_BUTTONS.back], interact, false)).toBe('back');
+    expect(holdingPadPress([], interact, true)).toBe(null);
+    // Back wins over a confirm pressed on the same frame: one action per frame.
+    expect(holdingPadPress([cross, MENU_BUTTONS.back], interact, true)).toBe('back');
+  });
+
+  it('one Cross press has one effect: the press that opens a panel does not also press its focus', () => {
+    const interact = interactOf(DEFAULT_PRESET_ID);
+    const state = padEdgeState();
+    let open = false;
+    press(cross, true);
+    const first = holdingPadPress(padEdges(state), interact, open);
+    expect(first).toBe('use');
+    open = true; // the Use opened a panel
+    for (let frame = 0; frame < 5; frame++) expect(holdingPadPress(padEdges(state), interact, open)).toBe(null);
+    press(cross, false);
+    expect(holdingPadPress(padEdges(state), interact, open)).toBe(null);
+    press(cross, true);
+    expect(holdingPadPress(padEdges(state), interact, open)).toBe('confirm');
+  });
+
+  it('a rebound interact: Cross confirms only while something is open, the bound button stays Use', () => {
+    const square = GLYPH_BUTTON.Square ?? 2;
+    expect(holdingPadPress([cross], [square], false)).toBe(null);
+    expect(holdingPadPress([cross], [square], true)).toBe('confirm');
+    expect(holdingPadPress([square], [square], false)).toBe('use');
+    expect(holdingPadPress([square], [square], true)).toBe('use');
+  });
+
+  it('no other button backs out, confirms or Uses here (the D-pad and the rest are read by what is open)', () => {
+    const interact = interactOf(DEFAULT_PRESET_ID);
+    for (let b = 0; b <= 17; b++) {
+      if (b === MENU_BUTTONS.back || b === MENU_BUTTONS.options || b === cross) continue;
+      expect(holdingPadPress([b], interact, false), String(b)).toBe(null);
+      expect(holdingPadPress([b], interact, true), String(b)).toBe(null);
+    }
+  });
+
+  it('no preset binds Options to an action, so the menu press never reaches the roam', () => {
+    for (const preset of PRESETS)
+      for (const context of ['combat', 'calm'] as const)
+        for (const action of Object.keys(preset.bindings) as (keyof typeof preset.bindings)[])
+          expect(buttonsFor(preset, action, context), `${preset.id} ${action}`).not.toContain(MENU_BUTTONS.options);
   });
 });

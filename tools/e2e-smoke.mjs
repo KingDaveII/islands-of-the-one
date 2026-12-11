@@ -10,9 +10,16 @@
  *
  * Path: an account and a Kindled through the API (as the screenshot scripts
  * do), the start screen, a click on HOLDING, the holding, Esc back to the
- * start screen, a click on START RUN, then `__iot.startRun(SEED)` with the
+ * start screen, the holding again and a mouse click on the menu gear beside the
+ * purse back to the start screen (#244, the hand cursor over it first, #283), the holding a third time and a fake
+ * pad's Options back to the start screen (#294), a click on START RUN, then `__iot.startRun(SEED)` with the
  * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
- * check: `replayHash(record())` must equal `hash()`.
+ * check: `replayHash(record())` must equal `hash()`, and the server's replay of
+ * the run's log (`runSettle()`) must give the same hash, with the Rations it
+ * settled in the pack. Then the encounter picker (EF-6): a run of the
+ * `nutshells` encounter on the same seed, its first room played by the
+ * autopilot and left; it must differ from the first run's opening, replay to
+ * its own hash, and the server's replay of the left run must match it.
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -27,12 +34,13 @@
  * CHROME_PATH picks the browser; else the usual install paths. Nothing is downloaded.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
+import { chromePath } from './lib/chrome-path.mjs';
 import { labelAt } from './lib/iot-page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -44,6 +52,9 @@ const SEED = 1298;
 const MAX_TICKS = 60 * 60 * 2;
 /** The mid-run screenshot: the first frame from this tick on with a Husk awake. */
 const MID_TICK = 60 * 15;
+/** The encounter leg (EF-6): the second encounter, played until its first room is cleared or this many ticks. */
+const ENCOUNTER = 'nutshells';
+const ENCOUNTER_TICKS = 60 * 40;
 /** Real-time pacing of the run (presentation only, never part of the record): the session still steps at most 5 ticks a frame. */
 const SPEED = 5;
 /** The whole smoke, startup to teardown. */
@@ -71,27 +82,6 @@ const redact = (text) =>
   text
     .replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, '<addr>')
     .replace(/localhost(?::\d+)?/g, '<addr>');
-
-function chromePath() {
-  if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
-  const candidates = [
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ];
-  for (const p of candidates) if (existsSync(p)) return p;
-  // Claude Code cloud sessions also carry Playwright's own Chromium.
-  const pw = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  if (existsSync(pw)) {
-    for (const dir of readdirSync(pw)) {
-      const p = join(pw, dir, 'chrome-linux/chrome');
-      if (dir.startsWith('chromium-') && existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chrome found: set CHROME_PATH');
-}
 
 function freePort() {
   return new Promise((ok, fail) => {
@@ -313,6 +303,94 @@ async function main() {
   await sceneActive('start');
   check('back on the start screen');
 
+  // The holding again, and back by a mouse click on the menu gear, drawn beside the purse on every device (#244).
+  await click('start', 'HOLDING');
+  await until('the holding answered again', () => window.__iot.holding()?.response != null);
+  await until('the gear beside the purse', () => (window.__iot.holding()?.touch.controls ?? []).some((c) => c.id === 'gear'));
+  const gear = await page.evaluate(() => {
+    const s = window.__iot.game.scene.getScene('holding');
+    const g = window.__iot.holding().touch.controls.find((c) => c.id === 'gear');
+    const cam = s.cameras.cameras[s.cameras.cameras.length - 1];
+    const c = s.game.canvas;
+    const r = c.getBoundingClientRect();
+    const sx = g.cx * cam.zoom + cam.x;
+    const sy = g.cy * cam.zoom + cam.y;
+    return { x: r.left + (sx * r.width) / c.width, y: r.top + (sy * r.height) / c.height };
+  });
+  // The mouse on the gear shows the hand cursor, as over the pack button (#283).
+  await page.mouse.move(gear.x - 40, gear.y + 40);
+  await page.mouse.move(gear.x, gear.y, { steps: 4 });
+  await until('the hand cursor over the gear', () => window.__iot.game.canvas.style.cursor === 'pointer');
+  check('the hand cursor over the gear');
+  await page.mouse.click(gear.x, gear.y);
+  await sceneActive('start');
+  check('the gear led back to the start screen');
+
+  // The holding a third time, with a fake standard-mapping pad: Cross on a panel (#298), then back by Options (#294),
+  // button 9. It is let go and taken away again on the start screen, where a fresh Options press would start a run.
+  await click('start', 'HOLDING');
+  await until('the holding answered a third time', () => window.__iot.holding()?.response != null);
+  await page.evaluate(() => {
+    const pad = {
+      id: 'smoke pad',
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })),
+      timestamp: 0,
+    };
+    window.__smokePad = { pad, real: navigator.getGamepads.bind(navigator) };
+    navigator.getGamepads = () => [pad];
+  });
+  await frames(2);
+  if ((await page.evaluate(() => window.__iot.game.scene.isActive('holding'))) !== true)
+    throw new Error('a pad with nothing pressed left the holding');
+  // With a panel open the pad's Cross presses its focused button (#298), though every preset binds Cross as the Calm
+  // interact: the outcrop's WORK HERE starts the work and the same button, now STOP, stops it. Then Options is a full
+  // Esc: the first press closes the panel and stays on the holding, the next leaves.
+  const padTap = async (i) => {
+    for (const down of [true, false]) {
+      await page.evaluate(
+        ({ i, down }) => Object.assign(window.__smokePad.pad.buttons[i], { pressed: down, touched: down, value: down ? 1 : 0 }),
+        { i, down },
+      );
+      await frames(2);
+    }
+  };
+  await page.evaluate(() => window.__iot.holdingScene().openPanel('stone-outcrop'));
+  await until('the outcrop panel', () => window.__iot.holding()?.panel === 'stone-outcrop');
+  await frames(2);
+  const working = () => page.evaluate(() => window.__iot.holding()?.response?.activity?.stationId === 'stone-outcrop');
+  if (await working()) throw new Error('the outcrop was already being worked');
+  await padTap(0);
+  await until("the pad's Cross pressed WORK HERE", () => window.__iot.holding()?.response?.activity?.stationId === 'stone-outcrop');
+  if ((await page.evaluate(() => window.__iot.holding()?.panel)) !== 'stone-outcrop')
+    throw new Error("the pad's Cross closed the panel instead of pressing its button");
+  await padTap(0);
+  await until("the pad's Cross pressed STOP", () => window.__iot.holding()?.response?.activity == null);
+  check("the pad's Cross pressed the panel's focused button");
+  await padTap(9);
+  await until("the pad's Options closed the panel", () => window.__iot.holding()?.panel == null);
+  await frames(2);
+  if ((await page.evaluate(() => window.__iot.game.scene.isActive('holding'))) !== true)
+    throw new Error("the pad's Options that closed the panel also left the holding");
+  check("the pad's Options closed the panel and stayed");
+  await page.evaluate(() => {
+    Object.assign(window.__smokePad.pad.buttons[9], { pressed: true, touched: true, value: 1 });
+  });
+  await sceneActive('start');
+  await page.evaluate(() => {
+    Object.assign(window.__smokePad.pad.buttons[9], { pressed: false, touched: false, value: 0 });
+  });
+  await frames(2);
+  await page.evaluate(() => {
+    navigator.getGamepads = window.__smokePad.real;
+  });
+  await frames(2);
+  await sceneActive('start');
+  check("the pad's Options led back to the start screen");
+
   // Into a run by its button, then the fixed seed with the autopilot.
   await click('start', 'START RUN');
   await until('a run', () => window.__iot.scene() !== null);
@@ -337,7 +415,7 @@ async function main() {
       const s = window.__iot.scene();
       if (!s) return false;
       const st = s.session.state;
-      const fight = st.tick >= tick && st.husks.some((h) => h.core > 0 && h.action !== 'spawn');
+      const fight = st.tick >= tick && st.enemies.some((h) => h.core > 0 && h.action !== 'spawn');
       if (!fight && st.status === 'playing') return false;
       window.__iot.setSpeed(0);
       return true;
@@ -367,11 +445,77 @@ async function main() {
   if (end.hash === null || replayed !== end.hash)
     throw new Error(`the replay's hash ${replayed} differs from the run's ${end.hash}`);
   log(`replay: hash ${end.hash >>> 0} matches`);
+
+  // The server replays the same log when the run ends (docs/design/inventory.md "Runs"): the same hash, and the
+  // Rations it settled are in the pack (a fresh account: what this run found less what it used).
+  if (end.status !== 'playing') {
+    const settle = await until('the server to settle the run', (hash) => {
+      const s = window.__iot.runSettle();
+      return s && s.hash === hash ? s : false;
+    }, end.hash);
+    const ration = settle.items.find((i) => i.itemId === 'ration') ?? { used: 0, found: 0, pack: 0, store: 0 };
+    const inPack = (await (await context.request.get(`${BASE}/api/inventory`)).json()).pack.find(
+      (e) => e.itemId === 'ration',
+    )?.quantity ?? 0;
+    if (inPack !== ration.pack)
+      throw new Error(`the pack holds ${inPack} rations, the settle put ${ration.pack} there`);
+    log(`server replay: ${settle.status}, hash matches; rations found ${ration.found}, used ${ration.used}, in the pack ${inPack}`);
+  }
   if (end.status !== 'playing') await sceneActive('results');
   await frames(2);
   await shot('04-end');
-
   check('the end');
+
+  // The encounter picker (EF-6): the same seed in another encounter plays other rooms, replays, and the server
+  // (told the encounter at the start) replays the same run when it is left.
+  const settledBefore = await page.evaluate(() => window.__iot.runSettle()?.hash ?? null);
+  await page.evaluate(({ seed, encounter }) => window.__iot.startRun(seed, 'hookblade', undefined, encounter), {
+    seed: SEED,
+    encounter: ENCOUNTER,
+  });
+  await until(
+    'the encounter run',
+    ({ seed, speed, encounter }) => {
+      const s = window.__iot.scene();
+      if (!s || s.session.seed !== seed || s.session.run.params.run.encounter !== encounter) return false;
+      window.__iot.setAutopilot({});
+      window.__iot.setSpeed(speed);
+      return true;
+    },
+    { seed: SEED, speed: SPEED, encounter: ENCOUNTER },
+  );
+  const other = await until(
+    `the encounter's first room cleared (or tick ${ENCOUNTER_TICKS})`,
+    (max) => {
+      const s = window.__iot.scene();
+      if (!s) return false;
+      const st = s.session.state;
+      if (st.status === 'playing' && st.room.phase !== 'cleared' && st.tick < max) return false;
+      window.__iot.setSpeed(0);
+      window.__smokeOther = { record: window.__iot.record(), hash: window.__iot.hash() };
+      return { tick: st.tick, phase: st.room.phase, rooms: s.session.run.params.run.rooms.length, hash: window.__smokeOther.hash };
+    },
+    ENCOUNTER_TICKS,
+  );
+  log(`encounter ${ENCOUNTER}: ${other.rooms} rooms, room 1 ${other.phase} after ${other.tick} ticks`);
+  const otherReplayed = await page.evaluate(() => window.__iot.replayHash(window.__smokeOther.record));
+  if (other.hash === null || otherReplayed !== other.hash)
+    throw new Error(`the encounter run's replay hash ${otherReplayed} differs from its ${other.hash}`);
+  if (other.hash === end.hash) throw new Error('the encounter run has the first run\'s hash');
+  // Leave it: stopping the run's scene sends its log, and the server's replay of the left run gives the same hash.
+  await page.evaluate(() => window.__iot.game.scene.stop('game'));
+  const otherSettle = await until(
+    'the server to settle the encounter run',
+    (before) => {
+      const s = window.__iot.runSettle();
+      return s && s.hash !== before ? s : false;
+    },
+    settledBefore,
+  );
+  if (otherSettle.hash !== other.hash)
+    throw new Error(`the server's replay of the encounter run gave ${otherSettle.hash}, the client ${other.hash}`);
+  log(`encounter ${ENCOUNTER}: replay and server replay match (hash ${other.hash >>> 0})`);
+  check('the encounter run');
 }
 
 let failed = false;

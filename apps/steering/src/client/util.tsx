@@ -8,8 +8,8 @@ export interface Loaded<T> {
   reload: () => void;
 }
 
-/** Loads on mount and whenever `version` changes (the header's refresh, or a write). */
-export function useLoad<T>(load: () => Promise<T>, version: number): Loaded<T> {
+/** Loads on mount and whenever `version` changes (the header's refresh, a write, another week). */
+export function useLoad<T>(load: () => Promise<T>, version: number | string): Loaded<T> {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

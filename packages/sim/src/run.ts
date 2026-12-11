@@ -1,15 +1,15 @@
 import { brake, collideChests, moveBody } from './body.js';
-import { huskParams, type Ctx } from './combat.js';
+import { enemyParams, type Ctx } from './combat.js';
 import { idiv, isqrt, length, SUB, TILE } from './fixed.js';
 import { hashValue } from './hash.js';
-import { createHusk, updateHusk } from './husks.js';
+import { createEnemy, holdsRoom, updateEnemy } from './enemies.js';
 import { decodeInput } from './input.js';
 import { updatePlayer } from './player.js';
 import { randInt, shuffle } from './rng.js';
 import { collideWalls, findTiles, roomFromTemplate, tileAt, tileOf, type RoomTemplate } from './rooms.js';
-import type { HuskState, ItemSlot, PlayerState, RunState, SimEvent } from './state.js';
+import type { EnemyState, ItemSlot, PlayerState, RunState, SimEvent } from './state.js';
 import { atan2, dirX, dirY } from './trig.js';
-import { compileTuning, isWeaponAvailable, type Params, type Tuning } from './tuning.js';
+import { compileTuning, ENEMY_KINDS, isWeaponAvailable, type EnemyKind, type Params, type Tuning } from './tuning.js';
 
 export interface RunConfig {
   seed: number;
@@ -17,6 +17,12 @@ export interface RunConfig {
   rooms: RoomTemplate[];
   /** One weapon per run, picked on the start screen; it can't change mid-run. */
   weapon: string;
+  /**
+   * What the consumable slots hold at the start, one entry per slot (the
+   * server fills them from the pack; the sim never reads the inventory).
+   * Absent: every slot starts empty.
+   */
+  items?: ItemSlot[];
 }
 
 /** Everything needed to replay a run exactly. */
@@ -25,6 +31,8 @@ export interface RunRecord {
   tuning: Tuning;
   rooms: RoomTemplate[];
   weapon: string;
+  /** The consumable slots at the start (RunConfig.items); absent: empty. */
+  items?: ItemSlot[];
   /** Packed input per tick (see encodeInput). */
   inputs: number[];
   /** Live tuning changes; each applies before the step at `tick`. */
@@ -108,6 +116,22 @@ export function giveItem(p: PlayerState, P: Params, id: string, count: number): 
   return taken;
 }
 
+/**
+ * Fill the slots from a run's config: slot i takes `items[i]` when the sim
+ * knows the consumable, capped at its stackMax; anything else stays empty.
+ */
+function fillSlots(p: PlayerState, P: Params, items: readonly ItemSlot[]): void {
+  items.forEach((item, i) => {
+    const slot = p.items[i];
+    const kind = P.consumables.kinds.find((k) => k.id === item.id);
+    if (!slot || !kind) return;
+    const count = Math.max(0, Math.min(Math.trunc(item.count), kind.stackMax));
+    if (count === 0) return;
+    slot.id = item.id;
+    slot.count = count;
+  });
+}
+
 function enterRoom(ctx: Ctx, templates: RoomTemplate[], index: number): void {
   const { s } = ctx;
   const templateIndex = s.roomOrder[index] ?? 0;
@@ -121,7 +145,7 @@ function enterRoom(ctx: Ctx, templates: RoomTemplate[], index: number): void {
   p.y = start.y;
   p.vx = 0;
   p.vy = 0;
-  s.husks = [];
+  s.enemies = [];
   s.pickups = [];
   s.chests = findTiles(s.room, 'C').map((c) => ({ id: s.nextId++, x: c.x, y: c.y, opened: false }));
   ctx.events.push({ type: 'roomEnter', index });
@@ -142,7 +166,7 @@ export function createRun(config: RunConfig): Run {
     roomOrder: [],
     room: placeholderRoom,
     player: newPlayer(P, 0, 0),
-    husks: [],
+    enemies: [],
     pickups: [],
     chests: [],
     chestsOpened: 0,
@@ -158,7 +182,15 @@ export function createRun(config: RunConfig): Run {
     s,
     config.rooms.map((_, i) => i),
   );
-  s.roomOrder = P.run.rooms.map((_, i) => order[i % order.length] ?? 0);
+  // The seed orders the templates (always, so an encounter that names its rooms draws the same numbers after);
+  // a room of the encounter that names its template plays that one (EF-6).
+  s.roomOrder = P.run.rooms.map((r, i) => {
+    if (r.template === undefined) return order[i % order.length] ?? 0;
+    const at = config.rooms.findIndex((t) => t.name === r.template);
+    if (at < 0) throw new Error(`encounter "${P.run.encounter}" names room template "${r.template}", which the run was not given`);
+    return at;
+  });
+  if (config.items) fillSlots(s.player, P, config.items);
   const run: Run = {
     state: s,
     params: P,
@@ -169,6 +201,7 @@ export function createRun(config: RunConfig): Run {
       tuning: clone(tuning),
       rooms: clone(config.rooms),
       weapon: config.weapon,
+      ...(config.items ? { items: clone(config.items) } : {}),
       inputs: [],
       tuningChanges: [],
     },
@@ -199,14 +232,12 @@ function spawnWave(ctx: Ctx): void {
   const far = points.filter((pt) => length(pt.x - p.x, pt.y - p.y) >= P.run.spawnMinDistance);
   const pool = shuffle(s, far.length > 0 ? far : points);
   if (pool.length === 0) return;
-  const kinds = [
-    ...Array.from({ length: wave.nutshell }, () => 'nutshell' as const),
-    ...Array.from({ length: wave.peeling }, () => 'peeling' as const),
-  ];
+  // Every kind the wave counts, in the table's order (M1's: Nutshells, then Peelings).
+  const kinds = ENEMY_KINDS.flatMap((kind) => Array.from({ length: wave[kind] }, (): EnemyKind => kind));
   kinds.forEach((kind, i) => {
     const pt = pool[i % pool.length] ?? { x: 0, y: 0 };
     const jitter = 4 * SUB;
-    s.husks.push(createHusk(ctx, kind, pt.x + randInt(s, -jitter, jitter), pt.y + randInt(s, -jitter, jitter)));
+    s.enemies.push(createEnemy(ctx, kind, pt.x + randInt(s, -jitter, jitter), pt.y + randInt(s, -jitter, jitter)));
   });
 }
 
@@ -224,7 +255,8 @@ function updateRoom(ctx: Ctx, templates: RoomTemplate[]): void {
       }
       break;
     case 'fighting':
-      if (s.husks.length > 0) break;
+      // Every hostile enemy still in the room keeps it fighting, spawned ones included; a non-hostile one does not (EF-5).
+      if (s.enemies.some(holdsRoom)) break;
       if (room.wave + 1 < waves.length) {
         room.wave++;
         room.phase = 'intro';
@@ -252,20 +284,24 @@ function updateRoom(ctx: Ctx, templates: RoomTemplate[]): void {
   }
 }
 
-/** True for a hostile that is awake: spawned in and alive. (An unstruck Glowing Shell will not count.) */
-export function isAwakeHostile(h: HuskState): boolean {
-  return h.core > 0 && h.action !== 'spawn';
+/**
+ * True for a hostile of any family that is awake: spawned in, alive, still in
+ * the room and not turned non-hostile (EF-5: a surrendered or delivering
+ * enemy, later an unstruck Glowing Shell, does not count).
+ */
+export function isAwakeHostile(h: EnemyState): boolean {
+  return holdsRoom(h) && h.action !== 'spawn';
 }
 
 /**
  * The input context: Combat the tick a hostile is awake, Calm once none has
- * been for `calmDelayTicks`. Runs after the husks so a Husk that woke this
+ * been for `calmDelayTicks`. Runs after the enemies so one that woke this
  * tick counts at once.
  */
 function updateContext(ctx: Ctx): void {
   const { s, P } = ctx;
   const was = s.context;
-  if (s.husks.some(isAwakeHostile)) {
+  if (s.enemies.some(isAwakeHostile)) {
     s.context = 'combat';
     s.calmTimer = P.calmDelayTicks;
   } else if (s.context === 'combat') {
@@ -283,9 +319,9 @@ function separate(ctx: Ctx): void {
   if (p.action !== 'dodge' && p.action !== 'ability' && p.action !== 'dead') {
     bodies.push({ b: p, r: P.player.radius, w: P.player.mass });
   }
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (h.action === 'spawn' || h.core <= 0) continue;
-    const hp = huskParams(P, h.kind);
+    const hp = enemyParams(P, h.kind);
     bodies.push({ b: h, r: hp.radius, w: hp.mass });
   }
   for (let i = 0; i < bodies.length; i++) {
@@ -341,7 +377,7 @@ function updatePickups(ctx: Ctx): void {
 
 /**
  * Chests are solid pillars (GAME DESIGN 2026-10-17): after the walls, the
- * Kindled and every Husk are pushed out of every chest as circles. A body a
+ * Kindled and every enemy are pushed out of every chest as circles. A body a
  * chest pushed gets a second wall pass, so a chest near a wall (the clearance
  * rule asks for two tiles of floor around one, but not every template keeps
  * it yet) never leaves a body in the wall at the end of a tick.
@@ -350,8 +386,8 @@ function collideBodiesWithChests(ctx: Ctx): void {
   const { s, P } = ctx;
   const r = P.run.chestRadius;
   if (collideChests(s.chests, s.player, P.player.radius, r)) collideWalls(s.room, s.player, P.player.radius);
-  for (const h of s.husks) {
-    const radius = huskParams(P, h.kind).radius;
+  for (const h of s.enemies) {
+    const radius = enemyParams(P, h.kind).radius;
     if (collideChests(s.chests, h, radius, r)) collideWalls(s.room, h, radius);
   }
 }
@@ -374,8 +410,22 @@ function updateChests(ctx: Ctx): void {
     const contents = script[Math.min(s.chestsOpened, script.length - 1)];
     s.chestsOpened++;
     const count = contents ? giveItem(p, P, contents.item, contents.count) : 0;
-    ctx.events.push({ type: 'chestOpened', id: c.id, x: c.x, y: c.y, item: contents?.item ?? '', count });
+    ctx.events.push({
+      type: 'chestOpened',
+      id: c.id,
+      x: c.x,
+      y: c.y,
+      item: contents?.item ?? '',
+      count,
+      found: contents?.count ?? 0,
+      roomCleared: s.room.phase === 'cleared',
+    });
   }
+}
+
+/** Still in the room's list: alive and not gone through an exit (EF-5). */
+function inRoom(h: EnemyState): boolean {
+  return h.core > 0 && !h.left;
 }
 
 /** Advance the run by one tick. Returns this tick's presentation events. */
@@ -388,13 +438,18 @@ export function stepRun(run: Run, packedInput: number): SimEvent[] {
   s.tick++;
 
   updatePlayer(ctx, decodeInput(packedInput));
-  s.husks = s.husks.filter((h) => h.core > 0);
-  for (const h of s.husks) updateHusk(ctx, h);
-  s.husks = s.husks.filter((h) => h.core > 0);
+  s.enemies = s.enemies.filter(inRoom);
+  // Enemies spawned this tick (EF-5) are appended after the ones counted here and act from the next tick.
+  const acting = s.enemies.length;
+  for (let i = 0; i < acting; i++) {
+    const h = s.enemies[i];
+    if (h && h.core > 0 && !h.left) updateEnemy(ctx, h);
+  }
+  s.enemies = s.enemies.filter(inRoom);
   updateContext(ctx);
   separate(ctx);
   collideWalls(s.room, s.player, run.params.player.radius);
-  for (const h of s.husks) collideWalls(s.room, h, huskParams(run.params, h.kind).radius);
+  for (const h of s.enemies) collideWalls(s.room, h, enemyParams(run.params, h.kind).radius);
   collideBodiesWithChests(ctx);
   updatePickups(ctx);
   updateChests(ctx);
@@ -405,7 +460,13 @@ export function stepRun(run: Run, packedInput: number): SimEvent[] {
 
 /** Re-run a recorded run from scratch. */
 export function replayRun(record: RunRecord): Run {
-  const run = createRun({ seed: record.seed, tuning: record.tuning, rooms: record.rooms, weapon: record.weapon });
+  const run = createRun({
+    seed: record.seed,
+    tuning: record.tuning,
+    rooms: record.rooms,
+    weapon: record.weapon,
+    ...(record.items ? { items: record.items } : {}),
+  });
   run.record.tuningChanges = [];
   let change = 0;
   for (const input of record.inputs) {

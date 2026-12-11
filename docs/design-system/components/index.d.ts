@@ -22,10 +22,14 @@ export declare function Tooltip(props: TooltipProps): HTMLElement;
 export declare function InventorySlot(props: InventorySlotProps): HTMLElement;
 export declare function WritBar(props: WritBarProps): HTMLElement;
 export declare function Inscription(props: InscriptionProps): HTMLElement;
-export interface PromptProps { type?: 'inspect' | 'talk' | 'use' | 'station' | 'board' | 'sign'; verb?: string; name: string; key?: string }
+export interface PromptProps { type?: 'inspect' | 'talk' | 'use' | 'station' | 'board' | 'sign' | 'pickup'; verb?: string; name: string; key?: string }
 export declare function Prompt(props: PromptProps): HTMLElement;
-export interface ToastProps { kind: 'chart' | 'foot' | 'scratch' | 'tablet' | 'ember' | 'anchor' | 'bell'; text: string }
+export interface ToastProps { kind: 'skill-level' | 'writ-low' | 'writ-dark' | 'store-full' | 'pack-full'; skill?: 'woodcutting' | 'mining' | 'farming'; text: string }
 export declare function Toast(props: ToastProps): HTMLElement;
+export interface RingProps { value: number }
+export declare function Ring(props: RingProps): HTMLElement;
+export interface XpBarProps { value: number; width?: number }
+export declare function XpBar(props: XpBarProps): HTMLElement;
 /** Latin text as Choir-hand letter names (Dee's names), ' ' for spaces. */
 export declare function spellChoir(text: string): string[];
 /** Dee's 21 letter names in his order. */
@@ -43,4 +47,4 @@ export declare function Icon(name: IconName): SVGSVGElement;
 export declare function safeLetters(text: string, strict?: boolean, choir?: boolean): boolean;
 /** A deterministic, filtered Name of `count` Old Letters, safe beside `context`. */
 export declare function spellName(count: number, seed?: number, context?: string): string;
-declare global { interface Window { IslandsUI: { Panel: typeof Panel; Button: typeof Button; Tooltip: typeof Tooltip; InventorySlot: typeof InventorySlot; WritBar: typeof WritBar; Inscription: typeof Inscription; spellChoir: typeof spellChoir; choirHand: string[]; AbilitySlot: typeof AbilitySlot; HealthBar: typeof HealthBar; PoiseBar: typeof PoiseBar; ChargeMeter: typeof ChargeMeter; Reticle: typeof Reticle; Sigil: typeof Sigil; Seal: typeof Seal; Icon: typeof Icon; Prompt: typeof Prompt; Toast: typeof Toast; safeLetters: typeof safeLetters; spellName: typeof spellName; letters: string; seal: string; icons: IconName[] } } }
+declare global { interface Window { IslandsUI: { Panel: typeof Panel; Button: typeof Button; Tooltip: typeof Tooltip; InventorySlot: typeof InventorySlot; WritBar: typeof WritBar; Inscription: typeof Inscription; spellChoir: typeof spellChoir; choirHand: string[]; AbilitySlot: typeof AbilitySlot; HealthBar: typeof HealthBar; PoiseBar: typeof PoiseBar; ChargeMeter: typeof ChargeMeter; Reticle: typeof Reticle; Sigil: typeof Sigil; Seal: typeof Seal; Icon: typeof Icon; Prompt: typeof Prompt; Toast: typeof Toast; Ring: typeof Ring; XpBar: typeof XpBar; safeLetters: typeof safeLetters; spellName: typeof spellName; letters: string; seal: string; icons: IconName[] } } }

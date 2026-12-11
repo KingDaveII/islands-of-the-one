@@ -11,7 +11,7 @@ import {
 } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
-import { Lamp, NIGHT_AT, toast, WritingLamps } from './ui';
+import { Lamp, toast, WritingLamps } from './ui';
 import { Html, message, readStore, Status, useLoad, when, writeStore } from './util';
 
 interface Draft {
@@ -104,7 +104,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
         scope: draft.scope,
         ...(where === '' ? {} : { where }),
       });
-      toast(`Sent as #${res.number}. The night reads it at ${NIGHT_AT}.`);
+      toast(`Sent as #${res.number}. The next session reads it.`);
       keep(EMPTY);
       shared.changed();
     } catch (err) {
@@ -230,7 +230,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
       </form>
 
       <section class="side">
-        <h2>Your word so far</h2>
+        <h2 class="plate">Your word so far</h2>
         <Status loaded={remarks} />
         {remarks.data?.remarks.length === 0 && <p class="tablet note">Nothing yet.</p>}
         <ul class="list">

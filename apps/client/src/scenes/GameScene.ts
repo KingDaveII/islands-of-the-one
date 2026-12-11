@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { roomTemplates } from '@iot/shared';
-import { huskParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
+import { roomTemplates, RUN_MAX_TICKS, runItems, type RunStartResponse } from '@iot/shared';
+import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
 import { promptTarget } from '../game/interact.js';
+import { serverRuns } from '../game/serverRun.js';
 import { Session } from '../game/session.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { fitUi, fitWorldView, viewInUi, type Rect as ViewRect, type UiFit, type WorldFit } from '../game/view.js';
@@ -21,8 +22,10 @@ import { blinkOut, place, preloadFonts, registerFonts, worldWord, type Text } fr
 import { drawReticle, rad, WorldRenderer } from '../render/world.js';
 import { TouchControls, type TouchButtonState } from '../ui/touchControls.js';
 import { ABILITY_CONTROLS, TOUCH, type TouchControlId } from '../game/touchLayout.js';
-import { leaveRunView, TapAgain } from '../game/tapAgain.js';
+import { leaveRunView, TapAgain, type LeaveInput } from '../game/tapAgain.js';
 import { deviceStore } from '../game/activeDevice.js';
+import { MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
+import { eventKeyFor, keyboardKeys } from '../game/keyboard.js';
 
 const END_DELAY_MS = 1900;
 /** The room banner's line, UI px below the top of the world view (M1's 84 of 270). */
@@ -34,6 +37,10 @@ export interface ResultsData {
   seed: number;
   weapon: string;
   results: RunResults;
+  /** How many rooms the run's encounter has (EF-6: not always 3); absent, the screen shows the rooms cleared alone. */
+  rooms?: number;
+  /** The server's run, when there is one: the results screen shows a refusal of its end. */
+  runId?: string;
 }
 
 export interface GameData {
@@ -42,6 +49,8 @@ export interface GameData {
   weapon: string;
   /** Playtests and screenshots only: run in these templates of rooms.json, by name (default: all of them). */
   rooms?: string[];
+  /** The server's start of this run (its id and the slots filled from the pack); absent when signed out. */
+  serverRun?: RunStartResponse;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -68,15 +77,23 @@ export class GameScene extends Phaser.Scene {
   private tint!: Phaser.GameObjects.Rectangle;
   /** The mouse reticle: the cursor in a run, on the UI grid at the pointer. */
   private cursor!: Phaser.GameObjects.Graphics;
-  /** The interact prompt (Calm only) over the nearest interactable in reach; nothing in M1 needs one. */
+  /** The interact prompt (Calm only) over the nearest interactable in reach; none are listed yet (game/interact.ts). */
   private prompt!: HintRow;
   private seed = 0;
   private weapon = 'hookblade';
   private rooms: string[] | undefined;
+  private serverRun: RunStartResponse | undefined;
+  /** The input log went to the server (once: at the end of the run, or when the scene shuts down first). */
+  private settled = false;
   /** The touch layer (M2 Task 10): the stick, LIGHT, HEAVY, DODGE, the Haul's arc, the item slots, USE and the gear. */
   touch!: TouchControls;
-  /** The gear in a run: leaves on a second tap within `leaveConfirmMs` (GAME DESIGN, 2026-10-21). */
+  /**
+   * Leaving the run: the gear (tap or click), Esc and the pad's Options, on a second press of the same kind within
+   * `leaveConfirmMs` (GAME DESIGN, 2026-10-21; Esc and Options 2026-12-10, #281 and #284).
+   */
   private readonly leaveRun = new TapAgain(TOUCH.leaveConfirmMs);
+  /** The pad's buttons last frame, for Options' press (one already held when the run starts waits for its release). */
+  private pad: { prev: boolean[] } = { prev: [] };
   private endAt = -1;
   private camX = 0;
   private camY = 0;
@@ -91,6 +108,8 @@ export class GameScene extends Phaser.Scene {
     this.seed = data.seed;
     this.weapon = data.weapon;
     this.rooms = data.rooms;
+    this.serverRun = data.serverRun;
+    this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
   }
@@ -117,7 +136,8 @@ export class GameScene extends Phaser.Scene {
     });
     const rooms = this.rooms;
     const templates = rooms ? roomTemplates.filter((t) => rooms.includes(t.name)) : roomTemplates;
-    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates);
+    const items = this.serverRun ? runItems(this.serverRun.slots) : undefined;
+    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates, items);
     this.world = new WorldRenderer(this, this.worldLayer, juice, () => tuningStore.get().anim);
     this.fx = new Fx(this, this.worldLayer, this.hudLayer, juice, (x, y) => this.toUi(x, y));
     // Words over the world are UI px, placed at their projected world position (readability.md §4).
@@ -140,8 +160,12 @@ export class GameScene extends Phaser.Scene {
     this.touch = new TouchControls(this, {
       mode: 'run',
       layer: this.hudLayer,
+      // In a run the OS cursor is always hidden and the reticle is the cursor (controls.md §2): no hand over the gear (#283).
+      handCursor: false,
       uiZoom: () => this.uiFit.zU,
       avoid: () => Object.values(this.hud.panelRects()),
+      // With a mouse or a pad the gear sits left of the room counter, top right (#244).
+      gearAnchor: () => this.hud.panelRects().tr,
       // Only the unlocked abilities show on touch; the arc grows as they unlock (GAME DESIGN, 2026-10-21).
       abilities: ABILITY_CONTROLS.filter((_, i) => {
         const a = this.session.run.params.weapon.abilities[i];
@@ -153,14 +177,16 @@ export class GameScene extends Phaser.Scene {
       onTap: (x, y) => {
         this.tapAt(x, y);
       },
-      onControl: (id) => {
-        // The gear is the menu: a run has no pause yet, so it leaves for the start screen, on a second tap within
-        // `leaveConfirmMs` (GAME DESIGN, 2026-10-21: a stray thumb never ends a run).
-        if (id === 'gear' && this.leaveRun.tap(this.time.now)) this.scene.start('start');
+      onControl: (id, via) => {
+        // The gear (a tap, or a click on every device) is the menu: a run has no pause yet, so it leaves for the start
+        // screen, on a second tap or click within `leaveConfirmMs` (GAME DESIGN, 2026-10-21: a stray thumb never ends a run).
+        if (id === 'gear') this.pressLeave(via);
       },
       state: (id) => this.touchState(id),
     });
     this.controls.touch = this.touch.input;
+    // A click on the gear is the gear's, never LIGHT (the left mouse button).
+    this.controls.pointerTaken = (p) => this.touch.hits(p);
 
     // Two cameras on two grids (game/view.ts): the world's (main) at zW, the UI's over it at zU.
     this.uiCam = this.cameras.add(0, 0, this.scale.width, this.scale.height);
@@ -172,7 +198,20 @@ export class GameScene extends Phaser.Scene {
     this.fitCameras();
     this.input.setDefaultCursor('none');
 
+    // Esc (the `menu` binding) feeds the same leave rule as the gear (GAME DESIGN, 2026-12-10, #284). A held key's
+    // repeats are not presses, so holding Esc never confirms; Esc is bound to nothing else in a run, never the sim's.
+    const menuKeys = keyboardKeys('menu').map((k) => eventKeyFor(k).toLowerCase());
+    const onKey = (e: KeyboardEvent): void => {
+      if (!e.repeat && menuKeys.includes(e.key.toLowerCase())) this.pressLeave('press');
+    };
+    const kb = this.input.keyboard;
+    kb?.on('keydown', onKey);
+    this.pad = padEdgeState();
+
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      kb?.off('keydown', onKey);
+      // Left before the end (the gear, a new run): the server still replays what was played and settles it.
+      this.settle();
       this.touch.destroy();
       this.session.dispose();
       this.controls.dispose();
@@ -203,6 +242,11 @@ export class GameScene extends Phaser.Scene {
     this.tint.setPosition(this.frame.x, this.frame.y).setSize(this.frame.w, this.frame.h);
     if (this.banner.visible) this.placeBanner();
     return true;
+  }
+
+  /** A press of the leave rule (the gear, Esc, Options): the second of the same kind within the window leaves the run. */
+  private pressLeave(via: LeaveInput): void {
+    if (this.leaveRun.tap(this.time.now, via)) this.scene.start('start');
   }
 
   /** A point of the world (sim px) on the UI grid (UI px, unrounded): through the world camera, then into UI px. */
@@ -257,7 +301,7 @@ export class GameScene extends Phaser.Scene {
             this.fx.chips(x, y, rad(e.dir), j.shellBreakParticles);
             // The hit ring: the one 2 px ring (ART 2026-10-17).
             this.fx.ring(x, y, 4, 16, 260, Palette.shellCrack, 2);
-            this.fx.float(x, y - 10, e.broke === 0 && P.husks[e.kind].shell.length > 1 ? 'CRACK' : 'BREAK', 600);
+            this.fx.float(x, y - 10, e.broke === 0 && enemyParams(P, e.kind).shell.length > 1 ? 'CRACK' : 'BREAK', 600);
           }
           break;
         }
@@ -271,7 +315,7 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'held': {
           // Pinned on the hook: a tight ring that snaps shut around the husk.
-          const h = this.session.state.husks.find((x) => x.id === e.id);
+          const h = this.session.state.enemies.find((x) => x.id === e.id);
           if (h) this.fx.ring(h.x / SUB, h.y / SUB, 10, 3, e.ms, Palette.blade, 1);
           break;
         }
@@ -293,7 +337,7 @@ export class GameScene extends Phaser.Scene {
           if (e.count > 0) this.fx.float(e.x / SUB, e.y / SUB - 14, `+${e.count} ${e.item.toUpperCase()}`, 900, Palette.spark);
           break;
         case 'shellRegrow': {
-          const h = this.session.state.husks.find((x) => x.id === e.id);
+          const h = this.session.state.enemies.find((x) => x.id === e.id);
           if (h) this.fx.ring(h.x / SUB, h.y / SUB, 2, 10, 260, Palette.shell, 1);
           this.world.characters.regrow(e.id);
           break;
@@ -307,9 +351,9 @@ export class GameScene extends Phaser.Scene {
           this.fx.burst(e.x / SUB, e.y / SUB, 18, Palette.spark, j.particleSpeed * 1.2, { shape: 'plus' });
           this.fx.float(e.x / SUB, e.y / SUB - 16, `PERFECT +${e.bonus}`, 900, Palette.spark);
           break;
-        case 'huskAttack':
+        case 'enemyAttack':
           if (e.kind === 'nutshell') {
-            const h = this.session.state.husks.find((x) => x.id === e.id);
+            const h = this.session.state.enemies.find((x) => x.id === e.id);
             if (h) {
               const r = P.husks.nutshell.slamRadius / SUB;
               const cx = h.x / SUB + Math.cos(rad(h.attackDir)) * (P.husks.nutshell.slamOffset / SUB);
@@ -320,13 +364,17 @@ export class GameScene extends Phaser.Scene {
             }
           }
           break;
-        case 'huskDeath':
+        case 'enemyDeath':
           this.world.characters.huskDied(e.id, e.kind, e.x, e.y);
           this.fx.coreFlare(e.x / SUB, e.y / SUB);
           this.fx.shake(e.kind === 'nutshell' ? 5 : 2);
           break;
         case 'spawn':
           this.fx.ring(e.x / SUB, e.y / SUB, 14, 2, 400, Palette.floorEdge, 1);
+          break;
+        case 'enemyLeft':
+          // Gone through an exit (EF-5): the spawn ring played in reverse; its sprite drops with the state. No kind leaves yet.
+          this.fx.ring(e.x / SUB, e.y / SUB, 2, 14, 400, Palette.floorEdge, 1);
           break;
         case 'pickup':
           this.fx.burst(e.x / SUB, e.y / SUB, 4, Palette.spark, 50, { life: 220 });
@@ -385,8 +433,9 @@ export class GameScene extends Phaser.Scene {
   /**
    * The interact prompt: the interact glyph and the target's word over the
    * nearest interactable within reach, in Calm only (docs/design/controls.md).
-   * Chests open on contact and never prompt; M1 has no interactable, so this
-   * shows nothing yet.
+   * Chests, loot and traces open on contact and never prompt. The targets come
+   * from `interactables()` in game/interact.ts, which lists none yet (the first
+   * is the Glowing Shell pickup), so today this always hides the prompt.
    */
   private updatePrompt(): void {
     const s = this.session.state;
@@ -481,19 +530,34 @@ export class GameScene extends Phaser.Scene {
     const rects: BodyRect[] = [];
     const p = this.session.lerp('p', s.player.x, s.player.y);
     rects.push(this.boxToUi(Math.round(p.x) - 8, Math.round(p.y) - 14, 16, 24));
-    for (const h of s.husks) {
+    for (const h of s.enemies) {
       if (h.action === 'spawn' || h.core <= 0) continue;
-      const r = huskParams(this.session.run.params, h.kind).radius / SUB;
+      const r = enemyParams(this.session.run.params, h.kind).radius / SUB;
       const pos = this.session.lerp(`h${h.id}`, h.x, h.y);
       rects.push(this.boxToUi(Math.round(pos.x) - r - 2, Math.round(pos.y) - r - 4, 2 * r + 4, 2 * r + 6));
     }
     return rects;
   }
 
+  /** Send the run's input log to the server once; it replays it and settles the consumables (docs/design/inventory.md "Runs"). */
+  private settle(): void {
+    if (this.settled || !this.serverRun) return;
+    this.settled = true;
+    void serverRuns.end(this.serverRun.runId, this.session.run.record.inputs);
+  }
+
   override update(_time: number, delta: number): void {
     this.fps = this.game.loop.actualFps;
+    // The pad's Options feeds the leave rule like Esc (#284); no preset binds it, so it never reaches the sim.
+    if (padEdges(this.pad).includes(MENU_BUTTONS.options)) this.pressLeave('press');
     const events = this.session.update(delta);
     this.onEvents(events);
+    if (this.session.isEnded()) this.settle();
+    else if (this.serverRun && !this.settled && this.session.state.tick >= RUN_MAX_TICKS) {
+      // 20 minutes: the server takes no longer log. It gets the run up to here, settled as left; the rest counts for nothing.
+      this.settle();
+      this.showBanner('TIME', 'ONLY THE FIRST 20 MINUTES COUNT', 4000);
+    }
     const s = this.session.state;
     const refit = this.fitCameras();
     this.followCamera(refit || this.lastRoom !== s.roomIndex);
@@ -507,7 +571,7 @@ export class GameScene extends Phaser.Scene {
     this.fx.update(dtWorld, delta);
     this.updatePrompt();
     this.drawCursor();
-    // The gear's tap-again line covers the room counter's row: the counter hides exactly while it shows
+    // The gear's tap-again line, on every device; on touch it covers the room counter's row, so the counter hides exactly while it shows
     // (ART on #136). `touch.update` below reads the same device this frame, so the two never disagree.
     const leaving = leaveRunView(this.leaveRun, this.time.now, deviceStore.get() === 'touch');
     this.hud.roomHidden = leaving.roomHidden;
@@ -522,7 +586,13 @@ export class GameScene extends Phaser.Scene {
     }
     if (this.endAt >= 0 && this.time.now >= this.endAt) {
       this.endAt = -1;
-      const data: ResultsData = { seed: this.seed, weapon: this.weapon, results: this.session.results() };
+      const data: ResultsData = {
+        seed: this.seed,
+        weapon: this.weapon,
+        results: this.session.results(),
+        rooms: this.session.run.params.run.rooms.length,
+        ...(this.serverRun ? { runId: this.serverRun.runId } : {}),
+      };
       this.scene.start('results', data);
     }
   }

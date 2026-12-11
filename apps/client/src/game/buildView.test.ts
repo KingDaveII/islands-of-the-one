@@ -9,6 +9,7 @@ import {
 import { describe, expect, it } from 'vitest';
 import {
   buildHeader,
+  buildListHeight,
   buildPhase,
   cursorStart,
   ghostAt,
@@ -273,5 +274,25 @@ describe('the building moment', () => {
     expect(buildPhase(t, 400, 4)).toEqual({ dust: false, risen: 4, done: true });
     expect(buildPhase(t, 5000, 1)).toEqual({ dust: false, risen: 1, done: true });
     expect(buildPhase({ buildMs: 0 }, 0, 2)).toEqual({ dust: false, risen: 2, done: true });
+  });
+});
+
+describe('buildListHeight', () => {
+  // The header: padding, title, count line, gap, divider, gap.
+  const head = 6 + 10 + 11 + 4 + 1 + 4;
+  const rows = [38, 49];
+
+  it('with nothing selected and no refusal, ends its padding under the last row: no divider, no blank strip (#301)', () => {
+    expect(buildListHeight(rows, false, false)).toBe(head + 38 + 49 - 6 + 6);
+    expect(buildListHeight([], false, false)).toBe(head + 6);
+  });
+
+  it("a selected piece: a divider, its line and MOVE / TAKE DOWN, then the padding", () => {
+    expect(buildListHeight(rows, true, false)).toBe(head + 87 + 4 + 1 + 4 + 11 + 4 + 15 + 6);
+  });
+
+  it("a refusal adds its line under the buttons, or opens the divider for it alone", () => {
+    expect(buildListHeight(rows, true, true) - buildListHeight(rows, true, false)).toBe(6 + 11);
+    expect(buildListHeight(rows, false, true)).toBe(head + 87 + 4 + 1 + 4 + 11 + 6);
   });
 });

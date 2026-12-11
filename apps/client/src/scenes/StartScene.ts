@@ -7,7 +7,9 @@ import { controlsStore } from '../game/controlsStore.js';
 import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
+import { isRackRefusal, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
+import { choose, currentEncounter, encounterField, encounterLabel, nextEncounter } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
@@ -42,9 +44,13 @@ const HINT_PANEL_PAD = 6;
  * rack." under it; without an answer (the server is down) the roster's first
  * weapon that can fight, and the line says nothing. Keep or type a seed. The
  * signed-in Kindled shows top right, with the log-out button (Esc, Circle).
+ * The ENCOUNTER row (EF-6, the picker) names the encounter START RUN plays
+ * (tuning.json `run.encounters`, `cave` first); NEXT steps through them.
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
+  /** A run start is with the server: the screen waits for it and takes no second one. */
+  private starting = false;
   weapon = 'hookblade';
   /** The line under the weapon's name: LORE's when it came from the rack, else nothing (playtests read it). */
   weaponLine: string | null = null;
@@ -52,6 +58,7 @@ export class StartScene extends Phaser.Scene {
   private caret!: Phaser.GameObjects.Rectangle;
   private weaponName!: Text;
   private weaponNote!: Text;
+  private encounterName!: Text;
   private alive = false;
   private pad = { prev: [] as boolean[] };
   /** The two hint lines (the active device's bindings, then the menu keys) and the pad family they are drawn in. */
@@ -71,6 +78,7 @@ export class StartScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.starting = false;
     registerSheetFrames(this);
     registerFonts(this);
     this.cameras.main.setBackgroundColor(Palette.hollow);
@@ -144,6 +152,15 @@ export class StartScene extends Phaser.Scene {
       this.scene.start('controls');
     });
     controls.container.setX(Math.round(cx - controls.width / 2));
+
+    // The encounter picker (EF-6): what START RUN plays, laid out as the seed row. The choice is the tuning's.
+    const encounterY = seedY + 66;
+    place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
+    this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
+    button(this, cx + 50, encounterY, 'NEXT', false, () => {
+      const t = tuningStore.get();
+      tuningStore.set(choose(t, nextEncounter(t)));
+    });
 
     // The build, bottom right, in the band between the buttons and the hint panel.
     buildLabel(this, HINT_PANEL_Y - 2);
@@ -329,9 +346,37 @@ export class StartScene extends Phaser.Scene {
   }
 
   startRun(): void {
+    if (this.starting) return;
+    this.starting = true;
     const seed = parseSeed(this.seedText || '0');
-    const data: GameData = { seed, weapon: this.weapon };
-    this.scene.start('game', data);
+    const weapon = this.weapon;
+    // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
+    // not sent: the server plays it for an absent one, and an older server's guard still takes that start.
+    const encounter = encounterField(tuningStore.get());
+    // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
+    void serverRuns.begin({ seed, weapon, ...encounter }).then((serverRun) => {
+      if (!this.scene.isActive()) return;
+      if (isRackRefusal(serverRun)) {
+        this.refuseStart(serverRun.refused);
+        return;
+      }
+      const data: GameData = serverRun ? { seed, weapon, serverRun } : { seed, weapon };
+      this.scene.start('game', data);
+    });
+  }
+
+  /**
+   * The rack refused the weapon (#272): the screen stays, reads the rack again so the next START RUN takes the weapon
+   * taken, and shows the server's line where LORE's "Taken from your weapon rack." stood until then.
+   */
+  private refuseStart(line: string): void {
+    void api.holding().then((res) => {
+      if (!this.alive) return;
+      this.setWeapon(startWeapon(res.ok ? res.value : null, tuningStore.get()));
+      this.weaponNote.setText(line);
+      place(this.weaponNote, UI_W / 2, WEAPON_Y + 24, 0.5);
+      this.starting = false;
+    });
   }
 
   override update(): void {
@@ -341,6 +386,7 @@ export class StartScene extends Phaser.Scene {
       this.syncHints();
     }
     this.field.setText(this.seedText);
+    this.encounterName.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
     this.caret.setX(Math.round(this.field.x + this.field.width + 1));
     const edges = padEdges(this.pad);
     if (edges.includes(MENU_BUTTONS.confirm[0])) this.startHolding();

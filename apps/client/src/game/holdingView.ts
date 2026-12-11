@@ -14,11 +14,14 @@ import {
   SKILLS,
   skillProgress,
   stationDef,
+  stationIconsSheet,
+  sheetCellNamed,
   TILE_SIZE_PX,
   tiny5Font,
   TOAST_GLYPH_PX,
   TOAST_MAX,
   TOAST_TEXT,
+  type CellSheet,
   type HoldingActivity,
   type HoldingLayout,
   type HoldingResponse,
@@ -103,7 +106,7 @@ export function xpFraction(view: SkillView): number {
   return span > 0 ? view.into / span : 0;
 }
 
-/** The icon placeholder for a station until ART draws icons: its name's initials ("Twisted trees" → "TT"; a field "F"). */
+/** A station's initials ("Twisted trees" → "TT"; a field "F"): the chip's icon for a kind ART has drawn no icon for. */
 export function stationInitials(
   stationId: string,
   r: Pick<HoldingResponse, 'plots'> | null = null,
@@ -122,7 +125,9 @@ export function stationInitials(
 /** What the active-action chip shows: nothing while idle. */
 export interface ChipState {
   stationId: string;
-  /** The station's placeholder icon. */
+  /** ART's station icon (#243): the cell of the station icons sheet named by the station's kind, or null for a kind without one. */
+  icon: string | null;
+  /** The station's initials, drawn in place of the icon when `icon` is null. */
   initials: string;
   /** "WOODCUTTING 2". */
   skill: string;
@@ -138,17 +143,33 @@ export function workplaceDef(
   r: Pick<HoldingResponse, 'plots'> | null,
 ): {
   name: string;
+  /** The station's kind, or the plot's kind for a named plot (the station icons' cell names). */
+  kind: string;
   action: StationAction | null;
   cycle: StationCycle | null;
   plot: ReturnType<typeof plotOf>;
 } | null {
   const station = stationDef(stationId);
   if (station)
-    return { name: station.name, action: station.action, cycle: station.cycle, plot: undefined };
+    return { name: station.name, kind: station.kind, action: station.action, cycle: station.cycle, plot: undefined };
   const plot = plotOf(r, stationId);
   const kind = plot?.kind === null || plot?.kind === undefined ? undefined : plotKindDef(plot.kind);
   if (!plot || !kind) return null;
-  return { name: kind.name, action: kind.action, cycle: kind.cycle, plot };
+  return { name: kind.name, kind: kind.id, action: kind.action, cycle: kind.cycle, plot };
+}
+
+/**
+ * The chip's icon (#280): the station icons sheet's cell named by the
+ * station's kind (a named plot's kind, else the station's), or null for an
+ * unknown id or a kind the sheet has no cell for (the chip draws the initials).
+ */
+export function stationIconCell(
+  stationId: string,
+  r: Pick<HoldingResponse, 'plots'> | null = null,
+  sheet: CellSheet = stationIconsSheet,
+): string | null {
+  const kind = workplaceDef(stationId, r)?.kind;
+  return kind !== undefined && sheetCellNamed(sheet, kind) ? kind : null;
 }
 
 export function chipState(r: HoldingResponse | null, serverMs: number): ChipState | null {
@@ -159,6 +180,7 @@ export function chipState(r: HoldingResponse | null, serverMs: number): ChipStat
   const view = liveSkill(r, action.skill, serverMs);
   return {
     stationId: activity.stationId,
+    icon: stationIconCell(activity.stationId, r),
     initials: stationInitials(activity.stationId, r),
     skill: `${SKILL_NAMES[action.skill].toUpperCase()} ${view.level}`,
     ring: cycleProgress(activity, serverMs),

@@ -5,13 +5,13 @@ import {
   CREATION_TEXT,
   CREATION_TIMING,
   creationData,
-  creationProblems,
   isDrawable,
   KINDLED_NAME_REFUSED,
   NAME_NOT_DRAWABLE,
   NAME_REFUSED,
   NARRATOR_MOMENTS,
   REMEMBRANCES,
+  validateCreationData,
   validateIslandName,
   validateKindledName,
 } from '../src/index.js';
@@ -104,11 +104,16 @@ describe("creation.json's scene (M2 Task 9, Lore §14.0)", () => {
   });
 });
 
-describe('creationProblems (the check on load)', () => {
+describe('validateCreationData (the check on load)', () => {
+  const creationProblems = (data: unknown): string[] => {
+    const result = validateCreationData(data);
+    return result.ok ? [] : result.problems;
+  };
   const clone = (): Record<string, unknown> => JSON.parse(JSON.stringify(creationData)) as Record<string, unknown>;
 
   it('passes the shipped data', () => {
     expect(creationProblems(creationData)).toEqual([]);
+    expect(validateCreationData(creationData)).toEqual({ ok: true, data: creationData });
   });
 
   it('names a missing or undrawable line, a stray field, a bad timing and a default tone that is not a tone', () => {

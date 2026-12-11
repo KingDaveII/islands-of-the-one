@@ -294,7 +294,9 @@ the Kindled and stops at the layout's edges.
 
 **The HUD** (`render/holdingHud.ts`, placeholder panels until ART's kit):
 
-- **Bottom centre, the active-action chip:** the station's placeholder icon (its initials), the skill
+- **Bottom centre, the active-action chip:** the station's icon (ART's 16 px `station-icons` cell named by its kind,
+  the plot kind for a plot, else the station kind, drawn 1:1, `stationIconCell`; its initials in a sunken box for a
+  kind with no cell), the skill
   name and level, a progress ring for the current cycle drawn from `startedAt`, the cycle and the
   server's clock offset (`clockOffset`, `cycleProgress` in `game/holdingView.ts`), a thin XP bar to the
   next level; empty while idle. The bar, the level and the station panel's "XP to next" are live (`liveSkill`):
@@ -325,7 +327,13 @@ the Kindled and stops at the layout's edges.
 **Touch** (M2 Task 10, [controls.md](controls.md) §6): the left stick roams (walk, then run, as the pad). The
 action cluster holds the USE button alone, over the pack button, whenever a prompt is up (the prompt shows its verb
 alone on touch); the **gear**, top right, is the `menu` binding: it closes what is open, else leaves for the start
-screen, as `back()` does. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
+left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. The pad's
+Options is that `back()` too, as Esc: it closes what is open, else leaves for the start screen, one press one effect
+(#294, #298, [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
+is open (it presses the focused button, advances the talk box, places in build mode), and Use only while nothing is
+open (#298). The Name screen reads no pad yet: while it is open Cross does nothing (it is not Use either), and Circle
+or Options closes it as Esc does; the Name is typed and confirmed with the keyboard, the mouse or touch. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control
@@ -341,7 +349,7 @@ headway gives up. Any stick or key, a new tap or anything opening stops the walk
 reach is still used. The server is never asked where the Kindled is.
 
 **Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
-the inventory; Esc, Circle or the gear backs out, all from `controls.json`): Use on the Writ post opens the Writ panel, or the Name screen first
+the inventory; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
 while the island has no Name (§9); Use on the holding store opens the inventory with the store pane; Use on the
 weapon rack opens the rack panel (§14);
 Use on a tree or the outcrop opens a small station panel
@@ -353,7 +361,17 @@ buttons WORK HERE (STOP WORKING while working here) and TAKE ALL. Use on a plot:
 while unnamed, its field's panel once named (§11). After Take all what moved floats over the
 station ("+3", `takeFloat`); "Store: twisted logs full." is a toast (§13, `storeFullToast`), no longer the
 panel's line; a refusal (work, take, sow) is still the panel's one line, with the inventory's blink-and-hold
-timing. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
+timing. **Refusal rows** (#295, #301): every holding panel with a refusal line (the station panel, the Writ panel, the
+plot sentence panel, build mode's side list and the rack panel, §14) keeps the line's row only for the line's life,
+from its arrival through its blinks until it has gone; without one the panel ends its padding under what it shows,
+with no blank strip. The panel's top stays where the panel without the row is centred, so the row grows it downward
+and nothing above it moves; it moves up only if the row would pass the frame's bottom (`footerPanelTop` in
+`game/panelFooter.ts`, tested). On the station and plot panels the row is the panel's last, under the buttons; on the
+Writ panel it stays under FEED, so only the foot (SLEEP and its hint) moves down while a line shows (a refusal there
+only ever answers FEED or FILL; SLEEP closes the panel). Build mode's side list hangs from the frame's top: the
+divider under its rows opens the part with the selected piece's buttons and the refusal's line, there only while one
+of them is (`buildListHeight` in `game/buildView.ts`, tested). The Name screen keeps its error line's row: that line
+sits above CONFIRM and stays until the next try, so growing it would move the button just pressed. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
 M2 toast; above the chip's band where the frame is too narrow for both, `toastStripBottom`), counted in
 `panelsBehind` like the others; `render/keshFraming.test.ts` checks it meets neither the chip nor the pack
 panel at the three window sizes.
@@ -373,12 +391,14 @@ panel at the three window sizes.
   line: GAME DESIGN's list of M2 toast kinds doesn't include them, and they are panel lines in its screen list
   (Task 7 told GAME DESIGN so).
 - **Task 8, the weapon rack:** done (§14). What stays for later: ART's `prop-weapon-rack` sheet replaces the placeholder
-  box when it lands (the contract is written); the hung sprites at the pegs, the Sling's and the Keelmaul's combat,
+  box when it lands (the contract is written); the Sling's and the Keelmaul's combat (the hung sprites at the pegs are
+  drawn, #256),
   and M3's wreck, which takes the kit's place (`m2Scaffold`); the Forge's rusted-weapon state (`NEEDS_SMITH`).
 - **Boats:** the `landing` on the south shore.
-- **Task 7, sleep, the away card and toasts:** done (§13). What stays for later: ART's `sit` row on the sheathed
-  Kindled sheet (sleep holds `idle` until then); visitors, the Board and Hearth-warm join the card in later
-  milestones, and LORE's fold line waits for them; the UI kit restyles the card and the strip.
+- **Task 7, sleep, the away card and toasts:** done (§13); sleep sits, then lies down where the sheathed sheet has
+  `sit` and `lie_down` (#275; Ash's has both). What stays for later: the other Remembrances' `sit` and `lie_down`
+  rows (their sheets fall back to the sit, or to `idle`, held); visitors, the Board and Hearth-warm join the card in later
+  milestones, and LORE's fold line waits for them. The card and the strip are in the M2 UI kit's look (#248).
 - **Visits and voyages:** `inRange(kindled, station)` and `canReachStore(kindled)`.
 
 ## 8. Tests and shots
@@ -394,7 +414,7 @@ guards and error codes; migrations 0004 and 0005; the away hook; the Writ: the p
 across the dark moment, naming, feeding, Fill, the relight, `writ:set`) and `holding.postgres.test.ts` on a real
 Postgres (settles racing for one Kindled credit each cycle once; a take-all racing a settle keeps the
 basket's totals; feeds racing on one Writ never overfill it); `apps/client/src/game/holdingView.test.ts` (the ring and XP bar values, the chip
-states, the station panel's lines), `writView.test.ts` (§9) and `render/roamPose.test.ts`. `tools/screenshots-m2-3b.mjs` is the
+states, the station panel's lines), `writView.test.ts` (§9) and `render/roamPose.test.ts`. `game/panelFooter.test.ts` and `buildView.test.ts` cover the refusal rows (§6); `tools/screenshots-301.mjs` opens the Writ, plot sentence, field and build panels without and with a server refusal and checks each row comes and goes with its line, the top fixed (`docs/reports/media/2026-12-11-0207/`). `tools/screenshots-m2-3b.mjs` is the
 end-to-end run: it logs in and lands on the holding, walks (a walk and a run), works the trees for a
 few cycles, takes all, opens the inventory and moves the logs to the pack, reloads and sees the counts
 kept, moves the action 60 h back with the away hook and checks the basket holds the cap's worth, fills
@@ -510,7 +530,7 @@ slivers); on a full Writ the preview reads "Full." and the buttons are disabled.
 server's answer, never ahead of it; on a relight from dark or fading the aleph returns first, then each
 line one after another (`relightProgress`), whole frames. Inputs: mouse and touch on the rows and buttons;
 the arrows (D-pad or left stick) move through the kinds and the buttons, Left/Right change the gin count or
-the button, Enter (Cross) presses; Esc, Circle or the post's Use again closes it. Not in 4a: fitting a
+the button, Enter (Cross) presses; Esc, Circle, Options or the post's Use again (E, a tap, USE) closes it. Not in 4a: fitting a
 rim-band, scribing a line, renaming.
 
 **Tests:** `packages/shared/test/hear-name.test.ts` (LORE's table, the property test over thousands of
@@ -549,7 +569,8 @@ the menu's focus, the pointer hovers and clicks a row.
 
 **The lines** live in [`packages/shared/data/kesh.json`](../../packages/shared/data/kesh.json), validated on
 load (`validateKeshData`), LORE's and GAME DESIGN's word for word; every line passes `DRAWABLE_CHARS`, and a
-character the fonts lack fails the test by name instead of changing the text. A line is
+character the fonts lack fails the test by name instead of changing the text. Each line is read by the shared line
+parser ([`content.md`](content.md), "Script lines"); Kesh's lines carry no slots. A line is
 `{ who: kesh | narrator | hint, text }`, optionally with a `toss` (`sliver`, `word` or `seeds`: the thrown
 thing leaves his hand on that line), an `only` (`first-sliver`: shown only while his first sliver hasn't been
 given; `tide-taken`: only while the first has been given and the tide's isn't due, "One a tide. I'm a
@@ -619,7 +640,7 @@ first and the tide's on the same day, `not-due`, `pack-full` keeping it due, the
 `POST /api/kesh/sliver` racing give exactly one sliver); `apps/client/src/game/keshTalk.test.ts` (the flows
 as a state machine: the menu, each topic's steps, the first-sliver step present or absent, the due toss
 before the menu, Close at any step), `render/keshToss.test.ts` (the release frame, the arc's start at the
-`hand` point, whole-pixel flight), `render/keshFraming.test.ts` (the camera margin, above) and
+`hand` point, whole-pixel flight, the clay tile's turn), `render/keshFraming.test.ts` (the camera margin, above) and
 `game/holdingView.test.ts` (`nearKesh`, `hudRects`). `tools/screenshots-m2-4b.mjs` runs it end to end;
 shots: `docs/screenshots/m2-4b/`.
 
@@ -719,8 +740,12 @@ style by element (`sigilStyle`: earth heavy and straight, water a long wave, fir
 is passed through; only earth is drawn in M2.
 
 **The client.** Plots draw on the world camera (`render/plots.ts`, with ART's seal kit, #125, and field ground,
-#123; the unnamed plot and the clay tile are still placeholders in palette tokens): nothing before the Name; an unnamed plot
-as a faint dotted outline (`plotOutline`) with the USE prompt at its interact point and LORE's tooltip "Ground,
+#123, and plot looks, #156): nothing before the Name; an unnamed plot from ART's plot looks (`plot-looks.png` +
+`plot-looks.json`, drawn untinted): a grey cairn at each corner (`corner`, the north-west one as drawn, flipped on
+X, Y or both for the others), the 8 × 2 `dash` end to end along each side between them (transposed on the west and
+east sides; `unnamedOutline`), both at 2 world px per sheet px (`PLOT_OUTLINE_SCALE`, ART 2026-12-09: a 24 px cairn,
+a 16 × 4 dash, nine a side on a 192 px plot), and the seamless 64 px `pebbles` at 1 world px per sheet px, like the
+field ground, tiled over the whole plot from its corner, under the outline, with the USE prompt at its interact point and LORE's tooltip "Ground,
 but not yet ground for anything. Give it a word."; a named plot with its ground inside (ART's
 field ground, #123: `field-ground-64px.png` + `field-ground.json`, one seamless 64 px cell per state, `unsown` until
 the field is sown, `sown`, and `faded` once its line has faded, sown or not (`fieldGroundCell`), drawn untinted and
@@ -765,8 +790,10 @@ every 12 min" (the cycle at its real length, §12; with ישן, "+3% for keeping
 every 20 s" in its place while working here), the basket count, "Next in 12 min" (`nextInLine`, rounded up to the
 minute; "Resting while your Writ is dark." while dark), Farming's level and XP to the next, and WORK HERE / STOP
 WORKING, TAKE ALL, BUILD HERE (§12), RENAME; faded, "Faded into the haze with your Writ's first line. Feed your
-Writ and it will remember." and no buttons. **Kesh's tosses** (§10): the `word` toss flies a placeholder clay
-tile (`clayTile`, a small rectangle drawn as a sprite texture) and lands showing the word's letters from the
+Writ and it will remember." and no buttons. **Kesh's tosses** (§10): the `word` toss flies ART's clay tile
+(plot looks, #156) at 2 world px per sheet px (`CLAY_TILE_SCALE`, 24 × 18, centred on the release frame's `hand`),
+turning as it flies: `clay-tile`, `clay-tile-tilt`, `clay-tile-edge`, the tilt mirrored, one frame
+every `kesh.wordSpinFrameMs` (75) from the launch (`clayTileFrameAt`), and lands showing the word's letters from the
 letter sheet for a float's time; the `seeds` toss flies the `grey-seeds` item icon and floats "+4". **The
 Words tab** of the inventory ([inventory.md](inventory.md)) lists every known tile.
 
@@ -782,7 +809,8 @@ from the store then the pack, work and take at a field, the trickle: 15 min give
 more, dark mid-stretch, the relight's fresh clock, three days online, no XP, the ref paying once, the trees'
 one log every 20 min and nothing for the outcrop, ישן's bonus with the faded span at a relight, `holding:away`,
 the CLIs, migration 0007) and `holding.postgres.test.ts` (settles racing credit each cycle once; two names
-racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts`, `holdingView.test.ts` (the
+racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts` (with the unnamed outline), `packages/shared/test/sheets.test.ts` (the
+plot-looks sheet), `holdingView.test.ts` (the
 field's lines lit, dark and faded; "Next in …"), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
 and `inventoryView.test.ts` (the Words tab). `tools/screenshots-m2-5.mjs` runs it end to end; shots:
 `docs/screenshots/m2-5/`.
@@ -914,11 +942,17 @@ lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.
 M2 Task 7 (GAME DESIGN, "Holding & village", "Spaces and interaction", the M2 screen list and the toasts, 2026-10-19;
 LORE's lines, Lore §14.22, 2026-10-19; ART's "→" glyph and toast glyph sheet, #109; the no-fade rule of the decision
 log, 2026-10-15; MAIN's decisions of 2026-10-19). Numbers in `holding.json`, validated with the rest: `awayCardMinMs`
-(1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepMs` (1500). A tide is 24 h of
-server time (`TIDE_MS` in [`packages/shared/src/away.ts`](../../packages/shared/src/away.ts), which holds every line
-of text the card, the sleep screen and the toasts show, `AWAY_TEXT`, `SLEEP_TEXT`, `TOAST_TEXT`, LORE's and GAME
-DESIGN's word for word, read by the tests). The UI kit isn't in yet: the card and the strip are the existing panel
-style, laid out as GAME DESIGN describes and with ART's glyph placement, for the kit to restyle.
+(1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepLieMs` (1000), `sleepMs` (1500). A tide is 24 h of
+server time (`TIDE_MS`). Every line of text the card, the sleep screen and the toasts show is data, in
+[`packages/shared/data/script/away.json`](../../packages/shared/data/script/away.json): LORE's and GAME DESIGN's word
+for word, as script lines with slots ([`content.md`](content.md), "Script lines"), validated on load.
+[`packages/shared/src/away.ts`](../../packages/shared/src/away.ts) reads them as `AWAY_TEXT`, `SLEEP_TEXT` and
+`TOAST_TEXT`, fills the slots and decides which line is shown when; `packages/shared/test/away-pin.test.ts` pins what
+they say. The card and the strip draw with the parts of
+ART's M2 UI kit ([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md); checked against it in #248, gap
+G8): the card is the kit's full `panel()` with its lines and, over the muted hint, the rim `divider()`; the strip is
+the plain `panel()` of a HUD cluster, with no divider since a toast is one line. Both are laid out as GAME DESIGN
+describes, with ART's glyph placement.
 
 **Sleep** (GAME DESIGN: "Lying down by the Writ post is the in-world log-out; the hint says so plainly. It is the
 SLEEP button at the foot of the Writ panel, with no spot or prompt of its own"). A **SLEEP** button at the foot of
@@ -927,10 +961,14 @@ FEED and FILL; Left/Right step FEED, FILL, SLEEP round), with LORE's hint under 
 the game. Your holding keeps working while you sleep, until the Writ runs low." The Name screen, which opens instead
 of the panel while the island is unnamed, has the same button and hint at its foot, so sleep is there whether or not
 the island is named. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
-`sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; no sheet has it yet, so the
-stand-in holds `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
-2026-10-19; `sitPose` in `render/holdingWorld.ts`) for `sleepSitMs`; then the scene cuts, with no fade, to the
-sleep scene (`scenes/SleepScene.ts`): the Hollow's background and LORE's line in the body font, "You lie down by the
+`sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; a sheet without it holds
+the stand-in `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
+2026-10-19; `sitPose` in `render/sleepPose.ts`) for `sleepSitMs`. Where the sheet also has `lie_down` (#275; 3 frames
+at 6 fps, once, the last held; `docs/design/sprites.md` §4) the Kindled then lies down in the facing it sat in, never
+turning round (there are only S and E rows, like `sit`, so a post to the west lies it down in E, drawn, never
+flipped), and holds the last frame until `sleepLieMs` after the lie began (500 ms of play, then 500 ms lying still;
+`sleepPose` and `sleepCutMs`, `render/sleepPose.test.ts`). Without `lie_down`, or from the `idle` stand-in, the pose
+holds to the cut at `sleepSitMs`, as before. Then the scene cuts, with no fade, to the sleep scene (`scenes/SleepScene.ts`): the Hollow's background and LORE's line in the body font, "You lie down by the
 Writ. Its hum is the last thing you hear.", or while the Writ is dark "You lie down by the Writ. It doesn't hum
 tonight.". The holding scene is gone, so its heartbeat has stopped; after `sleepMs` the client sends `POST
 /api/logout` and lands on the start screen logged out, the way the start screen's LOG OUT does; a failed log-out lands
@@ -984,7 +1022,7 @@ each only when it has something to say:
    the island is unnamed (its Writ has nothing to say yet).
 
 Six lines at most, which M2 never passes (the time away, three kinds, the skills, the Writ). LORE's fold line, "More
-is waiting at the stations.", sits in `AWAY_TEXT` for the milestones that bring visitors, the Board and Hearth-warm,
+is waiting at the stations.", sits in `away.json` (`AWAY_TEXT.MORE`) for the milestones that bring visitors, the Board and Hearth-warm,
 and is not drawn. Every line passes `isDrawable` and the banned-names test (`packages/shared/test/away.test.ts`).
 
 **Plot labels** (LORE, the same decision): "A station is called by its Virtue's epithet and its kind, so a field named
@@ -1104,18 +1142,29 @@ never allows; the guard `isRackView` holds it to that). `PROTOCOL_VERSION` 8.
 point (16, 13)) is no longer reserved: its tiles carry `K`, solid for the sim like the post's, and it is actionless like
 the post and the store (Use opens the panel). Its prop is `prop-weapon-rack` ([sprites.md](sprites.md) §4 "The weapon
 rack": optional, a 64×72 cell with the origin (32, 64) on the bottom centre of its rect, `idle` alone with the prop rule's
-shadow, the three optional peg points reserved for the hung sprites to come); until ART's sheet lands the holding draws a
-placeholder box of its rect in the piece tokens, the pieces' fallback.
+shadow, the three peg points); until ART's sheet lands the holding draws a placeholder box of its rect in the piece
+tokens, the pieces' fallback. **The hung weapons** (#256): every owned weapon but the taken one hangs on the rack, weapon
+i of `rack.weapons` (roster order) on `peg_i`, from ART's `hung-weapons` sheet ([sprites.md](sprites.md) "The pegs";
+`hungWeapons` in `game/rackView.ts`), redrawn from each holding answer, so TAKE moves the weapons on the pegs once the
+answer comes; nothing hangs on the placeholder box. In M2 the rack shows bare pegs: the Hookblade is the one weapon,
+taken.
 
 **The panel** (Use on the rack; `ui/rackPanel.ts`, its logic pure in `game/rackView.ts`; GAME DESIGN's row with LORE's
 words): the title `Weapon rack`, then LORE's tooltip line, muted: `Every weapon you own hangs here. Take one out with you;
-the others wait.` One row per weapon owned, in roster order: the weapon's name; its card, muted and wrapped; its kit in
+the others wait.` One row per weapon owned, in roster order: on its left the weapon's 16 px cell from ART's item-icon sheet
+(`render/itemIcon.ts`), 1 UI px per px, centred in a 24 px cell drawn as the item slot's two states (`itemSlot` at 24 px,
+#285): lit for a weapon that can go out (Taken or TAKE), sunken for one not ready yet (`rackCellLit`), the icon in its
+own colours in both; then the weapon's name; its card, muted and wrapped; its kit in
 input order joined by ` · ` (`Arc · Hook-thrust · Haul`); and on the right its state: the weapon going out next run,
 LORE's `Taken` (highlighted); an owned weapon that can fight, LORE's **TAKE** button; an owned weapon that can't fight
 yet, greyed, with LORE's `Your hands aren't ready for this one yet.` under its kit; a weapon not owned has no row. In M2
 the panel shows one row, the Hookblade, Taken. TAKE is `POST /api/holding/rack/choose`; the rows redraw from the answer,
 never ahead of it; a refusal is one line in the panel's footer with the inventory's blink-and-hold timing (panel refusals
-stay panel lines). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
+stay panel lines). The footer (a divider and that line, 22 UI px) is there only for a refusal's life, from its arrival
+through its blinks until the line has gone (#295): without one the panel ends its padding under the last row, with no
+blank strip. The panel's top stays where the panel without a footer is centred, so the footer grows it downward and
+nothing above moves (it moves up only if the footer would pass the frame's bottom; `rackPanelHeight` and `rackPanelTop`
+in `game/rackView.ts`, the top from §6's `footerPanelTop`; the other holding panels follow the same rule, §6). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
 closes; keys the same with the arrows, Enter and Esc; the mouse clicks a row or its button, touch taps them. GAME
 DESIGN's row reuses the book's Found-weapons line, `It needs a smith who knows it`, for the not-ready state; in the book
 that line is for a *rusted* weapon of a kind the game can't play yet, so the rack shows LORE's line and GAME DESIGN's is
@@ -1134,6 +1183,21 @@ roster's first weapon that can fight, as before, and the line says nothing (`sta
 START RUN stays on the start screen until boats (M3) give the holding its landing (GAME DESIGN); nothing on the holding
 starts a run.
 
+**The run takes the weapon taken** (#272; CLAUDE.md, Authority). `POST /api/run/start` checks the weapon the client
+sends against the rack, under the Kindled's lock, after the sim check (`bad-request` for a weapon that can't fight):
+first the kit is given to a Kindled who owns no weapon, exactly as a holding request gives it (`giveKit`, the same
+refs, so a START RUN pressed before the start screen's holding answer came back, or a playtest's `__iot.startRun`
+without the holding, still finds the Hookblade on the rack); then `runWeaponRefusal` in `holding/rack.ts` refuses a
+weapon not on the rack (`not-owned`, 409, `RACK_TEXT.NOT_OWNED`) and one on the rack that isn't the weapon taken, the
+choice resolved as the holding answers it (`resolveChosen`; `not-taken`, 409, `RACK_TEXT.NOT_TAKEN`, MAIN's plain
+line for LORE to confirm: "That isn't the weapon you took from your rack."). Refused, no run is recorded and an open
+run stays open; the one write a refused start may make is the kit given just before the check, which is due anyway
+and given once by its ref, so it stays given. In M2 only the Hookblade fights and the kit always hangs it, so no player sees either refusal.
+The start screen keeps a rack refusal on screen (`serverRuns.begin` answers a `RackRefusal`): it reads the holding again
+for the weapon taken and shows the server's line where "Taken from your weapon rack." stood; START RUN then takes the
+weapon read. Any other refusal of a start plays the run on its own, as before. A new error code, not a breaking change:
+`PROTOCOL_VERSION` stays 9.
+
 **Tests:** `packages/shared/test/items.test.ts` (the weapons' cards word for word, the kit in the validator, every weapon
 item named by the roster or the tuning's weapons, the roster renamed), `rack.test.ts` (`RACK_TEXT`'s lines drawable and
 clear of the banned names, the kit ref, the rows and the resolved choice, the guards for `rack` in the answer and the
@@ -1141,10 +1205,12 @@ choose body), `places.test.ts` (the `rack` place), `kesh.test.ts` (the topic and
 (the sheet contract: `PROP_CELLS`, the optional sheet, the pegs allowed on this prop alone); `apps/server/test/rack.test.ts`
 on PGlite (the kit given once and never with the scaffold off, `inventory.apply` refusing a weapon off the rack, a
 material on it and a second Hookblade, choose: ok, `not-owned`, `not-ready`, `bad-request` and the guards, `chosen`
-resolved when null or stale, migration 0010, the inventory view without weapons) and `holding.postgres.test.ts` (first
+resolved when null or stale, migration 0010, the inventory view without weapons, `runWeaponRefusal`'s not-owned and
+not-taken), `runs.test.ts` (a run's start gives the kit once and refuses a weapon off the rack, recording no run and writing no more than the kit) and `holding.postgres.test.ts` (first
 requests racing give the kit once); `apps/client/src/game/rackView.test.ts` (the rows and their states, the focus, the
-start screen's weapon from an answer and its fallback), `keshTalk.test.ts` (the topic in the menu).
+panel's height with and without the footer and its top, the start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
 `tools/screenshots-m2-8.mjs` runs it end to end (shots: `docs/screenshots/m2-8/`): the rack beside the post with the Use
 prompt, the panel with the Hookblade Taken and its kit line, a refusal in the footer (`keelmaul` chosen: `not-owned`), the
 start screen with the chosen weapon and "Taken from your weapon rack.", Kesh's "The rack" topic, and a run started from it
-with that weapon.
+with that weapon. `tools/screenshots-295.mjs` shoots the panel without a footer and with a refusal's footer, and checks the footer
+gone with its line (`docs/reports/media/2026-12-10-1545/`).

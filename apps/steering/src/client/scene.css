@@ -1,0 +1,15 @@
+/* The ground, drawn by apps/steering/tools/scene.py: change that and rerun it, do not edit this. Its colours, by token. */
+.ground .l{fill:var(--hollow-light)}
+.ground .v{fill:var(--hollow-lavender)}
+.ground .d{fill:var(--hollow-dusk)}
+.ground .b{fill:var(--hollow-below)}
+.ground .k{fill:var(--hollow-deep)}
+.ground .s{fill:var(--sleeper-soil)}
+.ground .f{fill:var(--sleeper-flesh)}
+.ground .a{fill:var(--spark-amber)}
+.ground .g{fill:var(--spark-glow)}
+.ground .pl{stroke:var(--hollow-light)}
+.ground .pv{stroke:var(--hollow-lavender)}
+.ground .pd{stroke:var(--hollow-dusk)}
+.ground .pf{stroke:var(--sleeper-flesh)}
+.ground .pb{stroke:var(--hollow-below)}

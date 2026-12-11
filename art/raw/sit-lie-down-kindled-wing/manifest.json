@@ -1,0 +1,16 @@
+{
+ "job": "sit-lie-down-kindled-wing",
+ "date": "2026-12-10",
+ "issue": "#276",
+ "tool": "create_character_state x4, 10 generations each (40)",
+ "seed": 1234,
+ "states": {
+  "sit": "f461bb38-7aba-4ca3-b63c-c64c464462ac",
+  "lie": "e257a8cd-b433-4253-9d0c-86377beb95e7",
+  "lean": "d3be9b41-206e-47f5-b7c2-e761a8015d3b",
+  "prop2": "4d5e6f10-0495-4272-a13f-6310f4677df4"
+ },
+ "source": "the Remembrance's sheathed state",
+ "files": "<state>/{south,east,west}.png 64x64",
+ "cleaning": "art/clean/kindled-wing-sheathed/_scripts/sit_lie.py (shared: art/clean/_shared/pose_frames.py)"
+}

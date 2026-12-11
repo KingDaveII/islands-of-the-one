@@ -51,14 +51,18 @@
     "run_stop_N",
     "run_stop_NW",
     "run_stop_W",
-    "run_stop_SW"
+    "run_stop_SW",
+    "sit_S",
+    "sit_E",
+    "lie_down_S",
+    "lie_down_E"
   ],
   "totals": {
-    "frames": 160,
+    "frames": 168,
     "offPalette": 0,
     "maxDeltaE": 0,
-    "outlineGaps": 1779,
-    "masked": 17064
+    "outlineGaps": 1806,
+    "masked": 18467
   },
   "flags": {
     "seam": [
@@ -73,13 +77,13 @@
   },
   "missing": [
     "carry_idle (all facings)",
-    "carry_walk (all facings)",
-    "sit (all facings)"
+    "carry_walk (all facings)"
   ],
   "optional": [
     "carry_idle (M2)",
     "carry_walk (M2)",
-    "sit (M2)"
+    "sit (M2)",
+    "lie_down (M2)"
   ],
   "skinProblems": [],
   "missingPoints": [],
@@ -566,6 +570,26 @@
     {
       "key": "run_stop_SW",
       "frames": 2,
+      "held": []
+    },
+    {
+      "key": "sit_S",
+      "frames": 1,
+      "held": []
+    },
+    {
+      "key": "sit_E",
+      "frames": 1,
+      "held": []
+    },
+    {
+      "key": "lie_down_S",
+      "frames": 3,
+      "held": []
+    },
+    {
+      "key": "lie_down_E",
+      "frames": 3,
       "held": []
     }
   ],
@@ -2489,6 +2513,106 @@
       "outlineGaps": 1,
       "colours": 9,
       "masked": 169
+    },
+    {
+      "name": "sit_S_0",
+      "source": "art/clean/kindled-wing-sheathed/sit/south 0",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 2,
+      "colours": 9,
+      "masked": 230
+    },
+    {
+      "name": "sit_E_0",
+      "source": "art/clean/kindled-wing-sheathed/sit/west 0",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 0,
+      "colours": 9,
+      "mirrored": true,
+      "masked": 147
+    },
+    {
+      "name": "lie_down_S_0",
+      "source": "art/clean/kindled-wing-sheathed/lie_down/south 0",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 3,
+      "colours": 9,
+      "masked": 239
+    },
+    {
+      "name": "lie_down_S_1",
+      "source": "art/clean/kindled-wing-sheathed/lie_down/south 1",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 3,
+      "colours": 8,
+      "masked": 158
+    },
+    {
+      "name": "lie_down_S_2",
+      "source": "art/clean/kindled-wing-sheathed/lie_down/south 2",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 7,
+      "colours": 9,
+      "masked": 177
+    },
+    {
+      "name": "lie_down_E_0",
+      "source": "art/clean/kindled-wing-sheathed/lie_down/west 0",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 2,
+      "colours": 9,
+      "mirrored": true,
+      "masked": 117
+    },
+    {
+      "name": "lie_down_E_1",
+      "source": "art/clean/kindled-wing-sheathed/lie_down/west 1",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 3,
+      "colours": 8,
+      "mirrored": true,
+      "masked": 158
+    },
+    {
+      "name": "lie_down_E_2",
+      "source": "art/clean/kindled-wing-sheathed/lie_down/west 2",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": -2,
+      "outlineGaps": 7,
+      "colours": 9,
+      "mirrored": true,
+      "masked": 177
     }
   ],
   "outputs": [

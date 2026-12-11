@@ -224,7 +224,7 @@ describe('a finished Kindled sheet', () => {
     ]);
   });
 
-  it('builds a sheathed sheet (ART 2026-10-18) with its five roaming rows alone, carry and sit optional, on the shared sheet checks too', () => {
+  it('builds a sheathed sheet (ART 2026-10-18) with its five roaming rows alone, carry, sit and lie_down optional, on the shared sheet checks too', () => {
     const roaming = KINDLED_SHEATHED_ANIMS.filter(isRequiredAnim);
     expect(roaming.map((a) => a.name)).toEqual(['idle', 'walk', 'run', 'run_start', 'run_stop']);
     // The combat sheet has no optional rows left: carry and sit moved to the sheathed sheet.
@@ -239,7 +239,7 @@ describe('a finished Kindled sheet', () => {
     const sheetMask = decodePng(
       r.outputs.get('packages/shared/assets/sprites/kindled-test-sheathed.skin.png') ?? Buffer.alloc(0),
     );
-    expect(Object.keys(json.anims).some((k) => k.startsWith('carry_') || k.startsWith('sit_'))).toBe(false);
+    expect(Object.keys(json.anims).some((k) => k.startsWith('carry_') || k.startsWith('sit_') || k.startsWith('lie_down_'))).toBe(false);
     expect(tableProblems('kindled-test-sheathed', json, KINDLED_SHEATHED_ANIMS)).toEqual([]);
     expect(
       v2Problems(
@@ -249,7 +249,7 @@ describe('a finished Kindled sheet', () => {
         { width: sheetMask.w, height: sheetMask.h, rgba: sheetMask.data },
       ),
     ).toEqual([]);
-    expect(r.report.optional).toEqual(['carry_idle (M2)', 'carry_walk (M2)', 'sit (M2)']);
+    expect(r.report.optional).toEqual(['carry_idle (M2)', 'carry_walk (M2)', 'sit (M2)', 'lie_down (M2)']);
     // Without a roaming row it is not finished.
     expect(
       problemsOf(() =>
@@ -277,15 +277,29 @@ describe('a finished Kindled sheet', () => {
     ]);
   });
 
-  it('fails an optional animation that is there but incomplete (carry and sit, on the sheathed sheet)', () => {
+  it('fails an optional animation that is there but incomplete (carry, sit and lie_down, on the sheathed sheet)', () => {
+    // Complete, every optional row builds (lie_down: 3 frames in S and E, once, held).
+    const full = build(root, fullKindled('art/clean/fig.png', { sheet: 'kindled-test-sheathed' }, KINDLED_SHEATHED_ANIMS));
+    const built = JSON.parse(
+      full.outputs.get('packages/shared/assets/sprites/kindled-test-sheathed.json')?.toString() ?? '{}',
+    ) as SpriteSheet;
+    expect(built.anims.lie_down_E).toEqual({
+      frames: ['lie_down_E_0', 'lie_down_E_1', 'lie_down_E_2'],
+      frameRate: 6,
+      repeat: 0,
+      hold: true,
+    });
+    expect(Object.keys(built.anims).filter((k) => k.startsWith('lie_down_'))).toEqual(['lie_down_S', 'lie_down_E']);
     const json = fullKindled('art/clean/fig.png', { sheet: 'kindled-test-sheathed' }, KINDLED_SHEATHED_ANIMS);
     const anims = json.anims as Record<string, { facings: Record<string, { frames: number[] }> }>;
     delete anims.sit?.facings.E;
     delete anims.carry_idle;
     anims.carry_walk?.facings.N?.frames.pop();
+    anims.lie_down?.facings.E?.frames.pop();
     expect(problemsOf(() => build(root, json))).toEqual([
       'kindled-test-sheathed: carry_walk_N has 5 frames; the table says 6',
       'kindled-test-sheathed: sit_E is missing (sit is optional until M2, but a finished sheet that has it carries every facing)',
+      'kindled-test-sheathed: lie_down_E has 2 frames; the table says 3',
     ]);
   });
 

@@ -87,6 +87,27 @@ export interface PieceRowLines {
   affordable: boolean;
 }
 
+/** The side list's padding, one line of body text, and the gap under each piece's row (UI px). */
+export const BUILD_PAD = 6;
+export const BUILD_LINE = 11;
+export const BUILD_ROW_GAP = 6;
+
+/**
+ * The side list's height (UI px) from each row's height (its gap included), whether a standing piece is selected
+ * (its line and MOVE and TAKE DOWN) and whether a refusal shows. Under the rows a divider opens the part with the
+ * buttons and the refusal's line, each there only while it has something to show (#301): with neither, the list
+ * ends its padding under the last row, with no blank strip. The list hangs from the frame's top, so a refusal's row
+ * grows it downward and nothing above moves.
+ */
+export function buildListHeight(rowHeights: readonly number[], selected: boolean, footer: boolean): number {
+  const rows = rowHeights.reduce((h, r) => h + r, 0);
+  const head = BUILD_PAD + 10 + BUILD_LINE + 4 + 1 + 4;
+  if (!selected && !footer) return head + Math.max(0, rows - BUILD_ROW_GAP) + BUILD_PAD;
+  const buttons = selected ? BUILD_LINE + 4 + 15 : 0;
+  const line = footer ? (selected ? 6 : 0) + BUILD_LINE : 0;
+  return head + rows + 4 + 1 + 4 + buttons + line + BUILD_PAD;
+}
+
 /** What the store holds of an item. */
 export function inStore(
   inventory: Pick<InventoryResponse, 'store'> | null,

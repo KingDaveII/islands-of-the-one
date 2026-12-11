@@ -1,5 +1,4 @@
 import controls from '../data/controls.json' with { type: 'json' };
-import rooms from '../data/rooms.json' with { type: 'json' };
 import tuning from '../data/tuning.json' with { type: 'json' };
 
 /**
@@ -26,10 +25,8 @@ export type KeshTuning = TuningData['kesh'];
  */
 export type PlotsTuning = TuningData['plots'];
 
-export const roomTemplates = rooms.templates;
-/** One hand-made room of rooms.json: its name and its rows of legend characters. */
-export type RoomTemplate = (typeof roomTemplates)[number];
-export const TILE_SIZE_PX = rooms.tileSize;
+/** The room templates, validated on load (rooms.ts, `validateRoomsData`): the sim gets only checked rooms. */
+export { roomTemplates, TILE_SIZE_PX, type RoomTemplate } from './rooms.js';
 
 export const controlsData = controls;
 export type ControlsData = typeof controls;

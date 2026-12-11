@@ -1,5 +1,5 @@
 import { defaultTuning, type TuningData } from '@iot/shared';
-import { ABILITY_KINDS, WEIGHT_CLASSES } from '@iot/sim';
+import { ABILITY_KINDS, encounterNames, WEIGHT_CLASSES } from '@iot/sim';
 import { controlsStore } from '../game/controlsStore.js';
 import { tuningStore } from '../game/tuningStore.js';
 
@@ -10,6 +10,8 @@ type Leaf = string | number | boolean;
 const ENUMS: Record<string, readonly string[]> = {
   weightClass: WEIGHT_CLASSES,
   kind: ABILITY_KINDS,
+  // The encounter the next run plays (EF-6); changed mid-run, the rest of the run's rooms take the new one's waves.
+  encounter: encounterNames(defaultTuning),
 };
 
 /** Slider range for a value: 0..3x (or 0..1 for zero), step by magnitude. `key` refines ranges by unit. */
@@ -44,7 +46,7 @@ function leaves(value: unknown, path: Path = []): { path: Path; value: Leaf }[] 
 /**
  * F2 tuning panel: a slider for every numeric value in tuning.json (timings,
  * cooldowns, weight-class multipliers...), a select for enums (weight class,
- * ability kind), and read-only flags (locked), applied live. "Export JSON"
+ * ability kind, the run's encounter), and read-only flags (locked), applied live. "Export JSON"
  * copies the current values in the data file's shape.
  */
 export class TuningPanel {

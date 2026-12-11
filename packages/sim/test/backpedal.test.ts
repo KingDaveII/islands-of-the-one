@@ -15,7 +15,7 @@ import {
   type Run,
 } from '../src/index.js';
 import {
-  addHusk,
+  addEnemy,
   arena,
   Button,
   input,
@@ -69,7 +69,7 @@ function travel(moveDir: number, aim: number, ticks = 60, buttons = 0, combat = 
     retune(run, (t) => {
       t.husks.peeling.speed = 0;
     });
-    addHusk(run, 'peeling', 0, { x: run.state.player.x, y: run.state.player.y - 100 * SUB });
+    addEnemy(run, 'peeling', 0, { x: run.state.player.x, y: run.state.player.y - 100 * SUB });
     step(run);
     expect(run.state.context).toBe('combat');
   }
@@ -166,7 +166,7 @@ describe('the backpedal factor', () => {
       const s = run.state;
       s.room.timer = -1_000_000;
       const p = run.state.player;
-      const h = addHusk(run, 'nutshell', 100, { cooldown: 100_000 });
+      const h = addEnemy(run, 'nutshell', 100, { cooldown: 100_000 });
       step(run, Button.Ability1, AIM_E);
       stepUntil(run, () => p.hook?.pull === 'player', 60, 0, AIM_E);
       let ticks = 0;

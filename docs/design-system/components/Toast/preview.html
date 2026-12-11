@@ -6,14 +6,18 @@
 <body>
 <div id="root" class="row"></div>
 <script>
+  /* The client's five kinds (TOAST_KINDS) with its 12 px glyphs and its texts (TOAST_TEXT). */
   var U = window.IslandsUI, root = document.getElementById("root");
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Charted"; c.appendChild(p); c.appendChild(U.Toast({ kind: "chart", text: "Charted: Kesh's rock." })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "First set foot"; c.appendChild(p); c.appendChild(U.Toast({ kind: "foot", text: "First set foot." })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Trace left"; c.appendChild(p); c.appendChild(U.Toast({ kind: "scratch", text: "Trace left." })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Pressed"; c.appendChild(p); c.appendChild(U.Toast({ kind: "tablet", text: "Pressed: The Old Letters." })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Hearth-warm"; c.appendChild(p); c.appendChild(U.Toast({ kind: "ember", text: "Hearth-warm until the next lighting." })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Danger: anchor"; c.appendChild(p); c.appendChild(U.Toast({ kind: "anchor", text: "Your boat has dropped anchor." })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "The full of the tide"; c.appendChild(p); c.appendChild(U.Toast({ kind: "bell", text: "The full of the tide. The hearth is being lit in Hearth Square." })); root.appendChild(c); })();
+  [["Skill level: woodcutting", { kind: "skill-level", skill: "woodcutting", text: "Woodcutting 7." }],
+   ["Skill level: mining", { kind: "skill-level", skill: "mining", text: "Mining 4." }],
+   ["Skill level: farming", { kind: "skill-level", skill: "farming", text: "Farming 2." }],
+   ["Writ low", { kind: "writ-low", text: "Your Writ has about a day left." }],
+   ["Writ dark", { kind: "writ-dark", text: "Your Writ reads מת." }],
+   ["Store full", { kind: "store-full", text: "Store: twisted logs full." }],
+   ["Pack full", { kind: "pack-full", text: "Pack full." }]].forEach(function(t){
+    var c = document.createElement("div"), p = document.createElement("p"); p.className = "cap"; p.textContent = t[0];
+    c.appendChild(p); c.appendChild(U.Toast(t[1])); root.appendChild(c);
+  });
 </script>
 </body>
 </html>

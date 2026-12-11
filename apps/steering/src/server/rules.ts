@@ -22,6 +22,15 @@ export const LABEL = {
   done: 'done',
 } as const;
 
+/** A task asks for a model with `model:<name>` (scripts/steer-resolve.mjs `taskModel`). */
+export const MODEL_LABEL = 'model:';
+
+/** The model a task's labels ask for: exactly one `model:<name>` label, or null. */
+export function modelOf(labels: readonly string[]): string | null {
+  const asked = labels.filter((l) => l.startsWith(MODEL_LABEL));
+  return asked.length === 1 ? (asked[0] ?? '').slice(MODEL_LABEL.length) : null;
+}
+
 export function isTrusted(issue: Issue, author = TRUSTED_AUTHOR): boolean {
   return !issue.isPull && issue.author === author;
 }

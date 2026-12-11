@@ -74,26 +74,36 @@ function sh(cwd, ...args) {
   });
 }
 
-function configText({ cap = 5, floor = 100 } = {}) {
-  const preset = {
-    max_tasks: 2,
-    wall_minutes: 60,
-    pixellab_night_cap: cap,
-    roles: ['art-director'],
-  };
-  const days = Object.fromEntries(
-    ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((d) => [d, 'normal']),
-  );
+/** A calendar with one session a day, started a minute ago (so it is "now" for the hook). */
+function configText({ cap = 5, floor = 100, at = minutesAgo(1) } = {}) {
+  const preset = { max_tasks: 2, wall_minutes: 60, pixellab_cap: cap, roles: ['art-director'] };
+  const hhmm = at.toISOString().slice(11, 16);
   return JSON.stringify({
-    schema: 'steer-config/v1',
+    schema: 'steer-config/v2',
+    timezone: 'UTC',
     presets: { normal: preset },
-    weekday_profile: days,
-    overrides: [],
-    skip_tonight: false,
+    sessions: {
+      repeating: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'].map((day) => ({
+        id: `${day}-daily`,
+        day,
+        at: hhmm,
+        preset: 'normal',
+      })),
+    },
     roles_disabled: [],
     pins: [],
     pixellab: { floor, billing_anchor_day: 15 },
   });
+}
+
+const minutesAgo = (n) => new Date(Date.now() - n * 60_000);
+/** The id of the session `configText({ at })` has at that time. */
+const idAt = (at) =>
+  `${at.toISOString().slice(0, 10)}-${at.toISOString().slice(11, 16).replace(':', '')}`;
+/** What the producer writes at its start: which session this run is. */
+function claim(dir, id) {
+  mkdirSync(join(dir, '.claude/state'), { recursive: true });
+  writeFileSync(join(dir, '.claude/state/session.json'), JSON.stringify({ id }));
 }
 
 /** A clone whose origin/main has the given config (or none), and the real resolver. */
@@ -148,7 +158,7 @@ function hook(dir, tool, env = {}) {
 const PAID = 'create_character';
 const NIGHTLY = { IOT_NIGHTLY: '1' };
 const state = (dir) =>
-  JSON.parse(readFileSync(join(dir, '.claude/state/pixellab-night.json'), 'utf8'));
+  JSON.parse(readFileSync(join(dir, '.claude/state/pixellab-session.json'), 'utf8'));
 
 beforeEach(() => {
   Object.assign(fake, { generations: 1000, status: 200, body: null, hang: false, calls: 0 });
@@ -171,8 +181,8 @@ describe('the free list', () => {
   });
 });
 
-describe('the night cap (IOT_NIGHTLY=1)', () => {
-  it('under the cap passes and records the night', async () => {
+describe('the session cap (IOT_NIGHTLY=1)', () => {
+  it('under the cap passes and records the session', async () => {
     const dir = project({ config: configText({ cap: 5 }) });
     expect((await hook(dir, PAID, NIGHTLY)).code).toBe(0);
     fake.generations = 997;
@@ -186,9 +196,9 @@ describe('the night cap (IOT_NIGHTLY=1)', () => {
       cap: 5,
       floor: 100,
     });
-    expect(s.night).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(s.session).toMatch(/^\d{4}-\d{2}-\d{2}-\d{4}$/);
     expect(s.calls.map((c) => c.balance_before)).toEqual([1000, 997]);
-    expect(existsSync(join(dir, `.claude/state/pixellab-start-${s.night}.json`))).toBe(true);
+    expect(existsSync(join(dir, `.claude/state/pixellab-start-${s.session}.json`))).toBe(true);
   });
 
   it('at the cap blocks', async () => {
@@ -207,6 +217,64 @@ describe('the night cap (IOT_NIGHTLY=1)', () => {
     expect(res.stderr).toContain('cap of 0');
   });
 
+  it('no session on the calendar now means a cap of 0', async () => {
+    const dir = project({ config: configText({ cap: 50, at: minutesAgo(90) }) });
+    const res = await hook(dir, PAID, NIGHTLY);
+    expect(res.code).toBe(2);
+    expect(res.stderr).toContain('no session');
+    expect(res.stderr).toContain('cap is 0');
+  });
+
+  it('hours into a session, the id the producer wrote at its start holds its cap', async () => {
+    const at = minutesAgo(90);
+    const dir = project({ config: configText({ cap: 5, at }) });
+    claim(dir, idAt(at));
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(0);
+    expect(state(dir)).toMatchObject({ session: idAt(at), cap: 5, spend: 0 });
+    fake.generations = 995;
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
+  });
+
+  it('every session has its own cap: a later one starts from its own first call', async () => {
+    const [first, second] = [minutesAgo(120), minutesAgo(1)];
+    const once = (at) => ({
+      date: at.toISOString().slice(0, 10),
+      at: at.toISOString().slice(11, 16),
+      preset: 'normal',
+    });
+    const config = JSON.parse(configText({ cap: 5 }));
+    config.sessions = { once: [once(first), once(second)] };
+    const dir = project({ config: JSON.stringify(config) });
+    claim(dir, idAt(first));
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(0);
+    fake.generations = 995;
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
+    // The next session has spent nothing yet, whatever the one before it spent.
+    claim(dir, idAt(second));
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(0);
+    expect(state(dir)).toMatchObject({
+      session: idAt(second),
+      start_balance: 995,
+      spend: 0,
+      cap: 5,
+    });
+    fake.generations = 990;
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
+  });
+
+  it('an id that is not on the calendar, or older than a day, has a cap of 0', async () => {
+    const at = minutesAgo(1);
+    const dir = project({ config: configText({ cap: 50, at }) });
+    claim(dir, '2020-01-01-0207');
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
+    claim(dir, idAt(new Date(at.getTime() - 3 * 24 * 3_600_000)));
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
+    claim(dir, idAt(new Date(at.getTime() + 24 * 3_600_000)));
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
+    claim(dir, idAt(at));
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(0);
+  });
+
   it('PIXELLAB_HARD_NIGHT_MAX clamps the cap', async () => {
     const dir = project({ config: configText({ cap: 50 }) });
     const env = { ...NIGHTLY, PIXELLAB_HARD_NIGHT_MAX: '2' };
@@ -216,10 +284,11 @@ describe('the night cap (IOT_NIGHTLY=1)', () => {
   });
 
   it('the cap comes from origin/main, not from an edited working tree', async () => {
-    const dir = project({ config: configText({ cap: 0 }) });
-    // The night's branch raises its cap and even commits it: origin/main still says 0.
-    writeFileSync(join(dir, 'steering/config.json'), configText({ cap: 1000 }));
-    sh(dir, 'checkout', '-q', '-b', 'claude/nightly-x');
+    const at = minutesAgo(1);
+    const dir = project({ config: configText({ cap: 0, at }) });
+    // The session's branch raises its cap and even commits it: origin/main still says 0.
+    writeFileSync(join(dir, 'steering/config.json'), configText({ cap: 1000, at }));
+    sh(dir, 'checkout', '-q', '-b', 'claude/session-x');
     sh(dir, 'commit', '-q', '-am', 'raise the cap');
     expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
   });
@@ -230,6 +299,17 @@ describe('the night cap (IOT_NIGHTLY=1)', () => {
     const res = await hook(dir, PAID, NIGHTLY);
     expect(res.code).toBe(2);
     expect(res.stderr).toContain('cap is 0');
+  });
+
+  it('a config that does not validate has no session: the cap is 0', async () => {
+    const broken = JSON.stringify({
+      ...JSON.parse(configText({ cap: 50 })),
+      schema: 'steer-config/v1',
+    });
+    const dir = project({ config: broken });
+    expect((await hook(dir, PAID, NIGHTLY)).code).toBe(2);
+    // The floor still holds for a manual session.
+    expect((await hook(dir, PAID)).code).toBe(0);
   });
 
   it('a manual session (no IOT_NIGHTLY) is held only by the floor', async () => {

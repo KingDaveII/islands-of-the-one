@@ -6,7 +6,8 @@ import { Palette } from '../palette.js';
 import { continueHint, menuCursor, padFamilyNow } from '../render/menus.js';
 import { HintRow } from '../render/hint.js';
 import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
-import { label, place, preloadFonts, registerFonts } from '../render/text.js';
+import { body, label, place, preloadFonts, registerFonts } from '../render/text.js';
+import { rationLine, serverRuns } from '../game/serverRun.js';
 import { panel } from '../render/ui.js';
 import type { ResultsData } from './GameScene.js';
 import { UI_H, UI_W } from '../game/view.js';
@@ -37,7 +38,7 @@ export class ResultsScene extends Phaser.Scene {
     registerFonts(this);
     this.cameras.main.setBackgroundColor(Palette.hollow);
     menuCamera(this);
-    const { results: r, seed, weapon } = this.data_;
+    const { results: r, seed, weapon, rooms } = this.data_;
     const cleared = r.status === 'cleared';
     const cx = UI_W / 2;
     place(label(this, 0, 0, cleared ? 'SHARD CLEARED' : 'YOU FELL', cleared ? Palette.spark : Palette.healthLoss, 16), cx, 30, 0.5);
@@ -45,7 +46,7 @@ export class ResultsScene extends Phaser.Scene {
 
     const rows: [string, string, number][] = [
       ['TIME', formatTime(r.ticks), Palette.uiInk],
-      ['ROOMS', `${r.roomsCleared}/3`, Palette.uiInk],
+      ['ROOMS', rooms === undefined ? `${r.roomsCleared}` : `${r.roomsCleared}/${rooms}`, Palette.uiInk],
       ['KILLS', `${r.kills}`, Palette.uiInk],
       ['PERFECT DODGES', `${r.perfectDodges}`, Palette.spark],
       ['SPARKGLASS FOUND', `${r.sparkglassCollected}`, Palette.spark],
@@ -77,7 +78,27 @@ export class ResultsScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-ENTER', back);
     this.input.keyboard?.on('keydown-SPACE', back);
     this.input.on('pointerdown', back);
+    // Under the panel, once the server answers: the Rations line (only when something moved), or the refusal of the
+    // run's end (too fast, the limit, unreachable).
+    const runId = this.data_.runId;
+    const belowY = 78 + rows.length * 14 + 14;
+    let answered = false;
     this.events.on(Phaser.Scenes.Events.UPDATE, () => {
+      if (runId && !answered) {
+        const settle = serverRuns.settle(runId);
+        const refusal = serverRuns.refusal(runId);
+        if (settle) {
+          answered = true;
+          const line = rationLine(settle.items);
+          if (line) {
+            place(label(this, 0, 0, 'RATIONS', Palette.uiInk), cx - 114, belowY);
+            place(label(this, 0, 0, line, Palette.spark), cx + 114, belowY, 1);
+          }
+        } else if (refusal) {
+          answered = true;
+          place(body(this, 0, 0, `Not counted: ${refusal}`, Palette.healthLoss, 256), cx, belowY, 0.5);
+        }
+      }
       const edges = padEdges(this.pad);
       if (MENU_BUTTONS.confirm.some((b) => edges.includes(b))) back();
     });

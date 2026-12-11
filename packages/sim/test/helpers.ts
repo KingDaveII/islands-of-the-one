@@ -2,17 +2,21 @@ import { defaultTuning, roomTemplates } from '@iot/shared';
 import {
   Button,
   createRun,
+  DEFAULT_ENCOUNTER,
   encodeInput,
-  huskParams,
+  hashValue,
+  enemyParams,
   lightStrike,
   setRunTuning,
   stepRun,
   SUB,
-  type HuskKind,
-  type HuskState,
+  type EnemyKind,
+  type EnemyState,
   type Run,
+  type RunState,
   type SimEvent,
   type Tuning,
+  type WaveTuning,
 } from '../src/index.js';
 
 /** The real data file must satisfy the sim's tuning type. */
@@ -24,11 +28,37 @@ export function cloneTuning(): Tuning {
   return JSON.parse(JSON.stringify(tuning)) as Tuning;
 }
 
-/** A run in its first room with wave spawning disabled, so tests control the husks. */
+/**
+ * Give a tuning these rooms: the rooms of the encounter it plays (EF-6), or
+ * the old `run.rooms` of a tuning made before encounters (the frozen fixture).
+ */
+export function setRooms(t: Tuning, rooms: { waves: WaveTuning[] }[]): void {
+  if (!t.run.encounters) {
+    t.run.rooms = rooms;
+    return;
+  }
+  t.run.encounters[t.run.encounter ?? DEFAULT_ENCOUNTER] = { rooms };
+}
+
+/** A run in its first room with wave spawning disabled, so tests control the enemies. */
 export function arena(t: Tuning = tuning, seed = 7): Run {
   const run = createRun({ seed, tuning: t, rooms: roomTemplates, weapon: WEAPON });
   run.state.room.timer = -1_000_000;
   return run;
+}
+
+/**
+ * The family fixture (docs/tasks/enemy-families-plan.md §2 rules 4 and 5): a
+ * seeded run of one room whose one wave is `kinds`, made by the config alone,
+ * so its record replays (`replayRun`). Pass a family's frozen tuning fixture
+ * as `t` where a hash is pinned.
+ */
+export function arenaWith(kinds: readonly EnemyKind[], t: Tuning = tuning, seed = 7): Run {
+  const arenaTuning = JSON.parse(JSON.stringify(t)) as Tuning;
+  const wave: WaveTuning = {};
+  for (const kind of kinds) wave[kind] = (wave[kind] ?? 0) + 1;
+  setRooms(arenaTuning, [{ waves: [wave] }]);
+  return createRun({ seed, tuning: arenaTuning, rooms: roomTemplates, weapon: WEAPON });
 }
 
 export function input(buttons = 0, aim = 0, moveMag = 0, moveDir = 0): number {
@@ -75,11 +105,11 @@ export function toChainPoint(run: Run): void {
   stepUntil(run, () => p.action !== 'light' || p.t >= chain);
 }
 
-/** Place a husk `distPx` to the right of the player (aim 0 points at it). */
-export function addHusk(run: Run, kind: HuskKind, distPx: number, patch: Partial<HuskState> = {}): HuskState {
+/** Place an enemy `distPx` to the right of the player (aim 0 points at it). */
+export function addEnemy(run: Run, kind: EnemyKind, distPx: number, patch: Partial<EnemyState> = {}): EnemyState {
   const s = run.state;
-  const hp = huskParams(run.params, kind);
-  const h: HuskState = {
+  const hp = enemyParams(run.params, kind);
+  const h: EnemyState = {
     id: s.nextId++,
     kind,
     x: s.player.x + distPx * SUB,
@@ -103,8 +133,19 @@ export function addHusk(run: Run, kind: HuskKind, distPx: number, patch: Partial
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h;
+}
+
+/**
+ * One tick of the behaviour pin (docs/tasks/enemy-families-plan.md §2 rule 3):
+ * the player's position and HP and each enemy's position and core, in list
+ * order, folded into `prev`. Numbers only, no key names, so a renamed or added
+ * state field leaves it alone and only a change in what happens moves it.
+ */
+export function behaviourChecksum(s: RunState, prev: number): number {
+  const p = s.player;
+  return hashValue([p.x, p.y, p.hp, ...s.enemies.flatMap((e) => [e.x, e.y, e.core])], prev);
 }
 
 export function retune(run: Run, edit: (t: Tuning) => void): void {

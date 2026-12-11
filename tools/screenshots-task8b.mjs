@@ -14,12 +14,13 @@
  *
  *   pnpm --filter @iot/client build && node tools/screenshots-task8b.mjs [outDir]
  */
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'apps/client/dist');
@@ -27,19 +28,6 @@ const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m1-task8b'))
 const VIEW = { w: 480, h: 270 };
 const ZOOM = 3;
 const DPR = 1.5;
-
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
 
 async function serve(dir) {
   const types = {
@@ -100,7 +88,7 @@ const placeHusk = ({ kind, dx, dy, patch = {} }) => {
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h.id;
 };
 
@@ -165,7 +153,7 @@ async function main() {
     throw new Error('build the client first: pnpm --filter @iot/client build');
   const { server, url } = await serve(DIST);
   const browser = await chromium.launch({
-    executablePath: chromiumPath(),
+    executablePath: chromePath(),
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const errors = [];

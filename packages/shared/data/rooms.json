@@ -1,5 +1,8 @@
 {
+  "$comment": "The room templates (docs/design/content.md \"Room templates\"), validated on load (src/rooms.ts, validateRoomsData); pnpm content:check says what is wrong with an edit. GAME DESIGN owns the layouts. tileSize: sim px per tile. legend: the closed set of characters a row may use and what each is; a new one is a code change first. maxCols, maxRows: the widest and tallest a template may be, in tiles. templates: name (unique; the server and the tile rule read it, so a rename changes how the room is drawn) and tiles, rows of legend characters, all the same width. The rules: the border is wall or door; exactly one P, at least one S and one D; doors are two D cells side by side in the north, west or east border wall; every S, D and C can be reached from P over floor; two tiles of plain floor all round every C.",
   "tileSize": 16,
+  "maxCols": 64,
+  "maxRows": 64,
   "legend": {
     "#": "wall",
     "o": "pillar (wall)",

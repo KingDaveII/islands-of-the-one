@@ -1,5 +1,5 @@
 {
-  "$comment": "Items (docs/design/inventory.md). id: kebab-case, glossary terms only, never changed once shipped (the ledger stores it); name: display name; plural: the name in a count past 1, lowercase (MAIN 2026-10-19: the plural is data, a mass noun stays, \"40 black stone\"); kind: currency | sparkglass | material | consumable | lore | weapon (M2 Task 8: a weapon hangs on the rack, one of each, and carries its kit, the moves in input order as the rack shows them; empty while its combat hasn't landed); stackLimit: the most of the item one place holds, or \"unlimited\"; description: LORE's card text; skill (optional): the gathering skill the tooltip's kind line names. Listed in display order.",
+  "$comment": "Items (docs/design/inventory.md). id: kebab-case, glossary terms only, never changed once shipped (the ledger stores it); name: display name; plural: the name in a count past 1, lowercase (MAIN 2026-10-19: the plural is data, a mass noun stays, \"40 black stone\"); kind: currency | sparkglass | material | consumable | lore | weapon (M2 Task 8: a weapon hangs on the rack, one of each, and carries its kit, the moves in input order as the rack shows them; empty while its combat hasn't landed); stackLimit: the most of the item one place holds, or \"unlimited\"; description: LORE's card text; skill (optional): the skill the tooltip's kind line names (a gathering skill, or the one that makes it: the Ration's Cooking); from (optional): where it comes from, the tooltip's last line after \"From: \" (GAME DESIGN, Item tooltip and The Ration). Listed in display order.",
   "items": [
     {
       "id": "sealed-gin",
@@ -7,6 +7,7 @@
       "plural": "sealed gin",
       "kind": "currency",
       "stackLimit": "unlimited",
+      "from": "Concord counters; trade",
       "description": "A bead of Sparkglass cut to the Concord's weight and rolled with its seal: tower, bowls, hands, ring. Good at every counter in every city."
     },
     {
@@ -15,6 +16,7 @@
       "plural": "wild slivers",
       "kind": "sparkglass",
       "stackLimit": "unlimited",
+      "from": "Kesh's gift; Husks; wrecks",
       "description": "A sliver of hardened light, brittle and warm. It burns in a Writ. Concord counters weigh it short."
     },
     {
@@ -23,6 +25,7 @@
       "plural": "humming glass",
       "kind": "sparkglass",
       "stackLimit": "unlimited",
+      "from": "Husks and wrecks, rings II-III",
       "description": "A thumb-sized piece of fallen light, brighter than a sliver. Hold it to your ear and it hums."
     },
     {
@@ -31,6 +34,7 @@
       "plural": "deep glass",
       "kind": "sparkglass",
       "stackLimit": "unlimited",
+      "from": "deep Husks, rings IV-V",
       "description": "Dark at the edges, bright at the heart, and heavier than glass should be."
     },
     {
@@ -40,6 +44,7 @@
       "kind": "material",
       "stackLimit": 9999,
       "skill": "woodcutting",
+      "from": "twisted trees",
       "description": "Dry and hard, but warm in the middle. The rings are tight and whorled, like the lines on a thumb."
     },
     {
@@ -49,6 +54,7 @@
       "kind": "material",
       "stackLimit": 9999,
       "skill": "mining",
+      "from": "stone outcrop",
       "description": "Heavy, dense and faintly warm. Good for walls, hearths and anything that has to stay put."
     },
     {
@@ -58,6 +64,7 @@
       "kind": "material",
       "stackLimit": 9999,
       "skill": "mining",
+      "from": "pale veins in black stone",
       "description": "Black stone with a pale, porous vein running through it, like the inside of a bird's wing. It's lighter than it should be."
     },
     {
@@ -67,6 +74,7 @@
       "kind": "material",
       "stackLimit": 9999,
       "skill": "farming",
+      "from": "Kesh's gift; fields",
       "description": "Small, hard and grey. They don't look alive. They are."
     },
     {
@@ -76,7 +84,18 @@
       "kind": "material",
       "stackLimit": 9999,
       "skill": "farming",
+      "from": "grown in fields",
       "description": "Grain the color of old paper. It tastes of nothing and fills you up."
+    },
+    {
+      "id": "ration",
+      "name": "Ration",
+      "plural": "rations",
+      "kind": "consumable",
+      "stackLimit": 9999,
+      "skill": "cooking",
+      "from": "cooked from pale grain; chests",
+      "description": "Hard bread wrapped in sailcloth, from a sailor's pack. Nobody came back for it. It tastes of little and fills you up."
     },
     {
       "id": "hookblade",
@@ -85,6 +104,7 @@
       "kind": "weapon",
       "stackLimit": 1,
       "kit": ["Arc", "Hook-thrust", "Haul"],
+      "from": "the first wreck's rack",
       "description": "A short curved blade with a hook on its back and a coil of cord at the pommel. For getting close, and pulling things closer."
     },
     {
@@ -94,6 +114,7 @@
       "kind": "weapon",
       "stackLimit": 1,
       "kit": [],
+      "from": "the first wreck's rack",
       "description": "A leather sling and a pouch of clay pellets, each pellet pressed with a mark. For keeping your distance."
     },
     {
@@ -103,6 +124,7 @@
       "kind": "weapon",
       "stackLimit": 1,
       "kit": [],
+      "from": "the first wreck's rack",
       "description": "A maul made from a piece of ship's keel, banded in iron. Heavy. For when there's no going around."
     }
   ]
