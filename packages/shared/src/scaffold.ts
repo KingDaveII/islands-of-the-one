@@ -1,5 +1,6 @@
 import scaffoldJson from '../data/scaffold.json' with { type: 'json' };
 import { itemDef } from './items.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * M2's scaffolding flags (data/scaffold.json, docs/design/holding.md
@@ -37,7 +38,7 @@ export function validateScaffoldData(data: unknown): { ok: true; data: ScaffoldD
 
 function loadScaffoldData(): ScaffoldData {
   const result = validateScaffoldData(scaffoldJson);
-  if (!result.ok) throw new Error(`data/scaffold.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('scaffold.json', result.problems, { m2Scaffold: false, kit: [] });
   return result.data;
 }
 

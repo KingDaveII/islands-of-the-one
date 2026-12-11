@@ -1,6 +1,7 @@
-import creation from '../data/creation.json' with { type: 'json' };
+import creationJson from '../data/creation.json' with { type: 'json' };
 import { isObject, type ContentResult } from './content-checks.js';
 import { isDrawable } from './fonts.js';
+import { shippedFailed } from './shipped.js';
 import type { ClayTone } from './sprites.js';
 
 /**
@@ -11,6 +12,28 @@ import type { ClayTone } from './sprites.js';
  * with how long the opening and closing hold on black and how long the
  * Appearance figure holds each facing.
  */
+
+/** The three steps of creation, in order. */
+export const CREATION_STEPS = ['remembrance', 'appearance', 'name'] as const;
+export type CreationStep = (typeof CREATION_STEPS)[number];
+
+/** The Narrator's moments: on black before and after, the hover/focus lines of the first two steps, the empty name. */
+export const NARRATOR_MOMENTS = ['opening', 'remembrance', 'appearance', 'nameEmpty', 'closing'] as const;
+export type NarratorMoment = (typeof NARRATOR_MOMENTS)[number];
+
+/** creation.json once checked: the file as it is (its lines are LORE's, word for word). */
+export type CreationData = typeof creationJson;
+
+function loadCreation(): CreationData {
+  const result = validateCreationData(creationJson);
+  if (result.ok) return result.data;
+  // The stand-in is only ever returned while pnpm content:check collects (otherwise this throws): nothing in it, so
+  // the lists below are empty. The cast says so: no real file has this shape.
+  const nothing = { remembrances: {}, clayTones: {}, defaultClayTone: '', screens: {}, narrator: {}, toneTip: '', refused: '', openingMs: 0, closingMs: 0, turnMs: 0 };
+  return shippedFailed('creation.json', result.problems, nothing as unknown as CreationData);
+}
+
+const creation: CreationData = loadCreation();
 
 /** Kindled creation data (data/creation.json). */
 export const creationData = creation;
@@ -27,14 +50,6 @@ export function isRemembrance(value: unknown): value is Remembrance {
 export function isClayTone(value: unknown): value is ClayTone {
   return typeof value === 'string' && Object.hasOwn(creation.clayTones, value);
 }
-
-/** The three steps of creation, in order. */
-export const CREATION_STEPS = ['remembrance', 'appearance', 'name'] as const;
-export type CreationStep = (typeof CREATION_STEPS)[number];
-
-/** The Narrator's moments: on black before and after, the hover/focus lines of the first two steps, the empty name. */
-export const NARRATOR_MOMENTS = ['opening', 'remembrance', 'appearance', 'nameEmpty', 'closing'] as const;
-export type NarratorMoment = (typeof NARRATOR_MOMENTS)[number];
 
 /** LORE's lines for the creation scene (§14.0), from creation.json. */
 export const CREATION_TEXT: {
@@ -65,9 +80,6 @@ export const CREATION_TIMING: { readonly openingMs: number; readonly closingMs: 
  * `NAME_NOT_DRAWABLE`.
  */
 export const KINDLED_NAME_REFUSED: string = creation.refused;
-
-/** creation.json once checked: the file as it is (its lines are LORE's, word for word). */
-export type CreationData = typeof creation;
 
 /**
  * Check creation.json-shaped data; every problem is listed, not just the
@@ -111,6 +123,3 @@ export function validateCreationData(data: unknown): ContentResult<CreationData>
   }
   return problems.length > 0 ? { ok: false, problems } : { ok: true, data: data as CreationData };
 }
-
-const checked = validateCreationData(creation);
-if (!checked.ok) throw new Error(`data/creation.json:\n${checked.problems.join('\n')}`);

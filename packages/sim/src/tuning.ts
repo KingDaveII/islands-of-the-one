@@ -707,10 +707,8 @@ function wave(w: WaveTuning): Wave {
   for (const key of Object.keys(w)) {
     if (!isEnemyKind(key)) throw new Error(`unknown enemy kind "${key}" in a wave`);
   }
-  return {
-    nutshell: Math.max(0, int(w.nutshell ?? 0)),
-    peeling: Math.max(0, int(w.peeling ?? 0)),
-  };
+  // Every kind in ENEMY_KINDS order (the order a wave spawns them), so a new kind is counted the day it is listed.
+  return Object.fromEntries(ENEMY_KINDS.map((kind) => [kind, Math.max(0, int(w[kind] ?? 0))])) as Wave;
 }
 
 function consumable(id: string, c: ConsumableTuning): Consumable {

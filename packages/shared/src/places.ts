@@ -1,5 +1,6 @@
 import inventoryJson from '../data/inventory.json' with { type: 'json' };
 import { itemDef, ITEM_KINDS, MAX_QUANTITY, type ItemKind } from './items.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * Where a Kindled's items are (docs/design/inventory.md): the purse (gin,
@@ -97,7 +98,13 @@ export function validateInventoryData(
 
 function loadInventoryData(): InventoryData {
   const result = validateInventoryData(inventoryJson);
-  if (!result.ok) throw new Error(`data/inventory.json:\n${result.problems.join('\n')}`);
+  if (!result.ok)
+    return shippedFailed('inventory.json', result.problems, {
+      packSlots: 0,
+      slotSize: { sparkglass: 0, material: 0, consumable: 0, lore: 0 },
+      storeLimit: {},
+      consumables: {},
+    });
   return result.data;
 }
 

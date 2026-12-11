@@ -1,6 +1,7 @@
 import roomsJson from '../data/rooms.json' with { type: 'json' };
 import { isObject, ownerFix, problem, unknownFields, type ContentResult } from './content-checks.js';
 import { tileDoors } from './tiles.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * The room templates (`packages/shared/data/rooms.json`): the data, checked
@@ -265,7 +266,7 @@ export function validateRoomsData(data: unknown): ContentResult<RoomsData> {
 
 function loadRooms(): RoomsData {
   const result = validateRoomsData(roomsJson);
-  if (!result.ok) throw new Error(`data/rooms.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('rooms.json', result.problems, { tileSize: 0, legend: {}, maxCols: 0, maxRows: 0, templates: [] });
   return result.data;
 }
 

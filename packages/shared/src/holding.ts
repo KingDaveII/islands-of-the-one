@@ -6,6 +6,7 @@ import { isStationId } from './places.js';
 import { isSkill, type Skill } from './skills.js';
 import { STATION_PART_SHEETS } from './sprites.js';
 import { shoreProblems, type TileTemplate } from './tiles.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * The holding (docs/design/holding.md): the Kindled's home Shard. Its layout
@@ -779,7 +780,7 @@ export function validateHoldingData(
 
 function loadStations(): { stations: readonly StationDef[]; plotKinds: readonly PlotKindDef[] } {
   const result = validateStationsData(stationsJson);
-  if (!result.ok) throw new Error(`data/stations.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('stations.json', result.problems, { stations: [], plotKinds: [] });
   return { stations: result.stations, plotKinds: result.plotKinds };
 }
 
@@ -805,7 +806,19 @@ export function isPlotKindId(value: unknown): value is string {
 
 function loadHolding(): HoldingData {
   const result = validateHoldingData(holdingJson, STATIONS);
-  if (!result.ok) throw new Error(`data/holding.json:\n${result.problems.join('\n')}`);
+  if (!result.ok)
+    return shippedFailed('holding.json', result.problems, {
+      offlineCapHours: 0,
+      heartbeatMs: 0,
+      awayCardMinMs: 0,
+      toastMs: 0,
+      toastMax: 0,
+      sleepSitMs: 0,
+      sleepLieMs: 0,
+      sleepMs: 0,
+      cameraMarginTiles: 0,
+      layouts: [],
+    });
   return result.data;
 }
 

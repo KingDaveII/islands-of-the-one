@@ -10,11 +10,13 @@ import {
   isAwayCard,
   isAwaySeenRequest,
   isDrawable,
+  ITEM_SKILLS,
   itemCount,
   LEVEL_ARROW,
   MET,
   plotLabel,
   pressedWrit,
+  SKILL_NAMES,
   SLEEP_TEXT,
   TIDE_MS,
   TOAST_TEXT,
@@ -128,6 +130,11 @@ describe('awayLines', () => {
     expect(awayLines(c, layout, [unnamedPlot('plot-1'), field('plot-2')], lit, T0)[1]).toBe('Field: 1288 pale grain, in the basket');
   });
 
+  it("a skill's levels are asked for by the skill's id, as the slot's kind takes it, and read with its name", () => {
+    for (const skill of ITEM_SKILLS) expect(AWAY_TEXT.levels(skill, 7, 9)).toBe(`${SKILL_NAMES[skill]} 7 ${LEVEL_ARROW} 9`);
+    expect(AWAY_TEXT.levels('woodcutting', 7, 9)).toBe('Woodcutting 7 → 9');
+  });
+
   it("the skill levels on one line, in skills order, with GAME DESIGN's arrow; one skill alone", () => {
     const c = card({ levels: { farming: { from: 3, to: 4 }, woodcutting: { from: 7, to: 9 } } });
     expect(awayLines(c, layout, plots, lit, T0)).toEqual(['Away 5 hours.', 'Woodcutting 7 → 9 · Farming 3 → 4', 'Writ: about four days left']);
@@ -199,7 +206,7 @@ describe('the lines and the toasts', () => {
     AWAY_TEXT.away(TIDE_MS + 3 * HOUR_MS),
     AWAY_TEXT.made('Fields', 'pale-grain', 56, 3),
     AWAY_TEXT.made('Trees', 'grey-seeds', 4, 1),
-    AWAY_TEXT.levels('Woodcutting', 7, 9),
+    AWAY_TEXT.levels('woodcutting', 7, 9),
     AWAY_TEXT.writ('about four days'),
     AWAY_TEXT.writDark(5 * HOUR_MS),
     AWAY_TEXT.writFaded(49 * HOUR_MS, 1),

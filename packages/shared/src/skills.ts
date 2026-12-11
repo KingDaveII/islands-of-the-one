@@ -1,6 +1,7 @@
 import skillsJson from '../data/skills.json' with { type: 'json' };
 import { isObject, ownerFix, problem, type ContentResult } from './content-checks.js';
 import { GATHERING_SKILLS, type GatheringSkill } from './items.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * Skill XP (docs/design/holding.md, GAME DESIGN's curve). A skill has no level
@@ -57,7 +58,7 @@ export function validateSkillsData(data: unknown): ContentResult<SkillsData> {
 
 function loadTable(): readonly number[] {
   const result = validateSkillsData(skillsJson);
-  if (!result.ok) throw new Error(`data/skills.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('skills.json', result.problems, []);
   return result.data.levels;
 }
 
