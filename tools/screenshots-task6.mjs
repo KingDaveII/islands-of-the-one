@@ -17,12 +17,13 @@
  * `sections` is any of C, D, E, F, W (default: all); W is the text drawn over the world and the
  * Haul guide at a wall.
  */
-import { existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'apps/client/dist');
@@ -30,19 +31,6 @@ const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m1-task6'));
 const SECTIONS = (process.argv[3] ?? 'CDEFW').toUpperCase();
 const VIEW = { w: 480, h: 270 };
 const ZOOM = 2;
-
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
 
 async function serve(dir) {
   const types = {
@@ -127,7 +115,7 @@ const placeHusk = ({ kind, dx, dy, patch = {} }) => {
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h.id;
 };
 const OPEN_SPOT = `
@@ -162,7 +150,7 @@ async function main() {
     throw new Error('build the client first: pnpm --filter @iot/client build');
   const { server, url } = await serve(DIST);
   const browser = await chromium.launch({
-    executablePath: chromiumPath(),
+    executablePath: chromePath(),
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const errors = [];
@@ -242,7 +230,7 @@ async function main() {
     // Haul on cooldown: the guide hides, the reticle stays.
     await page.evaluate(setPad, { axes: [0, 0, 0.9, -0.4] });
     await page.evaluate(() => {
-      window.__iot.scene().session.run.state.husks.length = 0;
+      window.__iot.scene().session.run.state.enemies.length = 0;
       window.__iot.scene().session.run.state.player.cooldowns[0] = 300;
     });
     await page.waitForTimeout(600);
@@ -433,7 +421,7 @@ async function main() {
       const s = scene.session.run.state;
       s.room.phase = 'fighting';
       s.room.wave = scene.session.run.params.run.rooms[0].waves.length - 1;
-      s.husks.length = 0;
+      s.enemies.length = 0;
       window.__iot.setSpeed(1);
     });
     await page.waitForFunction(

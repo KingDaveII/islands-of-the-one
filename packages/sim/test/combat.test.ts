@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { lightStrike, playerAttackPhase, type SimEvent } from '../src/index.js';
-import { addHusk, arena, Button, retune, step, steps, stepUntil, toChainPoint } from './helpers.js';
+import { addEnemy, arena, Button, retune, step, steps, stepUntil, toChainPoint } from './helpers.js';
 
 const swings = (events: SimEvent[]) => events.filter((e) => e.type === 'swing');
 
@@ -47,7 +47,7 @@ describe('light combo chaining', () => {
   it('third hit damages an exposed core more than the first', () => {
     const run = arena();
     const p = run.state.player;
-    const h = addHusk(run, 'nutshell', 18, { shell: [0, 0], core: 500, cooldown: 100_000 });
+    const h = addEnemy(run, 'nutshell', 18, { shell: [0, 0], core: 500, cooldown: 100_000 });
     const before = h.core;
     step(run, Button.Light);
     stepUntil(run, () => p.hitIds.length > 0);
@@ -120,7 +120,7 @@ describe('input buffering', () => {
   it('buffers dodge through hitstop without aging', () => {
     const run = arena();
     const p = run.state.player;
-    addHusk(run, 'peeling', 14, { shell: [100] });
+    addEnemy(run, 'peeling', 14, { shell: [100] });
     step(run, Button.Light);
     stepUntil(run, () => p.hitstop > 0);
     const stop = p.hitstop;
@@ -248,7 +248,7 @@ describe('dodge', () => {
 describe('poise (shell armor)', () => {
   it('a hit that breaks a shell layer interrupts the wind-up', () => {
     const run = arena();
-    const h = addHusk(run, 'nutshell', 20, { action: 'windup', t: 0, attackDir: 2048, shell: [5, 40] });
+    const h = addEnemy(run, 'nutshell', 20, { action: 'windup', t: 0, attackDir: 2048, shell: [5, 40] });
     const events = step(run, Button.Light);
     events.push(...stepUntil(run, () => h.action !== 'windup', 60));
     expect(h.action).toBe('stagger');
@@ -263,19 +263,19 @@ describe('poise (shell armor)', () => {
   it('while the shell holds, hits chip it but the attack continues (super armor)', () => {
     const run = arena();
     const p = run.state.player;
-    const h = addHusk(run, 'nutshell', 20, { action: 'windup', t: 0, attackDir: 2048 });
+    const h = addEnemy(run, 'nutshell', 20, { action: 'windup', t: 0, attackDir: 2048 });
     step(run, Button.Light);
     stepUntil(run, () => p.hitIds.length > 0);
     expect(h.action).toBe('windup');
     expect(h.shell[0]).toBeLessThan(run.params.husks.nutshell.shell[0] ?? 0);
     expect(h.core).toBe(run.params.husks.nutshell.core);
     const events = stepUntil(run, () => p.action === 'hurt', 120);
-    expect(events.some((e) => e.type === 'huskAttack')).toBe(true);
+    expect(events.some((e) => e.type === 'enemyAttack')).toBe(true);
   });
 
   it('with the shell gone, core hits flinch', () => {
     const run = arena();
-    const h = addHusk(run, 'peeling', 14, { action: 'windup', t: 0, shell: [0], core: 100 });
+    const h = addEnemy(run, 'peeling', 14, { action: 'windup', t: 0, shell: [0], core: 100 });
     step(run, Button.Light);
     stepUntil(run, () => h.action !== 'windup', 30);
     expect(h.action).toBe('flinch');
@@ -296,7 +296,7 @@ describe('perfect dodge timing', () => {
     });
     const p = run.state.player;
     const P = run.params;
-    addHusk(run, 'peeling', 40, { action: 'windup', t: P.husks.peeling.startup - 3, attackDir: 2048 });
+    addEnemy(run, 'peeling', 40, { action: 'windup', t: P.husks.peeling.startup - 3, attackDir: 2048 });
     const events: SimEvent[] = [];
     for (let i = 1; i <= 40; i++) {
       const press = hitTick !== undefined && dodgeTicksBeforeHit !== null && i === hitTick - dodgeTicksBeforeHit;
@@ -359,11 +359,11 @@ describe('perfect dodge near-miss margin', () => {
     const offset = Math.round((Math.asin(missBy / 40) / (2 * Math.PI)) * 4096);
     const lockedDir = 2048 + offset;
     const base = arena();
-    addHusk(base, 'peeling', 40, { action: 'windup', t: base.params.husks.peeling.startup - 1, attackDir: lockedDir });
+    addEnemy(base, 'peeling', 40, { action: 'windup', t: base.params.husks.peeling.startup - 1, attackDir: lockedDir });
     const whiff = steps(base, 30);
     expect(whiff.some((e) => e.type === 'playerHurt')).toBe(false);
 
-    addHusk(run, 'peeling', 40, { action: 'windup', t: P.husks.peeling.startup - 1, attackDir: lockedDir });
+    addEnemy(run, 'peeling', 40, { action: 'windup', t: P.husks.peeling.startup - 1, attackDir: lockedDir });
     const events = steps(run, 3, Button.Dodge);
     events.push(...steps(run, 30));
     expect(events.some((e) => e.type === 'perfectDodge')).toBe(true);
@@ -379,7 +379,7 @@ describe('heavy and abilities', () => {
     });
     const p = run.state.player;
     const P = run.params;
-    const quick = addHusk(run, 'nutshell', 22, { shell: [0, 0], core: 1000 });
+    const quick = addEnemy(run, 'nutshell', 22, { shell: [0, 0], core: 1000 });
     steps(run, 3, Button.Heavy);
     expect(p.action).toBe('charge');
     step(run);
@@ -403,7 +403,7 @@ describe('heavy and abilities', () => {
   it('Haul is slot 1, hits and goes on cooldown; The Catch and Turning Blade are locked', () => {
     const run = arena();
     const p = run.state.player;
-    const h = addHusk(run, 'peeling', 60, { shell: [0], core: 100 });
+    const h = addEnemy(run, 'peeling', 60, { shell: [0], core: 100 });
     const events = step(run, Button.Ability1, 0);
     expect([p.action, p.abilitySlot]).toEqual(['ability', 0]);
     expect(p.cooldowns[0]).toBe(run.params.weapon.abilities[0]?.cooldown);

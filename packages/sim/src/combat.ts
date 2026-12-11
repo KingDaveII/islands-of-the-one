@@ -3,8 +3,8 @@ import { isArmored } from './moves.js';
 import { randInt } from './rng.js';
 import { isSolid, tileOf } from './rooms.js';
 import { atan2, cos, dirX, dirY, sin } from './trig.js';
-import type { HuskParams, Params } from './tuning.js';
-import type { HuskKind, HuskState, RunState, SimEvent } from './state.js';
+import type { EnemyKind, EnemyParams, Params } from './tuning.js';
+import type { EnemyState, RunState, SimEvent } from './state.js';
 
 export interface Ctx {
   s: RunState;
@@ -16,7 +16,7 @@ export interface Ctx {
 export interface Hit {
   damage: number;
   shellDamage: number;
-  /** Knockback distance (units) for a light-class husk. */
+  /** Knockback distance (units) for a light-class enemy. */
   knockback: number;
   hitstop: number;
   shake: number;
@@ -26,34 +26,40 @@ export interface Hit {
   shove: number;
 }
 
-export function huskParams(P: Params, kind: HuskKind): HuskParams {
-  return kind === 'peeling' ? P.husks.peeling : P.husks.nutshell;
+/** A kind's row of the enemy table. */
+export function enemyParams(P: Params, kind: EnemyKind): EnemyParams {
+  return P.enemies[kind];
 }
 
-/** Husks that can be hit (alive and done materializing). */
-export function isHittable(h: HuskState): boolean {
+/**
+ * Enemies that can be hit (alive and done materializing), of any family. The
+ * strikes, the Haul's targeting and the hook's sweep all pick from these and
+ * from nothing else: the list holds enemies only, so the Kindled, an ally, a
+ * pickup or a chest is never a candidate.
+ */
+export function isHittable(h: EnemyState): boolean {
   return h.core > 0 && h.action !== 'spawn';
 }
 
 /**
- * Pull or knock a husk `dist` units along `dir` (a pull is a knockback aimed at
- * the attacker). The weight class scales the distance: light husks move all of
+ * Pull or knock an enemy `dist` units along `dir` (a pull is a knockback aimed at
+ * the attacker). The weight class scales the distance: light enemies move all of
  * it, medium half, heavy not at all. The move is spread over a short slide.
  */
-export function displace(ctx: Ctx, h: HuskState, dir: number, dist: number): void {
-  slide(ctx, h, dir, idiv(dist * huskParams(ctx.P, h.kind).kbScale, 1000));
+export function displace(ctx: Ctx, h: EnemyState, dir: number, dist: number): void {
+  slide(ctx, h, dir, idiv(dist * enemyParams(ctx.P, h.kind).kbScale, 1000));
 }
 
-/** Slide a husk `dist` units along `dir` over the knockback time, unscaled (the Haul pulls by its own class rules). */
-export function slide(ctx: Ctx, h: HuskState, dir: number, dist: number): void {
+/** Slide an enemy `dist` units along `dir` over the knockback time, unscaled (the Haul pulls by its own class rules). */
+export function slide(ctx: Ctx, h: EnemyState, dir: number, dist: number): void {
   if (dist <= 0) return;
   h.pushX += dirX(dir, dist);
   h.pushY += dirY(dir, dist);
   h.pushT = ctx.P.husks.knockbackTicks;
 }
 
-/** Put a husk in a stagger of `ticks` (interrupts anything it was doing). */
-export function staggerHusk(h: HuskState, ticks: number): void {
+/** Put an enemy in a stagger of `ticks` (interrupts anything it was doing). */
+export function staggerEnemy(h: EnemyState, ticks: number): void {
   h.action = 'stagger';
   h.t = 0;
   h.stagger = Math.max(1, ticks);
@@ -61,7 +67,7 @@ export function staggerHusk(h: HuskState, ticks: number): void {
 }
 
 /** Apply one tick of a pending knockback/pull slide. */
-export function stepPush(h: HuskState): void {
+export function stepPush(h: EnemyState): void {
   if (h.pushT <= 0) return;
   const sx = idiv(h.pushX, h.pushT);
   const sy = idiv(h.pushY, h.pushT);
@@ -75,9 +81,9 @@ export function stepPush(h: HuskState): void {
 /**
  * Hitstop for a player hit. One swing freezes the player once, at the level of
  * its strongest hit so far: a weaker or equal hit adds nothing, a stronger one
- * only tops the freeze up to its level. Struck husks freeze at that level too.
+ * only tops the freeze up to its level. Struck enemies freeze at that level too.
  */
-function swingHitstop(ctx: Ctx, h: HuskState, level: number): void {
+function swingHitstop(ctx: Ctx, h: EnemyState, level: number): void {
   const p = ctx.s.player;
   if (level > p.swingHitstop) {
     p.hitstop += level - p.swingHitstop;
@@ -86,21 +92,21 @@ function swingHitstop(ctx: Ctx, h: HuskState, level: number): void {
   h.hitstop = Math.max(h.hitstop, p.swingHitstop);
 }
 
-/** Husks struck in the same tick share the swing's (strongest) hitstop. */
-function syncHitstop(ctx: Ctx, struck: HuskState[]): void {
+/** Enemies struck in the same tick share the swing's (strongest) hitstop. */
+function syncHitstop(ctx: Ctx, struck: EnemyState[]): void {
   const level = ctx.s.player.swingHitstop;
   for (const h of struck) h.hitstop = Math.max(h.hitstop, level);
 }
 
 /**
- * Apply a player hit to a husk. The shell is armor-poise: while a layer holds,
+ * Apply a player hit to an enemy. The shell is armor-poise: while a layer holds,
  * hits only chip the shell (no flinch, reduced knockback). The hit that breaks
- * a layer staggers the husk (interrupting any attack) and lets a fraction of
+ * a layer staggers the enemy (interrupting any attack) and lets a fraction of
  * the core damage through. With the shell gone every core hit flinches.
  */
-export function hitHusk(ctx: Ctx, h: HuskState, hit: Hit, fromX: number, fromY: number): void {
+export function hitEnemy(ctx: Ctx, h: EnemyState, hit: Hit, fromX: number, fromY: number): void {
   const { s, P } = ctx;
-  const hp = huskParams(P, h.kind);
+  const hp = enemyParams(P, h.kind);
   const dir = atan2(h.y - fromY, h.x - fromX);
   const layer = h.shell.findIndex((v) => v > 0);
   let broke = -1;
@@ -134,7 +140,7 @@ export function hitHusk(ctx: Ctx, h: HuskState, hit: Hit, fromX: number, fromY: 
       h.held = { left: hit.hold, dir, shove: hit.shove, broke: broke >= 0 };
       ctx.events.push({ type: 'held', id: h.id, kind: h.kind, ms: hit.hold });
     } else if (broke >= 0) {
-      staggerHusk(h, hp.stagger);
+      staggerEnemy(h, hp.stagger);
     } else if (!absorbed && h.action !== 'stagger' && h.action !== 'held') {
       h.action = 'flinch';
       h.t = 0;
@@ -155,15 +161,15 @@ export function hitHusk(ctx: Ctx, h: HuskState, hit: Hit, fromX: number, fromY: 
     broke,
     killed,
   });
-  if (killed) killHusk(ctx, h);
+  if (killed) killEnemy(ctx, h);
 }
 
-function killHusk(ctx: Ctx, h: HuskState): void {
+function killEnemy(ctx: Ctx, h: EnemyState): void {
   const { s, P } = ctx;
-  const hp = huskParams(P, h.kind);
+  const hp = enemyParams(P, h.kind);
   h.core = 0;
   s.stats.kills++;
-  ctx.events.push({ type: 'huskDeath', id: h.id, kind: h.kind, x: h.x, y: h.y });
+  ctx.events.push({ type: 'enemyDeath', id: h.id, kind: h.kind, x: h.x, y: h.y });
   for (let i = 0; i < hp.drop; i++) {
     const a = randInt(s, 0, 4095);
     const speed = idiv(P.run.pickupScatter * randInt(s, 500, 1000), 1000);
@@ -171,7 +177,7 @@ function killHusk(ctx: Ctx, h: HuskState): void {
   }
 }
 
-/** Melee arc test from (x, y) along dir. Hits each husk once per attack. */
+/** Melee arc test from (x, y) along dir. Hits each enemy once per attack. */
 export function strikeArc(
   ctx: Ctx,
   x: number,
@@ -183,10 +189,10 @@ export function strikeArc(
   hitIds: number[],
 ): void {
   const { s, P } = ctx;
-  const struck: HuskState[] = [];
-  for (const h of s.husks) {
+  const struck: EnemyState[] = [];
+  for (const h of s.enemies) {
     if (!isHittable(h) || hitIds.includes(h.id)) continue;
-    const r = huskParams(P, h.kind).radius;
+    const r = enemyParams(P, h.kind).radius;
     const dx = h.x - x;
     const dy = h.y - y;
     const d2 = dx * dx + dy * dy;
@@ -196,7 +202,7 @@ export function strikeArc(
     if (d2 > touch * touch && Math.abs(angleDiff(atan2(dy, dx), dir)) > halfArc) continue;
     hitIds.push(h.id);
     struck.push(h);
-    hitHusk(ctx, h, hit, x, y);
+    hitEnemy(ctx, h, hit, x, y);
   }
   syncHitstop(ctx, struck);
 }
@@ -211,23 +217,23 @@ export function strikeCircle(
   hitIds: number[],
 ): void {
   const { s, P } = ctx;
-  const struck: HuskState[] = [];
-  for (const h of s.husks) {
+  const struck: EnemyState[] = [];
+  for (const h of s.enemies) {
     if (!isHittable(h) || hitIds.includes(h.id)) continue;
-    const maxR = radius + huskParams(P, h.kind).radius;
+    const maxR = radius + enemyParams(P, h.kind).radius;
     const dx = h.x - x;
     const dy = h.y - y;
     if (dx * dx + dy * dy > maxR * maxR) continue;
     hitIds.push(h.id);
     struck.push(h);
-    hitHusk(ctx, h, hit, x, y);
+    hitEnemy(ctx, h, hit, x, y);
   }
   syncHitstop(ctx, struck);
 }
 
 /**
  * Thrust hit test: a rectangle `length` long (from (x, y) along dir) and
- * 2 × `halfWidth` wide, against each husk's circle. Hits each husk once per attack.
+ * 2 × `halfWidth` wide, against each enemy's circle. Hits each enemy once per attack.
  */
 export function strikeRect(
   ctx: Ctx,
@@ -240,15 +246,15 @@ export function strikeRect(
   hitIds: number[],
 ): void {
   const { s, P } = ctx;
-  const struck: HuskState[] = [];
+  const struck: EnemyState[] = [];
   const c = cos(dir);
   const sn = sin(dir);
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (!isHittable(h) || hitIds.includes(h.id)) continue;
-    const r = huskParams(P, h.kind).radius;
+    const r = enemyParams(P, h.kind).radius;
     const dx = h.x - x;
     const dy = h.y - y;
-    // Husk center in the thrust's frame: along the thrust, and across it.
+    // Enemy center in the thrust's frame: along the thrust, and across it.
     const along = idiv(dx * c + dy * sn, TRIG_ONE);
     const across = idiv(dy * c - dx * sn, TRIG_ONE);
     const nx = along - clamp(along, 0, length);
@@ -256,26 +262,27 @@ export function strikeRect(
     if (nx * nx + ny * ny > r * r) continue;
     hitIds.push(h.id);
     struck.push(h);
-    hitHusk(ctx, h, hit, x, y);
+    hitEnemy(ctx, h, hit, x, y);
   }
   syncHitstop(ctx, struck);
 }
 
 /**
- * Haul targeting: the nearest hittable husk inside the cone (half-angle
- * `halfCone` around `aim`) and within `range` of (x, y), or -1. Only Husks are
- * ever candidates: the player and any ally are never hooked.
+ * Haul targeting: the nearest hittable enemy inside the cone (half-angle
+ * `halfCone` around `aim`) and within `range` of (x, y), or -1. Every hittable
+ * enemy is a candidate, whatever its family; the player and any ally are never
+ * hooked.
  */
 export function pickHaulTarget(ctx: Ctx, x: number, y: number, aim: number, halfCone: number, range: number): number {
   const { s, P } = ctx;
   let best = -1;
   let bestDist = Number.MAX_SAFE_INTEGER;
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (!isHittable(h)) continue;
     const dx = h.x - x;
     const dy = h.y - y;
     const d = length(dx, dy);
-    if (d - huskParams(P, h.kind).radius > range) continue;
+    if (d - enemyParams(P, h.kind).radius > range) continue;
     if (Math.abs(angleDiff(atan2(dy, dx), aim)) > halfCone) continue;
     if (d < bestDist) {
       bestDist = d;
@@ -286,7 +293,7 @@ export function pickHaulTarget(ctx: Ctx, x: number, y: number, aim: number, half
 }
 
 /**
- * Sweep the hook head from (x0, y0) to (x1, y1): the first hittable husk the
+ * Sweep the hook head from (x0, y0) to (x1, y1): the first hittable enemy the
  * segment touches (nearest along the segment), or null. `radius` is the hook
  * head's radius; a solid tile under the head end snags the hook (null).
  */
@@ -297,24 +304,24 @@ export function sweepHook(
   x1: number,
   y1: number,
   radius: number,
-): { husk: HuskState; x: number; y: number } | null {
+): { enemy: EnemyState; x: number; y: number } | null {
   const { s, P } = ctx;
   const abx = x1 - x0;
   const aby = y1 - y0;
   const den = abx * abx + aby * aby;
-  let best: { husk: HuskState; x: number; y: number; at: number } | null = null;
-  for (const h of s.husks) {
+  let best: { enemy: EnemyState; x: number; y: number; at: number } | null = null;
+  for (const h of s.enemies) {
     if (!isHittable(h)) continue;
     const num = den === 0 ? 0 : clamp((h.x - x0) * abx + (h.y - y0) * aby, 0, den);
     const cx = den === 0 ? x0 : x0 + idiv(abx * num, den);
     const cy = den === 0 ? y0 : y0 + idiv(aby * num, den);
-    const reach = radius + huskParams(P, h.kind).radius;
+    const reach = radius + enemyParams(P, h.kind).radius;
     const dx = h.x - cx;
     const dy = h.y - cy;
     if (dx * dx + dy * dy > reach * reach) continue;
-    if (!best || num < best.at) best = { husk: h, x: cx, y: cy, at: num };
+    if (!best || num < best.at) best = { enemy: h, x: cx, y: cy, at: num };
   }
-  if (best) return { husk: best.husk, x: best.x, y: best.y };
+  if (best) return { enemy: best.enemy, x: best.x, y: best.y };
   return null;
 }
 
@@ -324,12 +331,12 @@ export function hookSnags(s: RunState, x: number, y: number): boolean {
 }
 
 /**
- * A husk attack reaches toward the player. `dist` is the distance from the
+ * An enemy's attack reaches toward the player. The damage, hitstop and shake are its kind's. `dist` is the distance from the
  * attack's center to the player center, `reach` the distance at which it
  * connects. Returns true when the attack is spent (it hit, or was perfectly
  * dodged), so each attack connects at most once.
  */
-export function huskAttackPlayer(ctx: Ctx, h: HuskState, dist: number, reach: number): boolean {
+export function enemyAttackPlayer(ctx: Ctx, h: EnemyState, dist: number, reach: number): boolean {
   const { s, P } = ctx;
   const p = s.player;
   if (p.action === 'dead') return false;
@@ -349,7 +356,7 @@ export function huskAttackPlayer(ctx: Ctx, h: HuskState, dist: number, reach: nu
   }
   if (dist > reach || p.hurtInvuln > 0) return false;
 
-  const hp = huskParams(P, h.kind);
+  const hp = enemyParams(P, h.kind);
   const dir = atan2(p.y - h.y, p.x - h.x);
   // Armor frames: the damage lands, but the move is not interrupted.
   const armored = isArmored(p, P);

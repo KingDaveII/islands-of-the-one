@@ -46,7 +46,7 @@ import {
 } from '../game/buildView.js';
 import { Controls } from '../game/controls.js';
 import { controlsStore } from '../game/controlsStore.js';
-import { buttonsFor, connectedPad, MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
+import { buttonsFor, connectedPad, holdingPadMenu, MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import {
   chipState,
   clockOffset,
@@ -1937,7 +1937,7 @@ export class HoldingScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** Esc / Circle: close the Name screen, the talk box or a panel, else back to the start screen. */
+  /** Esc / Circle / the gear: close the Name screen, the talk box or a panel, else back to the start screen (the pad's Options too, with nothing open). */
   private back(): void {
     if (this.nameScreen) {
       this.closeNameScreen();
@@ -2554,6 +2554,7 @@ export class HoldingScene extends Phaser.Scene {
 
     // The pad: Circle backs out, the D-pad moves the panel's focus, Cross presses it (Cross is also interact in
     // Calm, which `use` handles through the roam's input while no panel is open). No stop binding: the chip and the panel.
+    // Options with nothing open is the menu, as Esc and the gear (#294); with something open it is still a confirm.
     const edges = padEdges(this.pad);
     const preset = controlsStore.get();
     const confirmed = (): boolean =>
@@ -2567,7 +2568,7 @@ export class HoldingScene extends Phaser.Scene {
       if (edges.length > 0 || pushed) this.awayDismiss = true;
       return;
     }
-    if (edges.includes(MENU_BUTTONS.back)) this.back();
+    if (edges.includes(MENU_BUTTONS.back) || holdingPadMenu(edges, this.modalOpen())) this.back();
     else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];

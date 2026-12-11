@@ -17,6 +17,7 @@ import {
   type PadFamily,
 } from '../game/gamepad.js';
 import {
+  cellSlot,
   CONSUMABLE_SLOTS,
   cycleSlot,
   defaultSortStorage,
@@ -71,7 +72,7 @@ import { BUTTON_H, button, type Button } from '../render/button.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { menuCamera } from '../render/cameras.js';
 
-/** Cells are 24 px on a 26 px pitch; a pane is its panel, a title row and its grid. */
+/** Cells are the kit's slot (render/ui.ts `itemSlot`) at 24 px on a 26 px pitch; a pane is its panel, a title row and its grid. */
 const CELL = 24;
 const PITCH = 26;
 const PANE_PAD = 7;
@@ -146,8 +147,9 @@ interface Press {
  * Every move is a POST /api/inventory/move; the screen redraws from the
  * answer, never ahead of it, and a refusal shows its reason in one line in
  * the header of the pane the move went to (blinks twice, holds, gone).
- * Only the pane the keys or the pad act on has a lit frame. Placeholder look (the panel style; ART's item icons since #77, initials only for an item without one) until ART's M2 UI
- * kit; nothing here can destroy an item.
+ * Only the pane the keys or the pad act on has a lit frame. The look is ART's M2 UI kit
+ * (docs/design-system/m2-ui-kit.md): `panel()` panes, the kit's slot for every cell (#248), `divider()` in the
+ * tooltip, ART's item icons (#77; initials only for an item without one). Nothing here can destroy an item.
  */
 export class InventoryScene extends Phaser.Scene {
   private g!: Phaser.GameObjects.Graphics;
@@ -650,19 +652,9 @@ export class InventoryScene extends Phaser.Scene {
       if (!at) return;
       const focused = showFocus && this.focus.pane === pane && this.focus.index === index;
       const hovered = this.hover?.pane === pane && this.hover.index === index;
-      g.fillStyle(Palette.uiOutline, 1).fillRect(at.x, at.y, CELL, CELL);
-      g.fillStyle(focused || hovered ? Palette.uiFocus : Palette.uiBevel, 1).fillRect(
-        at.x + 1,
-        at.y + 1,
-        CELL - 2,
-        CELL - 2,
-      );
-      g.fillStyle(cell ? Palette.uiPanel : Palette.hollow, 1).fillRect(
-        at.x + 2,
-        at.y + 2,
-        CELL - 4,
-        CELL - 4,
-      );
+      // The kit's slot (docs/design-system/m2-ui-kit.md, G8) at the cell's 24 px: lit while it holds a stack, sunken when
+      // empty, its frame in focus under the pointer or the keys' focus.
+      itemSlot(g, at.x, at.y, cellSlot(cell, focused || hovered), CELL);
       if (!cell) return;
       // ART's 16 px icon centred in the cell's 20 px inside; the initials only for an item without one.
       const img = itemIconImage(this, at.x + (CELL - ITEM_ICON) / 2, at.y + (CELL - ITEM_ICON) / 2, cell.itemId);
@@ -671,15 +663,12 @@ export class InventoryScene extends Phaser.Scene {
         this.cellTexts.push(
           place(label(this, 0, 0, initials(cell.itemId), Palette.uiInk), at.x + 3, at.y + 3),
         );
-      this.cellTexts.push(
-        place(
-          label(this, 0, 0, String(cell.quantity), Palette.spark),
-          at.x + CELL - 2,
-          at.y + CELL - 2,
-          1,
-          1,
-        ),
-      );
+      // The count, bottom right inside the frame, as the consumable slots draw theirs: ink on an outline-coloured backing
+      // (the kit's "number with a 1 px outline"), over the icon.
+      const count = place(label(this, 0, 0, String(cell.quantity), Palette.uiInk), at.x + CELL - 2, at.y + CELL - 11, 1);
+      count.setDepth(SLOT_COUNT_DEPTH);
+      this.slotOver.fillStyle(Palette.uiOutline, 1).fillRect(count.x - 1, count.y, CELL - 2 - (count.x - 1 - at.x), 9);
+      this.cellTexts.push(count);
     };
     this.cells.pack.forEach((cell, i) => {
       drawCell('pack', i, cell);

@@ -1,47 +1,27 @@
 import { accelerate, brake, moveBody } from './body.js';
-import { displace, huskAttackPlayer, huskParams, staggerHusk, stepPush, type Ctx } from './combat.js';
+import { displace, enemyAttackPlayer, enemyParams, staggerEnemy, stepPush, type Ctx } from './combat.js';
 import { idiv, length, QUARTER_TURN } from './fixed.js';
 import { randInt } from './rng.js';
-import type { HuskKind, HuskState } from './state.js';
+import type { EnemyState } from './state.js';
 import { atan2, dirX, dirY } from './trig.js';
+
+/**
+ * The Husk family: its aggro and its state machine (`spawn → chase → windup →
+ * attack → recover`, plus `stagger`, `flinch` and `held`), with the Peeling's
+ * lunge and the Nutshell's slam. Everything that is not the family's own
+ * (being hit, hooked, pushed, counted) is the generic enemy code in combat.ts
+ * and enemies.ts.
+ */
 
 /**
  * Pursuit multiplier (permille) from the Sparkglass the player carries:
  * Husks are drawn to it, so carrying more makes them faster and more eager.
+ * Only the Husk family's state machine reads it; `enemyAggro` (enemies.ts) is
+ * the answer for an enemy of any family.
  */
 export function huskAggro(ctx: Ctx): number {
   const { s, P } = ctx;
   return 1000 + Math.min(P.husks.aggroMax, s.sparkglass * P.husks.aggroPer);
-}
-
-export function createHusk(ctx: Ctx, kind: HuskKind, x: number, y: number): HuskState {
-  const { s, P } = ctx;
-  const hp = huskParams(P, kind);
-  const h: HuskState = {
-    id: s.nextId++,
-    kind,
-    x,
-    y,
-    vx: 0,
-    vy: 0,
-    shell: [...hp.shell],
-    core: hp.core,
-    action: 'spawn',
-    t: 0,
-    attackDir: 0,
-    attackHit: false,
-    cooldown: 0,
-    hitstop: 0,
-    strafe: randInt(s, 0, 1) === 0 ? 1 : -1,
-    pushX: 0,
-    pushY: 0,
-    pushT: 0,
-    stagger: 0,
-    held: null,
-    sinceHit: 0,
-  };
-  ctx.events.push({ type: 'spawn', id: h.id, kind, x, y });
-  return h;
 }
 
 const SINCE_HIT_CAP = 60 * 600;
@@ -50,8 +30,8 @@ const SINCE_HIT_CAP = 60 * 600;
  * The innermost shell layer regrows to full `innerRegrow` ticks after the
  * husk was last hit, unless that layer broke (0): a broken layer stays broken.
  */
-function regrowShell(ctx: Ctx, h: HuskState): void {
-  const hp = huskParams(ctx.P, h.kind);
+function regrowShell(ctx: Ctx, h: EnemyState): void {
+  const hp = enemyParams(ctx.P, h.kind);
   if (hp.innerRegrow <= 0 || h.sinceHit < hp.innerRegrow) return;
   const last = h.shell.length - 1;
   const cur = h.shell[last] ?? 0;
@@ -62,26 +42,26 @@ function regrowShell(ctx: Ctx, h: HuskState): void {
 }
 
 /** Center of a Nutshell slam. */
-export function slamCenter(ctx: Ctx, h: HuskState): { x: number; y: number } {
+export function slamCenter(ctx: Ctx, h: EnemyState): { x: number; y: number } {
   const off = ctx.P.husks.nutshell.slamOffset;
   return { x: h.x + dirX(h.attackDir, off), y: h.y + dirY(h.attackDir, off) };
 }
 
-function toChase(h: HuskState, cooldown: number): void {
+function toChase(h: EnemyState, cooldown: number): void {
   h.action = 'chase';
   h.t = 0;
   h.cooldown = Math.max(h.cooldown, cooldown);
 }
 
-function rolledCooldown(ctx: Ctx, h: HuskState): number {
-  const hp = huskParams(ctx.P, h.kind);
+function rolledCooldown(ctx: Ctx, h: EnemyState): number {
+  const hp = enemyParams(ctx.P, h.kind);
   const base = hp.cooldown + randInt(ctx.s, 0, hp.cooldownJitter);
   return idiv(base * 1000, huskAggro(ctx));
 }
 
-export function updateHusk(ctx: Ctx, h: HuskState): void {
+export function updateHusk(ctx: Ctx, h: EnemyState): void {
   const { s, P } = ctx;
-  const hp = huskParams(P, h.kind);
+  const hp = enemyParams(P, h.kind);
   const p = s.player;
   if (h.hitstop > 0) {
     h.hitstop--;
@@ -137,7 +117,7 @@ export function updateHusk(ctx: Ctx, h: HuskState): void {
         h.action = 'attack';
         h.t = 0;
         h.attackHit = false;
-        ctx.events.push({ type: 'huskAttack', id: h.id, kind: h.kind });
+        ctx.events.push({ type: 'enemyAttack', id: h.id, kind: h.kind });
         if (h.kind === 'peeling') {
           h.vx = dirX(h.attackDir, P.husks.peeling.lungeSpeed);
           h.vy = dirY(h.attackDir, P.husks.peeling.lungeSpeed);
@@ -150,7 +130,7 @@ export function updateHusk(ctx: Ctx, h: HuskState): void {
         h.vx = dirX(h.attackDir, pe.lungeSpeed);
         h.vy = dirY(h.attackDir, pe.lungeSpeed);
         if (!h.attackHit) {
-          h.attackHit = huskAttackPlayer(ctx, h, dist, P.player.radius + pe.radius + pe.hitPad);
+          h.attackHit = enemyAttackPlayer(ctx, h, dist, P.player.radius + pe.radius + pe.hitPad);
         }
         if (h.t >= hp.active) {
           h.action = 'recover';
@@ -162,7 +142,7 @@ export function updateHusk(ctx: Ctx, h: HuskState): void {
         if (!h.attackHit) {
           const c = slamCenter(ctx, h);
           const d = length(p.x - c.x, p.y - c.y);
-          h.attackHit = huskAttackPlayer(ctx, h, d, nu.slamRadius + P.player.radius);
+          h.attackHit = enemyAttackPlayer(ctx, h, d, nu.slamRadius + P.player.radius);
         }
         if (h.t >= hp.active) {
           h.action = 'recover';
@@ -191,7 +171,7 @@ export function updateHusk(ctx: Ctx, h: HuskState): void {
       if (h.t >= held.left) {
         displace(ctx, h, held.dir, held.shove);
         h.held = null;
-        if (held.broke) staggerHusk(h, hp.stagger);
+        if (held.broke) staggerEnemy(h, hp.stagger);
         else toChase(h, idiv(hp.cooldown, 3));
       }
       break;

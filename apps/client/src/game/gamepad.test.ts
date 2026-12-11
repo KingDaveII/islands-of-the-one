@@ -6,6 +6,7 @@ import {
   GLYPH_BUTTON,
   hintFor,
   hints,
+  holdingPadMenu,
   MENU_BUTTONS,
   padEdges,
   padEdgeState,
@@ -149,5 +150,40 @@ describe('menu pad edges', () => {
     expect(padEdges(state)).toEqual([]);
     press(MENU_BUTTONS.confirm[0], true);
     expect(padEdges(state)).toEqual([MENU_BUTTONS.confirm[0]]);
+  });
+
+  it('Options opens the menu on the holding: once per press, and never the press already held on arrival (#294)', () => {
+    // Held when the scene starts (the Options that left a run, or confirmed on the start screen): not a press.
+    press(MENU_BUTTONS.options, true);
+    const state = padEdgeState();
+    expect(holdingPadMenu(padEdges(state), false)).toBe(false);
+    expect(holdingPadMenu(padEdges(state), false)).toBe(false);
+    press(MENU_BUTTONS.options, false);
+    expect(holdingPadMenu(padEdges(state), false)).toBe(false);
+    // A fresh press opens it on its first frame only: a held button does not repeat.
+    press(MENU_BUTTONS.options, true);
+    expect(holdingPadMenu(padEdges(state), false)).toBe(true);
+    expect(holdingPadMenu(padEdges(state), false)).toBe(false);
+    expect(holdingPadMenu(padEdges(state), false)).toBe(false);
+    press(MENU_BUTTONS.options, false);
+    expect(holdingPadMenu(padEdges(state), false)).toBe(false);
+    press(MENU_BUTTONS.options, true);
+    expect(holdingPadMenu(padEdges(state), false)).toBe(true);
+  });
+
+  it('with something open over the holding Options is not the menu (it stays a confirm there), and no other button is', () => {
+    expect(MENU_BUTTONS.confirm).toContain(MENU_BUTTONS.options);
+    expect(holdingPadMenu([MENU_BUTTONS.options], true)).toBe(false);
+    expect(holdingPadMenu([MENU_BUTTONS.options], false)).toBe(true);
+    for (let b = 0; b <= 17; b++)
+      if (b !== MENU_BUTTONS.options) expect(holdingPadMenu([b], false), String(b)).toBe(false);
+    expect(holdingPadMenu([], false)).toBe(false);
+  });
+
+  it('no preset binds Options to an action, so the menu press never reaches the roam', () => {
+    for (const preset of PRESETS)
+      for (const context of ['combat', 'calm'] as const)
+        for (const action of Object.keys(preset.bindings) as (keyof typeof preset.bindings)[])
+          expect(buttonsFor(preset, action, context), `${preset.id} ${action}`).not.toContain(MENU_BUTTONS.options);
   });
 });

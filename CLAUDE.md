@@ -18,6 +18,8 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 |                        | `inventory.md` (items, `inventory.apply`, the ledger, the `inv:grant` CLI).    |
 |                        | `art-pipeline.md` (recipes, the build steps, every failure message).           |
 |                        | `holding.md` (the layout, stations, the active action, settling, XP, `roam`).  |
+|                        | `content.md` (the content registry, `pnpm content:check`, the message format,  |
+|                        | script lines with slots, the room template rules).                             |
 | `docs/design-book`     | The Game Design Book: game design, lore, art direction, engineering notes,     |
 |                        | operations, and `workstreams.md` (rules, roadmap, open tasks, decision log).   |
 | `docs/design-system`   | ART's design system: brand book, tokens, UI components, icons, scripts, fonts. |
@@ -37,11 +39,17 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - `pnpm dev` — server on :2567, client on :5173.
 - `pnpm --filter @iot/server db:generate` — generate a migration after editing `src/db/schema.ts`.
 - `pnpm --filter @iot/server db:migrate` — apply migrations to `DATABASE_URL` (or PGlite).
+- `pnpm content:check [file…]` — validate the content files in `packages/shared/data` against the registry
+  (`docs/design/content.md`): one line per problem, with the role that fixes it where the validator names one; exits 1
+  on any. Not a step of `pnpm check`: the same validators run when each module loads and in the tests.
 - `pnpm art:build <sheet>` / `pnpm art:build --all` — build sprite sheets and `art/review/` from recipes.
 - `pnpm art:check` — rebuild every recipe in memory and check the hand-drawn sheets' lock; fails if a committed output
-  differs or a drawing script, its inputs or its outputs changed without a new pin (also run by `pnpm check`).
-- `pnpm art:pin <script|folder>` / `--all` — rerun ART's Python drawing scripts under `art/clean/` (python3 + Pillow) and
-  pin their inputs and outputs in `packages/art-pipeline/hand-drawn.lock.json`; commit the lock with the outputs.
+  differs or a drawing script, its inputs or its outputs changed without a new pin (also run by `pnpm check`). The lock
+  covers every `.py` under `art/clean/` and under the `roots` it names; a JSON input listed in its `jsonFields` is
+  pinned by the part named there, not the whole file.
+- `pnpm art:pin <script|folder>` / `--all` — rerun ART's Python drawing scripts under `art/clean/` and the generators
+  under the lock's `roots` (python3 + Pillow) and pin their inputs (a `jsonFields` file by its named part) and outputs
+  in `packages/art-pipeline/hand-drawn.lock.json`; commit the lock with the outputs.
 
 ## Design references
 

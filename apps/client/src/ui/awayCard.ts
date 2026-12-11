@@ -22,8 +22,9 @@ export interface AwayCardHost {
  * The While you were away card (docs/design/holding.md "Sleep, the away card
  * and toasts", M2 Task 7; GAME DESIGN: "not a toast but a card: it opens
  * over the holding on the first log-in after an absence of 30 minutes or
- * more, dismissed by any input"). A placeholder in the existing panel style
- * until ART's M2 UI kit: the title, the lines the server's card gives
+ * more, dismissed by any input"). The look is ART's M2 UI kit
+ * (docs/design-system/m2-ui-kit.md: the kit's full `panel()`, body lines and
+ * the rim `divider()`; checked against it in #248): the title, the lines the server's card gives
  * (`awayLines`, in GAME DESIGN's order, six at most) in the body font, and
  * under a divider, muted, "Press any key." (the one "press X" line allowed,
  * since any input closes it). The scene owns the input: the card draws and

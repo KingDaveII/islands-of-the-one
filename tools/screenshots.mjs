@@ -13,33 +13,21 @@
  *
  *   pnpm --filter @iot/client build && node tools/screenshots.mjs [outDir]
  *
- * Needs playwright-core (a root devDependency) and a Chromium: the one
- * Playwright installed (PLAYWRIGHT_BROWSERS_PATH) or CHROMIUM_PATH.
+ * Needs playwright-core (a root devDependency) and a browser: CHROME_PATH, an
+ * installed Chrome, or the Chromium Playwright installed (tools/lib/chrome-path.mjs).
  */
-import { mkdirSync, readdirSync, existsSync } from 'node:fs';
+import { mkdirSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'apps/client/dist');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots'));
 const ZOOM = 2;
 const VIEW = { w: 480, h: 270 };
-
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
 
 /** A static server for the built client (vite preview without the CLI). */
 async function serve(dir) {
@@ -104,7 +92,7 @@ const placeHusk = ({ kind, dx, dy, patch = {} }) => {
     sinceHit: 0,
     ...patch,
   };
-  s.husks.push(h);
+  s.enemies.push(h);
   return h.id;
 };
 
@@ -143,7 +131,7 @@ async function main() {
     throw new Error('build the client first: pnpm --filter @iot/client build');
   const { server, url } = await serve(DIST);
   const browser = await chromium.launch({
-    executablePath: chromiumPath(),
+    executablePath: chromePath(),
     args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader'],
   });
   const page = await browser.newPage({
@@ -168,7 +156,7 @@ async function main() {
         t: s.player.t,
         charge: s.player.charge,
         hook: s.player.hook,
-        husks: s.husks.map((h) => ({ action: h.action, shell: h.shell })),
+        husks: s.enemies.map((h) => ({ action: h.action, shell: h.shell })),
         pose: window.__iot.pose(),
       };
     });
@@ -188,8 +176,8 @@ async function main() {
     const path = join(OUT, `${name}.png`);
     await page.screenshot({ path, clip: clip ?? (await clipAroundPlayer(160, 110)) });
     const st = await state();
-    const husk = st.husks[0]
-      ? ` husk ${st.husks[0].action} shell ${st.husks[0].shell.join('/')}`
+    const husk = st.enemies[0]
+      ? ` husk ${st.enemies[0].action} shell ${st.enemies[0].shell.join('/')}`
       : '';
     console.log(`${name}: ${st.pose.anim} #${st.pose.frame} (player ${st.action} t${st.t})${husk}`);
   };
@@ -226,7 +214,7 @@ async function main() {
     let released = false;
     window.__iot.setInputSource((s, P) => {
       const p = s.player;
-      const h = s.husks[0];
+      const h = s.enemies[0];
       // Aim at the Husk (1/4096 turn, screen y down), like the autopilot does.
       const aim = h
         ? ((Math.round((Math.atan2(h.y - p.y, h.x - p.x) / (2 * Math.PI)) * 4096) % 4096) + 4096) %
@@ -261,7 +249,7 @@ async function main() {
     let pressed = false;
     window.__iot.setInputSource((s) => {
       const p = s.player;
-      const h = s.husks[0];
+      const h = s.enemies[0];
       const aim = h
         ? ((Math.round((Math.atan2(h.y - p.y, h.x - p.x) / (2 * Math.PI)) * 4096) % 4096) + 4096) %
           4096
@@ -289,7 +277,7 @@ async function main() {
     let pressed = false;
     window.__iot.setInputSource((s) => {
       const p = s.player;
-      const h = s.husks[0];
+      const h = s.enemies[0];
       const aim = h
         ? ((Math.round((Math.atan2(h.y - p.y, h.x - p.x) / (2 * Math.PI)) * 4096) % 4096) + 4096) %
           4096
@@ -308,7 +296,7 @@ async function main() {
     (id) => {
       const P = window.__iot.scene().session.run.params;
       const s = window.__iot.scene().session.run.state;
-      const h = s.husks.find((x) => x.id === id);
+      const h = s.enemies.find((x) => x.id === id);
       h.shell = [0, 5];
       h.sinceHit = P.husks.nutshell.innerRegrow - 30;
       window.__iot.setSpeed(0.25);
@@ -318,7 +306,7 @@ async function main() {
   );
   await shot('regrow-0-chipped-outer', await clipAroundPlayer(140, 100));
   await waitFor(() => {
-    const h = window.__iot.scene().session.run.state.husks[0];
+    const h = window.__iot.scene().session.run.state.enemies[0];
     return h && h.shell[1] === 20;
   });
   for (let i = 1; i <= 3; i++) {
@@ -332,7 +320,7 @@ async function main() {
     window.__iot.setAutopilot({});
   });
   await waitFor(
-    () => window.__iot.scene().session.run.state.husks.some((h) => h.action !== 'spawn'),
+    () => window.__iot.scene().session.run.state.enemies.some((h) => h.action !== 'spawn'),
     undefined,
     30000,
   );

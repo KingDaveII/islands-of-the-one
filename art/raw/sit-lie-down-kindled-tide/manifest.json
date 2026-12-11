@@ -1,0 +1,16 @@
+{
+ "job": "sit-lie-down-kindled-tide",
+ "date": "2026-12-10",
+ "issue": "#276",
+ "tool": "create_character_state x4, 10 generations each (40)",
+ "seed": 1234,
+ "states": {
+  "sit": "d05d68e3-adc4-44cf-91fa-0def70d1b6c3",
+  "lie": "c178efc7-da91-4f5b-bfa1-75de480b70c9",
+  "lean": "8cdf97f9-4a9f-44fc-bc0a-1456ae031478",
+  "prop2": "cd1f99e3-5ec0-416f-93fa-2a9190bf903a"
+ },
+ "source": "the Remembrance's sheathed state",
+ "files": "<state>/{south,east,west}.png 64x64",
+ "cleaning": "art/clean/kindled-tide-sheathed/_scripts/sit_lie.py (shared: art/clean/_shared/pose_frames.py)"
+}

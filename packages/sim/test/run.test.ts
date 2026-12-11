@@ -6,6 +6,7 @@ import {
   findTiles,
   hashRunState,
   replayRun,
+  roomFromTemplate,
   runResults,
   stepRun,
   type Run,
@@ -13,7 +14,7 @@ import {
   type Tuning,
 } from '../src/index.js';
 import golden from './fixtures/golden-tuning.json' with { type: 'json' };
-import { cloneTuning, retune, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
+import { behaviourChecksum, cloneTuning, retune, step, steps, stepUntil, tuning, WEAPON } from './helpers.js';
 
 function drive(run: Run, maxTicks: number, reckless = false): SimEvent[] {
   const events: SimEvent[] = [];
@@ -40,13 +41,13 @@ describe('run flow', () => {
   it('spawns waves, opens the door when cleared, and moves to the next room', () => {
     const run = createRun({ seed: 3, tuning, rooms: roomTemplates, weapon: WEAPON });
     const s = run.state;
-    stepUntil(run, () => s.husks.length > 0);
+    stepUntil(run, () => s.enemies.length > 0);
     expect(s.room.phase).toBe('fighting');
     expect(s.room.doorOpen).toBe(false);
     const waves = run.params.run.rooms[0]?.waves.length ?? 0;
     for (let w = 0; w < waves; w++) {
-      stepUntil(run, () => s.husks.length > 0);
-      s.husks = [];
+      stepUntil(run, () => s.enemies.length > 0);
+      s.enemies = [];
       step(run);
     }
     expect(s.room.phase).toBe('cleared');
@@ -63,7 +64,7 @@ describe('run flow', () => {
 
   it('room 3 includes Nutshells', () => {
     const waves = tuning.run.rooms[2]?.waves ?? [];
-    expect(waves.some((w) => w.nutshell > 0)).toBe(true);
+    expect(waves.some((w) => (w.nutshell ?? 0) > 0)).toBe(true);
   });
 
   it('a clear keeps all Sparkglass', () => {
@@ -98,10 +99,10 @@ describe('run flow', () => {
     const eager = createRun({ seed: 2, tuning, rooms: roomTemplates, weapon: WEAPON });
     eager.state.sparkglass = 50;
     const dist = (r: Run) => {
-      stepUntil(r, () => r.state.husks.some((h) => h.action === 'chase'));
+      stepUntil(r, () => r.state.enemies.some((h) => h.action === 'chase'));
       steps(r, 20);
       const p = r.state.player;
-      return Math.min(...r.state.husks.map((h) => Math.hypot(h.x - p.x, h.y - p.y)));
+      return Math.min(...r.state.enemies.map((h) => Math.hypot(h.x - p.x, h.y - p.y)));
     };
     expect(dist(eager)).toBeLessThan(dist(calm));
   });
@@ -133,7 +134,7 @@ describe('headless playtest (autopilot)', () => {
     t.husks.peeling.weightClass = 'medium';
     const run = createRun({ seed: 11, tuning: t, rooms: roomTemplates, weapon: WEAPON });
     const events = drive(run, 60 * 60 * 5);
-    expect(haulsBy(events, 'medium')).toEqual(expect.arrayContaining([expect.objectContaining({ pull: 'husk' })]));
+    expect(haulsBy(events, 'medium')).toEqual(expect.arrayContaining([expect.objectContaining({ pull: 'enemy' })]));
   });
 });
 
@@ -187,7 +188,50 @@ describe('replay determinism', () => {
     const t: Tuning = golden;
     const run = createRun({ seed: 2024, tuning: t, rooms: roomTemplates, weapon: WEAPON });
     drive(run, 60 * 30);
-    expect(hashRunState(run.state)).toMatchInlineSnapshot(`2269631612`);
+    expect(hashRunState(run.state)).toMatchInlineSnapshot(`1120136066`);
+  });
+
+  it('is pinned to a behaviour pin beside the golden hash: a shape change moves the hash and leaves this alone', () => {
+    // The golden run again, read without key names (docs/tasks/enemy-families-plan.md §2 rule 3): its results, and a
+    // per-tick checksum of the player's position and HP and each enemy's position and core. Renaming a state field or
+    // adding one moves the golden hash above and must leave this pin as it is; a behaviour change moves both.
+    const t: Tuning = golden;
+    const run = createRun({ seed: 2024, tuning: t, rooms: roomTemplates, weapon: WEAPON });
+    let checksum = 0;
+    for (let i = 0; i < 60 * 30 && run.state.status === 'playing'; i++) {
+      stepRun(run, autopilot(run.state, run.params));
+      checksum = behaviourChecksum(run.state, checksum);
+    }
+    expect({ results: runResults(run), checksum }).toMatchInlineSnapshot(`
+      {
+        "checksum": 1730743835,
+        "results": {
+          "kills": 17,
+          "perfectDodges": 2,
+          "roomsCleared": 2,
+          "sparkglassCollected": 19,
+          "sparkglassKept": 9,
+          "status": "playing",
+          "ticks": 1800,
+        },
+      }
+    `);
+  });
+
+  it("roomFromTemplate takes a checked template as it is: every shipped room's rows unchanged, none padded", () => {
+    roomTemplates.forEach((t, i) => {
+      const room = roomFromTemplate(i, t);
+      expect(room.tiles, t.name).toEqual(t.tiles);
+      expect([room.cols, room.rows], t.name).toEqual([t.tiles[0]?.length, t.tiles.length]);
+      for (const row of room.tiles) expect(row.length, t.name).toBe(room.cols);
+    });
+  });
+
+  it('roomFromTemplate refuses a ragged template rather than padding it with wall (rooms.json is validated before the sim)', () => {
+    expect(() => roomFromTemplate(0, { name: 'Ragged', tiles: ['#####', '#.P', '#####'] })).toThrow(
+      'room "Ragged": row 1 is 3 wide, the first row is 5; rows are never padded',
+    );
+    expect(() => roomFromTemplate(0, { name: 'Wider', tiles: ['###', '#.P.#', '###'] })).toThrow('row 1 is 5 wide, the first row is 3');
   });
 
   it('cloneTuning does not alias the data file', () => {

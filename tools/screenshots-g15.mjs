@@ -108,10 +108,11 @@
  *   node tools/screenshots-g15.mjs --backpedal [outDir] [baseUrl]
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
+import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -202,22 +203,9 @@ const SIZES = [
   { name: '844x390@3', width: 844, height: 390, dpr: 3 },
 ];
 
-function chromiumPath() {
-  if (process.env.CHROMIUM_PATH) return process.env.CHROMIUM_PATH;
-  const base = process.env.PLAYWRIGHT_BROWSERS_PATH ?? '/opt/pw-browsers';
-  for (const dir of readdirSync(base)) {
-    if (!dir.startsWith('chromium-')) continue;
-    for (const candidate of ['chrome-linux/chrome', 'chrome-linux/headless_shell']) {
-      const p = join(base, dir, candidate);
-      if (existsSync(p)) return p;
-    }
-  }
-  throw new Error('no Chromium found: set CHROMIUM_PATH');
-}
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 mkdirSync(OUT, { recursive: true });
-const browser = await chromium.launch({ executablePath: chromiumPath() });
+const browser = await chromium.launch({ executablePath: chromePath() });
 
 const scenesOf = (page) =>
   page.evaluate(() => window.__iot?.game.scene.getScenes(true).map((s) => s.scene.key) ?? []);
@@ -331,8 +319,8 @@ async function fight(page, seed = 7) {
     const ready = await page.evaluate(() => {
       const s = window.__iot.scene()?.session.state;
       if (!s) return false;
-      const hostiles = s.husks.filter((h) => h.action !== 'spawn' && h.core > 0);
-      const hurt = s.husks.some((h) => h.shell.some((v) => v <= 0) || h.action === 'flinch');
+      const hostiles = s.enemies.filter((h) => h.action !== 'spawn' && h.core > 0);
+      const hurt = s.enemies.some((h) => h.shell.some((v) => v <= 0) || h.action === 'flinch');
       // The player solid (not flickering through i-frames or the post-hit grace).
       const solid = s.player.iframes === 0 && s.player.hurtInvuln === 0;
       return hostiles.length >= 2 && hurt && s.player.hp < 100 && solid;
@@ -444,7 +432,7 @@ async function posed(page, seed, input, until) {
     const scene = window.__iot.scene();
     // Nothing in the way: the first wave held off, the player on the floor tile farthest from any wall or pillar.
     const s = scene.session.state;
-    s.husks.length = 0;
+    s.enemies.length = 0;
     const { tiles, cols, rows } = s.room;
     const solid = (c, r) => r < 0 || r >= rows || c < 0 || c >= cols || '#oD'.includes(tiles[r][c]);
     let best = { c: 0, r: 0, d: -1 };
@@ -465,7 +453,7 @@ async function posed(page, seed, input, until) {
     (src) => {
       const scene = window.__iot.scene();
       if (!scene) return false;
-      scene.session.state.husks.length = 0;
+      scene.session.state.enemies.length = 0;
       const done = new Function('s', 'pose', `return (${src})(s, pose);`)(scene.session.state, window.__iot.pose());
       // Frozen in the frame the pose shows up, before the next tick runs.
       if (done) window.__iot.setSpeed(0);
@@ -561,7 +549,7 @@ async function runShots() {
       await page.waitForFunction(
         ({ facing, k }) => {
           const scene = window.__iot.scene();
-          scene.session.state.husks.length = 0;
+          scene.session.state.enemies.length = 0;
           const pose = window.__iot.pose();
           const done = pose?.anim === `run_${facing}` && pose.frame === k;
           if (done) window.__iot.setSpeed(0);
@@ -628,7 +616,7 @@ async function sortShots() {
     const at = await page.evaluate((feetOffset) => {
       const PLAYER_FEET = 5;
       const s = window.__iot.scene().session.state;
-      s.husks.length = 0;
+      s.enemies.length = 0;
       const ch = s.chests[0];
       if (!ch) throw new Error('Shell Gallery has no chest');
       // Facing south, standing still, the feet `feetOffset` sim px from the chest's base line.
@@ -699,7 +687,7 @@ async function backpedalShots() {
     await page.waitForFunction(
       ({ facing, k }) => {
         const scene = window.__iot.scene();
-        scene.session.state.husks.length = 0;
+        scene.session.state.enemies.length = 0;
         const pose = window.__iot.pose();
         const done = pose?.anim === `run_${facing}` && pose.frame === k;
         if (done) window.__iot.setSpeed(0);
@@ -777,12 +765,12 @@ async function polishShots() {
         const scene = window.__iot.scene();
         const s = scene.session.state;
         const hp = scene.session.run.params.husks.nutshell;
-        s.husks.length = 0;
+        s.enemies.length = 0;
         s.player.aim = 0;
         s.player.vx = 0;
         s.player.vy = 0;
         const make = new Function('return ' + husk)();
-        s.husks.push(make(s, 'nutshell', s.player.x + 48 * 256, s.player.y, { action: 'windup', t: Math.round(hp.startup * f), attackDir: 2048 }));
+        s.enemies.push(make(s, 'nutshell', s.player.x + 48 * 256, s.player.y, { action: 'windup', t: Math.round(hp.startup * f), attackDir: 2048 }));
       },
       { f, husk: HUSK_STATE },
     );
@@ -795,14 +783,14 @@ async function polishShots() {
   await openRoom(page, 'Shell Gallery', 5);
   await page.evaluate((husk) => {
     const s = window.__iot.scene().session.state;
-    s.husks.length = 0;
+    s.enemies.length = 0;
     s.player.aim = 0;
     const make = new Function('return ' + husk)();
     // A Peeling in reach, its shell whole: the first light breaks it (the hit ring), the next kills it (the flare).
-    s.husks.push(make(s, 'peeling', s.player.x + 18 * 256, s.player.y, { shell: [8], core: 10 }));
+    s.enemies.push(make(s, 'peeling', s.player.x + 18 * 256, s.player.y, { shell: [8], core: 10 }));
     window.__polish = { breakTick: -1, deathTick: -1 };
     window.__iot.setInputSource((st) => {
-      const h = st.husks[0];
+      const h = st.enemies[0];
       if (h && h.shell[0] <= 0 && window.__polish.breakTick < 0) window.__polish.breakTick = st.tick;
       if (!h && window.__polish.deathTick < 0) window.__polish.deathTick = st.tick;
       // A light every other tick, like the bot; the Peeling never fights back (its cooldown is huge).
@@ -824,7 +812,7 @@ async function polishShots() {
   await openRoom(page, 'Shell Gallery', 5);
   await page.evaluate(() => {
     const s = window.__iot.scene().session.state;
-    s.husks.length = 0;
+    s.enemies.length = 0;
     const c = s.chests[0];
     s.player.x = c.x + 30 * 256;
     s.player.y = c.y;
@@ -873,7 +861,7 @@ async function chestShots() {
     await openRoom(page, name, 5);
     const at = await page.evaluate(() => {
       const s = window.__iot.scene().session.state;
-      s.husks.length = 0;
+      s.enemies.length = 0;
       const c = s.chests[0];
       if (!c) throw new Error('no chest');
       // Beside the chest, facing it from the right: 2 sim px short of touching, so it stays shut for the shot.
@@ -932,16 +920,16 @@ async function freezeWhen(page, until, timeoutMs, speed = 1) {
 
 /** A Husk is hurt and the player is solid (no i-frame flicker): the fight is on. */
 const FIGHT_ON = `(s) => {
-  const hostiles = s.husks.filter((h) => h.action !== 'spawn' && h.core > 0);
-  const hurt = s.husks.some((h) => h.shell.some((v) => v <= 0) || h.action === 'flinch' || h.hitstop > 0);
+  const hostiles = s.enemies.filter((h) => h.action !== 'spawn' && h.core > 0);
+  const hurt = s.enemies.some((h) => h.shell.some((v) => v <= 0) || h.action === 'flinch' || h.hitstop > 0);
   return hostiles.length >= 1 && hurt && s.player.iframes === 0 && s.player.hurtInvuln === 0;
 }`;
 /** A Nutshell awake and within ten tiles of the player, so the shot has it next to the Kindled. */
-const NUTSHELL_NEAR = `(s) => s.husks.some((h) => h.kind === 'nutshell' && h.action !== 'spawn' && h.core > 0 &&
+const NUTSHELL_NEAR = `(s) => s.enemies.some((h) => h.kind === 'nutshell' && h.action !== 'spawn' && h.core > 0 &&
   Math.hypot(h.x - s.player.x, h.y - s.player.y) / 256 < 160) && s.player.iframes === 0 && s.player.hurtInvuln === 0`;
 /** The heavy held past its first charge stage (the spark at the tip), a Husk awake to aim at. */
 const CHARGE_FULL = `(s) => s.player.action === 'charge' &&
-  s.player.charge >= window.__iot.scene().session.run.params.weapon.heavy.chargeMin && s.husks.some((h) => h.core > 0)`;
+  s.player.charge >= window.__iot.scene().session.run.params.weapon.heavy.chargeMin && s.enemies.some((h) => h.core > 0)`;
 /** The Haul thrown: the hook out and some way from the hand. */
 const HAUL_OUT = `(s) => Boolean(s.player.hook) && s.player.action === 'ability' &&
   Math.hypot(s.player.hook.x - s.player.x, s.player.hook.y - s.player.y) / 256 >= 24`;
@@ -1052,7 +1040,7 @@ async function roomShots() {
     }
     const state = await page.evaluate(() => {
       const s = window.__iot.scene()?.session.state;
-      return s ? `${s.husks.map((h) => h.kind).join(', ') || 'no Husks'}; player ${s.player.action}` : 'the run is over';
+      return s ? `${s.enemies.map((h) => h.kind).join(', ') || 'no Husks'}; player ${s.player.action}` : 'the run is over';
     });
     console.log(`  ${name}: ${state}`);
   }
@@ -1145,7 +1133,7 @@ async function roomShots() {
       s.player.x = c.x + 64 * 256;
       s.player.y = c.y;
       window.__iot.setInputSource((st) => {
-        st.husks.length = 0;
+        st.enemies.length = 0;
         const ch = st.chests[0];
         if (!ch) return 0;
         const turn = Math.atan2(ch.y - st.player.y, ch.x - st.player.x) / (Math.PI * 2);
@@ -1198,7 +1186,7 @@ async function enterNextRoom(page, index) {
     s.room.tiles.forEach((row, r) => [...row].forEach((ch, c) => ch === 'D' && door.push([c, r])));
     if (!door.length) throw new Error(`no door in room ${s.roomIndex + 1}`);
     const [c, r] = door[0];
-    s.husks.length = 0;
+    s.enemies.length = 0;
     s.room.phase = 'cleared';
     s.room.doorOpen = true;
     s.player.x = (c * 16 + 8) * 256;

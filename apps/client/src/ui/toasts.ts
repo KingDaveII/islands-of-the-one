@@ -38,7 +38,9 @@ import { panel } from '../render/ui.js';
  * on a line as tall as the glyph, the lines 14 px apart (a 2 px gap), one
  * HUD gap before the text and 4 UI px of padding on every side; מת in the
  * Writ-dark toast is drawn from the letter sheet, as on the HUD chip. The
- * panel is the existing style until ART's M2 UI kit.
+ * panel is the M2 UI kit's plain `panel()`, as for every HUD cluster
+ * (docs/design-system/m2-ui-kit.md; checked against it in #248). A toast is
+ * one line, so the strip has no divider.
  */
 
 /** The widest strip (the HUD's toasts rectangle): where it sits is decided for that width, so the strip never jumps as texts differ. */

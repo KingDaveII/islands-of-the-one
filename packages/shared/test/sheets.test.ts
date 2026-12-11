@@ -13,6 +13,8 @@ import {
   touchGlyphs24Sheet,
   TOUCH_GLYPH_LARGE_CELLS,
   TOUCH_GLYPH_LARGE_PX,
+  ITEM_ICON_PX,
+  itemIconProblems,
   ITEMS,
   controllerGlyphsSheet,
   ENGINE_SHEET_DEFAULTS,
@@ -334,9 +336,20 @@ describe('the touch glyphs (ART, #133; M2 Task 10)', () => {
 });
 
 describe('the item icons (ART, #77)', () => {
+  it('says what is missing as a content problem naming ART: an item with no cell, a cell of the wrong size, a cell with no item', () => {
+    const cell = (name: string, size = 16): { name: string; x: number; y: number; w: number; h: number } => ({ name, x: 0, y: 0, w: size, h: size });
+    expect(ITEM_ICON_PX).toBe(16);
+    expect(itemIconProblems([{ id: 'gin' }, { id: 'ration' }, { id: 'pale-grain' }], { cells: [cell('gin'), cell('pale-grain', 12), cell('old-coin')] })).toEqual([
+      'items[1] (ration): no 16 px cell "ration" in item-icons; ART adds it (art-director)',
+      'items[2] (pale-grain): its item-icons cell is 12 × 12 px, not 16 × 16; ART redraws it (art-director)',
+      'items: item-icons has a cell "old-coin" and no item has that id; ART removes the cell (art-director), or MAIN adds the item (lead-dev)',
+    ]);
+  });
+
   it('has one 16 px cell per item in items.json, weapons included (#247: the rack panel and pack draw them), named by its id, and no other', () => {
-    expect(itemIconsSheet.cells.map((c) => c.name).sort()).toEqual(ITEMS.map((i) => i.id).sort());
-    for (const c of itemIconsSheet.cells) expect([c.name, c.w, c.h]).toEqual([c.name, 16, 16]);
+    // One line per fault, in the content format, naming who fixes it (docs/design/content.md): an icon is ART's.
+    expect(itemIconProblems(ITEMS, itemIconsSheet)).toEqual([]);
+    expect(itemIconsSheet.cells).toHaveLength(ITEMS.length);
     expect(engineSheetMeta(itemIconsSheet).tinted).toBe(false);
   });
 });

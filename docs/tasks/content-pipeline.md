@@ -81,6 +81,8 @@ Each is one session or less, on its own branch from the latest `main`, one PR, `
 
 ### CP1. The check: registry, command, message format, rooms (size M)
 
+Done in session 2026-12-10-1545 (#257); what was built is described in `docs/design/content.md`. Two things the plan did not spell out, decided there: `rooms.json`'s cap is `maxCols` 64 and `maxRows` 64, and a template needs at least one door (a room nobody can leave ends the run).
+
 - `content.ts` (`CONTENT_FILES`), `content-checks.ts` (the shared helpers), the `content:check` CLI and root script, the "every data file is registered" test.
 - `validateRoomsData` with §4's rules, loaded through the same pattern; `data.ts` exports the validated templates; `roomFromTemplate` no longer pads.
 - The item icon check moves from a bare `expect` to a problem in the §2 format naming ART; `creationProblems` and `skills.json`'s loader return the `{ ok, problems }` shape.
@@ -89,6 +91,8 @@ Each is one session or less, on its own branch from the latest `main`, one PR, `
 - Depends on: #204 (the Ration) merged, since both touch `items.ts`.
 
 ### CP2. Script lines with slots (size M)
+
+Done in session 2026-12-10-1545 (#258); what was built is described in `docs/design/content.md` ("Script lines"). Decided there, beyond this plan: a seventh speaker, `ui` (the game's own cards, panels and screens), since the card's title, its lines and the SLEEP button are nobody's voice; five more slot kinds the three tables needed (`items`, `item-count`, `skill`, `charge`, `line`); a line that differs between one and several is two lines the game chooses between (`writFadedOne`, `writFadedMany`), never a choice written into the text; and a script file's module lists the lines the game shows and the slots it fills in each, so a slot used where nothing fills it fails the check instead of the screen. The joiner between the skills on the card's skills line (`SKILL_JOIN`) stays in code: it is no line.
 
 - `script.ts`: the speakers, the line parser (from `kesh.ts`, which then uses it with its own extra fields), `fillLine`, the slot kinds and the "every value the slot can take" check.
 - `data/script/away.json`: `AWAY_TEXT`, `SLEEP_TEXT` and `TOAST_TEXT` as data; `away.ts` builds the same strings from it. A test pins today's output for a set of inputs (every station kind, one and several baskets, the Writ lit, dark and faded, every skill) and must pass unchanged before and after.

@@ -2,7 +2,8 @@
 
 The generator's S frames 1 and 2 (sit_lie.py) drew the body from the feet end, reading as sitting with the
 cloak spread. These two are drawn here, pixel by pixel, in the sheet's own colours: the body lying along the
-cell's vertical, the head up (towards the post), the feet towards the viewer, soles on row 53.
+cell's vertical, the head up (towards the post), the feet towards the viewer, soles on the cell's row 63 (row 53 of the
+64 x 64 canvas that sits at y 10; #292 moved the drawing down 10 rows, it had been drawn on cell row 53 and floated).
 
     lie_down S 1 = halfway down: head and shoulders still raised and a little forward, eyes open, the near
                    hand propping at the side, left knee drawn up (shorter leg)
@@ -21,6 +22,7 @@ OUT = ROOT / "art/clean/kindled-ash-sheathed/lie_down/south"
 C = {"o": "#1c2147", "d": "#2a2540", "h": "#4a4e57", "t": "#7d8794", "p": "#5b5478", "s": "#8c7f6e",
      "k": "#5e5448", "w": "#e8e2d6", "a": "#d8b24a", "b": "#a8743a"}
 CX = 48
+DROP = 10  # the drawing's coordinates are the canvas's (soles row 53); the cell's soles row is 63
 N4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 
@@ -54,8 +56,8 @@ class Canvas:
         im = Image.new("RGBA", (96, 80), (0, 0, 0, 0))
         for (x, y), k in self.g.items():
             h = C[k]
-            im.putpixel((x, y), tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
-        assert im.getbbox()[3] == 54, im.getbbox()
+            im.putpixel((x, y + DROP), tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) + (255,))
+        assert im.getbbox()[3] == 64, im.getbbox()
         im.save(path)
 
 

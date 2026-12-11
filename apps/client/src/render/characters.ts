@@ -8,7 +8,7 @@ import {
   type SpriteSheet,
   type SpriteSheetName,
 } from '@iot/shared';
-import { SUB, type HuskKind, type Params, type Run } from '@iot/sim';
+import { SUB, type EnemyKind, type Params, type Run } from '@iot/sim';
 import type { Session } from '../game/session.js';
 import { Palette } from '../palette.js';
 import {
@@ -63,7 +63,7 @@ export function sheathedSheetFor(
   return own !== PLAYER_SHEATHED_SHEET && loaded(own) ? own : PLAYER_SHEATHED_SHEET;
 }
 
-const HUSK_SHEET: Record<HuskKind, SpriteSheetName> = {
+const HUSK_SHEET: Record<EnemyKind, SpriteSheetName> = {
   peeling: 'husk-peeling',
   nutshell: 'husk-nutshell',
 };
@@ -188,7 +188,7 @@ export class CharacterSprites {
   }
 
   /** The sim removed a Husk: keep its sprite for the death animation at its last position. */
-  huskDied(id: number, kind: HuskKind, x: number, y: number): void {
+  huskDied(id: number, kind: EnemyKind, x: number, y: number): void {
     const prev = this.husks.get(id);
     const sheet = spriteSheets[HUSK_SHEET[kind]];
     const death = sheet.anims.death;
@@ -313,7 +313,7 @@ export class CharacterSprites {
     // The Husks.
     const seen = new Set<number>();
     this.huskPoses = [];
-    for (const h of s.husks) {
+    for (const h of s.enemies) {
       seen.add(h.id);
       let entry = this.husks.get(h.id);
       if (!entry) {

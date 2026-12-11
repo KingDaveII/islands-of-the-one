@@ -66,6 +66,15 @@ export const PACK_ROWS = PACK_SLOTS / PACK_COLS;
 /** One drawn cell: an item and the count in that cell, or empty. */
 export type Cell = PackSlot | null;
 
+/**
+ * How a grid cell draws as the kit's slot (`itemSlot` in render/ui.ts; #248, UI kit gap G8): lit while it holds a
+ * stack and sunken when empty, its frame in focus while it is pointed at (the pointer over it, or the keys' or the
+ * pad's focus on it), holding something or not.
+ */
+export function cellSlot(cell: Cell, pointed: boolean): { empty: boolean; ready: boolean } {
+  return { empty: cell === null, ready: pointed };
+}
+
 /** The two consumable slots under the pack (Q / F, the `item1` and `item2` bindings). */
 export const CONSUMABLE_SLOTS = ['item1', 'item2'] as const;
 

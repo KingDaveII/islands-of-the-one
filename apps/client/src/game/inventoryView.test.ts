@@ -1,6 +1,7 @@
-import { controlsData, defaultTuning, PACK_SLOTS, slotsFor, type ControlAction, type InventoryResponse } from '@iot/shared';
+import { controlsData, defaultTuning, ITEMS, PACK_SLOTS, slotsFor, type ControlAction, type InventoryResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  cellSlot,
   effectLine,
   cycleSlot,
   EMPTY_INVENTORY,
@@ -168,7 +169,7 @@ describe('the inventory screen layout', () => {
       text: 'Heavy, dense and faintly warm. Good for walls, hearths and anything that has to stay put.',
       count: '50 in pack',
       effect: null,
-      from: null,
+      from: 'From: stone outcrop',
     });
     expect(tooltipLines('wild-sliver', 3, 'store')).toMatchObject({
       kind: 'Sparkglass',
@@ -297,6 +298,17 @@ describe('the inventory screen layout', () => {
   });
 });
 
+describe('the grid cells as the kit slot (#248)', () => {
+  it('is lit while it holds a stack, sunken when empty, its frame in focus only while pointed at', () => {
+    const cell = { itemId: 'twisted-log', quantity: 3 };
+    expect(cellSlot(cell, false)).toEqual({ empty: false, ready: false });
+    expect(cellSlot(cell, true)).toEqual({ empty: false, ready: true });
+    expect(cellSlot(null, false)).toEqual({ empty: true, ready: false });
+    // An empty cell under the focus still shows where the focus is.
+    expect(cellSlot(null, true)).toEqual({ empty: true, ready: true });
+  });
+});
+
 describe('the Words tab (M2 Task 5)', () => {
   it('shows no items, and one row per known tile with its letters, say, meaning, slot and element, in the order learned', () => {
     expect(filterTab(inventory.store, 'words')).toEqual([]);
@@ -400,7 +412,9 @@ describe('the consumable slots', () => {
     // Not a consumable, or no heal in the tuning: no number line.
     expect(effectLine('black-stone')).toBeNull();
     expect(effectLine('later-thing')).toBeNull();
-    expect(tooltipLines('black-stone', 1, 'pack').from).toBeNull();
+    // Every item has its From line (#290); one the data does not know has none.
+    for (const item of ITEMS) expect(tooltipLines(item.id, 1, 'pack').from, item.id).toBe(`From: ${item.from}`);
+    expect(tooltipLines('later-thing', 1, 'pack').from).toBeNull();
   });
 });
 

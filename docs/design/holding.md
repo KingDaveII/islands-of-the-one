@@ -328,7 +328,9 @@ the Kindled and stops at the layout's edges.
 action cluster holds the USE button alone, over the pack button, whenever a prompt is up (the prompt shows its verb
 alone on touch); the **gear**, top right, is the `menu` binding: it closes what is open, else leaves for the start
 screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
-left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. The pad's
+Options is that `back()` too while nothing is open, so it leaves for the start screen as Esc does; with a panel, the
+talk box or build mode open it stays a confirm and Circle backs out (#294, [controls.md](controls.md) §6). **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control
@@ -344,7 +346,7 @@ headway gives up. Any stick or key, a new tap or anything opening stops the walk
 reach is still used. The server is never asked where the Kindled is.
 
 **Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
-the inventory; Esc, Circle or the gear backs out, all from `controls.json`): Use on the Writ post opens the Writ panel, or the Name screen first
+the inventory; Esc, Circle or the gear backs out, and Options with nothing open, the keys from `controls.json`): Use on the Writ post opens the Writ panel, or the Name screen first
 while the island has no Name (§9); Use on the holding store opens the inventory with the store pane; Use on the
 weapon rack opens the rack panel (§14);
 Use on a tree or the outcrop opens a small station panel
@@ -383,7 +385,7 @@ panel at the three window sizes.
 - **Task 7, sleep, the away card and toasts:** done (§13); sleep sits, then lies down where the sheathed sheet has
   `sit` and `lie_down` (#275; Ash's has both). What stays for later: the other Remembrances' `sit` and `lie_down`
   rows (their sheets fall back to the sit, or to `idle`, held); visitors, the Board and Hearth-warm join the card in later
-  milestones, and LORE's fold line waits for them; the UI kit restyles the card and the strip.
+  milestones, and LORE's fold line waits for them. The card and the strip are in the M2 UI kit's look (#248).
 - **Visits and voyages:** `inRange(kindled, station)` and `canReachStore(kindled)`.
 
 ## 8. Tests and shots
@@ -554,7 +556,8 @@ the menu's focus, the pointer hovers and clicks a row.
 
 **The lines** live in [`packages/shared/data/kesh.json`](../../packages/shared/data/kesh.json), validated on
 load (`validateKeshData`), LORE's and GAME DESIGN's word for word; every line passes `DRAWABLE_CHARS`, and a
-character the fonts lack fails the test by name instead of changing the text. A line is
+character the fonts lack fails the test by name instead of changing the text. Each line is read by the shared line
+parser ([`content.md`](content.md), "Script lines"); Kesh's lines carry no slots. A line is
 `{ who: kesh | narrator | hint, text }`, optionally with a `toss` (`sliver`, `word` or `seeds`: the thrown
 thing leaves his hand on that line), an `only` (`first-sliver`: shown only while his first sliver hasn't been
 given; `tide-taken`: only while the first has been given and the tide's isn't due, "One a tide. I'm a
@@ -927,10 +930,16 @@ M2 Task 7 (GAME DESIGN, "Holding & village", "Spaces and interaction", the M2 sc
 LORE's lines, Lore §14.22, 2026-10-19; ART's "→" glyph and toast glyph sheet, #109; the no-fade rule of the decision
 log, 2026-10-15; MAIN's decisions of 2026-10-19). Numbers in `holding.json`, validated with the rest: `awayCardMinMs`
 (1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepLieMs` (1000), `sleepMs` (1500). A tide is 24 h of
-server time (`TIDE_MS` in [`packages/shared/src/away.ts`](../../packages/shared/src/away.ts), which holds every line
-of text the card, the sleep screen and the toasts show, `AWAY_TEXT`, `SLEEP_TEXT`, `TOAST_TEXT`, LORE's and GAME
-DESIGN's word for word, read by the tests). The UI kit isn't in yet: the card and the strip are the existing panel
-style, laid out as GAME DESIGN describes and with ART's glyph placement, for the kit to restyle.
+server time (`TIDE_MS`). Every line of text the card, the sleep screen and the toasts show is data, in
+[`packages/shared/data/script/away.json`](../../packages/shared/data/script/away.json): LORE's and GAME DESIGN's word
+for word, as script lines with slots ([`content.md`](content.md), "Script lines"), validated on load.
+[`packages/shared/src/away.ts`](../../packages/shared/src/away.ts) reads them as `AWAY_TEXT`, `SLEEP_TEXT` and
+`TOAST_TEXT`, fills the slots and decides which line is shown when; `packages/shared/test/away-pin.test.ts` pins what
+they say. The card and the strip draw with the parts of
+ART's M2 UI kit ([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md); checked against it in #248, gap
+G8): the card is the kit's full `panel()` with its lines and, over the muted hint, the rim `divider()`; the strip is
+the plain `panel()` of a HUD cluster, with no divider since a toast is one line. Both are laid out as GAME DESIGN
+describes, with ART's glyph placement.
 
 **Sleep** (GAME DESIGN: "Lying down by the Writ post is the in-world log-out; the hint says so plainly. It is the
 SLEEP button at the foot of the Writ panel, with no spot or prompt of its own"). A **SLEEP** button at the foot of
@@ -1000,7 +1009,7 @@ each only when it has something to say:
    the island is unnamed (its Writ has nothing to say yet).
 
 Six lines at most, which M2 never passes (the time away, three kinds, the skills, the Writ). LORE's fold line, "More
-is waiting at the stations.", sits in `AWAY_TEXT` for the milestones that bring visitors, the Board and Hearth-warm,
+is waiting at the stations.", sits in `away.json` (`AWAY_TEXT.MORE`) for the milestones that bring visitors, the Board and Hearth-warm,
 and is not drawn. Every line passes `isDrawable` and the banned-names test (`packages/shared/test/away.test.ts`).
 
 **Plot labels** (LORE, the same decision): "A station is called by its Virtue's epithet and its kind, so a field named
@@ -1138,7 +1147,11 @@ LORE's `Taken` (highlighted); an owned weapon that can fight, LORE's **TAKE** bu
 yet, greyed, with LORE's `Your hands aren't ready for this one yet.` under its kit; a weapon not owned has no row. In M2
 the panel shows one row, the Hookblade, Taken. TAKE is `POST /api/holding/rack/choose`; the rows redraw from the answer,
 never ahead of it; a refusal is one line in the panel's footer with the inventory's blink-and-hold timing (panel refusals
-stay panel lines). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
+stay panel lines). The footer (a divider and that line, 22 UI px) is there only for a refusal's life, from its arrival
+through its blinks until the line has gone (#295): without one the panel ends its padding under the last row, with no
+blank strip. The panel's top stays where the panel without a footer is centred, so the footer grows it downward and
+nothing above moves (it moves up only if the footer would pass the frame's bottom; `rackPanelHeight` and `rackPanelTop`
+in `game/rackView.ts`). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
 closes; keys the same with the arrows, Enter and Esc; the mouse clicks a row or its button, touch taps them. GAME
 DESIGN's row reuses the book's Found-weapons line, `It needs a smith who knows it`, for the not-ready state; in the book
 that line is for a *rusted* weapon of a kind the game can't play yet, so the rack shows LORE's line and GAME DESIGN's is
@@ -1182,8 +1195,9 @@ material on it and a second Hookblade, choose: ok, `not-owned`, `not-ready`, `ba
 resolved when null or stale, migration 0010, the inventory view without weapons, `runWeaponRefusal`'s not-owned and
 not-taken), `runs.test.ts` (a run's start gives the kit once and refuses a weapon off the rack, recording no run and writing no more than the kit) and `holding.postgres.test.ts` (first
 requests racing give the kit once); `apps/client/src/game/rackView.test.ts` (the rows and their states, the focus, the
-start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
+panel's height with and without the footer and its top, the start screen's weapon from an answer and its fallback), `serverRun.test.ts` (a rack refusal of a start stops the run), `keshTalk.test.ts` (the topic in the menu).
 `tools/screenshots-m2-8.mjs` runs it end to end (shots: `docs/screenshots/m2-8/`): the rack beside the post with the Use
 prompt, the panel with the Hookblade Taken and its kit line, a refusal in the footer (`keelmaul` chosen: `not-owned`), the
 start screen with the chosen weapon and "Taken from your weapon rack.", Kesh's "The rack" topic, and a run started from it
-with that weapon.
+with that weapon. `tools/screenshots-295.mjs` shoots the panel without a footer and with a refusal's footer, and checks the footer
+gone with its line (`docs/reports/media/2026-12-10-1545/`).

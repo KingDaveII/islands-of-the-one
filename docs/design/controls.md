@@ -149,7 +149,7 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   on the mouse in mouse mode and on the pad aim in pad mode (§3).
 - **Menus**: the OS cursor shows in mouse mode and hides in pad mode. They stay navigable on the
   pad with a fixed convention (`MENU_BUTTONS` in `gamepad.ts`, not bindings): Cross or Start
-  confirms (in a run Start, Options, only arms leaving, §6), Circle goes back, Triangle opens the controls screen from the start screen, Square the inventory screen
+  confirms (in a run Start, Options, only arms leaving, and on the holding with nothing open it is the menu, §6), Circle goes back, Triangle opens the controls screen from the start screen, Square the inventory screen
   (the `inventory` binding, I and the DualSense Touchpad, opens and closes it too; on the inventory screen
   Cross moves a stack, Square one item, L1/R1 switch tabs, Triangle toggles a consumable's slot and R3 sorts, R on the
   keyboard (#245: GAME DESIGN named Triangle or R; Triangle was already the slot toggle, so R3, which is free on that
@@ -284,8 +284,20 @@ release (`padEdgeState`). Esc and Options are bound to nothing else in a run (do
 never reaches the sim: no preset binds Start and no keyboard action but `menu` binds Esc (tested in
 `game/tapAgain.test.ts`), and the run scene never reads Start as a menu confirm. The room counter hides while the line
 shows only when the touch layer draws (its line sits on the counter's row); off touch it stays, whatever armed the
-line. The holding is unchanged: there Esc backs out through the menu. Leaving will count as a death once deaths cost
-the pack.
+line. Leaving will count as a death once deaths cost the pack.
+
+**The menu on the holding: the gear, Esc and Options** (GAME DESIGN, Controls → Menu; #294). The holding has no leave
+rule: the gear and Esc are `back()`, which closes what is open (the Name screen, the talk box, a panel, build mode's
+ghost, then build mode), else leaves for the start screen, the menu until the game has another. The pad's Options
+(`MENU_BUTTONS.options`) is that same `back()` **while nothing is open** over the holding (`holdingPadMenu` in
+`game/gamepad.ts`; "open" is the scene's `modalOpen`: a panel, the Name screen, the talk box, build mode, the sleep
+or the seal), so one press leaves for the start screen. With something open Options stays what the menu convention
+makes it there (§5), the confirm that presses the panel's focus, and Circle is the pad's way out; the away card
+still closes on any button and does nothing else. The press is an edge (`padEdges`): Options already held when the
+scene starts or resumes (the press that left a run, or came back from the inventory) counts only after its release,
+and a held button does not repeat. No preset binds Options, so the press never reaches the roam (tested in
+`game/gamepad.test.ts`, played by the smoke test). On the start screen Options is START RUN ([`holding.md`](holding.md)
+§6), so the press that left the holding must be let go before the next one starts a run.
 
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,
 `overscroll-behavior: none`, no long-press callout or text selection, no tap flash), the form inputs opting back

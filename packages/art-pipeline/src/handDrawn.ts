@@ -20,6 +20,14 @@ import { PipelineError } from './errors.js';
  * py/trace.py) and pins, per script, the hash of every repo file it read (itself and its imports
  * included) and wrote. The check compares those hashes with the files: a script changed without
  * rerunning it, an input changed under it, or a drawn file edited by hand all fail `pnpm check`.
+ *
+ * A JSON input the scripts use only part of (items.json for its ids, palette.json for its tokens) is
+ * pinned by that part alone: the lock's `jsonFields` names the part, the pinned hash is the hash of the
+ * part, and art:pin runs the scripts against the part and nothing else, so what lies outside it cannot
+ * have reached a drawn pixel (#288). A price change then needs no re-pin; a new item id does.
+ *
+ * The scripts are every .py under art/clean/ and under the lock's `roots`: the other places a Python
+ * generator with committed outputs lives (art/raw/, tools/, the test fixtures, docs/tasks/; #289).
  */
 export const HAND_DRAWN_LOCK = 'packages/art-pipeline/hand-drawn.lock.json';
 export const SCRIPT_DIR = 'art/clean';
@@ -33,8 +41,18 @@ export interface PinnedScript {
 }
 
 export interface HandDrawnLock {
+  /**
+   * Where scripts live besides art/clean/: repo-relative folders (every .py under them) or single .py
+   * files. Edited by hand, kept by art:pin.
+   */
+  roots: string[];
   /** scripts not pinned, each with the reason (a one-off pass that takes arguments, a report-only tool) */
   skip: Record<string, string>;
+  /**
+   * JSON inputs pinned by a part: repo path → the fields that count (`pinnedPart`). Edited by hand,
+   * kept by art:pin; a file not listed is pinned whole.
+   */
+  jsonFields: Record<string, string[]>;
   scripts: Record<string, PinnedScript>;
 }
 
@@ -59,20 +77,96 @@ export function fileHash(path: string, bytes: Buffer): string {
   return sha256(Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1'));
 }
 
-/** Every .py under art/clean/, repo-relative, sorted. */
-export function scriptPaths(root: string): string[] {
-  const out: string[] = [];
+/**
+ * The part of a parsed JSON file that `fields` name, or undefined when they name nothing in it. A field
+ * is a path of keys joined by `/`, where `*` stands for every key of an object or every element of an
+ * array: items, `*`, id (joined by `/`) is the id of every item, `tokens` the whole tokens object. The part keeps the
+ * file's shape and order: an object keeps its named keys in file order, an array keeps its length (an
+ * element no field reaches becomes null), so a reordered or added element is a change.
+ */
+export function pinnedPart(value: unknown, fields: string[]): unknown {
+  const walk = (v: unknown, paths: string[][]): unknown => {
+    if (paths.some((p) => p.length === 0)) return v;
+    const under = (key: string | null) =>
+      paths.filter((p) => p[0] === '*' || p[0] === key).map((p) => p.slice(1));
+    if (Array.isArray(v)) {
+      const tails = under(null);
+      if (!tails.length) return undefined;
+      const kept = v.map((el) => walk(el, tails));
+      return kept.some((el) => el !== undefined) ? kept.map((el) => el ?? null) : undefined;
+    }
+    if (typeof v !== 'object' || v === null) return undefined;
+    const kept: [string, unknown][] = [];
+    for (const [key, child] of Object.entries(v)) {
+      const tails = under(key);
+      const part = tails.length ? walk(child, tails) : undefined;
+      if (part !== undefined) kept.push([key, part]);
+    }
+    return kept.length ? Object.fromEntries(kept) : undefined;
+  };
+  return walk(
+    value,
+    fields.map((f) => f.split('/')),
+  );
+}
+
+/** The text of a file's pinned part: what art:pin gives a script in place of the file, and what is hashed. */
+export function pinnedPartText(bytes: Buffer, fields: string[]): string {
+  return JSON.stringify(pinnedPart(JSON.parse(bytes.toString('utf8')), fields) ?? null);
+}
+
+/**
+ * The hash pinned for a file a script read: of its `jsonFields` part when it has one, else of the whole
+ * file (`fileHash`). A file that should have a part and no longer parses has a hash no pin matches.
+ */
+export function pinnedHash(path: string, bytes: Buffer, lock: HandDrawnLock): string {
+  const fields = lock.jsonFields[path];
+  if (!fields) return fileHash(path, bytes);
+  try {
+    return sha256(Buffer.from(pinnedPartText(bytes, fields)));
+  } catch {
+    return 'not valid JSON';
+  }
+}
+
+/** Folders a walk never enters: caches, installed packages, build output, git's own files. */
+const NOT_WALKED = new Set(['__pycache__', 'node_modules', 'dist', '.git']);
+
+/**
+ * Every .py under art/clean/ and under `roots` (a folder, or one .py file), repo-relative, sorted, each
+ * once. A root that does not exist adds nothing (`checkHandDrawn` reports it).
+ */
+export function scriptPaths(root: string, roots: string[] = []): string[] {
+  const out = new Set<string>();
   const walk = (dir: string) => {
     for (const name of readdirSync(dir).sort()) {
-      if (name === '__pycache__' || name === 'node_modules') continue;
+      if (NOT_WALKED.has(name)) continue;
       const abs = join(dir, name);
       if (statSync(abs).isDirectory()) walk(abs);
-      else if (name.endsWith('.py')) out.push(toPosix(relative(root, abs)));
+      else if (name.endsWith('.py')) out.add(toPosix(relative(root, abs)));
     }
   };
-  const top = join(root, SCRIPT_DIR);
-  if (existsSync(top)) walk(top);
-  return out.sort();
+  for (const top of [SCRIPT_DIR, ...roots]) {
+    const abs = join(root, top);
+    if (!existsSync(abs)) continue;
+    if (statSync(abs).isDirectory()) walk(abs);
+    else if (top.endsWith('.py')) out.add(top);
+  }
+  return [...out].sort();
+}
+
+/** A root is a repo-relative posix path that stays in the repo: no leading `/`, no `.` or `..` part, no `\`. */
+function isRoots(v: unknown): v is string[] {
+  return (
+    Array.isArray(v) &&
+    v.every(
+      (r) =>
+        typeof r === 'string' &&
+        !r.includes('\\') &&
+        r.split('/').every((part) => part !== '' && part !== '.' && part !== '..'),
+    ) &&
+    new Set(v).size === v.length
+  );
 }
 
 function isRecordOfStrings(v: unknown): v is Record<string, string> {
@@ -84,10 +178,25 @@ function isRecordOfStrings(v: unknown): v is Record<string, string> {
   );
 }
 
+function isJsonFields(v: unknown): v is Record<string, string[]> {
+  return (
+    typeof v === 'object' &&
+    v !== null &&
+    !Array.isArray(v) &&
+    Object.entries(v).every(
+      ([path, fields]) =>
+        path.toLowerCase().endsWith('.json') &&
+        Array.isArray(fields) &&
+        fields.length > 0 &&
+        fields.every((f) => typeof f === 'string' && f !== '' && f.split('/').every(Boolean)),
+    )
+  );
+}
+
 /** Reads the lock; a root without one (a test fixture without scripts) has an empty lock. */
 export function readLock(root: string): HandDrawnLock {
   const abs = join(root, HAND_DRAWN_LOCK);
-  if (!existsSync(abs)) return { skip: {}, scripts: {} };
+  if (!existsSync(abs)) return { roots: [], skip: {}, jsonFields: {}, scripts: {} };
   let json: unknown;
   try {
     json = JSON.parse(readFileSync(abs, 'utf8'));
@@ -96,8 +205,16 @@ export function readLock(root: string): HandDrawnLock {
   }
   const bad = () => new PipelineError(`${HAND_DRAWN_LOCK} is malformed: rerun pnpm art:pin --all`);
   if (typeof json !== 'object' || json === null) throw bad();
-  const { skip = {}, scripts = {} } = json as Record<string, unknown>;
+  const { roots = [], skip = {}, jsonFields = {}, scripts = {} } = json as Record<string, unknown>;
   if (!isRecordOfStrings(skip) || typeof scripts !== 'object' || scripts === null) throw bad();
+  if (!isRoots(roots))
+    throw new PipelineError(
+      `${HAND_DRAWN_LOCK}: roots must list repo-relative folders or .py files such as "tools", each once, without a trailing slash`,
+    );
+  if (!isJsonFields(jsonFields))
+    throw new PipelineError(
+      `${HAND_DRAWN_LOCK}: jsonFields must map a .json path to a list of fields such as "items/*/id"`,
+    );
   const pinned: Record<string, PinnedScript> = {};
   for (const [path, entry] of Object.entries(scripts)) {
     if (typeof entry !== 'object' || entry === null) throw bad();
@@ -105,7 +222,7 @@ export function readLock(root: string): HandDrawnLock {
     if (!isRecordOfStrings(reads) || !isRecordOfStrings(writes)) throw bad();
     pinned[path] = { reads, writes };
   }
-  return { skip, scripts: pinned };
+  return { roots, skip, jsonFields, scripts: pinned };
 }
 
 function sorted<T>(rec: Record<string, T>): Record<string, T> {
@@ -121,7 +238,9 @@ export function formatLock(lock: HandDrawnLock): string {
       ]),
     ),
   );
-  return `${JSON.stringify({ skip: sorted(lock.skip), scripts }, null, 2)}\n`;
+  const jsonFields = sorted(lock.jsonFields);
+  const roots = [...lock.roots].sort();
+  return `${JSON.stringify({ roots, skip: sorted(lock.skip), jsonFields, scripts }, null, 2)}\n`;
 }
 
 /** The scripts that only other scripts import (read by a pinned script, not pinned themselves). */
@@ -131,8 +250,9 @@ function libraries(lock: HandDrawnLock, all: string[]): Set<string> {
 }
 
 /**
- * The art:check half: every script under art/clean/ is pinned, skipped or imported by a pinned one, and
- * every file a pinned script read or wrote still has the pinned hash. One message per problem.
+ * The art:check half: every script under art/clean/ and the lock's `roots` is pinned, skipped or imported by a pinned one, and
+ * every file a pinned script read or wrote still has the pinned hash (for a `jsonFields` input, the hash
+ * of its pinned part). One message per problem.
  */
 export function checkHandDrawn(root: string): string[] {
   let lock: HandDrawnLock;
@@ -143,8 +263,17 @@ export function checkHandDrawn(root: string): string[] {
     return [...e.problems];
   }
   const problems: string[] = [];
-  const all = scriptPaths(root);
+  const all = scriptPaths(root, lock.roots);
   const libs = libraries(lock, all);
+  for (const top of lock.roots) {
+    const abs = join(root, top);
+    if (!existsSync(abs))
+      problems.push(`${top} is in roots of ${HAND_DRAWN_LOCK} but no longer exists: remove it`);
+    else if (!statSync(abs).isDirectory() && !top.endsWith('.py'))
+      problems.push(
+        `${top} is in roots of ${HAND_DRAWN_LOCK} but is neither a folder nor a .py file: remove it`,
+      );
+  }
   for (const path of all) {
     if (!(path in lock.scripts) && !(path in lock.skip) && !libs.has(path))
       problems.push(
@@ -157,11 +286,18 @@ export function checkHandDrawn(root: string): string[] {
         `${path} is in the skip list of ${HAND_DRAWN_LOCK} but no longer exists: remove it`,
       );
   }
+  const everyRead = new Set(Object.values(lock.scripts).flatMap((s) => Object.keys(s.reads)));
+  for (const path of Object.keys(lock.jsonFields)) {
+    if (!everyRead.has(path))
+      problems.push(
+        `${path} is in jsonFields of ${HAND_DRAWN_LOCK} but no pinned script reads it: remove it`,
+      );
+  }
   const hashes = new Map<string, string | null>();
   const hashOf = (path: string) => {
     if (!hashes.has(path)) {
       const abs = join(root, path);
-      hashes.set(path, existsSync(abs) ? fileHash(path, readFileSync(abs)) : null);
+      hashes.set(path, existsSync(abs) ? pinnedHash(path, readFileSync(abs), lock) : null);
     }
     return hashes.get(path);
   };
@@ -180,6 +316,10 @@ export function checkHandDrawn(root: string): string[] {
       else if (now === null)
         problems.push(
           `${path}, read by ${script}, is missing: restore it, or change the script and ${rerun}`,
+        );
+      else if (lock.jsonFields[path])
+        problems.push(
+          `the pinned part of ${path} (${lock.jsonFields[path].join(', ')}), read by ${script}, changed since the script was pinned: ${rerun}`,
         );
       else
         problems.push(`${path}, read by ${script}, changed since the script was pinned: ${rerun}`);
@@ -203,6 +343,8 @@ export function checkHandDrawn(root: string): string[] {
 interface Trace {
   reads: string[];
   writes: string[];
+  /** `jsonFields` files the script read whole, around the copy art:pin serves (py/trace.py) */
+  unserved?: string[];
 }
 
 /** Orders scripts so that one reading another's output runs after it (a cycle keeps the given order). */
@@ -260,22 +402,79 @@ function gitIgnored(root: string, paths: string[]): Set<string> {
   return new Set(r.stdout.split('\n').filter(Boolean));
 }
 
-function trace(root: string, script: string, python: string): Trace {
+/**
+ * Writes the pinned part of every `jsonFields` file into `dir` and returns the tracer's map of them
+ * (`dir/served.json`: absolute path → absolute path of the copy a script gets instead).
+ */
+function servePinnedParts(root: string, lock: HandDrawnLock, dir: string): string {
+  const served: Record<string, string> = {};
+  const problems: string[] = [];
+  Object.entries(lock.jsonFields).forEach(([path, fields], i) => {
+    const abs = join(root, path);
+    if (!existsSync(abs)) {
+      problems.push(`${path} is in jsonFields of ${HAND_DRAWN_LOCK} but does not exist`);
+      return;
+    }
+    let json: unknown;
+    try {
+      json = JSON.parse(readFileSync(abs, 'utf8'));
+    } catch (e) {
+      problems.push(`${path} is not valid JSON: ${(e as Error).message}`);
+      return;
+    }
+    for (const field of fields) {
+      if (pinnedPart(json, [field]) === undefined)
+        problems.push(
+          `${path} has nothing at ${field}, a field of its jsonFields in ${HAND_DRAWN_LOCK}`,
+        );
+    }
+    const copy = join(dir, `part-${i}.json`);
+    writeFileSync(copy, JSON.stringify(pinnedPart(json, fields) ?? null));
+    served[abs] = copy;
+  });
+  if (problems.length) throw new PipelineError(problems);
+  const map = join(dir, 'served.json');
+  writeFileSync(map, JSON.stringify(served));
+  return map;
+}
+
+function trace(
+  root: string,
+  script: string,
+  python: string,
+  lock: HandDrawnLock,
+  served: string,
+): Trace {
   const dir = mkdtempSync(join(tmpdir(), 'art-pin-'));
   try {
     const out = join(dir, 'trace.json');
-    const r = spawnSync(python, [join(root, TRACER), join(root, script), out], {
+    const r = spawnSync(python, [join(root, TRACER), join(root, script), out, served], {
       cwd: root,
       encoding: 'utf8',
     });
     if (r.error) throw new PipelineError(`art:pin needs ${python} with Pillow: ${r.error.message}`);
+    const parts = Object.entries(lock.jsonFields).map(([p, f]) => `${p} (${f.join(', ')})`);
     if (r.status !== 0) {
       throw new PipelineError([
         `${script} failed (exit ${r.status}):`,
         ...r.stderr.trimEnd().split('\n').slice(-12),
+        ...(parts.length
+          ? [
+              `(a script sees only the jsonFields part of ${parts.join(' and ')}; if it needs more, add the field in ${HAND_DRAWN_LOCK})`,
+            ]
+          : []),
       ]);
     }
-    return JSON.parse(readFileSync(out, 'utf8')) as Trace;
+    const t = JSON.parse(readFileSync(out, 'utf8')) as Trace;
+    const whole = inRepo(root, t.unserved ?? []);
+    if (whole.length)
+      throw new PipelineError(
+        whole.map(
+          (p) =>
+            `${script} read ${p} without open() or read_text(), so it saw more than the file's jsonFields part: read it with open(), or remove ${p} from jsonFields in ${HAND_DRAWN_LOCK}`,
+        ),
+      );
+    return t;
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -297,9 +496,12 @@ function inRepo(root: string, paths: string[]): string[] {
     );
 }
 
-/** The scripts an art:pin argument names: a script's path, or a folder under art/clean/ (all its scripts). */
+/**
+ * The scripts an art:pin argument names: a script's path, or a folder (its repo path, or its path under
+ * art/clean/) for all its scripts. `--all` is every script under art/clean/ and the lock's roots.
+ */
 export function resolveTargets(args: string[], root: string, lock: HandDrawnLock): string[] {
-  const all = scriptPaths(root);
+  const all = scriptPaths(root, lock.roots);
   if (args.includes('--all')) return all.filter((p) => !(p in lock.skip));
   const out = new Set<string>();
   const libs = libraries(lock, all);
@@ -308,7 +510,10 @@ export function resolveTargets(args: string[], root: string, lock: HandDrawnLock
     const hits = all.filter(
       (p) => p === a || p.startsWith(`${a}/`) || p.startsWith(`${SCRIPT_DIR}/${a}/`),
     );
-    if (!hits.length) throw new PipelineError(`${arg} names no script under ${SCRIPT_DIR}/`);
+    if (!hits.length)
+      throw new PipelineError(
+        `${arg} names no script under ${SCRIPT_DIR}/ or the roots of ${HAND_DRAWN_LOCK}`,
+      );
     for (const h of hits) {
       if (h in lock.skip) continue;
       // a library: rerun the scripts that import it
@@ -361,23 +566,40 @@ export function pin(
   const scripts = withDependents(targets, lock);
   let traces: Record<string, Trace> = {};
   let order = runOrder(scripts, lock.scripts);
-  for (let pass = 0; pass < 3; pass++) {
-    traces = {};
-    for (const script of order) {
-      const t = trace(root, script, python);
-      const writes = inRepo(root, t.writes);
-      traces[script] = { reads: inRepo(root, t.reads).filter((p) => !writes.includes(p)), writes };
+  const partsDir = mkdtempSync(join(tmpdir(), 'art-pin-parts-'));
+  try {
+    const served = servePinnedParts(root, lock, partsDir);
+    for (let pass = 0; pass < 3; pass++) {
+      traces = {};
+      for (const script of order) {
+        const t = trace(root, script, python, lock, served);
+        const writes = inRepo(root, t.writes);
+        // the parts were cut before the run, so a script may not rewrite a file pinned by its part
+        const rewritten = writes.filter((w) => w in lock.jsonFields);
+        if (rewritten.length)
+          throw new PipelineError(
+            `${script} writes ${rewritten.join(', ')}: a file a script writes cannot be in jsonFields of ${HAND_DRAWN_LOCK}`,
+          );
+        traces[script] = {
+          reads: inRepo(root, t.reads).filter((p) => !writes.includes(p)),
+          writes,
+        };
+      }
+      if (!outOfOrder(order, traces)) break;
+      order = runOrder(scripts, asPins(traces));
     }
-    if (!outOfOrder(order, traces)) break;
-    order = runOrder(scripts, asPins(traces));
+  } finally {
+    rmSync(partsDir, { recursive: true, force: true });
   }
 
   const allWrites = [...new Set(Object.values(traces).flatMap((t) => t.writes))];
   const ignored = gitIgnored(root, allWrites);
-  const hash = (p: string) => fileHash(p, readFileSync(join(root, p)));
+  const hash = (p: string) => pinnedHash(p, readFileSync(join(root, p)), lock);
   const done = new Set(scripts);
   const next: HandDrawnLock = {
+    roots: [...lock.roots],
     skip: { ...lock.skip },
+    jsonFields: { ...lock.jsonFields },
     scripts: Object.fromEntries(Object.entries(lock.scripts).filter(([s]) => !done.has(s))),
   };
   const result: PinResult = { pinned: [], libraries: [], changed: [] };
@@ -392,7 +614,7 @@ export function pin(
     result.pinned.push(script);
   }
   // a script that wrote nothing is a library when a pinned script imports it, else a problem
-  const libs = libraries(next, scriptPaths(root));
+  const libs = libraries(next, scriptPaths(root, lock.roots));
   const problems: string[] = [];
   for (const script of scripts) {
     if (script in next.scripts) continue;

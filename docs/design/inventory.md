@@ -8,6 +8,9 @@ authority: the client sees items and asks for moves, never changes them.
 [`packages/shared/data/items.json`](../../packages/shared/data/items.json) lists every item, in
 display order, and [`packages/shared/src/items.ts`](../../packages/shared/src/items.ts) validates it
 on load (`validateItemsData`; a bad file throws, and `packages/shared/test/items.test.ts` fails).
+`pnpm content:check items.json` says what is wrong with an edit, one line per problem, and also checks
+that every item has its 16 px cell in ART's `item-icons` sheet (`itemIconProblems`; a missing cell
+names ART). [`content.md`](content.md) has the command and the message format.
 
 | Field         | Rule                                                                                                      |
 | ------------- | --------------------------------------------------------------------------------------------------------- |
@@ -18,7 +21,7 @@ on load (`validateItemsData`; a bad file throws, and `packages/shared/test/items
 | `stackLimit`  | the most of the item one place holds (a positive integer), or `"unlimited"`; see "Places" for which apply |
 | `description` | LORE's card text, word for word, only characters the game can draw                                        |
 | `skill`       | optional: `woodcutting`, `mining`, `farming` (the gathering skills, `GATHERING_SKILLS`, which have XP) or `cooking` (the skill that makes the item; no station or XP yet) (`ITEM_SKILLS`); the tooltip's kind line names it |
-| `from`        | optional: where the item comes from, the tooltip's last line after "From: " (GAME DESIGN, Item tooltip; the Ration's `cooked from pale grain; chests`), non-empty text the game can draw; left out until written, and then the tooltip has no From line |
+| `from`        | optional: where the item comes from, the tooltip's last line after "From: " (GAME DESIGN, Item tooltip; the Ration's `cooked from pale grain; chests`), non-empty text the game can draw. Every item has one (#290): LORE's line, word for word, from the From lines table in `lore-and-setting.md` §16.3 (`items.test.ts` pins them and fails on an item without one). The validator still takes a file without it, and then the tooltip has no From line |
 | `kit`         | a weapon's moves in input order, as the rack shows them (GAME DESIGN; M2 Task 8): the Hookblade's `["Arc", "Hook-thrust", "Haul"]`. Required and non-empty on a weapon that can fight (`weaponCanFight`: unlocked in `tuning.json`'s `weaponRoster` with data in `weapons`), allowed empty on a locked one, allowed on no other kind |
 
 No id or name may use a word the glossary retires (`RETIRED_WORDS`: void, island, tether, crystal,
@@ -322,10 +325,15 @@ non-zero exit code.
 The inventory screen (`apps/client/src/scenes/InventoryScene.ts`; its layout logic, tested in node,
 in `apps/client/src/game/inventoryView.ts`) opens with I on the keyboard, the Touchpad on a DualSense
 (both the `inventory` binding in `controls.json`), the start screen's **INVENTORY** button (Square on
-the pad); Esc, Circle or I closes it. Placeholder UI in the existing panel style and BitmapText until
-ART's M2 UI kit replaces the look (not the layout logic); each cell draws the item's
+the pad); Esc, Circle or I closes it. The look is ART's M2 UI kit
+([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md)), the layout logic unchanged by it: the panes
+are `panel()`, and every cell is the kit's slot (#248, gap G8; `itemSlot` in `render/ui.ts` at 24 px, the slot the
+HUD's consumable slots and the rack panel draw; `cellSlot` in `inventoryView.ts`): lit while it holds a stack
+(a hollow-dusk frame round a hollow-below inside), sunken when empty (a hollow-below frame round hollow-deep), its
+frame in `ui-focus` under the pointer or the focus. Each cell draws the item's
 16 px icon from ART's `item-icons` sheet (#77), centred in the 24 px cell, and falls back to the item's
-initials for an item the sheet lacks.
+initials for an item the sheet lacks; its count stands bottom right inside the frame, in ink on an outline-coloured
+backing over the icon, as the consumable slots draw theirs.
 
 - **Two panes**: the **pack**, a 5 × 4 grid of its derived slots (`packSlots`, the server's order),
   each cell an icon placeholder and its count, titled with the slots used; the **store**, a scrolling
@@ -375,7 +383,7 @@ initials for an item the sheet lacks.
   this pane, then for a consumable its number line from `tuning.json`'s `consumables.<id>` (the
   Ration's "Heals 30% of your health over 5 s": `healFraction` as a whole percent, rounded as the sim's
   permille, and `durationMs` in seconds; read from the live tuning, so an F2 edit shows; never a number
-  in the code; `effectLine`), and last "From: " and the item's `from` when it has one (#271).
+  in the code; `effectLine`), and last "From: " and the item's `from` (#271; every item has one since #290), wrapped like the card text.
 - **Nothing can be destroyed**: there is no delete or drop anywhere.
 
 ## Testing

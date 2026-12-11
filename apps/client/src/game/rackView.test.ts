@@ -2,7 +2,7 @@ import { defaultTuning, hungWeaponsSheet, itemIconsSheet, ITEMS, RACK_SHEET, RAC
 import rackJson from '@iot/shared/assets/sprites/prop-weapon-rack.json' with { type: 'json' };
 import type { Tuning } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
-import { hungWeapons, moveRackFocus, rackCellLit, rackPressable, rackRows, startWeapon, weaponName } from './rackView.js';
+import { hungWeapons, moveRackFocus, rackCellLit, rackPanelHeight, rackPanelTop, rackPressable, rackRows, startWeapon, weaponName } from './rackView.js';
 
 /**
  * The weapon rack's client logic (docs/design/holding.md "The weapon rack",
@@ -76,6 +76,49 @@ describe('moveRackFocus', () => {
     expect(moveRackFocus(3, 0, -1)).toBe(2);
     expect(moveRackFocus(1, 0, 1)).toBe(0);
     expect(moveRackFocus(0, 0, 1)).toBe(0);
+  });
+});
+
+describe("the panel's height (#295)", () => {
+  // A one-line tooltip (11) and rows of 28 (the 24 px icon cell and the 4 px gap under it).
+  const tip = 11;
+  const one = [28];
+  const three = [39, 39, 39];
+
+  it('has no footer row without a refusal: the padding follows the last row', () => {
+    // 8 padding, 10 title, 3, the tooltip, 4, the 1 px divider, 6, the row without its gap, 8 padding.
+    expect(rackPanelHeight(tip, one, false)).toBe(8 + 10 + 3 + 11 + 4 + 1 + 6 + 24 + 8);
+    expect(rackPanelHeight(tip, three, false)).toBe(8 + 10 + 3 + 11 + 4 + 1 + 6 + (39 + 39 + 35) + 8);
+    // No rows (never: the kit hangs the Hookblade): still a whole panel.
+    expect(rackPanelHeight(tip, [], false)).toBe(8 + 10 + 3 + 11 + 4 + 1 + 6 + 8);
+  });
+
+  it("a refusal adds the footer: the last row's gap, 2, the divider, 4 and the one line", () => {
+    for (const rows of [one, three]) {
+      expect(rackPanelHeight(tip, rows, true) - rackPanelHeight(tip, rows, false)).toBe(4 + 2 + 1 + 4 + 11);
+    }
+    // With the footer the panel is as tall as it always was before #295.
+    expect(rackPanelHeight(tip, three, true)).toBe(8 + 10 + 3 + 11 + 4 + 1 + 6 + 117 + 2 + 1 + 4 + 11 + 8);
+  });
+
+  it('keeps its top where the panel without a footer is centred, so a refusal grows it downward', () => {
+    const frame = { y: 0, h: 270 };
+    const rest = rackPanelHeight(tip, three, false);
+    const top = rackPanelTop(frame, tip, three);
+    expect(top).toBe(Math.round(135 - rest / 2));
+    expect(top + rackPanelHeight(tip, three, true)).toBeLessThanOrEqual(270);
+    // An offset frame moves it with the frame.
+    expect(rackPanelTop({ y: 20, h: 270 }, tip, three)).toBe(top + 20);
+  });
+
+  it("moves up only when the footer would pass the frame's bottom, and never above its top", () => {
+    const tall = [60, 60, 60, 50];
+    const rest = rackPanelHeight(tip, tall, false);
+    const full = rackPanelHeight(tip, tall, true);
+    const frame = { y: 0, h: rest + 30 };
+    expect(frame.h - full).toBe(8);
+    expect(rackPanelTop(frame, tip, tall)).toBe(frame.h - full);
+    expect(rackPanelTop({ y: 5, h: full - 30 }, tip, tall)).toBe(5);
   });
 });
 

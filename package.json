@@ -15,6 +15,7 @@
     "test:e2e:smoke": "pnpm build && node tools/e2e-smoke.mjs",
     "dev": "pnpm -r --parallel dev",
     "format": "prettier --write .",
+    "content:check": "pnpm --filter @iot/shared exec tsx --conditions=source cli/content-check.ts",
     "art:build": "pnpm --filter @iot/art-pipeline exec tsx --conditions=source src/cli.ts build",
     "art:check": "pnpm --filter @iot/art-pipeline exec tsx --conditions=source src/cli.ts check",
     "art:pin": "pnpm --filter @iot/art-pipeline exec tsx --conditions=source src/cli.ts pin"

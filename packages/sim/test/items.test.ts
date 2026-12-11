@@ -10,7 +10,7 @@ import {
   type SimEvent,
 } from '../src/index.js';
 import {
-  addHusk,
+  addEnemy,
   arena,
   Button,
   retune,
@@ -35,7 +35,7 @@ describe('perfect dodge: cooldown refund', () => {
     });
     const p = r.state.player;
     p.cooldowns = [300, 100, 0];
-    addHusk(r, 'peeling', 40, {
+    addEnemy(r, 'peeling', 40, {
       action: 'windup',
       t: r.params.husks.peeling.startup - 3,
       attackDir: 2048,
@@ -199,7 +199,7 @@ describe('Nutshell shells', () => {
 
   it('the inner layer regrows 8 s after its last hit if it was not broken', () => {
     const run = arena();
-    const h = addHusk(run, 'nutshell', 60, { shell: [0, 7], sinceHit: 0 });
+    const h = addEnemy(run, 'nutshell', 60, { shell: [0, 7], sinceHit: 0 });
     const regrow = run.params.husks.nutshell.innerRegrow;
     const events = steps(run, regrow - 2);
     expect(h.shell).toEqual([0, 7]);
@@ -211,10 +211,10 @@ describe('Nutshell shells', () => {
 
   it('a broken inner layer stays broken, and the outer never regrows', () => {
     const run = arena();
-    const h = addHusk(run, 'nutshell', 60, { shell: [12, 0], sinceHit: 0 });
+    const h = addEnemy(run, 'nutshell', 60, { shell: [12, 0], sinceHit: 0 });
     steps(run, run.params.husks.nutshell.innerRegrow + 5);
     expect(h.shell).toEqual([12, 0]);
-    const chipped = addHusk(run, 'nutshell', 80, { shell: [12, 20], sinceHit: 0 });
+    const chipped = addEnemy(run, 'nutshell', 80, { shell: [12, 20], sinceHit: 0 });
     steps(run, run.params.husks.nutshell.innerRegrow + 5);
     expect(chipped.shell).toEqual([12, 20]);
   });
@@ -225,7 +225,7 @@ describe('Nutshell shells', () => {
       t.husks.nutshell.speed = 0;
     });
     const p = run.state.player;
-    const h = addHusk(run, 'nutshell', 18, { shell: [0, 15], sinceHit: 400 });
+    const h = addEnemy(run, 'nutshell', 18, { shell: [0, 15], sinceHit: 400 });
     step(run, Button.Light);
     stepUntil(run, () => p.hitIds.length > 0);
     expect(h.shell[1]).toBeLessThan(15);
@@ -238,7 +238,7 @@ describe('Nutshell shells', () => {
 
   it('the Peeling has no regrow', () => {
     const run = arena();
-    const h = addHusk(run, 'peeling', 60, { shell: [3], sinceHit: 0 });
+    const h = addEnemy(run, 'peeling', 60, { shell: [3], sinceHit: 0 });
     steps(run, 600);
     expect(h.shell).toEqual([3]);
   });

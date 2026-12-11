@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { roomTemplates, RUN_MAX_TICKS, runItems, type RunStartResponse } from '@iot/shared';
-import { huskParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
+import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
 import { promptTarget } from '../game/interact.js';
 import { serverRuns } from '../game/serverRun.js';
@@ -299,7 +299,7 @@ export class GameScene extends Phaser.Scene {
             this.fx.chips(x, y, rad(e.dir), j.shellBreakParticles);
             // The hit ring: the one 2 px ring (ART 2026-10-17).
             this.fx.ring(x, y, 4, 16, 260, Palette.shellCrack, 2);
-            this.fx.float(x, y - 10, e.broke === 0 && P.husks[e.kind].shell.length > 1 ? 'CRACK' : 'BREAK', 600);
+            this.fx.float(x, y - 10, e.broke === 0 && enemyParams(P, e.kind).shell.length > 1 ? 'CRACK' : 'BREAK', 600);
           }
           break;
         }
@@ -313,7 +313,7 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'held': {
           // Pinned on the hook: a tight ring that snaps shut around the husk.
-          const h = this.session.state.husks.find((x) => x.id === e.id);
+          const h = this.session.state.enemies.find((x) => x.id === e.id);
           if (h) this.fx.ring(h.x / SUB, h.y / SUB, 10, 3, e.ms, Palette.blade, 1);
           break;
         }
@@ -335,7 +335,7 @@ export class GameScene extends Phaser.Scene {
           if (e.count > 0) this.fx.float(e.x / SUB, e.y / SUB - 14, `+${e.count} ${e.item.toUpperCase()}`, 900, Palette.spark);
           break;
         case 'shellRegrow': {
-          const h = this.session.state.husks.find((x) => x.id === e.id);
+          const h = this.session.state.enemies.find((x) => x.id === e.id);
           if (h) this.fx.ring(h.x / SUB, h.y / SUB, 2, 10, 260, Palette.shell, 1);
           this.world.characters.regrow(e.id);
           break;
@@ -349,9 +349,9 @@ export class GameScene extends Phaser.Scene {
           this.fx.burst(e.x / SUB, e.y / SUB, 18, Palette.spark, j.particleSpeed * 1.2, { shape: 'plus' });
           this.fx.float(e.x / SUB, e.y / SUB - 16, `PERFECT +${e.bonus}`, 900, Palette.spark);
           break;
-        case 'huskAttack':
+        case 'enemyAttack':
           if (e.kind === 'nutshell') {
-            const h = this.session.state.husks.find((x) => x.id === e.id);
+            const h = this.session.state.enemies.find((x) => x.id === e.id);
             if (h) {
               const r = P.husks.nutshell.slamRadius / SUB;
               const cx = h.x / SUB + Math.cos(rad(h.attackDir)) * (P.husks.nutshell.slamOffset / SUB);
@@ -362,7 +362,7 @@ export class GameScene extends Phaser.Scene {
             }
           }
           break;
-        case 'huskDeath':
+        case 'enemyDeath':
           this.world.characters.huskDied(e.id, e.kind, e.x, e.y);
           this.fx.coreFlare(e.x / SUB, e.y / SUB);
           this.fx.shake(e.kind === 'nutshell' ? 5 : 2);
@@ -524,9 +524,9 @@ export class GameScene extends Phaser.Scene {
     const rects: BodyRect[] = [];
     const p = this.session.lerp('p', s.player.x, s.player.y);
     rects.push(this.boxToUi(Math.round(p.x) - 8, Math.round(p.y) - 14, 16, 24));
-    for (const h of s.husks) {
+    for (const h of s.enemies) {
       if (h.action === 'spawn' || h.core <= 0) continue;
-      const r = huskParams(this.session.run.params, h.kind).radius / SUB;
+      const r = enemyParams(this.session.run.params, h.kind).radius / SUB;
       const pos = this.session.lerp(`h${h.id}`, h.x, h.y);
       rects.push(this.boxToUi(Math.round(pos.x) - r - 2, Math.round(pos.y) - r - 4, 2 * r + 4, 2 * r + 6));
     }

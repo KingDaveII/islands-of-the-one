@@ -194,7 +194,7 @@
 .io-prompt__name { font-family: var(--font-text); font-size: 32px; line-height: 32px; color: var(--ui-ink); }
 /* ---------- Toast: one line, bottom left, a glyph for its kind ---------- */
 .io-toast { display: inline-flex; align-items: center; gap: 12px; padding: 8px 16px 8px 8px; background: var(--ui-panel); box-shadow: inset 0 0 0 4px var(--ui-outline); color: var(--ui-ink); line-height: 0; }
-.io-toast__glyph svg { display: block; width: 32px; height: 32px; }
+.io-toast__glyph { display: block; width: 48px; height: 48px; background-size: 336px 48px; background-repeat: no-repeat; image-rendering: pixelated; }
 .io-toast__text { font-family: var(--font-text); font-size: 32px; line-height: 32px; }
 .io-ring { display: inline-block; line-height: 0; background: var(--ui-panel); padding: 8px; }
 .io-xp { display: inline-block; line-height: 0; background: var(--ui-outline); padding: 4px; }

@@ -9,7 +9,7 @@ import {
   type SimEvent,
 } from '../src/index.js';
 import {
-  addHusk,
+  addEnemy,
   arena,
   Button,
   chargeFull,
@@ -57,7 +57,7 @@ describe('Hook-thrust hitbox: a rectangle along the aim, not a cone', () => {
     ] as const) {
       const run = arena();
       fixed(run);
-      addHusk(run, 'peeling', dist, { shell: [0], core: 1000 });
+      addEnemy(run, 'peeling', dist, { shell: [0], core: 1000 });
       expect(hits(tap(run)).length, `at ${dist}px`).toBe(hit ? 1 : 0);
     }
   });
@@ -73,7 +73,7 @@ describe('Hook-thrust hitbox: a rectangle along the aim, not a cone', () => {
     ] as const) {
       const run = arena();
       fixed(run);
-      addHusk(run, 'peeling', 20, { shell: [0], core: 1000, y: run.state.player.y + side * SUB });
+      addEnemy(run, 'peeling', 20, { shell: [0], core: 1000, y: run.state.player.y + side * SUB });
       expect(hits(tap(run)).length, `${side}px beside the line`).toBe(hit ? 1 : 0);
     }
   });
@@ -83,7 +83,7 @@ describe('Hook-thrust hitbox: a rectangle along the aim, not a cone', () => {
     fixed(run);
     const p = run.state.player;
     // 60° off: well inside a 220° arc, outside a 12 px wide line.
-    addHusk(run, 'peeling', 0, { shell: [0], core: 1000, x: p.x + 10 * SUB, y: p.y + 17 * SUB });
+    addEnemy(run, 'peeling', 0, { shell: [0], core: 1000, x: p.x + 10 * SUB, y: p.y + 17 * SUB });
     expect(hits(tap(run))).toHaveLength(0);
   });
 });
@@ -184,7 +184,7 @@ describe('armor frames on a full charge', () => {
     const p = run.state.player;
     const P = run.params;
     stepUntil(run, () => p.charge >= P.weapon.heavy.chargeMax, 200, Button.Heavy);
-    const peeling = addHusk(run, 'peeling', 14, {
+    const peeling = addEnemy(run, 'peeling', 14, {
       action: 'attack',
       t: 0,
       attackDir: 2048,
@@ -207,7 +207,7 @@ describe('held, then shoved', () => {
     fixed(run);
     const p = run.state.player;
     const P = run.params;
-    const h = addHusk(run, 'peeling', 20, { shell: [0], core: 1000 });
+    const h = addEnemy(run, 'peeling', 20, { shell: [0], core: 1000 });
     const x0 = h.x;
     const events = steps(run, 2, Button.Heavy, 0);
     events.push(...step(run, 0, 0));
@@ -245,7 +245,7 @@ describe('held, then shoved', () => {
     const run = arena();
     fixed(run);
     const p = run.state.player;
-    const h = addHusk(run, 'peeling', 20, { shell: [5], core: 1000 });
+    const h = addEnemy(run, 'peeling', 20, { shell: [5], core: 1000 });
     steps(run, 2, Button.Heavy, 0);
     step(run, 0, 0);
     stepUntil(run, () => p.hitIds.length > 0);
@@ -259,7 +259,7 @@ describe('held, then shoved', () => {
     const run = arena();
     fixed(run);
     const p = run.state.player;
-    const h = addHusk(run, 'nutshell', 24, { shell: [0, 0], core: 1000 });
+    const h = addEnemy(run, 'nutshell', 24, { shell: [0, 0], core: 1000 });
     const x0 = h.x;
     chargeFull(run);
     stepUntil(run, () => p.hitIds.length > 0);
@@ -273,12 +273,12 @@ describe('held, then shoved', () => {
     const run = arena();
     fixed(run);
     const p = run.state.player;
-    addHusk(run, 'nutshell', 24, { action: 'windup', t: 0, attackDir: 2048 });
+    addEnemy(run, 'nutshell', 24, { action: 'windup', t: 0, attackDir: 2048 });
     steps(run, 2, Button.Heavy, 0);
     step(run, 0, 0);
     const events = stepUntil(run, () => p.hitIds.length > 0);
     events.push(...steps(run, 70));
-    expect(events.some((e) => e.type === 'huskAttack')).toBe(false);
+    expect(events.some((e) => e.type === 'enemyAttack')).toBe(false);
     expect(events.some((e) => e.type === 'playerHurt')).toBe(false);
   });
 });

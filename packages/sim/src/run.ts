@@ -1,15 +1,15 @@
 import { brake, collideChests, moveBody } from './body.js';
-import { huskParams, type Ctx } from './combat.js';
+import { enemyParams, type Ctx } from './combat.js';
 import { idiv, isqrt, length, SUB, TILE } from './fixed.js';
 import { hashValue } from './hash.js';
-import { createHusk, updateHusk } from './husks.js';
+import { createEnemy, updateEnemy } from './enemies.js';
 import { decodeInput } from './input.js';
 import { updatePlayer } from './player.js';
 import { randInt, shuffle } from './rng.js';
 import { collideWalls, findTiles, roomFromTemplate, tileAt, tileOf, type RoomTemplate } from './rooms.js';
-import type { HuskState, ItemSlot, PlayerState, RunState, SimEvent } from './state.js';
+import type { EnemyState, ItemSlot, PlayerState, RunState, SimEvent } from './state.js';
 import { atan2, dirX, dirY } from './trig.js';
-import { compileTuning, isWeaponAvailable, type Params, type Tuning } from './tuning.js';
+import { compileTuning, ENEMY_KINDS, isWeaponAvailable, type EnemyKind, type Params, type Tuning } from './tuning.js';
 
 export interface RunConfig {
   seed: number;
@@ -145,7 +145,7 @@ function enterRoom(ctx: Ctx, templates: RoomTemplate[], index: number): void {
   p.y = start.y;
   p.vx = 0;
   p.vy = 0;
-  s.husks = [];
+  s.enemies = [];
   s.pickups = [];
   s.chests = findTiles(s.room, 'C').map((c) => ({ id: s.nextId++, x: c.x, y: c.y, opened: false }));
   ctx.events.push({ type: 'roomEnter', index });
@@ -166,7 +166,7 @@ export function createRun(config: RunConfig): Run {
     roomOrder: [],
     room: placeholderRoom,
     player: newPlayer(P, 0, 0),
-    husks: [],
+    enemies: [],
     pickups: [],
     chests: [],
     chestsOpened: 0,
@@ -225,14 +225,12 @@ function spawnWave(ctx: Ctx): void {
   const far = points.filter((pt) => length(pt.x - p.x, pt.y - p.y) >= P.run.spawnMinDistance);
   const pool = shuffle(s, far.length > 0 ? far : points);
   if (pool.length === 0) return;
-  const kinds = [
-    ...Array.from({ length: wave.nutshell }, () => 'nutshell' as const),
-    ...Array.from({ length: wave.peeling }, () => 'peeling' as const),
-  ];
+  // Every kind the wave counts, in the table's order (M1's: Nutshells, then Peelings).
+  const kinds = ENEMY_KINDS.flatMap((kind) => Array.from({ length: wave[kind] }, (): EnemyKind => kind));
   kinds.forEach((kind, i) => {
     const pt = pool[i % pool.length] ?? { x: 0, y: 0 };
     const jitter = 4 * SUB;
-    s.husks.push(createHusk(ctx, kind, pt.x + randInt(s, -jitter, jitter), pt.y + randInt(s, -jitter, jitter)));
+    s.enemies.push(createEnemy(ctx, kind, pt.x + randInt(s, -jitter, jitter), pt.y + randInt(s, -jitter, jitter)));
   });
 }
 
@@ -250,7 +248,7 @@ function updateRoom(ctx: Ctx, templates: RoomTemplate[]): void {
       }
       break;
     case 'fighting':
-      if (s.husks.length > 0) break;
+      if (s.enemies.length > 0) break;
       if (room.wave + 1 < waves.length) {
         room.wave++;
         room.phase = 'intro';
@@ -278,20 +276,20 @@ function updateRoom(ctx: Ctx, templates: RoomTemplate[]): void {
   }
 }
 
-/** True for a hostile that is awake: spawned in and alive. (An unstruck Glowing Shell will not count.) */
-export function isAwakeHostile(h: HuskState): boolean {
+/** True for a hostile of any family that is awake: spawned in and alive. (An unstruck Glowing Shell will not count.) */
+export function isAwakeHostile(h: EnemyState): boolean {
   return h.core > 0 && h.action !== 'spawn';
 }
 
 /**
  * The input context: Combat the tick a hostile is awake, Calm once none has
- * been for `calmDelayTicks`. Runs after the husks so a Husk that woke this
+ * been for `calmDelayTicks`. Runs after the enemies so one that woke this
  * tick counts at once.
  */
 function updateContext(ctx: Ctx): void {
   const { s, P } = ctx;
   const was = s.context;
-  if (s.husks.some(isAwakeHostile)) {
+  if (s.enemies.some(isAwakeHostile)) {
     s.context = 'combat';
     s.calmTimer = P.calmDelayTicks;
   } else if (s.context === 'combat') {
@@ -309,9 +307,9 @@ function separate(ctx: Ctx): void {
   if (p.action !== 'dodge' && p.action !== 'ability' && p.action !== 'dead') {
     bodies.push({ b: p, r: P.player.radius, w: P.player.mass });
   }
-  for (const h of s.husks) {
+  for (const h of s.enemies) {
     if (h.action === 'spawn' || h.core <= 0) continue;
-    const hp = huskParams(P, h.kind);
+    const hp = enemyParams(P, h.kind);
     bodies.push({ b: h, r: hp.radius, w: hp.mass });
   }
   for (let i = 0; i < bodies.length; i++) {
@@ -367,7 +365,7 @@ function updatePickups(ctx: Ctx): void {
 
 /**
  * Chests are solid pillars (GAME DESIGN 2026-10-17): after the walls, the
- * Kindled and every Husk are pushed out of every chest as circles. A body a
+ * Kindled and every enemy are pushed out of every chest as circles. A body a
  * chest pushed gets a second wall pass, so a chest near a wall (the clearance
  * rule asks for two tiles of floor around one, but not every template keeps
  * it yet) never leaves a body in the wall at the end of a tick.
@@ -376,8 +374,8 @@ function collideBodiesWithChests(ctx: Ctx): void {
   const { s, P } = ctx;
   const r = P.run.chestRadius;
   if (collideChests(s.chests, s.player, P.player.radius, r)) collideWalls(s.room, s.player, P.player.radius);
-  for (const h of s.husks) {
-    const radius = huskParams(P, h.kind).radius;
+  for (const h of s.enemies) {
+    const radius = enemyParams(P, h.kind).radius;
     if (collideChests(s.chests, h, radius, r)) collideWalls(s.room, h, radius);
   }
 }
@@ -423,13 +421,13 @@ export function stepRun(run: Run, packedInput: number): SimEvent[] {
   s.tick++;
 
   updatePlayer(ctx, decodeInput(packedInput));
-  s.husks = s.husks.filter((h) => h.core > 0);
-  for (const h of s.husks) updateHusk(ctx, h);
-  s.husks = s.husks.filter((h) => h.core > 0);
+  s.enemies = s.enemies.filter((h) => h.core > 0);
+  for (const h of s.enemies) updateEnemy(ctx, h);
+  s.enemies = s.enemies.filter((h) => h.core > 0);
   updateContext(ctx);
   separate(ctx);
   collideWalls(s.room, s.player, run.params.player.radius);
-  for (const h of s.husks) collideWalls(s.room, h, huskParams(run.params, h.kind).radius);
+  for (const h of s.enemies) collideWalls(s.room, h, enemyParams(run.params, h.kind).radius);
   collideBodiesWithChests(ctx);
   updatePickups(ctx);
   updateChests(ctx);
