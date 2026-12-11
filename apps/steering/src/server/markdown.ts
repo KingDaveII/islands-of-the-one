@@ -99,7 +99,8 @@ function secureLinks(
   return out;
 }
 
-function makeRenderer(breaks: boolean): MarkdownIt {
+/** The app's one way to make a renderer: raw HTML off, every link checked (the chat reuses it). */
+export function makeRenderer(breaks: boolean): MarkdownIt {
   const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks });
   md.linkify.set({ fuzzyEmail: false });
   md.inline.ruler.before('emphasis', 'issue_ref', issueRef);

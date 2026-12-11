@@ -3,6 +3,14 @@
  * URLs are relative to the page (`api/…`), which the server serves at its base path.
  */
 import type {
+  ChatEvent,
+  ChatView,
+  DraftResponse,
+  Problem,
+  SourceSheet,
+  SourceView,
+} from '../shared/chat';
+import type {
   ApiError,
   BoardResponse,
   BuildsResponse,
@@ -28,6 +36,8 @@ export class ApiFailure extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** A record that may not be posted: the parts to remove. */
+    readonly problems: Problem[] = [],
   ) {
     super(message);
   }
@@ -52,10 +62,54 @@ async function request<T>(method: 'GET' | 'POST', path: string, body?: unknown):
   }
   const data = (await res.json().catch(() => null)) as unknown;
   if (!res.ok) {
-    const err = data as Partial<ApiError> | null;
-    throw new ApiFailure(res.status, err?.error ?? 'http', err?.message ?? `HTTP ${res.status}`);
+    const err = data as (Partial<ApiError> & { problems?: Problem[] }) | null;
+    throw new ApiFailure(
+      res.status,
+      err?.error ?? 'http',
+      err?.message ?? `HTTP ${res.status}`,
+      err?.problems ?? [],
+    );
   }
   return data as T;
+}
+
+/**
+ * A chat reply: a POST whose answer is a stream of server-sent events, read as it arrives.
+ * A refusal before the stream starts is an ordinary JSON error.
+ */
+async function stream(path: string, body: unknown, on: (e: ChatEvent) => void): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`api/${path}`, {
+      method: 'POST',
+      headers: { accept: 'text/event-stream', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new ApiFailure(0, 'network', 'The steering server did not answer.');
+  }
+  if (res.status === 401) {
+    location.replace('login');
+    throw new ApiFailure(401, 'login', 'Log in first.');
+  }
+  if (!res.ok || res.body === null) {
+    const err = (await res.json().catch(() => null)) as Partial<ApiError> | null;
+    throw new ApiFailure(res.status, err?.error ?? 'http', err?.message ?? `HTTP ${res.status}`);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let pending = '';
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }));
+    pending += decoder.decode(value, { stream: !done });
+    const blocks = pending.split('\n\n');
+    pending = blocks.pop() ?? '';
+    for (const block of blocks) {
+      const data = /^data: (.*)$/m.exec(block)?.[1];
+      if (data !== undefined) on(JSON.parse(data) as ChatEvent);
+    }
+    if (done) return;
+  }
 }
 
 const get = <T>(path: string) => request<T>('GET', path);
@@ -95,6 +149,23 @@ export const api = {
   /** `also`: the sessions built on it, as the confirm listed them. */
   turnAway: (n: number, note: string, also: number[]) =>
     post<OkResponse>(`sessions/${n}/turn-away`, { note, also }),
+  /** David's comment on a task that waits on him and has no ticket yet. */
+  say: (n: number, text: string) => post<OkResponse>(`issues/${n}/say`, { text }),
+  chat: (n: number) => get<{ chat: ChatView | null }>(`chat/${n}`).then((r) => r.chat),
+  chatStart: (n: number, on: (e: ChatEvent) => void) => stream(`chat/${n}/start`, {}, on),
+  chatSay: (n: number, text: string, on: (e: ChatEvent) => void) =>
+    stream(`chat/${n}/say`, { text }, on),
+  chatSet: (n: number, change: { model?: string; ref?: 'main' | 'session' }) =>
+    post<ChatView>(`chat/${n}/settings`, change),
+  chatDraft: (n: number) => post<DraftResponse>(`chat/${n}/draft`),
+  chatCheck: (text: string) => post<{ problems: Problem[] }>('chat/check', { text }),
+  chatPost: (n: number, text: string) => post<OkResponse>(`chat/${n}/post`, { text }),
+  source: (s: SourceView) =>
+    get<SourceSheet>(
+      `chat/source?ref=${s.ref}&path=${encodeURIComponent(s.path)}&heading=${encodeURIComponent(
+        s.heading.join(' → '),
+      )}${s.line === null ? '' : `&line=${String(s.line)}`}`,
+    ),
   refresh: () => post<OkResponse>('refresh'),
   logout: () => post<OkResponse>('logout'),
 };

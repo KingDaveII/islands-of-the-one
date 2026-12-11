@@ -1,10 +1,11 @@
 /**
  * The page in a real browser, in demo mode: each tab renders, a remark is typed and sent to the
  * fake, a ticket is answered, sessions are added and changed on the calendar and their work is
- * taken in or turned away. The client is built into a temporary folder first. CHROME_PATH
+ * taken in or turned away, and a chat beside a ticket is held against a fake of Claude's API and
+ * closed with a record. The client is built into a temporary folder first. CHROME_PATH
  * picks the browser; else the usual install paths (CI's runner has Google Chrome).
  */
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +17,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/server/app.js';
 import { hashPassword } from '../src/server/auth.js';
 import { createMemoryGitHub, demoSeed, type MemoryGitHub } from '../src/server/fixtures.js';
+import { DEMO_RECORD, demoScript, startFakeClaude } from './fake-claude-server.js';
 
 function chromePath(): string {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -846,7 +848,7 @@ describe('the Work tab (demo mode, a fake for each test)', () => {
     expect(await below.locator('.builds-on').count()).toBe(0);
     // Each says what it adds, not the pile's whole diff again.
     await top.getByText('It adds 2 files', { exact: false }).waitFor();
-    await below.getByText('4 files', { exact: false }).waitFor();
+    await below.getByText('5 files', { exact: false }).waitFor();
     await below.getByRole('link', { name: 'The diff on GitHub' }).waitFor();
     await below.locator('summary').click();
     await below.locator('.md').getByText('The basket sits still now', { exact: false }).waitFor();
@@ -1309,5 +1311,202 @@ describe('the login (hosted on its own host name, at /)', () => {
       problems.filter((p) => !p.includes('401') && !/CORS|Failed to fetch|ERR_FAILED/.test(p)),
     ).toEqual([]);
     await page.close();
+  });
+});
+
+/**
+ * STEERING_SHOTS=<folder> also saves the pictures of the chat that the README shows (desktop
+ * split view and phone); unset, the tests take none.
+ */
+async function shot(page: Page, name: string, wide = false): Promise<void> {
+  const dir = process.env.STEERING_SHOTS;
+  if (dir === undefined || dir === '') return;
+  mkdirSync(dir, { recursive: true });
+  const was = page.viewportSize();
+  if (wide) await page.setViewportSize({ width: 1600, height: 1000 });
+  await page.screenshot({ path: join(dir, `${name}.png`) });
+  if (wide && was !== null) await page.setViewportSize(was);
+}
+
+describe('the chat beside a ticket (demo mode, a fake of Claude’s API)', () => {
+  const KEY = 'sk-ant-api03-TESTKEY_doNotLeak_BROWSER_0123456789';
+
+  async function serveChat() {
+    const claude = await startFakeClaude(KEY, demoScript);
+    const fake = createMemoryGitHub(demoSeed(NOW));
+    const own = buildApp({
+      github: fake,
+      demo: true,
+      clientDir: outDir,
+      cacheMs: 0,
+      chat: { apiKey: KEY, baseUrl: claude.url, models: ['claude-sonnet-5-5', 'claude-opus-5-5'] },
+    });
+    await own.listen({ host: '127.0.0.1', port: 0 });
+    return {
+      fake,
+      claude,
+      at: `http://localhost:${(own.server.address() as AddressInfo).port}/`,
+      close: async () => {
+        await own.close();
+        await claude.close();
+      },
+    };
+  }
+
+  it('without a key there is no Start chat', async () => {
+    const problems: string[] = [];
+    const page = await open('#/needs', problems);
+    await page.locator('[data-ticket="186"]').waitFor();
+    expect(await page.locator('[data-start-chat]').count()).toBe(0);
+    await page.goto(`${base}/#/board/166`);
+    await page.locator('.detail [data-waits]').waitFor();
+    expect(await page.locator('[data-start-chat]').count()).toBe(0);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it('briefs with sources and a picture, answers, and posts only the approved record', async () => {
+    const s = await serveChat();
+    const problems: string[] = [];
+    const page = await open('#/needs', problems, s.at);
+    page.setDefaultTimeout(8000);
+    const card = page.locator('[data-ticket="186"]');
+    const before = s.fake.state.comments[186]?.length ?? 0;
+    await card.locator('[data-start-chat]').click();
+    const chat = page.locator('[data-chat="186"]');
+    // The briefing: its parts, chips and the picture, beside the ticket that stays in view.
+    await chat.getByRole('heading', { name: 'The question' }).waitFor(SLOW);
+    await chat.getByText('This chat stays here. Only the record you approve is posted.').waitFor();
+    expect(await card.isVisible()).toBe(true);
+    expect(await card.locator('textarea').isVisible()).toBe(true);
+    const picture = chat.locator('[data-picture] img');
+    await picture.waitFor();
+    await expect
+      .poll(
+        () => picture.evaluate((el) => (el as unknown as { naturalWidth: number }).naturalWidth),
+        SLOW,
+      )
+      .toBe(16);
+    // Pixel art at a whole multiple, never smoothed.
+    const drawn = await picture.evaluate((el) => {
+      const img = el as unknown as { width: number; naturalWidth: number };
+      return { width: img.width, natural: img.naturalWidth };
+    });
+    const rendering = await page.evaluate<string>(
+      `getComputedStyle(document.querySelector('[data-picture] img')).imageRendering`,
+    );
+    expect(drawn.width % drawn.natural).toBe(0);
+    expect(drawn.width).toBeGreaterThan(drawn.natural);
+    expect(rendering).toBe('pixelated');
+    await chat.locator('[data-picture] figcaption').getByText('The Husk, concept sheet').waitFor();
+    expect(await chat.locator('.msg.chat p.own').first().textContent()).toContain(
+      'I would keep it short',
+    );
+    expect(await chat.locator('[data-cost]').textContent()).toMatch(/^About \d+\.\d\d USD so far$/);
+    await shot(page, 'chat-desktop', true);
+    await chat.locator('button.src', { hasText: 'Enemies → Husk' }).first().click();
+    const sheet = page.locator('[data-sheet]');
+    await sheet.getByText('30 ticks').waitFor(SLOW);
+    await sheet.getByText('docs/design-book/game-design.md').first().waitFor();
+    await shot(page, 'chat-source-desktop', true);
+    await sheet.getByRole('button', { name: 'Close' }).click();
+    await sheet.waitFor({ state: 'detached' });
+
+    // A follow-up.
+    await chat.locator('textarea[name="chat-text"]').fill('Is the banner in the game already?');
+    await chat.getByRole('button', { name: 'Send' }).click();
+    await chat.getByText('Yes, the banner is in the game').waitFor(SLOW);
+    expect(await chat.locator('.msg.you').count()).toBe(1);
+    // David's messages and the chat's are on different grounds.
+    const grounds = await page.evaluate<string[]>(
+      `['.msg.you', '.msg.chat'].map((sel) => getComputedStyle(document.querySelector(sel)).backgroundColor)`,
+    );
+    expect(grounds[0]).not.toBe(grounds[1]);
+
+    // Close and record: the draft, edited, then posted. Nothing was posted before.
+    await chat.getByRole('button', { name: 'Close and record' }).click();
+    const record = chat.locator('.record textarea');
+    await record.waitFor(SLOW);
+    expect(await record.inputValue()).toBe(DEMO_RECORD.trim());
+    expect(s.fake.state.comments[186]?.length ?? 0).toBe(before);
+    // What may not be public is marked, and Post waits for it to go.
+    await record.fill(`${DEMO_RECORD.trim()}\n- The server is 203.0.113.7.`);
+    await chat.locator('.not-public mark', { hasText: '203.0.113.7' }).waitFor(SLOW);
+    expect(await chat.getByRole('button', { name: 'Post', exact: true }).isDisabled()).toBe(true);
+    const edited = DEMO_RECORD.trim().replace(
+      /- Nothing\.$/,
+      '- Whether the banner may cover the Husk.',
+    );
+    await record.fill(edited);
+    await chat.locator('.not-public').waitFor({ state: 'detached' });
+    await chat.getByRole('button', { name: 'Post', exact: true }).click();
+    await page.getByText('Posted on #186. The next session reads it.').waitFor(SLOW);
+    await chat.waitFor({ state: 'detached' });
+    expect(s.fake.state.comments[186]?.at(-1)?.body).toBe(edited);
+    expect(s.fake.state.comments[186]?.length).toBe(before + 1);
+    await card.getByText('Answered in part').waitFor(SLOW);
+    // The key went to Claude's API and nowhere else.
+    expect(s.claude.requests.every((r) => r.key === KEY)).toBe(true);
+    expect(await page.content()).not.toContain(KEY);
+    expect(problems).toEqual([]);
+    await page.close();
+    await s.close();
+  });
+
+  it('on a phone the chat takes the tab, with a back key; a Board card has it too', async () => {
+    const s = await serveChat();
+    const problems: string[] = [];
+    const page = await open('#/board/166', problems, s.at);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const detail = page.locator('.detail');
+    // The blocked task shows its ticket's ask and the way to it.
+    await detail.locator('[data-waits]').getByText('room banner').waitFor(SLOW);
+    expect(await detail.getByRole('link', { name: 'Go to the ticket' }).getAttribute('href')).toBe(
+      '#/needs/186',
+    );
+    await detail.locator('[data-start-chat]').click();
+    const chat = page.locator('[data-chat="166"]');
+    await chat.getByRole('heading', { name: 'The question' }).waitFor(SLOW);
+    await chat.locator('[data-picture] img').waitFor();
+    expect(await detail.isVisible()).toBe(false);
+    expect(
+      await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth'),
+    ).toBe(true);
+    await shot(page, 'chat-phone');
+    await chat.locator('button.src', { hasText: 'Enemies → Husk' }).first().click();
+    await page.locator('[data-sheet]').getByText('30 ticks').waitFor(SLOW);
+    await shot(page, 'chat-source-phone');
+    await page.locator('[data-sheet]').getByRole('button', { name: 'Close' }).click();
+    await chat.locator('.back').click();
+    await chat.waitFor({ state: 'detached' });
+    expect(await detail.isVisible()).toBe(true);
+    // Reopened: the server remembers it, and no second briefing is asked for.
+    const asked = s.claude.requests.length;
+    await detail.locator('[data-start-chat]').click();
+    await page
+      .locator('[data-chat="166"]')
+      .getByRole('heading', { name: 'The question' })
+      .waitFor(SLOW);
+    expect(s.claude.requests.length).toBe(asked);
+    expect(s.fake.state.comments[166] ?? []).toHaveLength(0);
+    expect(problems).toEqual([]);
+    await page.close();
+    await s.close();
+  });
+
+  it('a blocked task without a ticket says so and takes a word', async () => {
+    const s = await serveChat();
+    await s.fake.closeIssue(187, 'completed');
+    const problems: string[] = [];
+    const page = await open('#/board/171', problems, s.at);
+    const waits = page.locator('.detail [data-waits]');
+    await waits.getByText('No ticket yet; the next session files one.').waitFor(SLOW);
+    await waits.locator('textarea').fill('Lighter, like the old tree.');
+    await waits.getByRole('button', { name: 'Say something' }).click();
+    await page.getByText('Kept. The next session reads it.').waitFor(SLOW);
+    expect(s.fake.state.comments[171]?.at(-1)?.body).toBe('Lighter, like the old tree.');
+    expect(problems).toEqual([]);
+    await page.close();
+    await s.close();
   });
 });

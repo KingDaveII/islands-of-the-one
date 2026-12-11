@@ -260,6 +260,41 @@ with the one thing still missing. The producer's sessions post as `KingDaveII` t
 comments end with its signature line and are never read as answers. Closing a ticket without a
 comment drops the question; what it blocked stays blocked.
 
+**A record from the chat.** The steering app's chat beside a ticket ends with a record that David
+reads, edits and posts as his comment on the ticket (on the task issue, for a chat on a Board
+card). Nothing else of the chat is posted. Its body:
+
+```markdown
+### What David decided
+
+- The room banner goes after 2 s, as now; it does not wait for the first hit.
+
+### What David did
+
+- Nothing.
+
+### Still open
+
+- Nothing.
+```
+
+| Heading | Value |
+| --- | --- |
+| What David decided | the decisions, one per line, each complete in itself; `- Nothing.` if none |
+| What David did | actions he took himself (a setting, a secret, a check on a device); `- Nothing.` if none |
+| Still open | what the chat did not settle; `- Nothing.` if nothing |
+
+The next session reads it like any answer. With anything but "Nothing." under **Still open** the
+ticket stays open and the issues that wait on the open points stay blocked; the app shows such a
+ticket as "answered in part". A decision is written where it belongs by the role that owns the
+file, with a row in the decision log. The repo is public: the app refuses a record that holds the
+staging domain, its own host name, an IP address, a private key or anything shaped like a token.
+
+**Every blocked task has a ticket.** An open issue labelled `blocked:human` that no open ticket
+lists under Blocks gets a ticket from the next session. Until then the Board says "No ticket yet;
+the next session files one", and what David says there is a comment on the issue that the next
+session reads like an answer.
+
 ## Labels
 
 These exist in the repo already; the producer uses them as described.
