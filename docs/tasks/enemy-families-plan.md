@@ -13,6 +13,12 @@ that moved the golden hashes (the two in `packages/sim/test/`; the smoke test co
 with its replays and pins no number). Both behaviour pins stayed as they were. §1 below describes the
 sim before EF-1.
 
+**Status, 2026-12-11 (#264): EF-6 is built.** `run.encounters` in tuning.json (`cave`, today's run to the
+hash, and `nutshells`, the existing kinds in two named rooms), `run.encounter` the choice, `encounterOf` in the
+sim (an old `run.rooms` tuning reads as its one encounter), the start screen's ENCOUNTER row and the F2 select,
+`RunStartRequest.encounter` and `runs.encounter` (migration 0013) so the server replays the same encounter.
+No golden hash moved. A family task adds its encounter to `run.encounters` (`unwritten-test`, `boarding`, …).
+
 Sources: `docs/design-book/game-design.md` → Enemy mechanics per family (the specs, with tonight's two
 changes: the Figurehead's slam has a 400 ms startup with the rail cell marked first, and the Chorister's
 chant is not pink), `docs/design/readability.md` §2b/§2c (ART's telegraph shapes and the rail),

@@ -369,8 +369,28 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
 
 ## 9. Run structure
 
-- **Rooms:** 3 rooms stitched from the hand-made templates in
-  [`rooms.json`](../../packages/shared/data/rooms.json), chosen and ordered by the seed.
+- **Encounters** (EF-6): a run plays one **named encounter**, `run.encounters[name]` in tuning.json:
+  its rooms in order, each with its waves and, optionally, the room `template` it plays in (by name).
+  `run.encounter` is the one a run plays (absent: `cave`, the default, `DEFAULT_ENCOUNTER`). The choice
+  is part of the tuning, so the run record carries it with the tuning it already stores, a replay
+  plays it, and an F2 edit of it is recorded like any other (the rest of the run's rooms take the new
+  encounter's waves; the room order was fixed at the start).
+  - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.
+  - **`nutshells`** is the test bed for the existing kinds in another mix: Core Ring (a Nutshell and
+    two Peelings, then two Nutshells), then Spill (two Nutshells, three Peelings). A new enemy gets an
+    encounter here the night it lands (`unwritten-test`, `boarding` in the plan).
+  - **Picking one:** the start screen's ENCOUNTER row (NEXT steps through the names in the data's
+    order) or the F2 panel's `run.encounter` select. The choice is sent with the run's start
+    (`RunStartRequest.encounter`), the server records it (`runs.encounter`) and replays the run with
+    its own tuning playing that encounter, so the hashes still match. It is taken in production too.
+  - `encounterOf(tuning)` (`packages/sim/src/tuning.ts`) reads the choice; an unknown name is refused,
+    and a tuning with both `encounters` and the old `run.rooms` is refused. A tuning made before
+    encounters (the frozen fixtures, older records) has only `run.rooms`, which is read as its one
+    encounter (`legacy`), so those records replay unchanged.
+- **Rooms:** an encounter's rooms are stitched from the hand-made templates in
+  [`rooms.json`](../../packages/shared/data/rooms.json), chosen and ordered by the seed; a room whose
+  encounter names its template plays that one instead (the seed's shuffle is drawn either way, so
+  naming a template moves no other number).
 
   | Tile     | Meaning      |
   | -------- | ------------ |
@@ -386,11 +406,11 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   chest clearance. The sim takes only checked templates and never pads a row. The rules and the
   messages are in [`content.md`](content.md) ("Room templates").
 
-- **Waves:** each room has its waves in `run.rooms[i].waves`. A wave is a map from enemy kind to
+- **Waves:** each room has its waves in `run.encounters[name].rooms[i].waves`. A wave is a map from enemy kind to
   count (`{ "peeling": 4, "nutshell": 1 }`); a kind it leaves out is none, and a key that is no
   enemy kind is refused when the tuning is compiled. Its enemies spawn in the table's order
   (`ENEMY_KINDS`: Nutshells, then Peelings; a new kind is appended). The door opens when the last
-  wave is dead, and walking into it loads the next room. Room 3 is the tough one, with Nutshells.
+  wave is dead, and walking into it loads the next room. In `cave`, room 3 is the tough one, with Nutshells.
 - **Chests:** every room has one (`C`). A chest is solid (§2). It opens when the Kindled touches
   it, its edge within `run.chestOpenReachPx` of the chest's edge, at any time; it spills its items
   and stays standing with its lid open, **still solid**. Its contents are **scripted by the order
@@ -399,9 +419,10 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   (`CHEST_CLEAR_TILES`, `packages/shared/src/rooms.ts`), so a chest never closes a corridor;
   `packages/shared/test/rooms.test.ts` reports the templates that break it (GAME DESIGN owns the
   layouts).
-- **End of a run:** death, or clearing room 3.
+- **End of a run:** death, or clearing the encounter's last room (room 3 in `cave`).
   - Sparkglass kept: 100% on a clear, `run.sparkglassKeptOnDeath` (50%) on death.
-  - The results screen shows time, rooms, kills, perfect dodges and Sparkglass found/kept.
+  - The results screen shows time, rooms (cleared of the encounter's), kills, perfect dodges and
+    Sparkglass found/kept.
 
 ## 10. Consumables
 
@@ -450,7 +471,7 @@ follow [`readability.md`](readability.md).
 - **F2** opens the tuning panel: a slider for every numeric value in `tuning.json` (all move
   timings, cooldowns, armor windows, weight-class multipliers, the thrust, the Haul, the
   consumables, the Nutshell's layers and regrow, the soft-lock angles, …), a select for enums (an
-  enemy's `weightClass`, an ability's `kind`), read-only flags (`locked`), and the gamepad preset.
+  enemy's `weightClass`, an ability's `kind`, the run's `encounter`), read-only flags (`locked`), and the gamepad preset.
   - Changes apply live and are recorded into the current run's record, so the run still replays.
   - New runs take the current values as their config.
   - **Export JSON** copies the values in the file's exact shape to paste over `tuning.json`.
