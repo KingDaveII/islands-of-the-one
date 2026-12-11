@@ -26,6 +26,7 @@ import {
   type FeedChoice,
 } from '../game/writView.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
+import { footerPanelTop } from '../game/panelFooter.js';
 import { Palette } from '../palette.js';
 import { button, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
@@ -42,6 +43,8 @@ const SCALE = 2;
 const FACE_PAD = 6;
 const FACE_H = FACE_PAD * 2 + 8 * SCALE * 2 + 4;
 const ROW = 11;
+/** The refusal's row under FEED: the line and the gap under it, there only while a refusal shows (#301). */
+const RESULT_ROW = ROW + 4;
 /** A gin count goes up to this many at once. */
 const MAX_COUNT = 99;
 
@@ -375,10 +378,14 @@ export class WritPanel {
     const chargeRows = this.charge.visible ? 1 : 0;
     const hintH = Math.round(this.sleepHint.height);
     // The rim, the charge (when shown), the state, line 1 and line 2, then the kinds, the preview, the buttons, the result
-    // line, and the foot: SLEEP and its hint.
-    const h = PAD + FACE_H + 6 + (4 + chargeRows) * ROW + 4 + 1 + 4 + rows * ROW + 4 + ROW + 4 + 15 + 4 + ROW + 4 + 1 + 4 + 15 + 3 + hintH + PAD;
+    // line while a refusal shows, and the foot: SLEEP and its hint.
+    const rest = PAD + FACE_H + 6 + (4 + chargeRows) * ROW + 4 + 1 + 4 + rows * ROW + 4 + ROW + 4 + 15 + 4 + 1 + 4 + 15 + 3 + hintH + PAD;
+    // The refusal's row only for the line's life (#301): it grows the panel downward from the top it has without it,
+    // so the kinds and FEED stay put and only the foot moves down while the line blinks and holds.
+    const footer = this.footer();
+    const h = rest + (footer ? RESULT_ROW : 0);
     const x = Math.round(frame.x + frame.w / 2 - w / 2);
-    const y = Math.round(frame.y + frame.h / 2 - h / 2);
+    const y = footerPanelTop(frame, rest, RESULT_ROW);
     this.box = { x, y, w: w, h: h + 1 };
     const key = `${x},${y},${w},${h},${chargeRows},${this.feedLabel},${this.selected},${JSON.stringify(this.focus)},${this.host.showFocus()}`;
     if (key === this.placed) return;
@@ -448,9 +455,11 @@ export class WritPanel {
     panel(this.buttonTipG, x + PAD, ly + 15 + 2, btw, ROW + 4, { plain: true });
     place(this.buttonTip, x + PAD + 4, ly + 15 + 4);
     ly += 15 + 4;
-    place(this.result, x + w - PAD, ly, 1);
+    if (footer) {
+      place(this.result, x + w - PAD, ly, 1);
+      ly += RESULT_ROW;
+    }
     // The foot: SLEEP and its hint (M2 Task 7), under a divider.
-    ly += ROW + 4;
     divider(this.g, x + PAD, ly, w - 2 * PAD);
     ly += 1 + 4;
     this.sleepButton.container.setPosition(x + PAD, ly);
@@ -491,6 +500,14 @@ export class WritPanel {
       this.rebuild();
     }
     this.serverMs = serverMs;
+    if (this.resultAt >= 0) {
+      const elapsed = this.host.scene.time.now - this.resultAt;
+      if (elapsed >= REFUSAL_LIFE_MS) {
+        this.result.setVisible(false);
+        this.resultAt = -1;
+      } else this.result.setVisible(refusalVisible(elapsed));
+    }
+    // After the line's timing, so its row leaves in the frame the line does.
     this.layout();
     this.drawFace(this.host.scene.time.now);
     const showTip = this.tipVisible && this.charge.visible;
@@ -499,13 +516,11 @@ export class WritPanel {
     const showButtonTip = this.full && (this.feedButton.hover || this.fillButton.hover);
     this.buttonTipG.setVisible(showButtonTip);
     this.buttonTip.setVisible(showButtonTip);
-    if (this.resultAt >= 0) {
-      const elapsed = this.host.scene.time.now - this.resultAt;
-      if (elapsed >= REFUSAL_LIFE_MS) {
-        this.result.setVisible(false);
-        this.resultAt = -1;
-      } else this.result.setVisible(refusalVisible(elapsed));
-    }
+  }
+
+  /** Whether the refusal's row is there: from a refusal's arrival until its line has gone. */
+  private footer(): boolean {
+    return this.resultAt >= 0;
   }
 
   /** What the playtests read. */
@@ -521,6 +536,9 @@ export class WritPanel {
     feedOn: boolean;
     fillOn: boolean;
     result: string;
+    /** Whether the refusal's row is there, and the panel's height as laid out (UI px, without its drop shadow). */
+    footer: boolean;
+    height: number;
     relighting: boolean;
     tip: string | null;
     count: number;
@@ -543,6 +561,8 @@ export class WritPanel {
       feedOn: this.feedOn,
       fillOn: this.fillOn,
       result: this.result.visible ? this.result.text : '',
+      footer: this.footer(),
+      height: this.box.h - 1,
       relighting: this.relightAt >= 0,
       tip: this.tipVisible ? this.tip.text : null,
       count: this.count,

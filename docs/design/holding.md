@@ -360,7 +360,17 @@ buttons WORK HERE (STOP WORKING while working here) and TAKE ALL. Use on a plot:
 while unnamed, its field's panel once named (§11). After Take all what moved floats over the
 station ("+3", `takeFloat`); "Store: twisted logs full." is a toast (§13, `storeFullToast`), no longer the
 panel's line; a refusal (work, take, sow) is still the panel's one line, with the inventory's blink-and-hold
-timing. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
+timing. **Refusal rows** (#295, #301): every holding panel with a refusal line (the station panel, the Writ panel, the
+plot sentence panel, build mode's side list and the rack panel, §14) keeps the line's row only for the line's life,
+from its arrival through its blinks until it has gone; without one the panel ends its padding under what it shows,
+with no blank strip. The panel's top stays where the panel without the row is centred, so the row grows it downward
+and nothing above it moves; it moves up only if the row would pass the frame's bottom (`footerPanelTop` in
+`game/panelFooter.ts`, tested). On the station and plot panels the row is the panel's last, under the buttons; on the
+Writ panel it stays under FEED, so only the foot (SLEEP and its hint) moves down while a line shows (a refusal there
+only ever answers FEED or FILL; SLEEP closes the panel). Build mode's side list hangs from the frame's top: the
+divider under its rows opens the part with the selected piece's buttons and the refusal's line, there only while one
+of them is (`buildListHeight` in `game/buildView.ts`, tested). The Name screen keeps its error line's row: that line
+sits above CONFIRM and stays until the next try, so growing it would move the button just pressed. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
 M2 toast; above the chip's band where the frame is too narrow for both, `toastStripBottom`), counted in
 `panelsBehind` like the others; `render/keshFraming.test.ts` checks it meets neither the chip nor the pack
 panel at the three window sizes.
@@ -403,7 +413,7 @@ guards and error codes; migrations 0004 and 0005; the away hook; the Writ: the p
 across the dark moment, naming, feeding, Fill, the relight, `writ:set`) and `holding.postgres.test.ts` on a real
 Postgres (settles racing for one Kindled credit each cycle once; a take-all racing a settle keeps the
 basket's totals; feeds racing on one Writ never overfill it); `apps/client/src/game/holdingView.test.ts` (the ring and XP bar values, the chip
-states, the station panel's lines), `writView.test.ts` (§9) and `render/roamPose.test.ts`. `tools/screenshots-m2-3b.mjs` is the
+states, the station panel's lines), `writView.test.ts` (§9) and `render/roamPose.test.ts`. `game/panelFooter.test.ts` and `buildView.test.ts` cover the refusal rows (§6); `tools/screenshots-301.mjs` opens the Writ, plot sentence, field and build panels without and with a server refusal and checks each row comes and goes with its line, the top fixed (`docs/reports/media/2026-12-11-0207/`). `tools/screenshots-m2-3b.mjs` is the
 end-to-end run: it logs in and lands on the holding, walks (a walk and a run), works the trees for a
 few cycles, takes all, opens the inventory and moves the logs to the pack, reloads and sees the counts
 kept, moves the action 60 h back with the away hook and checks the basket holds the cap's worth, fills
@@ -1153,7 +1163,7 @@ stay panel lines). The footer (a divider and that line, 22 UI px) is there only 
 through its blinks until the line has gone (#295): without one the panel ends its padding under the last row, with no
 blank strip. The panel's top stays where the panel without a footer is centred, so the footer grows it downward and
 nothing above moves (it moves up only if the footer would pass the frame's bottom; `rackPanelHeight` and `rackPanelTop`
-in `game/rackView.ts`). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
+in `game/rackView.ts`, the top from §6's `footerPanelTop`; the other holding panels follow the same rule, §6). Pad: Up and Down move the focus through the rows, Cross chooses the focused row's weapon, Circle
 closes; keys the same with the arrows, Enter and Esc; the mouse clicks a row or its button, touch taps them. GAME
 DESIGN's row reuses the book's Found-weapons line, `It needs a smith who knows it`, for the not-ready state; in the book
 that line is for a *rusted* weapon of a kind the game can't play yet, so the rack shows LORE's line and GAME DESIGN's is
