@@ -1,4 +1,5 @@
 import { isObject, problem, undrawableChars, unknownFields, type ContentResult } from './content-checks.js';
+import { PLOT_KINDS } from './holding.js';
 import { ITEMS, SKILL_NAMES } from './items.js';
 import { WORDS } from './words.js';
 import { chargeWords, HOUR_MS } from './writ.js';
@@ -28,6 +29,8 @@ export const SPEAKERS = {
   toast: 'a toast: one short line at the edge of the screen',
   sign: 'writing on a sign in the world',
   ui: "the game's own cards, panels and screens: a title, a button, a label, a card's line",
+  youth: "the Youth: his entries in a guestbook, in the hand of the Bowl rims",
+  faded: "a faded plot: its entry in a guestbook, in sand-light, as if the plot were a person",
 } as const;
 export type Speaker = keyof typeof SPEAKERS;
 export const SPEAKER_IDS = Object.keys(SPEAKERS) as Speaker[];
@@ -44,6 +47,9 @@ export const SLOT_KINDS = {
   'item-count': 'an item id and a quantity: "1 twisted log", "18 twisted logs", "14 pale grain"',
   skill: "a skill id: the skill's name",
   epithet: "a word id: that Virtue's epithet (words.json)",
+  'epithet-lower': 'a word id: that Virtue\'s epithet in lower case, as it reads before a noun ("old")',
+  ground: 'a plot kind id (what a Ground builds, stations.json): its name in lower case, as it reads after an article ("field")',
+  label: 'a plot\'s label as the away card writes it (`plotLabel`): "Old field", "Field", "Field 2"',
   tiles: "Old Letters drawn from the letter sheet, never typed in a line: a Name pressed as tiles, the Writ's reading",
   charge: 'the Writ\'s charge in words: "about four days", "less than a day" (`chargeWords`)',
   line: 'the text of another line of the same file (a label inside a longer line); the declaration lists which, `of`',
@@ -70,13 +76,20 @@ export interface ScriptLine<W extends Speaker = Speaker> {
   slots?: Readonly<Record<string, SlotSpec>>;
 }
 
-/** What the slots read from other content files: the items and the words. Tests feed fixtures. */
+/** What the slots read from other content files: the items, the words and the plot kinds. Tests feed fixtures. */
 export interface ScriptRefs {
   items: readonly { id: string; name: string; plural: string }[];
   words: readonly { id: string; epithet: string | null }[];
+  plotKinds: readonly { id: string; name: string }[];
 }
 
-const SHIPPED_REFS: ScriptRefs = { items: ITEMS, words: WORDS };
+const SHIPPED_REFS: ScriptRefs = { items: ITEMS, words: WORDS, plotKinds: PLOT_KINDS };
+
+/** A plot's label from its epithet (or none) and its kind's name, as `plotLabel` writes it before any number: "Old field", "Field". */
+export function baseLabelOf(epithet: string | null, kindName: string): string {
+  const label = epithet === null ? kindName : `${epithet} ${kindName.toLowerCase()}`;
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
 
 /** A tide is 24 h of server time (Game design, "The tide and the lighting"): LORE counts time away in tides and hours. */
 export const TIDE_MS = 24 * HOUR_MS;
@@ -175,6 +188,11 @@ function shown(spec: SlotSpec, value: SlotValue, refs: ScriptRefs): string {
       return typeof value === 'string' ? ((SKILL_NAMES as Readonly<Record<string, string>>)[value] ?? value) : '';
     case 'epithet':
       return typeof value === 'string' ? (refs.words.find((w) => w.id === value)?.epithet ?? '') : '';
+    case 'epithet-lower':
+      return typeof value === 'string' ? (refs.words.find((w) => w.id === value)?.epithet ?? '').toLowerCase() : '';
+    case 'ground':
+      return typeof value === 'string' ? (refs.plotKinds.find((k) => k.id === value)?.name ?? value).toLowerCase() : '';
+    case 'label':
     case 'count':
     case 'tiles':
     case 'charge':
@@ -223,9 +241,11 @@ function fill(line: ScriptLine, values: Readonly<Record<string, SlotValue>>, ref
  * A `tiles` value is written as given, and the letters are drawn from the
  * letter sheet: the caller passes only letters that already passed the
  * safe-letters filter (a Name the server accepted, the Writ's reading).
+ * `refs` are the items, words and plot kinds the slots read: the shipped
+ * ones unless a validator checks another set.
  */
-export function fillLine(line: ScriptLine, values: Readonly<Record<string, SlotValue>> = {}): string {
-  return fill(line, values, SHIPPED_REFS);
+export function fillLine(line: ScriptLine, values: Readonly<Record<string, SlotValue>> = {}, refs: ScriptRefs = SHIPPED_REFS): string {
+  return fill(line, values, refs);
 }
 
 /** A count with no `max` is tried up to this. */
@@ -255,7 +275,15 @@ function samples(spec: SlotSpec, refs: ScriptRefs, lineTexts: Readonly<Record<st
     case 'skill':
       return Object.keys(SKILL_NAMES).map(show);
     case 'epithet':
+    case 'epithet-lower':
       return refs.words.filter((word) => word.epithet !== null).map((word) => show(word.id));
+    case 'ground':
+      return refs.plotKinds.map((kind) => show(kind.id));
+    case 'label': {
+      // Every kind bare and with every epithet; a number follows only when two plots share a label, and digits always draw.
+      const epithets = [null, ...refs.words.flatMap((word) => (word.epithet === null ? [] : [word.epithet]))];
+      return refs.plotKinds.flatMap((kind) => epithets.flatMap((epithet) => [baseLabelOf(epithet, kind.name), `${baseLabelOf(epithet, kind.name)} 2`]));
+    }
     case 'charge':
       return CHARGE_SAMPLES.map((ms) => chargeWords(ms));
     case 'line':

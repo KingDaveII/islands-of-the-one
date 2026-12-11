@@ -1,6 +1,7 @@
 import { validateAwayScript } from './away.js';
 import { validateCreationData } from './creation.js';
-import { PLOT_KINDS, STATIONS, validateHoldingData, validateStationsData, type StationDef } from './holding.js';
+import { validateGuestbookData } from './guestbook.js';
+import { PLOT_KINDS, STATIONS, validateHoldingData, validateStationsData, type PlotKindDef, type StationDef } from './holding.js';
 import { ITEMS, itemIconProblems, validateItemsData } from './items.js';
 import { validateKeshData } from './kesh.js';
 import { validatePiecesData } from './pieces.js';
@@ -53,20 +54,21 @@ export type ContentFile = CheckedContentFile | UnscopedContentFile;
 const problemsOf = (result: { ok: true } | { ok: false; problems: string[] }): string[] => (result.ok ? [] : result.problems);
 
 /** The stations of the set being checked, or the shipped ones when its stations.json is missing or broken. */
-function stationsFrom(read: ReadContent): { stations: readonly StationDef[]; plotKindIds: readonly string[] } {
+function stationsFrom(read: ReadContent): { stations: readonly StationDef[]; plotKinds: readonly PlotKindDef[]; plotKindIds: readonly string[] } {
   const file = read('stations.json');
   const result = file === undefined ? null : validateStationsData(file);
-  if (result?.ok) return { stations: result.stations, plotKindIds: result.plotKinds.map((p) => p.id) };
-  return { stations: STATIONS, plotKindIds: PLOT_KINDS.map((p) => p.id) };
+  const found = result?.ok ? { stations: result.stations, plotKinds: result.plotKinds } : { stations: STATIONS, plotKinds: PLOT_KINDS };
+  return { ...found, plotKindIds: found.plotKinds.map((p) => p.id) };
 }
 
-/** The items and words a script file's slots read, from the set being checked, or the shipped ones when that file is missing or broken. */
+/** The items, words and plot kinds a script file's slots read, from the set being checked, or the shipped ones when that file is missing or broken. */
 function scriptRefsFrom(read: ReadContent): ScriptRefs {
   const itemsFile = read('items.json');
   const items = itemsFile === undefined ? null : validateItemsData(itemsFile);
   const wordsFile = read('words.json');
-  const words = wordsFile === undefined ? null : validateWordsData(wordsFile, stationsFrom(read).plotKindIds);
-  return { items: items?.ok ? items.items : ITEMS, words: words?.ok ? words.words : WORDS };
+  const { plotKinds, plotKindIds } = stationsFrom(read);
+  const words = wordsFile === undefined ? null : validateWordsData(wordsFile, plotKindIds);
+  return { items: items?.ok ? items.items : ITEMS, words: words?.ok ? words.words : WORDS, plotKinds };
 }
 
 export const CONTENT_FILES: readonly ContentFile[] = [
@@ -92,6 +94,11 @@ export const CONTENT_FILES: readonly ContentFile[] = [
     file: 'script/away.json',
     values: "LORE and GAME DESIGN: every line's text. MAIN: the line ids and the slots.",
     validate: (data, read) => problemsOf(validateAwayScript(data, scriptRefsFrom(read))),
+  },
+  {
+    file: 'script/guestbook.json',
+    values: "LORE: every line's text. GAME DESIGN: each Youth entry's earliestSlot. MAIN: the fields and the slots.",
+    validate: (data, read) => problemsOf(validateGuestbookData(data, scriptRefsFrom(read))),
   },
   {
     file: 'stations.json',
