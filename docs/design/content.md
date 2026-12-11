@@ -21,8 +21,9 @@ get their section here when they land.
   older ones name their data field differently (`items`, `words`, `stations`). Ids another file
   defines (an item id, a plot kind) come in through `refs`, so a test can feed fixtures.
 - The module validates the shipped file when it loads and throws `data/<file>:` followed by one
-  problem per line. So a bad file never reaches the game: the server won't start, the client
-  won't build, and `pnpm check` fails.
+  problem per line (`shippedFailed` in `src/shipped.ts`, the one place that throws it). So a bad
+  file never reaches the game: the server won't start, the client won't build, and `pnpm check`
+  fails. Only `pnpm content:check` turns the throw off, to go on to the other files (below).
 - Ids are kebab-case (`isKebabId`), unique in their file and **permanent once shipped**: the
   database and the ledger store them. A rename is a migration, never a data edit. Two exceptions
   to kebab-case: a room template is known by its `name` ("Shell Gallery"), which the server's room
@@ -93,13 +94,40 @@ A clean run prints `content:check: 16 files checked, 6 out of scope, no problems
 - Ids one file takes from another (a word's plot kind from `stations.json`, the items and words a
   script line's slots can name) are read from the same directory; when that file is missing or broken itself, the shipped ids stand in and the broken
   file reports its own problems.
-- One limit, from the load-time check: the game's modules import the shipped files, so when a
-  shipped file has problems the registry cannot load at all. The command then prints that file's
-  problems (all of them, in the same format) and says to run it again for the rest; it cannot go
-  on to the other files in the same run. The same holds for a shipped file that is not valid JSON.
+- **One run reports every file, also when the shipped data is what's broken.** The validators live
+  in the game's data modules, which throw on a bad shipped file. So before it imports them the
+  command calls `collectShippedProblems()` (`src/shipped.ts`): for this run a module whose file
+  has problems notes them and loads with an empty stand-in instead of throwing, the registry
+  loads, and every file is validated from the JSON on disk as usual. A shipped file that is not
+  valid JSON is imported as `{}` for the run (a Node load hook in `content-check.ts`; needs Node
+  22.15) and reported as not valid JSON. Nothing else may turn the collecting on: it is not
+  exported from the package's index, and a stand-in is never game data.
+- Then one thing cannot be checked: a file that reads ids from a broken shipped file, with nothing
+  good to stand in. It gets one line instead of made-up problems, and is checked on the run after
+  the fix:
+
+  ```
+  holding.json not checked: it reads from stations.json, which has problems or is not checked itself; fix that first, then run pnpm content:check again
+  ```
+
+  Which files wait on which: `items.json` broken holds back `stations.json`, `pieces.json`,
+  `inventory.json`, `writ.json`, `scaffold.json`, `kesh.json` (their validators look item ids up
+  in the shipped items: the entry's `reads` in the registry) and the two script files (their
+  slots' items); `words.json` broken holds back `kesh.json` and the script files; `stations.json`
+  broken holds back `holding.json` and the script files, and `words.json` and `pieces.json` only
+  when it no longer names any plot kind (otherwise they are checked against the plot kind ids it
+  still names, as their modules do on load). A file that waits names the file to fix first; every
+  other file is checked in the same run. A new validator that looks up another file's shipped
+  values lists that file in `reads`; `content-shipped.test.ts` fails when it doesn't.
+- With `--dir`, shipped data that has problems of its own adds a last line naming those files
+  (`run it without --dir for them`) and the exit code is 1.
 - The code: `packages/shared/cli/content-check.ts` (arguments, loading) and `cli/content-run.ts`
   (the check, tested in `content.test.ts` with exact lines on `test/fixtures/content/`), run
-  through `tsx --conditions=source`, so no build is needed.
+  through `tsx --conditions=source`, so no build is needed. `content-shipped.test.ts` covers the
+  broken shipped data: it gives the modules a broken file in place of the shipped one, sees two
+  files reported in one run, every checked file reported when all are broken, and the throw
+  still there without the collecting. A new data module's load must go through `shippedFailed`
+  with a stand-in its own top-level code can read; that test fails when it can't.
 
 ## The message format
 

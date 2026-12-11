@@ -2,7 +2,7 @@ import { validateAwayScript } from './away.js';
 import { validateCreationData } from './creation.js';
 import { validateGuestbookData } from './guestbook.js';
 import { PLOT_KINDS, STATIONS, validateHoldingData, validateStationsData, type PlotKindDef, type StationDef } from './holding.js';
-import { ITEMS, itemIconProblems, validateItemsData } from './items.js';
+import { ITEMS, itemIconProblems, validateItemsData, type ItemDef } from './items.js';
 import { validateKeshData } from './kesh.js';
 import { validatePiecesData } from './pieces.js';
 import { validateInventoryData } from './places.js';
@@ -10,10 +10,11 @@ import { validateRoomsData } from './rooms.js';
 import { validateScaffoldData } from './scaffold.js';
 import type { ScriptRefs } from './script.js';
 import { itemIconsSheet } from './sheets.js';
+import { rawPlotKindIds, shippedProblems } from './shipped.js';
 import { validateSigilData } from './sigil.js';
 import { validateSkillsData } from './skills.js';
 import { validateTideData } from './tide.js';
-import { validateWordsData, WORDS } from './words.js';
+import { validateWordsData, WORDS, type WordDef } from './words.js';
 import { validateWritData } from './writ-data.js';
 
 /**
@@ -38,9 +39,17 @@ export interface CheckedContentFile {
    * wrong>; <what to do>`; an empty list is a file that passes. Ids from
    * another file (a plot kind, a station) are read from the set being
    * checked through `read`, and from the shipped data when that file is
-   * missing or has problems of its own (which it reports itself).
+   * missing or has problems of its own (which it reports itself); when the
+   * shipped file has problems too, the one line of `notChecked`.
    */
   validate: (data: unknown, read: ReadContent) => string[];
+  /**
+   * The content files whose shipped values the validator reads directly (an
+   * item id through `isItemId`, a word id), not through `read`. While
+   * `pnpm content:check` collects and one of them failed, there is nothing to
+   * check this file against: it gets `notChecked`'s line, not the validator's.
+   */
+  reads?: readonly string[];
 }
 
 /** A data file the content check leaves alone, and why. */
@@ -53,23 +62,60 @@ export type ContentFile = CheckedContentFile | UnscopedContentFile;
 
 const problemsOf = (result: { ok: true } | { ok: false; problems: string[] }): string[] => (result.ok ? [] : result.problems);
 
-/** The stations of the set being checked, or the shipped ones when its stations.json is missing or broken. */
-function stationsFrom(read: ReadContent): { stations: readonly StationDef[]; plotKinds: readonly PlotKindDef[]; plotKindIds: readonly string[] } {
-  const file = read('stations.json');
-  const result = file === undefined ? null : validateStationsData(file);
-  const found = result?.ok ? { stations: result.stations, plotKinds: result.plotKinds } : { stations: STATIONS, plotKinds: PLOT_KINDS };
-  return { ...found, plotKindIds: found.plotKinds.map((p) => p.id) };
+/**
+ * What a validator reads from another content file: the values, or the file
+ * that keeps them from being read. The set being checked comes first; when its
+ * file is missing or has problems (which it reports itself) the shipped data
+ * stands in; when the shipped file failed too (`shippedProblems`: only while
+ * `pnpm content:check` collects, on the shipped directory itself) there is
+ * nothing to check against, and the reader says so with `notChecked`.
+ */
+type Ref<T> = { ok: true; value: T } | { ok: false; file: string };
+
+const shippedOr = <T>(file: string, value: T): Ref<T> => (shippedProblems().has(file) ? { ok: false, file } : { ok: true, value });
+
+/** The one line of a file that could not be checked because a file it reads from has problems. */
+export function notChecked(file: string): string[] {
+  return [`not checked: it reads from ${file}, which has problems or is not checked itself; fix that first, then run pnpm content:check again`];
 }
 
-/** The items, words and plot kinds a script file's slots read, from the set being checked, or the shipped ones when that file is missing or broken. */
-function scriptRefsFrom(read: ReadContent): ScriptRefs {
-  const itemsFile = read('items.json');
-  const items = itemsFile === undefined ? null : validateItemsData(itemsFile);
-  const wordsFile = read('words.json');
-  const { plotKinds, plotKindIds } = stationsFrom(read);
-  const words = wordsFile === undefined ? null : validateWordsData(wordsFile, plotKindIds);
-  return { items: items?.ok ? items.items : ITEMS, words: words?.ok ? words.words : WORDS, plotKinds };
+/** The stations and plot kinds of the set being checked. */
+function stationsFrom(read: ReadContent): Ref<{ stations: readonly StationDef[]; plotKinds: readonly PlotKindDef[] }> {
+  const file = read('stations.json');
+  const result = file === undefined ? null : validateStationsData(file);
+  return result?.ok ? { ok: true, value: { stations: result.stations, plotKinds: result.plotKinds } } : shippedOr('stations.json', { stations: STATIONS, plotKinds: PLOT_KINDS });
 }
+
+/**
+ * The plot kind ids a word or a piece may name. With no checked stations
+ * anywhere, the ids as the set's stations.json has them, the way words.ts and
+ * pieces.ts read them when they load; a file without any leaves nothing to
+ * check against.
+ */
+function plotKindIdsFrom(read: ReadContent): Ref<readonly string[]> {
+  const stations = stationsFrom(read);
+  if (stations.ok) return { ok: true, value: stations.value.plotKinds.map((p) => p.id) };
+  const raw = rawPlotKindIds(read('stations.json'));
+  return raw.length > 0 ? { ok: true, value: raw } : stations;
+}
+
+/** The items, words and plot kinds a script file's slots read. */
+function scriptRefsFrom(read: ReadContent): Ref<ScriptRefs> {
+  const itemsFile = read('items.json');
+  const itemsResult = itemsFile === undefined ? null : validateItemsData(itemsFile);
+  const items: Ref<readonly ItemDef[]> = itemsResult?.ok ? { ok: true, value: itemsResult.items } : shippedOr('items.json', ITEMS);
+  if (!items.ok) return items;
+  const stations = stationsFrom(read);
+  if (!stations.ok) return stations;
+  const wordsFile = read('words.json');
+  const wordsResult = wordsFile === undefined ? null : validateWordsData(wordsFile, stations.value.plotKinds.map((p) => p.id));
+  const words: Ref<readonly WordDef[]> = wordsResult?.ok ? { ok: true, value: wordsResult.words } : shippedOr('words.json', WORDS);
+  if (!words.ok) return words;
+  return { ok: true, value: { items: items.value, words: words.value, plotKinds: stations.value.plotKinds } };
+}
+
+/** A validator's problems with what it reads from another file, or the one line that says it could not be checked. */
+const withRef = <T>(ref: Ref<T>, validate: (value: T) => string[]): string[] => (ref.ok ? validate(ref.value) : notChecked(ref.file));
 
 export const CONTENT_FILES: readonly ContentFile[] = [
   {
@@ -83,42 +129,46 @@ export const CONTENT_FILES: readonly ContentFile[] = [
   {
     file: 'words.json',
     values: 'LORE: letters, say, meaning, card, epithet. GAME DESIGN: slot, element, builds, effect.',
-    validate: (data, read) => problemsOf(validateWordsData(data, stationsFrom(read).plotKindIds)),
+    validate: (data, read) => withRef(plotKindIdsFrom(read), (ids) => problemsOf(validateWordsData(data, ids))),
   },
   {
     file: 'kesh.json',
     values: "LORE: every line's text. GAME DESIGN: the gifts, tosses and conditions.",
     validate: (data) => problemsOf(validateKeshData(data)),
+    reads: ['items.json', 'words.json'],
   },
   {
     file: 'script/away.json',
     values: "LORE and GAME DESIGN: every line's text. MAIN: the line ids and the slots.",
-    validate: (data, read) => problemsOf(validateAwayScript(data, scriptRefsFrom(read))),
+    validate: (data, read) => withRef(scriptRefsFrom(read), (refs) => problemsOf(validateAwayScript(data, refs))),
   },
   {
     file: 'script/guestbook.json',
     values: "LORE: every line's text. GAME DESIGN: each Youth entry's earliestSlot. MAIN: the fields and the slots.",
-    validate: (data, read) => problemsOf(validateGuestbookData(data, scriptRefsFrom(read))),
+    validate: (data, read) => withRef(scriptRefsFrom(read), (refs) => problemsOf(validateGuestbookData(data, refs))),
   },
   {
     file: 'stations.json',
     values: 'GAME DESIGN: yields, cycles, XP. LORE: names and lines.',
     validate: (data) => problemsOf(validateStationsData(data)),
+    reads: ['items.json'],
   },
   {
     file: 'holding.json',
     values: 'GAME DESIGN: the layout and its numbers.',
-    validate: (data, read) => problemsOf(validateHoldingData(data, stationsFrom(read).stations)),
+    validate: (data, read) => withRef(stationsFrom(read), ({ stations }) => problemsOf(validateHoldingData(data, stations))),
   },
   {
     file: 'pieces.json',
     values: 'GAME DESIGN: costs, footprints, effects. LORE: names and lines.',
-    validate: (data, read) => problemsOf(validatePiecesData(data, stationsFrom(read).plotKindIds)),
+    validate: (data, read) => withRef(plotKindIdsFrom(read), (ids) => problemsOf(validatePiecesData(data, ids))),
+    reads: ['items.json'],
   },
   {
     file: 'inventory.json',
     values: 'GAME DESIGN: pack slots, slot sizes, store limits.',
     validate: (data) => problemsOf(validateInventoryData(data)),
+    reads: ['items.json'],
   },
   {
     file: 'creation.json',
@@ -130,10 +180,10 @@ export const CONTENT_FILES: readonly ContentFile[] = [
     values: 'GAME DESIGN: the layouts and the size cap.',
     validate: (data) => problemsOf(validateRoomsData(data)),
   },
-  { file: 'writ.json', values: 'GAME DESIGN: the numbers.', validate: (data) => problemsOf(validateWritData(data)) },
+  { file: 'writ.json', values: 'GAME DESIGN: the numbers.', validate: (data) => problemsOf(validateWritData(data)), reads: ['items.json'] },
   { file: 'tide.json', values: 'GAME DESIGN: the hour and the time zone.', validate: (data) => problemsOf(validateTideData(data)) },
   { file: 'sigil.json', values: 'LORE: the square of chambers.', validate: (data) => problemsOf(validateSigilData(data)) },
-  { file: 'scaffold.json', values: "MAIN: M2's scaffolding switch.", validate: (data) => problemsOf(validateScaffoldData(data)) },
+  { file: 'scaffold.json', values: "MAIN: M2's scaffolding switch.", validate: (data) => problemsOf(validateScaffoldData(data)), reads: ['items.json'] },
   {
     file: 'skills.json',
     values: 'Generated by tools/skills-table.mjs; never edited by hand.',
@@ -176,5 +226,8 @@ export function checkContent(files: ReadonlyMap<string, unknown>): ContentReport
   const read: ReadContent = (file) => files.get(file);
   return CONTENT_FILES.filter(isCheckedContentFile)
     .filter((entry) => files.has(entry.file))
-    .map((entry) => ({ file: entry.file, problems: entry.validate(files.get(entry.file), read) }));
+    .map((entry) => {
+      const failed = entry.reads?.find((file) => shippedProblems().has(file));
+      return { file: entry.file, problems: failed === undefined ? entry.validate(files.get(entry.file), read) : notChecked(failed) };
+    });
 }

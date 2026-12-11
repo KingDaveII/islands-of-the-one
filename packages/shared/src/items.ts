@@ -4,6 +4,7 @@ import { isDrawable } from './accounts.js';
 import { isDuplicate, isKebabId, isObject, ownerFix, problem, retiredWord, unknownFields } from './content-checks.js';
 import type { CellSheet } from './sheets.js';
 import { isWeaponId, weaponCanFight } from './weapons.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * Items and the inventory ledger's shared vocabulary (docs/design/inventory.md):
@@ -173,7 +174,7 @@ export function itemIconProblems(items: readonly Pick<ItemDef, 'id'>[], sheet: P
 
 function loadItems(): readonly ItemDef[] {
   const result = validateItemsData(itemsJson);
-  if (!result.ok) throw new Error(`data/items.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('items.json', result.problems, []);
   return result.items;
 }
 

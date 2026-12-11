@@ -1,4 +1,5 @@
 import tideJson from '../data/tide.json' with { type: 'json' };
+import { shippedFailed } from './shipped.js';
 
 /**
  * The tide (data/tide.json, docs/design/holding.md "Kesh", M2 Task 4b):
@@ -47,7 +48,7 @@ export function validateTideData(data: unknown): { ok: true; data: TideData } | 
 
 function loadTideData(): TideData {
   const result = validateTideData(tideJson);
-  if (!result.ok) throw new Error(`data/tide.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('tide.json', result.problems, { fullOfTide: '00:00', timeZone: 'UTC' });
   return result.data;
 }
 

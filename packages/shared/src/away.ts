@@ -3,6 +3,7 @@ import type { AwayCard, PlotView, WritView } from './api.js';
 import type { ContentResult } from './content-checks.js';
 import { type HoldingLayout, plotKindDef, stationDef } from './holding.js';
 import { SKILL_NAMES } from './items.js';
+import { shippedFailed } from './shipped.js';
 import { baseLabelOf, fillLine, validateScriptData, type ScriptData, type ScriptLine, type ScriptRefs, type SlotValue } from './script.js';
 import { SKILLS, type Skill } from './skills.js';
 import { wordDef } from './words.js';
@@ -75,12 +76,17 @@ export function validateAwayScript(data: unknown, refs?: ScriptRefs): ContentRes
 
 function loadAwayScript(): Readonly<Record<AwayScriptLine, ScriptLine>> {
   const result = validateAwayScript(awayJson);
-  if (!result.ok) throw new Error(`data/script/away.json:\n${result.problems.join('\n')}`);
+  const ids = Object.keys(AWAY_SCRIPT_LINES) as AwayScriptLine[];
+  const missing = result.ok ? ids.filter((id) => result.data.lines[id] === undefined).map((id) => `lines.${id}: missing`) : result.problems;
   const lines = {} as Record<AwayScriptLine, ScriptLine>;
-  for (const id of Object.keys(AWAY_SCRIPT_LINES) as AwayScriptLine[]) {
+  // A file with problems: every line empty and without slots (only while pnpm content:check collects; otherwise this throws).
+  if (!result.ok || missing.length > 0) {
+    for (const id of ids) lines[id] = { who: 'ui', text: '' };
+    return shippedFailed('script/away.json', missing, lines);
+  }
+  for (const id of ids) {
     const line = result.data.lines[id];
-    if (line === undefined) throw new Error(`data/script/away.json:\nlines.${id}: missing`);
-    lines[id] = line;
+    if (line !== undefined) lines[id] = line;
   }
   return lines;
 }

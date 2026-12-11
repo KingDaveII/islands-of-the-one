@@ -13,6 +13,7 @@ import {
 } from './holding.js';
 import { isItemId, itemCount, pluralItemName, SKILL_NAMES } from './items.js';
 import { isSkill, type Skill } from './skills.js';
+import { rawPlotKindIds, shippedFailed } from './shipped.js';
 
 /**
  * Upgrade pieces and build mode (docs/design/holding.md "Build mode", M2
@@ -282,11 +283,11 @@ export function validatePiecesData(
   return { ok: true, data: { piecesPerLine: data.piecesPerLine as number, pieces } };
 }
 
-const PLOT_KIND_IDS: readonly string[] = stationsJson.plotKinds.map((p) => p.id);
+const PLOT_KIND_IDS: readonly string[] = rawPlotKindIds(stationsJson);
 
 function loadPieces(): PiecesData {
   const result = validatePiecesData(piecesJson, PLOT_KIND_IDS);
-  if (!result.ok) throw new Error(`data/pieces.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('pieces.json', result.problems, { piecesPerLine: 0, pieces: [] });
   return result.data;
 }
 

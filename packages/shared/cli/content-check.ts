@@ -1,6 +1,8 @@
-import { resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import * as nodeModule from 'node:module';
+import { join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import type * as ContentModule from '../src/content.js';
+import { collectShippedProblems, shippedProblems } from '../src/shipped.js';
 import { listDataFiles, loadFailureLines, readDataFiles, runContentCheck } from './content-run.js';
 
 /**
@@ -13,6 +15,22 @@ import { listDataFiles, loadFailureLines, readDataFiles, runContentCheck } from 
  * prints only those files' problems. docs/design/content.md has the rest.
  */
 const SHIPPED_DIR = fileURLToPath(new URL('../data', import.meta.url));
+
+/**
+ * A shipped file that is not JSON at all cannot be imported, so no module that reads it would load. For this run
+ * such a file is imported as `{}`: its module notes that as problems and loads with its stand-in like any other bad
+ * file, and the check reports the file as not valid JSON from disk.
+ */
+function standInForBrokenJson(): void {
+  const broken = new Set(
+    readDataFiles(SHIPPED_DIR, listDataFiles(SHIPPED_DIR)).problems.map((line) => pathToFileURL(join(SHIPPED_DIR, ...line.slice(0, line.indexOf(':')).split('/'))).href),
+  );
+  // Node 22.15 has registerHooks; before it (the repo allows 22.13) the import below fails and the command says so.
+  if (broken.size === 0 || typeof nodeModule.registerHooks !== 'function') return;
+  nodeModule.registerHooks({
+    load: (url, context, nextLoad) => (broken.has(url) ? { format: 'json', source: '{}', shortCircuit: true } : nextLoad(url, context)),
+  });
+}
 
 async function main(argv: readonly string[]): Promise<number> {
   const args = [...argv];
@@ -39,28 +57,29 @@ async function main(argv: readonly string[]): Promise<number> {
     } else only.push(arg);
   }
 
-  // The game's data modules import the shipped files as modules, so a shipped file that is not JSON
-  // would stop the registry loading with a bundler's error: say it in the command's own words first.
-  if (dir === SHIPPED_DIR) {
-    const syntax = readDataFiles(dir, listDataFiles(dir)).problems;
-    if (syntax.length > 0) {
-      for (const line of syntax) console.error(line);
-      console.error(`content:check: ${syntax.length} file(s) are not valid JSON; nothing else was checked`);
-      return 1;
-    }
-  }
+  // The data modules validate the shipped files as they load and throw on a bad one. This command has to load them
+  // all to reach the validators, so it turns the throw into a note first (src/shipped.ts): a module whose file has
+  // problems loads with an empty stand-in, and the check below reads every file from disk and reports each one.
+  collectShippedProblems();
+  standInForBrokenJson();
   let content: typeof ContentModule;
   try {
     content = await import('../src/content.js');
   } catch (error) {
-    // A shipped file with a problem throws when its module loads (the same check, at import).
-    for (const line of loadFailureLines(error)) console.error(line);
-    console.error('content:check: the shipped data has problems; fix these and run it again for the rest');
+    // Not a validator's problem: a shipped file that is not JSON at all, which no module can import.
+    const syntax = dir === SHIPPED_DIR ? [] : readDataFiles(SHIPPED_DIR, listDataFiles(SHIPPED_DIR)).problems;
+    for (const line of [...readDataFiles(dir, listDataFiles(dir)).problems, ...syntax, ...loadFailureLines(error, shippedProblems())]) console.error(line);
+    console.error('content:check: the shipped data would not load, so the validators could not run; fix these and run it again for the rest');
     return 1;
   }
   const result = runContentCheck({ dir, only, registry: content.CONTENT_FILES, check: content.checkContent });
   for (const line of result.problems) console.error(line);
   (result.code === 0 ? console.log : console.error)(result.summary);
+  // Another directory was checked against shipped data that has problems of its own: say so, they are not in the lines above.
+  if (dir !== SHIPPED_DIR && shippedProblems().size > 0) {
+    console.error(`content:check: the shipped data has problems too (${[...shippedProblems().keys()].join(', ')}); run it without --dir for them`);
+    return 1;
+  }
   return result.code;
 }
 

@@ -5,7 +5,7 @@ import type { ContentFile, ContentReport } from '../src/content.js';
 /**
  * The work of `pnpm content:check` (docs/design/content.md), apart from
  * loading the registry: this file imports no game data, so the command can
- * still read a broken data directory and say what is wrong with it. The
+ * read a data directory before any module has loaded. The
  * registry and its check come in as arguments (`content-check.ts` passes
  * `CONTENT_FILES` and `checkContent`; the test passes the same, or fixtures).
  */
@@ -107,19 +107,12 @@ export function runContentCheck(options: ContentCheckOptions): ContentCheckResul
 }
 
 /**
- * The lines for a registry that would not load: the game's data modules
- * validate the shipped files when they are imported and throw
- * `data/<file>:\n<one problem per line>` on a bad one, before the registry
- * exists. The same problems, in the command's format; only the first bad file
- * is known at that point.
+ * The lines for a registry that would not load even though the data modules
+ * were told to note their problems instead of throwing (`src/shipped.ts`):
+ * what they noted before the load stopped, in the command's format, then what
+ * stopped it.
  */
-export function loadFailureLines(error: unknown): string[] {
-  const message = error instanceof Error ? error.message : String(error);
-  const match = /^data\/([^\s:]+):\s*([\s\S]*)$/.exec(message);
-  if (!match) return [`content:check: the shipped data would not load: ${message}`];
-  const [, file = '', rest = ''] = match;
-  return rest
-    .split('\n')
-    .filter((line) => line.trim() !== '')
-    .map((line) => `${file} ${line}`);
+export function loadFailureLines(error: unknown, noted: ReadonlyMap<string, readonly string[]>): string[] {
+  const message = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ');
+  return [...[...noted].flatMap(([file, problems]) => problems.map((line) => `${file} ${line}`)), `content:check: the shipped data would not load: ${message}`];
 }

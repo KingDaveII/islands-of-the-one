@@ -3,6 +3,7 @@ import { isDrawable } from './accounts.js';
 import { isItemId } from './items.js';
 import { parseScriptLine, type Speaker } from './script.js';
 import { isWordId } from './words.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * Old Kesh's lines (data/kesh.json, docs/design/holding.md "Kesh", M2 Task
@@ -171,7 +172,15 @@ export function validateKeshData(data: unknown): { ok: true; data: KeshData } | 
 
 function loadKeshData(): KeshData {
   const result = validateKeshData(keshJson);
-  if (!result.ok) throw new Error(`data/kesh.json:\n${result.problems.join('\n')}`);
+  if (!result.ok)
+    return shippedFailed('kesh.json', result.problems, {
+      gifts: { word: '', seeds: { itemId: '', quantity: 0 } },
+      afterNaming: [],
+      afterFirstPlot: [],
+      afterFirstFeeding: [],
+      topics: [],
+      tideSliver: [],
+    });
   return result.data;
 }
 
