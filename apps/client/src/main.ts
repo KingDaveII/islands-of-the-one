@@ -27,6 +27,7 @@ import { TestScene } from './scenes/TestScene.js';
 import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
+import { choose, currentEncounter } from './game/encounter.js';
 import { isRackRefusal, serverRuns } from './game/serverRun.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
@@ -162,13 +163,17 @@ function startGame(): void {
     game,
     scene: activeGame,
     /**
-     * Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room). Signed in,
-     * the server starts it first (the slots filled from the pack); resolves once the run's scene is started.
+     * Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room), and
+     * `encounter` picks one of tuning.json's `run.encounters` (EF-6; it stays the picker's choice, as on the start
+     * screen). Signed in, the server starts it first (the slots filled from the pack); resolves once the run's scene
+     * is started.
      */
-    async startRun(seed: number, weapon = 'hookblade', rooms?: string[]): Promise<void> {
+    async startRun(seed: number, weapon = 'hookblade', rooms?: string[], encounter?: string): Promise<void> {
       // Stopping a run's scene sends its log to the server; the start below waits its turn behind it.
       game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
-      const begun = await serverRuns.begin(rooms ? { seed, weapon, rooms } : { seed, weapon });
+      if (encounter !== undefined) tuningStore.set(choose(tuningStore.get(), encounter));
+      const chosen = currentEncounter(tuningStore.get());
+      const begun = await serverRuns.begin({ seed, weapon, encounter: chosen, ...(rooms ? { rooms } : {}) });
       // The rack refused the weapon (#272): no run plays, and the playtest fails loudly.
       if (isRackRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
       const serverRun = begun;

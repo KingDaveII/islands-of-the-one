@@ -37,6 +37,8 @@ export interface ResultsData {
   seed: number;
   weapon: string;
   results: RunResults;
+  /** How many rooms the run's encounter has (EF-6: not always 3); absent, the screen shows the rooms cleared alone. */
+  rooms?: number;
   /** The server's run, when there is one: the results screen shows a refusal of its end. */
   runId?: string;
 }
@@ -584,6 +586,7 @@ export class GameScene extends Phaser.Scene {
         seed: this.seed,
         weapon: this.weapon,
         results: this.session.results(),
+        rooms: this.session.run.params.run.rooms.length,
         ...(this.serverRun ? { runId: this.serverRun.runId } : {}),
       };
       this.scene.start('results', data);
