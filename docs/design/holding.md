@@ -330,9 +330,10 @@ alone on touch); the **gear**, top right, is the `menu` binding: it closes what 
 screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
 left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. The pad's
 Options is that `back()` too, as Esc: it closes what is open, else leaves for the start screen, one press one effect
-(#294, #298, [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the Name screen, the talk
-box or build mode is open (it presses the focused button, advances the talk box, places in build mode), and Use only
-while nothing is open (#298). **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+(#294, #298, [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
+is open (it presses the focused button, advances the talk box, places in build mode), and Use only while nothing is
+open (#298). The Name screen reads no pad yet: while it is open Cross does nothing (it is not Use either), and Circle
+or Options closes it as Esc does; the Name is typed and confirmed with the keyboard, the mouse or touch. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control

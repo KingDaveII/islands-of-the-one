@@ -299,7 +299,8 @@ holding the scene reads it itself (`holdingPadPress` in `game/gamepad.ts`; the r
 `padInteract: false`, so the pad's interact never reaches the roam's input as well): while something is open over the
 holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build mode, the sleep or the seal) Cross is
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
-with nothing open it is Use. One press has one effect: the Cross that opens a panel does not also press its focus
+with nothing open it is Use. The Name screen has no pad branch yet (`ui/nameScreen.ts` reads no pad): while it is
+open Cross does nothing, and Circle or Options closes it; its Name is confirmed with the keyboard, the mouse or touch. One press has one effect: the Cross that opens a panel does not also press its focus
 (one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
 whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
 keyboard's E and touch's USE are unchanged.

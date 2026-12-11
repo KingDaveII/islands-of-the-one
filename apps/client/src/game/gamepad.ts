@@ -132,7 +132,8 @@ export type HoldingPadPress = 'back' | 'confirm' | 'use' | null;
  * has one effect. Circle and Options are the holding's `back()`, as Esc and the gear: close what is open, else leave for
  * the start screen. Cross is the confirm while something is open over the holding (`open`: a panel, the Name screen,
  * the talk box, build mode, the sleep or the seal), so it presses a panel's focus and places in build mode; with nothing
- * open it is Use when the preset binds it to interact (all three do). Another button bound to interact is Use whatever
+ * open it is Use when the preset binds it to interact (all three do). (The Name screen counts as open but reads no pad
+ * yet, so there Cross does nothing.) Another button bound to interact is Use whatever
  * is open, as E is. Options is never a confirm here. `edges` are `padEdges`' presses (a button held since the scene
  * started waits for its release, a held one never repeats); `interact` is `buttonsFor(preset, 'interact', 'calm')`.
  */
