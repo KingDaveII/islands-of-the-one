@@ -280,6 +280,8 @@ async function main() {
           sparkglassKept: 31,
           roomsCleared: 3,
         },
+        // The encounter's room count (EF-6), as the run's scene passes it: ROOMS reads 3/3, not a bare 3.
+        rooms: 3,
       });
     });
     await page.waitForTimeout(400);

@@ -1036,7 +1036,7 @@ async function roomShots() {
     for (const [what, until, budget, speed] of [
       ['charge', CHARGE_FULL, 60000, 1],
       ['haul', HAUL_OUT, 60000, 1],
-      // Nutshells come with the third room of a run (tuning.json `run.rooms`), so this one plays on at 4×.
+      // Nutshells come with the third room of a run (tuning.json `run.encounters.cave.rooms`), so this one plays on at 4×.
       ['nutshell', NUTSHELL_NEAR, 120000, 4],
     ]) {
       if (await freezeWhen(page, until, budget, speed)) await shot(page, `room-${slug(name)}-${what}`);
