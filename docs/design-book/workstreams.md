@@ -254,6 +254,9 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-12 | #321: every DOM key event is handled once: the client empties Phaser's keyboard queue before each event (`handleKeyEventsOnce`, installed in `main.ts`), because Phaser 3.90 re-processes a frame's queued key events with each new one; this fixed the talk menu's extra moves | Client input | MAIN |
+| 2026-12-12 | #321: the Writ panel's refusal row is one text row (11 UI px; the other panels keep 15) and its top leaves room for the 1 px drop shadow, so it is 258 px at rest, 269 with a refusal and 270 with the shadow | Holding UI | MAIN |
+| 2026-12-12 | #321: `tools/screenshots-g15.mjs` freezes the fight shot in the page on the frame that shows it, and falls back to the rooms' looser moment on a replay of the seed; only the 2560×1300 fight shot was retaken | Tools / screenshots | MAIN |
 | 2026-12-12 | #316: on the start screen the pad's D-pad steps the ENCOUNTER row (right as NEXT, left back, wrapping), only while the server's encounter picker is on; the glyphs show beside NEXT while the pad is the device. It is the menus' fixed convention (`MENU_BUTTONS`), not a `controls.json` binding. A step is not held back by the arrival guard: it starts nothing and the other direction undoes it | Controls / start screen | MAIN |
 | 2026-12-12 | #316: a run keeps the encounter it started with, as it keeps its weapon: an F2 edit (or Reset) of `run.encounter` mid-run is the next run's (`keepEncounter` in the client's `Session`); the sim and the record format are unchanged | Combat / run structure | MAIN |
 | 2026-12-12 | #316: on the Name screen the pad's Cross presses CONFIRM, which shows the focus frame while the pad is the device; the pad reads nothing else there (SLEEP stays click or tap, the Name is typed) | Holding / Name screen | MAIN |
