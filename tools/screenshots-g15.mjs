@@ -310,25 +310,35 @@ async function checkInputs(page) {
   return result.map((f) => `${f.name} ${f.fontPx} device px`).join(', ');
 }
 
-/** A run with the autopilot until the fight is on (a Husk hit, the HUD changing), then frozen for the shot. */
+/** The fight shot's moment: two Husks awake, one hurt, the Kindled hurt and solid (no i-frame or post-hit flicker). */
+const FIGHT_SHOT = `(s) => {
+  const hostiles = s.enemies.filter((h) => h.action !== 'spawn' && h.core > 0);
+  const hurt = s.enemies.some((h) => h.shell.some((v) => v <= 0) || h.action === 'flinch');
+  return hostiles.length >= 2 && hurt && s.player.hp < 100 && s.player.iframes === 0 && s.player.hurtInvuln === 0;
+}`;
+
+/**
+ * A run with the autopilot until the fight is on (a Husk hit, the HUD changing), then frozen for the shot. The
+ * moment is looked for in the page on every drawn frame and the sim frozen in that same frame (`freezeWhen`): asked
+ * for from here every 100 ms it was missed at the big windows, where a frame takes long and the moment is short, and
+ * the run then ended with no shot (#321). Should no drawn frame of the run show it, the run is played again from its
+ * seed and frozen at the rooms' looser moment (`FIGHT_ON`: a Husk hurt, the Kindled solid). False when neither came.
+ */
 async function fight(page, seed = 7) {
-  await page.evaluate((seed) => window.__iot.startRun(seed), seed);
-  await waitScene(page, 'game');
-  await page.evaluate(() => window.__iot.setAutopilot({}));
-  for (let i = 0; i < 400; i++) {
-    const ready = await page.evaluate(() => {
-      const s = window.__iot.scene()?.session.state;
-      if (!s) return false;
-      const hostiles = s.enemies.filter((h) => h.action !== 'spawn' && h.core > 0);
-      const hurt = s.enemies.some((h) => h.shell.some((v) => v <= 0) || h.action === 'flinch');
-      // The player solid (not flickering through i-frames or the post-hit grace).
-      const solid = s.player.iframes === 0 && s.player.hurtInvuln === 0;
-      return hostiles.length >= 2 && hurt && s.player.hp < 100 && solid;
-    });
-    if (ready) break;
-    await sleep(100);
+  for (const [moment, what] of [
+    [FIGHT_SHOT, null],
+    [FIGHT_ON, 'a Husk hurt and the Kindled solid'],
+  ]) {
+    await page.evaluate((seed) => window.__iot.startRun(seed), seed);
+    await waitScene(page, 'game');
+    await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, { timeout: 10000 });
+    await page.evaluate(() => window.__iot.setAutopilot({}));
+    if (await freezeWhen(page, moment, 60000)) {
+      if (what) console.log(`  the fight shot's own moment never showed in a frame: frozen at ${what} instead`);
+      return true;
+    }
   }
-  await page.evaluate(() => window.__iot.setSpeed(0));
+  return false;
 }
 
 async function sizeShots(size, account) {
@@ -359,14 +369,14 @@ async function sizeShots(size, account) {
     const c = window.__iot.game.canvas;
     return { canvas: [c.width, c.height] };
   });
-  await fight(page);
-  const info = await page.evaluate(() => window.__iot.scene()?.fits());
-  // The bot's run can end before the fight shot's moment comes (the run scene gone): say so and keep the
-  // inventory shot rather than stop the whole size.
+  const fought = await fight(page);
+  const info = fought ? await page.evaluate(() => window.__iot.scene()?.fits()) : null;
+  // No frame of the run showed either moment: say so and keep the inventory shot rather than stop the whole
+  // size, and never shoot a run that was not frozen in a fight.
   if (info) {
     console.log(`  canvas ${fits.canvas.join('×')}: zW ${info.world.zW}, view ${info.world.w}×${info.world.h}; zU ${info.ui.zU}`);
     await shot(page, `${size.name}-fight`);
-  } else console.log(`  no fight shot: the run scene is gone (active: ${(await page.evaluate(() => window.__iot.game.scene.getScenes(true).map((x) => x.scene.key))).join(', ')})`);
+  } else console.log(`  no fight shot: no moment of the fight came (active: ${(await page.evaluate(() => window.__iot.game.scene.getScenes(true).map((x) => x.scene.key))).join(', ')})`);
   await page.evaluate(() => {
     const game = window.__iot.game;
     game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
@@ -1352,8 +1362,8 @@ if (chestsMode) {
   const page = await context.newPage();
   await page.goto(m1.base);
   for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
-  await fight(page);
-  await shot(page, m1.name);
+  if (await fight(page)) await shot(page, m1.name);
+  else console.log('  no fight shot: no moment of the fight came');
   await context.close();
 } else {
   const account = await setUpAccount();
