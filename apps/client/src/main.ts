@@ -233,6 +233,14 @@ function startGame(): void {
       const s = activeGame();
       if (s) s.session.speed = Math.max(0, speed);
     },
+    /**
+     * Hold the run while `fn` says so of the state (asked before every step; null lets it go): a playtest stops it on
+     * an exact tick, whatever the frame rate. Pacing only, never part of the record.
+     */
+    setHold(fn: ((state: RunState) => boolean) | null): void {
+      const s = activeGame();
+      if (s) s.session.holdWhen = fn;
+    },
     record(): RunRecord | null {
       return activeGame()?.session.run.record ?? null;
     },

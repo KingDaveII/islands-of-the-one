@@ -20,7 +20,9 @@
  * settled in the pack. Then the encounter picker (EF-6): a run of the
  * `nutshells` encounter on the same seed, its first room played by the
  * autopilot and left; it must differ from the first run's opening, replay to
- * its own hash, and the server's replay of the left run must match it.
+ * its own hash, and the server's replay of the left run must match it. That
+ * run is held on a tick by the session (`setHold`), so its printed hash is
+ * the same on every run of the smoke.
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -83,6 +85,8 @@ const ALLOWED_CONSOLE = [
 
 const started = Date.now();
 const log = (line) => console.log(`[${((Date.now() - started) / 1000).toFixed(1)}s] ${line}`);
+/** Checks this run could not make (a machine too slow for a timing check): named where they happen and again in the last line. */
+const notChecked = [];
 /** Logs we print go through this: no address of any kind leaves the machine in a CI log. */
 const redact = (text) =>
   text
@@ -385,7 +389,8 @@ async function main() {
   check("the pad's Options closed the panel and stayed");
   // Options leaves; then the double-tap's second press, right after arriving: the start screen's guard drops it
   // (#310), so no run starts. The whole tap runs inside the page, frame by frame, so it lands well inside the guard;
-  // on a machine too slow for that the check is skipped and says so, rather than failing on timing.
+  // on a machine too slow for that the check is not made, and the log says so there and again in the last line
+  // (`notChecked`), rather than failing on timing or passing in silence.
   const doubleTap = await page.evaluate(async (guardMs) => {
     const iot = window.__iot;
     const button = window.__smokePad.pad.buttons[9];
@@ -427,7 +432,10 @@ async function main() {
       );
     log(`a second Options ${Math.round(doubleTap.pressedWithin)} ms after arriving started no run`);
   } else {
-    log(`the start guard check was skipped (the second press came ${Math.round(doubleTap.pressedWithin)} ms after arriving)`);
+    log(
+      `NOT CHECKED: the start screen's guard (#310). This machine was too slow: the double-tap's second press came ${Math.round(doubleTap.pressedWithin)} ms after arriving, and the check needs it under ${START_GUARD_MS - 100} ms (the guard is ${START_GUARD_MS} ms). The rest of the smoke goes on; rerun on a faster machine to check the guard.`,
+    );
+    notChecked.push("the start screen's guard (#310)");
     if (doubleTap.run) throw new Error('the skipped guard check left a run started; rerun the smoke test');
   }
   // The pad reaches the ENCOUNTER row (#316; this server's picker is on): the D-pad's right is NEXT, its left steps
@@ -531,21 +539,34 @@ async function main() {
   // The encounter picker (EF-6): the same seed in another encounter plays other rooms, replays, and the server
   // (told the encounter at the start) replays the same run when it is left.
   const settledBefore = await page.evaluate(() => window.__iot.runSettle()?.hash ?? null);
-  await page.evaluate(({ seed, encounter }) => window.__iot.startRun(seed, 'hookblade', undefined, encounter), {
-    seed: SEED,
-    encounter: ENCOUNTER,
-  });
-  await until(
-    'the encounter run',
-    ({ seed, speed, encounter }) => {
-      const s = window.__iot.scene();
-      if (!s || s.session.seed !== seed || s.session.run.params.run.encounter !== encounter) return false;
-      window.__iot.setAutopilot({});
-      window.__iot.setSpeed(speed);
-      return true;
+  // The hash is sampled on a tick, not on the wall clock (#333): the run is held from its start until the autopilot
+  // is on, so the autopilot plays from tick 0, and held again by the session itself (`setHold`, asked before every
+  // step) on the first tick the room is cleared, or on tick ENCOUNTER_TICKS. So the hash printed below is the same
+  // on every machine and every run of the smoke.
+  const startedAt = await page.evaluate(
+    async ({ seed, encounter, max }) => {
+      const iot = window.__iot;
+      await iot.startRun(seed, 'hookblade', undefined, encounter);
+      // The run's scene may start on the game's next step: wait for it by frames, holding it the moment it exists.
+      for (let i = 0; i < 600; i++) {
+        const s = iot.scene();
+        if (s && s.session.seed === seed && s.session.run.params.run.encounter === encounter) {
+          const tick = s.session.state.tick;
+          iot.setAutopilot({});
+          iot.setHold((st) => st.status !== 'playing' || st.room.phase === 'cleared' || st.tick >= max);
+          return tick;
+        }
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return null;
     },
-    { seed: SEED, speed: SPEED, encounter: ENCOUNTER },
+    { seed: SEED, encounter: ENCOUNTER, max: ENCOUNTER_TICKS },
   );
+  if (startedAt === null) throw new Error('the encounter run did not start');
+  // A run that had already stepped before the autopilot took over would play, and hash, differently each time.
+  if (startedAt !== 0)
+    throw new Error(`the encounter run was at tick ${startedAt} before the autopilot took over; its hash would not be stable`);
+  await page.evaluate((speed) => window.__iot.setSpeed(speed), SPEED);
   const other = await until(
     `the encounter's first room cleared (or tick ${ENCOUNTER_TICKS})`,
     (max) => {
@@ -553,6 +574,7 @@ async function main() {
       if (!s) return false;
       const st = s.session.state;
       if (st.status === 'playing' && st.room.phase !== 'cleared' && st.tick < max) return false;
+      // Held by `setHold` on this very tick; the speed goes to 0 as well, as everywhere else in the smoke.
       window.__iot.setSpeed(0);
       window.__smokeOther = { record: window.__iot.record(), hash: window.__iot.hash() };
       return { tick: st.tick, phase: st.room.phase, rooms: s.session.run.params.run.rooms.length, hash: window.__smokeOther.hash };
@@ -576,14 +598,16 @@ async function main() {
   );
   if (otherSettle.hash !== other.hash)
     throw new Error(`the server's replay of the encounter run gave ${otherSettle.hash}, the client ${other.hash}`);
-  log(`encounter ${ENCOUNTER}: replay and server replay match (hash ${other.hash >>> 0})`);
+  log(`encounter ${ENCOUNTER}: replay and server replay match (hash ${other.hash >>> 0} at tick ${other.tick})`);
   check('the encounter run');
 }
 
 let failed = false;
 try {
   await main();
-  log(`e2e-smoke: passed in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  log(
+    `e2e-smoke: passed in ${((Date.now() - started) / 1000).toFixed(1)} s${notChecked.length > 0 ? `, but NOT CHECKED on this machine: ${notChecked.join('; ')}` : ''}`,
+  );
 } catch (e) {
   failed = true;
   console.error(`e2e-smoke: FAILED: ${redact(e instanceof Error ? e.message : String(e))}`);
