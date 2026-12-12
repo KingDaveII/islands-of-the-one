@@ -373,7 +373,9 @@ with no blank strip. The panel's top stays where the panel without the row is ce
 and nothing above it moves; it moves up only if the row would pass the frame's bottom (`footerPanelTop` in
 `game/panelFooter.ts`, tested). On the station and plot panels the row is the panel's last, under the buttons; on the
 Writ panel it stays under FEED, so only the foot (SLEEP and its hint) moves down while a line shows (a refusal there
-only ever answers FEED or FILL; SLEEP closes the panel). Build mode's side list hangs from the frame's top: the
+only ever answers FEED or FILL; SLEEP closes the panel). The Writ panel's row is one text row, 11 UI px, where the
+other panels' is 15 (#321): at its tallest the panel is 258 px, and 258 + 11 and its 1 px drop shadow are the 270 px
+of the smallest frame (`writPanelRestHeight` and `WRIT_RESULT_ROW` in `game/writView.ts`, tested). Build mode's side list hangs from the frame's top: the
 divider under its rows opens the part with the selected piece's buttons and the refusal's line, there only while one
 of them is (`buildListHeight` in `game/buildView.ts`, tested). The Name screen keeps its error line's row: that line
 sits above CONFIRM and stays until the next try, so growing it would move the button just pressed. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
