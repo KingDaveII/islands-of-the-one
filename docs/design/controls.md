@@ -252,7 +252,7 @@ continue" on the results screen (GAME DESIGN's), "tap  <  >  to switch" on the c
 "tap move · hold one · drag between panes · tap a tab". A screen whose only way back was a key gets a BACK button
 on touch (the inventory, the controls screen: `touchBackButton`, render/menus.ts). The controls screen has a third
 column, Touch, from the table above (the button's glyph, or a word). In a run the gear leaves for the start screen
-(a run has no pause yet), but only on a second tap within `touch.leaveConfirmMs` (2000): the first shows "Tap again
+(a run has no pause yet), but only on a second tap within `ui.leaveConfirmMs` (2000): the first shows "Tap again
 to leave the run." (the line for a finger; a click and Esc / Options have their own, below) on a plain panel on the gear's own row, its right edge against the gear (the ROOM readout
 hides for those 2 s and comes back on the same frame as the line leaves, never a control covered; centred on that row when it doesn't fit there; `notePlace`, ART on #136), and after the window the gear resets (GAME DESIGN, 2026-10-21; `TapAgain`,
 `game/tapAgain.ts`). Once deaths cost the pack, leaving a run will count as a death (GAME DESIGN's note; nothing in
@@ -267,7 +267,7 @@ the room counter in a run; with no panel, the top-right corner at the 8 px inset
 side list covers the purse) it moves to the nearest free place to the left, then down. Same look as on touch
 (the chamfered square, ART's gear glyph); a left mouse button pressed on it sinks it, and letting go on it is the
 gear's `onControl` (with `via: 'mouse'`, a tap's is `'touch'`): on the holding `back()`, in a run the leave rule
-below (the first click shows "Click again to leave the run." left of the gear, the second within `leaveConfirmMs`
+below (the first click shows "Click again to leave the run." left of the gear, the second within `ui.leaveConfirmMs`
 leaves). A press on
 the gear is never a mouse button for the sim (`Controls.pointerTaken`: no LIGHT from the click), nor the scene's
 (build mode, the talk box); the away card still takes the first click. Off touch the room counter stays while the
@@ -288,7 +288,7 @@ that armed it (`LEAVE_RUN_LINES`), not for the device last seen:
 | the mouse on the gear | "Click again to leave the run." |
 | Esc, or Options on the pad | "Press again to leave the run." |
 
-A second press of the same kind within `touch.leaveConfirmMs` (2000) leaves for the start screen; a press of another
+A second press of the same kind within `ui.leaveConfirmMs` (2000, `controls.json`; in the `ui` block with the start screen's guard since #333, as Esc and Options are not touch) leaves for the start screen; a press of another
 kind re-arms the rule with its own line and a fresh window instead of confirming; nothing else cancels it, it lapses
 after the window. A held Esc's key repeats are not presses, and Options already held when the run starts waits for its
 release (`padEdgeState`). Esc and Options are bound to nothing else in a run (dodge is Space / L1), so the leave press
