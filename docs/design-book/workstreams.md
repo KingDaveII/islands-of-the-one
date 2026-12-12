@@ -254,6 +254,10 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-12 | #333: `leaveConfirmMs` moves from `controls.json` `touch` to `ui` (same value, 2000): Esc and Options use it, so it is a menu timing beside `startGuardMs` | Controls / data | MAIN |
+| 2026-12-12 | #333: a run start refused for a reason other than the rack still plays on its own, and its results screen says "Not counted: <the server's reason>"; after a `bad-request` to a start naming an encounter the client asks the server about the picker again | Runs / client | MAIN |
+| 2026-12-12 | #333: the playtest hold `Session.holdWhen` / `window.__iot.setHold(fn)` stops a run on an exact tick (pacing only, never in the record); the smoke's encounter leg samples its hash there | Tools / smoke | MAIN |
+| 2026-12-12 | #333: one `isObject` in `packages/shared` (`content-checks.ts`); the nine private copies are gone, the wire guards' included | Shared | MAIN |
 | 2026-12-12 | #321: every DOM key event is handled once: the client empties Phaser's keyboard queue before each event (`handleKeyEventsOnce`, installed in `main.ts`), because Phaser 3.90 re-processes a frame's queued key events with each new one; this fixed the talk menu's extra moves | Client input | MAIN |
 | 2026-12-12 | #321: the Writ panel's refusal row is one text row (11 UI px; the other panels keep 15) and its top leaves room for the 1 px drop shadow, so it is 258 px at rest, 269 with a refusal and 270 with the shadow | Holding UI | MAIN |
 | 2026-12-12 | #321: `tools/screenshots-g15.mjs` freezes the fight shot in the page on the frame that shows it, and falls back to the rooms' looser moment on a replay of the seed; only the 2560×1300 fight shot was retaken | Tools / screenshots | MAIN |
