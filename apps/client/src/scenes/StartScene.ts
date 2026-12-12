@@ -37,8 +37,8 @@ const HINT_PANEL_Y = UI_H - 40;
 const HINT_PANEL_PAD = 6;
 
 /**
- * Start screen: the holding (the main action), or the M1 run (START RUN, the
- * combat test bed until boats give the holding its landing) with the weapon
+ * Start screen: the holding (the main action), or a run (START RUN, the
+ * secondary entry until boats give the holding its landing) with the weapon
  * the rack decides (M2 Task 8, docs/design/holding.md "The weapon rack"):
  * `rack.chosen` from a holding answer fetched when the screen opens, its
  * name where the weapon picker stood with LORE's "Taken from your weapon
@@ -148,8 +148,8 @@ export class StartScene extends Phaser.Scene {
       this.seedText = String(randomSeed());
     });
 
-    // The main action is the holding (M2 Task 3b); the M1 run stays as a secondary entry, the combat test bed,
-    // until boats reach encounters.
+    // The main action is the holding (M2 Task 3b); the run stays as a secondary entry until boats reach
+    // encounters (signed in the server starts and settles it, docs/design/inventory.md "Runs").
     const holding = button(this, 0, seedY + 26, 'HOLDING', true, () => {
       this.startHolding();
     });

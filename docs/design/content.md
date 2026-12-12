@@ -234,6 +234,9 @@ it, without quoting the letters, so no caller can put such a run into a line (te
 the stand-in pairs are a Name's rule and stay with whoever takes the Name (`validateIslandName`,
 `fadedPlotEntry`), since not every run of tiles is a Name. The game fills a `tiles` slot only with
 letters that already passed the filter (a Name the server accepted; the Writ's dark reading).
+**A caller that fills a `tiles` slot checks the value first** (`isSafe`, or the strict check for a Name) and falls
+back to a line without the slot, as `fadedPlotEntry` does with the owner's signature: a refused value makes
+`fillLine` throw, and a throw while a screen is drawn is the caller's bug, not a way to show nothing.
 
 A line that reads differently for one and for several is **two lines**, and the game picks:
 `writFadedOne` ("its outer line has faded") and `writFadedMany` ("its outer {lines} lines have

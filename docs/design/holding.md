@@ -279,8 +279,11 @@ offline time, up to the cap. It prints the `away_cards` row too, if one exists (
 
 ## 6. The client
 
-**The start screen's main action is HOLDING** (Enter, Cross); the M1 run stays as a secondary entry
-(START RUN, Shift+Enter, Start on the pad), the combat test bed, until boats reach encounters. Since Task 8 it has
+**The start screen's main action is HOLDING** (Enter, Cross); the run stays as a secondary entry
+(START RUN, Shift+Enter, Start on the pad) until boats reach encounters. It is no longer only a combat test bed:
+signed in, it is a run the server starts, replays and settles ([inventory.md](inventory.md) "Runs": the weapon
+taken from the rack, the Rations from the pack, the finds and the per-tide cap); signed out it plays on its own and
+settles nothing, as the M1 run did. Since Task 8 it has
 no weapon picker: the run takes the weapon chosen at the rack (§14). While the server's encounter picker is on (a
 development tool, off on staging unless set; [combat.md](combat.md) §9) the screen has an ENCOUNTER row: NEXT, or the
 pad's D-pad (right as NEXT, left back, its glyphs beside NEXT while the pad is the device; #316). For `ui.startGuardMs` (600, `controls.json`)

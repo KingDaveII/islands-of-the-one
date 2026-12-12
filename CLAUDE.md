@@ -281,6 +281,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - Without `DATABASE_URL` the server uses PGlite (`PGLITE_DIR` to persist, else in-memory).
 - In dev, Vite proxies `/api` to the server (same origin, like staging); open the client on :5173.
 - The server applies pending migrations on start unless `SKIP_MIGRATIONS` is set.
+- `ENCOUNTER_PICKER` (`1`/`0`) turns the encounter picker on or off; unset it is off in production and on
+  elsewhere (`docs/design/combat.md` §9).
 - Deployment: `docs/DEPLOY.md`. Staging is a compose stack behind Caddy on one origin; pushes to
   `main` deploy automatically once CI passes. Never commit `.env`/`deploy.env` or put secrets in
   `docker/`. The deployed client connects to its own origin; server CORS is local-dev only.

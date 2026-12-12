@@ -59,7 +59,7 @@ Every item a Kindled holds is in exactly one place
 | Place                | Holds                        | Limit                                                                                                                                                  |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `purse`              | currency only (`sealed-gin`) | the item's `stackLimit` (unlimited today). Takes no slot, never lost.                                                                                  |
-| `pack`               | everything but currency and weapons | `packSlots` (20) slots in all; an item takes `ceil(quantity / slotSize(kind))` of them. What a Kindled carries abroad; death costs only this.          |
+| `pack`               | everything but currency and weapons | `packSlots` (20) slots in all; an item takes `ceil(quantity / slotSize(kind))` of them. What a Kindled carries abroad. A death takes nothing more from it than a cleared run would: the Rations eaten beyond the run's own finds. The Rations found in a run that ends in death never reach it, and the ones carried in and not eaten stay (Runs, "Death costs the Rations found in the run"). |
 | `store`              | everything but currency and weapons | one stack per item, up to `storeLimit(kind)` (material 9,999, consumable 999) and the item's `stackLimit` (so Sparkglass is unlimited). Reachable only on the holding. |
 | `rack`               | weapons only, one of each    | the weapon rack by the Writ post (M2 Task 8, [holding.md](holding.md) §14): where every weapon a Kindled owns hangs. `inventory.apply` refuses a weapon anywhere else (`wrong-place`), anything else on the rack (`wrong-place`) and a second of one weapon (`stack-limit`, the weapon's limit of 1). Nothing moves to or from it by the API (`canMove`): a weapon is given, never moved. |
 | `basket:<stationId>` | what that station makes      | none: what the 48 h rule produced waits there ([holding](holding.md)). `stationId` is a station of stations.json, kebab-case.                       |
@@ -306,7 +306,8 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   nothing. (An abandoned run costs the same finds and spares the eaten Rations a death takes; accepted by GAME
   DESIGN.)
 - Signed out (screenshots, the M1 run) there is no server run: the run plays with empty slots and settles nothing.
-- Not yet: Sparkglass and other loot still settle nowhere; the weapon is checked against the sim, not the rack.
+- Not yet: Sparkglass and other loot still settle nowhere. (The weapon is checked: a start takes only the weapon
+  taken from the rack, #272, the Start bullet above.)
 
 ## Granting items for playtests
 

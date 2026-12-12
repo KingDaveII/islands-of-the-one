@@ -426,7 +426,9 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   - **The picker's switch** is the server's: the environment variable `ENCOUNTER_PICKER` (`1` or
     `true` on, `0` or `false` off; unset or anything else: off in production, on elsewhere, so
     `pnpm dev`, the tests' apps that ask for it and the smoke's server have it). Staging runs as
-    production, so it is off there until the variable is set.
+    production, so it is off there. Turning it on there takes two things, both David's: the variable set on the
+    server, and staging's compose file passing it through to the server's container (a protected path, ticket
+    #336); the variable alone does not reach the server.
     - **Off:** a run start naming any encounter but the default is refused (`400` `bad-request`,
       "Picking an encounter is for development and testing.", before the name is looked up; no run is
       recorded). The default, named or absent, starts as ever, and a run already open on a picked
