@@ -1072,6 +1072,7 @@ export class HoldingScene extends Phaser.Scene {
       frame: () => this.frame,
       cssMap: () => this.cssMap(),
       sheet: () => this.letterSheet,
+      showFocus: () => this.showFocus(),
       submit: (name) => {
         this.nameIsland(name);
       },
@@ -2583,7 +2584,10 @@ export class HoldingScene extends Phaser.Scene {
     }
     if (press === 'back') this.back();
     else if (press === 'use') this.use();
-    else if (this.build) this.buildPad(edges, confirmed);
+    else if (this.nameScreen) {
+      // The Name screen (#316): Cross is CONFIRM, its one button for the pad; nothing else is read here.
+      if (confirmed()) this.nameScreen.press();
+    } else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];
       const sy = Math.abs(axes[1] ?? 0) > 0.5 ? Math.sign(axes[1] ?? 0) : 0;

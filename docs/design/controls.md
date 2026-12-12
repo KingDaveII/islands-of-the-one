@@ -155,8 +155,10 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   keyboard (#245: GAME DESIGN named Triangle or R; Triangle was already the slot toggle, so R3, which is free on that
   screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
   (#246; nothing else on that screen reads either, [`accounts.md`](accounts.md) → Creation), the D-pad
-  (left/right) steps through choices (the weapon on the start screen, the preset on the controls
-  screen).
+  (left/right) steps through choices (the preset on the controls screen; on the start screen the
+  ENCOUNTER row while the server's encounter picker is on, right as its NEXT and left back, #316,
+  [`combat.md`](combat.md) §9; with the picker off the start screen reads no D-pad. The start screen's
+  pad is one function, `startPadPress` in `gamepad.ts`).
 
 ## 6. Touch
 
@@ -299,8 +301,10 @@ holding the scene reads it itself (`holdingPadPress` in `game/gamepad.ts`; the r
 `padInteract: false`, so the pad's interact never reaches the roam's input as well): while something is open over the
 holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build mode, the sleep or the seal) Cross is
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
-with nothing open it is Use. The Name screen has no pad branch yet (`ui/nameScreen.ts` reads no pad): while it is
-open Cross does nothing, and Circle or Options closes it; its Name is confirmed with the keyboard, the mouse or touch. One press has one effect: the Cross that opens a panel does not also press its focus
+with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
+its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
+focus frame while the pad is the device, and Circle or Options closes the screen. The pad reads nothing else there:
+the Name is typed (a keyboard, or a phone's), and SLEEP on that screen stays a click or a tap. One press has one effect: the Cross that opens a panel does not also press its focus
 (one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
 whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
 keyboard's E and touch's USE are unchanged.
@@ -318,7 +322,8 @@ enough: a double-tap of Options on the holding would leave and then start a run.
 nothing: Shift+Enter, and the pad's Start / Options (one button, standard-mapping 9). A press inside the guard is
 dropped, not queued: nothing starts when the guard ends, and the next press after it starts the run. A click or a
 tap on the START RUN button is never guarded (it is aimed), and neither is anything else on the screen (HOLDING,
-Enter, Cross, the other buttons). The guard runs from every arrival, whichever screen it came from. The rule above
+Enter, Cross, the other buttons, and the D-pad on the ENCOUNTER row, #316: a step starts nothing, shows at once and
+the other direction undoes it; no screen that leads here is left by the D-pad). The guard runs from every arrival, whichever screen it came from. The rule above
 stays beside it: a button held on arrival counts only after its release, guard or no guard (`StartGuard` in
 `game/startGuard.ts`, tested with a fake clock in `game/startGuard.test.ts`).
 

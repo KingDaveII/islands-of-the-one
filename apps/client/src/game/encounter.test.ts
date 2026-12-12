@@ -1,8 +1,8 @@
-import { defaultTuning, DRAWABLE_CHARS, type HealthResponse } from '@iot/shared';
-import { encounterNames } from '@iot/sim';
+import { defaultTuning, DRAWABLE_CHARS, roomTemplates, type HealthResponse } from '@iot/shared';
+import { createRun, encounterNames, hashRunState, replayRun, setRunTuning, stepRun } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import type { ApiResult } from '../api.js';
-import { choose, createPickerStore, currentEncounter, encounterField, encounterLabel, nextEncounter, startTuning } from './encounter.js';
+import { choose, createPickerStore, currentEncounter, encounterField, encounterLabel, keepEncounter, nextEncounter, startTuning, stepEncounter } from './encounter.js';
 
 describe('the encounter picker', () => {
   it('starts on cave and steps through every encounter, wrapping round', () => {
@@ -44,6 +44,52 @@ describe('the encounter picker', () => {
     // Nothing to undo: the same tuning, not a copy. With the picker on the pick stands.
     expect(startTuning(defaultTuning, false)).toBe(defaultTuning);
     expect(startTuning(picked, true)).toBe(picked);
+  });
+
+  it('steps back as well as on, wrapping round both ways (the pad\'s D-pad, #316)', () => {
+    const names = encounterNames(defaultTuning);
+    expect(names.length).toBeGreaterThan(1);
+    // Back from the first is the last; on from the last is the first.
+    expect(stepEncounter(defaultTuning, -1)).toBe(names[names.length - 1]);
+    expect(stepEncounter(choose(defaultTuning, names[names.length - 1] ?? ''), 1)).toBe(names[0]);
+    // A step on and a step back land where they began, from every encounter.
+    for (const name of names) {
+      const t = choose(defaultTuning, name);
+      expect(stepEncounter(choose(t, stepEncounter(t, 1)), -1), name).toBe(name);
+      expect(stepEncounter(choose(t, stepEncounter(t, -1)), 1), name).toBe(name);
+      expect(stepEncounter(t, 1)).toBe(nextEncounter(t));
+    }
+    // A name the data doesn't list steps into the list either way.
+    const lost = choose(defaultTuning, 'no-such-encounter');
+    expect(stepEncounter(lost, 1)).toBe(names[0]);
+    expect(stepEncounter(lost, -1)).toBe(names[names.length - 1]);
+  });
+});
+
+describe('an edit of the encounter while a run plays (#316)', () => {
+  it('keeps the run\'s own encounter and every other edited number', () => {
+    const edited = { ...choose(defaultTuning, 'nutshells'), softlock: { ...defaultTuning.softlock, angleDeg: 33 } };
+    const kept = keepEncounter(edited, 'cave');
+    expect(currentEncounter(kept)).toBe('cave');
+    expect(kept.softlock.angleDeg).toBe(33);
+    // The edit itself is untouched (it is the next run's), and a tuning already on the run's encounter is passed as is.
+    expect(edited.run.encounter).toBe('nutshells');
+    expect(keepEncounter(defaultTuning, 'cave')).toBe(defaultTuning);
+    expect(keepEncounter(edited, 'nutshells')).toBe(edited);
+  });
+
+  it('leaves the run on its rooms and waves, and the run still replays to the same hash', () => {
+    const run = createRun({ seed: 316, tuning: defaultTuning, rooms: [...roomTemplates], weapon: 'hookblade' });
+    const before = { encounter: run.params.run.encounter, rooms: JSON.stringify(run.params.run.rooms) };
+    expect(before.encounter).toBe('cave');
+    for (let i = 0; i < 120; i++) stepRun(run, 0);
+    // What the session does with a mid-run F2 change of `run.encounter`.
+    setRunTuning(run, keepEncounter(choose(defaultTuning, 'nutshells'), before.encounter));
+    for (let i = 0; i < 120; i++) stepRun(run, 0);
+    expect(run.params.run.encounter).toBe('cave');
+    expect(JSON.stringify(run.params.run.rooms)).toBe(before.rooms);
+    expect(run.record.tuningChanges.map((c) => c.tuning.run.encounter)).toEqual(['cave']);
+    expect(hashRunState(replayRun(run.record).state)).toBe(hashRunState(run.state));
   });
 });
 

@@ -18,6 +18,7 @@ import {
   type SimEvent,
 } from '@iot/sim';
 import type { Controls, SampleContext } from './controls.js';
+import { currentEncounter, keepEncounter } from './encounter.js';
 import { tuningStore } from './tuningStore.js';
 
 const TICK_MS = 1000 / TICK_HZ;
@@ -57,10 +58,14 @@ export class Session {
     items?: ItemSlot[],
   ) {
     // One weapon per run: it is part of the run config and never changes mid-run.
-    this.run = createRun({ seed, tuning: tuningStore.get(), rooms: [...rooms], weapon, ...(items ? { items } : {}) });
+    const tuning = tuningStore.get();
+    this.run = createRun({ seed, tuning, rooms: [...rooms], weapon, ...(items ? { items } : {}) });
     this.pending = this.run.events;
+    // Like the weapon, the encounter is part of the run's start: an edit mid-run changes every other number live,
+    // and `run.encounter` only for the next run (#316, docs/design/combat.md §9).
+    const encounter = currentEncounter(tuning);
     this.unsubscribe = tuningStore.subscribe((t) => {
-      if (this.run.state.status === 'playing') setRunTuning(this.run, t);
+      if (this.run.state.status === 'playing') setRunTuning(this.run, keepEncounter(t, encounter));
     });
   }
 

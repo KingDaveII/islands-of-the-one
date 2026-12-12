@@ -13,6 +13,7 @@ import {
   presetById,
   PRESETS,
   softLock,
+  startPadPress,
 } from './gamepad.js';
 
 const deg = (d: number) => (d * Math.PI) / 180;
@@ -190,6 +191,50 @@ describe('menu pad edges', () => {
     expect(holdingPadPress([], interact, true)).toBe(null);
     // Back wins over a confirm pressed on the same frame: one action per frame.
     expect(holdingPadPress([cross, MENU_BUTTONS.back], interact, true)).toBe('back');
+  });
+
+  it('the start screen: the D-pad steps the ENCOUNTER row only while it is drawn, and collides with nothing (#316)', () => {
+    const { left, right, up, down, select, options, controls, inventory, back } = MENU_BUTTONS;
+    for (const preset of PRESETS) {
+      const inv = buttonsFor(preset, 'inventory', 'calm');
+      // The picker on: right is NEXT, left steps back.
+      expect(startPadPress([right], inv, true), preset.id).toBe('encounter-next');
+      expect(startPadPress([left], inv, true), preset.id).toBe('encounter-prev');
+      // The picker off (staging, production): the D-pad does nothing at all.
+      for (const b of [left, right, up, down]) expect(startPadPress([b], inv, false), preset.id).toBe(null);
+      expect(startPadPress([up], inv, true), preset.id).toBe(null);
+      expect(startPadPress([down], inv, true), preset.id).toBe(null);
+      // What the screen read before is unchanged, picker on or off.
+      for (const picker of [true, false]) {
+        expect(startPadPress([select], inv, picker)).toBe('holding');
+        expect(startPadPress([options], inv, picker)).toBe('run');
+        expect(startPadPress([controls], inv, picker)).toBe('controls');
+        expect(startPadPress([inventory], inv, picker)).toBe('inventory');
+        for (const b of inv) expect(startPadPress([b], inv, picker)).toBe('inventory');
+        expect(startPadPress([back], inv, picker)).toBe('logout');
+        expect(startPadPress([], inv, picker)).toBe(null);
+      }
+      // No collision: the D-pad's left and right are none of the buttons the screen already reads, on any preset.
+      const taken = [select, options, controls, inventory, back, ...inv];
+      expect(taken, preset.id).not.toContain(left);
+      expect(taken, preset.id).not.toContain(right);
+      // One press, one action: a start or a leave pressed with the D-pad wins over the step.
+      expect(startPadPress([right, options], inv, true)).toBe('run');
+      expect(startPadPress([left, select], inv, true)).toBe('holding');
+    }
+  });
+
+  it('the start screen: a D-pad direction held on arrival steps nothing until it is let go, then once per press (#316)', () => {
+    const inv = buttonsFor(presetById(DEFAULT_PRESET_ID), 'inventory', 'calm');
+    // Held when the screen opens (the Right that switched a preset on the controls screen, an item press in a run).
+    press(MENU_BUTTONS.right, true);
+    const state = padEdgeState();
+    expect(startPadPress(padEdges(state), inv, true)).toBe(null);
+    press(MENU_BUTTONS.right, false);
+    expect(startPadPress(padEdges(state), inv, true)).toBe(null);
+    press(MENU_BUTTONS.right, true);
+    expect(startPadPress(padEdges(state), inv, true)).toBe('encounter-next');
+    expect(startPadPress(padEdges(state), inv, true)).toBe(null);
   });
 
   it('one Cross press has one effect: the press that opens a panel does not also press its focus', () => {

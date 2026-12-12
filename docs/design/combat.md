@@ -403,16 +403,23 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   its rooms in order, each with its waves and, optionally, the room `template` it plays in (by name).
   `run.encounter` is the one a run plays (absent: `cave`, the default, `DEFAULT_ENCOUNTER`). The choice
   is part of the tuning, so the run record carries it with the tuning it already stores, a replay
-  plays it, and an F2 edit of it is recorded like any other (the rest of the run's rooms take the new
-  encounter's waves; the room order was fixed at the start).
+  plays it. **A run keeps the encounter it started with** (#316), as it keeps its weapon: the room
+  order and templates are laid out at the start and the server records the name then. So an F2 edit
+  of `run.encounter` (or Reset) while a run plays is the next run's: the client hands the running run
+  the edited tuning with the run's own encounter put back (`keepEncounter` in
+  `apps/client/src/game/encounter.ts`, used by `Session`), every other edited number applies live and
+  is recorded as ever, and the F2 row's tooltip says so. (The sim itself would take such a change,
+  `setRunTuning`: the remaining rooms would play the new encounter's waves in the old room order. A
+  record holding one still replays; the client no longer makes one.)
   - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.
   - **`nutshells`** is the test bed for the existing kinds in another mix: Core Ring (a Nutshell and
     two Peelings, then two Nutshells), then Spill (two Nutshells, three Peelings). A new enemy gets an
     encounter here the night it lands (`unwritten-test`, `boarding` in the plan).
   - **Picking one** is a development and testing tool (David, 2026-12-11, #330): in the game an
     encounter belongs to a place and the player does not choose it. The picker is the start screen's
-    ENCOUNTER row (NEXT steps through the names in the data's order) and the F2 panel's
-    `run.encounter` select. The choice is sent with the run's start (`RunStartRequest.encounter`),
+    ENCOUNTER row (NEXT steps through the names in the data's order, wrapping round; on the pad the
+    D-pad's right is NEXT and its left steps back, the two glyphs drawn beside NEXT while the pad is
+    the device, #316, [`controls.md`](controls.md) §5) and the F2 panel's `run.encounter` select. The choice is sent with the run's start (`RunStartRequest.encounter`),
     the server records it (`runs.encounter`) and replays the run with its own tuning playing that
     encounter, so the hashes still match. The client sends it only when it is not the default (absent
     means the default), so a default run's start still passes an older server's guard after a rollback.
@@ -427,7 +434,7 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
     - **The client never decides it:** `GET /health` answers `encounterPicker` (a boolean; absent
       from an older server, read as off), which the client asks for signed in or not
       (`encounterPicker` in `apps/client/src/game/encounter.ts`). Until it has answered on, and when
-      the server can't be reached, there is no ENCOUNTER row and no F2 encounter select, a start sends
+      the server can't be reached, there is no ENCOUNTER row (and the start screen reads no D-pad) and no F2 encounter select, a start sends
       no encounter, and the run starts on the default one whatever the tuning held (`startTuning`), a
       run played without the server included. `window.__iot.startRun(…, encounter)` throws while it is
       off; `window.__iot.encounterPicker()` reads it.

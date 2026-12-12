@@ -281,7 +281,9 @@ offline time, up to the cap. It prints the `away_cards` row too, if one exists (
 
 **The start screen's main action is HOLDING** (Enter, Cross); the M1 run stays as a secondary entry
 (START RUN, Shift+Enter, Start on the pad), the combat test bed, until boats reach encounters. Since Task 8 it has
-no weapon picker: the run takes the weapon chosen at the rack (§14). For `ui.startGuardMs` (600, `controls.json`)
+no weapon picker: the run takes the weapon chosen at the rack (§14). While the server's encounter picker is on (a
+development tool, off on staging unless set; [combat.md](combat.md) §9) the screen has an ENCOUNTER row: NEXT, or the
+pad's D-pad (right as NEXT, left back, its glyphs beside NEXT while the pad is the device; #316). For `ui.startGuardMs` (600, `controls.json`)
 after the screen opens, START RUN ignores Shift+Enter and the pad's Start / Options, so a double-tap of the Options
 that left the holding starts no run; a press in that time is dropped, not queued, and a click or tap on the button
 is never guarded (#310, [controls.md](controls.md) §6 "The start screen's guard").
@@ -335,8 +337,8 @@ left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), an
 Options is that `back()` too, as Esc: it closes what is open, else leaves for the start screen, one press one effect
 (#294, #298, [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
 is open (it presses the focused button, advances the talk box, places in build mode), and Use only while nothing is
-open (#298). The Name screen reads no pad yet: while it is open Cross does nothing (it is not Use either), and Circle
-or Options closes it as Esc does; the Name is typed and confirmed with the keyboard, the mouse or touch. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+open (#298). On the Name screen Cross presses CONFIRM (#316; it is not Use there either), and Circle
+or Options closes it as Esc does; the Name is typed with a keyboard, and its SLEEP button is a click or a tap. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control
@@ -515,7 +517,8 @@ open, so typing never walks or opens the inventory), the tablet drawn live as `h
 Name (אמת on the top line, the Name below, right to left, each new letter ember; the tooltip: "Cut as it
 sounds, not as it's spelled. The Writ only has to hear it."), and CONFIRM. The server's answer decides, a
 refusal shows its message in one line, and an accepted Name flares each letter ember and settles lit (whole
-frames, no alpha), then the panel opens. Esc or Circle closes the screen unnamed.
+frames, no alpha), then the panel opens. CONFIRM is its click, Enter in the field, or the pad's Cross (#316; the focus frame shows on
+it while the pad is the device). Esc, Circle or Options closes the screen unnamed.
 
 **The Writ panel** (`apps/client/src/ui/writPanel.ts`; its logic in `game/writView.ts`): the face, אמת and
 the Name from the letter sheet (`plotLetters`), each letter in a state: lit; full (not even a sliver fits),

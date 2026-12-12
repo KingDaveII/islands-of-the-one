@@ -13,7 +13,7 @@
  * start screen, the holding again and a mouse click on the menu gear beside the
  * purse back to the start screen (#244, the hand cursor over it first, #283), the holding a third time and a fake
  * pad's Options back to the start screen (#294), a second Options inside the start screen's guard that starts no run
- * (#310), a click on START RUN, then `__iot.startRun(SEED)` with the
+ * (#310), the pad's D-pad stepping the ENCOUNTER row on and back (#316), a click on START RUN, then `__iot.startRun(SEED)` with the
  * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
  * check: `replayHash(record())` must equal `hash()`, and the server's replay of
  * the run's log (`runSettle()`) must give the same hash, with the Rations it
@@ -430,6 +430,21 @@ async function main() {
     log(`the start guard check was skipped (the second press came ${Math.round(doubleTap.pressedWithin)} ms after arriving)`);
     if (doubleTap.run) throw new Error('the skipped guard check left a run started; rerun the smoke test');
   }
+  // The pad reaches the ENCOUNTER row (#316; this server's picker is on): the D-pad's right is NEXT, its left steps
+  // back, so the run below still plays the default encounter.
+  const rowEncounter = () => page.evaluate(() => window.__iot.game.scene.getScene('start').encounter);
+  await until('the ENCOUNTER row', () => window.__iot.game.scene.getScene('start').encounter !== null);
+  const firstEncounter = await rowEncounter();
+  await padTap(15);
+  const steppedEncounter = await rowEncounter();
+  if (steppedEncounter === firstEncounter) throw new Error(`the pad's D-pad right left the encounter on ${firstEncounter}`);
+  await padTap(14);
+  if ((await rowEncounter()) !== firstEncounter)
+    throw new Error(`the pad's D-pad left did not step back from ${steppedEncounter} to ${firstEncounter}`);
+  if ((await page.evaluate(() => window.__iot.game.scene.isActive('start') && window.__iot.scene() === null)) !== true)
+    throw new Error("the pad's D-pad on the start screen left it or started a run");
+  log(`the pad's D-pad stepped the encounter ${firstEncounter} > ${steppedEncounter} > ${firstEncounter}`);
+  check("the pad's D-pad stepped the ENCOUNTER row");
   await frames(2);
   await page.evaluate(() => {
     navigator.getGamepads = window.__smokePad.real;
