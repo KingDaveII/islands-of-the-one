@@ -132,6 +132,15 @@ its button is held, so holding light keeps attacking at the combo's pace on ever
 DESIGN, 2026-10-21; `combat.md` §4). Light, dodge and ability presses are buffered by the sim
 (`input.bufferMs`); item presses are not (they are instant and never queued).
 
+**One key event, handled once** (#321). Phaser's keyboard manager keeps every DOM key event of a frame in a queue and
+has every scene's keyboard plugin process the whole queue again as each new event arrives; its guard only skips an
+event equal to the one just before it. With more than two key events between two game steps (quick presses, a slow
+frame) the earlier ones were handled again: three quick ArrowDowns moved a menu's focus up to nine rows.
+`handleKeyEventsOnce` (`apps/client/src/game/keyQueue.ts`, installed once in `main.ts`) empties that queue in the
+capture phase of each key event, so Phaser queues and processes each event alone. It covers every scene's
+`keydown-…` listeners and `Key` objects; `game/keyQueue.test.ts` runs Phaser's own manager and plugin with and
+without it.
+
 ## 5. The active device
 
 The client keeps **one active device**: keyboard+mouse, gamepad or touch (`apps/client/src/game/activeDevice.ts`,
@@ -155,8 +164,10 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   keyboard (#245: GAME DESIGN named Triangle or R; Triangle was already the slot toggle, so R3, which is free on that
   screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
   (#246; nothing else on that screen reads either, [`accounts.md`](accounts.md) → Creation), the D-pad
-  (left/right) steps through choices (the weapon on the start screen, the preset on the controls
-  screen).
+  (left/right) steps through choices (the preset on the controls screen; on the start screen the
+  ENCOUNTER row while the server's encounter picker is on, right as its NEXT and left back, #316,
+  [`combat.md`](combat.md) §9; with the picker off the start screen reads no D-pad. The start screen's
+  pad is one function, `startPadPress` in `gamepad.ts`).
 
 ## 6. Touch
 
@@ -241,7 +252,7 @@ continue" on the results screen (GAME DESIGN's), "tap  <  >  to switch" on the c
 "tap move · hold one · drag between panes · tap a tab". A screen whose only way back was a key gets a BACK button
 on touch (the inventory, the controls screen: `touchBackButton`, render/menus.ts). The controls screen has a third
 column, Touch, from the table above (the button's glyph, or a word). In a run the gear leaves for the start screen
-(a run has no pause yet), but only on a second tap within `touch.leaveConfirmMs` (2000): the first shows "Tap again
+(a run has no pause yet), but only on a second tap within `ui.leaveConfirmMs` (2000): the first shows "Tap again
 to leave the run." (the line for a finger; a click and Esc / Options have their own, below) on a plain panel on the gear's own row, its right edge against the gear (the ROOM readout
 hides for those 2 s and comes back on the same frame as the line leaves, never a control covered; centred on that row when it doesn't fit there; `notePlace`, ART on #136), and after the window the gear resets (GAME DESIGN, 2026-10-21; `TapAgain`,
 `game/tapAgain.ts`). Once deaths cost the pack, leaving a run will count as a death (GAME DESIGN's note; nothing in
@@ -256,7 +267,7 @@ the room counter in a run; with no panel, the top-right corner at the 8 px inset
 side list covers the purse) it moves to the nearest free place to the left, then down. Same look as on touch
 (the chamfered square, ART's gear glyph); a left mouse button pressed on it sinks it, and letting go on it is the
 gear's `onControl` (with `via: 'mouse'`, a tap's is `'touch'`): on the holding `back()`, in a run the leave rule
-below (the first click shows "Click again to leave the run." left of the gear, the second within `leaveConfirmMs`
+below (the first click shows "Click again to leave the run." left of the gear, the second within `ui.leaveConfirmMs`
 leaves). A press on
 the gear is never a mouse button for the sim (`Controls.pointerTaken`: no LIGHT from the click), nor the scene's
 (build mode, the talk box); the away card still takes the first click. Off touch the room counter stays while the
@@ -277,7 +288,7 @@ that armed it (`LEAVE_RUN_LINES`), not for the device last seen:
 | the mouse on the gear | "Click again to leave the run." |
 | Esc, or Options on the pad | "Press again to leave the run." |
 
-A second press of the same kind within `touch.leaveConfirmMs` (2000) leaves for the start screen; a press of another
+A second press of the same kind within `ui.leaveConfirmMs` (2000, `controls.json`; in the `ui` block with the start screen's guard since #333, as Esc and Options are not touch) leaves for the start screen; a press of another
 kind re-arms the rule with its own line and a fresh window instead of confirming; nothing else cancels it, it lapses
 after the window. A held Esc's key repeats are not presses, and Options already held when the run starts waits for its
 release (`padEdgeState`). Esc and Options are bound to nothing else in a run (dodge is Space / L1), so the leave press
@@ -299,8 +310,10 @@ holding the scene reads it itself (`holdingPadPress` in `game/gamepad.ts`; the r
 `padInteract: false`, so the pad's interact never reaches the roam's input as well): while something is open over the
 holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build mode, the sleep or the seal) Cross is
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
-with nothing open it is Use. The Name screen has no pad branch yet (`ui/nameScreen.ts` reads no pad): while it is
-open Cross does nothing, and Circle or Options closes it; its Name is confirmed with the keyboard, the mouse or touch. One press has one effect: the Cross that opens a panel does not also press its focus
+with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
+its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
+focus frame while the pad is the device, and Circle or Options closes the screen. The pad reads nothing else there:
+the Name is typed (a keyboard, or a phone's), and SLEEP on that screen stays a click or a tap. One press has one effect: the Cross that opens a panel does not also press its focus
 (one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
 whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
 keyboard's E and touch's USE are unchanged.
@@ -311,6 +324,17 @@ binds Options, so the press never reaches the roam (tested in `game/gamepad.test
 the outcrop's panel, then Options twice: the first closes the panel, the second leaves). On the start screen Options
 is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
 starts a run.
+
+**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11; #299, #310). Letting go is not
+enough: a double-tap of Options on the holding would leave and then start a run. So for `ui.startGuardMs` (600,
+`controls.json`; a client number, not part of a run's tuning) after the start screen opens, START RUN by press does
+nothing: Shift+Enter, and the pad's Start / Options (one button, standard-mapping 9). A press inside the guard is
+dropped, not queued: nothing starts when the guard ends, and the next press after it starts the run. A click or a
+tap on the START RUN button is never guarded (it is aimed), and neither is anything else on the screen (HOLDING,
+Enter, Cross, the other buttons, and the D-pad on the ENCOUNTER row, #316: a step starts nothing, shows at once and
+the other direction undoes it; no screen that leads here is left by the D-pad). The guard runs from every arrival, whichever screen it came from. The rule above
+stays beside it: a button held on arrival counts only after its release, guard or no guard (`StartGuard` in
+`game/startGuard.ts`, tested with a fake clock in `game/startGuard.test.ts`).
 
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,
 `overscroll-behavior: none`, no long-press callout or text selection, no tap flash), the form inputs opting back

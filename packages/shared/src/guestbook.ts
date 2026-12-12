@@ -1,6 +1,7 @@
 import guestbookJson from '../data/script/guestbook.json' with { type: 'json' };
 import { isObject, problem, tooLong, type ContentResult } from './content-checks.js';
 import { isSafe } from './safe-letters.js';
+import { shippedFailed } from './shipped.js';
 import { baseLabelOf, fillLine, parseScriptLine, type ScriptLine, type ScriptRefs, type SlotSpec, type Speaker } from './script.js';
 import { PLOT_KINDS } from './holding.js';
 import { ITEMS } from './items.js';
@@ -265,7 +266,14 @@ export function validateGuestbookData(data: unknown, refs: ScriptRefs = SHIPPED_
 
 function loadGuestbook(): GuestbookData {
   const result = validateGuestbookData(guestbookJson);
-  if (!result.ok) throw new Error(`data/script/guestbook.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) {
+    const none: ScriptLine<'faded'> = { who: 'faded', text: '' };
+    const noSignature: ScriptLine<'youth'> = { who: 'youth', text: '' };
+    return shippedFailed('script/guestbook.json', result.problems, {
+      faded: { openingVirtue: none, openingBare: none, keeping: [], waiting: [], thanksOwn: none, thanksNeighbour: none, signatureOwn: none, signatureNeighbour: none },
+      youth: { entries: [], signature: noSignature },
+    });
+  }
   return result.data;
 }
 

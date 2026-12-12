@@ -59,7 +59,7 @@ Every item a Kindled holds is in exactly one place
 | Place                | Holds                        | Limit                                                                                                                                                  |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `purse`              | currency only (`sealed-gin`) | the item's `stackLimit` (unlimited today). Takes no slot, never lost.                                                                                  |
-| `pack`               | everything but currency and weapons | `packSlots` (20) slots in all; an item takes `ceil(quantity / slotSize(kind))` of them. What a Kindled carries abroad; death costs only this.          |
+| `pack`               | everything but currency and weapons | `packSlots` (20) slots in all; an item takes `ceil(quantity / slotSize(kind))` of them. What a Kindled carries abroad. A death takes nothing more from it than a cleared run would: the Rations eaten beyond the run's own finds. The Rations found in a run that ends in death never reach it, and the ones carried in and not eaten stay (Runs, "Death costs the Rations found in the run"). |
 | `store`              | everything but currency and weapons | one stack per item, up to `storeLimit(kind)` (material 9,999, consumable 999) and the item's `stackLimit` (so Sparkglass is unlimited). Reachable only on the holding. |
 | `rack`               | weapons only, one of each    | the weapon rack by the Writ post (M2 Task 8, [holding.md](holding.md) §14): where every weapon a Kindled owns hangs. `inventory.apply` refuses a weapon anywhere else (`wrong-place`), anything else on the rack (`wrong-place`) and a second of one weapon (`stack-limit`, the weapon's limit of 1). Nothing moves to or from it by the API (`canMove`): a weapon is given, never moved. |
 | `basket:<stationId>` | what that station makes      | none: what the 48 h rule produced waits there ([holding](holding.md)). `stationId` is a station of stations.json, kebab-case.                       |
@@ -200,7 +200,7 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | `GET /api/inventory`       |                                  | `200` `{ purse, pack, store, baskets }` · `401` not-signed-in · `404` no-kindled                                         |
 | `POST /api/inventory/move` | `{ itemId, from, to, quantity }` | `200` the new inventory · `400` bad-request · `409` pack-full / stack-limit / insufficient / wrong-place · `401` · `404` |
 | `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
-| `POST /api/run/start`      | `{ seed, weapon, encounter?, rooms? }` | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; an encounter the tuning has not, or one whose room `rooms` leaves out; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
+| `POST /api/run/start`      | `{ seed, weapon, encounter?, rooms? }` | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; an encounter the tuning has not, or one whose room `rooms` leaves out; any encounter but the default while the server's encounter picker is off; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
 | `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
@@ -235,8 +235,9 @@ grants anything), for the consumables first. The sim never reads the inventory, 
 (`apps/server/src/runs/`):
 
 - **Start** (`POST /api/run/start`). The server checks the weapon can fight (`isWeaponAvailable`), the encounter
-  (EF-6, [combat.md](combat.md) §9: one of the shipped tuning's `run.encounters`, taken in production too, since
-  the picker is how a new enemy is played on staging; absent, the tuning's default `run.encounter`, the `cave`) and
+  (EF-6, [combat.md](combat.md) §9: one of the shipped tuning's `run.encounters`; absent, the tuning's default
+  `run.encounter`, the `cave`; any other is taken only while the server's encounter picker is on, `ENCOUNTER_PICKER`,
+  a development and testing tool, #330: off, it is refused as `bad-request` whether the name exists or not) and
   the room names (playtests only, refused in production; default every template; an encounter that names a room
   needs it among them); then, under the Kindled's lock, that the
   weapon is the one taken from the rack ([holding.md](holding.md) §14 "The run takes the weapon taken"; `not-owned` /
@@ -245,7 +246,11 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011; the encounter, null for the
   default, migration 0013). The end's replay plays the server's tuning with that encounter (`tuningFor`). The answer's `slots` become the
   run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
-  in the pack. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
+  in the pack. A start the rack refuses keeps the player on the start screen with the server's line; a start refused
+  for any other reason (the encounter picker turned off under an open page, the rate limit, the server away) still
+  plays, on its own with empty slots, settles nothing, and its results screen says "Not counted: …" with the
+  server's reason (#333; `beginOutcome`, `notCountedLine` in `apps/client/src/game/serverRun.ts`), never only in the
+  console. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
   nothing; its end answers `no-run`.
 - **End** (`POST /api/run/end`). The client sends the whole input log (at most `RUN_MAX_TICKS`, 20 minutes; the body
   limit fits it) when the run ends or when the player leaves it (the gear, a new run). A run that reaches the cap
@@ -270,8 +275,8 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   fully cleared, at the opening tick). Per consumable (`apps/server/src/runs/settle.ts`):
   - used = start + taken − end, `taken` counting every chest;
   - **found counts by outcome** (GAME DESIGN, The Ration, "Into a run and out of it"; `keepsFinds`): a cleared run
-    and a death keep every chest's finds; a **left** run only those of chests opened with `roomCleared`, so leaving
-    right after the first chest of a room still fighting gains nothing. An abandoned run is never replayed and
+    keeps every chest's finds; a **death** none of them (below); a **left** run only those of chests opened with
+    `roomCleared`, so leaving right after the first chest of a room still fighting gains nothing. An abandoned run is never replayed and
     settles nothing;
   - **the per-tide cap** (GAME DESIGN, "Found"; `capFinds`): found is credited only up to what is left of the
     item's `foundPerTide` (`inventory.json` `consumables.ration.foundPerTide`, 5; `foundPerTide()` in
@@ -280,8 +285,8 @@ grants anything), for the consumables first. The sim never reads the inventory, 
     `data/tide.json`, the same tide as Kesh's sliver). Each settled run stores its tide (`runs.tide`, migration 0012)
     and its credited finds (`result.items[].found`); the cap sums those. Chests past the cap still open in the run
     and show their float; the surplus is not added;
-  - **the pack's net change** is credited found − max(0, used − U), U being every uncredited find (chests opened
-    while their room fought on a left run, plus finds over the per-tide cap on any run; `netChange`, GAME DESIGN's
+  - **the pack's net change** is credited found − max(0, used − U), U being every uncredited find (every find on a
+    death, chests opened while their room fought on a left run, plus finds over the per-tide cap on any run; `netChange`, GAME DESIGN's
     ruling of 2026-12-09): a Ration found and eaten in the run costs the pack nothing whether or not it was credited,
     and only the Rations used beyond the uncredited finds come off the pack. The same in every outcome that settles
     (cleared, dead, left).
@@ -295,11 +300,18 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   credited number), and the inventory. A second end answers the stored result and changes nothing. The results screen
   shows `RATIONS  USED 2  FOUND 1  TO STORE 1` under the panel, each part only when not 0 and the line only when
   something moved (`rationLine`); FOUND is the credited number.
-- **Death takes no Rations** (GAME DESIGN: processed goods, like gear; the run's own are kept). Ticket #209 asks David
-  to confirm; the rule is one constant, `DEATH_TAKES_CONSUMABLES` in `apps/server/src/runs/settle.ts` (true: a death
-  takes off the pack what the slots started with and keeps nothing found).
+- **Death costs the Rations found in the run** (David, 2026-12-11, #209; GAME DESIGN, Preparation and death and The
+  Ration). "Found" is what the run's chests spilled, eaten or still in the run's loot: on a death none is credited
+  (`keepsFinds` answers false for `dead`), so none reaches the pack or the store, `items[].found` is 0 and the
+  results line has no FOUND part, no slot is assigned from them, and they do not count toward the per-tide cap. They
+  are lost whole (not halved like the wild glass, and they do not sink into a haze-bank). The pack's net change is
+  the rule above with every find in U: −max(0, used − found in the run), so only Rations brought and eaten are taken,
+  and the ones carried in and not eaten stay in the pack. There is no number for it in the data: the rule is all or
+  nothing. (An abandoned run costs the same finds and spares the eaten Rations a death takes; accepted by GAME
+  DESIGN.)
 - Signed out (screenshots, the M1 run) there is no server run: the run plays with empty slots and settles nothing.
-- Not yet: Sparkglass and other loot still settle nowhere; the weapon is checked against the sim, not the rack.
+- Not yet: Sparkglass and other loot still settle nowhere. (The weapon is checked: a start takes only the weapon
+  taken from the rack, #272, the Start bullet above.)
 
 ## Granting items for playtests
 
@@ -414,7 +426,7 @@ screen's others: every keyboard binding in `controls.json` sorted into the scree
 the paused or stopped scene's under it, so a new binding has to be placed; every preset's inventory button).
 `apps/server/test/runs.test.ts` plays runs with the sim as the client would and checks the server's replay: the slot
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
-run, a second end changing nothing, a full pack sending the found ones to the store, death keeping them, an abandoned
+run, a second end changing nothing, a full pack sending the found ones to the store, death losing the found ones and taking only those brought and eaten, an abandoned
 run, the refusals, and the settle arithmetic on its own; `packages/sim/test/slots.test.ts` is the replay test for the
 slots in the run config. The rack's rules
 (`wrong-place` off it and on it, `stack-limit` for a second weapon, the view without weapons) run in

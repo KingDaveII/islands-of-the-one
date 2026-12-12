@@ -281,10 +281,13 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - Without `DATABASE_URL` the server uses PGlite (`PGLITE_DIR` to persist, else in-memory).
 - In dev, Vite proxies `/api` to the server (same origin, like staging); open the client on :5173.
 - The server applies pending migrations on start unless `SKIP_MIGRATIONS` is set.
+- `ENCOUNTER_PICKER` (`1`/`0`) turns the encounter picker on or off; unset it is off in production and on
+  elsewhere (`docs/design/combat.md` §9).
 - Deployment: `docs/DEPLOY.md`. Staging is a compose stack behind Caddy on one origin; pushes to
   `main` deploy automatically once CI passes. Never commit `.env`/`deploy.env` or put secrets in
   `docker/`. The deployed client connects to its own origin; server CORS is local-dev only.
 - Playtesting: `window.__iot` in the client exposes `startRun(seed)`, `setAutopilot({})` (the sim's
-  deterministic bot), `record()`, `hash()` and `replayHash(record)` for headless browser runs.
+  deterministic bot), `record()`, `hash()` and `replayHash(record)` for headless browser runs;
+  `setHold(fn)` stops a run on an exact tick.
 - Colyseus 0.18 is embedded in Fastify manually (see `apps/server/src/app.ts`); don't call
   `gameServer.listen()`, which would install its own catch-all HTTP handler.

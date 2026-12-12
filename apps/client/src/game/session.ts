@@ -18,6 +18,7 @@ import {
   type SimEvent,
 } from '@iot/sim';
 import type { Controls, SampleContext } from './controls.js';
+import { currentEncounter, keepEncounter } from './encounter.js';
 import { tuningStore } from './tuningStore.js';
 
 const TICK_MS = 1000 / TICK_HZ;
@@ -44,6 +45,12 @@ export class Session {
   inputSource: ((state: RunState, params: Params) => number) | null = null;
   /** Real-time pacing for playtests and screenshots (1 = normal); presentation only, never part of the record. */
   speed = 1;
+  /**
+   * Playtests: the session takes no step while this says so of the state. It is asked before every step, so a run
+   * stops on an exact tick whatever the frame rate (the smoke's encounter leg samples its hash there, #333). Pacing
+   * only, like `speed`: never part of the record.
+   */
+  holdWhen: ((state: RunState) => boolean) | null = null;
   private unsubscribe: () => void;
   /** The events of creating the run (the first room's `roomEnter`), delivered with the first update: stepRun would drop them. */
   private pending: SimEvent[];
@@ -51,16 +58,21 @@ export class Session {
   constructor(
     readonly seed: number,
     readonly weapon: string,
-    private readonly controls: Controls,
+    /** The input sampler; read only when neither the autopilot nor an input source plays. */
+    private readonly controls: Pick<Controls, 'sample' | 'softLockDeg'>,
     rooms: readonly RoomTemplate[] = roomTemplates,
     /** The consumable slots as the server filled them from the pack (absent: a run the server doesn't know, slots empty). */
     items?: ItemSlot[],
   ) {
     // One weapon per run: it is part of the run config and never changes mid-run.
-    this.run = createRun({ seed, tuning: tuningStore.get(), rooms: [...rooms], weapon, ...(items ? { items } : {}) });
+    const tuning = tuningStore.get();
+    this.run = createRun({ seed, tuning, rooms: [...rooms], weapon, ...(items ? { items } : {}) });
     this.pending = this.run.events;
+    // Like the weapon, the encounter is part of the run's start: an edit mid-run changes every other number live,
+    // and `run.encounter` only for the next run (#316, docs/design/combat.md §9).
+    const encounter = currentEncounter(tuning);
     this.unsubscribe = tuningStore.subscribe((t) => {
-      if (this.run.state.status === 'playing') setRunTuning(this.run, t);
+      if (this.run.state.status === 'playing') setRunTuning(this.run, keepEncounter(t, encounter));
     });
   }
 
@@ -110,6 +122,11 @@ export class Session {
     if (this.isEnded()) return events;
     this.acc += Math.min(dtMs, 250) * this.timeScale() * this.speed;
     while (this.acc >= TICK_MS && this.stepsThisFrame < MAX_STEPS_PER_FRAME) {
+      if (this.holdWhen?.(this.run.state)) {
+        // Held: the time is dropped, not saved up for when the hold lifts.
+        this.acc = 0;
+        break;
+      }
       this.snapshot();
       const p = this.run.state.player;
       const input = this.inputSource

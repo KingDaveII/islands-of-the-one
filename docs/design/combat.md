@@ -403,18 +403,48 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   its rooms in order, each with its waves and, optionally, the room `template` it plays in (by name).
   `run.encounter` is the one a run plays (absent: `cave`, the default, `DEFAULT_ENCOUNTER`). The choice
   is part of the tuning, so the run record carries it with the tuning it already stores, a replay
-  plays it, and an F2 edit of it is recorded like any other (the rest of the run's rooms take the new
-  encounter's waves; the room order was fixed at the start).
+  plays it. **A run keeps the encounter it started with** (#316), as it keeps its weapon: the room
+  order and templates are laid out at the start and the server records the name then. So an F2 edit
+  of `run.encounter` (or Reset) while a run plays is the next run's: the client hands the running run
+  the edited tuning with the run's own encounter put back (`keepEncounter` in
+  `apps/client/src/game/encounter.ts`, used by `Session`), every other edited number applies live and
+  is recorded as ever, and the F2 row's tooltip says so. (The sim itself would take such a change,
+  `setRunTuning`: the remaining rooms would play the new encounter's waves in the old room order. A
+  record holding one still replays; the client no longer makes one.)
   - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.
   - **`nutshells`** is the test bed for the existing kinds in another mix: Core Ring (a Nutshell and
     two Peelings, then two Nutshells), then Spill (two Nutshells, three Peelings). A new enemy gets an
     encounter here the night it lands (`unwritten-test`, `boarding` in the plan).
-  - **Picking one:** the start screen's ENCOUNTER row (NEXT steps through the names in the data's
-    order) or the F2 panel's `run.encounter` select. The choice is sent with the run's start
-    (`RunStartRequest.encounter`), the server records it (`runs.encounter`) and replays the run with
-    its own tuning playing that encounter, so the hashes still match. It is taken in production too.
-    The client sends it only when it is not the default (absent means the default), so a default run's
-    start still passes an older server's guard after a rollback.
+  - **Picking one** is a development and testing tool (David, 2026-12-11, #330): in the game an
+    encounter belongs to a place and the player does not choose it. The picker is the start screen's
+    ENCOUNTER row (NEXT steps through the names in the data's order, wrapping round; on the pad the
+    D-pad's right is NEXT and its left steps back, the two glyphs drawn beside NEXT while the pad is
+    the device, #316, [`controls.md`](controls.md) §5) and the F2 panel's `run.encounter` select. The choice is sent with the run's start (`RunStartRequest.encounter`),
+    the server records it (`runs.encounter`) and replays the run with its own tuning playing that
+    encounter, so the hashes still match. The client sends it only when it is not the default (absent
+    means the default), so a default run's start still passes an older server's guard after a rollback.
+  - **The picker's switch** is the server's: the environment variable `ENCOUNTER_PICKER` (`1` or
+    `true` on, `0` or `false` off; unset or anything else: off in production, on elsewhere, so
+    `pnpm dev`, the tests' apps that ask for it and the smoke's server have it). Staging runs as
+    production, so it is off there. Turning it on there takes two things, both David's: the variable set on the
+    server, and staging's compose file passing it through to the server's container (a protected path, ticket
+    #336); the variable alone does not reach the server.
+    - **Off:** a run start naming any encounter but the default is refused (`400` `bad-request`,
+      "Picking an encounter is for development and testing.", before the name is looked up; no run is
+      recorded). The default, named or absent, starts as ever, and a run already open on a picked
+      encounter still ends (its end replays what its start recorded).
+    - **The client never decides it:** `GET /health` answers `encounterPicker` (a boolean; absent
+      from an older server, read as off), which the client asks for signed in or not
+      (`encounterPicker` in `apps/client/src/game/encounter.ts`). Until it has answered on, and when
+      the server can't be reached, there is no ENCOUNTER row (and the start screen reads no D-pad) and no F2 encounter select, a start sends
+      no encounter, and the run starts on the default one whatever the tuning held (`startTuning`), a
+      run played without the server included. `window.__iot.startRun(…, encounter)` throws while it is
+      off; `window.__iot.encounterPicker()` reads it.
+    - **Turned off under an open page:** the page still believes its last answer, so its next start names the
+      encounter and is refused. The run then plays on its own and settles nothing, its results screen says
+      "Not counted: Picking an encounter is for development and testing." (the server's line; #333), and the
+      client asks the server again (`pickerStale`, `PickerStore.forget`): the next start screen has no ENCOUNTER
+      row and the next run plays the default and counts.
   - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
     so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
     run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
@@ -470,8 +500,8 @@ inventory ([inventory.md](inventory.md) "Runs"; the record carries `items`, so a
 same). Items found in chests go onto a stack of the same item first (capped at its `stackMax`), else
 into an empty slot; the chest's `chestOpened` event says what went in (`count`), what it held
 (`found`; the rest waits in the run's loot) and whether its room was Calm, fully cleared, at the
-opening tick (`roomCleared`). The server settles the finds after the run: a left run keeps only
-those of chests opened with `roomCleared`, and found Rations are credited up to 5 a tide
+opening tick (`roomCleared`). The server settles the finds after the run: a death keeps none of
+them (#209), a left run only those of chests opened with `roomCleared`, and found Rations are credited up to 5 a tide
 ([inventory.md](inventory.md) "Runs"). The flag is an event field only, so no run's state hash
 changed.
 
@@ -507,7 +537,7 @@ follow [`readability.md`](readability.md).
 - **F2** opens the tuning panel: a slider for every numeric value in `tuning.json` (all move
   timings, cooldowns, armor windows, weight-class multipliers, the thrust, the Haul, the
   consumables, the Nutshell's layers and regrow, the soft-lock angles, …), a select for enums (an
-  enemy's `weightClass`, an ability's `kind`, the run's `encounter`), read-only flags (`locked`), and the gamepad preset.
+  enemy's `weightClass`, an ability's `kind`, and the run's `encounter` while the server's encounter picker is on, §9), read-only flags (`locked`), and the gamepad preset.
   - Changes apply live and are recorded into the current run's record, so the run still replays.
   - New runs take the current values as their config.
   - **Export JSON** copies the values in the file's exact shape to paste over `tuning.json`.

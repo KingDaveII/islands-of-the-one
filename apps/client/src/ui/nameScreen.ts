@@ -40,6 +40,8 @@ export interface NameScreenHost {
   frame(): Readonly<ViewRect>;
   /** How the UI grid maps to CSS px, for the DOM input. */
   cssMap(): UiToCss;
+  /** Whether a focus frame shows (the pad is the device): CONFIRM is the pad's one button here (#316). */
+  showFocus(): boolean;
   sheet(): LetterSheet | null;
   /** SLEEP: lie down by the Writ (M2 Task 7); the button is here too, so sleep is reachable before the island is named. */
   sleep(): void;
@@ -54,7 +56,9 @@ export interface NameScreenHost {
  * the Name below, right to left, each new letter ember; its tooltip says it
  * is cut as it sounds), and a confirm button. A refusal shows its message in
  * one line. When the Name is accepted each letter flares ember and settles
- * lit, whole frames, no alpha; then the scene closes it.
+ * lit, whole frames, no alpha; then the scene closes it. On the pad Cross
+ * presses CONFIRM (`press`, #316), which shows the focus frame while the pad
+ * is the device; the Name itself is typed (a pad has no letters).
  */
 export class NameScreen {
   private readonly g: Phaser.GameObjects.Graphics;
@@ -153,6 +157,11 @@ export class NameScreen {
     this.acceptedAt = this.host.scene.time.now;
     this.error.setText('');
     this.form.input('island-name').blur();
+  }
+
+  /** The pad's confirm (Cross, #316): CONFIRM, as its click and Enter in the field are. */
+  press(): void {
+    this.form.submit();
   }
 
   private send(): void {
@@ -260,7 +269,7 @@ export class NameScreen {
       this.field.focused = this.accepted === null && document.activeElement === this.form.input('island-name');
       this.field.update();
     }
-    this.confirm.setFocused(false);
+    this.confirm.setFocused(this.accepted === null && this.host.showFocus());
     const showTip = this.tipVisible && this.accepted === null;
     this.tipG.setVisible(showTip);
     this.tip.setVisible(showTip);

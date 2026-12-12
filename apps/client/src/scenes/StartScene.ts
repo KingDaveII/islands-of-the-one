@@ -4,12 +4,13 @@ import type { Tuning } from '@iot/sim';
 import { accountStore, api } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
-import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
+import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, startPadPress, type PadFamily } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
-import { isRackRefusal, serverRuns } from '../game/serverRun.js';
+import { StartGuard } from '../game/startGuard.js';
+import { isRackRefusal, isUncounted, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
-import { choose, currentEncounter, encounterField, encounterLabel, nextEncounter } from '../game/encounter.js';
+import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, startTuning, stepEncounter } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
@@ -36,8 +37,8 @@ const HINT_PANEL_Y = UI_H - 40;
 const HINT_PANEL_PAD = 6;
 
 /**
- * Start screen: the holding (the main action), or the M1 run (START RUN, the
- * combat test bed until boats give the holding its landing) with the weapon
+ * Start screen: the holding (the main action), or a run (START RUN, the
+ * secondary entry until boats give the holding its landing) with the weapon
  * the rack decides (M2 Task 8, docs/design/holding.md "The weapon rack"):
  * `rack.chosen` from a holding answer fetched when the screen opens, its
  * name where the weapon picker stood with LORE's "Taken from your weapon
@@ -45,7 +46,14 @@ const HINT_PANEL_PAD = 6;
  * weapon that can fight, and the line says nothing. Keep or type a seed. The
  * signed-in Kindled shows top right, with the log-out button (Esc, Circle).
  * The ENCOUNTER row (EF-6, the picker) names the encounter START RUN plays
- * (tuning.json `run.encounters`, `cave` first); NEXT steps through them.
+ * (tuning.json `run.encounters`, `cave` first); NEXT steps through them, and
+ * so does the pad's D-pad (right as NEXT, left back; its glyphs show beside
+ * NEXT while the pad is the device, #316). It is a development and testing
+ * tool (#330): drawn only once the server has said its picker is on, signed
+ * in or not; otherwise START RUN plays the default encounter and the D-pad
+ * does nothing. START RUN by press (Shift+Enter, the pad's Start /
+ * Options) does nothing for `ui.startGuardMs` after the screen opens
+ * (`StartGuard`, #310); the button itself is never guarded.
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
@@ -58,9 +66,14 @@ export class StartScene extends Phaser.Scene {
   private caret!: Phaser.GameObjects.Rectangle;
   private weaponName!: Text;
   private weaponNote!: Text;
-  private encounterName!: Text;
+  /** The ENCOUNTER row's name; null while the row isn't drawn (the server's picker is off, or hasn't answered). */
+  private encounterName: Text | null = null;
+  /** The D-pad glyphs beside NEXT, shown while the pad is the device (#316); null with the row. */
+  private encounterHint: HintRow | null = null;
   private alive = false;
   private pad = { prev: [] as boolean[] };
+  /** START RUN by press waits out a guard after arriving (#310): a double-tap of Options never starts a run. */
+  private readonly guard = new StartGuard();
   /** The two hint lines (the active device's bindings, then the menu keys) and the pad family they are drawn in. */
   private hintRows: HintRow[] = [];
   /** The plain panel behind the hint lines (the ink needs ui-panel under it, not the pale floor). */
@@ -85,6 +98,7 @@ export class StartScene extends Phaser.Scene {
     menuCamera(this);
     this.seedText = String(randomSeed());
     this.pad = padEdgeState();
+    this.guard.arrive(performance.now());
     this.loggingOut = false;
     this.alive = true;
     const t: Tuning = tuningStore.get();
@@ -134,8 +148,8 @@ export class StartScene extends Phaser.Scene {
       this.seedText = String(randomSeed());
     });
 
-    // The main action is the holding (M2 Task 3b); the M1 run stays as a secondary entry, the combat test bed,
-    // until boats reach encounters.
+    // The main action is the holding (M2 Task 3b); the run stays as a secondary entry until boats reach
+    // encounters (signed in the server starts and settles it, docs/design/inventory.md "Runs").
     const holding = button(this, 0, seedY + 26, 'HOLDING', true, () => {
       this.startHolding();
     });
@@ -154,12 +168,21 @@ export class StartScene extends Phaser.Scene {
     controls.container.setX(Math.round(cx - controls.width / 2));
 
     // The encounter picker (EF-6): what START RUN plays, laid out as the seed row. The choice is the tuning's.
+    // Drawn only when the server says its picker is on (#330): the row is not made at all until then.
+    this.encounterName = null;
+    this.encounterHint = null;
     const encounterY = seedY + 66;
-    place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
-    this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
-    button(this, cx + 50, encounterY, 'NEXT', false, () => {
-      const t = tuningStore.get();
-      tuningStore.set(choose(t, nextEncounter(t)));
+    void encounterPicker.ask().then(() => {
+      if (!this.alive || this.encounterName || !encounterPicker.on()) return;
+      place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
+      this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
+      const next = button(this, cx + 50, encounterY, 'NEXT', false, () => {
+        this.stepEncounter(1);
+      });
+      // The pad's way to the row (#316): the D-pad, its glyphs beside NEXT while the pad is the device.
+      this.encounterHint = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInkMuted });
+      this.encounterHint.place(cx + 50 + next.width + 6, encounterY + 2, 0);
+      this.syncHints();
     });
 
     // The build, bottom right, in the band between the buttons and the hint panel.
@@ -195,7 +218,7 @@ export class StartScene extends Phaser.Scene {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Enter') {
-        if (e.shiftKey) this.startRun();
+        if (e.shiftKey) this.pressStartRun();
         else this.startHolding();
       }
       else if (e.key === 'Escape') this.logOut();
@@ -307,6 +330,11 @@ export class StartScene extends Phaser.Scene {
     this.hintLines().forEach((items, i) => {
       this.hintRows[i]?.setItems(items).place(cx, HINT_PANEL_Y + HINT_PANEL_PAD + i * 14, 0.5);
     });
+    this.encounterHint?.setItems(
+      deviceStore.get() === 'gamepad'
+        ? glyphs([menuGlyph(MENU_BUTTONS.left), menuGlyph(MENU_BUTTONS.right)], this.padFamily)
+        : [],
+    );
     const w = Math.max(...this.hintRows.map((r) => r.width)) + 2 * HINT_PANEL_PAD;
     this.hintPanel.clear();
     if (w <= 2 * HINT_PANEL_PAD) {
@@ -340,9 +368,32 @@ export class StartScene extends Phaser.Scene {
     });
   }
 
+  /** The encounter START RUN plays, as the ENCOUNTER row has it; null while the row isn't drawn (playtests read it). */
+  get encounter(): string | null {
+    return this.encounterName ? currentEncounter(tuningStore.get()) : null;
+  }
+
+  /**
+   * Step the ENCOUNTER row: 1 is NEXT (its button, the D-pad right), -1 the one before (the D-pad left). Never
+   * guarded on arrival (#316): it starts nothing, shows at once and the other direction undoes it.
+   */
+  private stepEncounter(by: 1 | -1): void {
+    if (!this.encounterName) return;
+    const t = tuningStore.get();
+    tuningStore.set(choose(t, stepEncounter(t, by)));
+  }
+
   /** The holding: the Kindled's home Shard (docs/design/holding.md). */
   startHolding(): void {
     this.scene.start('holding');
+  }
+
+  /**
+   * START RUN from a key or the pad (Shift+Enter, Start / Options): dropped while the arrival guard runs, never
+   * queued (#310). The button's click or tap calls `startRun` itself, unguarded.
+   */
+  private pressStartRun(): void {
+    if (this.guard.allows(performance.now())) this.startRun();
   }
 
   startRun(): void {
@@ -351,16 +402,24 @@ export class StartScene extends Phaser.Scene {
     const seed = parseSeed(this.seedText || '0');
     const weapon = this.weapon;
     // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
-    // not sent: the server plays it for an absent one, and an older server's guard still takes that start.
-    const encounter = encounterField(tuningStore.get());
-    // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
-    void serverRuns.begin({ seed, weapon, ...encounter }).then((serverRun) => {
+    // not sent: the server plays it for an absent one, and an older server's guard still takes that start. With the
+    // server's picker off (#330) the run plays the default, whatever the tuning held, and nothing is sent.
+    const begin = encounterPicker.ask().then(() => {
+      const picker = encounterPicker.on();
+      const tuning = startTuning(tuningStore.get(), picker);
+      if (tuning !== tuningStore.get()) tuningStore.set(tuning);
+      // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
+      return serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker) });
+    });
+    void begin.then((serverRun) => {
       if (!this.scene.isActive()) return;
       if (isRackRefusal(serverRun)) {
         this.refuseStart(serverRun.refused);
         return;
       }
-      const data: GameData = serverRun ? { seed, weapon, serverRun } : { seed, weapon };
+      // Refused for another reason (the picker turned off under this page, the limit, the server away): the run plays
+      // on its own, and its results screen says why it was not counted (#333).
+      const data: GameData = isUncounted(serverRun) ? { seed, weapon, notCounted: serverRun.uncounted } : serverRun ? { seed, weapon, serverRun } : { seed, weapon };
       this.scene.start('game', data);
     });
   }
@@ -386,17 +445,19 @@ export class StartScene extends Phaser.Scene {
       this.syncHints();
     }
     this.field.setText(this.seedText);
-    this.encounterName.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
+    this.encounterName?.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
     this.caret.setX(Math.round(this.field.x + this.field.width + 1));
-    const edges = padEdges(this.pad);
-    if (edges.includes(MENU_BUTTONS.confirm[0])) this.startHolding();
-    else if (MENU_BUTTONS.confirm.slice(1).some((b) => edges.includes(b))) this.startRun();
-    else if (edges.includes(MENU_BUTTONS.controls)) this.scene.start('controls');
-    else if (
-      edges.includes(MENU_BUTTONS.inventory) ||
-      buttonsFor(controlsStore.get(), 'inventory', 'calm').some((b) => edges.includes(b))
-    )
-      this.scene.start('inventory');
-    else if (edges.includes(MENU_BUTTONS.back)) this.logOut();
+    const press = startPadPress(
+      padEdges(this.pad),
+      buttonsFor(controlsStore.get(), 'inventory', 'calm'),
+      this.encounterName !== null,
+    );
+    if (press === 'holding') this.startHolding();
+    else if (press === 'run') this.pressStartRun();
+    else if (press === 'controls') this.scene.start('controls');
+    else if (press === 'inventory') this.scene.start('inventory');
+    else if (press === 'logout') this.logOut();
+    else if (press === 'encounter-next') this.stepEncounter(1);
+    else if (press === 'encounter-prev') this.stepEncounter(-1);
   }
 }

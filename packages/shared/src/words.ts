@@ -3,6 +3,8 @@ import wordsJson from '../data/words.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
 import { positionsFromText } from './letters.js';
 import { isSafe } from './safe-letters.js';
+import { rawPlotKindIds, shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * The lexicon of word tiles (data/words.json; docs/design/holding.md
@@ -60,8 +62,6 @@ export interface WordDef {
 const WORD_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const KEYS = ['id', 'letters', 'say', 'meaning', 'slot', 'element', 'card', 'builds', 'effect', 'epithet'];
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 const isSlot = (value: unknown): value is WordSlot => typeof value === 'string' && (WORD_SLOTS as readonly string[]).includes(value);
@@ -173,11 +173,11 @@ export function validateWordsData(
 }
 
 /** The plot kind ids a Ground may build (stations.json's `plotKinds`, which holding.ts validates in full). */
-const PLOT_KIND_IDS: readonly string[] = stationsJson.plotKinds.map((p) => p.id);
+const PLOT_KIND_IDS: readonly string[] = rawPlotKindIds(stationsJson);
 
 function loadWords(): readonly WordDef[] {
   const result = validateWordsData(wordsJson, PLOT_KIND_IDS);
-  if (!result.ok) throw new Error(`data/words.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('words.json', result.problems, []);
   return result.words;
 }
 

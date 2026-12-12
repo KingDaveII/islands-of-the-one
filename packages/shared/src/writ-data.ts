@@ -1,5 +1,7 @@
 import writJson from '../data/writ.json' with { type: 'json' };
 import { isItemId } from './items.js';
+import { shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * The Writ's numbers (data/writ.json, docs/design/holding.md "The Writ"),
@@ -37,8 +39,6 @@ export interface WritData {
   flickerPatternMs: readonly number[];
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
@@ -113,7 +113,20 @@ export function validateWritData(data: unknown): { ok: true; data: WritData } | 
 
 function loadWritData(): WritData {
   const result = validateWritData(writJson);
-  if (!result.ok) throw new Error(`data/writ.json:\n${result.problems.join('\n')}`);
+  if (!result.ok)
+    return shippedFailed('writ.json', result.problems, {
+      sliverHours: 0,
+      capacityHours: 0,
+      feeds: {},
+      lowHours: 0,
+      pressChargeHours: 0,
+      graceHoursCertified: 0,
+      graceHoursUncertified: 0,
+      lineFadeHours: 0,
+      lineLetters: 0,
+      linePlots: 0,
+      flickerPatternMs: [],
+    });
   return result.data;
 }
 

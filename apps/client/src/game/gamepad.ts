@@ -144,6 +144,29 @@ export function holdingPadPress(edges: readonly number[], interact: readonly num
   return null;
 }
 
+/** What one frame's pad presses do on the start screen. */
+export type StartPadPress = 'holding' | 'run' | 'controls' | 'inventory' | 'logout' | 'encounter-next' | 'encounter-prev' | null;
+
+/**
+ * The start screen's pad: Cross is HOLDING, Start / Options is START RUN (the scene's arrival guard decides whether
+ * it counts, #310), Triangle the controls screen, Square or the preset's `inventory` binding the inventory, Circle
+ * logs out. While the ENCOUNTER row is drawn (`picker`: the server's encounter picker is on, #330) the D-pad steps
+ * through the encounters, right as the row's NEXT and left back (#316): the menus' "D-pad steps through choices",
+ * which nothing else on this screen reads. With the row not drawn the D-pad does nothing. One press, one action;
+ * `edges` are the buttons that went down this frame (`padEdges`), `inventory` is
+ * `buttonsFor(preset, 'inventory', 'calm')`.
+ */
+export function startPadPress(edges: readonly number[], inventory: readonly number[], picker: boolean): StartPadPress {
+  if (edges.includes(MENU_BUTTONS.select)) return 'holding';
+  if (edges.includes(MENU_BUTTONS.options)) return 'run';
+  if (edges.includes(MENU_BUTTONS.controls)) return 'controls';
+  if (edges.includes(MENU_BUTTONS.inventory) || inventory.some((b) => edges.includes(b))) return 'inventory';
+  if (edges.includes(MENU_BUTTONS.back)) return 'logout';
+  if (picker && edges.includes(MENU_BUTTONS.right)) return 'encounter-next';
+  if (picker && edges.includes(MENU_BUTTONS.left)) return 'encounter-prev';
+  return null;
+}
+
 /** Which glyph family a hint is drawn in: keyboard caps and mouse buttons, DualSense (ps) or Xbox (xb). */
 export type GlyphFamily = 'keyboard' | 'ps' | 'xb';
 export type PadFamily = Exclude<GlyphFamily, 'keyboard'>;

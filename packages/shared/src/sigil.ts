@@ -1,6 +1,8 @@
 import sigilJson from '../data/sigil.json' with { type: 'json' };
 import { letterPosition, OLD_LETTERS } from './letters.js';
 import type { WordElement } from './words.js';
+import { shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * Sigils (docs/design/letters.md "Sigils", LORE §4.5 "Drawing a sigil"): a
@@ -26,8 +28,6 @@ export interface SigilData {
   square: SigilSquare;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Check sigil.json-shaped data; every problem is listed. */
 export function validateSigilData(data: unknown): { ok: true; data: SigilData } | { ok: false; problems: string[] } {
@@ -53,7 +53,7 @@ export function validateSigilData(data: unknown): { ok: true; data: SigilData } 
 
 function loadSigilData(): SigilData {
   const result = validateSigilData(sigilJson);
-  if (!result.ok) throw new Error(`data/sigil.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('sigil.json', result.problems, { square: [] });
   return result.data;
 }
 

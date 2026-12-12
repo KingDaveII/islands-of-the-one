@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createNodeMatchmakingMiddleware, matchMaker, Server as GameServer } from '@colyseus/core';
 import { setTransport } from '@colyseus/core/Transport';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { API_PREFIX, HEALTH_ROUTE, PROTOCOL_VERSION, RoomName } from '@iot/shared';
+import { API_PREFIX, HEALTH_ROUTE, PROTOCOL_VERSION, RoomName, type HealthResponse } from '@iot/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { apiRoutes, DEFAULT_RATE_LIMITS, type ApiOptions } from './api/routes.js';
 import type { Clock } from './auth/sessions.js';
@@ -29,6 +29,8 @@ export interface AppOptions {
   now?: Clock;
   /** Playtest runs: rooms from the client, no pace check (see Config.playtestRuns; off unless set). */
   playtestRuns?: boolean;
+  /** The encounter picker: a run start may name a non-default encounter, and /health says so (see Config.encounterPicker; off unless set). */
+  encounterPicker?: boolean;
 }
 
 export interface App {
@@ -54,6 +56,7 @@ export async function createApp({
   loginThrottle = DEFAULT_LOGIN_THROTTLE,
   now = () => new Date(),
   playtestRuns = false,
+  encounterPicker = false,
 }: AppOptions): Promise<App> {
   const matchmaking = createNodeMatchmakingMiddleware();
   const http = Fastify({
@@ -73,7 +76,15 @@ export async function createApp({
   http.get(HEALTH_ROUTE, async (_req, reply) => {
     try {
       await db.ping();
-      return { status: 'ok', db: db.kind, version, protocolVersion: PROTOCOL_VERSION };
+      // The client reads the build and the encounter picker's switch from here (signed in or not).
+      const body: HealthResponse & { db: string; protocolVersion: number } = {
+        status: 'ok',
+        db: db.kind,
+        version,
+        protocolVersion: PROTOCOL_VERSION,
+        encounterPicker,
+      };
+      return body;
     } catch (err) {
       http.log.error(err, 'health check: database unreachable');
       return reply.code(503).send({ status: 'error', db: db.kind });
@@ -88,6 +99,7 @@ export async function createApp({
     rateLimit,
     loginThrottle,
     playtestRuns,
+    encounterPicker,
   });
 
   const transport = new WebSocketTransport();

@@ -24,6 +24,10 @@ import {
   stateLine,
   takesCount,
   type FeedChoice,
+  WRIT_PANEL_PAD,
+  WRIT_PANEL_ROW,
+  WRIT_RESULT_ROW,
+  writPanelRestHeight,
 } from '../game/writView.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
 import { footerPanelTop } from '../game/panelFooter.js';
@@ -36,15 +40,15 @@ import { divider, panel } from '../render/ui.js';
 
 /** The panel (UI px); wide enough for the sleep hint on one line. */
 const W = 252;
-const PAD = 8;
+const PAD = WRIT_PANEL_PAD;
 const INNER = W - 2 * PAD;
 /** The face's letters at 2 UI px per sheet px. */
 const SCALE = 2;
 const FACE_PAD = 6;
 const FACE_H = FACE_PAD * 2 + 8 * SCALE * 2 + 4;
-const ROW = 11;
-/** The refusal's row under FEED: the line and the gap under it, there only while a refusal shows (#301). */
-const RESULT_ROW = ROW + 4;
+const ROW = WRIT_PANEL_ROW;
+/** The refusal's row under FEED, there only while a refusal shows (#301); one text row, so the panel fits the frame (#321). */
+const RESULT_ROW = WRIT_RESULT_ROW;
 /** A gin count goes up to this many at once. */
 const MAX_COUNT = 99;
 
@@ -379,13 +383,14 @@ export class WritPanel {
     const hintH = Math.round(this.sleepHint.height);
     // The rim, the charge (when shown), the state, line 1 and line 2, then the kinds, the preview, the buttons, the result
     // line while a refusal shows, and the foot: SLEEP and its hint.
-    const rest = PAD + FACE_H + 6 + (4 + chargeRows) * ROW + 4 + 1 + 4 + rows * ROW + 4 + ROW + 4 + 15 + 4 + 1 + 4 + 15 + 3 + hintH + PAD;
+    const rest = writPanelRestHeight({ faceH: FACE_H, chargeRows, kinds: rows, hintH });
     // The refusal's row only for the line's life (#301): it grows the panel downward from the top it has without it,
     // so the kinds and FEED stay put and only the foot moves down while the line blinks and holds.
     const footer = this.footer();
     const h = rest + (footer ? RESULT_ROW : 0);
     const x = Math.round(frame.x + frame.w / 2 - w / 2);
-    const y = footerPanelTop(frame, rest, RESULT_ROW);
+    // The row and the panel's 1 px drop shadow both stay inside the frame (#321).
+    const y = footerPanelTop(frame, rest, RESULT_ROW + 1);
     this.box = { x, y, w: w, h: h + 1 };
     const key = `${x},${y},${w},${h},${chargeRows},${this.feedLabel},${this.selected},${JSON.stringify(this.focus)},${this.host.showFocus()}`;
     if (key === this.placed) return;

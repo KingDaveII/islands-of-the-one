@@ -1,8 +1,10 @@
 import keshJson from '../data/kesh.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
+import { isKebabId, isObject } from './content-checks.js';
 import { isItemId } from './items.js';
 import { parseScriptLine, type Speaker } from './script.js';
 import { isWordId } from './words.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * Old Kesh's lines (data/kesh.json, docs/design/holding.md "Kesh", M2 Task
@@ -74,9 +76,6 @@ export interface KeshData {
 /** The menu's last entry, after the topics. */
 export const KESH_GOODBYE_TOPIC = 'goodbye';
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
-const KEBAB = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 /** A Kesh line's fields beside `who` and `text`. */
 const LINE_FIELDS = ['toss', 'only', 'm2Scaffold'] as const;
 const FLOWS = ['afterNaming', 'afterFirstPlot', 'afterFirstFeeding', 'tideSliver'] as const;
@@ -130,7 +129,7 @@ export function validateKeshData(data: unknown): { ok: true; data: KeshData } | 
       const more = Object.keys(entry).filter((k) => !['id', 'title', 'lines'].includes(k));
       if (more.length > 0) problems.push(`${at}: unknown field(s) ${more.join(', ')}`);
       const { id, title } = entry;
-      if (typeof id !== 'string' || !KEBAB.test(id)) problems.push(`${at}: id must be kebab-case`);
+      if (!isKebabId(id)) problems.push(`${at}: id must be kebab-case`);
       else if (ids.has(id)) problems.push(`${at}: duplicate id ${id}`);
       else ids.add(id);
       if (typeof title !== 'string' || title.trim() === '') problems.push(`${at}: title must be a non-empty string`);
@@ -171,7 +170,15 @@ export function validateKeshData(data: unknown): { ok: true; data: KeshData } | 
 
 function loadKeshData(): KeshData {
   const result = validateKeshData(keshJson);
-  if (!result.ok) throw new Error(`data/kesh.json:\n${result.problems.join('\n')}`);
+  if (!result.ok)
+    return shippedFailed('kesh.json', result.problems, {
+      gifts: { word: '', seeds: { itemId: '', quantity: 0 } },
+      afterNaming: [],
+      afterFirstPlot: [],
+      afterFirstFeeding: [],
+      topics: [],
+      tideSliver: [],
+    });
   return result.data;
 }
 

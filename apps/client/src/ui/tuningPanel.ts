@@ -1,6 +1,7 @@
 import { defaultTuning, type TuningData } from '@iot/shared';
 import { ABILITY_KINDS, encounterNames, WEIGHT_CLASSES } from '@iot/sim';
 import { controlsStore } from '../game/controlsStore.js';
+import { encounterPicker } from '../game/encounter.js';
 import { tuningStore } from '../game/tuningStore.js';
 
 type Path = (string | number)[];
@@ -10,7 +11,7 @@ type Leaf = string | number | boolean;
 const ENUMS: Record<string, readonly string[]> = {
   weightClass: WEIGHT_CLASSES,
   kind: ABILITY_KINDS,
-  // The encounter the next run plays (EF-6); changed mid-run, the rest of the run's rooms take the new one's waves.
+  // The encounter the next run plays (EF-6). A run already playing keeps its own (#316, `keepEncounter`).
   encounter: encounterNames(defaultTuning),
 };
 
@@ -35,6 +36,11 @@ function setAt(obj: unknown, path: Path, value: Leaf): void {
   cur[path[path.length - 1] as string | number] = value;
 }
 
+/** The run's encounter select: shown only while the server's encounter picker is on (#330). */
+export function isEncounterLeaf(path: Path): boolean {
+  return path.length === 2 && path[0] === 'run' && path[1] === 'encounter';
+}
+
 function leaves(value: unknown, path: Path = []): { path: Path; value: Leaf }[] {
   if (typeof value === 'number' || typeof value === 'boolean') return [{ path, value }];
   if (typeof value === 'string') return String(path[path.length - 1]) in ENUMS ? [{ path, value }] : [];
@@ -46,12 +52,14 @@ function leaves(value: unknown, path: Path = []): { path: Path; value: Leaf }[] 
 /**
  * F2 tuning panel: a slider for every numeric value in tuning.json (timings,
  * cooldowns, weight-class multipliers...), a select for enums (weight class,
- * ability kind, the run's encounter), and read-only flags (locked), applied live. "Export JSON"
- * copies the current values in the data file's shape.
+ * ability kind, and the run's encounter while the server's encounter picker is on, #330), and
+ * read-only flags (locked), applied live. "Export JSON" copies the current values in the data
+ * file's shape.
  */
 export class TuningPanel {
   private readonly root: HTMLDivElement;
   private pending: TuningData | null = null;
+  private offPreset: (() => void) | null = null;
 
   constructor() {
     this.root = document.createElement('div');
@@ -67,6 +75,11 @@ export class TuningPanel {
     tuningStore.subscribe(() => {
       if (!this.pending) this.syncValues();
     });
+    // The encounter select comes (or goes) with the server's answer: the panel is built again around it.
+    encounterPicker.subscribe(() => {
+      this.build();
+    });
+    void encounterPicker.ask();
   }
 
   toggle(): void {
@@ -113,7 +126,9 @@ export class TuningPanel {
     this.root.append(head, out, this.presetRow());
 
     const groups = new Map<string, HTMLElement>();
+    const picker = encounterPicker.on();
     for (const { path, value } of leaves(t)) {
+      if (!picker && isEncounterLeaf(path)) continue;
       const group = String(path[0]);
       let body = groups.get(group);
       if (!body) {
@@ -167,6 +182,7 @@ export class TuningPanel {
         });
         input = range;
       }
+      if (isEncounterLeaf(path)) row.title = "The next run's encounter: a run already playing keeps the one it started with.";
       input.dataset.path = JSON.stringify(path);
       row.append(name, input, num);
       body.append(row);
@@ -187,7 +203,9 @@ export class TuningPanel {
     select.addEventListener('change', () => {
       controlsStore.set(select.value);
     });
-    controlsStore.subscribe((p) => {
+    // One listener, for the row now in the panel (the panel may be built again).
+    this.offPreset?.();
+    this.offPreset = controlsStore.subscribe((p) => {
       select.value = p.id;
       out.textContent = p.id;
     });
