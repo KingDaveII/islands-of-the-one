@@ -4,6 +4,7 @@ import { isDrawable } from './accounts.js';
 import { positionsFromText } from './letters.js';
 import { isSafe } from './safe-letters.js';
 import { rawPlotKindIds, shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * The lexicon of word tiles (data/words.json; docs/design/holding.md
@@ -61,8 +62,6 @@ export interface WordDef {
 const WORD_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const KEYS = ['id', 'letters', 'say', 'meaning', 'slot', 'element', 'card', 'builds', 'effect', 'epithet'];
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 const isSlot = (value: unknown): value is WordSlot => typeof value === 'string' && (WORD_SLOTS as readonly string[]).includes(value);

@@ -1,6 +1,7 @@
 import inventoryJson from '../data/inventory.json' with { type: 'json' };
 import { itemDef, ITEM_KINDS, MAX_QUANTITY, type ItemKind } from './items.js';
 import { shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * Where a Kindled's items are (docs/design/inventory.md): the purse (gin,
@@ -33,8 +34,6 @@ export interface InventoryData {
   consumables: Readonly<Record<string, { foundPerTide: number }>>;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= MAX_QUANTITY;

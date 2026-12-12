@@ -7,6 +7,7 @@ import { isSkill, type Skill } from './skills.js';
 import { STATION_PART_SHEETS } from './sprites.js';
 import { shoreProblems, type TileTemplate } from './tiles.js';
 import { shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * The holding (docs/design/holding.md): the Kindled's home Shard. Its layout
@@ -198,8 +199,6 @@ export interface HoldingData {
   layouts: HoldingLayout[];
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 const isIndex = (value: unknown): value is number =>

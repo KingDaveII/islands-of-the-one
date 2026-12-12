@@ -14,6 +14,7 @@ import {
 import { isItemId, itemCount, pluralItemName, SKILL_NAMES } from './items.js';
 import { isSkill, type Skill } from './skills.js';
 import { rawPlotKindIds, shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * Upgrade pieces and build mode (docs/design/holding.md "Build mode", M2
@@ -112,8 +113,6 @@ const KEYS = [
   'effect',
 ];
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
