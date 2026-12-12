@@ -8,7 +8,7 @@ import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, startPadPr
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { StartGuard } from '../game/startGuard.js';
-import { isRackRefusal, serverRuns } from '../game/serverRun.js';
+import { isRackRefusal, isUncounted, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
 import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, startTuning, stepEncounter } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
@@ -417,7 +417,9 @@ export class StartScene extends Phaser.Scene {
         this.refuseStart(serverRun.refused);
         return;
       }
-      const data: GameData = serverRun ? { seed, weapon, serverRun } : { seed, weapon };
+      // Refused for another reason (the picker turned off under this page, the limit, the server away): the run plays
+      // on its own, and its results screen says why it was not counted (#333).
+      const data: GameData = isUncounted(serverRun) ? { seed, weapon, notCounted: serverRun.uncounted } : serverRun ? { seed, weapon, serverRun } : { seed, weapon };
       this.scene.start('game', data);
     });
   }

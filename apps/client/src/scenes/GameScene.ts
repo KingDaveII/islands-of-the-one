@@ -41,6 +41,8 @@ export interface ResultsData {
   rooms?: number;
   /** The server's run, when there is one: the results screen shows a refusal of its end. */
   runId?: string;
+  /** Why the server refused the run's start (signed in; #333): the screen says the run was not counted. */
+  notCounted?: string;
 }
 
 export interface GameData {
@@ -51,6 +53,8 @@ export interface GameData {
   rooms?: string[];
   /** The server's start of this run (its id and the slots filled from the pack); absent when signed out. */
   serverRun?: RunStartResponse;
+  /** Signed in, why the server refused the run's start (#333): it plays on its own, and the results screen says so. */
+  notCounted?: string;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -83,6 +87,8 @@ export class GameScene extends Phaser.Scene {
   private weapon = 'hookblade';
   private rooms: string[] | undefined;
   private serverRun: RunStartResponse | undefined;
+  /** Why the server refused this run's start, when it did: the results screen's "Not counted: …" (#333). */
+  private notCounted: string | undefined;
   /** The input log went to the server (once: at the end of the run, or when the scene shuts down first). */
   private settled = false;
   /** The touch layer (M2 Task 10): the stick, LIGHT, HEAVY, DODGE, the Haul's arc, the item slots, USE and the gear. */
@@ -109,6 +115,7 @@ export class GameScene extends Phaser.Scene {
     this.weapon = data.weapon;
     this.rooms = data.rooms;
     this.serverRun = data.serverRun;
+    this.notCounted = data.notCounted;
     this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
@@ -592,6 +599,7 @@ export class GameScene extends Phaser.Scene {
         results: this.session.results(),
         rooms: this.session.run.params.run.rooms.length,
         ...(this.serverRun ? { runId: this.serverRun.runId } : {}),
+        ...(this.notCounted !== undefined ? { notCounted: this.notCounted } : {}),
       };
       this.scene.start('results', data);
     }

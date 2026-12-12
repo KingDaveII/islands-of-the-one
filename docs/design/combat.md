@@ -440,6 +440,11 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
       no encounter, and the run starts on the default one whatever the tuning held (`startTuning`), a
       run played without the server included. `window.__iot.startRun(…, encounter)` throws while it is
       off; `window.__iot.encounterPicker()` reads it.
+    - **Turned off under an open page:** the page still believes its last answer, so its next start names the
+      encounter and is refused. The run then plays on its own and settles nothing, its results screen says
+      "Not counted: Picking an encounter is for development and testing." (the server's line; #333), and the
+      client asks the server again (`pickerStale`, `PickerStore.forget`): the next start screen has no ENCOUNTER
+      row and the next run plays the default and counts.
   - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
     so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
     run whose recorded encounter the server no longer knows can't be replayed: its end closes it as

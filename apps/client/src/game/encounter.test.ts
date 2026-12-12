@@ -135,4 +135,22 @@ describe('whether the picker is on', () => {
     await store.ask();
     expect(store.on()).toBe(true);
   });
+
+  it('asks again once its answer is forgotten (the flag flipped off under an open page, #333), and tells its listeners', async () => {
+    const answers = [health(true), health(false)];
+    let calls = 0;
+    const store = createPickerStore(() => {
+      calls++;
+      return Promise.resolve(answers.shift() ?? down);
+    });
+    let told = 0;
+    store.subscribe(() => told++);
+    await store.ask();
+    expect([store.on(), calls, told]).toEqual([true, 1, 1]);
+    store.forget();
+    // The last answer stands until the next one comes.
+    expect([store.on(), calls]).toEqual([true, 1]);
+    await store.ask();
+    expect([store.on(), calls, told]).toEqual([false, 2, 2]);
+  });
 });

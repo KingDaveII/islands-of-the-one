@@ -18,6 +18,11 @@ import { api, type ApiResult } from '../api.js';
 export interface PickerStore {
   /** Asks the server once whether the picker is on; an answer that didn't come is asked again by the next call. */
   ask(): Promise<void>;
+  /**
+   * The answer may be stale (the server refused a start that named an encounter, #333): the next `ask()` asks the
+   * server again. `on()` keeps the last answer until that one comes.
+   */
+  forget(): void;
   /** Whether the server said the picker is on (false until it has). */
   on(): boolean;
   /** Called when the answer changes what `on()` says; returns the unsubscribe. */
@@ -41,6 +46,9 @@ export function createPickerStore(health: () => Promise<ApiResult<HealthResponse
         for (const fn of listeners) fn();
       });
       return asked;
+    },
+    forget() {
+      asked = null;
     },
     on: () => on,
     subscribe(fn) {

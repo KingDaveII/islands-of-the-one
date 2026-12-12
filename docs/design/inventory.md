@@ -246,7 +246,11 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011; the encounter, null for the
   default, migration 0013). The end's replay plays the server's tuning with that encounter (`tuningFor`). The answer's `slots` become the
   run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
-  in the pack. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
+  in the pack. A start the rack refuses keeps the player on the start screen with the server's line; a start refused
+  for any other reason (the encounter picker turned off under an open page, the rate limit, the server away) still
+  plays, on its own with empty slots, settles nothing, and its results screen says "Not counted: …" with the
+  server's reason (#333; `beginOutcome`, `notCountedLine` in `apps/client/src/game/serverRun.ts`), never only in the
+  console. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
   nothing; its end answers `no-run`.
 - **End** (`POST /api/run/end`). The client sends the whole input log (at most `RUN_MAX_TICKS`, 20 minutes; the body
   limit fits it) when the run ends or when the player leaves it (the gear, a new run). A run that reaches the cap

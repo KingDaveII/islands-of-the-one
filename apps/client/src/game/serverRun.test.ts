@@ -1,18 +1,42 @@
-import { RACK_TEXT, RUN_MAX_TICKS } from '@iot/shared';
+import { DRAWABLE_CHARS, RACK_TEXT, RUN_MAX_TICKS } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { beginOutcome, isRackRefusal, logToSend, rationLine } from './serverRun.js';
+import { beginOutcome, isRackRefusal, isUncounted, logToSend, notCountedLine, pickerStale, rationLine } from './serverRun.js';
+
+/** The server's line for a start naming an encounter while its picker is off (docs/design/combat.md §9). */
+const PICKER_OFF = 'Picking an encounter is for development and testing.';
 
 describe("a run start's answer (#272)", () => {
-  it('is the run when started; a rack refusal (not-owned, not-taken) stops it; any other refusal plays it on its own', () => {
+  it('is the run when started; a rack refusal (not-owned, not-taken) stops it; any other refusal plays it on its own, with the reason (#333)', () => {
     const run = { runId: 'r', slots: [] };
     expect(beginOutcome({ ok: true, value: run })).toBe(run);
     expect(beginOutcome({ ok: false, error: 'not-owned', message: RACK_TEXT.NOT_OWNED })).toEqual({ refused: RACK_TEXT.NOT_OWNED });
     expect(beginOutcome({ ok: false, error: 'not-taken', message: RACK_TEXT.NOT_TAKEN })).toEqual({ refused: RACK_TEXT.NOT_TAKEN });
-    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' })).toBeNull();
-    expect(beginOutcome({ ok: false, error: 'unreachable', message: '' })).toBeNull();
+    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' })).toEqual({ uncounted: 'Slow down.' });
+    expect(beginOutcome({ ok: false, error: 'unreachable', message: 'down' })).toEqual({ uncounted: 'down' });
+    expect(beginOutcome({ ok: false, error: 'bad-request', message: PICKER_OFF })).toEqual({ uncounted: PICKER_OFF });
     expect(isRackRefusal({ refused: 'x' })).toBe(true);
     expect(isRackRefusal(run)).toBe(false);
     expect(isRackRefusal(null)).toBe(false);
+    expect(isRackRefusal({ uncounted: 'x' })).toBe(false);
+    expect(isUncounted({ uncounted: 'x' })).toBe(true);
+    expect(isUncounted({ refused: 'x' })).toBe(false);
+    expect(isUncounted(run)).toBe(false);
+    expect(isUncounted(null)).toBe(false);
+  });
+
+  it("the results screen's line for it names the server's reason, every character drawable", () => {
+    const line = notCountedLine(PICKER_OFF);
+    expect(line).toBe('Not counted: Picking an encounter is for development and testing.');
+    for (const ch of line) expect(DRAWABLE_CHARS.has(ch), ch).toBe(true);
+  });
+
+  it('a bad-request to a start that named an encounter makes the client ask the picker again; nothing else does', () => {
+    expect(pickerStale({ encounter: 'nutshells' }, { ok: false, error: 'bad-request' })).toBe(true);
+    // The default is never sent, so a bad-request without one is about something else.
+    expect(pickerStale({}, { ok: false, error: 'bad-request' })).toBe(false);
+    expect(pickerStale({ encounter: 'nutshells' }, { ok: false, error: 'rate-limited' })).toBe(false);
+    expect(pickerStale({ encounter: 'nutshells' }, { ok: false, error: 'unreachable' })).toBe(false);
+    expect(pickerStale({ encounter: 'nutshells' }, { ok: true })).toBe(false);
   });
 });
 
