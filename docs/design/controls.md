@@ -132,6 +132,15 @@ its button is held, so holding light keeps attacking at the combo's pace on ever
 DESIGN, 2026-10-21; `combat.md` §4). Light, dodge and ability presses are buffered by the sim
 (`input.bufferMs`); item presses are not (they are instant and never queued).
 
+**One key event, handled once** (#321). Phaser's keyboard manager keeps every DOM key event of a frame in a queue and
+has every scene's keyboard plugin process the whole queue again as each new event arrives; its guard only skips an
+event equal to the one just before it. With more than two key events between two game steps (quick presses, a slow
+frame) the earlier ones were handled again: three quick ArrowDowns moved a menu's focus up to nine rows.
+`handleKeyEventsOnce` (`apps/client/src/game/keyQueue.ts`, installed once in `main.ts`) empties that queue in the
+capture phase of each key event, so Phaser queues and processes each event alone. It covers every scene's
+`keydown-…` listeners and `Key` objects; `game/keyQueue.test.ts` runs Phaser's own manager and plugin with and
+without it.
+
 ## 5. The active device
 
 The client keeps **one active device**: keyboard+mouse, gamepad or touch (`apps/client/src/game/activeDevice.ts`,

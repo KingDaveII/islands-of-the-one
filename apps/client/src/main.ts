@@ -11,6 +11,7 @@ import {
 import { deviceStore, type Device } from './game/activeDevice.js';
 import { connectedPad, padSnapshot } from './game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from './game/keyboard.js';
+import { handleKeyEventsOnce, keyQueueOf } from './game/keyQueue.js';
 import { Palette } from './palette.js';
 import { deviceNow, fitCanvasToWindow } from './render/cameras.js';
 import { GameScene, type GameData } from './scenes/GameScene.js';
@@ -82,6 +83,9 @@ function startGame(): void {
     ],
   });
   game.scene.start('portrait');
+  // Each key event reaches the scenes once, however many arrive within a frame (#321, game/keyQueue.ts).
+  const keyQueue = keyQueueOf(game.input.keyboard);
+  if (keyQueue) handleKeyEventsOnce(window, keyQueue);
   // Also fires when the browser zoom (and so the device pixel ratio) changes.
   window.addEventListener('resize', () => {
     fitCanvasToWindow(game);
