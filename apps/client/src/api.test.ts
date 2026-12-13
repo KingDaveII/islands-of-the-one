@@ -1,4 +1,4 @@
-import { ApiRoute, HEALTH_ROUTE, type MeResponse } from '@iot/shared';
+import { ApiRoute, HEALTH_ROUTE, PROTOCOL_HEADER, PROTOCOL_VERSION, type MeResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import { createApi, UNREACHABLE } from './api.js';
 
@@ -111,7 +111,7 @@ describe('the API client', () => {
     expect(calls[0]?.init).toMatchObject({
       method: 'POST',
       credentials: 'include',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', [PROTOCOL_HEADER]: String(PROTOCOL_VERSION) },
       body: JSON.stringify({ username: 'mira', password: 'correct horse' }),
     });
   });

@@ -9,6 +9,8 @@ import {
   isMeResponse,
   isRunEndResponse,
   isRunStartResponse,
+  PROTOCOL_HEADER,
+  PROTOCOL_VERSION,
   type ApiErrorCode,
   type AwaySeenRequest,
   type CreateKindledRequest,
@@ -60,7 +62,7 @@ async function request<T>(
     res = await fetchFn(route, {
       method,
       credentials: 'include',
-      headers: method === 'POST' ? { 'content-type': 'application/json' } : {},
+      headers: { [PROTOCOL_HEADER]: String(PROTOCOL_VERSION), ...(method === 'POST' ? { 'content-type': 'application/json' } : {}) },
       ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
     });
   } catch {

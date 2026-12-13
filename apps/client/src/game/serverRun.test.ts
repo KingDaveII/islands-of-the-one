@@ -65,10 +65,27 @@ describe("the results screen's Rations line", () => {
     expect(rationLine([])).toBeNull();
   });
 
+  it('shows LOST between FOUND and TO STORE, also as the only part; the line is as before when nothing was lost (#342)', () => {
+    const lost = (used: number, found: number, n: number | undefined, store: number) => [
+      { itemId: 'ration', used, found, pack: 0, store, ...(n !== undefined ? { lost: n } : {}) },
+    ];
+    expect(rationLine(lost(2, 1, 2, 1))).toBe('USED 2  FOUND 1  LOST 2  TO STORE 1');
+    // A death with 3 finds and 1 eaten.
+    expect(rationLine(lost(1, 0, 3, 0))).toBe('USED 1  LOST 3');
+    // A death with the finds untouched: LOST is the only part.
+    expect(rationLine(lost(0, 0, 3, 0))).toBe('LOST 3');
+    // A cleared run over the tide cap: the surplus.
+    expect(rationLine(lost(0, 1, 2, 0))).toBe('FOUND 1  LOST 2');
+    // Nothing lost, or a server from before the field: unchanged.
+    expect(rationLine(lost(2, 1, 0, 1))).toBe('USED 2  FOUND 1  TO STORE 1');
+    expect(rationLine(lost(2, 1, undefined, 1))).toBe('USED 2  FOUND 1  TO STORE 1');
+    expect(rationLine(lost(0, 0, 0, 0))).toBeNull();
+  });
+
   it('a death shows no FOUND part: its finds are not credited (#209)', () => {
     // Died having eaten 2 (against the lost finds, so the pack is unchanged): only USED.
     expect(rationLine(ration(2, 0, 0, 0))).toBe('USED 2');
-    // Died with finds untouched: nothing moved, no line.
+    // Died with nothing found: nothing moved, no line.
     expect(rationLine(ration(0, 0, 0, 0))).toBeNull();
   });
 });

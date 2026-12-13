@@ -32,9 +32,11 @@ const settles = new Map<string, RunEndResponse>();
 
 /**
  * The results screen's Rations line (GAME DESIGN, The Ration, "What the results screen says"):
- * `USED 2  FOUND 1  TO STORE 1`, each part left out when 0, null when nothing moved. FOUND is what the
+ * `USED 2  FOUND 1  LOST 2  TO STORE 1`, each part left out when 0, null when nothing moved. FOUND is what the
  * settle credited (a left run's finds from cleared rooms, under the per-tide cap; none on a death, so
- * a death never shows FOUND); TO STORE the finds that went to the store.
+ * a death never shows FOUND); LOST the finds it did not credit (all of them on a death, a left run's from
+ * fighting rooms, the surplus over the cap), so a death that cost 3 reads `USED 1  LOST 3`; TO STORE the
+ * finds that went to the store. A server from before `lost` (staging rolled back) sends none: no LOST part.
  */
 export function rationLine(items: readonly RunSettledItem[]): string | null {
   const r = items.find((i) => i.itemId === 'ration');
@@ -42,6 +44,7 @@ export function rationLine(items: readonly RunSettledItem[]): string | null {
   const parts: string[] = [];
   if (r.used > 0) parts.push(`USED ${r.used}`);
   if (r.found > 0) parts.push(`FOUND ${r.found}`);
+  if (r.lost !== undefined && r.lost > 0) parts.push(`LOST ${r.lost}`);
   if (r.store > 0) parts.push(`TO STORE ${r.store}`);
   return parts.length > 0 ? parts.join('  ') : null;
 }
