@@ -8,7 +8,7 @@ Owned by OPERATIONS. The server as it stands: hosting, access, network, backups,
 | --- | --- |
 | Staging | Live since 2026-10-08 (M0), on an sslip.io hostname |
 | Deploys | Automatic on every push to main after CI; a manual run with a commit SHA rolls back. Since 2026-10-17 (#65) the upload and the start retry a dropped SSH connection up to 3 times, and only one deploy runs on the VPS at a time. The start screen shows the deployed build (`build <sha> · <date>`, plus the server's build when it differs) |
-| Backups | Nightly on-host dumps, 7 days kept. No off-site copy, restore never tested |
+| Backups | Nightly on-host dumps, 7 days kept. Off-site pull to the home server decided 2026-12-11 (#163) and designed (see Backups): prepared, not installed; needs a Compose proposal merged first. Restore never tested |
 | Monitoring | None beyond the deploy job's `/health` check. An uptime check for the home server is designed (see Monitoring, #164, decided 2026-12-11): prepared, not installed, alert channel not chosen |
 | Domain | sslip.io until the friends alpha, then an own domain |
 | Production | Not set up |
@@ -31,7 +31,7 @@ A small VPS with Docker and the Compose v2 plugin. It is shared, so every change
 
 ## Home server
 
-David's own machine at home, behind DS-Lite (no public IPv4). It runs the Satisfactory dedicated server (players reach it through the VPS relay) and a set of home services. It hosted the G1.1 local art-generation spike; since local generation was shelved (2026-10-14), nothing from the game project runs here, except the staging uptime check once David installs it (see Monitoring). Hardware checked on 2026-10-13 (G1.0, read-only).
+David's own machine at home, behind DS-Lite (no public IPv4). It runs the Satisfactory dedicated server (players reach it through the VPS relay) and a set of home services. It hosted the G1.1 local art-generation spike; since local generation was shelved (2026-10-14), nothing from the game project runs here, except the staging uptime check (see Monitoring) and the backup pull (see Backups) once David installs them. Hardware checked on 2026-10-13 (G1.0, read-only).
 
 | Item | Value |
 | --- | --- |
@@ -88,14 +88,80 @@ If the root volume gets tight, the checkpoints go first; record that here.
 | `/opt/islands/.deploy.lock` | Empty lock file, held while deploy.sh runs (flock) | deploy.sh; safe to leave in place |
 | `islands_pgdata` | The game database | Postgres |
 | `islands_pgbackups` | Nightly dumps | The backup service |
+| `/opt/islands/offsite` | Proposed: a copy of each dump for the home server's read-only pull; group `offsite`, mode 2750 | The backup service (after the Compose proposal), read through the `offsite` user's restricted key |
 | `islands_caddy_data`, `islands_caddy_config` | Certificates and Caddy state | Caddy |
 
 ## Backups
 
-- **Now:** the `backup` service runs `pg_dump` every night at 03:00 UTC into `islands_pgbackups` and deletes dumps older than 7 days.
+- **Now (on the VPS):** the `backup` service (`postgres:16-alpine`, as root) runs `pg_dump --format=custom` every night at 03:00 UTC into `islands_pgbackups`, as `game-<UTC timestamp>.dump` (written as `.partial`, renamed when pg_dump succeeds), and deletes dumps older than 7 days. A failed dump only logs "pg_dump failed"; nothing alerts on it. Read from `docker/compose.staging.yml` and DEPLOY.md; the dump size and the real file list are not known from the repo (command for David below).
 - **What that covers:** a bad migration, a bug that corrupts data, a mistaken delete.
-- **What it does not cover:** losing the VPS or its disk, because the dumps sit on the same machine.
-- **Restore:** steps are in DEPLOY.md, but no restore has been tested yet. A backup counts as done once there is an off-site copy and a successful test restore is recorded here.
+- **What it does not cover:** losing the VPS or its disk, because the dumps sit on the same machine. Hence the off-site copy.
+- **Restore:** DEPLOY.md, Backups, for the live database. The scratch restore below is the test.
+- **Done means:** an off-site copy exists and a successful test restore is recorded in the table below. Neither exists yet (2026-12-13: designed, prepared, not installed).
+
+### Off-site copy (decided 2026-12-11, ticket #185: self-hosted, on the home server, no object storage)
+
+**Design.** The home server pulls; the VPS never pushes. Why: the home server has no public address (DS-Lite) and already dials the VPS over the WireGuard tunnel that carries the Satisfactory relay; a pull needs no inbound port at home and no credential for the home server on the VPS. A push would put a key to the home server on the machine most likely to be attacked, and a hacked VPS could then delete or poison the copies; with a read-only pull it cannot touch what is already at home. A dead or compromised VPS leaves the copies intact.
+
+**Transport.** SSH inside the tunnel, using the VPS's tunnel address (a private address, never in the repo). The tunnel exists for the relay (Network, VPS table); not recorded here: its addresses, which side is the endpoint, and whether sshd and ufw accept SSH on the tunnel interface. David checks that first (step 1 below). The public SSH port is the fallback, not the plan.
+
+**Read-only access.** A dedicated VPS user `offsite` (no `docker` group, no sudo) with one key on the home server, whose line in `authorized_keys` is `restrict,from="<home server tunnel address>",command="/usr/bin/rrsync -ro /opt/islands/offsite" <public key>`. The key can only read that one folder, from that one address. The dumps live in a Docker volume only root can read, so the backup service also drops a copy into `/opt/islands/offsite` (a setgid folder of group `offsite`, mode 2750, files 640). That is a Compose change, so it is a proposal for David (below); until it is made, nothing can be pulled.
+
+**On the home server** (script `tools/islands-backup-pull/islands-backup-pull.sh`, service and timer beside it, to be added by lead-dev; same conventions as the uptime check):
+
+| What | Where |
+| --- | --- |
+| Script | `/usr/local/bin/islands-backup-pull`, copied from the repo |
+| Settings | `/etc/islands-backup/env`, owner `islands-backup`, mode 600 (the script refuses a looser mode). Keys: `SRC` (`offsite@<tunnel address>`), `SSH_PORT`, `NOTIFY_CHANNEL` with its keys (the same names as the uptime check's), optional `DEST`, `KEEP_RECENT` (14), `KEEP_MONTHS` (6), `MAX_AGE_HOURS` (27), `MIN_BYTES`, `HEARTBEAT_HOUR` |
+| The key and the host key | `/etc/islands-backup/id_ed25519` (mode 600, no passphrase, used only for this) and `known_hosts` (strict checking) |
+| Copies | `/var/backups/islands/`, owner `islands-backup`, mode 700, files 600; a `SHA256SUMS` beside them |
+| State | `/var/lib/islands-backup/` |
+| Runs as | system user `islands-backup`, no login shell; a systemd timer every hour at :25 (a failed night is retried within the hour), service `Type=oneshot` with `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `ReadWritePaths` for the copies |
+
+**What a run does.** (1) Lists the remote folder, fetches each `game-*Z.dump` it does not have into `incoming/` (never the `.partial`, never the manual dump). (2) Verifies each: not smaller than `MIN_BYTES` and `pg_restore --list` reads it (PostgreSQL client 16, the server's major version); only then it is moved into the copy folder and its SHA-256 recorded. A failed one goes to `rejected/` and is reported. (3) Re-checks every stored copy against `SHA256SUMS`, so silent damage on the home disk shows up. (4) Retention: the newest 14 copies plus the first dump of each of the last 6 months (the VPS keeps 7 days; the home server keeps more, which is the point). Nothing is deleted on the VPS. (5) Freshness.
+
+**The alarm** (one `notify` function, one message per change, like Monitoring). A problem is: the newest verified copy is older than `MAX_AGE_HOURS` (27 h: a night is 24 h, plus the hour of retries), the newest fetch failed verification, or a stored copy no longer matches its checksum. A failed pull alone does not alert (the home internet may be down); the age does. Message: "Backup problem: newest copy 31 h old" (no address). A reminder every 12 h, "Backup recovered" once. A weekly "Backups OK: newest <name>, <n> copies, <size>" is the heartbeat; a week without it means the timer or the machine is dead. It cannot see a dump that is valid but holds the wrong data; the test restore does.
+
+**What is in the dumps.** The whole game database: accounts (usernames, password hashes, session records stored as hashes per `docs/design/accounts.md`), characters, inventories and the item ledger. Password hashes can be attacked offline, so a dump is as sensitive as the database. Protection: the VPS folder is group-only (640 in a 2750 folder); the home copies are 600 in a 700 folder under a user with no login; the key can read and nothing else; nothing is ever copied to a laptop, a chat or the repo. At rest the home disk should be encrypted; whether it is, is not recorded (Questions). If it is not, either encrypt the volume or add `age` encryption to the script before production; staging holds only friends-alpha test data, production will need it settled first.
+
+**Install (David, once).** Placeholders in angle brackets are yours; nothing real goes in the repo.
+
+1. Check the tunnel (read-only; do not paste output anywhere public: it holds addresses and keys). On both machines `ip -brief addr show type wireguard`; from the home server `ping -c2 <VPS tunnel address>` and `ssh -p <port> -o ConnectTimeout=5 <your admin user>@<VPS tunnel address> true`. On the VPS `sudo sshd -T | grep -Ei '^(port|listenaddress|allowusers|allowgroups)'` and `sudo ufw status verbose`. If SSH does not answer over the tunnel: allow the SSH port on the tunnel interface in ufw and add `offsite` to `AllowUsers` if that is set; follow the Access rule (a second session open).
+2. Look at what exists: on the VPS `cd /opt/islands && docker compose -f compose.staging.yml --env-file .env --env-file deploy.env exec backup ls -l /backups`. Note the size of one dump and that seven are there; tell OPERATIONS the size (it sets the disk need at home; 50 GB are free on the root volume).
+3. VPS, once: `sudo useradd --system --create-home --shell /bin/sh offsite` (the shell must exist for the forced command; the account has no password), `command -v rrsync` (it is in the `rsync` package; install it if missing), `sudo install -d -o root -g offsite -m 2750 /opt/islands/offsite`.
+4. Merge the Compose proposal (below) on a branch not named `claude/`; the deploy restarts the backup service. The folder fills at the next 03:00 UTC dump (a manual dump has the wrong name and is not copied), so wait one night; next morning `ls -l /opt/islands/offsite` must show one `game-*.dump`, group `offsite`, mode 640.
+5. Home server: `sudo useradd --system --home-dir /var/lib/islands-backup --shell /usr/sbin/nologin islands-backup`; `sudo install -d -o islands-backup -m 700 /var/backups/islands /var/lib/islands-backup`; `sudo install -d -m 755 /etc/islands-backup`; `sudo apt install postgresql-client-16 rsync`.
+6. Key: `sudo ssh-keygen -t ed25519 -N '' -C islands-backup-pull -f /etc/islands-backup/id_ed25519 && sudo chown islands-backup /etc/islands-backup/id_ed25519*`. Put the `.pub` content into the `authorized_keys` line (shape above) of the VPS user `offsite` (`/home/offsite/.ssh/authorized_keys`, folder 700, file 600, owned by `offsite`).
+7. Host key: `ssh-keyscan -p <port> <VPS tunnel address> | sudo tee /etc/islands-backup/known_hosts`, and compare `ssh-keygen -lf /etc/islands-backup/known_hosts` with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS before trusting it.
+8. Install the script and units from a checkout (`sudo install -m 755 tools/islands-backup-pull/islands-backup-pull.sh /usr/local/bin/islands-backup-pull`, the two unit files into `/etc/systemd/system/`), create the env file (`sudo install -m 600 -o islands-backup /dev/null /etc/islands-backup/env`, `sudoedit` it) with the keys above.
+9. Test: `sudo -u islands-backup /usr/local/bin/islands-backup-pull --test-notify` (a message arrives), `--dry-run` (lists what it would fetch, changes nothing), then a real run without options; the copy appears in `/var/backups/islands` and `--status` says the newest is fresh. To prove the alarm: `sudo -u islands-backup env MAX_AGE_HOURS=0 /usr/local/bin/islands-backup-pull --status` must say "problem" (scratch state: add `STATE_DIR=$(mktemp -d)` owned by the user so the real state stays clean).
+10. `sudo systemctl daemon-reload && sudo systemctl enable --now islands-backup-pull.timer`; `systemctl list-timers islands-backup-pull.timer` and `journalctl -u islands-backup-pull -n 20` (the log has no address).
+
+### Test restore into a scratch database
+
+On the home server, in a throwaway PostgreSQL 16 container with no network, so it cannot reach anything and needs no password. Copies are read-only inputs; nothing touches staging. Repeat: after the first off-site copy, then every quarter, and after any change to the backup service, the dump options or the Postgres major version.
+
+```bash
+F=/var/backups/islands/game-<timestamp>.dump        # the newest copy
+sudo -u islands-backup pg_restore --list "$F" | head -20   # a table of contents, no errors
+docker run -d --name islands-restore-test --network none \
+  -e POSTGRES_HOST_AUTH_METHOD=trust postgres:16-alpine
+sleep 8 && docker exec islands-restore-test createdb -U postgres scratch
+sudo cat "$F" | docker exec -i islands-restore-test \
+  pg_restore -U postgres -d scratch --no-owner --single-transaction --exit-on-error
+echo "pg_restore exit: $?"
+docker exec islands-restore-test psql -U postgres -d scratch -c '\dt'
+docker exec islands-restore-test psql -U postgres -d scratch -c '\dt drizzle.*'
+docker rm -fv islands-restore-test                  # the scratch database is gone
+```
+
+**Successful means all of:** (1) `pg_restore` exits 0 with no error lines (`--exit-on-error` and a single transaction make a partial restore impossible); (2) `\dt` lists the same tables as the live database (compare the list with `\dt` on staging, or with `apps/server/src/db/schema.ts`); (3) the migrations table's newest row matches the migrations of the build that was running when the dump was made; (4) row counts of the accounts and inventory tables (`SELECT count(*) FROM <table>`) are plausible against staging, equal to within one day of play. The check that the game starts on the restored data is a later step (it needs the server image on the home server; the GHCR images are private) and is not required for this record. The copy used in the test is the one the pull verified, so a pass also proves the pull end to end.
+
+**Record (David fills a row after each test restore).**
+
+| Date | Dump used | Result (pass / fail, and what failed) |
+| --- | --- | --- |
+| not yet run | | |
 
 ## Monitoring
 
@@ -186,13 +252,15 @@ All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-th
 | Check the stack | `deploy.sh --status` and `deploy.sh --logs 100` as the deploy user, or open `https://<staging host>/health`. The start screen shows which client build is live and, if it differs, the server's |
 | Take, list or restore a backup | DEPLOY.md, Backups |
 | An uptime alert arrives on the phone | Monitoring, When an alert arrives |
+| "Backup problem" alert on the phone | On the home server `sudo -u islands-backup /usr/local/bin/islands-backup-pull --status` and `journalctl -u islands-backup-pull -n 30`; then on the VPS `ls -l /opt/islands/offsite` and the backup service's log (`deploy.sh --logs`). Typical causes: the tunnel is down, the VPS dump failed ("pg_dump failed"), the Compose change was lost |
+| Restore from the off-site copy (VPS lost) | Newest verified copy in `/var/backups/islands`; restore as in the scratch steps, into the new VPS's Postgres, with the server stopped (DEPLOY.md, Backups) |
 | Locked out of SSH | Provider rescue system: mount the disk, fix `sshd_config` or `authorized_keys`, reboot |
 
 ## Ops TODOs
 
 - [ ] Measure free memory with both stacks running; if it is tight, ask MAIN for memory limits in the compose file.
-- [ ] Decide and set up an off-site backup copy, for example a nightly pull to the home server through WireGuard, or object storage.
-- [ ] Run a test restore into a scratch database and record the date here.
+- [ ] Off-site backup copy (#163): decided (pull to the home server, 2026-12-11) and designed (Backups). Open: David merges the Compose proposal; lead-dev adds `tools/islands-backup-pull/` (script, service, timer) and runs shellcheck; David does the install steps.
+- [ ] Test restore into a scratch database (#163): steps and the record table are in Backups; David runs it once and fills in the date. Then tick both items and update the Status row.
 - [ ] Monitoring (#164): the check on the home server is designed (Monitoring). Open: lead-dev adds `tools/islands-uptime/` (script, service, timer) and runs shellcheck; David chooses the alert channel and the VPS disk method (Questions for David), installs and tests it, then this item is ticked and the Status row updated.
 - [ ] Record the provider firewall and ufw state, so this tab matches the server.
 - [ ] Check that the VPS installs security updates automatically.
@@ -210,6 +278,8 @@ Asked by OPERATIONS; three were answered on 2026-12-07.
 - **Docker storage on the home server (2026-10-14), still open:** Docker images land on the root volume while the separate Docker volume sits almost empty. OPERATIONS offered to find out why and move Docker's storage location, and suggested `docker builder prune`. David wants storage tidy and persistent; the fix waits on the server's disk layout.
 - **Alert channel for the uptime check (2026-12-13), open:** how should the phone be alerted: ntfy (free phone app, a secret topic name, no account), a Telegram bot (a new bot token and your chat id), or a webhook into something you already use? The script has one function for it.
 - **VPS disk warning (2026-12-13), open:** A (home server asks over SSH with a new key limited to one `df` command), B (the VPS sends its own warning) or C (skip it)? A is recommended; see Monitoring.
+- **Home server disk encryption (2026-12-13), open:** is the home server's disk encrypted? The backup copies hold password hashes (Backups).
+- **WireGuard (2026-12-13), open:** does SSH to the VPS work over the tunnel address today, or is only the public SSH port open? Step 1 of the off-site install finds out.
 - **Dependabot security updates:** on since 2026-12-07 (David). Fix PRs open automatically and run CI like any other PR.
 - **IPv6 on the home server:** checked 2026-12-07 (David): the router shares no IPv6 port for the machine and independent port sharing is off, so the home services are not reachable from the internet over IPv6. The one sharing is SSH over IPv4.
 - **PixelLab renewal reminder:** set up 2026-12-07 as a claude.ai scheduled task, on the 13th of each month at 09:36 Berlin time, two days before the renewal.
