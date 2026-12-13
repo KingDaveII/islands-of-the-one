@@ -288,6 +288,9 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   `docker/`. The deployed client connects to its own origin; server CORS is local-dev only.
 - Playtesting: `window.__iot` in the client exposes `startRun(seed)`, `setAutopilot({})` (the sim's
   deterministic bot), `record()`, `hash()` and `replayHash(record)` for headless browser runs;
-  `setHold(fn)` stops a run on an exact tick.
+  `setHold(fn)` stops a run on an exact tick. `startRun(seed, weapon, rooms, encounter, playtest)`
+  takes `playtest: { autopilot, speed, hold }` and sets them on the run's session as it is made, so
+  before its first step; `setAutopilot`/`setHold` after `startRun` resolves may land a few ticks in.
+  A script that needs a stable hash passes `playtest` instead of calling them after the start (#346).
 - Colyseus 0.18 is embedded in Fastify manually (see `apps/server/src/app.ts`); don't call
   `gameServer.listen()`, which would install its own catch-all HTTP handler.
