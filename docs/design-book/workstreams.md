@@ -254,6 +254,9 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-13 | #343: the start screen's guard (`ui.startGuardMs`) also drops LOG OUT by Esc or Circle; a click or tap and every other press stay unguarded. Every key and pad press there takes one path (`StartScene.press` → `guardStartPress`, the guarded set is `GUARDED_START_PRESSES`) (builds #332) | Controls / client | MAIN |
+| 2026-12-13 | #342: `PROTOCOL_VERSION` is 10. The client names its protocol in the `x-iot-protocol` header on every `/api` call; a field added to an answer is optional and is sent only to clients at or past the protocol that added it, because the guards refuse unknown keys | API / protocol | MAIN |
+| 2026-12-13 | #342: `lost` on a run end's items is the finds not credited, whole (eaten Rations do not reduce it); it is a reported number with no ledger row; a run settled before #342 has none and no backfill is made (builds #331) | Runs / inventory | MAIN |
 | 2026-12-13 | #341: the client's soft lock skips non-hostile enemies, pad and touch alike, through one filter in `sampleContext`; a held lock on an enemy that stands down lets go; direct aim still reaches one; no sim change (builds #317) | Combat / controls | MAIN |
 | 2026-12-13 | #340: the stand-down mark is drawn (`render/enemyMarks.ts`): a 1 px V of 5 pixels with its outline (7×5), the outline's bottom row 3 world px above the top opaque row of the enemy's resting animation, so it holds still through the idle breath and the hit frame; no mark during spawn-in | Client / rendering | MAIN |
 | 2026-12-13 | #340: a non-hostile enemy draws no poise bar, no ground decal, no stagger marks and no telegraph pose, and holds its flip (also when pushed); two palette names, `standDown` and `standDownOutline`, for existing colours | Client / rendering | MAIN |
