@@ -140,11 +140,14 @@ DESIGN, 2026-10-21; `combat.md` §4). Light, dodge and ability presses are buffe
 **One key event, handled once** (#321). Phaser's keyboard manager keeps every DOM key event of a frame in a queue and
 has every scene's keyboard plugin process the whole queue again as each new event arrives; its guard only skips an
 event equal to the one just before it. With more than two key events between two game steps (quick presses, a slow
-frame) the earlier ones were handled again: three quick ArrowDowns moved a menu's focus up to nine rows.
+frame) the earlier ones were handled again: three quick ArrowDowns (six events, downs and ups) ran a menu's
+`keydown` listener eleven times, not three.
 `handleKeyEventsOnce` (`apps/client/src/game/keyQueue.ts`, installed once in `main.ts`) empties that queue in the
 capture phase of each key event, so Phaser queues and processes each event alone. It covers every scene's
 `keydown-…` listeners and `Key` objects; `game/keyQueue.test.ts` runs Phaser's own manager and plugin with and
-without it.
+without it. `main.ts` adds it after Phaser's own listener and relies on the capture phase to run first; Node's
+`EventTarget` does not order listeners by phase, so the smoke test proves that order in Chrome: three presses
+within one frame on the start screen reach a scene's listener three times (`tools/e2e-smoke.mjs`, #346).
 
 ## 5. The active device
 

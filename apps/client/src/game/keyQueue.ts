@@ -3,7 +3,7 @@
  * arrives, tells every scene's keyboard plugin to process the whole queue; the queue is emptied only after the
  * game's step. So when more than two key events arrive between two steps (quick presses, a slow frame, a tab
  * that was throttled), the earlier ones are processed again with each new one, and the plugin's guard only skips
- * an event equal to the one just before it: three quick ArrowDowns moved a menu's focus up to nine rows. This
+ * an event equal to the one just before it: three quick ArrowDowns (six events) ran a menu's listener eleven times. This
  * empties the queue before each key event reaches Phaser, so its handler queues and processes that event alone.
  */
 
