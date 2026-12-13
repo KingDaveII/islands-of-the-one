@@ -2123,7 +2123,7 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 - Codex, Fading (a new line): A faded plot isn't gone. It waits in the haze, and sometimes it writes.
 - Narrator: silent here, on purpose.
 
-**The entry pools** (the template is GAME DESIGN's, game-design.md, Holding & village → Visits: opening + keeping line + waiting line + thanks line + signature). The opening is "I was {a|an} {epithet in lower case} {ground}." (epithets: §14.22; "I was a smouldering field.", "I was an old field."), or "I was a {ground}." for a plot with no Virtue. Every line is plain Latin, drawn by the game's fonts, and carries no Old Letters. The first line of each pool is the one in the Old field entry above, so that entry is combination 1-1 of an Old field.
+**The entry pools** (the template is GAME DESIGN's, game-design.md, Holding & village → Visits: opening + keeping line + waiting line + thanks line + signature). The opening is "I was {a|an} {epithet in lower case} {ground}." (epithets: §14.22; "I was a smouldering field.", "I was an old field."), or "I was {a|an} {ground}." for a plot with no Virtue (both openings take the article slot, so a Ground whose name starts with a vowel, such as a later "orchard" or "anvil yard", reads right without a new line; today's Grounds, field, lumber camp, quarry, forge and Kitchen, all take "a"). Every line is plain Latin, drawn by the game's fonts, and carries no Old Letters. The first line of each pool is the one in the Old field entry above, so that entry is combination 1-1 of an Old field.
 
 - Keeping lines (pick one):
   1. "I kept my name warm by saying it. It helped, a little."
