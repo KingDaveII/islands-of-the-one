@@ -8,7 +8,7 @@ import {
   type SpriteSheet,
   type SpriteSheetName,
 } from '@iot/shared';
-import { SUB, type EnemyKind, type Params, type Run } from '@iot/sim';
+import { SUB, type EnemyKind, type EnemyState, type Params, type Run } from '@iot/sim';
 import type { Session } from '../game/session.js';
 import { Palette } from '../palette.js';
 import {
@@ -16,6 +16,7 @@ import {
   GaitClock,
   huskFlip,
   huskPose,
+  huskRestAnim,
   kindledPose,
   separationDeg,
   simDeg,
@@ -24,10 +25,11 @@ import {
   type Pose,
 } from './animState.js';
 import { DEPTH } from './depth.js';
+import { sheetLifts } from './enemyMarks.js';
 import { bodyDepth, huskFeet, PLAYER_FEET } from './feet.js';
 import type { Fx } from './fx.js';
 import { snapToArt } from './scale.js';
-import { optionalSheet, toneTextureKey } from './spriteSheets.js';
+import { optionalSheet, texturePixels, toneTextureKey } from './spriteSheets.js';
 import { StrideMeter } from './stride.js';
 
 type Sprite = Phaser.GameObjects.Sprite;
@@ -144,6 +146,8 @@ export class CharacterSprites {
   playerAnchor = { x: 0, y: 0 };
   /** The Husks' poses this frame, in sim order (playtests). */
   huskPoses: Pose[] = [];
+  /** Each Husk sheet's body heights over its origin by animation (`sheetLifts`), read once; null where the pixels cannot be read. */
+  private readonly lifts = new Map<EnemyKind, Map<string, number> | null>();
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -202,6 +206,22 @@ export class CharacterSprites {
       .clearTint()
       .setFlipX(prev?.flip ?? false);
     this.corpses.push({ sprite, sheet, age: 0 });
+  }
+
+  /**
+   * How far a Husk's body rises over the line it stands on as it rests (world px, from its sheet's pixels: `idle`, or
+   * its chipped frame), for the mark that floats over it; null where the sheet's pixels cannot be read.
+   */
+  huskLift(h: EnemyState): number | null {
+    let lifts = this.lifts.get(h.kind);
+    if (lifts === undefined) {
+      const name = HUSK_SHEET[h.kind];
+      const img = texturePixels(this.scene, name);
+      lifts = img ? sheetLifts(spriteSheets[name], img) : null;
+      this.lifts.set(h.kind, lifts);
+    }
+    if (!lifts) return null;
+    return lifts.get(huskRestAnim(h, spriteSheets[HUSK_SHEET[h.kind]])) ?? lifts.get('idle') ?? null;
   }
 
   /** Start the afterimage trail (call on a perfect dodge). */

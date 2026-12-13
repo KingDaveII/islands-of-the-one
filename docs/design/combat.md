@@ -354,6 +354,13 @@ that is absent on an enemy that does not use it, so a run without them hashes as
   does to it is its family's answer (CH-1, UN-2). Until a family brings a non-hostile behaviour, a
   non-hostile enemy **stands**: it finishes materializing, slides with a push, never attacks, and drops a
   hit reaction (flinch, stagger, hold) on its next tick. The autopilot leaves non-hostiles alone.
+  The client draws it by [`readability.md`](readability.md) §2d (#340): the stand-down mark over it in the
+  poise bar's place (`apps/client/src/render/enemyMarks.ts`, read from `hostile` every frame, so it comes
+  and goes in one frame), no poise bar, no telegraph pose or ground decal, no stagger marks, and its sprite
+  keeps the flip it had (`huskPose`, `huskFlip`); the hit flash is unchanged. The mark sits 3 world px over
+  the top opaque row of the animation the body rests in (`idle`, or its chipped frame), one height an
+  animation, so it holds still through the idle's breath and a hit frame. `tools/screenshots-340.mjs`
+  forces the state for shots (`docs/screenshots/340/`); no family sets it yet.
 
 **The rules every enemy attack keeps** (`enemyRules` in tuning.json; GAME DESIGN's four rules):
 

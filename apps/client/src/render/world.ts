@@ -23,7 +23,8 @@ import { CharacterSprites } from './characters.js';
 import { ChestSprites } from './chestSprites.js';
 import { PickupSprites } from './pickupSprites.js';
 import { DEPTH } from './depth.js';
-import { PLAYER_FEET } from './feet.js';
+import { drawEnemyMark, standDownMarkAt, standsDown } from './enemyMarks.js';
+import { huskFeet, PLAYER_FEET } from './feet.js';
 import { facingIndex, facingStep } from './facing.js';
 import { HookbladeAnchors, type PlayerFrame } from './hookbladePoints.js';
 import type { Fx } from './fx.js';
@@ -100,7 +101,8 @@ const DEBUG_ALPHA = 0.6;
  * Draws the sim state in the design-system palette (docs/design/readability.md):
  * the room, floor decals and shadows, the character sprites (characters.ts,
  * posed by the animation state machine), the attack hitbox flashes, poise
- * bars and the reticle. Purely a view: it reads state, never changes it.
+ * bars, the stand-down mark of a non-hostile enemy (enemyMarks.ts) and the
+ * reticle. Purely a view: it reads state, never changes it.
  * With the F3 debug flag the old placeholder shapes draw over the sprites.
  *
  * The room comes from ART's tile sheet (roomTiles.ts, G1.5e): the pieces
@@ -133,6 +135,8 @@ export class WorldRenderer {
   /** The Sparkglass pickups from prop-sparkglass when it is on disk; else `drawPickup`, the fallback. */
   readonly pickups: PickupSprites;
   private roomKey = '';
+  /** The stand-down marks drawn this frame (readability.md §2d): the enemy's id and the mark's point, world px (playtests). */
+  standDownMarks: { id: number; x: number; y: number }[] = [];
 
   constructor(
     scene: Phaser.Scene,
@@ -250,7 +254,18 @@ export class WorldRenderer {
 
     // Overlays: poise bars, the charge meter, and on the pad the Haul guide and the reticle
     // (the mouse reticle is the cursor: the UI camera draws it, GameScene).
-    for (const h of s.enemies) this.drawPoise(g, run, h, huskAt(h), timeMs);
+    // A non-hostile enemy gets the stand-down mark in the bar's place (readability.md §2d).
+    this.standDownMarks = [];
+    for (const h of s.enemies) {
+      const hp = enemyParams(run.params, h.kind);
+      const raw = huskRaw.get(h.id) ?? { x: h.x / SUB, y: h.y / SUB };
+      const radius = Math.round(worldPx(hp.radius / SUB));
+      // Over the body as it rests, from the sheet's pixels; twice the radius where they cannot be read.
+      const lift = this.characters.huskLift(h) ?? radius * 2;
+      const markAt = standDownMarkAt(snapToArt(raw.x), snapToArt(raw.y + huskFeet(run.params, h.kind)), lift);
+      if (drawEnemyMark(g, hp, h, huskAt(h), radius, markAt, timeMs) === 'standDown')
+        this.standDownMarks.push({ id: h.id, ...markAt });
+    }
     this.drawChargeMeter(g, run, pw);
     if (reticle?.kind === 'pad') {
       this.drawHaulGuide(g, run, pw, reticle.aim);
@@ -273,7 +288,10 @@ export class WorldRenderer {
     shadowEllipse(g, x - Math.floor(sw / 2), footY - Math.floor(sh / 2), sw, sh);
   }
 
-  /** Husk effects that are not in the sheet (world px): the spawn-in ring and the stagger marks. */
+  /**
+   * Husk effects that are not in the sheet (world px): the spawn-in ring and the stagger marks. A non-hostile Husk
+   * shows no stagger marks (readability.md §2d: they are spark-amber, and the opening they mark is not its fight).
+   */
   private drawHuskEffects(g: G, run: Run, h: EnemyState, pos: Point, timeMs: number): void {
     const hp = enemyParams(run.params, h.kind);
     const r = Math.round(worldPx(hp.radius / SUB));
@@ -284,7 +302,7 @@ export class WorldRenderer {
       if (f > 0.5) disc(g, x, y, 1, Palette.core);
       return;
     }
-    if (h.action === 'stagger') {
+    if (h.action === 'stagger' && !standsDown(h)) {
       for (let i = 0; i < 2; i++) {
         const a = timeMs / 120 + i * Math.PI;
         g.fillStyle(Palette.spark, 1).fillRect(
@@ -439,9 +457,9 @@ export class WorldRenderer {
     if (tw) g.fillStyle(Palette.floorFleck, 1).fillRect(x, y - 2, 1, 1);
   }
 
-  /** Telegraph ground decals (world px): Peeling lunge path, Nutshell slam area. */
+  /** Telegraph ground decals (world px): Peeling lunge path, Nutshell slam area. Never under a non-hostile enemy (readability.md §2d). */
   private drawTelegraphDecal(g: G, run: Run, h: EnemyState, pos: Point): void {
-    if (h.action !== 'windup') return;
+    if (h.action !== 'windup' || standsDown(h)) return;
     const P = run.params;
     const hp = enemyParams(P, h.kind);
     const f = Math.min(1, h.t / hp.startup);
@@ -494,7 +512,7 @@ export class WorldRenderer {
     }
     // Wind-up: pull back from the strike, flashing in the telegraph color, then hold it.
     let ink = NORMAL;
-    if (h.action === 'windup') {
+    if (h.action === 'windup' && !standsDown(h)) {
       const f = Math.min(1, h.t / hp.startup);
       const back = Math.round(f * 2);
       x -= Math.round(Math.cos(rad(h.attackDir)) * back);
@@ -592,42 +610,6 @@ export class WorldRenderer {
       const py = Math.round(y + Math.sin(a) * r);
       outlinedRect(g, px, py, 2, 1, ink.fill, ink.outline);
     }
-  }
-
-  /**
-   * Poise bar (16×2 inside a 1 px outline), shown only once the husk has taken
-   * damage. Crack notch under 30%; broken (staggered or no shell left) gets a
-   * lit outline: it marks the player's opening. World px over the Husk.
-   */
-  private drawPoise(g: G, run: Run, h: EnemyState, pos: Point, timeMs: number): void {
-    if (h.action === 'spawn') return;
-    const hp = enemyParams(run.params, h.kind);
-    const damaged = h.shell.some((v, i) => v < (hp.shell[i] ?? 0)) || h.core < hp.core;
-    if (!damaged) return;
-    const layer = h.shell.findIndex((v) => v > 0);
-    const broken = layer < 0 || h.action === 'stagger' || h.action === 'held';
-    const x = pos.x - 9;
-    const top = pos.y - Math.round(worldPx(hp.radius / SUB)) - 8 - (h.shell.length - 1) * 5;
-    if (broken) {
-      const on = Math.floor(timeMs / 150) % 2 === 0;
-      const y = top + (h.shell.length - 1) * 5;
-      g.fillStyle(Palette.uiPanel, 1).fillRect(x - 1, y - 1, 20, 6);
-      g.fillStyle(on ? Palette.uiFocus : Palette.sparkDeep, 1).fillRect(x, y, 18, 4);
-      g.fillStyle(Palette.uiPanel, 1).fillRect(x + 1, y + 1, 16, 2);
-      return;
-    }
-    // One bar per shell layer, outermost on top; a broken layer is an empty track.
-    h.shell.forEach((v, i) => {
-      const y = top + i * 5;
-      const frac = v / Math.max(1, hp.shell[i] ?? 1);
-      g.fillStyle(Palette.uiOutline, 1).fillRect(x, y, 18, 4);
-      g.fillStyle(Palette.poiseTrack, 1).fillRect(x + 1, y + 1, 16, 2);
-      if (v <= 0) return;
-      const w = Math.max(1, Math.round(16 * frac));
-      g.fillStyle(Palette.poiseFill, 1).fillRect(x + 1, y + 1, w, 2);
-      if (frac < 0.3 && w > 2)
-        g.fillStyle(Palette.poiseTrack, 1).fillRect(x + 1 + w - 2, y + 1, 1, 1);
-    });
   }
 
   /** Heavy charge: three stage pips on an outline chip, just below the player's feet while held (world px). */
