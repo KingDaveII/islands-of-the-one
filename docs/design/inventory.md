@@ -201,7 +201,7 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | `POST /api/inventory/move` | `{ itemId, from, to, quantity }` | `200` the new inventory · `400` bad-request · `409` pack-full / stack-limit / insufficient / wrong-place · `401` · `404` |
 | `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
 | `POST /api/run/start`      | `{ seed, weapon, encounter?, rooms? }` | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; an encounter the tuning has not, or one whose room `rooms` leaves out; any encounter but the default while the server's encounter picker is off; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
-| `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
+| `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store, lost? }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
 `baskets` is keyed by station id; `slots` is the consumable slots' choice, one entry per slot, an item id or null
@@ -215,7 +215,8 @@ quantities; nothing is clamped silently. The store is reachable only on the hold
 be (a run always ends back on the holding); voyages (M3) make it real.
 
 The move changed `GET /api/inventory`'s shape from Task 2's `{ items: [{ item, quantity }] }`, so
-`PROTOCOL_VERSION` is 2. `slots` in the answer and the run routes (#204) made it 9.
+`PROTOCOL_VERSION` is 2. `slots` in the answer and the run routes (#204) made it 9; the protocol header and
+`lost` on a run end's items (#342, "Runs" below) made it 10.
 
 ## The consumable slots
 
@@ -289,7 +290,11 @@ grants anything), for the consumables first. The sim never reads the inventory, 
     death, chests opened while their room fought on a left run, plus finds over the per-tide cap on any run; `netChange`, GAME DESIGN's
     ruling of 2026-12-09): a Ration found and eaten in the run costs the pack nothing whether or not it was credited,
     and only the Rations used beyond the uncredited finds come off the pack. The same in every outcome that settles
-    (cleared, dead, left).
+    (cleared, dead, left);
+  - **lost** is U itself, whole (`lostOf`; GAME DESIGN, The Ration, "What the results screen says", #342):
+    everything the run's chests held less the credited finds. The Rations eaten do not lessen it: they offset what
+    the pack loses, not what was lost (bring 5, eat 2, open a chest of 3, die: the pack loses 0, used 2, lost 3).
+    It is a number the server reports; no item moves for it and the ledger has no row for it.
 
   One `inventory.apply` (reason `run`, ref `run:<runId>`, in the end's transaction with `overfillStore`) puts a gain
   into the pack while it has slots and the rest into the store (past its 999 if need be: the design says a run's end
@@ -297,13 +302,23 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   arrive), and takes a loss off the pack, then the store if the pack no longer has them (moved during the run), never
   below zero. The answer is the replay's status (`cleared`, `dead`, or `left` before either), ticks and state hash
   (the client's own hash for the same log: the smoke compares them), what was settled (`items[].found` is the
-  credited number), and the inventory. A second end answers the stored result and changes nothing. The results screen
-  shows `RATIONS  USED 2  FOUND 1  TO STORE 1` under the panel, each part only when not 0 and the line only when
-  something moved (`rationLine`); FOUND is the credited number.
+  credited number, `items[].lost` the finds not credited), and the inventory. A second end answers the stored result
+  and changes nothing. The results screen shows `RATIONS  USED 2  FOUND 1  LOST 2  TO STORE 1` under the panel, parts
+  in that order, each only when not 0 and the line only when one is (`rationLine`): FOUND is the credited number,
+  LOST the finds not credited, so a death with 3 finds and 1 eaten reads `RATIONS  USED 1  LOST 3` and a death with
+  its finds untouched `RATIONS  LOST 3`. LOST is drawn like the other parts (the same coloured number and shadow).
+  - **`lost` and older pages.** `lost` was added to the answer (#342), and the client's guard refuses fields it does
+    not know, so the server sends it only to a client that names protocol 10 or later in the protocol header
+    (`itemsFor`, `RUN_LOST_PROTOCOL`; [accounts.md](accounts.md) "The protocol header"). A page loaded before the
+    deploy gets the answer it was built for and shows the line without LOST. The field is optional in the type and
+    the guard: a server rolled back to before it, and the stored result of a run settled before it, send none, and
+    the client shows no LOST part. The stored result (`runs.result`) keeps `lost` beside the rest; the per-tide cap
+    still sums `found` only.
 - **Death costs the Rations found in the run** (David, 2026-12-11, #209; GAME DESIGN, Preparation and death and The
   Ration). "Found" is what the run's chests spilled, eaten or still in the run's loot: on a death none is credited
-  (`keepsFinds` answers false for `dead`), so none reaches the pack or the store, `items[].found` is 0 and the
-  results line has no FOUND part, no slot is assigned from them, and they do not count toward the per-tide cap. They
+  (`keepsFinds` answers false for `dead`), so none reaches the pack or the store, `items[].found` is 0,
+  `items[].lost` is all of them, and the results line has no FOUND part and a LOST part, no slot is assigned from
+  them, and they do not count toward the per-tide cap. They
   are lost whole (not halved like the wild glass, and they do not sink into a haze-bank). The pack's net change is
   the rule above with every find in U: −max(0, used − found in the run), so only Rations brought and eaten are taken,
   and the ones carried in and not eaten stay in the pack. There is no number for it in the data: the rule is all or

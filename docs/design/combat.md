@@ -512,7 +512,8 @@ into an empty slot; the chest's `chestOpened` event says what went in (`count`),
 (`found`; the rest waits in the run's loot) and whether its room was Calm, fully cleared, at the
 opening tick (`roomCleared`). The server settles the finds after the run: a death keeps none of
 them (#209), a left run only those of chests opened with `roomCleared`, and found Rations are credited up to 5 a tide
-([inventory.md](inventory.md) "Runs"). The flag is an event field only, so no run's state hash
+([inventory.md](inventory.md) "Runs"); the finds not credited are reported as lost, and the results line says so
+(`RATIONS  USED 1  LOST 3`, #342). The flag is an event field only, so no run's state hash
 changed.
 
 - **Ration** (`consumables.ration`; the item `ration` in `items.json` carries its name and card):
