@@ -2,11 +2,12 @@ import { validateAwayScript } from './away.js';
 import { validateCreationData } from './creation.js';
 import { validateGuestbookData } from './guestbook.js';
 import { PLOT_KINDS, STATIONS, validateHoldingData, validateStationsData, type PlotKindDef, type StationDef } from './holding.js';
+import { validateInteractablesData } from './interactables.js';
 import { ITEMS, itemIconProblems, validateItemsData, type ItemDef, type ItemRef } from './items.js';
 import { validateKeshData } from './kesh.js';
 import { validatePiecesData } from './pieces.js';
 import { validateInventoryData } from './places.js';
-import { validateRoomsData } from './rooms.js';
+import { roomTemplates, validateRoomsData, type RoomTemplate } from './rooms.js';
 import { validateScaffoldData } from './scaffold.js';
 import type { ScriptRefs } from './script.js';
 import { itemIconsSheet } from './sheets.js';
@@ -145,6 +146,13 @@ function scriptRefsFrom(read: ReadContent): Ref<ScriptRefs> {
   return { ok: true, value: { items: items.value, words: words.value, plotKinds: stations.value.plotKinds } };
 }
 
+/** The room templates of the set being checked, in full: an interactable's placement reads a room's tiles. */
+function roomsFrom(read: ReadContent): Ref<readonly RoomTemplate[]> {
+  const file = read('rooms.json');
+  const result = file === undefined ? null : validateRoomsData(file);
+  return result?.ok ? { ok: true, value: result.data.templates } : shippedOr('rooms.json', roomTemplates);
+}
+
 /** A validator's problems with what it reads from another file, or the one line that says it could not be checked. */
 const withRef = <T>(ref: Ref<T>, validate: (value: T) => string[]): string[] => (ref.ok ? validate(ref.value) : notChecked(ref.file));
 
@@ -206,6 +214,12 @@ export const CONTENT_FILES: readonly ContentFile[] = [
     file: 'rooms.json',
     values: 'GAME DESIGN: the layouts and the size cap.',
     validate: (data) => problemsOf(validateRoomsData(data)),
+  },
+  {
+    file: 'interactables.json',
+    values: "GAME DESIGN: the types, a pickup's item, quantity, claim and pool, the placements, clearTiles. LORE: each tooltip's text.",
+    validate: (data, read) =>
+      withRef(itemsFrom(read), (items) => withRef(roomsFrom(read), (rooms) => problemsOf(validateInteractablesData(data, { items, rooms })))),
   },
   { file: 'writ.json', values: 'GAME DESIGN: the numbers.', validate: (data, read) => withRef(itemsFrom(read), (items) => problemsOf(validateWritData(data, items))) },
   { file: 'tide.json', values: 'GAME DESIGN: the hour and the time zone.', validate: (data) => problemsOf(validateTideData(data)) },
