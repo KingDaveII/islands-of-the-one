@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { roomTemplates, RUN_MAX_TICKS, runItems, type RunStartResponse } from '@iot/shared';
 import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
-import { promptTarget } from '../game/interact.js';
+import { interactables, promptTarget, type Interactable } from '../game/interact.js';
 import { serverRuns } from '../game/serverRun.js';
 import { Session, type PlaytestStart } from '../game/session.js';
 import { tuningStore } from '../game/tuningStore.js';
@@ -434,7 +434,7 @@ export class GameScene extends Phaser.Scene {
   private tapAt(x: number, y: number): void {
     const s = this.session.state;
     if (s.context !== 'calm' || !this.prompt.container.visible) return;
-    const target = promptTarget(s, tuningStore.get().juice.promptRangePx * SUB);
+    const target = this.promptNow();
     if (!target) return;
     const at = this.toUi(target.x / SUB, target.y / SUB);
     const reach = this.touch.layout.tapMove + 16;
@@ -442,16 +442,26 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
+   * The thing the prompt is for right now, or null: the nearest interactable placed in the room being played
+   * (interactables.json, by the room template's name) within the prompt's range, in Calm only. The range is a sim
+   * distance (sim units); only the drawing is in world and UI px.
+   */
+  private promptNow(): Interactable | null {
+    const s = this.session.state;
+    const template = this.session.run.templates[s.room.template];
+    if (!template) return null;
+    return promptTarget(s, tuningStore.get().juice.promptRangePx * SUB, interactables(template.name));
+  }
+
+  /**
    * The interact prompt: the interact glyph and the target's word over the
    * nearest interactable within reach, in Calm only (docs/design/controls.md).
-   * Chests, loot and traces open on contact and never prompt. The targets come
-   * from `interactables()` in game/interact.ts, which lists none yet (the first
-   * is the Glowing Shell pickup), so today this always hides the prompt.
+   * Chests, loot and traces open on contact and never prompt. The word is the
+   * verb of the target's type (TAKE for a Pickup). No placement is shipped
+   * yet, so today this always hides the prompt.
    */
   private updatePrompt(): void {
-    const s = this.session.state;
-    // The range is a sim distance (sim units); only the drawing is in world and UI px.
-    const target = promptTarget(s, tuningStore.get().juice.promptRangePx * SUB);
+    const target = this.promptNow();
     if (!target) {
       this.prompt.setVisible(false);
       return;
