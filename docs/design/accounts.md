@@ -126,7 +126,9 @@ from `schema.ts` and drops it.
 
 On load the gate scene asks `GET /api/me`: no session → the account scene (log in / create account),
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
-and a log-out button (Esc, Circle). `apps/client/src/api.ts` is the typed API client.
+and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
+click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
+`apps/client/src/api.ts` is the typed API client.
 
 ### Creation (M2 Task 9)
 

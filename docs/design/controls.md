@@ -330,15 +330,20 @@ the outcrop's panel, then Options twice: the first closes the panel, the second 
 is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
 starts a run.
 
-**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11; #299, #310). Letting go is not
-enough: a double-tap of Options on the holding would leave and then start a run. So for `ui.startGuardMs` (600,
-`controls.json`; a client number, not part of a run's tuning) after the start screen opens, START RUN by press does
-nothing: Shift+Enter, and the pad's Start / Options (one button, standard-mapping 9). A press inside the guard is
-dropped, not queued: nothing starts when the guard ends, and the next press after it starts the run. A click or a
-tap on the START RUN button is never guarded (it is aimed), and neither is anything else on the screen (HOLDING,
-Enter, Cross, the other buttons, and the D-pad on the ENCOUNTER row, #316: a step starts nothing, shows at once and
-the other direction undoes it; no screen that leads here is left by the D-pad). The guard runs from every arrival, whichever screen it came from. The rule above
-stays beside it: a button held on arrival counts only after its release, guard or no guard (`StartGuard` in
+**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11 and widened to LOG OUT 2026-12-12;
+#299, #310, #343). Letting go is not enough: a double-tap of Options on the holding would leave and then start a run,
+and a double-tap of Esc or Circle (both "back" on the holding) would leave and then end the session. So for
+`ui.startGuardMs` (600, `controls.json`; a client number, not part of a run's tuning) after the start screen opens,
+its two guarded presses do nothing: START RUN by Shift+Enter or the pad's Start / Options (one button,
+standard-mapping 9), and LOG OUT by Esc or Circle. A press inside the guard is dropped, not queued: nothing happens
+when the guard ends, and the next press after it counts. A click or a tap on the START RUN or the LOG OUT button is
+never guarded (it is aimed), and neither is anything else on the screen (HOLDING by Enter or Cross, Triangle's
+controls screen, Square's inventory, NEW SEED, and the D-pad on the ENCOUNTER row, #316): each is one press from
+undone, and a step on the row starts nothing, shows at once and the other direction undoes it; no screen that leads
+here is left by the D-pad. The guard runs from every arrival, whichever screen it came from. The rule above stays
+beside it: a button held on arrival counts only after its release, guard or no guard, so a Circle held from the
+holding does nothing when let go inside the guard, and a held Esc's key repeats are not presses. Every key and pad
+press on the screen takes one path, `guardStartPress` (`StartGuard` and `GUARDED_START_PRESSES` in
 `game/startGuard.ts`, tested with a fake clock in `game/startGuard.test.ts`).
 
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,
