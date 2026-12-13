@@ -9,7 +9,7 @@ Owned by OPERATIONS. The server as it stands: hosting, access, network, backups,
 | Staging | Live since 2026-10-08 (M0), on an sslip.io hostname |
 | Deploys | Automatic on every push to main after CI; a manual run with a commit SHA rolls back. Since 2026-10-17 (#65) the upload and the start retry a dropped SSH connection up to 3 times, and only one deploy runs on the VPS at a time. The start screen shows the deployed build (`build <sha> · <date>`, plus the server's build when it differs) |
 | Backups | Nightly on-host dumps, 7 days kept. Off-site pull to the home server decided 2026-12-11 (#163) and designed (see Backups): prepared, not installed; needs a Compose proposal merged first. Restore never tested |
-| Monitoring | None beyond the deploy job's `/health` check. An uptime check for the home server is designed (see Monitoring, #164, decided 2026-12-11): prepared, not installed, alert channel not chosen |
+| Monitoring | None beyond the deploy job's `/health` check. An uptime check for the home server is designed (see Monitoring, #164, decided 2026-12-11): scripts in the repo and tested; not installed, alert channel not chosen |
 | Domain | sslip.io until the friends alpha, then an own domain |
 | Production | Not set up |
 | Art generation | PixelLab (Apprentice subscription, David's account, renews on the 15th of each month), run from ART's art jobs in Claude Code. The token exists only as PIXELLAB\_API\_TOKEN in the Claude Code environment; the repo's .mcp.json only references it. Nothing runs on the VPS or the home server for art |
@@ -101,41 +101,62 @@ If the root volume gets tight, the checkpoints go first; record that here.
 
 ### Off-site copy (decided 2026-12-11, ticket #185: self-hosted, on the home server, no object storage)
 
-**Design.** The home server pulls; the VPS never pushes. Why: the home server has no public address (DS-Lite) and already dials the VPS over the WireGuard tunnel that carries the Satisfactory relay; a pull needs no inbound port at home and no credential for the home server on the VPS. A push would put a key to the home server on the machine most likely to be attacked, and a hacked VPS could then delete or poison the copies; with a read-only pull it cannot touch what is already at home. A dead or compromised VPS leaves the copies intact.
+**Design.** The home server pulls; the VPS never pushes. Why: the home server has no public address (DS-Lite) and already dials the VPS over the WireGuard tunnel that carries the Satisfactory relay; a pull needs no inbound port at home and no credential for the home server on the VPS. A push would put a key to the home server on the machine most likely to be attacked, and a hacked VPS could then delete or overwrite the copies. With a read-only pull the VPS cannot reach the home server or change a copy already stored, and the script never deletes anything on the VPS; a dead VPS leaves every copy intact. One limit: retention goes by file name, so a hacked VPS that offers 14 or more dumps that `pg_restore` can read, with newer names than the stored ones, pushes the older daily copies out of the newest 14 (the first dump of each of the last 6 months stays). Dumps dated more than an hour ahead are skipped, so it cannot invent months that have not begun, but it can make the newest copies worthless and the alarm would not notice. Whether to cap this at one copy per day is open (Questions for David).
 
 **Transport.** SSH inside the tunnel, using the VPS's tunnel address (a private address, never in the repo). The tunnel exists for the relay (Network, VPS table); not recorded here: its addresses, which side is the endpoint, and whether sshd and ufw accept SSH on the tunnel interface. David checks that first (step 1 below). The public SSH port is the fallback, not the plan.
 
 **Read-only access.** A dedicated VPS user `offsite` (no `docker` group, no sudo) with one key on the home server, whose line in `authorized_keys` is `restrict,from="<home server tunnel address>",command="/usr/bin/rrsync -ro /opt/islands/offsite" <public key>`. The key can only read that one folder, from that one address. The dumps live in a Docker volume only root can read, so the backup service also drops a copy into `/opt/islands/offsite` (a setgid folder of group `offsite`, mode 2750, files 640). That is a Compose change, so it is a proposal for David (below); until it is made, nothing can be pulled.
 
-**On the home server** (script `tools/islands-backup-pull/islands-backup-pull.sh`, service and timer beside it, to be added by lead-dev; same conventions as the uptime check):
+**On the home server** (script `tools/islands-backup-pull/islands-backup-pull.sh`, service and timer beside it, tested in `pnpm check`; same conventions as the uptime check):
 
 | What | Where |
 | --- | --- |
 | Script | `/usr/local/bin/islands-backup-pull`, copied from the repo |
-| Settings | `/etc/islands-backup/env`, owner `islands-backup`, mode 600 (the script refuses a looser mode). Keys: `SRC` (`offsite@<tunnel address>`), `SSH_PORT`, `NOTIFY_CHANNEL` with its keys (the same names as the uptime check's), optional `DEST`, `KEEP_RECENT` (14), `KEEP_MONTHS` (6), `MAX_AGE_HOURS` (27), `MIN_BYTES`, `HEARTBEAT_HOUR` |
+| Settings | `/etc/islands-backup/env`, owner `islands-backup`; the script refuses unless the file is mode 600 (or 400) and owned by the user running it. Required: `SRC` (shape `offsite@<tunnel address>`, user@host), `NOTIFY_CHANNEL` with its keys (the same names as the uptime check's). Optional, default in brackets: `SSH_PORT` (22), `DEST` (`/var/backups/islands`), `STATE_DIR` (`/var/lib/islands-backup`), `KEY` and `KNOWN_HOSTS` (the two paths below; absolute, no spaces), `KEEP_RECENT` (14), `KEEP_MONTHS` (6), `MAX_AGE_HOURS` (27), `MIN_BYTES` (1024), `REMIND_SECS` (43200), `HEARTBEAT_HOUR` (9, or `off`). A setting given in the environment wins over the file, except `SRC`, `NOTIFY_CHANNEL` and the channel's keys. Wrong settings (a missing or malformed value, a non-number, a relative path, a missing channel key) stop the run with exit 2 before anything is fetched or sent. If `DEST` is changed, the unit's `ReadWritePaths` must change with it |
 | The key and the host key | `/etc/islands-backup/id_ed25519` (mode 600, no passphrase, used only for this) and `known_hosts` (strict checking) |
-| Copies | `/var/backups/islands/`, owner `islands-backup`, mode 700, files 600; a `SHA256SUMS` beside them |
+| Copies | `/var/backups/islands/` (must exist before the first start), owner `islands-backup`, mode 700, files 600; a `SHA256SUMS` beside them (the `sha256sum` format, so `sha256sum -c SHA256SUMS` works by hand), and `incoming/` and `rejected/` |
 | State | `/var/lib/islands-backup/` |
-| Runs as | system user `islands-backup`, no login shell; a systemd timer every hour at :25 (a failed night is retried within the hour), service `Type=oneshot` with `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `ReadWritePaths` for the copies |
+| Runs as | system user `islands-backup`, no login shell; a systemd timer every hour at :25 with up to 2 minutes of random delay, `Persistent=true` (a failed night is retried within the hour); service `Type=oneshot` after `network-online.target` with `TimeoutStartSec=2h`, `StateDirectory=islands-backup` with `StateDirectoryMode=0700`, `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `ReadWritePaths=/var/backups/islands` |
+| Needs | bash 4.4+, `rsync`, `ssh`, `pg_restore` (PostgreSQL client 16), `curl`, `flock`, `timeout` and GNU coreutils; a missing `rsync`, `ssh` or `pg_restore` is reported as a problem, not a crash |
 
-**What a run does.** (1) Lists the remote folder, fetches each `game-*Z.dump` it does not have into `incoming/` (never the `.partial`, never the manual dump). (2) Verifies each: not smaller than `MIN_BYTES` and `pg_restore --list` reads it (PostgreSQL client 16, the server's major version); only then it is moved into the copy folder and its SHA-256 recorded. A failed one goes to `rejected/` and is reported. (3) Re-checks every stored copy against `SHA256SUMS`, so silent damage on the home disk shows up. (4) Retention: the newest 14 copies plus the first dump of each of the last 6 months (the VPS keeps 7 days; the home server keeps more, which is the point). Nothing is deleted on the VPS. (5) Freshness.
+**What a run does.** (1) Lists the remote folder (read-only) and fetches each `game-*Z.dump` it does not have into `incoming/` (never the `.partial`, never the manual dump). It skips a dump dated more than an hour in the future, and one older than the newest `KEEP_RECENT` once that many are stored (it would be pruned at once). A dump that was rejected earlier is not fetched again once a newer good copy exists. (2) Verifies each: not smaller than `MIN_BYTES` and `pg_restore --file=/dev/null` reads the whole dump (PostgreSQL client 16, the server's major version; `--list` reads only the table of contents and accepts a dump whose data is cut off). Only then is it moved into the copy folder and its SHA-256 recorded. A failed one goes to `rejected/` (which keeps its newest 3) and is reported. (3) Re-checks every stored copy against `SHA256SUMS`, so silent damage on the home disk shows up; a copy that is gone is a problem too, until David removes its line from `SHA256SUMS`. A copy with no checksum line (put there by hand) gets one. While any stored copy is damaged or gone, nothing is pruned. (4) Retention: the newest 14 copies plus the first copy of each of the last 6 months that have one (the VPS keeps 7 days; the home server keeps more, which is the point). Nothing is deleted on the VPS. (5) Freshness and the alarm.
 
-**The alarm** (one `notify` function, one message per change, like Monitoring). A problem is: the newest verified copy is older than `MAX_AGE_HOURS` (27 h: a night is 24 h, plus the hour of retries), the newest fetch failed verification, or a stored copy no longer matches its checksum. A failed pull alone does not alert (the home internet may be down); the age does. Message: "Backup problem: newest copy 31 h old" (no address). A reminder every 12 h, "Backup recovered" once. A weekly "Backups OK: newest <name>, <n> copies, <size>" is the heartbeat; a week without it means the timer or the machine is dead. It cannot see a dump that is valid but holds the wrong data; the test restore does.
+**The alarm** (one `notify` function, one message per change, like Monitoring). Title and text are two parts; Telegram shows them as "title: text". A problem is any of:
 
-**What is in the dumps.** The whole game database: accounts (usernames, password hashes, session records stored as hashes per `docs/design/accounts.md`), characters, inventories and the item ledger. Password hashes can be attacked offline, so a dump is as sensitive as the database. Protection: the VPS folder is group-only (640 in a 2750 folder); the home copies are 600 in a 700 folder under a user with no login; the key can read and nothing else; nothing is ever copied to a laptop, a chat or the repo. At rest the home disk should be encrypted; whether it is, is not recorded (Questions). If it is not, either encrypt the volume or add `age` encryption to the script before production; staging holds only friends-alpha test data, production will need it settled first.
+- the newest stored copy is older than `MAX_AGE_HOURS` (27 h: a night is 24 h, plus the hour of retries): `newest copy is 31 h old`; none stored: `no verified copy at all`;
+- a fetched dump failed verification and no good newer copy exists: `the fetched dump <name> failed verification`;
+- a stored copy no longer matches its checksum, or is gone: `the stored copy <name> no longer matches its checksum`, `the stored copy <name> is gone`;
+- the run cannot do its job: `<tool> is not installed on the home server`, `could not store <name>` or `could not record the checksum of <name>` (disk full?), `could not write SHA256SUMS`.
+
+A failed pull alone does not alert (the home internet may be down); the age does. Several problems go into one message, joined by `;`.
+
+| Event | Title | Text |
+| --- | --- | --- |
+| First problem, or a new kind of problem | `Backup problem` | the problems, e.g. `newest copy is 31 h old` (no address) |
+| Same problem still there | `Backup problem (reminder)` every 12 h (`REMIND_SECS`) | the same |
+| Fine again | `Backup recovered` once | `Newest copy: <name>` |
+| Heartbeat | `Backups OK` | `newest <name>, <n> copies, <size>`; at the first run from `HEARTBEAT_HOUR` in each ISO week, only while there is no problem |
+
+A new kind of problem is sent at once, not at the next reminder. A week without the heartbeat means the timer or the machine is dead. The state is recorded only after the message was delivered, so an undelivered one is retried at the next run (exit 1). The alarm cannot see a dump that is valid but holds the wrong data; the test restore does.
+
+**What is in the dumps.** The whole game database: accounts (usernames, password hashes, session records stored as hashes per `docs/design/accounts.md`), characters, inventories and the item ledger. Password hashes can be attacked offline, so a dump is as sensitive as the database. Protection: the VPS folder is group-only (640 in a 2750 folder); the home copies are 600 in a 700 folder under a user with no login; the key can read and nothing else; nothing is ever copied to a laptop, a chat or the repo. At rest the home disk should be encrypted; whether it is, is not recorded (Questions for David). If it is not, either encrypt the volume or add `age` encryption to the script before production; staging holds only friends-alpha test data, production will need it settled first.
 
 **Install (David, once).** Placeholders in angle brackets are yours; nothing real goes in the repo.
 
 1. Check the tunnel (read-only; do not paste output anywhere public: it holds addresses and keys). On both machines `ip -brief addr show type wireguard`; from the home server `ping -c2 <VPS tunnel address>` and `ssh -p <port> -o ConnectTimeout=5 <your admin user>@<VPS tunnel address> true`. On the VPS `sudo sshd -T | grep -Ei '^(port|listenaddress|allowusers|allowgroups)'` and `sudo ufw status verbose`. If SSH does not answer over the tunnel: allow the SSH port on the tunnel interface in ufw and add `offsite` to `AllowUsers` if that is set; follow the Access rule (a second session open).
 2. Look at what exists: on the VPS `cd /opt/islands && docker compose -f compose.staging.yml --env-file .env --env-file deploy.env exec backup ls -l /backups`. Note the size of one dump and that seven are there; tell OPERATIONS the size (it sets the disk need at home; 50 GB are free on the root volume).
 3. VPS, once: `sudo useradd --system --create-home --shell /bin/sh offsite` (the shell must exist for the forced command; the account has no password), `command -v rrsync` (it is in the `rsync` package; install it if missing), `sudo install -d -o root -g offsite -m 2750 /opt/islands/offsite`.
-4. Merge the Compose proposal (below) on a branch not named `claude/`; the deploy restarts the backup service. The folder fills at the next 03:00 UTC dump (a manual dump has the wrong name and is not copied), so wait one night; next morning `ls -l /opt/islands/offsite` must show one `game-*.dump`, group `offsite`, mode 640.
+4. Merge OPERATIONS' Compose proposal (the backup service copies each finished dump into `/opt/islands/offsite`; it is a proposal in a session's report, not a file here) on a branch not named `claude/`; the deploy restarts the backup service. The folder fills at the next 03:00 UTC dump (a manual dump has the wrong name and is not copied), so wait one night; next morning `ls -l /opt/islands/offsite` must show one `game-*.dump`, group `offsite`, mode 640.
 5. Home server: `sudo useradd --system --home-dir /var/lib/islands-backup --shell /usr/sbin/nologin islands-backup`; `sudo install -d -o islands-backup -m 700 /var/backups/islands /var/lib/islands-backup`; `sudo install -d -m 755 /etc/islands-backup`; `sudo apt install postgresql-client-16 rsync`.
 6. Key: `sudo ssh-keygen -t ed25519 -N '' -C islands-backup-pull -f /etc/islands-backup/id_ed25519 && sudo chown islands-backup /etc/islands-backup/id_ed25519*`. Put the `.pub` content into the `authorized_keys` line (shape above) of the VPS user `offsite` (`/home/offsite/.ssh/authorized_keys`, folder 700, file 600, owned by `offsite`).
 7. Host key: `ssh-keyscan -p <port> <VPS tunnel address> | sudo tee /etc/islands-backup/known_hosts`, and compare `ssh-keygen -lf /etc/islands-backup/known_hosts` with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the VPS before trusting it.
 8. Install the script and units from a checkout (`sudo install -m 755 tools/islands-backup-pull/islands-backup-pull.sh /usr/local/bin/islands-backup-pull`, the two unit files into `/etc/systemd/system/`), create the env file (`sudo install -m 600 -o islands-backup /dev/null /etc/islands-backup/env`, `sudoedit` it) with the keys above.
-9. Test: `sudo -u islands-backup /usr/local/bin/islands-backup-pull --test-notify` (a message arrives), `--dry-run` (lists what it would fetch, changes nothing), then a real run without options; the copy appears in `/var/backups/islands` and `--status` says the newest is fresh. To prove the alarm: `sudo -u islands-backup env MAX_AGE_HOURS=0 /usr/local/bin/islands-backup-pull --status` must say "problem" (scratch state: add `STATE_DIR=$(mktemp -d)` owned by the user so the real state stays clean).
-10. `sudo systemctl daemon-reload && sudo systemctl enable --now islands-backup-pull.timer`; `systemctl list-timers islands-backup-pull.timer` and `journalctl -u islands-backup-pull -n 20` (the log has no address).
+9. Test, in this order, all as `sudo -u islands-backup /usr/local/bin/islands-backup-pull <option>`:
+   - `--test-notify` prints `sent` and a message "Backup pull test" arrives.
+   - `--dry-run` writes nothing and sends nothing; it is the one test of the SSH options, the `rrsync -ro` forced command and the `user@host:/` paths together (the repo's tests use stand-ins for them). Read its output, because it exits 0 even when it cannot list: expected is `would fetch game-<timestamp>Z.dump` for each dump in the VPS folder (one, after step 4). `pull: could not list the VPS folder (rsync exit N)` means the connection or the key line is wrong; 255 means ssh could not connect or log in (tunnel, port, `known_hosts`, the `authorized_keys` line), for other codes check the folder and `rrsync` on the VPS.
+   - A real run with no option, only after step 4 (with an empty VPS folder it alerts "no verified copy at all"). Expected log lines: `stored game-<timestamp>Z.dump` and `newest: game-<timestamp>Z.dump; copies: 1; size: <size>; problems: 0`; the file is in `/var/backups/islands` with a line in `SHA256SUMS`.
+   - `--status` prints `ok` (exit 0) or `problem` (exit 1) and writes and sends nothing. To prove the alarm: `sudo -u islands-backup env MAX_AGE_HOURS=0 /usr/local/bin/islands-backup-pull --status` must print `problem`, with a log line `problem: newest copy is <n> h old`; nothing is written or sent.
+10. `sudo systemctl daemon-reload && sudo systemctl enable --now islands-backup-pull.timer`; `systemctl list-timers islands-backup-pull.timer` and `journalctl -u islands-backup-pull -n 20` (the log has no address: a failed pull logs `could not list the VPS folder (rsync exit N)`, and ssh's own error text is dropped). A real run that finds the copies fine prints only the `newest: …` line.
 
 ### Test restore into a scratch database
 
@@ -165,44 +186,46 @@ docker rm -fv islands-restore-test                  # the scratch database is go
 
 ## Monitoring
 
-David's decision (2026-12-11, ticket #184): no hosted uptime service; a small check runs on the home server. It asks staging's `/health` once a minute, and alerts David's phone when staging is down. It also warns when a disk fills up. The script is `tools/islands-uptime/islands-uptime.sh` with a systemd service and timer beside it (to be added to the repo by lead-dev; until it is there, nothing here can be installed). Nothing in the repo names the staging host: it lives only in an env file on the home server.
+David's decision (2026-12-11, ticket #184): no hosted uptime service; a small check runs on the home server. It asks staging's `/health` once a minute, and alerts David's phone when staging is down. It also warns when a disk fills up. The script is `tools/islands-uptime/islands-uptime.sh` with a systemd service and timer beside it, tested in `pnpm check`. Nothing in the repo names the staging host: it lives only in an env file on the home server.
 
 **What "down" means.** One check is down when `/health` gives no answer within 10 s (connect, TLS, DNS or timeout), answers anything but HTTP 200 (redirects are not followed), or the body lacks `"status":"ok"`. Staging counts as down after 3 checks in a row (about 3 minutes) and as up again after 2 good ones in a row. A deploy restarts the server and may trip this; if deploys cause alerts, raise `FAIL_AFTER` to 5.
 
 **No alert storms.** One message per change of state, never one per failed check:
 
-| Event | Message | Repeats |
-| --- | --- | --- |
-| Staging goes down | "Staging DOWN", with the reason (no answer, HTTP code, not ok); no address or URL | A reminder "still down, for 3 h 10 min" every `REMIND_SECS` (default 3 h) |
-| Staging answers again | "Staging recovered", with how long it was down | Once |
-| A disk reaches `DISK_WARN_PCT` (default 85 %) | "Disk / 87 % used" | A reminder every day; "back to normal" once it falls under the warning level minus 5 points |
-| Daily heartbeat | "Still watching. Staging is up." at the first run after `HEARTBEAT_HOUR` (default 9, local time; `off` disables) | Once a day |
+| Event | Title | Text | Repeats |
+| --- | --- | --- | --- |
+| Staging goes down | `Staging DOWN` | `/health: <reason>`, the reason being `no answer (curl exit N)`, `HTTP <code>` or `answered, but not ok`; no address or URL | Reminder `Staging still down`, the same text plus `(for 3 h 10 min)`, every `REMIND_SECS` (default 3 h) |
+| Staging answers again | `Staging recovered` | `/health answers again (was down for 12 min)`, counted from the first failed check | Once |
+| A disk reaches `DISK_WARN_PCT` (default 85 %) | `Disk warning` | `home server /: 87% used (warning at 85%)`; the VPS's label is `VPS` | Reminder `Disk still full` (the same text plus `(for 1 d 0 h)`) every day; `Disk back to normal` (`home server /: 79% used (was over the line for …)`) once it falls under the warning level minus 5 points |
+| Daily heartbeat | `Uptime check alive` | `Still watching. Staging is up.` (or `down`, as last recorded), at the first run from `HEARTBEAT_HOUR` (default 9, local time; `off` disables) | Once a day |
 
-A state change is recorded only after the message was delivered, so a failed delivery is retried on the next run and the run exits non-zero (visible in `systemctl status`). A home-internet outage therefore cannot produce a false "down" alert later: it cannot send, and once the line is back staging answers.
+A state change is recorded only after the message was delivered, so a failed delivery is retried on the next run and the run exits 1 (visible in `systemctl status`). A home-internet outage therefore cannot produce a false "down" alert later: it cannot send, and once the line is back staging answers. Wrong settings (no URL, an unknown channel, a missing channel key, a non-number) and a state folder that cannot be written stop the run with exit 2 before anything is checked or sent: a change that cannot be recorded would otherwise be sent again every minute.
 
 **Where things live (home server).** None of it is in the repo.
 
 | What | Where |
 | --- | --- |
 | Script | `/usr/local/bin/islands-uptime`, copied from the repo |
-| Settings and secrets | `/etc/islands-uptime/env`, owner `islands-uptime`, mode 600; the script refuses to run if the mode is looser. It is a shell-style `KEY=value` file |
+| Settings and secrets | `/etc/islands-uptime/env`, owner `islands-uptime`; the script refuses unless the file is mode 600 (or 400) and owned by the user running it. It is a shell-style `KEY=value` file |
 | State (counts, last alert, heartbeat day) | `/var/lib/islands-uptime/`, mode 700 |
-| Runs as | a system user `islands-uptime` without a login shell; a systemd timer every minute (`OnCalendar=*:*:00`), service `Type=oneshot` with `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp` and `StateDirectory`; cron works too but gives no `systemctl status` |
+| Runs as | a system user `islands-uptime` without a login shell; a systemd timer every minute (`OnCalendar=*:*:00`), service `Type=oneshot` with `TimeoutStartSec=120` (a hung run must not hold the lock), `StateDirectory=islands-uptime` with `StateDirectoryMode=0700`, `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome` and `PrivateTmp`; cron works too but gives no `systemctl status` |
 
 Env file keys:
 
 | Key | Meaning |
 | --- | --- |
 | `STAGING_HEALTH_URL` | The full `/health` URL of staging. Required. The one place the host lives |
-| `NOTIFY_CHANNEL` | `ntfy`, `telegram` or `webhook` (the channel is David's open question below); then `NTFY_URL`, or `TELEGRAM_TOKEN` and `TELEGRAM_CHAT_ID`, or `WEBHOOK_URL`. Tokens reach curl on stdin, never on a command line |
+| `NOTIFY_CHANNEL` | `ntfy`, `telegram` or `webhook` (David picks one while installing); then `NTFY_URL`, or `TELEGRAM_TOKEN` and `TELEGRAM_CHAT_ID`, or `WEBHOOK_URL`. A webhook gets a POST with the form fields `title` and `message`. The whole request, token included, reaches curl on stdin, never on a command line |
 | `FAIL_AFTER`, `OK_AFTER`, `TIMEOUT`, `REMIND_SECS` | 3, 2, 10 (seconds), 10800 |
-| `DISK_PATHS`, `DISK_WARN_PCT`, `DISK_REMIND_SECS` | Paths on the home server (default `/`), 85, 86400. Disks are read every 10th minute |
-| `VPS_DISK_CMD` | Optional: a command that prints the VPS disk use in percent (see below) |
+| `DISK_PATHS`, `DISK_WARN_PCT`, `DISK_REMIND_SECS` | Paths on the home server, separated by spaces (default `/`), 85, 86400. Disks are read every 10th minute. Not under `/home`, `/root` or `/run/user`: `ProtectHome` hides them from the unit |
+| `VPS_DISK_CMD`, `VPS_DISK_TIMEOUT` | Optional: a command that prints the VPS disk use (see below); its output must be one number 0 to 100, a `%` allowed, anything else is an error in the log and exit 1, with no message. The command gets `VPS_DISK_TIMEOUT` seconds (30) |
 | `HEARTBEAT_HOUR` | 9, or `off` |
 
-**The VPS disk.** The home server sees only its own disks. The VPS disk (Docker images, the Postgres volume, the dumps) can be read in one of three ways; which one is David's choice (Questions for David). The script has the hook ready: `VPS_DISK_CMD` is run when set, and its output must be a number. Not set means only the home server's disks are checked.
+A setting given in the environment wins over the file (`STATE_DIR`, `FAIL_AFTER`, `OK_AFTER`, `TIMEOUT`, `REMIND_SECS`, `DISK_PATHS`, `DISK_WARN_PCT`, `DISK_REMIND_SECS`, `VPS_DISK_TIMEOUT`, `HEARTBEAT_HOUR`, and `FORCE_FAIL`, the test switch); the URL, `VPS_DISK_CMD` and the channel's keys come from the file only. That is how the test below overrides a value without editing the file.
 
-- **A. The home server asks over SSH (recommended).** A new key whose only right is one command: in the VPS user's `authorized_keys`, `restrict,command="df --output=pcent / | tail -1"` before the key. The key sits on the home server, never in GitHub and never the deploy key. The address and port live in `VPS_DISK_CMD` in the env file. This changes the VPS's access rules, so it follows the Access rule: test from a second session.
+**The VPS disk.** The home server sees only its own disks. The VPS disk (Docker images, the Postgres volume, the dumps) can be read in one of three ways; which one is David's choice, made while installing. The script has the hook ready: `VPS_DISK_CMD` is run when set, and its output must be one number. Not set means only the home server's disks are checked.
+
+- **A. The home server asks over SSH (recommended).** A new key whose only right is one command: in the VPS user's `authorized_keys`, `restrict,command="df --output=pcent / | tail -1"` before the key. The key sits on the home server, never in GitHub and never the deploy key. The unit runs as `islands-uptime` with `ProtectHome`, so the private key and its `known_hosts` must be readable by that user and outside `/home` (for example `/etc/islands-uptime/vps_disk_key`, owner `islands-uptime`, mode 600). The address and port live in `VPS_DISK_CMD` in the env file, and the ssh in it needs `-o BatchMode=yes -o ConnectTimeout=10` (no prompt can be answered), plus `-i`, `-p`, `-o IdentitiesOnly=yes`, `-o StrictHostKeyChecking=yes` and `-o UserKnownHostsFile=<path>`. The `authorized_keys` line also takes `from="<home server tunnel address>"`. This changes the VPS's access rules, so it follows the Access rule: test from a second session.
 - **B. The VPS pushes.** A cron job on the VPS sends its own warning to the same channel. Needs a messaging token on the VPS, and a full or dead VPS cannot warn about itself.
 - **C. Skip it.** The deploy job fails when the disk is full, which is a late sign.
 
@@ -210,15 +233,15 @@ Env file keys:
 
 1. Make the user and the directories: `sudo useradd --system --home-dir /var/lib/islands-uptime --shell /usr/sbin/nologin islands-uptime`, then `sudo install -d -o islands-uptime -m 700 /var/lib/islands-uptime` and `sudo install -d -m 755 /etc/islands-uptime`.
 2. From a checkout of the repo: `sudo install -m 755 tools/islands-uptime/islands-uptime.sh /usr/local/bin/islands-uptime`, and the two unit files into `/etc/systemd/system/`.
-3. Make the env file empty, then edit it: `sudo install -m 600 -o islands-uptime /dev/null /etc/islands-uptime/env` and `sudoedit /etc/islands-uptime/env`. First lines: `STAGING_HEALTH_URL="https://<staging host>/health"`, `NOTIFY_CHANNEL=<channel>` and that channel's key (the channel is one `notify` function in the script, so a change is one more branch). Look at `df -h` on the machine and set `DISK_PATHS="/ <the Docker volume's mount point>"`.
+3. Make the env file empty, then edit it: `sudo install -m 600 -o islands-uptime /dev/null /etc/islands-uptime/env` and `sudoedit /etc/islands-uptime/env`. First lines: `STAGING_HEALTH_URL="https://<staging host>/health"`, `NOTIFY_CHANNEL=<channel>` and that channel's key (the channel is one `notify` function in the script, so a change is one more branch). Look at `df -h` on the machine and set `DISK_PATHS="/ <the Docker volume's mount point>"` (not under `/home`). The channel is yours to pick here: nothing needs an answer first.
 4. Test it (next block) before enabling the timer.
 5. `sudo systemctl daemon-reload`, then `sudo systemctl enable --now islands-uptime.timer`.
 
 **Test (David).** Before the timer, and again after any change:
 
 1. `sudo -u islands-uptime /usr/local/bin/islands-uptime --test-notify`: one message must reach the phone.
-2. `sudo -u islands-uptime /usr/local/bin/islands-uptime --dry-run`: prints `health: ok` and one line per disk, sends nothing, writes no state. A wrong URL shows as `FAIL (no answer ...)`.
-3. A forced failure, in a scratch state directory so the real state stays clean (the three runs stand in for three minutes of failed checks; the last one must send "Staging DOWN"; the next two good runs must send "Staging recovered"):
+2. `sudo -u islands-uptime /usr/local/bin/islands-uptime --dry-run`: prints `health: ok` and one line per disk (`disk home server /: 42%`, and `disk VPS: 42%` if `VPS_DISK_CMD` is set), sends nothing, writes no state; where a message would go it prints `[dry-run] would send: …`. A wrong URL shows as `health: FAIL (no answer (curl exit N))`; a wrong channel setting is only a `warning:` line here and stops a real run. If `VPS_DISK_CMD` is set and fails, `cannot read the VPS disk use` shows here first.
+3. A forced failure, in a scratch state directory so the real state stays clean (the three runs stand in for three minutes of failed checks; the last one must send "Staging DOWN" with `/health: forced failure (test)`; the next two good runs must send "Staging recovered"). Past `HEARTBEAT_HOUR` the first run in the scratch directory also sends one "Uptime check alive", which is expected:
 
 ```bash
 T=$(mktemp -d) && sudo chown islands-uptime "$T"
@@ -226,7 +249,7 @@ for i in 1 2 3; do sudo -u islands-uptime env STATE_DIR="$T" FORCE_FAIL=1 /usr/l
 for i in 1 2; do sudo -u islands-uptime env STATE_DIR="$T" /usr/local/bin/islands-uptime; done
 ```
 
-4. The disk warning: `sudo -u islands-uptime env STATE_DIR="$T" DISK_WARN_PCT=1 /usr/local/bin/islands-uptime --disks` must send "Disk / ... % used" (works only if `DISK_WARN_PCT` is not set in the env file). Then `rm -r "$T"`.
+4. The disk warning: `sudo -u islands-uptime env STATE_DIR="$T" DISK_WARN_PCT=1 /usr/local/bin/islands-uptime --disks` must send "Disk warning", `home server /: N% used (warning at 1%)` (and one for `VPS` if `VPS_DISK_CMD` is set; it also checks `/health` once). Then `rm -r "$T"`.
 5. After enabling: `systemctl list-timers islands-uptime.timer` shows the next run, `journalctl -u islands-uptime -n 20` shows what it did. The log carries no URL, token or address.
 
 **What the check needs to stay alive.**
@@ -234,7 +257,7 @@ for i in 1 2; do sudo -u islands-uptime env STATE_DIR="$T" /usr/local/bin/island
 - The home server on, with its internet line up: if it is down or offline nothing is sent, and the only sign is a missing morning heartbeat. A check on the check by a third party would need a hosted service, which David ruled out; the heartbeat is the accepted substitute. Keep the timer enabled (`systemctl is-enabled islands-uptime.timer`) and the machine on power that survives a short cut if possible.
 - Its own outbound HTTPS to staging and to the channel: no inbound port, so DS-Lite does not matter.
 - The channel's account or token staying valid: if it is revoked, delivery fails every minute and `systemctl status islands-uptime` shows failed. After a token change edit the env file; no restart is needed, it is read on each run.
-- Free space for its state (a few small files), a correct clock (`timedatectl`), and `curl`, `flock` and `df` (all in a stock Ubuntu 24.04).
+- Free space for its state (a few small files), a correct clock (`timedatectl`), and bash 4.4+, `curl`, `flock`, `timeout` (coreutils) and `df` (all in a stock Ubuntu 24.04).
 - The script is not a deploy artifact: after a change in the repo David copies it again (step 2).
 
 **When an alert arrives.** Open staging's `/health` in the phone's browser. A deploy running in Actions explains a short outage. Otherwise follow Runbooks: Check the stack, then rollback. A disk warning on the VPS: `docker system df` and the backup volume first; on the home server, the ComfyUI checkpoints go first (Home server).
@@ -259,9 +282,9 @@ All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-th
 ## Ops TODOs
 
 - [ ] Measure free memory with both stacks running; if it is tight, ask MAIN for memory limits in the compose file.
-- [ ] Off-site backup copy (#163): decided (pull to the home server, 2026-12-11) and designed (Backups). Open: David merges the Compose proposal; lead-dev adds `tools/islands-backup-pull/` (script, service, timer) and runs shellcheck; David does the install steps.
+- [ ] Off-site backup copy (#163): decided (pull to the home server, 2026-12-11) and designed (Backups). The scripts are in `tools/islands-backup-pull/` (tested, shellcheck clean). Open: David merges the Compose proposal and does the install steps (Backups → Install).
 - [ ] Test restore into a scratch database (#163): steps and the record table are in Backups; David runs it once and fills in the date. Then tick both items and update the Status row.
-- [ ] Monitoring (#164): the check on the home server is designed (Monitoring). Open: lead-dev adds `tools/islands-uptime/` (script, service, timer) and runs shellcheck; David chooses the alert channel and the VPS disk method (Questions for David), installs and tests it, then this item is ticked and the Status row updated.
+- [ ] Monitoring (#164): the check on the home server is designed (Monitoring). The scripts are in `tools/islands-uptime/` (tested, shellcheck clean). Open: David chooses the alert channel and the VPS disk method while installing (Monitoring → Install), installs and tests it, then this item is ticked and the Status row updated.
 - [ ] Record the provider firewall and ufw state, so this tab matches the server.
 - [ ] Check that the VPS installs security updates automatically.
 - [ ] Move staging to an own domain during the friends alpha: DNS record, then update `STAGING_DOMAIN`, `DEPLOY_HOST` and `DEPLOY_KNOWN_HOSTS` (the host-key line is tied to the hostname).
@@ -276,10 +299,10 @@ All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-th
 Asked by OPERATIONS; three were answered on 2026-12-07.
 
 - **Docker storage on the home server (2026-10-14), still open:** Docker images land on the root volume while the separate Docker volume sits almost empty. OPERATIONS offered to find out why and move Docker's storage location, and suggested `docker builder prune`. David wants storage tidy and persistent; the fix waits on the server's disk layout.
-- **Alert channel for the uptime check (2026-12-13), open:** how should the phone be alerted: ntfy (free phone app, a secret topic name, no account), a Telegram bot (a new bot token and your chat id), or a webhook into something you already use? The script has one function for it.
-- **VPS disk warning (2026-12-13), open:** A (home server asks over SSH with a new key limited to one `df` command), B (the VPS sends its own warning) or C (skip it)? A is recommended; see Monitoring.
-- **Home server disk encryption (2026-12-13), open:** is the home server's disk encrypted? The backup copies hold password hashes (Backups).
-- **WireGuard (2026-12-13), open:** does SSH to the VPS work over the tunnel address today, or is only the public SSH port open? Step 1 of the off-site install finds out.
+- **Backup retention against a hacked VPS (2026-12-13), open, changes the script:** keep at most one copy per UTC day in the newest 14? Today a VPS offering 14 or more readable dumps with newer names pushes the older daily copies out (the monthly firsts stay). One per day costs lead-dev a small change and nothing in normal running; without it, the exposure is accepted (Backups → Design).
+- **Home server disk encryption (2026-12-13), open, a step while installing:** is the home server's disk encrypted? The backup copies hold password hashes (Backups). If not, encrypt the volume or add `age` before production; staging holds only test data.
+- **Alert channel and VPS disk method (2026-12-13), not questions:** David picks ntfy, Telegram or a webhook in the env file, and A (recommended), B or C for the VPS disk, while installing (Monitoring). The script supports all of them, so no answer changes what is built.
+- **WireGuard (2026-12-13), not a question:** whether SSH to the VPS works over the tunnel address is found out by step 1 of the off-site install; the fallback is the public SSH port.
 - **Dependabot security updates:** on since 2026-12-07 (David). Fix PRs open automatically and run CI like any other PR.
 - **IPv6 on the home server:** checked 2026-12-07 (David): the router shares no IPv6 port for the machine and independent port sharing is off, so the home services are not reachable from the internet over IPv6. The one sharing is SSH over IPv4.
 - **PixelLab renewal reminder:** set up 2026-12-07 as a claude.ai scheduled task, on the 13th of each month at 09:36 Berlin time, two days before the renewal.
