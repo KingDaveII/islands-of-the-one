@@ -3,9 +3,8 @@
 How design output becomes data: where each kind of content lives, what checks it, the one command
 that says what is wrong with an edit, and who may change what. The plan behind it is
 [`docs/tasks/content-pipeline.md`](../tasks/content-pipeline.md) (tasks CP1 to CP4); this file
-describes what is built. Today that is CP1 (the registry, the command, the message format and the
-room templates), CP2 (script lines with slots) and CP4 (the guestbook pools). Interactables (CP3)
-get their section here when they land.
+describes what is built: CP1 (the registry, the command, the message format and the room
+templates), CP2 (script lines with slots), CP3 (interactables) and CP4 (the guestbook pools).
 
 ## The formats
 
@@ -57,6 +56,7 @@ module, add its entry to `CONTENT_FILES`, add its row below.
 | `inventory.json` | `validateInventoryData` (`places.ts`) | GAME DESIGN |
 | `creation.json` | `validateCreationData` (`creation.ts`) | LORE: every line. GAME DESIGN: the timings |
 | `rooms.json` | `validateRoomsData` (`rooms.ts`) | GAME DESIGN: the layouts and the size cap |
+| `interactables.json` | `validateInteractablesData` (`interactables.ts`), its tooltips on `parseScriptLine` (`script.ts`) | GAME DESIGN: the types, a pickup's item, quantity, claim and pool, the placements, `clearTiles`. LORE: each tooltip's text |
 | `writ.json`, `tide.json` | `validateWritData`, `validateTideData` | GAME DESIGN |
 | `sigil.json` | `validateSigilData` (`sigil.ts`) | LORE |
 | `scaffold.json` | `validateScaffoldData` (`scaffold.ts`) | MAIN |
@@ -85,10 +85,10 @@ It validates the files on disk against the registry, prints one line per problem
 ```
 rooms.json templates[1] (Crossing): row 3 is 30 wide, the first row is 32; GAME DESIGN evens the rows (nothing pads them) (game-designer)
 rooms.json templates[4] (Spill): no player start (P); there must be exactly one; GAME DESIGN places it (game-designer)
-content:check: 2 problems in 1 file (16 checked, 6 out of scope)
+content:check: 2 problems in 1 file (17 checked, 6 out of scope)
 ```
 
-A clean run prints `content:check: 16 files checked, 6 out of scope, no problems`.
+A clean run prints `content:check: 17 files checked, 6 out of scope, no problems`.
 
 - It is not a new gate. The same check runs inside `pnpm check`: each module validates its file on
   load, and `content.test.ts` runs the registry over the shipped data. The command exists so a
@@ -97,7 +97,7 @@ A clean run prints `content:check: 16 files checked, 6 out of scope, no problems
   registry doesn't name, and a registered file that is missing.
 - Ids one file takes from another (a word's plot kind from `stations.json`, the items a station, a
   piece, the pack, the Writ, the kit or Kesh names, Kesh's gift word, the items and words a script
-  line's slots can name) are read from the same directory, so `--dir` checks a directory against
+  line's slots can name, the item a pickup gives and the room an interactable stands in) are read from the same directory, so `--dir` checks a directory against
   its own `items.json` and `words.json`; when that file is missing or broken itself, the shipped
   ids stand in and the broken file reports its own problems.
 - **One run reports every file, also when the shipped data is what's broken.** The validators live
@@ -126,7 +126,9 @@ A clean run prints `content:check: 16 files checked, 6 out of scope, no problems
   `inventory.json`, `writ.json`, `scaffold.json` and `kesh.json` only when it no longer names any
   item; `words.json` broken holds back the script files (their epithets), and `kesh.json` only
   when it no longer names any word; `stations.json` broken holds back `holding.json` and the
-  script files, and `words.json` and `pieces.json` only when it no longer names any plot kind. A
+  script files, and `words.json` and `pieces.json` only when it no longer names any plot kind;
+  `rooms.json` broken holds back `interactables.json` (a placement reads a room's tiles), which
+  also waits when `items.json` no longer names any item. A
   file that waits names the file to fix first; every other file is checked in the same run. A new
   validator takes another file's values as refs from the registry's `read`, never from the
   shipped data; `content-shipped.test.ts` fails when one reports a problem that is not its own.
@@ -187,7 +189,7 @@ checks every file repeats, so the words are the same everywhere:
 | `isKnownId(value, ids)` | an id another file defines, from `refs` |
 | `tooLong(text, cap)` | a length cap, in characters |
 
-`items.ts`, `creation.ts`, `skills.ts`, `rooms.ts` and `script.ts` use them; the other validators
+`items.ts`, `creation.ts`, `skills.ts`, `rooms.ts`, `script.ts` and `interactables.ts` use them; the other validators
 move onto them when a task touches them and the change is mechanical.
 
 ## Script lines
@@ -370,6 +372,79 @@ line parser:
   entries allowed in the first *p* generic slots).
 - Not here: which lines a plot picks, the Youth's shuffle, the guestbook panel and the server
   writing entries. They come with guestbooks in M5 (#253).
+
+## Interactables
+
+[`packages/shared/data/interactables.json`](../../packages/shared/data/interactables.json): the
+things in a room that need an interact press (game-design.md, Places and interactables), read by
+[`packages/shared/src/interactables.ts`](../../packages/shared/src/interactables.ts). **Definitions**
+say what a thing is; **placements** put a definition on a cell of a room template, so `rooms.json`
+stays geometry.
+
+```json
+{
+  "clearTiles": 2,
+  "definitions": [
+    { "id": "old-trace", "type": "inspect", "tooltip": { "who": "tooltip", "text": "…" } },
+    { "id": "washed-up-find", "type": "pickup", "tooltip": { "who": "tooltip", "text": "…" }, "itemId": "glass-chip", "quantity": 1, "claim": "one-per-player" }
+  ],
+  "placements": [{ "template": "Shell Gallery", "id": "old-trace", "col": 12, "row": 6 }]
+}
+```
+
+(The example is the shape only. The shipped file has no definition and no placement yet: GAME
+DESIGN has not placed the first one.)
+
+**The data decides nothing of value.** The client reads the placements to draw the prompt. What a
+press does is the server's: a Take is a grant the server makes through `inventory.apply` (a reason
+named for the pickup), after it has looked up the definition's item, quantity and claim itself
+(`pickupDef(id)`), never from what the client says. That server path, the claim the server keeps
+and the thing leaving the world are the first Pickup's task; nothing in this file or its module
+grants an item.
+
+| Field | Rule |
+| --- | --- |
+| `clearTiles` | a whole number, 0 or more: no player start (`P`), spawn point (`S`) or chest (`C`) within this many tiles of a placement (the square round its cell). GAME DESIGN's number; 2 today, the chests' own clearance, until GAME DESIGN sets it |
+| `definitions[].id` | kebab-case, unique in the file, permanent once shipped (the server will store it with a claim) |
+| `definitions[].type` | one of the seven: `inspect`, `talk`, `use`, `station`, `board`, `sign`, `pickup` |
+| `definitions[].tooltip` | a script line in the `tooltip` voice, LORE's words; no slots |
+| `itemId` (pickup only) | an item of `items.json`: what one Take gives |
+| `quantity` (pickup only) | a positive whole number; 1 when left out |
+| `claim` (pickup only) | who may take it: `one-per-player` (each player takes their own; it leaves only their world), `first-come` (the first to take it takes it from everyone), `shared-pool` (it holds `pool` takes in all, each press takes one, and it leaves the world when the pool is empty) |
+| `pool` (pickup only) | a positive whole number, there exactly when `claim` is `shared-pool` |
+| `placements[].template` | the `name` of a room of `rooms.json` |
+| `placements[].id` | a definition's id; one definition may stand in several cells |
+| `placements[].col`, `row` | the cell, from 0 at the west wall and the north wall |
+
+- **The verb comes from the type, never from the data**, so a prompt can't drift from Game
+  design's table. The one map is `INTERACTABLE_VERBS` (`interactableVerb(type)`): Inspect Look,
+  Talk Talk, Use Use, Station Work, Board Board, Sign Sign, Pickup Take. A definition has no verb
+  field, and one that tries is an unknown field.
+- **Only a Pickup gives an item.** `itemId`, `quantity`, `claim` or `pool` on another type is a
+  problem: it would read as a grant nobody checks.
+- **A placement's cell** is inside its room, plain floor (`.`), can be walked to from `P` (the
+  same walk as room rule 6, `reachFromStart` in `rooms.ts`), has no `P`, `S` or `C` within
+  `clearTiles` tiles, and holds no other placement.
+- The items and the rooms come in as refs (`InteractableRefs`): from the set being checked in the
+  command, from fixtures in the tests.
+- **In the client** (`apps/client/src/game/interact.ts`): `interactables(template)` gives the
+  placements of the room being played, each with its definition, its cell converted to sim units
+  there, once (the centre of the tile), and its prompt word, the type's verb in capitals (`TAKE`).
+  `promptTarget` picks the nearest within `juice.promptRangePx`, in Calm only (`controls.md`): a
+  Pickup prompts only in Calm, and inside an encounter loot is still taken on contact with no
+  prompt. The run scene looks the room up by its template's name. The tooltip is carried with the
+  target; the run scene does not draw it yet (it comes with the first placed thing).
+- The holding's things (stations, plots, the store, the rack, the post, Kesh's rock) stay in
+  `holding.json`.
+
+```
+interactables.json definitions[3] (the-forge): itemId: only a pickup has this field (this is station); GAME DESIGN takes them out, or makes it a pickup (game-designer)
+interactables.json placements[0] (old-trace): (3, 15) in Shell Gallery is within 2 tiles (clearTiles) of a chest at (4, 15); GAME DESIGN moves it clear (game-designer)
+```
+
+Not here, and waiting on the first Pickup's task: the Take itself (the route or message, the grant,
+the claim's storage), a thing leaving the world once taken, and drawing a placed thing and its
+tooltip.
 
 ## Room templates
 

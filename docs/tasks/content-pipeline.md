@@ -101,6 +101,8 @@ Done in session 2026-12-10-1545 (#258); what was built is described in `docs/des
 
 ### CP3. Interactables as data (size M)
 
+Done in session 2026-12-13-0207 (#259); what was built is described in `docs/design/content.md` ("Interactables"). Decided there, beyond this plan: the type ids in the data are lowercase (`inspect`, `talk`, `use`, `station`, `board`, `sign`, `pickup`); `clearTiles` is a field of `interactables.json` and ships as 2, the chests' own clearance, until GAME DESIGN sets it; a cell holds one placement, and one definition may stand in several cells; the tooltip carries no slots. Shipped with no definition and no placement: the Glowing Shell has no item in `items.json`, no room and no cell yet. The run scene carries a thing's tooltip but does not draw it, and draws nothing for the thing itself: both come with the first placed thing.
+
 - `interactables.json` with §5's format, its validator in `packages/shared`, `interactables(template)` in the client reading it, the prompt drawn from the type's verb: the seven types and verbs Look, Talk, Use, Work, Board, Sign and Take.
 - The Pickup's fields and their checks: `itemId` known to `items.json`, `quantity` a positive integer, `claim` one of `one-per-player`, `first-come`, `shared-pool`, `pool` a positive integer exactly when `claim` is `shared-pool`, and none of these fields on another type. Bad fixtures for each.
 - Ship it with an empty `placements` list unless GAME DESIGN has placed the first one by then (the Glowing Shell pickup). A test fixture places one of each of the seven types in a fixture room and checks the prompt's verb (TAKE for the Pickup), the range and Calm only.

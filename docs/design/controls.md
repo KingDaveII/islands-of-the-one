@@ -103,8 +103,11 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
 - Chart peek and journal are bound in data but do nothing yet. Interact reaches the sim (Calm only)
   but nothing in M1 needs it: chests, loot and traces open on contact with no prompt in both
   contexts. The **interact prompt** (the interact glyph and a word over the target,
-  `juice.promptRangePx`) shows only in Calm, over things that need an interact press; the first is
-  the Glowing Shell pickup in hour two (`apps/client/src/game/interact.ts`).
+  `juice.promptRangePx`) shows only in Calm, over things that need an interact press. Those are
+  data: the placements of `interactables.json` for the room being played, and the word is the verb
+  of the thing's type, in capitals (LOOK, TALK, USE, WORK, BOARD, SIGN, TAKE;
+  `apps/client/src/game/interact.ts`, `content.md` → Interactables). None is placed yet; the first
+  is the Glowing Shell pickup in hour two.
 
 ## 3. Aim and the soft lock
 
