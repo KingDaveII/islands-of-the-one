@@ -4,7 +4,9 @@ import { isDrawable } from './accounts.js';
 import { isDuplicate, isKebabId, isObject, ownerFix, problem, retiredWord, unknownFields } from './content-checks.js';
 import type { CellSheet } from './sheets.js';
 import { isWeaponId, weaponCanFight } from './weapons.js';
-import { shippedFailed } from './shipped.js';
+import { rawItemRefs, shippedFailed, type ItemRef } from './shipped.js';
+
+export type { ItemRef };
 
 /**
  * Items and the inventory ledger's shared vocabulary (docs/design/inventory.md):
@@ -172,14 +174,25 @@ export function itemIconProblems(items: readonly Pick<ItemDef, 'id'>[], sheet: P
   return problems;
 }
 
-function loadItems(): readonly ItemDef[] {
-  const result = validateItemsData(itemsJson);
-  if (!result.ok) return shippedFailed('items.json', result.problems, []);
-  return result.items;
-}
+const LOADED = validateItemsData(itemsJson);
 
 /** Every item, in display order. */
-export const ITEMS: readonly ItemDef[] = loadItems();
+export const ITEMS: readonly ItemDef[] = LOADED.ok ? LOADED.items : shippedFailed('items.json', LOADED.problems, []);
+
+/**
+ * The shipped items as another file's validator reads them (ids and kinds):
+ * what stations.json, pieces.json and the rest are checked against when their
+ * modules load. `ITEMS`, except while `pnpm content:check` collects and
+ * items.json has problems: then the items the file still names, so the files
+ * that read from it are not reported for a problem that is not theirs.
+ */
+export const SHIPPED_ITEM_REFS: readonly ItemRef[] = LOADED.ok ? ITEMS : rawItemRefs(itemsJson);
+
+/** Whether `value` is the id of one of `items`: how a validator looks up an item another file names. */
+export function itemIdIn(items: readonly ItemRef[]): (value: unknown) => value is string {
+  const ids = new Set(items.map((item) => item.id));
+  return (value): value is string => typeof value === 'string' && ids.has(value);
+}
 
 const BY_ID: ReadonlyMap<string, ItemDef> = new Map(ITEMS.map((item) => [item.id, item]));
 

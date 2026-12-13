@@ -1,9 +1,9 @@
 import keshJson from '../data/kesh.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
 import { isKebabId, isObject } from './content-checks.js';
-import { isItemId } from './items.js';
+import { itemIdIn, SHIPPED_ITEM_REFS, type ItemRef } from './items.js';
 import { parseScriptLine, type Speaker } from './script.js';
-import { isWordId } from './words.js';
+import { SHIPPED_WORD_IDS } from './words.js';
 import { shippedFailed } from './shipped.js';
 
 /**
@@ -108,9 +108,14 @@ function parseLines(value: unknown, at: string, problems: string[]): KeshLine[] 
   return lines;
 }
 
-/** Check kesh.json-shaped data; every problem is listed, not just the first. */
-export function validateKeshData(data: unknown): { ok: true; data: KeshData } | { ok: false; problems: string[] } {
+/** Check kesh.json-shaped data against the items of items.json (`items`) and the word ids of words.json (`wordIds`); every problem is listed, not just the first. */
+export function validateKeshData(
+  data: unknown,
+  items: readonly ItemRef[] = SHIPPED_ITEM_REFS,
+  wordIds: readonly string[] = SHIPPED_WORD_IDS,
+): { ok: true; data: KeshData } | { ok: false; problems: string[] } {
   if (!isObject(data)) return { ok: false, problems: ['expected an object'] };
+  const isItemId = itemIdIn(items);
   const problems: string[] = [];
   const extra = Object.keys(data).filter((k) => !['$comment', 'gifts', ...FLOWS, 'topics'].includes(k));
   if (extra.length > 0) problems.push(`unknown field(s) ${extra.join(', ')}`);
@@ -147,7 +152,7 @@ export function validateKeshData(data: unknown): { ok: true; data: KeshData } | 
   else {
     const more = Object.keys(g).filter((k) => !['word', 'seeds'].includes(k));
     if (more.length > 0) problems.push(`gifts: unknown field(s) ${more.join(', ')}`);
-    if (!isWordId(g.word)) problems.push('gifts.word must be a word of words.json');
+    if (typeof g.word !== 'string' || !wordIds.includes(g.word)) problems.push('gifts.word must be a word of words.json');
     const seeds = g.seeds;
     if (!isObject(seeds) || !isItemId(seeds.itemId) || typeof seeds.quantity !== 'number' || !Number.isSafeInteger(seeds.quantity) || seeds.quantity <= 0)
       problems.push('gifts.seeds must be { itemId (items.json), quantity (a positive integer) }');

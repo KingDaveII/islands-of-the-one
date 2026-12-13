@@ -91,11 +91,11 @@ describe('pnpm content:check on shipped data with problems', () => {
     const notChecked = 'not checked: it reads from stations.json, which has problems or is not checked itself; fix that first, then run pnpm content:check again';
     for (const file of ['words.json', 'script/away.json', 'script/guestbook.json', 'holding.json', 'pieces.json'])
       expect(result.problems.filter((line) => line.startsWith(`${file} `)), file).toEqual([`${file} ${notChecked}`]);
-    // Kesh's gift is a word, and no word could be checked: one step further down the same chain.
-    expect(result.problems.filter((line) => line.startsWith('kesh.json '))).toEqual([`kesh.json ${notChecked.replaceAll('stations.json', 'words.json')}`]);
+    // Kesh's gift is a word, and no word could be checked in full: it is checked against the word ids words.json names.
+    expect(result.problems.filter((line) => line.startsWith('kesh.json '))).toEqual([]);
     expect(result.problems.some((line) => line.startsWith('stations.json '))).toBe(true);
     expect(result.problems).toContain('tide.json fullOfTide must be "HH:MM" (24 h)');
-    expect(filesIn(result).sort()).toEqual(['holding.json', 'kesh.json', 'pieces.json', 'script/away.json', 'script/guestbook.json', 'stations.json', 'tide.json', 'words.json']);
+    expect(filesIn(result).sort()).toEqual(['holding.json', 'pieces.json', 'script/away.json', 'script/guestbook.json', 'stations.json', 'tide.json', 'words.json']);
   });
 
   it('checks words.json and pieces.json against the plot kinds a broken stations.json still names', async () => {
@@ -110,6 +110,35 @@ describe('pnpm content:check on shipped data with problems', () => {
     expect(result.problems.filter((line) => line.startsWith('pieces.json '))).toEqual([]);
   });
 
+  it('checks the files that name items when items.json has problems, against the items it still names (#338)', async () => {
+    const items = shippedJson('items.json') as { items: Record<string, unknown>[] };
+    const broken = { ...items, items: items.items.map((item, i) => (i === 0 ? { ...item, colour: 'red' } : item)) };
+    const result = await checkShippedWith({ 'items.json': broken });
+    expect(result.problems.filter((line) => line.startsWith('items.json '))).toHaveLength(1);
+    // Only the script files wait: a slot draws an item's name, which needs the items checked in full.
+    const waits = 'not checked: it reads from items.json, which has problems or is not checked itself; fix that first, then run pnpm content:check again';
+    expect(result.problems.filter((line) => !line.startsWith('items.json '))).toEqual([`script/away.json ${waits}`, `script/guestbook.json ${waits}`]);
+    // The modules loaded against the same items, so none of them noted a problem that is not its own.
+    expect([...result.noted.keys()]).toEqual(['items.json']);
+  });
+
+  it('still reports a file that names an item a broken items.json no longer has (#338)', async () => {
+    const items = shippedJson('items.json') as { items: Record<string, unknown>[] };
+    const broken = { ...items, colour: 'red', items: items.items.filter((item) => item.id !== 'hookblade') };
+    const result = await checkShippedWith({ 'items.json': broken });
+    expect(result.problems.filter((line) => line.startsWith('scaffold.json '))).toEqual(['scaffold.json kit must be a list of weapon item ids (items.json, kind weapon)']);
+    expect(result.problems.filter((line) => line.startsWith('writ.json '))).toEqual([]);
+  });
+
+  it("checks Kesh against the word ids a broken words.json still names (#338)", async () => {
+    const words = shippedJson('words.json') as { words: Record<string, unknown>[] };
+    const broken = { ...words, words: words.words.map((word, i) => (i === 0 ? { ...word, colour: 'red' } : word)) };
+    const result = await checkShippedWith({ 'words.json': broken });
+    expect(result.problems.filter((line) => line.startsWith('words.json '))).toHaveLength(1);
+    expect(result.problems.filter((line) => line.startsWith('kesh.json '))).toEqual([]);
+    expect(result.noted.has('kesh.json')).toBe(false);
+  });
+
   it.each(CHECKED)('goes on past %s when it is an empty object: the modules load, and the file is reported', async (file) => {
     const result = await checkShippedWith({ [file]: {} });
     expect(result.noted.has(file)).toBe(true);
@@ -117,7 +146,7 @@ describe('pnpm content:check on shipped data with problems', () => {
     expect(own.length).toBeGreaterThan(0);
     expect(own.some((line) => line.startsWith(`${file} not checked`))).toBe(false);
     // No other file gets a problem it doesn't have: one that reads from this file says it was not checked, the rest pass.
-    // A validator that reads another file's shipped values and reports here needs that file in its entry's `reads`.
+    // A validator that reports here reads another file's shipped values directly: it takes them as refs, from the registry's `read` (#338).
     const others = result.problems.filter((line) => !line.startsWith(`${file} `));
     for (const line of others) expect(line).toMatch(/^\S+ not checked: it reads from \S+\.json, which has problems or is not checked itself; /);
     expect(result.code).toBe(1);

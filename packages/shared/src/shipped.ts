@@ -38,6 +38,39 @@ export function shippedFailed<T>(file: string, problems: readonly string[], stan
   return standIn;
 }
 
+/** What another file's validator reads of an item: its id and its kind (an `ItemDef` is one). */
+export interface ItemRef {
+  id: string;
+  kind: string;
+}
+
+const entriesOf = (data: unknown, list: string): unknown[] => {
+  const entries: unknown = typeof data === 'object' && data !== null ? (data as Record<string, unknown>)[list] : undefined;
+  return Array.isArray(entries) ? entries : [];
+};
+
+/**
+ * The items of items.json as the file has them, before items.ts validates it
+ * in full: every entry with an id, and its kind ('' when it has none). What
+ * the files that name items are checked against while items.json has problems
+ * of its own, so one bad item doesn't hold them back. A file too broken to
+ * have any gives none.
+ */
+export function rawItemRefs(items: unknown): ItemRef[] {
+  return entriesOf(items, 'items').flatMap((item: unknown) => {
+    const { id, kind } = typeof item === 'object' && item !== null ? (item as { id?: unknown; kind?: unknown }) : {};
+    return typeof id === 'string' ? [{ id, kind: typeof kind === 'string' ? kind : '' }] : [];
+  });
+}
+
+/** The word ids of words.json as the file has them, before words.ts validates it in full: what Kesh's gift is checked against while words.json has problems of its own. */
+export function rawWordIds(words: unknown): string[] {
+  return entriesOf(words, 'words').flatMap((word: unknown) => {
+    const id: unknown = typeof word === 'object' && word !== null ? (word as { id?: unknown }).id : undefined;
+    return typeof id === 'string' ? [id] : [];
+  });
+}
+
 /**
  * The plot kind ids of stations.json as the file has them, before holding.ts
  * validates it in full: what words.json and pieces.json are checked against

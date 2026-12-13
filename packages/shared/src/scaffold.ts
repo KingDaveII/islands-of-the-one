@@ -1,5 +1,5 @@
 import scaffoldJson from '../data/scaffold.json' with { type: 'json' };
-import { itemDef } from './items.js';
+import { SHIPPED_ITEM_REFS, type ItemRef } from './items.js';
 import { shippedFailed } from './shipped.js';
 import { isObject } from './content-checks.js';
 
@@ -20,15 +20,15 @@ export interface ScaffoldData {
 }
 
 
-/** Check scaffold.json-shaped data; every problem is listed. */
-export function validateScaffoldData(data: unknown): { ok: true; data: ScaffoldData } | { ok: false; problems: string[] } {
+/** Check scaffold.json-shaped data against the items of items.json (`items`); every problem is listed. */
+export function validateScaffoldData(data: unknown, items: readonly ItemRef[] = SHIPPED_ITEM_REFS): { ok: true; data: ScaffoldData } | { ok: false; problems: string[] } {
   if (!isObject(data)) return { ok: false, problems: ['expected an object'] };
   const problems: string[] = [];
   const extra = Object.keys(data).filter((k) => !['$comment', 'm2Scaffold', 'kit'].includes(k));
   if (extra.length > 0) problems.push(`unknown field(s) ${extra.join(', ')}`);
   if (typeof data.m2Scaffold !== 'boolean') problems.push('m2Scaffold must be a boolean');
   const kit = data.kit;
-  if (!Array.isArray(kit) || !kit.every((id) => typeof id === 'string' && itemDef(id)?.kind === 'weapon'))
+  if (!Array.isArray(kit) || !kit.every((id) => typeof id === 'string' && items.find((item) => item.id === id)?.kind === 'weapon'))
     problems.push('kit must be a list of weapon item ids (items.json, kind weapon)');
   else if (new Set(kit).size !== kit.length) problems.push('kit lists a weapon twice');
   if (problems.length > 0) return { ok: false, problems };

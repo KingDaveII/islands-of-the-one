@@ -11,7 +11,7 @@ import {
   type TilePoint,
   type TileRect,
 } from './holding.js';
-import { isItemId, itemCount, pluralItemName, SKILL_NAMES } from './items.js';
+import { itemCount, itemIdIn, pluralItemName, SHIPPED_ITEM_REFS, SKILL_NAMES, type ItemRef } from './items.js';
 import { isSkill, type Skill } from './skills.js';
 import { rawPlotKindIds, shippedFailed } from './shipped.js';
 import { isObject } from './content-checks.js';
@@ -116,7 +116,7 @@ const KEYS = [
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 
-function parseCost(value: unknown, where: string, problems: string[]): PieceCost[] | null {
+function parseCost(value: unknown, where: string, problems: string[], isItemId: (value: unknown) => value is string): PieceCost[] | null {
   if (!Array.isArray(value) || value.length === 0) {
     problems.push(`${where}: cost must be a non-empty list of { itemId, quantity }`);
     return null;
@@ -199,9 +199,11 @@ function parseEffect(value: unknown, where: string, problems: string[]): PieceEf
 export function validatePiecesData(
   data: unknown,
   plotKindIds: readonly string[],
+  items: readonly ItemRef[] = SHIPPED_ITEM_REFS,
 ): { ok: true; data: PiecesData } | { ok: false; problems: string[] } {
   if (!isObject(data) || !Array.isArray(data.pieces))
     return { ok: false, problems: ['expected { piecesPerLine, pieces: [...] }'] };
+  const isItemId = itemIdIn(items);
   const problems: string[] = [];
   const extraTop = Object.keys(data).filter(
     (k) => !['$comment', 'piecesPerLine', 'pieces'].includes(k),
@@ -253,7 +255,7 @@ export function validatePiecesData(
     let parsedCost: PieceCost[] | null = null;
     let parsedFootprint: PieceFootprint | null = null;
     if (isAvailable) {
-      parsedCost = parseCost(cost, where, problems);
+      parsedCost = parseCost(cost, where, problems, isItemId);
       parsedFootprint = parseFootprint(footprint, where, problems);
     } else {
       if (cost !== undefined) problems.push(`${where}: an unavailable piece has no cost`);
