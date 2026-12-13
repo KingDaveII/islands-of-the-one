@@ -9,7 +9,7 @@ Owned by OPERATIONS. The server as it stands: hosting, access, network, backups,
 | Staging | Live since 2026-10-08 (M0), on an sslip.io hostname |
 | Deploys | Automatic on every push to main after CI; a manual run with a commit SHA rolls back. Since 2026-10-17 (#65) the upload and the start retry a dropped SSH connection up to 3 times, and only one deploy runs on the VPS at a time. The start screen shows the deployed build (`build <sha> · <date>`, plus the server's build when it differs) |
 | Backups | Nightly on-host dumps, 7 days kept. No off-site copy, restore never tested |
-| Monitoring | None beyond the deploy job's `/health` check |
+| Monitoring | None beyond the deploy job's `/health` check. An uptime check for the home server is designed (see Monitoring, #164, decided 2026-12-11): prepared, not installed, alert channel not chosen |
 | Domain | sslip.io until the friends alpha, then an own domain |
 | Production | Not set up |
 | Art generation | PixelLab (Apprentice subscription, David's account, renews on the 15th of each month), run from ART's art jobs in Claude Code. The token exists only as PIXELLAB\_API\_TOKEN in the Claude Code environment; the repo's .mcp.json only references it. Nothing runs on the VPS or the home server for art |
@@ -31,7 +31,7 @@ A small VPS with Docker and the Compose v2 plugin. It is shared, so every change
 
 ## Home server
 
-David's own machine at home, behind DS-Lite (no public IPv4). It runs the Satisfactory dedicated server (players reach it through the VPS relay) and a set of home services. It hosted the G1.1 local art-generation spike; since local generation was shelved (2026-10-14), nothing from the game project runs here. Hardware checked on 2026-10-13 (G1.0, read-only).
+David's own machine at home, behind DS-Lite (no public IPv4). It runs the Satisfactory dedicated server (players reach it through the VPS relay) and a set of home services. It hosted the G1.1 local art-generation spike; since local generation was shelved (2026-10-14), nothing from the game project runs here, except the staging uptime check once David installs it (see Monitoring). Hardware checked on 2026-10-13 (G1.0, read-only).
 
 | Item | Value |
 | --- | --- |
@@ -97,6 +97,82 @@ If the root volume gets tight, the checkpoints go first; record that here.
 - **What it does not cover:** losing the VPS or its disk, because the dumps sit on the same machine.
 - **Restore:** steps are in DEPLOY.md, but no restore has been tested yet. A backup counts as done once there is an off-site copy and a successful test restore is recorded here.
 
+## Monitoring
+
+David's decision (2026-12-11, ticket #184): no hosted uptime service; a small check runs on the home server. It asks staging's `/health` once a minute, and alerts David's phone when staging is down. It also warns when a disk fills up. The script is `tools/islands-uptime/islands-uptime.sh` with a systemd service and timer beside it (to be added to the repo by lead-dev; until it is there, nothing here can be installed). Nothing in the repo names the staging host: it lives only in an env file on the home server.
+
+**What "down" means.** One check is down when `/health` gives no answer within 10 s (connect, TLS, DNS or timeout), answers anything but HTTP 200 (redirects are not followed), or the body lacks `"status":"ok"`. Staging counts as down after 3 checks in a row (about 3 minutes) and as up again after 2 good ones in a row. A deploy restarts the server and may trip this; if deploys cause alerts, raise `FAIL_AFTER` to 5.
+
+**No alert storms.** One message per change of state, never one per failed check:
+
+| Event | Message | Repeats |
+| --- | --- | --- |
+| Staging goes down | "Staging DOWN", with the reason (no answer, HTTP code, not ok); no address or URL | A reminder "still down, for 3 h 10 min" every `REMIND_SECS` (default 3 h) |
+| Staging answers again | "Staging recovered", with how long it was down | Once |
+| A disk reaches `DISK_WARN_PCT` (default 85 %) | "Disk / 87 % used" | A reminder every day; "back to normal" once it falls under the warning level minus 5 points |
+| Daily heartbeat | "Still watching. Staging is up." at the first run after `HEARTBEAT_HOUR` (default 9, local time; `off` disables) | Once a day |
+
+A state change is recorded only after the message was delivered, so a failed delivery is retried on the next run and the run exits non-zero (visible in `systemctl status`). A home-internet outage therefore cannot produce a false "down" alert later: it cannot send, and once the line is back staging answers.
+
+**Where things live (home server).** None of it is in the repo.
+
+| What | Where |
+| --- | --- |
+| Script | `/usr/local/bin/islands-uptime`, copied from the repo |
+| Settings and secrets | `/etc/islands-uptime/env`, owner `islands-uptime`, mode 600; the script refuses to run if the mode is looser. It is a shell-style `KEY=value` file |
+| State (counts, last alert, heartbeat day) | `/var/lib/islands-uptime/`, mode 700 |
+| Runs as | a system user `islands-uptime` without a login shell; a systemd timer every minute (`OnCalendar=*:*:00`), service `Type=oneshot` with `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp` and `StateDirectory`; cron works too but gives no `systemctl status` |
+
+Env file keys:
+
+| Key | Meaning |
+| --- | --- |
+| `STAGING_HEALTH_URL` | The full `/health` URL of staging. Required. The one place the host lives |
+| `NOTIFY_CHANNEL` | `ntfy`, `telegram` or `webhook` (the channel is David's open question below); then `NTFY_URL`, or `TELEGRAM_TOKEN` and `TELEGRAM_CHAT_ID`, or `WEBHOOK_URL`. Tokens reach curl on stdin, never on a command line |
+| `FAIL_AFTER`, `OK_AFTER`, `TIMEOUT`, `REMIND_SECS` | 3, 2, 10 (seconds), 10800 |
+| `DISK_PATHS`, `DISK_WARN_PCT`, `DISK_REMIND_SECS` | Paths on the home server (default `/`), 85, 86400. Disks are read every 10th minute |
+| `VPS_DISK_CMD` | Optional: a command that prints the VPS disk use in percent (see below) |
+| `HEARTBEAT_HOUR` | 9, or `off` |
+
+**The VPS disk.** The home server sees only its own disks. The VPS disk (Docker images, the Postgres volume, the dumps) can be read in one of three ways; which one is David's choice (Questions for David). The script has the hook ready: `VPS_DISK_CMD` is run when set, and its output must be a number. Not set means only the home server's disks are checked.
+
+- **A. The home server asks over SSH (recommended).** A new key whose only right is one command: in the VPS user's `authorized_keys`, `restrict,command="df --output=pcent / | tail -1"` before the key. The key sits on the home server, never in GitHub and never the deploy key. The address and port live in `VPS_DISK_CMD` in the env file. This changes the VPS's access rules, so it follows the Access rule: test from a second session.
+- **B. The VPS pushes.** A cron job on the VPS sends its own warning to the same channel. Needs a messaging token on the VPS, and a full or dead VPS cannot warn about itself.
+- **C. Skip it.** The deploy job fails when the disk is full, which is a late sign.
+
+**Install (David, once).** Placeholders in angle brackets are yours to fill; nothing real goes in the repo.
+
+1. Make the user and the directories: `sudo useradd --system --home-dir /var/lib/islands-uptime --shell /usr/sbin/nologin islands-uptime`, then `sudo install -d -o islands-uptime -m 700 /var/lib/islands-uptime` and `sudo install -d -m 755 /etc/islands-uptime`.
+2. From a checkout of the repo: `sudo install -m 755 tools/islands-uptime/islands-uptime.sh /usr/local/bin/islands-uptime`, and the two unit files into `/etc/systemd/system/`.
+3. Make the env file empty, then edit it: `sudo install -m 600 -o islands-uptime /dev/null /etc/islands-uptime/env` and `sudoedit /etc/islands-uptime/env`. First lines: `STAGING_HEALTH_URL="https://<staging host>/health"`, `NOTIFY_CHANNEL=<channel>` and that channel's key (the channel is one `notify` function in the script, so a change is one more branch). Look at `df -h` on the machine and set `DISK_PATHS="/ <the Docker volume's mount point>"`.
+4. Test it (next block) before enabling the timer.
+5. `sudo systemctl daemon-reload`, then `sudo systemctl enable --now islands-uptime.timer`.
+
+**Test (David).** Before the timer, and again after any change:
+
+1. `sudo -u islands-uptime /usr/local/bin/islands-uptime --test-notify`: one message must reach the phone.
+2. `sudo -u islands-uptime /usr/local/bin/islands-uptime --dry-run`: prints `health: ok` and one line per disk, sends nothing, writes no state. A wrong URL shows as `FAIL (no answer ...)`.
+3. A forced failure, in a scratch state directory so the real state stays clean (the three runs stand in for three minutes of failed checks; the last one must send "Staging DOWN"; the next two good runs must send "Staging recovered"):
+
+```bash
+T=$(mktemp -d) && sudo chown islands-uptime "$T"
+for i in 1 2 3; do sudo -u islands-uptime env STATE_DIR="$T" FORCE_FAIL=1 /usr/local/bin/islands-uptime; done
+for i in 1 2; do sudo -u islands-uptime env STATE_DIR="$T" /usr/local/bin/islands-uptime; done
+```
+
+4. The disk warning: `sudo -u islands-uptime env STATE_DIR="$T" DISK_WARN_PCT=1 /usr/local/bin/islands-uptime --disks` must send "Disk / ... % used" (works only if `DISK_WARN_PCT` is not set in the env file). Then `rm -r "$T"`.
+5. After enabling: `systemctl list-timers islands-uptime.timer` shows the next run, `journalctl -u islands-uptime -n 20` shows what it did. The log carries no URL, token or address.
+
+**What the check needs to stay alive.**
+
+- The home server on, with its internet line up: if it is down or offline nothing is sent, and the only sign is a missing morning heartbeat. A check on the check by a third party would need a hosted service, which David ruled out; the heartbeat is the accepted substitute. Keep the timer enabled (`systemctl is-enabled islands-uptime.timer`) and the machine on power that survives a short cut if possible.
+- Its own outbound HTTPS to staging and to the channel: no inbound port, so DS-Lite does not matter.
+- The channel's account or token staying valid: if it is revoked, delivery fails every minute and `systemctl status islands-uptime` shows failed. After a token change edit the env file; no restart is needed, it is read on each run.
+- Free space for its state (a few small files), a correct clock (`timedatectl`), and `curl`, `flock` and `df` (all in a stock Ubuntu 24.04).
+- The script is not a deploy artifact: after a change in the repo David copies it again (step 2).
+
+**When an alert arrives.** Open staging's `/health` in the phone's browser. A deploy running in Actions explains a short outage. Otherwise follow Runbooks: Check the stack, then rollback. A disk warning on the VPS: `docker system df` and the backup volume first; on the home server, the ComfyUI checkpoints go first (Home server).
+
 ## Runbooks
 
 All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-the-one/blob/main/docs/DEPLOY.md); this is the index.
@@ -109,6 +185,7 @@ All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-th
 | GitHub is down and a rollback is needed | On the VPS: set `IMAGE_TAG` in `deploy.env` to an image still on the host, run `deploy.sh --no-pull` (DEPLOY.md, Rolling back) |
 | Check the stack | `deploy.sh --status` and `deploy.sh --logs 100` as the deploy user, or open `https://<staging host>/health`. The start screen shows which client build is live and, if it differs, the server's |
 | Take, list or restore a backup | DEPLOY.md, Backups |
+| An uptime alert arrives on the phone | Monitoring, When an alert arrives |
 | Locked out of SSH | Provider rescue system: mount the disk, fix `sshd_config` or `authorized_keys`, reboot |
 
 ## Ops TODOs
@@ -116,7 +193,7 @@ All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-th
 - [ ] Measure free memory with both stacks running; if it is tight, ask MAIN for memory limits in the compose file.
 - [ ] Decide and set up an off-site backup copy, for example a nightly pull to the home server through WireGuard, or object storage.
 - [ ] Run a test restore into a scratch database and record the date here.
-- [ ] Monitoring: an external uptime check on `/health` with an alert to David's phone, and a disk-space warning.
+- [ ] Monitoring (#164): the check on the home server is designed (Monitoring). Open: lead-dev adds `tools/islands-uptime/` (script, service, timer) and runs shellcheck; David chooses the alert channel and the VPS disk method (Questions for David), installs and tests it, then this item is ticked and the Status row updated.
 - [ ] Record the provider firewall and ufw state, so this tab matches the server.
 - [ ] Check that the VPS installs security updates automatically.
 - [ ] Move staging to an own domain during the friends alpha: DNS record, then update `STAGING_DOMAIN`, `DEPLOY_HOST` and `DEPLOY_KNOWN_HOSTS` (the host-key line is tied to the hostname).
@@ -131,6 +208,8 @@ All commands are in [docs/DEPLOY.md](https://github.com/KingDaveII/islands-of-th
 Asked by OPERATIONS; three were answered on 2026-12-07.
 
 - **Docker storage on the home server (2026-10-14), still open:** Docker images land on the root volume while the separate Docker volume sits almost empty. OPERATIONS offered to find out why and move Docker's storage location, and suggested `docker builder prune`. David wants storage tidy and persistent; the fix waits on the server's disk layout.
+- **Alert channel for the uptime check (2026-12-13), open:** how should the phone be alerted: ntfy (free phone app, a secret topic name, no account), a Telegram bot (a new bot token and your chat id), or a webhook into something you already use? The script has one function for it.
+- **VPS disk warning (2026-12-13), open:** A (home server asks over SSH with a new key limited to one `df` command), B (the VPS sends its own warning) or C (skip it)? A is recommended; see Monitoring.
 - **Dependabot security updates:** on since 2026-12-07 (David). Fix PRs open automatically and run CI like any other PR.
 - **IPv6 on the home server:** checked 2026-12-07 (David): the router shares no IPv6 port for the machine and independent port sharing is off, so the home services are not reachable from the internet over IPv6. The one sharing is SSH over IPv4.
 - **PixelLab renewal reminder:** set up 2026-12-07 as a claude.ai scheduled task, on the 13th of each month at 09:36 Berlin time, two days before the renewal.
