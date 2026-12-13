@@ -114,6 +114,11 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   `softlock.angleDeg` (15°) for right-stick presets, `softlock.leftStickAngleDeg` (20°) for the
   Left-stick preset, both in `tuning.json`. With no enemy in the angle the aim is just the move
   direction; with no movement the previous aim is kept.
+- The soft lock is offered **hostile enemies only** (GAME DESIGN, #317; [`combat.md`](combat.md) §8,
+  "Spawns, exits and non-hostiles"): a non-hostile enemy never takes the aim or the reticle, however
+  near, and a lock held on one that stands down lets go like a lock on one that is gone. It is
+  offered again the tick it is hostile. Direct aim (right stick, mouse, a dragged touch button) can
+  still point at it. The touch buttons' soft lock (§6) takes the same list, so the same rule holds.
 - The soft lock never touches the **dodge**: a dodge rolls in the raw move direction (the sim's
   rule; aim is only its fallback when standing still).
 - Mouse aim is unchanged and always direct. Which one aims is decided by the **active device** (§5):

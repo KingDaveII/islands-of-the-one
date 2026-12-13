@@ -354,6 +354,9 @@ that is absent on an enemy that does not use it, so a run without them hashes as
   does to it is its family's answer (CH-1, UN-2). Until a family brings a non-hostile behaviour, a
   non-hostile enemy **stands**: it finishes materializing, slides with a push, never attacks, and drops a
   hit reaction (flinch, stagger, hold) on its next tick. The autopilot leaves non-hostiles alone.
+  The client's **soft lock skips non-hostiles** (#341; `sampleContext` in `apps/client/src/game/session.ts` offers
+  it hostile enemies only, the autopilot's test, for the pad and the touch buttons alike), so one never takes the
+  aim or the reticle, and it is offered again the tick it is hostile; free aim at it still works. No sim rule.
   The client draws it by [`readability.md`](readability.md) §2d (#340): the stand-down mark over it in the
   poise bar's place (`apps/client/src/render/enemyMarks.ts`, read from `hostile` every frame, so it comes
   and goes in one frame), no poise bar, no telegraph pose or ground decal, no stagger marks, and its sprite

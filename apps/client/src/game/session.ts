@@ -89,14 +89,18 @@ export class Session {
     return this.run.state.slowmo > 0 ? this.run.params.perfect.slowmoScale / 1000 : 1;
   }
 
-  /** What the input sampler needs from the world: enemy offsets (soft lock) and the input context. */
+  /**
+   * What the input sampler needs from the world: enemy offsets (soft lock) and the input context. The soft lock is
+   * offered hostile enemies only (combat.md §8, controls.md §3; the autopilot's test): a non-hostile one never takes
+   * the aim or the reticle, on the pad or on touch, and a lock held on one that stands down lets go.
+   */
   private sampleContext(): SampleContext {
     const s = this.run.state;
     const p = s.player;
     const soft = this.run.tuning.softlock;
     return {
       enemies: s.enemies
-        .filter((h) => h.core > 0 && h.action !== 'spawn')
+        .filter((h) => h.core > 0 && h.action !== 'spawn' && h.hostile !== false)
         .map((h) => ({ id: h.id, dx: (h.x - p.x) / SUB, dy: (h.y - p.y) / SUB })),
       context: s.context,
       softLockDeg: this.controls.softLockDeg(soft),
