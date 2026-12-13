@@ -254,6 +254,10 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-13 | #347: `faded.openingBare` in `guestbook.json` reads "I was {a|an} {ground}." as LORE proposed; no visible change today, tested with a vowel-initial fixture Ground | Content / guestbook | MAIN |
+| 2026-12-13 | #346: `window.__iot.startRun` takes a `playtest` argument (autopilot, speed, hold) set on the session as it is made; the smoke's two runs use it and fail if the hold was first asked on any tick but 0, so the main run's hash is the same on every run (3212477704 for seed 1298); the smoke's `/api` calls send `x-iot-protocol` | Tools / smoke | MAIN |
+| 2026-12-13 | #346: a mid-run tuning edit that leaves the run's tuning unchanged (an F2 edit of `run.encounter` alone) writes no `tuningChanges` entry; no replay changes, the sim is untouched | Combat / tuning | MAIN |
+| 2026-12-13 | #346: the capture-phase order of `handleKeyEventsOnce` is proven by a quick-press check in the smoke (Chrome), not in Vitest; six key events in a frame fire Phaser's listener eleven times without it | Client input | MAIN |
 | 2026-12-13 | #343: the start screen's guard (`ui.startGuardMs`) also drops LOG OUT by Esc or Circle; a click or tap and every other press stay unguarded. Every key and pad press there takes one path (`StartScene.press` → `guardStartPress`, the guarded set is `GUARDED_START_PRESSES`) (builds #332) | Controls / client | MAIN |
 | 2026-12-13 | #342: `PROTOCOL_VERSION` is 10. The client names its protocol in the `x-iot-protocol` header on every `/api` call; a field added to an answer is optional and is sent only to clients at or past the protocol that added it, because the guards refuse unknown keys | API / protocol | MAIN |
 | 2026-12-13 | #342: `lost` on a run end's items is the finds not credited, whole (eaten Rations do not reduce it); it is a reported number with no ledger row; a run settled before #342 has none and no backfill is made (builds #331) | Runs / inventory | MAIN |
