@@ -418,7 +418,10 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   of `run.encounter` (or Reset) while a run plays is the next run's: the client hands the running run
   the edited tuning with the run's own encounter put back (`keepEncounter` in
   `apps/client/src/game/encounter.ts`, used by `Session`), every other edited number applies live and
-  is recorded as ever, and the F2 row's tooltip says so. (The sim itself would take such a change,
+  is recorded as ever, and the F2 row's tooltip says so. An edit that leaves the run's tuning as it is
+  (only `run.encounter` changed, or a Reset of nothing) is no change for this run: `Session` sets
+  nothing and the record gets no `tuningChanges` entry (#346; an entry setting the tuning the run
+  already has replays the same with or without it). (The sim itself would take such a change,
   `setRunTuning`: the remaining rooms would play the new encounter's waves in the old room order. A
   record holding one still replays; the client no longer makes one.)
   - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.

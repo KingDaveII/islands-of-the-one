@@ -1,10 +1,13 @@
+import { defaultTuning } from '@iot/shared';
 import { hashRunState, replayRun, setHostile, SUB } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import type { SampleContext } from './controls.js';
 import { softLockPick } from './gamepad.js';
 import { TouchInput, touchSample } from './touchInput.js';
 import { ABILITY_CONTROLS, touchLayout } from './touchLayout.js';
+import { choose } from './encounter.js';
 import { Session } from './session.js';
+import { tuningStore } from './tuningStore.js';
 
 /** The autopilot plays, so the sampler is never read. */
 const controls = {
@@ -51,6 +54,65 @@ describe("a playtest's hold (#333)", () => {
     session.update(1000 / 60 + 1);
     expect(session.state.tick).toBe(1);
     session.dispose();
+  });
+});
+
+describe("a playtest's start (#346)", () => {
+  it('has the autopilot, the speed and the hold in place before the first step', () => {
+    const asked: number[] = [];
+    const started = new Session(1298, 'hookblade', controls, undefined, undefined, {
+      autopilot: {},
+      speed: 5,
+      hold: (state) => {
+        asked.push(state.tick);
+        return state.tick >= 300;
+      },
+    });
+    for (let i = 0; i < 200; i++) started.update(40);
+    started.dispose();
+    // The hold was asked before tick 0 was played, and the run stopped on its tick.
+    expect(asked[0]).toBe(0);
+    expect(started.state.tick).toBe(300);
+    // The autopilot played every tick: the same state as a session given it by hand before its first update.
+    expect(started.hash()).toBe(play(1000 / 60, 300, 1).hash());
+    // None of it is in the record.
+    expect(hashRunState(replayRun(started.run.record).state)).toBe(started.hash());
+  });
+});
+
+describe('a tuning edit while a run plays (#316, #346)', () => {
+  const FRAME = 1000 / 60 + 1;
+
+  it("an edit of the encounter alone sets nothing and writes no entry; another edit is recorded with the run's encounter", () => {
+    tuningStore.reset();
+    const session = new Session(1298, 'hookblade', controls);
+    session.autopilot = {};
+    try {
+      for (let i = 0; i < 60; i++) session.update(FRAME);
+      const params = session.run.params;
+      // The F2 select, then Reset: the run keeps its encounter, so neither changes its tuning.
+      tuningStore.set(choose(tuningStore.get(), 'nutshells'));
+      tuningStore.reset();
+      expect(session.run.record.tuningChanges).toEqual([]);
+      expect(session.run.params).toBe(params);
+      for (let i = 0; i < 60; i++) session.update(FRAME);
+      // A number edited with the encounter: recorded, on the run's own encounter.
+      const edited = choose(tuningStore.get(), 'nutshells');
+      tuningStore.set({ ...edited, softlock: { ...edited.softlock, angleDeg: edited.softlock.angleDeg + 7 } });
+      const tick = session.state.tick;
+      expect(session.run.record.tuningChanges.map((c) => [c.tick, c.tuning.run.encounter, c.tuning.softlock.angleDeg])).toEqual([
+        [tick, 'cave', defaultTuning.softlock.angleDeg + 7],
+      ]);
+      // The same edit again is no change either.
+      tuningStore.set(structuredClone(tuningStore.get()));
+      expect(session.run.record.tuningChanges).toHaveLength(1);
+      for (let i = 0; i < 60; i++) session.update(FRAME);
+      expect(session.run.params.run.encounter).toBe('cave');
+      expect(hashRunState(replayRun(session.run.record).state)).toBe(session.hash());
+    } finally {
+      session.dispose();
+      tuningStore.reset();
+    }
   });
 });
 

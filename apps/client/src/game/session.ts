@@ -24,6 +24,27 @@ import { tuningStore } from './tuningStore.js';
 const TICK_MS = 1000 / TICK_HZ;
 const MAX_STEPS_PER_FRAME = 5;
 
+/**
+ * How a playtest's run starts (`window.__iot.startRun`'s last argument): set on the session as it is made, so before
+ * its first step. The autopilot then plays from tick 0 and the hold is asked before tick 0, whatever frame the
+ * run's scene starts on (#346). Pacing and the input's source only, never part of the record.
+ */
+export interface PlaytestStart {
+  autopilot?: AutopilotOptions;
+  speed?: number;
+  hold?: (state: RunState) => boolean;
+}
+
+/** Whether two values of plain data (a tuning) say the same, whatever the order of their keys. */
+function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) !== Array.isArray(b)) return false;
+  const ka = Object.keys(a);
+  if (ka.length !== Object.keys(b).length) return false;
+  return ka.every((k) => k in b && sameData((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]));
+}
+
 export interface Snapshot {
   x: number;
   y: number;
@@ -63,7 +84,12 @@ export class Session {
     rooms: readonly RoomTemplate[] = roomTemplates,
     /** The consumable slots as the server filled them from the pack (absent: a run the server doesn't know, slots empty). */
     items?: ItemSlot[],
+    /** A playtest's start: in place before the first step. */
+    playtest?: PlaytestStart,
   ) {
+    if (playtest?.autopilot) this.autopilot = playtest.autopilot;
+    if (playtest?.speed !== undefined) this.speed = Math.max(0, playtest.speed);
+    if (playtest?.hold) this.holdWhen = playtest.hold;
     // One weapon per run: it is part of the run config and never changes mid-run.
     const tuning = tuningStore.get();
     this.run = createRun({ seed, tuning, rooms: [...rooms], weapon, ...(items ? { items } : {}) });
@@ -72,7 +98,13 @@ export class Session {
     // and `run.encounter` only for the next run (#316, docs/design/combat.md §9).
     const encounter = currentEncounter(tuning);
     this.unsubscribe = tuningStore.subscribe((t) => {
-      if (this.run.state.status === 'playing') setRunTuning(this.run, keepEncounter(t, encounter));
+      if (this.run.state.status !== 'playing') return;
+      const kept = keepEncounter(t, encounter);
+      // An edit that leaves the run's tuning as it is (only `run.encounter` changed, and the run keeps its own) is no
+      // change for this run: nothing is set and the record gets no `tuningChanges` entry (#346). A replay is the
+      // same with or without such an entry, since it would set the tuning the run already has.
+      if (sameData(kept, this.run.tuning)) return;
+      setRunTuning(this.run, kept);
     });
   }
 

@@ -4,7 +4,7 @@ import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, typ
 import { Controls } from '../game/controls.js';
 import { promptTarget } from '../game/interact.js';
 import { serverRuns } from '../game/serverRun.js';
-import { Session } from '../game/session.js';
+import { Session, type PlaytestStart } from '../game/session.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { fitUi, fitWorldView, viewInUi, type Rect as ViewRect, type UiFit, type WorldFit } from '../game/view.js';
 import { Palette } from '../palette.js';
@@ -55,6 +55,8 @@ export interface GameData {
   serverRun?: RunStartResponse;
   /** Signed in, why the server refused the run's start (#333): it plays on its own, and the results screen says so. */
   notCounted?: string;
+  /** Playtests only (`window.__iot.startRun`): the autopilot, the speed and the hold the session starts with (#346). */
+  playtest?: PlaytestStart;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -89,6 +91,7 @@ export class GameScene extends Phaser.Scene {
   private serverRun: RunStartResponse | undefined;
   /** Why the server refused this run's start, when it did: the results screen's "Not counted: …" (#333). */
   private notCounted: string | undefined;
+  private playtest: PlaytestStart | undefined;
   /** The input log went to the server (once: at the end of the run, or when the scene shuts down first). */
   private settled = false;
   /** The touch layer (M2 Task 10): the stick, LIGHT, HEAVY, DODGE, the Haul's arc, the item slots, USE and the gear. */
@@ -116,6 +119,7 @@ export class GameScene extends Phaser.Scene {
     this.rooms = data.rooms;
     this.serverRun = data.serverRun;
     this.notCounted = data.notCounted;
+    this.playtest = data.playtest;
     this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
@@ -144,7 +148,7 @@ export class GameScene extends Phaser.Scene {
     const rooms = this.rooms;
     const templates = rooms ? roomTemplates.filter((t) => rooms.includes(t.name)) : roomTemplates;
     const items = this.serverRun ? runItems(this.serverRun.slots) : undefined;
-    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates, items);
+    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates, items, this.playtest);
     this.world = new WorldRenderer(this, this.worldLayer, juice, () => tuningStore.get().anim);
     this.fx = new Fx(this, this.worldLayer, this.hudLayer, juice, (x, y) => this.toUi(x, y));
     // Words over the world are UI px, placed at their projected world position (readability.md §4).
