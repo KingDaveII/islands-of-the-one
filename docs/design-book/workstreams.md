@@ -254,6 +254,9 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-13 | #341: the client's soft lock skips non-hostile enemies, pad and touch alike, through one filter in `sampleContext`; a held lock on an enemy that stands down lets go; direct aim still reaches one; no sim change (builds #317) | Combat / controls | MAIN |
+| 2026-12-13 | #340: the stand-down mark is drawn (`render/enemyMarks.ts`): a 1 px V of 5 pixels with its outline (7×5), the outline's bottom row 3 world px above the top opaque row of the enemy's resting animation, so it holds still through the idle breath and the hit frame; no mark during spawn-in | Client / rendering | MAIN |
+| 2026-12-13 | #340: a non-hostile enemy draws no poise bar, no ground decal, no stagger marks and no telegraph pose, and holds its flip (also when pushed); two palette names, `standDown` and `standDownOutline`, for existing colours | Client / rendering | MAIN |
 | 2026-12-13 | #338: content validators that name items or words take them as refs from the set being checked, never from shipped data, so `content:check --dir` checks a directory against its own `items.json` and `words.json`; the registry's `reads` field is gone | Content pipeline | MAIN |
 | 2026-12-13 | #338: when a referenced content file is broken, an ids-only reader falls back in this order: the set's valid file, the shipped data, the ids the broken file still names, then "not checked"; the two script files need full entries and still wait | Content pipeline | MAIN |
 | 2026-12-13 | #338: root `engines.node` is `>=22.15` (for `module.registerHooks`); the root `content:check` script uses `pnpm -C packages/shared exec`, which drops the stray `undefined` line | Engineering | MAIN |
