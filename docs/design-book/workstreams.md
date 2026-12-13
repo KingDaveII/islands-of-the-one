@@ -254,6 +254,9 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-13 | #164, #163: the home-server scripts live in `tools/islands-uptime/` and `tools/islands-backup-pull/`; their tests run in `pnpm check` (Vitest project `tools`, against loopback listeners and stub tools) and skip without bash, curl or flock; shellcheck is run by hand, it is not a repo dependency | Operations tooling | MAIN |
+| 2026-12-13 | #164, #163: both scripts share one `notify` block word for word (a test compares them); the webhook channel posts form fields `title` and `message`; a setting in the environment wins over the env file (not URLs, `SRC` or channel keys); wrong settings exit 2 and send nothing | Operations tooling | MAIN |
+| 2026-12-13 | #163: a pulled dump is verified by a full read (`pg_restore --file=/dev/null`), not `--list`, which accepts a dump whose data is cut off; the pull never prunes while a stored copy is damaged or gone, and skips dumps dated in the future | Backups | MAIN |
 | 2026-12-13 | #347: `faded.openingBare` in `guestbook.json` reads "I was {a|an} {ground}." as LORE proposed; no visible change today, tested with a vowel-initial fixture Ground | Content / guestbook | MAIN |
 | 2026-12-13 | #346: `window.__iot.startRun` takes a `playtest` argument (autopilot, speed, hold) set on the session as it is made; the smoke's two runs use it and fail if the hold was first asked on any tick but 0, so the main run's hash is the same on every run (3212477704 for seed 1298); the smoke's `/api` calls send `x-iot-protocol` | Tools / smoke | MAIN |
 | 2026-12-13 | #346: a mid-run tuning edit that leaves the run's tuning unchanged (an F2 edit of `run.encounter` alone) writes no `tuningChanges` entry; no replay changes, the sim is untouched | Combat / tuning | MAIN |
