@@ -3,6 +3,7 @@ import {
   API_PREFIX,
   ApiErrorCode,
   ApiRoute,
+  clientProtocol,
   DEFAULT_CLAY_TONE,
   isClayTone,
   isAwaySeenRequest,
@@ -25,6 +26,7 @@ import {
   isRemembrance,
   isWritFeedRequest,
   isWritNameRequest,
+  PROTOCOL_HEADER,
   validateKindledName,
   validatePassword,
   validateUsername,
@@ -57,6 +59,7 @@ import { accounts, kindled, type Account, type KindledRow } from '../db/schema.j
 import { createHolding, type HoldingResult } from '../holding/index.js';
 import { canReachStore, createInventory, moveItems } from '../inventory/index.js';
 import { createRuns, type RunResult } from '../runs/runs.js';
+import { itemsFor } from '../runs/settle.js';
 
 /**
  * The HTTP JSON API under /api (docs/design/accounts.md). Every route, body
@@ -418,7 +421,11 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
     if (!k) return fail(reply, 404, ApiErrorCode.NoKindled, 'This account has no Kindled yet.');
     if (!isRunEndRequest(req.body))
       return fail(reply, 400, ApiErrorCode.BadRequest, 'Malformed request.');
-    return runReply(reply, await runs.end(k.id, req.body, now()));
+    // `lost` on the settled items goes only to a client that says it knows it (an older page's guard refuses it).
+    const result = await runs.end(k.id, req.body, now());
+    if (!result.ok) return runReply(reply, result);
+    const items = itemsFor(result.value.items, clientProtocol(req.headers[PROTOCOL_HEADER]));
+    return runReply(reply, { ok: true, value: { ...result.value, items } });
   });
 
   // The holding (docs/design/holding.md). Every route settles the active action first,

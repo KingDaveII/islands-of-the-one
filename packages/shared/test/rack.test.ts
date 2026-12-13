@@ -48,9 +48,10 @@ describe('RACK_TEXT', () => {
     expect(ApiErrorCode.NotReady).toBe('not-ready');
     // A run's start refuses a weapon not taken from the rack (#272): a new error code, not a breaking change.
     expect(ApiErrorCode.NotTaken).toBe('not-taken');
-    // The rack in the holding answer was a breaking wire change (8); #204's slots in the inventory answer made it 9
-    // (pinned with its reason in consumables.test.ts). Bump both pins with the next change.
-    expect(PROTOCOL_VERSION).toBe(9);
+    // The rack in the holding answer was a breaking wire change (8); #204's slots in the inventory answer made it 9,
+    // the protocol header and a run end's `lost` 10 (#342; pinned with its reason in consumables.test.ts). Bump both
+    // pins with the next change.
+    expect(PROTOCOL_VERSION).toBe(10);
   });
 });
 
