@@ -198,7 +198,7 @@ A boarding room is a ship's deck; its rail is the room's wall, and it is where t
 
 ## 2d. A non-hostile enemy (ART's answer to #318, 2026-12-12)
 
-An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a delivering Malakh, later an unstruck Glowing Shell) must read at a glance as **"this will not attack"**. The look is the same for every family and holds whatever a family decides it does when struck, and whatever the soft lock does with it (#317, #217, #218 are open and nothing here depends on them). It uses no new sheet, no new token and no signal colour.
+An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a delivering Malakh, later an unstruck Glowing Shell) must read at a glance as **"this will not attack"**. The look is the same for every family and holds whatever a family decides it does when struck, and whatever the soft lock does with it (#317 is decided, see "Soft lock and aim"; #217 and #218 are open and nothing here depends on them). It uses no new sheet, no new token and no signal colour.
 
 **What changes**
 
@@ -215,7 +215,7 @@ An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a deli
 
 **Turning hostile again** (`setHostile(e, true)`, or a delivering Malakh struck): the mark goes in **one frame**, with no fade and no flash, on the first tick `hostile` is absent. From then on the enemy is drawn as any hostile: the poise bar returns if it has taken damage, and the next thing it shows is its own pink wind-up, which is the only warning the player needs. The mark returns the same way, in one frame, if it is made non-hostile again. A kill or a leave removes it with the body.
 
-**Soft lock and aim.** The look does not decide whether a non-hostile enemy can be locked (#317). If it can, the pad reticle snaps onto it as on any enemy and the mark stays unchanged under the reticle; if it cannot, nothing about the mark changes.
+**Soft lock and aim.** Decided (#317, 2026-12-12, `game-design.md` → Combat → Movement and aim): the soft lock skips non-hostile enemies, so the pad reticle never snaps onto one and nothing about the mark depends on a lock. Free aim at it still works and a hit on it reads as any hit (point 4). The reticle snaps back to it, mark unchanged, the frame it is hostile again.
 
 **Engine proposal for `lead-dev`:** a `standDownMark` shape in `pixelShapes.ts` (the 5 × 3 chevron with its outline) and a read of `EnemyState.hostile` in `world.ts` (see the dev issue). No contract change: `hostile` is already on `EnemyState`.
 
