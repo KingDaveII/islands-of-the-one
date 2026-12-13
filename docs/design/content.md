@@ -327,7 +327,7 @@ line parser:
   "slots": { "epithet": { "kind": "epithet-lower" }, "ground": { "kind": "ground" }, "label": { "kind": "label" }, "name": { "kind": "tiles" } },
   "faded": {
     "openingVirtue": { "who": "faded", "text": "I was {a|an} {epithet} {ground}." },
-    "openingBare": { "who": "faded", "text": "I was a {ground}." },
+    "openingBare": { "who": "faded", "text": "I was {a|an} {ground}." },
     "keeping": ["… three lines …"],
     "waiting": ["… three lines …"],
     "thanksOwn": { "who": "faded", "text": "I'd like to thank whoever came back." },
