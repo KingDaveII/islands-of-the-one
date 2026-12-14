@@ -303,6 +303,21 @@
    "date": "2026-12-14",
    "session": "2026-12-14-1415",
    "palette": null
+  },
+  {
+   "file": "thread-lofts-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "2e18c116-d09d-4de2-a154-e60d9efa5054",
+   "seed": 4284,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "steep stone stair between tall brick buildings, open lofts with long pale thread shrouds hanging and swaying, bundles of thread, weavers at looms, a basket of pale rind strips",
+   "verdict": "Good: shrouds hanging in rows over a stair, thread hanks, a loom, weavers in wool wraps, a basket of rind, lamp. Stone buildings look European; weavers have ordinary skin (right: they are Scattered).",
+   "placement": "Thread Lofts (good)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
   }
  ]
 }

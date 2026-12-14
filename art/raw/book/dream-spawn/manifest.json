@@ -141,5 +141,37 @@
    "placement": "ok",
    "verdict": "pick: blank slab, light ring, puddles"
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "washed-scribe-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "979048f7-109a-432b-9534-a52b9b18ef62",
+   "seed": 4286,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "one huge kneeling figure of grey unfired clay bent over a flat slab, torso a flat clay slab with streaks of running water, face a smooth wet patch with no eyes, nose or mouth, shadow a small puddle, shallow water in a quiet pale stone courtyard",
+   "verdict": "MEETS the text: a huge grey clay figure kneeling over a slab, water running down its face and chest, a puddle for a shadow, pale courtyard. The face has a brow and open mouth (water pouring), not quite blank; the slab carries faint scratches at the edge (look at 3x).",
+   "placement": "Washed Scribe (check the slab at 3x)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  },
+  {
+   "file": "last-gardener-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "ac498e91-4655-4bbb-8d28-1999666ba6c0",
+   "seed": 4287,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "one huge standing gardener of hedge and wood: robe of leaves kelp-green and dripping on one side, black charred and glowing orange on the other, a ring of clipped hedge for a crown, pruning hooks for hands, blank leafy face; terraced garden",
+   "verdict": "MEETS the text: the robe half green and dripping, half charred with glowing embers, hedge crown, pruning shears for hands, leafy blank face, terraced garden under pale haze. Hands are shears rather than hooks.",
+   "placement": "Last Gardener (best)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  }
  ]
 }

@@ -251,6 +251,36 @@
    "date": "2026-12-14",
    "session": "2026-12-14-1415",
    "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  },
+  {
+   "file": "seal-ship-pro-344x192-b-retake.png",
+   "tool": "create_image_pro",
+   "job_id": "e618b172-20c3-4d1e-8bb4-6b879e44c9d3",
+   "seed": 4281,
+   "generations_charged": 10,
+   "size_and_options": "344x192 palette",
+   "prompt": "one broad black ship only, small in the frame; bitumen-black hull, high stern stepped like a ziggurat, bronze ram, one mast, one pale sail, a tall bronze-banded stone cylinder as tall as the mast at the bow; level mist floor",
+   "verdict": "Good: one broad black ship, whole in the frame, a bronze ram, a bronze-banded stone cylinder upright at the bow, one pale sail, terraced stern rails, mist floor. The stern is galleon-like rails more than a ziggurat; one mast with square-ish sail.",
+   "placement": "the seal-ship (best ship of both rounds)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  },
+  {
+   "file": "name-barque-pro-344x192-b-retake.png",
+   "tool": "create_image_pro",
+   "job_id": "be6c3740-27c6-4b72-99b9-e4170f82fcac",
+   "seed": 4282,
+   "generations_charged": 10,
+   "size_and_options": "344x192 palette",
+   "prompt": "one large deep dark ship, small in the frame so all three masts fit; hull wound in hundreds of pale strips, three masts, stern cabin with amber lanterns, carved dark prow figure with rope legs",
+   "verdict": "Masts and sails all inside the frame, mist floor, amber lanterns at the stern. Fails: a European three-masted galleon with a bowsprit; the hull strips are not visible; the figure is a red smear.",
+   "placement": "check before use (European galleon)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
   }
  ]
 }

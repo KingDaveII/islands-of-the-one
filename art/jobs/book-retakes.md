@@ -1,6 +1,6 @@
 # Art job book-retakes: retakes where no candidate met the text (#428)
 
-Session 2026-12-14-1415, ART DIRECTION. Budget 50 generations; 46 charged (14 pictures: 1 pro flash 6, 3 pro 30, 10 pixen). Follows `book-art-costs.md`. Each retake changed one named thing in the words (new seeds only because each is a new subject). Raw files are in the folders of the jobs they retake (manifest key `retakes_428`, each with a `placement`), the board is `art/raw/book/retakes/contact.png`, the picture-by-picture verdicts are in a "Retakes (#428)" block of each job file.
+Session 2026-12-14-1415, ART DIRECTION. Round 1: budget 50 generations; 46 charged (14 pictures: 1 pro flash 6, 3 pro 30, 10 pixen). Follows `book-art-costs.md`. Each retake changed one named thing in the words (new seeds only because each is a new subject). Raw files are in the folders of the jobs they retake (manifest key `retakes_428`, each with a `placement`), the board is `art/raw/book/retakes/contact.png`, the picture-by-picture verdicts are in a "Retakes (#428)" block of each job file.
 
 | Item of the issue | Outcome | File |
 |---|---|---|
@@ -25,3 +25,29 @@ Session 2026-12-14-1415, ART DIRECTION. Budget 50 generations; 46 charged (14 pi
 - "Unfired clay" works for a portrait in pixen 256 in red as well as grey; pro flash 128 ignores it (tan skin).
 - Fire-Husk: the word "shell" (also "eggshell") draws a conch or an egg; "a flame-shaped sculpture of thin cracked bone-grey plates ... tip curling inward like the tip of a fern frond" held.
 - Pro with the palette drew Chokhmah's ribs as land and the blank slabs without marks, and the Tevah's barn roof.
+
+## Round 2 (45 generations allowed, 44 charged, 17 pictures: 3 pro at 10, 14 pixen at 1)
+
+Updates to the table above: the rows "not reached" below are now retaken or explained. Files are in the folders of the jobs they retake (`retakes_428`); board of all 31 retakes: `art/raw/book/retakes/contact.png`.
+
+| Item | Outcome | File |
+|---|---|---|
+| Seal-ship | Retaken (pro), good: one broad black ship whole in the frame, ram, stone cylinder at the bow; stern rails more galleon than ziggurat | `ships-and-weapons/seal-ship-pro-344x192-b-retake.png` |
+| Name-barque | Still failing: masts inside the frame now, but a European three-masted galleon; strips not seen | `ships-and-weapons/name-barque-pro-344x192-b-retake.png` (check before use) |
+| Sleeper islands as land | Judged good enough, not retaken (Netzach c, Chesed b, Chokhmah c read as land) | |
+| Thread Lofts | Retaken, good | `daily-life-malkhut/thread-lofts-pixen-384x216-a-retake.png` |
+| Creation beats 1 and 2 | Skipped: no wording found that is not an empty field of light (pixen fails there; pro would need 10 each and the Creation has no object to hold) | |
+| Writ fed with glass | Fair: an orb instead of a slab | `script-1/writ-fed-with-glass-pixen-384x216-a-retake.png` (check) |
+| Gathering, goodbye | Not reached | |
+| Kesh with clay skin | Still failing: ordinary tan skin | `script-1/kesh-clay-pixen-384x216-b-retake.png` (check) |
+| Crack toward Malkhut without a castle | Retaken, good (stepped mud-brick city; two rings; brown tone) | `script-1/crack-to-malkhut-pixen-384x216-b-retake.png` |
+| Figurehead of carved wood | Still failing twice: a living girl, a living child. Say "a ship's prow" with no human shape next time | `unwritten/figurehead-alone-pixen-128-d-retake.png`, `-e-retake.png` do not place |
+| Washed Scribe | Retaken, meets the text | `dream-spawn/washed-scribe-pixen-384x216-a-retake.png` |
+| Last Gardener | Retaken, meets the text | `dream-spawn/last-gardener-pixen-384x216-a-retake.png` |
+| Quarry's four layers under the haze | Retaken (pro), meets the text | `shards/quarry-layers-pro-344x192-b-retake.png` |
+| Kilns, Governor's hall | Retaken, good | `malkhut-places/kilns-...-a-retake.png`, `governor-hall-...-a-retake.png` |
+| Tav stele without its letter | Half: a mark at the foot, blue water | `malkhut-places/tav-stele-pixen-384x216-a-retake.png` (check) |
+| Hearth square mosaic from above | Fair: radial basins | `malkhut-places/hearth-mosaic-above-pixen-256-a-retake.png` |
+| Rim-eye with lid shut | Still failing: eye open | `yesod/rim-eye-pixen-128-c-retake.png` do not place |
+| Oath as a ring; the Breaking under pale haze | Not reached | |
+| Single haze-diver | Retaken, meets the text: bare clay-grey head, plain wrap, sack, glowing fog. Naming the bare head and wrap (no "diver", no "dive") removed the mask | `daily-life-holding-and-sea/haze-diving-pixen-384x216-d-retake.png` |

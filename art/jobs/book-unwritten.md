@@ -35,3 +35,15 @@ Totals: 24 generations spent of 40 (14 pixen + 1 pro). Not made, for time and a 
 Retakes: `blank-captain-alone-b` (reworded: 'no eyes, no nose and no mouth', 'arm and hem missing, replaced by a drifting cloud of lavender and dusk-violet light in the same shape') fixed the face and the gap; `figurehead-alone-c` (reworded to 'ship's figurehead object, whole body dark carved wood, rope legs') fixed the living-man look only in part.
 
 Pink check: no signal pink or white hit-flash used. No lettering seen in any picture; no mark could be read as Old Letters. The Captain's brow dent is a plain dent.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed. Raw files in `art/raw/book/unwritten/`, entries under `retakes_428` in its manifest; board `art/raw/book/retakes/contact.png`.
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `figurehead-alone-pixen-128-d-retake.png` | create_image_pixen, 1 | one carved wooden figure, whole body dark weathered carved wood with grain, robed saint shape with faded blue and ochre paint, rope legs, one rope arm, ship prow ornament | Fails: a living girl standing on a block, holding a pole; only the clothes are wood-coloured. | failed, do not place |
+| `figurehead-alone-pixen-128-e-retake.png` | create_image_pixen, 1 | one stiff carved wooden ship prow ornament, roughly hewn dark log carved into a robed shape, wooden knob head with a painted line mouth, rope legs | Fails: a living child sits on a log wrapped in rope. A figure word draws a person; say "a ship's prow" with no human shape. | failed, do not place |

@@ -22,3 +22,14 @@ Made 6 of 7 shots (11 pictures); woodcutter 1 candidate, others 2-3 fewer than p
 - do not place: quarry-layers (right layers, but a starry night sky).
 - No marks resembling writing seen. Not tried: a retake of quarry-layers with the haze floor and no sky (10).
 - Text did not say: what the four layers look like to the eye, how a Shard looks whole, what trees grow on it, whether a quarry is a hole in the top or a cut in the side.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed. Raw files in `art/raw/book/shards/`, entries under `retakes_428` in its manifest; board `art/raw/book/retakes/contact.png`.
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `quarry-layers-pro-344x192-b-retake.png` | create_image_pro, 10 | cut-away side view of one quarry in a floating island of stone: four horizontal layers (pale weathered surface, dense dark grey stone, stone streaked with bone-white ore, soft warm glowing marrow-coloured stone); stepped cut with small quarrymen; mist floor, lavender haze overhead | MEETS the text: four clear layers in order, bone-white ore streaks, a glowing marrow layer, a stepped cut with tiny workers and cranes; no starry sky; pale haze. It is a floating cross-section, so it reads as a cut in the side, not a hole in the top. | quarry-layers (best) |

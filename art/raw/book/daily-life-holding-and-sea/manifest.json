@@ -509,6 +509,21 @@
    "date": "2026-12-14",
    "session": "2026-12-14-1415",
    "palette": null
+  },
+  {
+   "file": "haze-diving-pixen-384x216-d-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "6c83d976-7707-415c-86f8-75b9675b17d9",
+   "seed": 4296,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "one person wading waist-deep in thick glowing white-lavender fog: statue person of grey unfired clay with a bare round head, no hat or hood, matte grey-ochre cracked skin, amber freckle lights, plain grey sailcloth wrap tied at the waist, lumpy sack on one shoulder tied with a knotted cloth strip",
+   "verdict": "MEETS the text: one person, bare clay-grey head with two amber freckle lights, plain wrap, the sack tied with a knotted strip, waist-deep in glowing lavender fog with ripples. The sky is a flat grey bar, no skiff or bell. Skin reads as light bronze-grey more than cracked clay.",
+   "placement": "single haze-diver (best)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
   }
  ]
 }

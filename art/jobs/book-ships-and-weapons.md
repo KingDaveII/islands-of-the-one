@@ -58,3 +58,10 @@ Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/
 | File | Tool, generations | Prompt (changed part) | Verdict | Placement |
 |---|---|---|---|---|
 | `tevah-pro-344x192-b-retake.png` | create_image_pro, 10 | one huge long ship only, side view: very long deep dark hull like a floating barn, a steep peaked barn-roof over the whole deck, the entire hull wound bow to stern in one pale cloth strip, three tall masts, plain pale sails, amber lanterns; in a level floor of pale cream and lavender mist | Good: one ship, long dark hull with a barn-roof deck, the hull wound in one long pale strip, three masts, amber lights, pale mist floor. Still a three-masted square-rigger rig and cropped at the top of the masts. | best ship; the tevah |
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `seal-ship-pro-344x192-b-retake.png` | create_image_pro, 10 | one broad black ship only, small in the frame; bitumen-black hull, high stern stepped like a ziggurat, bronze ram, one mast, one pale sail, a tall bronze-banded stone cylinder as tall as the mast at the bow; level mist floor | Good: one broad black ship, whole in the frame, a bronze ram, a bronze-banded stone cylinder upright at the bow, one pale sail, terraced stern rails, mist floor. The stern is galleon-like rails more than a ziggurat; one mast with square-ish sail. | the seal-ship (best ship of both rounds) |
+| `name-barque-pro-344x192-b-retake.png` | create_image_pro, 10 | one large deep dark ship, small in the frame so all three masts fit; hull wound in hundreds of pale strips, three masts, stern cabin with amber lanterns, carved dark prow figure with rope legs | Masts and sails all inside the frame, mist floor, amber lanterns at the stern. Fails: a European three-masted galleon with a bowsprit; the hull strips are not visible; the figure is a red smear. | check before use (European galleon) |

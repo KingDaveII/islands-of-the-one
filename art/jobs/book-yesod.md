@@ -25,3 +25,14 @@ Best: `wardens-hut-pixen-384x216-a`, `carved-eyes-pixen-384x216-a`, `rim-restore
 Do not place: `road-to-yesod-pixen-640x360-a` (two rings, European boats, dark floor). Weak: both rim-eyes (eye drawn open, lid not shut), the wheel-tooth (reads as a ring).
 No script-like marks on any picture; the stele face is blank.
 Not done: two shots (stele and Herald second candidate, diver second). Text not enough to draw: how the Herald looks at Yesod (gold cord, halo from the art brief only); Gugal's ink and age; the shape of the rim-eye's cut word (not drawn); the divers' gear; what the wardens and clerks wear.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed. Raw files in `art/raw/book/yesod/`, entries under `retakes_428` in its manifest; board `art/raw/book/retakes/contact.png`.
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `rim-eye-pixen-128-c-retake.png` | create_image_pixen, 1 | one brass eye the size of a dinner plate in a worn stone rim, heavy brass eyelid pulled completely closed over it, no pupil visible | Fails the text: the lid is a half-open brass cap over a wide green open eye with a pupil. A shut lid is not drawn when the eye is named. | failed, do not place |
