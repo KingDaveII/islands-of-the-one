@@ -683,7 +683,7 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-2000 | create_image_pro | 10 | book retakes: yesod rim-eye rim-eye-pro-128-g0-3-r442 (#442) | #447 |
 | 2026-12-14-2000 | create_image_pro | 10 | book retakes: unwritten figurehead figurehead-pro-128-i0-3-r442 (#442) | #447 |
 | 2026-12-14-2000 | create_image_pro | 10 | book retakes: secrets l5 ten cities b (#443) | #447 |
-| 2026-12-14-2000 | create_image_pro | 10 | book retakes: script-2 ... l6 shard rising b (#443) | #447 |
+| 2026-12-14-2000 | create_image_pro | 10 | book retakes: secrets l6 shard rising b (#443) | #447 |
 | 2026-12-14-2000 | create_image_pro | 10 | book retakes: endgame seam city c (#443) | #447 |
 | 2026-12-14-2000 | create_image_pixen | 1 | book retakes: game-in-pictures telegraph e (#443) | #447 |
 | 2026-12-14-2000 | create_image_pixen | 1 | book retakes: game-in-pictures telegraph f (#443) | #447 |
