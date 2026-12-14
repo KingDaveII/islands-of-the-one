@@ -29,19 +29,15 @@ Sources: `docs/design-book/lore-and-setting.md` 16.1 Lore objects, 16.2 Sparkgla
 
 ## Results
 
-Planned 14 shot groups; made all, 40 pictures, **40 generations** (40 pixen at 1 each; no pro call). Balance before 962 (other tasks spent alongside, so differences are not this job's). Contact sheet `art/raw/book/lore-objects/contact.png` (every picture at 1x, the shot's name under each; the files are raw).
+Every prompt in the manifest is exact (copied from the calls as sent). Planned 14 shot groups; made all, 40 pictures, **40 generations** (40 pixen at 1 each; no pro call). Balance before 962 (other tasks spent alongside, so differences are not this job's). Contact sheet `art/raw/book/lore-objects/contact.png` (every picture at 1x, the shot's name under each; the files are raw).
 
 Best two: `writ-tablet-in-clay-hands-pixen-256-a.png` (the tablet scene), `writ-back-seal-band-pixen-128-a.png` (tower, bowls, hands, circle, no letters). Also good: codex-shelf-tablets, kallistos-chart, talent-strongbox, hookblade b, plot-seal b, rim-band b, odd-catch-shoe, twisted-log.
 
-**Do not place (4):** cylinder-seal a (script-like glyph rows on the seal and its rolled strip), plot-seal a (script-like ring and a six-pointed star), cipher-leaf a (drew a tree leaf; banned word), rubbing a (a grey box, not a rubbing). Also weak, not for use: deep-glass a (a fist), hookblade a (no hook), raft-trace-plank a (stone slab), rim-band a (tray with stylus).
-**Check before use (5):** tablet-scrap a (faint rows of washed marks), unpicked-veil-strip a (small stitched marks that could read as glyphs), counting-bead a (rivets, hint of ticks), sealed-gin a (the band is a tiny photograph-like strip of scenes, not the seal's pictures), keelmaul a (double claws not in the text).
+**Do not place (10):** cylinder-seal a (script-like glyph rows on the seal and its rolled strip), plot-seal a (script-like ring and a six-pointed star), unpicked-veil-strip a (two rounded glyph-like marks mid-strip, seen at 4x), cipher-leaf a (drew a tree leaf; banned word), rubbing a (a grey box, not a rubbing), and the five that contradict the text: deep-glass a (a fist), hookblade a (no hook), raft-trace-plank a (stone slab, no notches), rim-band a (tray with stylus, no band), keelmaul a (double claws not in the text).
+**Check before use (7):** tablet-scrap a (faint rows of washed marks), counting-bead a (rivets, hint of ticks), sealed-gin a (the band is a tiny photograph-like strip of scenes, not the seal's pictures), writ-post a (a ring-and-dot symbol on the top face), plot-seal b (a small hexagon sigil at the centre), odd-catch-bell a (small five-pointed stars on the body), writ-back-seal-band a (under the band two mirrored curled ornaments with small hooked figures, cupped-hand-like but unclear; the band is two rows of lens-shaped bowls with a post mid-band, not exactly tower, bowls, hands, circle). None of these is lettering.
 
 Old Letters: no prompt asked for letters; no picture marked "place" shows a letter-like shape. The tower-bowls-hands-circle band reads as pictures, not script.
 
 What the tools did: pixen read "wedge marks" nowhere (not used); "bulls and wings" and "ring round the band" still drew script-like rows (the seal, the plot seal). "Leaf" drew a tree leaf. "Fist-sized" drew a fist. A scene-like strip appears when "tiny pressed pictures" is asked on a bead.
 
 What the text did not say enough to draw (for LORE): how the Concord seal's pictures look carved (tower tiers, bowl shapes, the cupped hands); what a Writ post looks like; what a raft trace looks like in its own hand (not drawn); what a rubbing looks like on the stele; what the shell's turning light does; how a keelmaul is shaped (haft length, head); what a codex tablet shows on its face.
-
-## README row (for `art/jobs/README.md`)
-
-`| book-lore-objects | Book art: the lore objects (Writ and post, seal band, tiles, Veil strip, Shamur, odd catches, glass, weapons, materials, codex shelf) | 40 gen, 40 pixen pictures, 4 "do not place" | art/jobs/book-lore-objects.md |` (match the column order of the neighbouring rows).

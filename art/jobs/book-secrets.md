@@ -28,7 +28,7 @@ Parameters: pixen `no_background=false`, `view="side"` (shot 1 `high top-down`),
 | 16 | dev-item-tiers | Item descriptions (three glass chips, warmer each) | pixen 256x128 | 1 |
 | 17 | dev-liars | Reliable-sounding liars (two scholars, two blank tablets) | pixen 384x216 | 1 |
 
-Planned: 2 pro (20) + 15 pixen (15) = 35; 5 for retakes. Prompts are in `manifest.json` per picture.
+Planned: 2 pro (20) + 15 pixen (15) = 35; 5 for retakes. The exact prompt of every picture, with parameters and seed, is in `manifest.json`.
 
 (Results, verdicts and generations charged are filled in below as made.)
 
@@ -36,17 +36,17 @@ Planned: 2 pro (20) + 15 pixen (15) = 35; 5 for retakes. Prompts are in `manifes
 
 Made: 17 shots, 18 pictures (one retake, liars-b), 36 generations (2 pro at 10, 16 pixen at 1), budget 40. Not made: second seeds. Time, not budget, was the limit: the 8 job slots were full of other tasks and about half the submits were refused (free) and repeated.
 
-Prompts (full text in each call; the shape): every Kindled was written "a clay statue person with matte dry grey-ochre unfired clay skin, hairline cracks, calm dark eyes and a few faint amber points of light on the cheeks"; tablets, slabs, scrolls and the Pillar's face were written "blank, flat, no face"; the One is not in any picture. L5 asked for ten points and many lines; L4 asked for a house-and-figure fading into haze.
+Prompts (exact text in `manifest.json`; the shape): every Kindled was written "a clay statue person with matte dry grey-ochre unfired clay skin, hairline cracks, calm dark eyes and a few faint amber points of light on the cheeks"; tablets, slabs, scrolls and the Pillar's face were written "blank, flat, no face"; the One is not in any picture. L5 asked for ten points and many lines; L4 asked for a house-and-figure fading into haze.
 
 | File | Charged | Verdict |
 |---|---|---|
 | `l4-fading-plot-pro-palette-344x192-a` | 10 | MEETS: houses and a lone figure dissolve into haze dither; on palette. Small, plain. |
-| `l5-sutures-map-pro-palette-344x192-a` | 10 | MEETS the idea (a body-shaped island chain, joined bright points); count of ten and lettered routes not shown. |
+| `l5-sutures-map-pro-palette-344x192-a` | 10 | DO NOT PLACE: body-shaped island chain with joined points, but not ten, no cities or routes: a wrong count. |
 | `l1-coast-body-pixen-384x216-a` | 1 | MEETS: five finger headlands, a round hollow; dark sky. |
-| `l1-bone-ore-pixen-128x128-a` | 1 | CHECK BEFORE USE: a literal bone on a dark ball. |
+| `l1-bone-ore-pixen-128x128-a` | 1 | DO NOT PLACE: a literal bone on a dark ball; contradicts bone-ore. |
 | `l2-thread-lens-pixen-384x216-a` | 1 | MEETS, strong: lens over a blank tablet, amber threads out of the door. |
 | `l3-pillar-chained-pixen-384x216-a` | 1 | MEETS, strong: chained stone pillar, blank head, smith at its foot. |
-| `l6-shard-rising-pixen-640x360-a` | 1 | CHECK BEFORE USE: rising tilted island toward a lit tower; European lighthouse and beam. |
+| `l6-shard-rising-pixen-640x360-a` | 1 | DO NOT PLACE: rising island right, but the lit beacon is a European lighthouse with a beam. |
 | `l7-washed-tablets-pixen-384x216-a` | 1 | MEETS, strong: Kindled with a broken blank slab in a basin. |
 | `l8-lights-into-one-pixen-384x216-a` | 1 | MEETS: ring of figures, threads into one glow; figures brown not grey. |
 | `l9-mirror-pixen-384x216-a` | 1 | MEETS, strong: Kindled and a reflection with huge pale eyes. |
@@ -59,8 +59,6 @@ Prompts (full text in each call; the shape): every Kindled was written "a clay s
 | `dev-liars-pixen-384x216-a` | 1 | DO NOT PLACE (superseded: no tablets, an accusation scene). |
 | `dev-liars-pixen-384x216-b` | 1 | MEETS: two scholars, two blank tablets, Kindled between. |
 
-Placement: do not place `dev-liars-...-a`; check before use `l1-bone-ore`, `l6-shard-rising`, `dev-choir-hand`, `dev-trace`. Per-file `placement` in `manifest.json`.
+Placement: do not place (4) `dev-liars-...-a`, `l1-bone-ore`, `l5-sutures-map`, `l6-shard-rising`; check before use (2) `dev-choir-hand`, `dev-trace` (dashes only); the other 12 ok. L5 and L6 need retakes. Per-file `placement` in `manifest.json` names the book section.
 
 Text did not say enough to draw: the Narrator and the First Who Fled have no look (never shown; drawn as a light and a walker); how bone-ore, the Thread-Lens or the Washed Tablet look; what the "constellation" looks like (ten cities, 22 routes) as a picture; L7 and L8 are moments of reading/doctrine with no place; the mirror's reflection ("the Firstborn Form's eyes") is drawn as huge pale eyes.
-
-README row: `| book-secrets | Secrets and reveals (L1-L9) and the mystery devices; 2 create_image_pro + 16 pixen, 36 generations, 18 raw pictures | #417 | `art/raw/book/secrets/` |`
