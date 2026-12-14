@@ -1,0 +1,128 @@
+{
+ "job": "book-script-4",
+ "task": "#410",
+ "budget": 36,
+ "charged_total": 31,
+ "balance_before": 1079,
+ "balance_after": 962,
+ "note": "balance difference includes other tasks; own count is 31",
+ "shots": [
+  {
+   "file": "painted-hand-pro-palette-344x192-a.png",
+   "tool": "create_image_pro",
+   "gen": 10,
+   "seed": 4101,
+   "job": "8cd77c4f-5522-4cc4-9a6e-5e1b88815ddf",
+   "pick": "best: hand, shell, figure, ridged walls",
+   "placement": "14.17 Room 3"
+  },
+  {
+   "file": "home-again-pixen-384x216-a.png",
+   "tool": "create_image_pixen 384x216",
+   "gen": 1,
+   "seed": 4201,
+   "job": "d04f8a8c-a060-42cd-8c54-ab3c105689e6",
+   "pick": "weak: grey water, post is a candle",
+   "placement": "do not place (use pro b)"
+  },
+  {
+   "file": "home-again-pro-palette-344x192-b.png",
+   "tool": "create_image_pro",
+   "gen": 10,
+   "seed": 4202,
+   "job": "cc26a096-21be-4fa9-86da-7d5ec385f066",
+   "pick": "good: one island, mist floor, field, basket, buds",
+   "placement": "14.15 Scene"
+  },
+  {
+   "file": "second-cave-mouth-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 4301,
+   "job": "3f1c9f07-a118-4da6-812e-d01e8aa4687b",
+   "pick": "good: rib-ridge cliff, mouth, two traces",
+   "placement": "14.17 Scene; traces are tiny dashes/sail, check before use"
+  },
+  {
+   "file": "wet-house-shell-trough-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 4401,
+   "job": "d942e511-06cb-4a26-a3df-10623660bd26",
+   "pick": "good; hanging tablets drawn as faces/masks",
+   "placement": "14.19; tablets read as faces, check before use"
+  },
+  {
+   "file": "weighing-balance-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 4501,
+   "job": "a5cca81d-3c6c-484c-b856-76403de84754",
+   "pick": "good; beam level not dipped",
+   "placement": "14.18"
+  },
+  {
+   "file": "surfacing-shard-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 4601,
+   "job": "ed0ec997-f5dc-4c24-ac29-89b281a47cec",
+   "pick": "good, one rock steaming, star-like flakes",
+   "placement": "14.16 surfacing Shard"
+  },
+  {
+   "file": "nutshell-room-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 4701,
+   "job": "cc17bd95-1ef6-40ba-97c5-8c1ffe0a5077",
+   "pick": "fair: shell and pack right, ridges are a vault not a keel",
+   "placement": "14.17 Room 1"
+  },
+  {
+   "file": "shared-rock-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 4901,
+   "job": "15ce9c3f-ae05-4ae9-9335-0e9be8f2d50c",
+   "pick": "fair: hooded figure with axe; mist is water-like; rock not softening",
+   "placement": "14.16 shared rock"
+  },
+  {
+   "file": "shell-hollows-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 5001,
+   "job": "0f43ce23-48ac-4400-98a4-1405772efe31",
+   "pick": "good: row of eight hollows; husks read as bright gems",
+   "placement": "14.17 Room 2"
+  },
+  {
+   "file": "light-surge-pixen-640x360-a.png",
+   "tool": "create_image_pixen",
+   "gen": 1,
+   "seed": 4801,
+   "job": "63ce36b2-9ebd-4f16-95ef-be39b57b2496",
+   "pick": "good: light bands, bowl rims, flakes; wooden boat with water reflections",
+   "placement": "14.17 on the way back"
+  },
+  {
+   "file": "rim-band-pixen-128x128-a.png",
+   "tool": "create_image_pixen 128 transparent",
+   "gen": 1,
+   "seed": 5101,
+   "job": "b85972c2-da8e-40a3-950e-52bce6b2ef65",
+   "pick": "failed: a brazier/shrine",
+   "placement": "do not place"
+  },
+  {
+   "file": "rim-band-pixen-128x128-b.png",
+   "tool": "create_image_pixen 128 transparent",
+   "gen": 1,
+   "seed": 5102,
+   "job": "10c2bb98-e110-4563-bd4e-62a06d6d777c",
+   "pick": "fair: reads as a stone well with a gold disc",
+   "placement": "14.15 rim-band, only as a small spot"
+  }
+ ]
+}
