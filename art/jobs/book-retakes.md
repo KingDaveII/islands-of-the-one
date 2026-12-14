@@ -51,3 +51,105 @@ Updates to the table above: the rows "not reached" below are now retaken or expl
 | Rim-eye with lid shut | Still failing: eye open | `yesod/rim-eye-pixen-128-c-retake.png` do not place |
 | Oath as a ring; the Breaking under pale haze | Not reached | |
 | Single haze-diver | Retaken, meets the text: bare clay-grey head, plain wrap, sack, glowing fog. Naming the bare head and wrap (no "diver", no "dive") removed the mask | `daily-life-holding-and-sea/haze-diving-pixen-384x216-d-retake.png` |
+
+## #444: Book art retakes 4: what #428 did not reach (session 2026-12-14-2000)
+
+ART DIRECTION. Budget given: 110 generations (the issue says 50). Raw files go in the folder of the job each retakes, named `...-r444.png`, manifest key `retakes_444`; board `art/raw/book/retakes/contact-444.png`. Wording changed, never only the seed.
+
+### Shot list (written before generating)
+
+| # | Item | Source | Earlier verdict | New wording (the one named change) | Tool |
+|---|---|---|---|---|---|
+| 1 | Creation beat 1: the One everywhere | L 1 | pixen drew two suns, stone, wells | not "a field of light": a picture made of things, wide soft overlapping curtains of cream-white glowing mist in layers | pixen 384x216 x3 |
+| 2 | Creation beat 2: the breath drawn in, the hollow opens | L 1 | stone tunnel, wells; `-d` weak ring, brown hole | the same mist curtains drawn toward the picture edges around one round opening of pale lavender haze, seen from above | pixen 384x216 x2, pro 344x192 x1 |
+| 3 | Gathering wood and stone | 14.2 | not made | clay person cutting a branch of a twisted dark tree, a heap of black stones and logs | pixen 384x216 x2 |
+| 4 | Goodbye to Kesh | 14.2 | not made | old hermit on a thin rock needle raising one hand, a clay person in a small patched skiff looking back | pixen 384x216 x2 |
+| 5 | Wing Remembrance | 14.0 | do not place | clay person tumbling through pale haze in a down-lined mantle and a torn strap harness | pixen 256 x2 |
+| 6 | Oath of the two hundred as a ring | L 2.2 | about 30 figures on two peaks, grey cloud sea | seen from high above, a ring of hundreds of tiny blank white figures on a round bare mountain top; pale haze | pixen 640x360 x2, pro 344x192 x1 |
+| 7 | The Breaking under pale haze | L 2.2 | pro had dark storm clouds | name the haze: cream and lavender haze overhead, light bands rising | pixen 384x216 x2 |
+| 8 | Clay skin on the students and the Spire's workers | L 2.2 | ordinary tan skin | close view of two or three figures, "a statue made of grey unfired clay", clothes named | pixen 384x216 x2 + x2 |
+| 9 | Sleeper islands as land | 12.3 | Chesed b only hints, Netzach c has a fist | land shaped as the body, no creature word, no knuckles | pixen 384x216 x3 |
+| 10 | Single Unwritten raider with tar and tablet | 5, 6.2 | d: orange trim, little tar, no tablet | tar named as thick black smears, a flat clay slab on a cord scratched with crossed lines | pixen 128 x3 |
+| 11 | Hearth mosaic as a descending spiral | 17.1 | radial basins | one spiral groove of gold tiles winding inward, no basins; pro as backup | pixen 256 x2, pro 256 x1 |
+| 12 | Behemoth alone; looks of the Three Withheld | | | waits for #426 | none |
+
+### Results (18 pictures, 27 generations: 1 pro at 10, 17 pixen at 1; balance not compared, other tasks spent meanwhile)
+
+Files carry `-r444`, each in the folder of the job it retakes (manifest key `retakes_444`); board `art/raw/book/retakes/contact-444.png`.
+
+| Item | Outcome | File (folder) | Placement |
+|---|---|---|---|
+| Creation beat 1 | Still failing as light, partly met: "curtains of mist" drew theatre drapes (a, do not place); "thin concentric rings of cream light spreading from one point, seen from above" gave an even abstract pattern with no stone or sun, but on a grey-green ground like a target (b) | `creation/the-one-everywhere-rings-pixen-384x216-b-r444.png`; `-a-r444.png` | b check before use; a do not place |
+| Creation beat 2 | Retaken, meets (pro, "flat diagram seen from above": a round hollow of lavender haze in a ring of cream light, thin curved lines drawn inward); reads as a lavender ball. The pixen try drew a stone well again | `creation/breath-hollow-opens-pro-344x192-f-r444.png`; `breath-hollow-opens-pixen-384x216-e-r444.png` | pro check before use; pixen do not place |
+| Gathering wood and stone | Retaken, meets: clay-skinned person cutting a twisted tree, logs, black stones | `script-1/gathering-wood-stone-pixen-384x216-a-r444.png` | ok |
+| Goodbye to Kesh | Fair twice: Kesh waves, skiff with pale sail; first has black side bars and a ledge, second a European boat and tan skin | `script-1/goodbye-kesh-pixen-384x216-a-r444.png`, `-b-r444.png` | check before use |
+| Wing Remembrance | Retaken, meets: grey clay person falling head first, torn strap harness streaming; no down-lined mantle | `script-1/remembrance-wing-pixen-256-b-r444.png` | ok |
+| Oath as a ring of two hundred | Retaken, meets: seen from above, a perfect ring of hundreds of tiny blank white figures on a round bare mountain top (pixen, "seen from high above ... hundreds of tiny identical"); pro not needed | `breaking/hermon-oath-ring-pixen-384x216-b-r444.png` | ok |
+| The Breaking under pale haze | Fair: split tower, bands of light, cream and mauve haze; sunburst rays, cumulus, broad battlemented tower | `breaking/breaking-pale-haze-pixen-384x216-c-r444.png` | check before use |
+| Clay skin on the students | Retaken, meets: grey matte-skinned student at the forge beside a near-blank white Watcher | `breaking/watchers-teach-metal-clay-student-pixen-384x216-c-r444.png` | ok (Watcher's face faint) |
+| Clay skin on the Spire's workers | First try failed (tan young workers, c, check before use); second held with "two workers, both adult men, statues made of grey unfired clay", forearms and hands named (d) | `breaking/spire-workers-clay-pixen-384x216-d-r444.png`, `-c-r444.png` | d ok (stone statues at the edges); c check before use |
+| Sleeper islands as land | Retaken twice, both meet as land: Chesed seen from above with a spine of knobs between two hills; Netzach as curved ridges (read as terraces) with town, cave, harbour; no creature, no fist | `cities/chesed-back-garden-pixen-384x216-c-r444.png`, `netzach-ribcage-land-pixen-384x216-d-r444.png` | ok (Chesed has thatched houses) |
+| Single Unwritten raider with tar and tablet | Tar and tablet both drawn for the first time. e: whole figure, tan face, round orange slab; f: half length, lavender-blue face, grey slab scored with crossed lines, hook cut off | `peoples/figure-unwritten-raider-e-tar-tablet-pixen-128-r444.png`, `-f-...-r444.png` | check before use |
+| Hearth mosaic as a descending spiral | Nearest so far: gold line winding in to a centre curl, tiles on brick; outer rings stay concentric | `malkhut-places/hearth-mosaic-spiral-pixen-256-b-r444.png` | check before use |
+| Behemoth alone; looks of the Three Withheld | Waits for #426 | | |
+
+### What these retakes taught (for the costs file)
+
+- "Curtains" (and probably "drapes") draws theatre drapes; "mist" in layers is not a Hollow. For the Creation's first beat, "thin concentric rings of cream light spreading from one point, seen from above" is the first wording with no object in it; its ground came out grey-green.
+- A hollow in pixen is a stone well; pro with "flat diagram seen from above" and the palette drew it as a plain lavender hollow in a ring of light.
+- "Seen from high above: one huge perfect ring of hundreds of tiny identical tall blank white figures ... on a round bare brown mountain top" at pixen 384x216 high top-down gave the oath ring in one try; the count is "hundreds", not two hundred.
+- Clay skin at figure size: only "two workers, both adult men, statues made of grey unfired clay" with forearms and hands named held; three young workers came out tan (the number and "adult men" were the change).
+- A raider with "thickly smeared with black tar" and "a flat grey clay slab on a cord scratched with crossed lines" drew both; "face a pale blurred smudge" gave a plain face, and naming the skin in haze colours gave a lavender-blue face.
+- The spiral mosaic: "one single spiral band winding inward ... a thin gold line running along the middle", with no basins named, gave a spiral line; basins in the wording caused the radial flowers.
+
+## #441: Book art retakes 1: the Kindled with clay skin (session 2026-12-14-2000)
+
+Budget for this task 110 generations (issue says 50); balance at the start 586. Raw files end in `-r441` and sit in the folder of the job they retake (manifest key `retakes_441`, each with a `placement`); board `art/raw/book/retakes/contact-441.png`. Tools per `book-art-costs.md`: pixen 256x256 for clay portraits, pixen 384x216 (`view=side`, `no_background=false`) for scenes, pixen 128 transparent for single figures. A retake changes one named thing in the words.
+
+Shot list (written before generating):
+
+| # | Item | Folder | Tool, size | What changes in the words | Seeds |
+|---|---|---|---|---|---|
+| 1-4 | Portraits Ash, Clay, Tide, Wing | kindled | pixen 256x256 | "head and shoulders portrait of an adult statue made of grey unfired clay" in place of pro flash 128 | 2 each (8) |
+| 5 | Wing figure | kindled | pixen 128 transparent, whole body | face lit, bare head, no hood; mantle named as a heavy pale wool cloak | 2-3 |
+| 6 | Waking on the raft | kindled | pixen 384x216 | the slab becomes "a flat grey clay tile with a plain smooth surface" (a slab drew a face); grown adult | 2-3 |
+| 7 | Taking a Name | kindled | pixen 384x216 | same tile; a black stone pillar for the Writ post, "chest-high, flat smooth front" | 2-3 |
+| 8 | A death and the waking at the post | kindled / script-6 | pixen 384x216 | a grown adult lying then sitting up, black pillar, no "post" word | 2-3 |
+| 9 | Kesh, figure size | script-1 | pixen 256x256 medium view (two-person trick: Kesh and a skiff) | "statue made of river-dark unfired clay" | 2 |
+| 10 | Tally untying the skiff, wide | script-3 | pixen 384x216 | "a statue made of red unfired clay", small in the frame beside the bandaged skiff | 2 |
+| 11 | Raft Pen | daily-life-malkhut | pixen 384x216 | name the two Kindled as statues of grey clay, skiffs "plain flat-sailed patch-skiffs" | 2 |
+| 12 | Harbour board's clerk | daily-life-malkhut | pixen 384x216 | wider view, quay and water in frame; clay skin per figure | 2 |
+| 13-14 | Sling, keelmaul in clay hands | ships-and-weapons | pixen 192x192 transparent | "a statue made of grey unfired clay" per b-retake; name the sling's cord and pouch loop | 2 each |
+| 15 | A visit to a holding | game-in-pictures | pixen 384x216 | two figures nearer, "statue made of grey unfired clay", bare round heads (no hoods) | 3 |
+| 16 | A party of clay figures | game-in-pictures | pixen 384x216 | b picks had faces slightly green; add "grey, not green" via wording; bare heads | 2 |
+
+## #442: Book art retakes 2: ships, weapons and objects (session 2026-12-14-2000)
+
+Budget 110 generations (issue said 50); the session cap is shared by four retake tasks. Files end in `-r442`, live in the folder of the job they retake (manifest key `retakes_442`), board `art/raw/book/retakes/contact-442.png`. Every item changes the words from the earlier prompt (read in each manifest); no prompt asks for letters or carving.
+
+**Shot list (written before generating).** Ships: pixen 384x216 `view=side`, highly detailed, opens with "one ... only"; pro 344x192 with the 28 colours. Items: pixen 128x128 transparent, `view=low top-down`, single-colour outline.
+
+| # | Item | Earlier failure | New wording (the one change) | Tool |
+|---|---|---|---|---|
+| 1 | Name-barque | European three-masted galleon twice (pro) | no ship-type word; "black timber hull wrapped in hundreds of narrow pale strips like a bandaged limb", flat-roofed crew house, amber glass lanterns | pro x1, pixen x2 |
+| 2 | Unwritten hull | funnel and wheelhouse (steam tug) | bare open deck, one bare mast, patched ragged sail, chains; nothing standing on the deck but the chained carved shape | pixen x2 |
+| 3 | The wreck (not a trawler) | `wreck-pixen-a` wheelhouse and portholes | text of 14.5 only: on its side across a black rock, snapped mast, slack grey strips | pixen x1 |
+| 4 | Figurehead | a living woman/girl/child, four times | "a ship's prow" timber, no body word; then a beast's head | pixen x3 |
+| 5 | Hookblade | hook only a notch | long pale blade whose tip bends back down into a fish-hook curl, as the concept | pixen x2 |
+| 6 | Keelmaul | double claws | rectangular head of three planks banded in iron, flat faces | pixen x2 |
+| 7 | Forge pieces | cauldrons, no anvil | one black stone block with a dull metal face on a stone floor; trough; two clay pots with leather tops | pixen x2 |
+| 8 | Cylinder seal | script-like rows | smooth stone cylinder, no carving named at all, beside a blank clay slab | pixen x3 |
+| 9 | Plot seal | script-like band, star | ring of ochre light, empty ring, one short plain line at the centre | pixen x2 |
+| 10 | Veil strip | two glyph-like marks | cloth strip, rows of plain stitches on one half, loose threads on the other | pixen x2 |
+| 11 | Rubbing | a grey box of slabs | a thin sheet of paper, dark charcoal grey, pale blank patch | pixen x2 |
+| 12 | Raft trace | no scratches visible | planks lashed, five short plain strokes | pixen x2 |
+| 13 | Writ fed with glass | an orb | glowing glass shards lying on a flat clay slab on a post | pixen x2 |
+| 14 | Tav stele | mark at the foot, blue water | one tall plain stone, face flat smooth, on a dry stone quay | pixen x2 |
+| 15 | Rim-eye, lid shut | eye open | a brass eye-shaped disc whose lid is a solid plate; no pupil | pixen x3 |
+
+## #443: Book art retakes 3: story beats and rules shown (session 2026-12-14-2000)
+
+Budget 110 generations (the issue's 50 replaced). Raw pictures only, saved into the folder of the job each retakes (names end `-r443`, manifest key `retakes_443`), board `art/raw/book/retakes/contact-443.png`. Each retake changes the words (earlier prompt and verdict read in the job's manifest first).
+
+Shot list (planned before generating): pro 344x192 with the palette (10 each): L5 ten cities and twenty-two routes as a Tree layout (rows of 1, 2, 2, 1, 2, 1, 1); L6 a rising Shard with the Beacon (the doorway wording, no tower); seam city across the tear; the lighting in the hearth square with the painting; the faded holding with four plots. Pixen 1 each: telegraph and dodge (boulder of plates, tucked rolling Kindled), hookblade from a distance, Wet House racked blank slabs (no faces), Room 2's dry hollows, the ebb over a Sleeper, the dive in the fog (bare clay head, plain wrap), the rim-eye being set, the Omen, the Keeping-Apart (faceless standing), the sailing map with the glow. Planned about 72; the rest kept for reworded second tries.
+
