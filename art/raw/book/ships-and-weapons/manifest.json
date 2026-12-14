@@ -282,5 +282,33 @@
    "session": "2026-12-14-1415 (round 2)",
    "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
   }
+ ],
+ "retakes_441": [
+  {
+   "file": "sling-in-hands-pixen-192x192-c-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 192x192 transparent",
+   "seed": 4461,
+   "prompt": "adult statue of grey unfired clay in a dark slate-grey tunic; right hand holds two leather cords ending in a small round leather pouch, round clay pellets in the other hand",
+   "generations_charged": 1,
+   "verdict": "Grey clay adult, cord and pouch held, pellet in hand. Pouch reads as a pendant.",
+   "placement": "check before use",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "keelmaul-in-hands-pixen-192x192-c-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 192x192 transparent",
+   "seed": 4462,
+   "prompt": "adult statue of grey unfired clay, slate tunic and leather apron; both cracked grey clay hands grip the long dark haft of a heavy maul, head a curved block of old ship timber banded in iron",
+   "generations_charged": 1,
+   "verdict": "Meets: grey adult, two hands on haft, banded head.",
+   "placement": "ok",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  }
  ]
 }

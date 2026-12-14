@@ -319,5 +319,47 @@
    "session": "2026-12-14-1415 (round 2)",
    "palette": null
   }
+ ],
+ "retakes_441": [
+  {
+   "file": "raft-pen-pixen-384x216-b-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 384x216 side",
+   "seed": 4441,
+   "prompt": "walled quay corner, plain patched skiffs, piles of curved pale plates, two dockhands haggling; in front two statues of grey unfired clay in undyed wool tunics, one holding a rope",
+   "generations_charged": 1,
+   "verdict": "Clay pair (grey, calm), piles, dockhands; skiffs have tall masts and European sails, wall battlemented; Kindled too large.",
+   "placement": "check before use",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "raft-pen-pixen-384x216-c-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 384x216 side",
+   "seed": 4442,
+   "prompt": "as b with furled low plain sails and two small distant clay statues",
+   "generations_charged": 1,
+   "verdict": "A tower, lateen skiffs, one tan person in the foreground.",
+   "placement": "do not place",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000",
+   "prompt_abridged": true
+  },
+  {
+   "file": "harbour-board-clerk-pixen-384x216-b-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 384x216 side",
+   "seed": 4451,
+   "prompt": "quay beside pale glowing water: tall wall of plain blank fired-clay tiles; clerk in fringed wool wrap presses one tile with both thumbs; beside him a statue of grey unfired clay holding a plain tile",
+   "generations_charged": 1,
+   "verdict": "Meets: clerk, blank tile wall, grey clay Kindled with freckles, water. Wall reads as brick.",
+   "placement": "ok",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  }
  ]
 }

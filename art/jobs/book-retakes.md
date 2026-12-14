@@ -123,6 +123,36 @@ Shot list (written before generating):
 | 15 | A visit to a holding | game-in-pictures | pixen 384x216 | two figures nearer, "statue made of grey unfired clay", bare round heads (no hoods) | 3 |
 | 16 | A party of clay figures | game-in-pictures | pixen 384x216 | b picks had faces slightly green; add "grey, not green" via wording; bare heads | 2 |
 
+Results (23 pictures, 23 pixen calls, 23 generations charged of 110; balance 586 at the start). Board: `art/raw/book/retakes/contact-441.png`. Every picture was opened and looked at. Files end in `-r441`, in the folder of the job they retake (manifest key `retakes_441`; prompts marked `prompt_abridged` are shortened there, the wording is in the table).
+
+| Item | Outcome | File (verdict) |
+|---|---|---|
+| Portrait Ash | Retaken, meets with the third wording: head bare, "ragged wool cloak with a wide flat collar". "Hood pushed back" and "hood hanging down behind" both drew the hood UP | `kindled/portrait-ash-pixen-256-c-r441.png` ok (a pale disc glows top left); `-a` check before use (hood up); `-b` do not place (tan, no lights) |
+| Portrait Clay | Retaken, meets: cool grey clay, amber freckles "clearly seen on both cheeks and the nose", apron, wrap | `kindled/portrait-clay-pixen-256-b-r441.png` ok; `-a` check before use (no lights) |
+| Portrait Tide | Retaken, meets | `kindled/portrait-tide-pixen-256-a-r441.png` ok |
+| Portrait Wing | Retaken, meets (lights faint) | `kindled/portrait-wing-pixen-256-a-r441.png` ok |
+| Wing figure | Retaken, meets: lit grey face, down-lined cloak, harness, boots (pixen 128 transparent, "bare head", "lit evenly") | `kindled/figure-wing-pixen-128-a-r441.png` ok |
+| Waking on the raft | Retaken, meets: clay adult on a pearly raft, plain tile with no face, bowl rims, haze. The tile word replaced "slab" | `kindled/raft-waking-pixen-384x216-b-r441.png` ok (floor reads as paving) |
+| Taking a Name | Retaken, fair: clay adult kneeling, thumb, amber glow, black pillar, boat; tile not seen, island wooded | `kindled/taking-a-name-pixen-384x216-b-r441.png` check before use |
+| A death and the waking at the post | The waking retaken: clay adult sitting up beside a black chest-high pillar with a flat front (not a candle or a signboard), hand on chest, boat. Reads young; sea and clouds. The death itself has no scene in the text | `kindled/death-waking-at-post-pixen-384x216-b-r441.png` check before use |
+| Kesh with clay skin at figure size | Fair, not met at 128: `-a` "dark river-brown" drew a tan man (do not place); `-b` "dark grey clay" is greyer, only half clay (check before use). Met knee-up at 256 | `script-1/kesh-clay-pixen-256-c-r441.png` ok (knee-up, not figure size); `script-1/kesh-figure-pixen-128-b-r441.png` check before use |
+| Tally untying the skiff, wide | Retaken, meets: red clay, freckles, bandaged skiff, egg-head pillar. A wider try (`-d`) lost the clay look | `script-3/tally-untying-skiff-pixen-384x216-c-r441.png` ok; `-d` check before use (skin) |
+| Raft Pen with clay skin | Still failing: `-b` has grey clay pair, but European masted skiffs and a battlemented wall; `-c` (furled low sails) drew a tower and lateen skiffs | `daily-life-malkhut/raft-pen-pixen-384x216-b-r441.png` check before use; `-c` do not place |
+| Harbour board's clerk | Retaken, meets: blank tile wall, clerk pressing a tile, grey clay Kindled with freckles, water | `daily-life-malkhut/harbour-board-clerk-pixen-384x216-b-r441.png` ok (wall reads brick) |
+| Sling in clay hands | Retaken, fair: grey clay adult, cord and pouch held | `ships-and-weapons/sling-in-hands-pixen-192x192-c-r441.png` check before use (pouch reads as a pendant) |
+| Keelmaul in clay hands | Retaken, meets | `ships-and-weapons/keelmaul-in-hands-pixen-192x192-c-r441.png` ok |
+| A visit to a holding | Retaken, meets: two grey clay figures with bare round heads, plot, stall, jetty | `game-in-pictures/visit-holding-pixen-384x216-b-r441.png` ok (faces blank, boat large) |
+| A party of clay figures | Retaken, fair: four bald ochre-grey figures with blade, cord, maul, one standing back | `game-in-pictures/party-room-pixen-384x216-c-r441.png` check before use (ochre, bare feet) |
+
+What these retakes taught (#441):
+
+- pixen 256 "adult statue made of grey unfired clay ... amber points of light like freckles" gave a clay portrait for all four Remembrances; "clearly seen on both cheeks and the nose" brought the lights out; "cool grey" removed the tan.
+- Any word for a hood (also "pushed back") draws it up: write "head bare" and a collar.
+- "Slab" drew a face or a mask; "a flat grey clay tile with a plain smooth surface" drew a plain tile. "A short chest-high black stone pillar with a flat smooth front" gave a pillar twice, not a candle or signboard (stacked blocks).
+- Single figures at 128 transparent keep clay skin when the face is named lit ("lit evenly"); Kesh's "river-brown" read tan, "dark grey" read greyer; at figure size the old man stays half clay.
+- Bare round heads and "plain undyed wool tunics" kept the visit and party figures clay-like and not hooded; faces go blank or ochre.
+- Raft Pen still draws European masted skiffs whatever sail is named; needs pro or a look from #426 for the Kindled patch-skiff.
+
 ## #442: Book art retakes 2: ships, weapons and objects (session 2026-12-14-2000)
 
 Budget 110 generations (issue said 50); the session cap is shared by four retake tasks. Files end in `-r442`, live in the folder of the job they retake (manifest key `retakes_442`), board `art/raw/book/retakes/contact-442.png`. Every item changes the words from the earlier prompt (read in each manifest); no prompt asks for letters or carving.

@@ -160,5 +160,33 @@
   }
  ],
  "prompts_exact": true,
- "note": "Prompts are the exact text sent, copied from the calls; verdicts revised after review (wrong-thing verdicts are do not place)."
+ "note": "Prompts are the exact text sent, copied from the calls; verdicts revised after review (wrong-thing verdicts are do not place).",
+ "retakes_441": [
+  {
+   "file": "visit-holding-pixen-384x216-b-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 384x216 high top-down",
+   "seed": 4471,
+   "prompt": "small black rock island, holding with garden plot, wooden stall, two adult grey-clay statues with bare round heads, one handing a jar, one watering; jetty, boat; lavender haze",
+   "generations_charged": 1,
+   "verdict": "Meets: clay figures, black island, plot, stall, jetty. Faces blank, boat large.",
+   "placement": "ok",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "party-room-pixen-384x216-c-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 384x216 side",
+   "seed": 4472,
+   "prompt": "ribcage cave room; four adult statues of grey unfired clay in a row, bare round heads, pale grey-ochre skin, slate tunics; blade, sling, maul, one stands back; pale curled flake of shell",
+   "generations_charged": 1,
+   "verdict": "Four bald ochre-grey figures with blade, cord, maul and one standing back; skin more ochre than grey, bare feet.",
+   "placement": "check before use",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  }
+ ]
 }

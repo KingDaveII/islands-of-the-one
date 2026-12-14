@@ -136,5 +136,34 @@
    "parameters": "view=side, detail=highly detailed, no_background=false"
   }
  ],
- "note": "Prompts are the exact text sent. Wet-house is 'check before use'; three pictures are 'do not place'."
+ "note": "Prompts are the exact text sent. Wet-house is 'check before use'; three pictures are 'do not place'.",
+ "retakes_441": [
+  {
+   "file": "tally-untying-skiff-pixen-384x216-c-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 384x216 side",
+   "seed": 4431,
+   "prompt": "wide scene on a stone quay seen from a distance: bandaged skiff; young girl, statue made of red unfired clay, red-brown cracked skin, amber lights, plain grey clothes, kneeling untying the rope; tall dark stone pillar with blank white egg-shaped head; lavender haze",
+   "generations_charged": 1,
+   "verdict": "Meets: red clay skin, freckles, bandaged skiff, egg-head pillar. Still a mid view, not wide.",
+   "placement": "ok",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "tally-untying-skiff-pixen-384x216-d-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "create_image_pixen 384x216 side",
+   "seed": 4432,
+   "prompt": "as c with \"seen from far away, the figures small in the frame ... a long empty quay\"",
+   "generations_charged": 1,
+   "verdict": "Wider, bandaged skiff, egg-head pillar; skin lighter red-brown, reads less clay.",
+   "placement": "check before use: skin",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000",
+   "prompt_abridged": true
+  }
+ ]
 }
