@@ -20,4 +20,7 @@ Sources: `docs/design-book/lore-and-setting.md` (L) 13.1 The last Suture, 13.2 T
 | 8 | seam-city-pixen | L 13.2 step 4 | a stepped city straddling the crack, quay on each side | pixen 384x216 | 2 | | seam-city-pixen-384x216 |
 
 ## Results
-(filled in below)
+Charged 39 of 40 (3 pro = 30, 9 pixen = 9). Shots made 8 of 8 (all three pro, five pixen; omen, mending, keeping-apart, seam-city two candidates). Board `art/raw/book/endgame/contact.png`; every call in `manifest.json`. No lettering seen.
+Best: tear-pro (the pro tool held the pale floor, the straight tear, brass against raw orange), last-suture-pro (two clay people, a thread of beads, a point of light), hush-pixen (silent crowd under bells), mending-pixen b.
+Check before use: omen a (dark shape reads as a planet; clouds), keeping-apart a (pale figures drawn with faces), seam-city a (a citadel with battlements and a violet river, not a crack), mending a/b (four figures, not five; old faces), hush (dark faces). The One is not drawn anywhere. Do not place: none.
+For LORE: what the Eclipse looks like seen from below (the text says only a crossing shape); what the Mended and Kept-Apart halves look like on the ground; how a "stitch" is laid (drawn as shards and stakes); what the epilogue mirror and the Shamur look like (not drawn).
