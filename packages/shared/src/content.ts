@@ -60,13 +60,20 @@ const problemsOf = (result: { ok: true } | { ok: false; problems: string[] }): s
 
 /**
  * What a validator reads from another content file: the values, or the file
- * that keeps them from being read. The set being checked comes first; when its
- * file is missing or has problems (which it reports itself) the shipped data
- * stands in; when the shipped file failed too (`shippedProblems`: only while
- * `pnpm content:check` collects, on the shipped directory itself) a reader of
- * ids alone (`itemsFrom`, `wordIdsFrom`, `plotKindIdsFrom`) takes the ones the
- * set's file still names; with none, or for a reader that needs the entries
- * in full, there is nothing to check against, and it says so with `notChecked`.
+ * that keeps them from being read. The set being checked always comes before
+ * the shipped data, in this order (#361):
+ *
+ * 1. the set's file, when it passes its own validator;
+ * 2. for a reader of ids alone (`itemsFrom`, `wordIdsFrom`,
+ *    `plotKindIdsFrom`): the ids the set's file still names, when it has
+ *    problems (which it reports itself) and names any;
+ * 3. the shipped data, when the set's file is missing, names no id any more,
+ *    or the reader needs the entries in full;
+ * 4. when the shipped file failed too (`shippedProblems`: only while
+ *    `pnpm content:check` collects), nothing: it says so with `notChecked`.
+ *
+ * On the shipped directory the set's file is the shipped one, so 2 and 4 are
+ * what a broken shipped file gets, as its module does when it loads.
  */
 type Ref<T> = { ok: true; value: T } | { ok: false; file: string };
 
@@ -92,18 +99,25 @@ function itemDefsFrom(read: ReadContent): Ref<readonly ItemDef[]> {
  * to check against.
  */
 function itemsFrom(read: ReadContent): Ref<readonly ItemRef[]> {
-  const items = itemDefsFrom(read);
-  if (items.ok) return items;
-  const raw = rawItemRefs(read('items.json'));
-  return raw.length > 0 ? { ok: true, value: raw } : items;
+  const file = read('items.json');
+  const result = file === undefined ? null : validateItemsData(file);
+  if (result?.ok) return { ok: true, value: result.items };
+  const raw = rawItemRefs(file);
+  return raw.length > 0 ? { ok: true, value: raw } : shippedOr('items.json', ITEMS);
 }
 
 /** The stations and plot kinds of the set being checked. */
 function stationsFrom(read: ReadContent): Ref<{ stations: readonly StationDef[]; plotKinds: readonly PlotKindDef[] }> {
+  const checked = checkedStations(read);
+  return checked ? { ok: true, value: checked } : shippedOr('stations.json', { stations: STATIONS, plotKinds: PLOT_KINDS });
+}
+
+/** The set's own stations.json when it passes its validator against the set's items; null when it is missing or has problems. */
+function checkedStations(read: ReadContent): { stations: readonly StationDef[]; plotKinds: readonly PlotKindDef[] } | null {
   const file = read('stations.json');
   const items = itemsFrom(read);
   const result = file === undefined || !items.ok ? null : validateStationsData(file, items.value);
-  return result?.ok ? { ok: true, value: { stations: result.stations, plotKinds: result.plotKinds } } : shippedOr('stations.json', { stations: STATIONS, plotKinds: PLOT_KINDS });
+  return result?.ok ? { stations: result.stations, plotKinds: result.plotKinds } : null;
 }
 
 /**
@@ -113,26 +127,36 @@ function stationsFrom(read: ReadContent): Ref<{ stations: readonly StationDef[];
  * check against.
  */
 function plotKindIdsFrom(read: ReadContent): Ref<readonly string[]> {
-  const stations = stationsFrom(read);
-  if (stations.ok) return { ok: true, value: stations.value.plotKinds.map((p) => p.id) };
+  const checked = checkedStations(read);
+  if (checked) return { ok: true, value: checked.plotKinds.map((p) => p.id) };
   const raw = rawPlotKindIds(read('stations.json'));
-  return raw.length > 0 ? { ok: true, value: raw } : stations;
+  if (raw.length > 0) return { ok: true, value: raw };
+  const shipped = shippedOr('stations.json', PLOT_KINDS);
+  return shipped.ok ? { ok: true, value: shipped.value.map((p) => p.id) } : shipped;
 }
 
 /** The words of the set being checked, in full (a script slot draws their epithets). */
 function wordDefsFrom(read: ReadContent): Ref<readonly WordDef[]> {
+  const checked = checkedWords(read);
+  return checked ? { ok: true, value: checked } : shippedOr('words.json', WORDS);
+}
+
+/** The set's own words.json when it passes its validator against the set's plot kinds; null when it is missing or has problems. */
+function checkedWords(read: ReadContent): readonly WordDef[] | null {
   const file = read('words.json');
   const plotKindIds = plotKindIdsFrom(read);
   const result = file === undefined || !plotKindIds.ok ? null : validateWordsData(file, plotKindIds.value);
-  return result?.ok ? { ok: true, value: result.words } : shippedOr('words.json', WORDS);
+  return result?.ok ? result.words : null;
 }
 
 /** The word ids Kesh's gift may name. With no checked words anywhere, the ids the set's words.json still names; a file without any leaves nothing to check against. */
 function wordIdsFrom(read: ReadContent): Ref<readonly string[]> {
-  const words = wordDefsFrom(read);
-  if (words.ok) return { ok: true, value: words.value.map((word) => word.id) };
+  const checked = checkedWords(read);
+  if (checked) return { ok: true, value: checked.map((word) => word.id) };
   const raw = rawWordIds(read('words.json'));
-  return raw.length > 0 ? { ok: true, value: raw } : words;
+  if (raw.length > 0) return { ok: true, value: raw };
+  const shipped = shippedOr('words.json', WORDS);
+  return shipped.ok ? { ok: true, value: shipped.value.map((word) => word.id) } : shipped;
 }
 
 /** The items, words and plot kinds a script file's slots read: each in full, since a slot draws their names. */

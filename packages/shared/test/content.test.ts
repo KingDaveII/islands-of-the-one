@@ -21,6 +21,7 @@ import {
   unsafeLetters,
   type ContentFile,
 } from '../src/index.js';
+import * as index from '../src/index.js';
 
 /**
  * The content check (docs/design/content.md): the registry of every file in
@@ -120,6 +121,58 @@ describe('the content registry (CONTENT_FILES)', () => {
     word.id = 'fixture-word';
     const kesh = checkContent(new Map<string, unknown>([['kesh.json', read.parsed.get('kesh.json')], ['words.json', words]])).find((r) => r.file === 'kesh.json');
     expect(kesh?.problems).toEqual(['gifts.word must be a word of words.json']);
+  });
+
+  it("checks a set against the ids its own broken file still names, before the shipped ids (--dir, #361)", () => {
+    const read = readDataFiles(DATA_DIR, ['items.json', 'words.json', 'stations.json', 'writ.json', 'kesh.json']);
+    expect(read.problems).toEqual([]);
+    const problemsOf = (set: Map<string, unknown>, file: string): string[] => checkContent(set).find((r) => r.file === file)?.problems ?? ['not in the set'];
+    const copyOf = (file: string): unknown => JSON.parse(JSON.stringify(read.parsed.get(file)));
+    // items.json: an item only the set has, and one bad entry that breaks the file. The Writ may name the set's item; the shipped items would refuse it.
+    const items = copyOf('items.json') as { items: Record<string, unknown>[] };
+    const sliver = items.items.find((item) => item.id === 'wild-sliver');
+    if (!sliver) throw new Error('no wild-sliver');
+    items.items.push({ ...sliver, id: 'fixture-wild-sliver' }, { id: 'Not Kebab' });
+    const writ = copyOf('writ.json') as { feeds: Record<string, number> };
+    writ.feeds['fixture-wild-sliver'] = 1;
+    const brokenItems = new Map(read.parsed).set('items.json', items).set('writ.json', writ);
+    expect(problemsOf(brokenItems, 'items.json').filter((p) => !p.includes('item-icons'))).not.toEqual([]);
+    expect(problemsOf(brokenItems, 'writ.json')).toEqual([]);
+    // And an id the broken file no longer names is unknown, though the shipped items have it.
+    items.items = items.items.filter((item) => item.id !== 'wild-sliver');
+    expect(problemsOf(brokenItems, 'writ.json')).toEqual(['feeds: unknown item wild-sliver (see items.json)']);
+    // A broken file that names no id at all leaves the shipped ids to stand in.
+    expect(problemsOf(new Map(read.parsed).set('items.json', { items: 'none' }), 'writ.json')).toEqual([]);
+
+    // words.json: Kesh's gift is read from the set's broken words.json.
+    const words = copyOf('words.json') as { words: Record<string, unknown>[] };
+    const gift = (read.parsed.get('kesh.json') as { gifts: { word: string } }).gifts.word;
+    const word = words.words.find((w) => w.id === gift);
+    if (!word) throw new Error('no gift word');
+    word.id = 'fixture-word';
+    words.words.push({ id: 'Not Kebab' });
+    const brokenWords = new Map(read.parsed).set('words.json', words);
+    expect(problemsOf(brokenWords, 'words.json')).not.toEqual([]);
+    expect(problemsOf(brokenWords, 'kesh.json')).toEqual(['gifts.word must be a word of words.json']);
+
+    // stations.json: a word's plot kind is read from the set's broken stations.json.
+    const stations = copyOf('stations.json') as { plotKinds: Record<string, unknown>[] };
+    const kind = stations.plotKinds[0];
+    if (!kind) throw new Error('no plot kind');
+    kind.id = 'orchard-of-the-fixture';
+    stations.plotKinds.push({ id: 'Not Kebab' });
+    const brokenStations = new Map(read.parsed).set('stations.json', stations);
+    expect(problemsOf(brokenStations, 'stations.json')).not.toEqual([]);
+    expect(problemsOf(brokenStations, 'words.json').some((p) => p.includes('a Ground builds a plot kind of stations.json'))).toBe(true);
+  });
+});
+
+describe("the package index and the check's own tools (src/shipped.ts)", () => {
+  it('does not export what turns the collecting on, or the raw readers of a broken file (#361)', () => {
+    for (const name of ['collectShippedProblems', 'shippedProblems', 'shippedFailed', 'rawItemRefs', 'rawWordIds', 'rawPlotKindIds']) expect(index, name).not.toHaveProperty(name);
+    // Left in on purpose: read-only views of the shipped ids and a guard, which the validators' default arguments use.
+    expect(index.SHIPPED_ITEM_REFS).toBe(index.ITEMS);
+    expect(index.SHIPPED_WORD_IDS).toEqual(index.WORDS.map((word) => word.id));
   });
 });
 
