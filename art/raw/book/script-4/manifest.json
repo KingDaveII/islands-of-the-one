@@ -260,8 +260,8 @@
    "charged_generations": 1,
    "prompt": "scene inside a low cold cave room: a long wall of pale rock with smooth ridges, and set into the wall in one even row eight small round scooped hollows, each hollow holding one dull dry matte pale-grey husk of thin curled plates, dead and dark, no light in any of them; below on the floor wide glowing cracks. Seen from the front at a slant. Dim cool lavender light. No text, no letters.",
    "retakes": "shell-hollows-a (do not place: bright gem-like discs, not dry dead husks). Changed: \"dull dry matte pale-grey husk of thin curled plates, dead and dark, no light in any of them\".",
-   "verdict": "A wall of pale stone with eight oval hollows in one row, each with a dark dry crumpled husk of curled plates, no gems; wide glowing cracks on the floor. Hollows are larger than fist-size and the wall is brick-like.",
-   "placement": "ok: Room 2's dry hollows (check: the wall reads as dressed stone, not ridges)"
+   "verdict": "A wall of pale stone with eight oval hollows in one row, each with a dark dry crumpled husk of curled plates, no gems; wide glowing cracks on the floor. Hollows are larger than fist-size and the wall is brick-like. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: eight hollows in one row with dark husks and no gems is right; the wall is brick-like, the hollows large, and the husks read as leaves.",
+   "placement": "check before use (the wall reads as dressed stone, not ridges; hollows larger than fist-size; the husks read as leaves)"
   }
  ],
  "retakes_448": [

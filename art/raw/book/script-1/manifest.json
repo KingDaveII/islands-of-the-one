@@ -203,8 +203,8 @@
    "generations_charged": 1,
    "size_and_options": "384x216 side, highly detailed",
    "prompt": "one old hermit in patched grey sailcloth sits on the top of a thin needle of dark rock holding up one hand in a small wave, a fishing pole beside him; below him in a small narrow skiff with one pale strip sail, an adult clay statue person with matte grey-ochre unfired clay skin looks back over the shoulder; glowing pale lavender haze all around and flat lavender haze overhead. No text, no letters.",
-   "verdict": "Half right: Kesh waves, fishing pole, skiff with a pale sail, lavender haze. Wrong: black bars down both sides, the perch is a flat ledge not a needle, Kesh is tan-skinned, the clay person is bare and bald.",
-   "placement": "check before use (black side bars, ledge not needle)",
+   "verdict": "Half right: Kesh waves, fishing pole, skiff with a pale sail, lavender haze. Wrong: black bars down both sides, the perch is a flat ledge not a needle, Kesh is tan-skinned, the clay person is bare and bald. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: Kesh is a Kindled (lore 14.2) and has plain tan skin; the person in the boat is olive in an oared rowboat with a fishing rod; black bars cut both sides.",
+   "placement": "do not place (Kesh's face, hands and feet are tan; the skiff person is olive in a European rowboat; black side bars; a ledge, not a needle)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -218,8 +218,8 @@
    "generations_charged": 1,
    "size_and_options": "384x216 side, highly detailed",
    "prompt": "wide scene: a very thin tall needle of dark rock standing in glowing pale lavender haze with one old hermit in patched grey sailcloth sitting on its top, one hand raised in a wave; in the foreground a small narrow skiff with one pale strip sail, in it one adult clay statue person with matte grey-ochre unfired clay skin in a plain undyed sailcloth tunic, seen from behind, looking back at him; flat lavender haze overhead. No text, no letters.",
-   "verdict": "Better: Kesh waving from a rock pillar, no side bars, the person in the skiff looks back. Wrong: the skiff is a European wooden rowing boat with a mast, the pillar stands in a canyon of dark spires, the person in it reads as an ordinary tan man in a yellow tunic; Kesh tan.",
-   "placement": "check before use (European boat, tan skin, spires)",
+   "verdict": "Better: Kesh waving from a rock pillar, no side bars, the person in the skiff looks back. Wrong: the skiff is a European wooden rowing boat with a mast, the pillar stands in a canyon of dark spires, the person in it reads as an ordinary tan man in a yellow tunic; Kesh tan. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: Kesh and the person in the boat both have ordinary tan skin; the boat is a European rowboat with a lateen sail, no bandages.",
+   "placement": "do not place (tan Kesh and a tan person in a European masted rowboat)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -233,8 +233,8 @@
    "generations_charged": 1,
    "size_and_options": "256x256 side, highly detailed",
    "prompt": "one clay statue person made of grey unfired clay falls head first through pale lavender glowing haze, arms thrown out, wearing a short down-lined mantle and a torn leather strap harness whose loose straps stream upward in the wind; pale cream light below. No text, no letters.",
-   "verdict": "Meets: a grey clay person falling head first, arms out, torn leather strap harness with loose straps streaming up, lavender haze, cream light below. Missing: the down-lined mantle (a plain grey tunic). Older Wing picture was do not place.",
-   "placement": "ok (no down-lined mantle)",
+   "verdict": "Meets: a grey clay person falling head first, arms out, torn leather strap harness with loose straps streaming up, lavender haze, cream light below. Missing: the down-lined mantle (a plain grey tunic). Older Wing picture was do not place. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: grey clay person falling head first in a torn strap harness is right; the down-lined mantle is missing.",
+   "placement": "check before use (the down-lined mantle is missing; a plain grey tunic)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -249,8 +249,8 @@
    "generations_charged": 1,
    "size_and_options": "384x216 side, highly detailed",
    "prompt": "wide scene: a very thin tall needle of dark rock standing in glowing pale lavender haze with one old hermit in patched grey sailcloth sitting on its top, one hand raised in a wave; in the foreground a narrow black skiff wrapped round and round from bow to stern in pale cloth strips like a bandaged limb, with one small pale strip for a sail and no mast, in it one adult statue made of grey unfired clay, the whole skin of face and arms matte dry grey-ochre clay, in a plain undyed sailcloth tunic, looking back at him; flat lavender haze overhead. No text, no letters.",
-   "verdict": "Round 2, best of three: the skiff is the Kindled patch-skiff (black hull wound in pale strips, a strip sail), Kesh waves from a dark rock in lavender haze. Wrong: the rock is a block, not a needle; the person in the skiff has ordinary tan skin; a pole stands behind Kesh.",
-   "placement": "check before use (tan skin, rock not a needle)",
+   "verdict": "Round 2, best of three: the skiff is the Kindled patch-skiff (black hull wound in pale strips, a strip sail), Kesh waves from a dark rock in lavender haze. Wrong: the rock is a block, not a needle; the person in the skiff has ordinary tan skin; a pole stands behind Kesh. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: the black skiff wound in pale strips with a strip sail is right, but Kesh's face and hands are tan and the Kindled in the skiff is brown-skinned.",
+   "placement": "do not place (Kesh's face and hands are tan and the player in the skiff is brown-skinned; the rock is a block)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -423,8 +423,8 @@
    "generations_charged": 10,
    "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
    "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
-   "verdict": "Meets: whole old man with a pole and a basket, grey cracked clay skin on face and hands, a lit face with pale highlights and a beard; the best Kesh at figure size. Slightly slate-blue.",
-   "placement": "ok",
+   "verdict": "Meets: whole old man with a pole and a basket, grey cracked clay skin on face and hands, a lit face with pale highlights and a beard; the best Kesh at figure size. Slightly slate-blue. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: whole old man with pole and basket, lit face and beard; the skin is slate-blue and the scalp tan.",
+   "placement": "check before use (slate-blue skin; a tan scalp)",
    "issue": 448
   },
   {
@@ -436,8 +436,8 @@
    "generations_charged": 0,
    "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
    "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
-   "verdict": "Meets: old bearded man with a pole across the shoulders and a basket, blue-grey clay skin, lit face, torn tunic; reads a little like a beggar.",
-   "placement": "ok",
+   "verdict": "Meets: old bearded man with a pole across the shoulders and a basket, blue-grey clay skin, lit face, torn tunic; reads a little like a beggar. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: old bearded man with pole and basket, lit face; the skin runs blue to violet and the scalp is tan.",
+   "placement": "check before use (blue-violet skin; a tan scalp; reads as a beggar)",
    "issue": 448
   },
   {

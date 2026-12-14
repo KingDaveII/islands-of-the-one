@@ -377,8 +377,8 @@
    "generations_charged": 1,
    "size_and_options": "128x128 transparent, low top-down, south, single color outline, highly detailed",
    "prompt": "one ragged bare-headed boarding raider standing, whole body, torn dull grey-ochre sailcloth shirt and trousers smeared with thick black tar patches, a flat clay slab hanging on a cord at the chest scratched across with crossed lines, an iron boarding hook in one hand, one forearm fading into pale lavender haze and dusk violet, face a pale blurred smudge.",
-   "verdict": "Fair, whole figure: bald, grey-ochre rags with black tar patches (first time), boarding hook, one forearm pale lavender-violet, a round slab at the chest on a cord. Wrong: ordinary tan face (no smudge), the slab is a round orange disc, not grey. No lettering seen.",
-   "placement": "check before use (tan face, orange round slab)",
+   "verdict": "Fair, whole figure: bald, grey-ochre rags with black tar patches (first time), boarding hook, one forearm pale lavender-violet, a round slab at the chest on a cord. Wrong: ordinary tan face (no smudge), the slab is a round orange disc, not grey. No lettering seen. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use against the finding: an Unwritten is a Scattered or Kindled person who struck the aleph (lore-and-setting.md, the Unwritten section), so a tan face is not a contradiction. Tar patches and a hook in hand are right; the slab is round orange with a spoked weave and reads as a pattern, not a letter.",
+   "placement": "check before use (round orange slab with a spoked pattern; a cyan glint on the brow; no haze fade; face tan, which is right for a Scattered raider)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -392,8 +392,8 @@
    "generations_charged": 1,
    "size_and_options": "128x128 transparent, low top-down, south, single color outline, highly detailed",
    "prompt": "one ragged bare-headed boarding raider standing, whole body: the whole skin of head, neck and hands dull grey-ochre dry clay with the face a pale lavender blur, torn grey-ochre sailcloth shirt and trousers thickly smeared with black tar, a flat grey clay slab on a cord hanging at the chest scratched across with a few crossed lines, an iron boarding hook in one hand, one forearm fading into pale lavender haze and dusk violet.",
-   "verdict": "Best raider so far: lavender-blue face (haze colour, not a smudge but a plain face), grey-ochre sailcloth thick with black tar, a grey slab scored with crossed lines on a cord at the chest, an iron hook, a bandaged forearm. Wrong: cropped to half length, the hook is cut at the top; the face is not blurred; the forearm is bandaged not fading. No lettering at 3x.",
-   "placement": "check before use (half length; face not blurred)",
+   "verdict": "Best raider so far: lavender-blue face (haze colour, not a smudge but a plain face), grey-ochre sailcloth thick with black tar, a grey slab scored with crossed lines on a cord at the chest, an iron hook, a bandaged forearm. Wrong: cropped to half length, the hook is cut at the top; the face is not blurred; the forearm is bandaged not fading. No lettering at 3x. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: at 14x the grey slab is a lattice of crossed lines, several X shapes in a row, which reads as the letter X; the face is blue-violet.",
+   "placement": "do not place (the slab carries a lattice of crossed lines that reads as rows of X marks; blue-violet face; half length, the hook cut off)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -408,8 +408,8 @@
    "generations_charged": 1,
    "size_and_options": "192x192 transparent, low top-down, south, single color outline, highly detailed",
    "prompt": "seen from a distance, whole body from hooked tool to boots with space round it: one ragged bare-headed boarding raider standing, head and hands dull grey clay, torn grey-ochre sailcloth shirt and trousers smeared with black tar, a flat grey clay slab on a cord at the chest scored with a few crossed lines, an iron boarding hook held low in one hand, the other forearm fading into pale lavender haze and dusk violet.",
-   "verdict": "Round 2: whole figure to the boots, grey bald head and hands, grey-ochre sailcloth, lavender forearm, round grey slab with an X. Wrong: little tar, the hook is a ring on a handle, face is a plain face.",
-   "placement": "check before use (little tar, ring not hook)",
+   "verdict": "Round 2: whole figure to the boots, grey bald head and hands, grey-ochre sailcloth, lavender forearm, round grey slab with an X. Wrong: little tar, the hook is a ring on a handle, face is a plain face. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: the round slab at the chest carries one large X, a Latin letter shape; also white eyes, a ring for a hook and little tar.",
+   "placement": "do not place (a large X on the round slab reads as a letter)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -424,8 +424,8 @@
    "generations_charged": 1,
    "size_and_options": "192x192 transparent, low top-down, south, single color outline, highly detailed",
    "prompt": "seen from a distance, whole body from boots to head with space round it: one ragged bare-headed boarding raider standing, head and hands dull grey clay, torn grey-ochre sailcloth shirt and trousers soaked black with tar in large dark patches down the chest and legs, a flat grey clay slab on a cord at the chest scored with a few crossed lines, a long wooden pole with a sharp curved iron hook at its end held in one hand, the other forearm fading into pale lavender haze and dusk violet.",
-   "verdict": "Round 2, best whole figure: boots to head in frame, large black tar patches on ochre sailcloth, a hooked pole fully in frame, lavender forearm, grey slab at the chest. Wrong: the face and cap read as tan, the cloth as yellow-ochre; no clay-grey head.",
-   "placement": "check before use (tan face, yellow cloth)",
+   "verdict": "Round 2, best whole figure: boots to head in frame, large black tar patches on ochre sailcloth, a hooked pole fully in frame, lavender forearm, grey slab at the chest. Wrong: the face and cap read as tan, the cloth as yellow-ochre; no clay-grey head. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use against the finding: tan skin is not a contradiction for an Unwritten (lore-and-setting.md). The rectangular slab carries faint wavy scratches at 14x, only dashes forming no shape. Large tar patches, a lavender sleeve and the hooked pole are right; the cloth is yellow.",
+   "placement": "check before use (the slab carries faint scribbles that form no letter; yellow cloth; tan face is right for a Scattered raider)",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -441,8 +441,8 @@
    "generations_charged": 1,
    "size_and_options": "192x192, view low top-down, direction south, no_background true, outline single color outline",
    "prompt": "seen from a distance, whole body from boots to head with space round it: one ragged bare-headed boarding raider standing, face, head and hands dull blue-grey like a grey clay pot, torn dark grey sailcloth shirt and trousers soaked black with tar in large dark patches, a flat grey clay slab on a cord at the chest scored with a few crossed lines, a long wooden pole with a sharp curved iron hook at its end held in one hand, the other forearm fading into pale lavender haze and dusk violet.",
-   "verdict": "Best raider so far: whole figure, bald blue-grey clay face and hands, tar patches, round grey slab at the chest with a crossed-line mark, hooked pole in frame; the forearm only faintly lavender, the hook reads as a ring, he is stocky.",
-   "placement": "check before use",
+   "verdict": "Best raider so far: whole figure, bald blue-grey clay face and hands, tar patches, round grey slab at the chest with a crossed-line mark, hooked pole in frame; the forearm only faintly lavender, the hook reads as a ring, he is stocky. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: at 14x the slab at the chest has a vertical stroke crossed by two diagonals, which reads as a sign; the blue-grey face and the tar are otherwise the best of the raiders.",
+   "placement": "do not place (the round slab carries a vertical stroke crossed by two diagonals, an asterisk or Y-like sign)",
    "issue": 448
   }
  ]

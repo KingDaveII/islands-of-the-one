@@ -116,8 +116,8 @@
    "charged_generations": 1,
    "prompt": "one person wading waist-deep in thick glowing white-lavender fog: statue person of grey unfired clay with a bare round head, no hat or hood, matte grey-ochre cracked skin, amber freckle lights, plain grey sailcloth wrap tied at the waist, lumpy sack on one shoulder tied with a knotted cloth strip, one hand holding up a small dull bronze bell. Even pale lavender haze overhead. No text, no letters.",
    "retakes": "dive-fog-a (do not place: a brass-helmet suit). Changed: the wording that held in #428 round 2 (bare round clay head, plain wrap, sack; no \"diver\", no \"dive\"), a bell added.",
-   "verdict": "One person waist-deep in fog: bare round clay-grey head, cracked skin, amber glints in the eyes, blue-grey wrap tied with a rope belt, lumpy sack on the shoulder, a bronze bell in the raised hand. No mask, no helmet. A close half-length, grey cloud behind the fog, an elderly face.",
-   "placement": "ok: the dive in the fog (check: the sky is dark grey cloud, the face old; no skiff)"
+   "verdict": "One person waist-deep in fog: bare round clay-grey head, cracked skin, amber glints in the eyes, blue-grey wrap tied with a rope belt, lumpy sack on the shoulder, a bronze bell in the raised hand. No mask, no helmet. A close half-length, grey cloud behind the fog, an elderly face. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: bare round head, plain wrap, sack and bell are right and the skin is cracked with amber glints, but it reads bronze-olive rather than grey, the eyes glow yellow, the cloud behind is dark grey and there is no skiff.",
+   "placement": "check before use (skin reads bronze-olive more than grey clay; yellow glowing eyes; dark grey cloud behind; no skiff)"
   },
   {
    "file": "rim-eye-set-pixen-384x216-b-r443.png",
@@ -151,8 +151,8 @@
    "charged_generations": 10,
    "prompt": "one small low flat island of black rock and cold pale sand seen from the water, its edges smudged into pale haze like chalk; on it four square garden plots side by side, grey, still and frozen, each with a small grey signpost, half hidden in haze; one dull gold pinprick of light on a short black stone pillar in the middle; one faint grey see-through figure shaped like a clay statue person walking slowly along the edge of one plot; the island bare except for the low furrowed plots and sand. Level floor of pale cream and lavender mist around it, empty flat lavender haze overhead with even shadowless light. No text, no letters.",
    "retakes": "faded-holding-a (do not place: a palm tree, a rowboat, no plots). Changed: four plots stated, \"the island bare except for the low furrowed plots and sand\" (no tree word).",
-   "verdict": "One low island of black rock and pale sand on a pale floor, four grey rectangular plots in a row, small signposts, a dark pillar at the centre, one thin grey figure on a plot. No palm, no boat. The edges are crisp, not smudged; the pillar is dark (no gold point); the figure is tiny.",
-   "placement": "ok: the faded holding with four plots (check: edges not smudged, post not gold)"
+   "verdict": "One low island of black rock and pale sand on a pale floor, four grey rectangular plots in a row, small signposts, a dark pillar at the centre, one thin grey figure on a plot. No palm, no boat. The edges are crisp, not smudged; the pillar is dark (no gold point); the figure is tiny. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: one island, four plots, one pillar, one figure, no palm or boat; but the edges are crisp, the post is dark with no gold, and the four hatched grey plots read as solar panels.",
+   "placement": "check before use (edges crisp, not chalk-faded; the post is dark, not gold; the four hatched plots read as solar panels)"
   }
  ],
  "retakes_448": [
@@ -165,8 +165,8 @@
    "generations_charged": 1,
    "size_and_options": "384x216, view side, no_background false, detail highly detailed",
    "prompt": "scene in a small riveted brass hut: one old man with a grey beard in a green wrap, ink-stained hands, stands at a wall covered in hundreds of tiny square brass compartments in neat rows, each holding one small round brass disc with a dark glass dot at its middle; he holds one small disc with a dark dot between finger and thumb and sets it into the one empty compartment. Warm lamplight. No text, no letters.",
-   "verdict": "Meets: old grey-bearded man in a green wrap sets a small brass disc with a dark centre into the one empty compartment of a wall of many small brass compartments, each with a disc; no marks. Close view, compartments large (a few dozen, not hundreds).",
-   "placement": "ok",
+   "verdict": "Meets: old grey-bearded man in a green wrap sets a small brass disc with a dark centre into the one empty compartment of a wall of many small brass compartments, each with a disc; no marks. Close view, compartments large (a few dozen, not hundreds). Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: an old man sets a brass disc into the one empty compartment of a wall of compartments, no marks; but every compartment holds a disc with a dark pupil that reads as an open eye. The book's text (lore 14.27, the wardens' wall) does say 'a little brass eye in each but one', yet the decision of 2026-12-14 says the rim-eye is a shut lid and no eye is drawn, so the two disagree and David or LORE must settle it. The compartments are large (a few dozen, not 144) and carry no tally stroke.",
+   "placement": "check before use (every compartment holds a disc with a dark centre that reads as an open eye; compartments are large; the decision log says no eye is drawn)",
    "issue": 448
   }
  ]

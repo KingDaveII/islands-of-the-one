@@ -304,8 +304,8 @@
    "seed": 4462,
    "prompt": "full figure seen whole: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic and a leather apron; both cracked grey clay hands grip the long dark haft of a heavy maul, its head a curved block of old ship's timber banded in iron resting on the ground.",
    "generations_charged": 1,
-   "verdict": "Meets: grey adult, two hands on haft, banded head.",
-   "placement": "ok",
+   "verdict": "Meets: grey adult, two hands on haft, banded head. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: grey adult with two hands on the haft and a banded wooden head, but a steel axe blade is fixed under the head; the text calls it 'a ship's keel with a head on it'.",
+   "placement": "check before use (an axe blade sits under the maul head)",
    "issue": 441,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -357,8 +357,8 @@
      "palette_name": "dusk clay and brass, 28 colours"
     },
     "earlier_failure": "galleon twice: 'name-barque-pro-palette-344x192', '-b-retake' (do not place). Change: no ship-type word, 'bandages on a limb', flat-roofed crew house, 'blunt high prow'",
-    "verdict": "MEETS: hull visibly wrapped in hundreds of pale strips, three sails, flat-roofed stern crew house, amber lanterns along the rail, pale mist floor, whole ship in frame. Flaws: hull shallower than 'deep'; sails still square. No bowsprit, no galleon stern: no longer a European galleon.",
-    "placement": "ok"
+    "verdict": "MEETS: hull visibly wrapped in hundreds of pale strips, three sails, flat-roofed stern crew house, amber lanterns along the rail, pale mist floor, whole ship in frame. Flaws: hull shallower than 'deep'; sails still square. No bowsprit, no galleon stern: no longer a European galleon. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: hull wrapped in hundreds of pale strips, flat-roofed crew house and amber lanterns are right; the rig is three square sails and the hull is shallow.",
+    "placement": "check before use (three square sails, a European rig; the hull is shallow)"
    },
    {
     "file": "name-barque-pixen-384x216-d-r442.png",
@@ -477,8 +477,8 @@
      "no_background": true
     },
     "earlier_failure": "forge pieces: the pot bellows were cauldrons",
-    "verdict": "Right: two round clay pots with leather skins tied on, beside a small hearth on a stone floor. Pipe and foot-ropes not clear.",
-    "placement": "ok"
+    "verdict": "Right: two round clay pots with leather skins tied on, beside a small hearth on a stone floor. Pipe and foot-ropes not clear. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: two round clay pots with leather skins, a hearth; an orange bowl-and-stem fitting reads as a tobacco pipe and a pink tube lies over the pots; neither is in the text.",
+    "placement": "check before use (a pipe-like fitting with a bowl and stem lies on the left pot and reads as a tobacco pipe; a pink tube on top)"
    }
   ]
  },
@@ -518,8 +518,8 @@
    "generations_charged": 1,
    "size_and_options": "384x216, view side, no_background false, detail highly detailed",
    "prompt": "one ship only, seen from far off so the whole ship is small in the middle of the frame: a bare stripped grey wooden hull with a plain unbroken wooden side, a flat open deck, one bare mast and a ragged sail patched with mismatched scraps of cloth; lying on the deck, chained down with thick iron chains, a dark carved wooden beast head on a long timber; floating on a level floor of bright softly glowing pale cream and lavender mist that reaches a far straight horizon, with a flat bright pale lavender haze overhead. No text, no letters.",
-   "verdict": "Meets: the whole ship in the frame, grey stripped hull, patched sail, chains, a dark carved beast head chained at the bow, bright cream and lavender mist floor and haze. The mist is heaped cumulus-like and a small mast-top box stands on the mast.",
-   "placement": "ok",
+   "verdict": "Meets: the whole ship in the frame, grey stripped hull, patched sail, chains, a dark carved beast head chained at the bow, bright cream and lavender mist floor and haze. The mist is heaped cumulus-like and a small mast-top box stands on the mast. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: whole ship, patched sail, chains; the carved shape at the bow is a snarling fanged beast head, which the text does not choose (LORE, #426), the mist is heaped like cumulus and a box sits on the mast top.",
+   "placement": "check before use (a snarling fanged beast head chosen for the carved shape; mist heaped like cumulus)",
    "issue": 448
   },
   {

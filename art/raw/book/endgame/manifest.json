@@ -174,8 +174,8 @@
    "charged_generations": 1,
    "prompt": "one flat-roofed stepped city of dark mud-brick terraces with warm lamps on a pale mist floor at the bottom of the picture, a few tiny clay statue people on its quay; above it one vast dark rounded shape with a thin bright ring of light round its edge filling most of the sky; thin pale lavender haze, calm light, bright pale cream and lavender colours around the dark shape. No text, no letters.",
    "retakes": "omen-c (a pagoda and clouds). Changed: the city first as \"flat-roofed stepped city of dark mud-brick terraces\", no cloud words.",
-   "verdict": "A stepped dark-brick hall city with torches and tiny people on its quay, under one vast dark round shape ringed with thin light. The dark shape is full of small stars like a night sky (it reads as a dome of night), the floor is dark, not the pale Hollow.",
-   "placement": "ok: the Omen over a stepped city (check: stars inside the dark shape, dark floor)"
+   "verdict": "A stepped dark-brick hall city with torches and tiny people on its quay, under one vast dark round shape ringed with thin light. The dark shape is full of small stars like a night sky (it reads as a dome of night), the floor is dark, not the pale Hollow. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: the stepped dark-brick city and the thin ring of light are right; the dark shape is full of small stars, the floor is dark water, and a small dark shrine with a round dial stands at the far left edge. Details missed, nothing contradicts the text, so check before use, not ok.",
+   "placement": "check before use (stars fill the dark shape so it reads as a dome of night; the floor is dark; a clock-like shrine stands at far left)"
   },
   {
    "file": "keeping-apart-pixen-384x216-c-r443.png",
@@ -192,8 +192,8 @@
    "charged_generations": 1,
    "prompt": "scene on a broad level pale floor of glowing cream and lavender mist: in a wide row stand eight tall faceless white figures in plain long white robes, each head a completely blank flat white egg with no eyes, no nose and no mouth, each holding a pale stake upright; in front of them three ragged raiders in grey-ochre and tar sailcloth, bare-headed, drive stakes into the floor along one straight line with mallets, small flames on the stakes. Flat lavender haze overhead. No text, no letters.",
    "retakes": "keeping-apart-a (do not place: the pale figures had faces) and -b (faceless figures held, raiders ordinary). Changed: the faceless figures standing in a row, \"completely blank flat white eggs\".",
-   "verdict": "Seven or eight standing white robed figures, every head a blank white egg, holding spears; three identical bald raiders in black rags with fire-tipped axes. Faceless right. Raiders are cloned, tan-skinned, with axes, not stakes and mallets.",
-   "placement": "check before use: the faceless figures right; the raiders are three copies with tan skin and axes"
+   "verdict": "Seven or eight standing white robed figures, every head a blank white egg, holding spears; three identical bald raiders in black rags with fire-tipped axes. Faceless right. Raiders are cloned, tan-skinned, with axes, not stakes and mallets. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use against the finding: the raiders are Unwritten, and the book (lore-and-setting.md, the Unwritten row 'Scattered and Kindled who struck the aleph' and the Enemy section 'Reavers who struck the aleph') says they are ordinary Scattered or Kindled people, so tan skin on a raider is not a contradiction. Faults: one raider cloned three times, mallets with real flames, not seen from a distance.",
+   "placement": "check before use (the three raiders are one figure copied three times, with burning mallets; the faceless figures are right)"
   },
   {
    "file": "keeping-apart-pixen-384x216-d-r443.png",
@@ -210,8 +210,8 @@
    "charged_generations": 1,
    "prompt": "scene on a broad level pale floor of glowing cream and lavender mist, seen from far away so every figure is small: in a wide row stand eight tall faceless white figures in plain long white robes, each head a completely blank flat white egg with no eyes, no nose and no mouth, each holding a pale stake upright; in front of them three bare-headed ragged raiders, each a statue of grey-ochre unfired clay with matte cracked skin, in tar-black sailcloth, drive stakes into the floor along one straight line with mallets. Flat lavender haze overhead. No text, no letters.",
    "retakes": "keeping-apart-c. Changed: raiders named as clay statues, \"seen from far away\".",
-   "verdict": "Again eight faceless blank-headed white figures with spears, three identical bald dark-skinned raiders swinging mauls, close and large, not far. The clay words did not change the raiders.",
-   "placement": "check before use: the faceless figures right; raiders cloned, dark-skinned, not clay; not seen from a distance"
+   "verdict": "Again eight faceless blank-headed white figures with spears, three identical bald dark-skinned raiders swinging mauls, close and large, not far. The clay words did not change the raiders. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use for the same reason as -c (raiders are Unwritten, ordinary people in the text): the raiders are one dark-brown figure cloned three times with a black hammer; the eight blank-egg figures are right.",
+   "placement": "check before use (the three raiders are one figure copied three times, brown-skinned and barefoot; the faceless figures are right)"
   }
  ],
  "retakes_448": [

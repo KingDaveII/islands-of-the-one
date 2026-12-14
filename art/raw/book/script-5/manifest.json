@@ -159,8 +159,8 @@
    "charged_generations": 10,
    "prompt": "scene at a harbour at the ebb: the water has drawn back off the quay stones and the harbour bed is a smooth flat floor of glass-like pale violet mist; three broad dark wooden hulls with high stepped sterns lie resting on that glass floor; a stone quay at the right with a short black stone pillar with a faint glowing top on a small island of black rock in front, and beside it one grey unfired clay statue person lying asleep wrapped in a sailcloth blanket; far off a flat-roofed stepped city of dark brick with a few dim lamps; the light low and violet. Empty flat violet haze overhead with even shadowless light. No text, no letters.",
    "retakes": "ebb-sleeper-a, -b, -c (all water). Changed: the pro tool with the palette.",
-   "verdict": "Three hulls resting on a flat smooth pale violet floor (no water), a stepped stone quay, dim lamps, a short black pillar with a pale top, a person wrapped in sailcloth asleep on the quay edge. Meets the text; the hulls are small boats, the sleeper is grey and small.",
-   "placement": "ok: the ebb, hulls on glass (check: boats small, not broad ships)"
+   "verdict": "Three hulls resting on a flat smooth pale violet floor (no water), a stepped stone quay, dim lamps, a short black pillar with a pale top, a person wrapped in sailcloth asleep on the quay edge. Meets the text; the hulls are small boats, the sleeper is grey and small. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: hulls rest on a smooth pale violet floor with no water, which is the point; but they are small row-boat hulls, the quay wall is stepped with a crenellated top, and the sleeper is small.",
+   "placement": "check before use (the hulls are small plain boats; the quay wall has a stepped, crenellated top; the sleeper is small)"
   },
   {
    "file": "lighting-hearth-square-pixen-384x216-b-r443.png",

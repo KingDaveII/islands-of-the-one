@@ -273,8 +273,8 @@
    "charged_generations": 1,
    "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant, far away so the figures are small. On the left one statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, dark slate-grey tunic, holding out a short curved pale blade with a hook on its back, a long thin chain stretched taut across the floor; on the right one big round boulder of grey-white plates with a diagonal crack, dragged across the floor toward the blade on the end of the chain, nothing else, no limbs. A wide empty stretch of dark floor between them. Dim cool lavender light. No text, no letters.",
    "retakes": "hookblade-fight-a (do not place: a limbed walnut) and -b (a plain ball). Changed: \"boulder of grey-white plates ... nothing else, no limbs\" instead of \"walnut shell\".",
-   "verdict": "Ribcage cave, hooded figure with a pale curved blade, taut chain across the floor, a cracked boulder of plates with no limbs, dragged along. The blade is a plain curved sword (the hook on the back not seen), the face is warm tan, not clay.",
-   "placement": "check before use: the fight at a distance with the Nutshell as a boulder is right; the figure's skin is tan and the blade shows no hook (corrected by #449 from ok after looking at the picture; hookblade-fight d is the ok one)"
+   "verdict": "Ribcage cave, hooded figure with a pale curved blade, taut chain across the floor, a cracked boulder of plates with no limbs, dragged along. The blade is a plain curved sword (the hook on the back not seen), the face is warm tan, not clay. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: the player's Kindled has a plain tan face and the pale blade is a straight sword with no hook; the boulder of plates and the chain are right.",
+   "placement": "do not place (the hooded Kindled has a tan face; the blade is a plain sword with no hook)"
   },
   {
    "file": "hookblade-fight-pixen-384x216-d-r443.png",
@@ -291,8 +291,8 @@
    "charged_generations": 1,
    "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from far above and far away so the figures are tiny: on the left a tiny statue made of grey unfired clay in the shape of a hooded person in a dark slate-grey tunic, holding a short curved pale blade with a hook on its back, a long thin chain stretched taut across a wide empty dark floor; on the far right a round boulder of grey-white plates with a diagonal crack dragged along the floor on the end of the chain. Dim cool lavender light. No text, no letters.",
    "retakes": "hookblade-fight-a (do not place). Changed: from far above, \"tiny\", boulder of plates.",
-   "verdict": "A round pit with ribbed pale walls, hooded figure in dark blue-grey with a pale curved blade, the chain runs to a cracked round boulder, a second chain runs off the right edge. Cleaner and farther than c; skin not seen (hood).",
-   "placement": "ok: hookblade seen from a distance (the second chain at the edge is a small extra)"
+   "verdict": "A round pit with ribbed pale walls, hooded figure in dark blue-grey with a pale curved blade, the chain runs to a cracked round boulder, a second chain runs off the right edge. Cleaner and farther than c; skin not seen (hood). Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: pit, taut chain, cracked boulder of plates and a hooded figure with a pale blade; a second chain leaves the right edge, the hood hides the face so the clay skin is not shown, and the hook is a tiny curl at the hand.",
+   "placement": "check before use (a second chain runs off the right edge; the hood hides the skin; the hook is tiny)"
   },
   {
    "file": "telegraph-dodge-pro-palette-344x192-h-r443.png",
@@ -374,8 +374,8 @@
    "generations_charged": 1,
    "size_and_options": "384x216, view side, no_background false, detail highly detailed",
    "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage. Four adult statues made of ash-grey unfired clay, the cool grey of cold ash, stand in a row on the dark floor, bare round heads, the whole skin of faces, necks, hands, forearms and feet matte dry ash-grey clay with fine hairline cracks, calm dark eyes, a few faint amber points of light on the cheeks, dark slate-grey tunics and dark boots; one swings a curved blade, one whirls a leather sling, one lifts a heavy maul, one stands back; facing a pale curled flake of bone-grey plates. Dim cool lavender light. No text, no letters.",
-   "verdict": "Fair: four bald figures in a row with blade, sling cord, maul, one turned away, dark boots, amber freckle lights; the skin is tan-olive grey and the room is dark with a violet glow; no flake.",
-   "placement": "check before use",
+   "verdict": "Fair: four bald figures in a row with blade, sling cord, maul, one turned away, dark boots, amber freckle lights; the skin is tan-olive grey and the room is dark with a violet glow; no flake. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: four bald figures with blade, cords, maul and one standing back, hairline cracks and amber lights, but the skin is tan-olive (face about RGB 115, 104, 84).",
+   "placement": "do not place (the four Kindled have tan-olive skin, not grey clay)",
    "issue": 448
   },
   {
