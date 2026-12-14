@@ -1,0 +1,103 @@
+{
+ "job": "book-script-6",
+ "note": "raw, nothing cleaned; pixen scenes no_background=false view=side detail=highly detailed; pro with palette_name 'dusk clay and brass, 28 colours'",
+ "total_generations": 35,
+ "items": [
+  {
+   "file": "road-to-yesod-pro-344x192-a.png",
+   "tool": "create_image_pro",
+   "width": 344,
+   "height": 192,
+   "seed": 61,
+   "job_id": "19326629-aae8-438b-83e3-d50a309c0801",
+   "charged_generations": 10,
+   "short_prompt": "one straight lit groove across pale floor, boats, tilted brass ring, dark ziggurat island; palette",
+   "verdict": "Right: single straight gold groove, tilted brass ring ahead, pale floor, no galleons. Boats tiny; island at right reads as a dark rock.",
+   "placement": "script 14.25 road to Yesod, as the picture of the lit road"
+  },
+  {
+   "file": "yesod-harbour-pro-344x192-a.png",
+   "tool": "create_image_pro",
+   "width": 344,
+   "height": 192,
+   "seed": 62,
+   "job_id": "4239d66f-9e2a-4708-b436-a0503afc2145",
+   "charged_generations": 10,
+   "short_prompt": "cracked tilted brass ring city, verdigris wraps, stele; palette",
+   "verdict": "Best. Brass wheel city on scaffold, half sunk in pale mist, verdigris figures, stele at the quay. Eyes not visible; Sunk Quay only hinted.",
+   "placement": "script 14.26 Arriving at Yesod"
+  },
+  {
+   "file": "faded-holding-pro-344x192-a.png",
+   "tool": "create_image_pro",
+   "width": 344,
+   "height": 192,
+   "seed": 63,
+   "job_id": "0381aae8-960e-4eb3-ad86-5d9638eefaca",
+   "charged_generations": 10,
+   "short_prompt": "chalk-smudged island, post, grey figure, skiff; palette",
+   "verdict": "Fair: pale island, gold pinprick post, grey translucent figure. A palm tree came unasked; plots are not drawn.",
+   "placement": "script 14.30 faded holding; check before use (palm tree, plots missing)"
+  },
+  {
+   "file": "dive-fog-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "width": 384,
+   "height": 216,
+   "seed": 64,
+   "job_id": "12b74630-39e9-43ef-8aba-dbc401e41f3b",
+   "charged_generations": 1,
+   "short_prompt": "diver in lamp-oil fog, spoke, rivets, spoon, sack",
+   "verdict": "Good: bent spoke, rivets, spoon, sack, lamp. Diver wears a brass-helmet deep-sea suit (not in the text); a brass wheel with rope.",
+   "placement": "script 14.27 the dive; check before use (diving suit)"
+  },
+  {
+   "file": "rim-eye-set-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "width": 384,
+   "height": 216,
+   "seed": 65,
+   "job_id": "e283fe5c-c7d2-4f4b-a95b-1b8185960ad9",
+   "charged_generations": 1,
+   "short_prompt": "Gugal on catwalk setting rim-eye in socket",
+   "verdict": "Good portrait of Gugal: green wrap, grey beard, three keys, brass eyes on the rim. He holds two brass cymbal-like dishes, not an eye; background is a European harbour.",
+   "placement": "script 14.27 Gugal at the rim; check before use (cymbals, European harbour)"
+  },
+  {
+   "file": "waking-at-post-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "width": 384,
+   "height": 216,
+   "seed": 66,
+   "job_id": "89f6c577-6856-48fd-a37c-e687e66ed2e9",
+   "charged_generations": 1,
+   "short_prompt": "clay Kindled waking by gold post",
+   "verdict": "Fair: clay-grey statue-like person with amber cheek marks, post, skiff. Reads as a lying child; a candle for the post; trees.",
+   "placement": "script 14.29 waking; check before use"
+  },
+  {
+   "file": "waking-kneel-pixen-384x216-b.png",
+   "tool": "create_image_pixen",
+   "width": 384,
+   "height": 216,
+   "seed": 68,
+   "job_id": "c7ef081f-6f37-4bc2-ad76-9ed7cc17e9ce",
+   "charged_generations": 1,
+   "short_prompt": "clay Kindled kneeling at the post, hand over it",
+   "verdict": "Fair: black stone post with a gold flame, skiff, calm. Skin is ordinary tan, no clay, no lights; a tree; brown light.",
+   "placement": "script 14.29/14.30 hand on the post; check before use (not clay)"
+  },
+  {
+   "file": "writ-refed-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "width": 384,
+   "height": 216,
+   "seed": 67,
+   "job_id": "4d352ccd-bc7f-4ca2-947e-8a79eb1c284f",
+   "charged_generations": 1,
+   "short_prompt": "relit post, four plots, haze drawing back, shoots",
+   "verdict": "Good: black post with gold top, four plots with haze at the edges, tall sprouts leaning to it, footprints.",
+   "placement": "script 14.30 the feeding"
+  }
+ ]
+}
