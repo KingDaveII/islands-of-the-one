@@ -53,7 +53,7 @@ export const API_PREFIX = '/api';
 /** The server's liveness route, outside the prefix (Caddy and the dev proxy send it to the server too). */
 export const HEALTH_ROUTE = '/health';
 
-/** What GET /health answers when the server is up: among the rest, its build (the deploy's commit SHA, `dev` locally). */
+/** What GET /health answers (HTTP 200) when the server is up and its database answers: among the rest, its build (the deploy's commit SHA, `dev` locally). */
 export interface HealthResponse {
   status: 'ok';
   version: string;
@@ -63,6 +63,15 @@ export interface HealthResponse {
    * true, and never decides it itself; absent (an older server) reads as off.
    */
   encounterPicker?: boolean;
+}
+
+/**
+ * What GET /health answers, with HTTP 503, when the database does not answer one cheap query in time (#362). Nothing
+ * else is in it: no error text, host or address. `db` is the kind of database, as in the ok answer.
+ */
+export interface HealthDownResponse {
+  status: 'error';
+  db: 'postgres' | 'pglite';
 }
 
 /** The httpOnly session cookie; the client never reads it, the server and room auth do. */
