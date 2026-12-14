@@ -29,7 +29,7 @@ Sources: `docs/design-book/lore-and-setting.md` 16.1 Lore objects, 16.2 Sparkgla
 
 ## Results
 
-Planned 14 shot groups; made all, 40 pictures, **40 generations** (40 pixen at 1 each; no pro call). Balance before 962 (other tasks spent alongside, so differences are not this job's). Contact sheet `art/raw/book/lore-objects/contact.png` (the two 256 pictures are shown at half size on it; the files are raw).
+Planned 14 shot groups; made all, 40 pictures, **40 generations** (40 pixen at 1 each; no pro call). Balance before 962 (other tasks spent alongside, so differences are not this job's). Contact sheet `art/raw/book/lore-objects/contact.png` (every picture at 1x, the shot's name under each; the files are raw).
 
 Best two: `writ-tablet-in-clay-hands-pixen-256-a.png` (the tablet scene), `writ-back-seal-band-pixen-128-a.png` (tower, bowls, hands, circle, no letters). Also good: codex-shelf-tablets, kallistos-chart, talent-strongbox, hookblade b, plot-seal b, rim-band b, odd-catch-shoe, twisted-log.
 

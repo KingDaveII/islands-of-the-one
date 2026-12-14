@@ -21,7 +21,7 @@
    "seed": 4142,
    "job_id": "732556cd-3fee-4783-b91d-feb9cb759ad9",
    "charged_generations": 1,
-   "placement": "Item card (16.2 Wild sliver), second",
+   "placement": "Item card (16.2 Wild sliver), second; check before use: invented dark tray",
    "note": "check before use: sits on a dark tray/pedestal the text does not have"
   },
   "humming-glass-pixen-128-a.png": {
@@ -98,7 +98,7 @@
    "seed": 4141,
    "job_id": "c6fef8d5-2bcf-40c1-934e-1357d1e6d58f",
    "charged_generations": 1,
-   "placement": "Sealed gin card (16.2/16.7)",
+   "placement": "Sealed gin card (16.2/16.7); check before use: tiny emblems on the clay band, no letter shapes at 4x",
    "note": "check before use: clay band carries small round emblems and one tiny hatched hexagon; no letter shapes at 4x; seal motifs (tower, bowls, hands, ring) not all readable"
   },
   "mana-pixen-128-a.png": {
@@ -153,7 +153,7 @@
    "seed": 4141,
    "job_id": "81355bb4-cff3-45e8-92b1-30ac21653360",
    "charged_generations": 1,
-   "placement": "weak, do not place",
+   "placement": "do not place: bound slab stack, weak",
    "note": "a stack of black slabs bound with a lace ribbon, not a vein"
   },
   "streaked-stone-pixen-128-b.png": {
@@ -219,7 +219,7 @@
    "seed": 4141,
    "job_id": "7ee2f078-0162-4aa7-9a4f-b5df8987ac4b",
    "charged_generations": 1,
-   "placement": "check before use",
+   "placement": "Harvest in use (16.3); check before use: identical twin figures, tan skin, not clay",
    "note": "two near-identical mirrored figures with ordinary tan skin, not clay; rain-sky lavender ok; two posts"
   },
   "use-harvest-pixen-384x216-b.png": {
@@ -241,7 +241,7 @@
    "seed": 4141,
    "job_id": "78028fe3-5ed4-4bdc-b0a7-e1a7aba8c5b0",
    "charged_generations": 1,
-   "placement": "check before use",
+   "placement": "Store in use (16.3); check before use",
    "note": "ordinary skin, a hanging bundle; good shelves"
   },
   "use-store-pixen-384x216-b.png": {
@@ -263,7 +263,7 @@
    "seed": 4141,
    "job_id": "1b55ef75-9898-4a04-aa60-02a0bafd016c",
    "charged_generations": 1,
-   "placement": "check before use",
+   "placement": "Trade in use (16.2); check before use: European merchant faces",
    "note": "bearded European merchant, bald customer: not clay people; good counter, coil of beads, strongbox"
   },
   "use-trade-pixen-384x216-b.png": {

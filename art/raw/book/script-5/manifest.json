@@ -11,70 +11,70 @@
    "job": "1d967f45-d1dd-4cdb-a319-fbda3aaf4f72",
    "gen": 10,
    "seed": 411,
-   "placement": "ok",
+   "placement": "14.24 The Beacon lit (best)",
    "note": "best: black lintel doorway with a still gold curtain, long shadow, crowd on a breakwater; no lamps/second shadow beyond one; the mist reads as pale floor"
   },
   "haze-inside-pro-344x192-a.png": {
    "job": "ead93289-0bd1-443a-8538-f605aac50b9b",
    "gen": 10,
    "seed": 412,
-   "placement": "ok",
+   "placement": "14.23 Inside the haze-bank",
    "note": "circle of amber light, flagged post, sack, chair, bell, grey figure fading at the edge with its back turned: all the finds. Figure is grey stone-like not clay; tiny bell high up"
   },
   "breakwater-five-to-full-pixen-384x216-a.png": {
    "job": "8956d407-2475-4fc5-aa35-0a7126fef70b",
    "gen": 1,
    "seed": 413,
-   "placement": "ok",
+   "placement": "14.20 The breakwater at five to the full (clerk is a boy, brick European)",
    "note": "Tide Bell tower, lamp-lit stepped ziggurat, clerk with a blank gold tablet, mason, black course of blocks; clerk is a smiling ordinary boy not clay; stone is brick-like European; tablet blank"
   },
   "lighting-hearth-square-pixen-640x360-a.png": {
    "job": "389d4ffd-0841-4219-8b82-f4e2c1838163",
    "gen": 1,
    "seed": 414,
-   "placement": "ok",
+   "placement": "14.21 The lighting in the hearth square (freckles read as candle flames)",
    "note": "packed square, roaring hearth, bead bowl, speaker on a step under a mural; lights drawn as candle flames on heads; mural shows a faced painted group (it is a painting); medieval stone town look; grey crowd"
   },
   "kesh-skiff-haze-pixen-384x216-a.png": {
    "job": "9afd3f01-bf95-4c01-8f54-8ff9e38c9301",
    "gen": 1,
    "seed": 415,
-   "placement": "ok",
+   "placement": "14.22 Kesh at the haze (haze plain cloud)",
    "note": "Kesh in the bow with a pole, clay rower, slack sail; the haze patch is plain grey cloud and the shapes in it are missing"
   },
   "surfacing-pixen-384x216-a.png": {
    "job": "c7bac923-7477-4c74-bcef-5edf3ab5a475",
    "gen": 1,
    "seed": 416,
-   "placement": "ok",
+   "placement": "14.23 Surfacing (fair; rower an old man, no diver)",
    "note": "skiff breaking out of a grey disc into pale light, bell in the boat; the rower is an old man, so the diver is missing (see b)"
   },
   "surfacing-diver-pixen-384x216-b.png": {
    "job": "1b06f0ca-387d-4fa9-8e7b-5ff872eb9433",
    "gen": 1,
    "seed": 419,
-   "placement": "ok",
+   "placement": "14.23 Surfacing, the single diver (fair; tan skin, no lights)",
    "note": "retake: one single figure holding a bronze bell and a cloth strip in a skiff before a grey haze disc; skin tan not grey, no lights, bearded old face; flat lavender ground; the first clean single diver"
   },
   "ebb-sleeper-pixen-384x216-a.png": {
    "job": "a55bc361-2dfb-493a-a0ee-1e4ef885b636",
    "gen": 1,
    "seed": 418,
-   "placement": "check before use",
+   "placement": "14.22 The ebb; check before use: European ships, grey water",
    "note": "sleeper beside a glowing post on black stone is right; European square-rigged ships, grey water and a Gothic-ish pyramid; violet sky"
   },
   "road-to-yesod-pixen-640x360-a.png": {
    "job": "6c774290-875e-42e2-a532-1f3a3417de5e",
    "gen": 1,
    "seed": 417,
-   "placement": "check before use",
+   "placement": "14.25 road to Yesod; check before use: European galleons, upright ring (use script-6 road-to-yesod-pro)",
    "note": "lit road to a brass ring is right; two European galleons, a dark grey floor, the ring upright and not tilted, the road is two lanes"
   },
   "yesod-arrival-pixen-640x360-a.png": {
    "job": "e4f218ed-118a-4744-8a92-323d0fd992a3",
    "gen": 1,
    "seed": 420,
-   "placement": "check before use",
+   "placement": "14.26 Yesod; check before use: European tile-roofed town (use script-6 yesod-harbour-pro)",
    "note": "brass ring with a carved eye, scaffold, stele in water, green-wrapped figures: right; the city is a European tile-roofed harbour town on water: wrong"
   }
  }

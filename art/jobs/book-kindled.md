@@ -20,7 +20,7 @@ Results are filled in below after generation.
 
 ## Results (39 generations charged; 4 portraits 24, 4 figures 8, 7 scenes 7; 1 left unspent)
 
-Made: all 15 shots, 1 candidate each (no second seeds: slots were full most of the time). 44 files in `art/raw/book/kindled/` (4 portraits, 4 figures x 8 rotations, 7 scenes, `manifest.json`, `contact.png`). Balance before 857.
+Made: all 15 shots, 1 candidate each (no second seeds: slots were full most of the time). 45 files in `art/raw/book/kindled/` (4 portraits, 4 figures x 8 rotations = 32, 7 scenes, `manifest.json`, `contact.png`). Balance before 857.
 
 - Right: Clay scene (clay skin, freckle lights, brick, stack of bricks) is the best; the four portraits and the Clay, Tide figures are clay-grey and match the clothes; raft waking, Tide light, Ash stair read at once.
 - Wrong / check before use: portraits' skin is warm tan, not grey-ochre, lights weak; Wing figure face dark; Wing scene drew literal slices of bread; raft and Name scenes draw the blank slab as a smiling or sleeping face; death scene is a child with a wooden signboard for the post; Ash, Tide, raft and Name figures read as children. No letters or script-like marks at 3x on any picture. None is `do not place`.

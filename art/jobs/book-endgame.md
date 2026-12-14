@@ -8,16 +8,16 @@ Sources: `docs/design-book/lore-and-setting.md` (L) 13.1 The last Suture, 13.2 T
 
 ## Shot table (ordered by how much the shot helps a reader)
 
-| # | Shot | Source | Prompt (short; full text in manifest) | Tool, size | Planned | Charged | Files |
+| # | Shot | Source | Prompt (short; full text in manifest) | Tool, size | Made | Charged | Files |
 |---|---|---|---|---|---|---|---|
-| 1 | tear-pro | L 13.2 step 3 | level pale floor torn along a straight line, calm brass half and raw half, threads still across | pro 344x192 | 10 | | tear-pro-344x192 |
-| 2 | last-suture-pro | L 13.1 | thread of amber beads joining two islands with pillars, kneeling clay people | pro 344x192 | 10 | | last-suture-pro-344x192 |
-| 3 | new-telling-pro | L 13.2 step 6 | shell raft, three clay people, torn island ahead | pro 344x192 | 10 | | new-telling-pro-344x192 |
-| 4 | omen-pixen | L 13.2 step 1 | vast dark rounded shape with ring of light over a stepped city | pixen 384x216 | 2 | | omen-pixen-384x216 |
-| 5 | hush-pixen | L 13.2 step 2 | the Hollow dimmed, people standing still | pixen 384x216 | 2 | | hush-pixen-384x216 |
-| 6 | mending-pixen | L 13.2 step 2 | people set sealed glass along a line | pixen 384x216 | 2 | | mending-pixen-384x216 |
-| 7 | keeping-apart-pixen | L 13.2 step 2 | raiders and scribes lay stitches along the line | pixen 384x216 | 2 | | keeping-apart-pixen-384x216 |
-| 8 | seam-city-pixen | L 13.2 step 4 | a stepped city straddling the crack, quay on each side | pixen 384x216 | 2 | | seam-city-pixen-384x216 |
+| 1 | tear-pro | L 13.2 step 3 | level pale floor torn along a straight line, calm brass half and raw half, threads still across | pro 344x192 | 1 | 10 | tear-pro-344x192 |
+| 2 | last-suture-pro | L 13.1 | thread of amber beads joining two islands with pillars, kneeling clay people | pro 344x192 | 1 | 10 | last-suture-pro-344x192 |
+| 3 | new-telling-pro | L 13.2 step 6 | shell raft, three clay people, torn island ahead | pro 344x192 | 1 | 10 | new-telling-pro-344x192 |
+| 4 | omen-pixen | L 13.2 step 1 | vast dark rounded shape with ring of light over a stepped city | pixen 384x216 | 2 (a, b) | 2 | omen-pixen-384x216 |
+| 5 | hush-pixen | L 13.2 step 2 | the Hollow dimmed, people standing still | pixen 384x216 | 1 (a) | 1 | hush-pixen-384x216 |
+| 6 | mending-pixen | L 13.2 step 2 | people set sealed glass along a line | pixen 384x216 | 2 (a, b) | 2 | mending-pixen-384x216 |
+| 7 | keeping-apart-pixen | L 13.2 step 2 | raiders and scribes lay stitches along the line | pixen 384x216 | 2 (a, b) | 2 | keeping-apart-pixen-384x216 |
+| 8 | seam-city-pixen | L 13.2 step 4 | a stepped city straddling the crack, quay on each side | pixen 384x216 | 2 (a, b) | 2 | seam-city-pixen-384x216 |
 
 ## Results
 Charged 39 of 40 (3 pro = 30, 9 pixen = 9). Shots made 8 of 8 (all three pro, five pixen; omen, mending, keeping-apart, seam-city two candidates). Board `art/raw/book/endgame/contact.png`; every call in `manifest.json`. No lettering seen.

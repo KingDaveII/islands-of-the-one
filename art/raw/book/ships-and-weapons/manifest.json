@@ -33,7 +33,7 @@
    "seed": 415,
    "shot": "name-barque",
    "verdict": "check before use: three masts, stern cabin, strips, lanterns right, but cropped at the right edge and reads as a European galleon",
-   "placement": "3.1 tier 4 Name-barque"
+   "placement": "3.1 tier 4 Name-barque; check before use: cropped, European galleon"
   },
   {
    "file": "shell-raft-pixen-384x216-a.png",
@@ -73,7 +73,7 @@
    "seed": 415,
    "shot": "tevah",
    "verdict": "check before use: long hull, one long band, three masts, roofed deck, but reads as a European galleon, not clearly an ark",
-   "placement": "3.1 tier 5 Tevah"
+   "placement": "3.1 tier 5 Tevah; check before use: a galleon, not an ark; see the #428 retake tevah-pro-344x192-b-retake"
   },
   {
    "file": "seal-ship-pixen-384x216-a.png",
@@ -83,7 +83,7 @@
    "seed": 415,
    "shot": "seal-ship",
    "verdict": "check before use: black hull, bow ram, banded winged seal cylinder; the stepped stern is a huge black pyramid amidships and a chimney stands beside it",
-   "placement": "3.1 Other fleets"
+   "placement": "3.1 Other fleets; check before use: stepped stern drawn as a black pyramid amidships"
   },
   {
    "file": "unwritten-hull-pixen-384x216-a.png",
@@ -103,7 +103,7 @@
    "seed": 415,
    "shot": "figurehead",
    "verdict": "check before use: dark carved wood bust with grain but reads as a living woman's face; no prow beam; eyes not clearly painted",
-   "placement": "3.1 figurehead"
+   "placement": "3.1 figurehead; check before use: a living face"
   },
   {
    "file": "veil-strip-pixen-128x128-a.png",
@@ -123,7 +123,7 @@
    "seed": 415,
    "shot": "hookblade",
    "verdict": "check before use: curved blade, wrapped grip, ring and cord; the hook is only a notch, reads as a cutlass, not the concept drawing's back hook",
-   "placement": "16.5 Hookblade"
+   "placement": "16.5 Hookblade; check before use: hook only a notch"
   },
   {
    "file": "sling-pixen-128x128-a.png",
@@ -133,7 +133,7 @@
    "seed": 415,
    "shot": "sling",
    "verdict": "check before use: pouch of pellets good, the sling is a round cradle on a cord loop",
-   "placement": "16.5 Sling"
+   "placement": "16.5 Sling; check before use: cradle on a cord loop"
   },
   {
    "file": "keelmaul-pixen-128x128-a.png",
@@ -163,7 +163,7 @@
    "seed": 415,
    "shot": "sling in hands",
    "verdict": "fails: ordinary old man with tan skin, not clay",
-   "placement": "do not place"
+   "placement": "do not place: ordinary tan-skinned people, not clay"
   },
   {
    "file": "sling-in-hands-pixen-192x192-b.png",
@@ -173,7 +173,7 @@
    "seed": 416,
    "shot": "sling in hands (retake: 'statue made of grey unfired clay')",
    "verdict": "check before use: clay-grey look, pouches on belt, but no sling is held",
-   "placement": "16.5 Sling"
+   "placement": "16.5 Sling; check before use: no sling held"
   },
   {
    "file": "keelmaul-in-hands-pixen-192x192-a.png",
@@ -183,7 +183,7 @@
    "seed": 415,
    "shot": "keelmaul in hands",
    "verdict": "fails: ordinary man, not clay",
-   "placement": "do not place"
+   "placement": "do not place: ordinary tan-skinned people, not clay"
   },
   {
    "file": "keelmaul-in-hands-pixen-192x192-b.png",
@@ -203,7 +203,7 @@
    "seed": 415,
    "shot": "pieces-field",
    "verdict": "check before use: troughs, jars on a plank, threshing floor; each jar lid has a small thumbprint-like swirl (close to a glyph) and the floor a spiral; ten troughs",
-   "placement": "16.8 Field"
+   "placement": "16.8 Field; check before use: swirl marks on jar lids and floor"
   },
   {
    "file": "pieces-lumber-pixen-384x216-a.png",
@@ -233,7 +233,7 @@
    "seed": 415,
    "shot": "pieces-forge",
    "verdict": "check before use: steaming trough and two clay pots piped to a hearth, but the pots are cauldrons with no leather tops or ropes and the anvil is missing (a brick furnace instead)",
-   "placement": "16.8 Forge"
+   "placement": "16.8 Forge; check before use: no anvil, cauldrons for pots"
   }
  ],
  "retakes_428": [

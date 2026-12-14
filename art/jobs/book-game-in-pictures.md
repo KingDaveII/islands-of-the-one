@@ -18,7 +18,7 @@ Parameters: pixen 384x216, `no_background=false`, `view="low top-down"` (board `
 | 8 | visit-holding | Visits | stall, plot, jetty; one figure sells, one waters | pixen | 1 | `visit-holding-...-a` |
 | 9 | city-board | City's boards | board of five columns of blank tablets, readers from behind | pixen side | 1 | `city-board-...-a` |
 
-Total 14 pictures, 32 generations (16 paid calls... 2 pro = 20, 12 pixen = 12).
+Total 14 pictures, 14 paid calls, 32 generations (2 pro = 20, 12 pixen = 12), as in the manifest.
 
 ## Results
 

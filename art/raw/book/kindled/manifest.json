@@ -8,7 +8,7 @@
    "generations_charged": 6,
    "job_id": "86fb23d9-c593-4642-b872-bd41f36ce4fc",
    "seed": 4161,
-   "placement": "Kindled Ash portrait",
+   "placement": "Kindled Ash portrait; check before use: warm tan skin, not grey-ochre; lights weak",
    "note": "ok: clay-ochre skin, hood back, soot cloak; skin warmer tan than grey-ochre, freckle lights weak; check before use for skin"
   },
   {
@@ -17,7 +17,7 @@
    "generations_charged": 6,
    "job_id": "720893ee-46d4-4dd3-8900-e81298512253",
    "seed": 4162,
-   "placement": "Kindled Clay portrait",
+   "placement": "Kindled Clay portrait; check before use: warm tan skin, not grey-ochre; lights weak",
    "note": "ok: wrap, apron, sleeves; skin tan, lights not visible; check before use"
   },
   {
@@ -26,7 +26,7 @@
    "generations_charged": 6,
    "job_id": "bcea5d48-4819-4848-b708-f949bbba576c",
    "seed": 4163,
-   "placement": "Kindled Tide portrait",
+   "placement": "Kindled Tide portrait; check before use: warm tan skin, not grey-ochre; lights weak",
    "note": "ok: salt tunic, rope belt; skin tan; lights weak; check before use"
   },
   {
@@ -35,7 +35,7 @@
    "generations_charged": 6,
    "job_id": "641d1747-11c2-4615-b80d-7b5db8b1e992",
    "seed": 4164,
-   "placement": "Kindled Wing portrait",
+   "placement": "Kindled Wing portrait; check before use: warm tan skin, not grey-ochre; lights weak",
    "note": "ok: down mantle, harness; skin pale tan; lights weak; check before use"
   },
   {
@@ -107,7 +107,7 @@
    "generations_charged": 1,
    "job_id": "c0809e9a-0f3c-4791-bf12-1bc7efa47708",
    "seed": 4174,
-   "placement": "Wing Remembrance step 1, falling",
+   "placement": "Wing Remembrance step 1, falling; check before use: drew literal slices of bread",
    "note": "check before use: slices of bread drawn literally for 'torn bread'; figure bare-chested, tan skin"
   },
   {
@@ -116,7 +116,7 @@
    "generations_charged": 1,
    "job_id": "57151a9c-9559-4936-91b1-d558a2034649",
    "seed": 4175,
-   "placement": "waking on the raft",
+   "placement": "waking on the raft; check before use: blank slab drawn as a face; figure reads as a child",
    "note": "ok: shell raft, bowl rim, clay skin, lights; check before use: the slab is drawn as a face mask, and the person is small/child-like"
   },
   {
@@ -125,7 +125,7 @@
    "generations_charged": 1,
    "job_id": "60621d82-b34e-4b40-8cf3-a2226c92f76a",
    "seed": 4176,
-   "placement": "taking a Name",
+   "placement": "taking a Name; check before use: blank slab drawn as a face; figure reads as a child",
    "note": "check before use: the slab on a post is drawn as a round smiling head; skin tan; amber glow right"
   },
   {
@@ -134,7 +134,7 @@
    "generations_charged": 1,
    "job_id": "c3635d0f-dc77-46ce-932f-1252903e1864",
    "seed": 4177,
-   "placement": "death and waking at the post",
+   "placement": "death and waking at the post; check before use: a child with a wooden signboard for the post",
    "note": "check before use: a young child; the post is a wooden signboard (blank, no marks); skin olive-green; boat anchored right"
   }
  ]

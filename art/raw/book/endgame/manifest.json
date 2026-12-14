@@ -40,7 +40,7 @@
    "charged_generations": 1,
    "prompt": "vast dark rounded shape with ring of light over stepped city, clay people on quay",
    "pick": "good; the dark shape reads as a planet, check before use; city small",
-   "placement": "13.2 step 1 Omen"
+   "placement": "13.2 step 1 Omen; check before use: dark shape reads as a planet, clouds"
   },
   {
    "file": "omen-pixen-384x216-b.png",
@@ -60,7 +60,7 @@
    "charged_generations": 1,
    "prompt": "twenty still clay people on a quay under a dark shape, bells hanging",
    "pick": "good; people dark-faced, grey gaunt crowd",
-   "placement": "13.2 step 2 The Hush"
+   "placement": "13.2 step 2 The Hush; check before use: dark faces"
   },
   {
    "file": "mending-pixen-384x216-a.png",
@@ -70,7 +70,7 @@
    "charged_generations": 1,
    "prompt": "five kneeling clay people press amber glass shards along a line",
    "pick": "good; four figures, bare torsos, no clothes asked in this wording",
-   "placement": "13.2 step 2 The Mending"
+   "placement": "13.2 step 2 The Mending; check before use: four figures, not five; old faces"
   },
   {
    "file": "mending-pixen-384x216-b.png",
@@ -80,7 +80,7 @@
    "charged_generations": 1,
    "prompt": "same with plain undyed wool tunics",
    "pick": "pick: clothed; four figures, old faces, orange rather than amber glass",
-   "placement": "13.2 step 2 The Mending"
+   "placement": "13.2 step 2 The Mending; check before use: four figures, not five; old faces"
   },
   {
    "file": "keeping-apart-pixen-384x216-a.png",
@@ -90,7 +90,7 @@
    "charged_generations": 1,
    "prompt": "raiders drive stakes, pale figures lay slabs along a line",
    "pick": "check before use: the lying pale figures have faces (Choir look is faceless)",
-   "placement": "13.2 step 2 The Keeping-Apart"
+   "placement": "13.2 step 2 The Keeping-Apart; check before use: pale figures drawn with faces"
   },
   {
    "file": "keeping-apart-pixen-384x216-b.png",
@@ -110,7 +110,7 @@
    "charged_generations": 1,
    "prompt": "stepped city split by a crack",
    "pick": "check before use: a street with a violet river, battlemented citadel, European-ish lamps; no crack, no halves",
-   "placement": "13.2 step 4 Seam cities (weak)"
+   "placement": "13.2 step 4 Seam cities (weak); check before use: a citadel with battlements and a violet river, not a crack (weak)"
   },
   {
    "file": "seam-city-pixen-384x216-b.png",

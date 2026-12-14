@@ -32,7 +32,7 @@ Planned 16 shots; made 16 shots, 25 pictures, **25 generations** (all `create_im
 
 Best: use-trade b (two cracked grey clay people weighing a glowing bead), use-store b, humming-glass c, twisted-log a, grey-seeds a, ration a, talent a.
 
-Do not place (3): humming-glass a ("thumb-sized" drew a thumbs-up hand), humming-glass b ("almond-sized" drew a nut), deep-glass b ("heart" drew a valentine heart), streaked-stone a (bound slab stack; weak). Check before use: sealed-gin a (tiny emblems on the clay band, no letter shapes seen at 4x), wild-sliver b (invented dark tray), use-harvest a/b (identical twin figures, ordinary tan skin, not clay), use-store a, use-trade a (European merchant faces).
+Do not place (4): humming-glass a ("thumb-sized" drew a thumbs-up hand), humming-glass b ("almond-sized" drew a nut), deep-glass b ("heart" drew a valentine heart), streaked-stone a (bound slab stack; weak). Check before use: sealed-gin a (tiny emblems on the clay band, no letter shapes seen at 4x), wild-sliver b (invented dark tray), use-harvest a/b (identical twin figures, ordinary tan skin, not clay), use-store a, use-trade a (European merchant faces).
 
 Looked at: no picture shows script-like marks.
 
