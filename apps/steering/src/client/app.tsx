@@ -14,6 +14,8 @@ export type Tab = 'comments' | 'needs' | 'board' | 'calendar' | 'work';
 export interface Route {
   tab: Tab;
   card: number | null;
+  /** `#/needs/<n>`: the ticket to show first. */
+  ticket: number | null;
   /** `#/work/<session id>`: the session whose work to show. */
   session: string | null;
 }
@@ -21,8 +23,9 @@ export interface Route {
 /** `#/comments`, `#/needs`, `#/board`, `#/board/123`, `#/calendar`, `#/work`, `#/work/<id>`. */
 export function parseRoute(hash: string): Route {
   const [, tab = '', id = ''] = hash.replace(/^#/, '').split('/');
-  const route = { card: null, session: null };
-  if (tab === 'needs' || tab === 'calendar') return { ...route, tab };
+  const route = { card: null, session: null, ticket: null };
+  if (tab === 'calendar') return { ...route, tab };
+  if (tab === 'needs') return { ...route, tab, ticket: /^\d+$/.test(id) ? Number(id) : null };
   // `#/nights`: the tab's name before the calendar.
   if (tab === 'work' || tab === 'nights') {
     return { ...route, tab: 'work', session: /^\d{4}-\d{2}-\d{2}-\d{4}$/.test(id) ? id : null };
@@ -40,6 +43,8 @@ export interface Shared {
   builds: Build[] | null;
   build: Build | null;
   pickBuild: (sha: string) => void;
+  /** The chat beside a ticket: its models, or null when the server has no key for it. */
+  chat: MetaResponse['chat'];
 }
 
 export function App() {
@@ -74,6 +79,7 @@ export function App() {
     },
     builds: list,
     build,
+    chat: meta.data?.chat ?? null,
     pickBuild: (sha) => {
       setPicked(sha);
       writeStore(BUILD_KEY, sha);
@@ -201,7 +207,7 @@ export function App() {
       )}
       <main>
         {route.tab === 'comments' && <CommentsTab shared={shared} />}
-        {route.tab === 'needs' && <NeedsTab shared={shared} />}
+        {route.tab === 'needs' && <NeedsTab shared={shared} ticket={route.ticket} />}
         {route.tab === 'board' && <BoardTab shared={shared} card={route.card} />}
         {route.tab === 'calendar' && <CalendarTab shared={shared} />}
         {route.tab === 'work' && <WorkTab shared={shared} session={route.session} />}

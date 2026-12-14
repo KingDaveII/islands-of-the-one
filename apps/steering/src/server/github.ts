@@ -78,6 +78,13 @@ export interface Comparison {
   files: string[];
 }
 
+/** A file in a commit's tree: its path, the blob that holds it and its size in bytes. */
+export interface TreeEntry {
+  path: string;
+  sha: string;
+  size: number;
+}
+
 export type ChecksState = 'success' | 'failure' | 'pending' | 'unknown';
 
 export interface CheckRun {
@@ -120,6 +127,10 @@ export interface GitHub {
   getFile(path: string, ref: string): Promise<string | null>;
   /** The names of the files in a folder at a ref ([] if there is none). */
   listDirectory(path: string, ref: string): Promise<string[]>;
+  /** Every file in a commit (or a branch's head), read in one call; `truncated` if GitHub cut it. */
+  getTree(ref: string): Promise<{ entries: TreeEntry[]; truncated: boolean }>;
+  /** A blob's bytes, by its hash (from `getTree`). */
+  getBlob(sha: string): Promise<Uint8Array>;
   /** Open pull requests; closed: the 100 most recently updated. */
   listPulls(state: 'open' | 'closed'): Promise<Pull[]>;
   getPull(number: number): Promise<PullDetail>;
@@ -517,6 +528,30 @@ export function createRestGitHub(options: RestOptions): GitHub {
         if (isNotFound(err)) return [];
         throw err;
       }
+    },
+
+    async getTree(ref) {
+      const raw = await json<{
+        tree: { path: string; type: string; sha: string; size?: number }[];
+        truncated?: boolean;
+      }>('GET', `${repoPath}/git/trees/${refPath(ref)}?recursive=1`);
+      return {
+        entries: raw.tree
+          .filter((e) => e.type === 'blob')
+          .map((e) => ({ path: e.path, sha: e.sha, size: e.size ?? 0 })),
+        truncated: raw.truncated === true,
+      };
+    },
+
+    async getBlob(sha) {
+      if (!/^[0-9a-f]{40}$/.test(sha)) throw new GitHubError('GET', '/git/blobs', 404);
+      const res = await call(
+        'GET',
+        `${repoPath}/git/blobs/${sha}`,
+        undefined,
+        'application/vnd.github.raw+json',
+      );
+      return new Uint8Array(await res.arrayBuffer());
     },
 
     async listPulls(state) {
