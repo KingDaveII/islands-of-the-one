@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createNodeMatchmakingMiddleware, matchMaker, Server as GameServer } from '@colyseus/core';
 import { setTransport } from '@colyseus/core/Transport';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { API_PREFIX, HEALTH_ROUTE, PROTOCOL_VERSION, RoomName, type HealthResponse } from '@iot/shared';
+import { API_PREFIX, HEALTH_ROUTE, PROTOCOL_VERSION, RoomName, type HealthResponse, type InteractablesData } from '@iot/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { apiRoutes, DEFAULT_RATE_LIMITS, type ApiOptions } from './api/routes.js';
 import type { Clock } from './auth/sessions.js';
@@ -31,6 +31,8 @@ export interface AppOptions {
   playtestRuns?: boolean;
   /** The encounter picker: a run start may name a non-default encounter, and /health says so (see Config.encounterPicker; off unless set). */
   encounterPicker?: boolean;
+  /** The interactables the pickup routes read (tests feed fixtures; default the shipped interactables.json). */
+  interactables?: InteractablesData;
 }
 
 export interface App {
@@ -57,6 +59,7 @@ export async function createApp({
   now = () => new Date(),
   playtestRuns = false,
   encounterPicker = false,
+  interactables,
 }: AppOptions): Promise<App> {
   const matchmaking = createNodeMatchmakingMiddleware();
   const http = Fastify({
@@ -100,6 +103,7 @@ export async function createApp({
     loginThrottle,
     playtestRuns,
     encounterPicker,
+    ...(interactables ? { interactables } : {}),
   });
 
   const transport = new WebSocketTransport();

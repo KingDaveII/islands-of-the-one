@@ -12,6 +12,7 @@ import {
   isHoldingStationRequest,
   isInventoryMoveRequest,
   isInventorySlotRequest,
+  isPickupTakeRequest,
   isRunEndRequest,
   isRunStartRequest,
   RUN_MAX_TICKS,
@@ -35,7 +36,9 @@ import {
   type ApiErrorBody,
   type HoldingResponse,
   type KindledResponse,
+  type InteractablesData,
   type InventoryResponse,
+  type PickupsResponse,
   type KindledView,
   type MeResponse,
 } from '@iot/shared';
@@ -58,6 +61,7 @@ import { isUniqueViolation } from '../db/errors.js';
 import { accounts, kindled, type Account, type KindledRow } from '../db/schema.js';
 import { createHolding, type HoldingResult } from '../holding/index.js';
 import { canReachStore, createInventory, moveItems } from '../inventory/index.js';
+import { createPickups } from '../pickups/pickups.js';
 import { createRuns, type RunResult } from '../runs/runs.js';
 import { itemsFor } from '../runs/settle.js';
 
@@ -80,11 +84,13 @@ export interface ApiOptions {
   secureCookies: boolean;
   now: Clock;
   /** Per-IP limits of the account routes; per-session limits of the run routes (default DEFAULT_RATE_LIMITS'). */
-  rateLimit: { register: RateWindow; login: RateWindow; runStart?: RateWindow; runEnd?: RateWindow };
+  rateLimit: { register: RateWindow; login: RateWindow; runStart?: RateWindow; runEnd?: RateWindow; pickupTake?: RateWindow };
   /** Playtests (outside production): runs may name rooms and skip the pace check (runs/runs.ts). */
   playtestRuns?: boolean;
   /** The encounter picker (#330): a run start may name an encounter other than the default (runs/runs.ts). */
   encounterPicker?: boolean;
+  /** The interactables the pickup routes read (default: the shipped interactables.json; tests feed fixtures). */
+  interactables?: InteractablesData;
   /** The per-username login throttle (beside the per-IP limits). */
   loginThrottle: LoginThrottleOptions;
 }
@@ -96,6 +102,8 @@ export const DEFAULT_RATE_LIMITS: Required<ApiOptions['rateLimit']> = {
   // allows a run, and its first chest's Rations: 10 a minute is above any play (start, fall, start again).
   runStart: { max: 10, timeWindowMs: 60_000 },
   runEnd: { max: 20, timeWindowMs: 60_000 },
+  // Per session. A Take is one press on a thing in a room: 30 a minute is above any play.
+  pickupTake: { max: 30, timeWindowMs: 60_000 },
 };
 
 /** Request bodies are a few short strings. */
@@ -141,6 +149,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   const inventory = createInventory(db);
   const holding = createHolding(db, inventory);
   const runs = createRuns(db, inventory, { playtest: opts.playtestRuns ?? false, encounterPicker: opts.encounterPicker ?? false });
+  const pickups = createPickups(db, inventory, opts.interactables ? { data: opts.interactables } : {});
   const throttle = new LoginThrottle(opts.loginThrottle);
 
   await app.register(rateLimit, {
@@ -426,6 +435,45 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
     if (!result.ok) return runReply(reply, result);
     const items = itemsFor(result.value.items, clientProtocol(req.headers[PROTOCOL_HEADER]));
     return runReply(reply, { ok: true, value: { ...result.value, items } });
+  });
+
+  // Pickups (docs/design/inventory.md "Pickups"). The pickups gone from this Kindled's world: nothing is drawn for them.
+  app.get(path(ApiRoute.Pickups), async (req, reply) => {
+    const account = await signedIn(req, reply);
+    if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
+    const k = await findKindled(account.id);
+    if (!k) return fail(reply, 404, ApiErrorCode.NoKindled, 'This account has no Kindled yet.');
+    const body: PickupsResponse = await pickups.gone(k.id);
+    return reply.send(body);
+  });
+
+  // The press of Take: `{ pickupId }` names a definition and nothing else. The server looks up what it gives and who
+  // may take it, spends the claim and grants the item in one transaction; a refusal changes nothing.
+  app.post(path(ApiRoute.PickupTake), { bodyLimit: BODY_LIMIT, config: perSession(opts.rateLimit.pickupTake ?? DEFAULT_RATE_LIMITS.pickupTake) }, async (req, reply) => {
+    const account = await signedIn(req, reply);
+    if (!account) return fail(reply, 401, ApiErrorCode.NotSignedIn, 'Not signed in.');
+    const k = await findKindled(account.id);
+    if (!k) return fail(reply, 404, ApiErrorCode.NoKindled, 'This account has no Kindled yet.');
+    if (!isPickupTakeRequest(req.body))
+      return fail(reply, 400, ApiErrorCode.BadRequest, 'Malformed request.');
+    const result = await pickups.take(k.id, req.body.pickupId, now());
+    if (result.ok) return reply.send(result.value);
+    switch (result.error) {
+      case 'unknown-kindled':
+        return fail(reply, 404, ApiErrorCode.NoKindled, result.message);
+      case 'no-pickup':
+        return fail(reply, 404, ApiErrorCode.NoPickup, result.message);
+      case 'already-taken':
+        return fail(reply, 409, ApiErrorCode.AlreadyTaken, result.message);
+      case 'pack-full':
+        return fail(reply, 409, ApiErrorCode.PackFull, result.message);
+      case 'stack-limit':
+        return fail(reply, 409, ApiErrorCode.StackLimit, result.message);
+      case 'insufficient':
+        return fail(reply, 409, ApiErrorCode.Insufficient, result.message);
+      case 'wrong-place':
+        return fail(reply, 409, ApiErrorCode.WrongPlace, result.message);
+    }
   });
 
   // The holding (docs/design/holding.md). Every route settles the active action first,
