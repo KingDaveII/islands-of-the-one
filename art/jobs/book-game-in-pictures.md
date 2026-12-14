@@ -22,9 +22,9 @@ Total 14 pictures, 14 paid calls, 32 generations (2 pro = 20, 12 pixen = 12), as
 
 ## Results
 
-- **Keep:** loop, sailing-map, sling-fight-a, keelmaul-fight-a, hookblade-fight-b, party-room-b, city-board-a.
-- **Check before use:** hookblade-fight-a (close-up, Nutshell with an arm), party-room-a (olive-tan figures, not clay), visit-holding-a (figures hooded dark, clay not clear), telegraph-dodge-c (crimson ring, kneeling figure), telegraph-dodge-d (best ring; figure sits, no roll).
-- **Do not place:** telegraph-dodge-a (limbed clay golem, orange-faced onlookers, lightning), telegraph-dodge-b (Nutshell with arms and legs, red ring).
+- **Keep (7):** loop, sailing-map, sling-fight-a, keelmaul-fight-a (figure's ochre skin reads as dry clay), hookblade-fight-b, party-room-b, city-board-a.
+- **Check before use (1):** telegraph-dodge-d (best pink dithered ring with a dark edge; the figure sits instead of rolling, a missing detail).
+- **Do not place (6), each contradicts the text:** hookblade-fight-a (Nutshell drawn with an arm), telegraph-dodge-a (limbed clay golem, orange-faced onlookers, lightning), telegraph-dodge-b (Nutshell with arms and legs, red ring), telegraph-dodge-c (crimson ring, not pink; kneeling figure), party-room-a (olive-tan figures, not clay), visit-holding-a (dark-hooded figures that do not read as clay).
 - No lettering or script in any picture; the board's tablets carry only plain short strokes.
 - Weapons: pixen draws the weapon the text gives; the keelmaul head came out as an axe-like iron head.
 

@@ -12,7 +12,8 @@
    "generations_charged": 10,
    "verdict": "keep: three panels read as holding, ship on the mist, cave mouth; the hut is a thatched hut, the ship a European-style rigged boat",
    "placement": "Opening of Core loop; ok",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 344, height 192, no_background=false, palette 28 colours, palette_name 'dusk clay and brass, 28 colours'",
+   "prompt": "story panel in three parts side by side, left to right, each part its own scene divided by a dark vertical line. Left: a small black rock island with a tiny holding, a square garden plot of green furrows, a small round clay hut and a wooden weapon rack, a hooded person with matte dry grey-ochre clay skin at work in the plot. Middle: one small broad dark wooden ship with one mast and a pale patched sail sailing over a smooth level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. Right: a dark cave mouth in black rock with pale rib-like ridges around it, a hooded clay-skinned person in a dark slate-grey tunic walking in, a small warm amber glint inside. Calm, small, clear shapes. No text, no letters."
   },
   {
    "file": "sailing-map-pro-344x192-a.png",
@@ -22,7 +23,8 @@
    "generations_charged": 10,
    "verdict": "keep: five rings dark toward the rim, stepped city at the centre, ship with dotted course; islands tiny",
    "placement": "Hollow map (sailing); ok",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 344, height 192, no_background=false, palette 28 colours, palette_name 'dusk clay and brass, 28 colours'",
+   "prompt": "top-down chart picture of a sea map seen from straight above: a level floor of softly glowing pale cream and lavender mist, five wide rings lying in it one inside another like the rings of a target, the rings getting darker violet toward the outer edge; at the centre one dark stepped city of brick on a black island with a small harbour; a dozen small black rock islands scattered across the rings, some with a tiny green patch, a few pale haze banks; one small dark ship with a pale sail near the centre with a thin dotted pale line curving from it out to one island on the second ring. Calm, clear, simple shapes. No text, no letters."
   },
   {
    "file": "hookblade-fight-pixen-384x216-a.png",
@@ -30,9 +32,10 @@
    "job_id": "050800dd-ef30-4bff-af94-a3778c335650",
    "seed": 4193,
    "generations_charged": 1,
-   "verdict": "check before use: a close-up; clay figure right (grey, cracks), but the Nutshell has an arm and a chain; blade is a short sword",
-   "placement": "Hookblade; check before use",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "verdict": "do not place: the Nutshell is drawn with an arm (a limbed walnut); a close-up, the clay figure is right",
+   "placement": "do not place",
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant. Two full figures seen from a distance: on the left a statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, calm dark eyes, dark slate-grey tunic, swinging a short curved pale blade with a hook on its back, a long thin chain trailing from the hook to the enemy; on the right one heavy round armoured pale shell like a giant walnut with a diagonal crack and a small cream light inside, pulled in by the chain. Dim cool lavender light. No text, no letters."
   },
   {
    "file": "sling-fight-pixen-384x216-a.png",
@@ -42,7 +45,8 @@
    "generations_charged": 1,
    "verdict": "keep: clay-grey face, sling on two cords with pellet, Peeling hit with dust puff, ribcage cave",
    "placement": "Sling; ok",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant. Two full figures seen from a distance: on the left a statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, calm dark eyes, dark slate-grey tunic, whirling a leather sling on two cords with a small round clay pellet flying away from it; on the right far off one pale curled flake of shell with a tiny cream light, hit by the pellet, a small puff of pale dust. A wide empty stretch of dark floor between them. Dim cool lavender light. No text, no letters."
   },
   {
    "file": "keelmaul-fight-pixen-384x216-a.png",
@@ -50,9 +54,10 @@
    "job_id": "5cd3fadd-119b-431c-a3e5-7ec0577b3c02",
    "seed": 4195,
    "generations_charged": 1,
-   "verdict": "keep: maul slam with cracked floor ring, cracked Nutshell with flying flakes; figure skin tan-ochre not clay (check)",
+   "verdict": "keep: maul slam with cracked floor ring, cracked Nutshell with flying flakes; the figure's ochre skin reads as dry clay",
    "placement": "Keelmaul; ok",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant. Two full figures seen from a distance: on the left a statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, calm dark eyes, dark slate-grey tunic, swinging a heavy maul with a long dark wooden haft and a big iron-banded wooden head down in a wide slam, a ring of cracked floor around the blow; on the right one heavy round armoured pale shell like a giant walnut with a diagonal crack, knocked back, pale flakes flying. Dim cool lavender light. No text, no letters."
   },
   {
    "file": "telegraph-dodge-pixen-384x216-a.png",
@@ -62,7 +67,8 @@
    "generations_charged": 1,
    "verdict": "do not place: the enemy is a limbed clay golem, onlookers orange-faced, lightning drawn; pink dotted ring is right",
    "placement": "do not place",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant: a large flat circle on the ground filled with a dotted pattern of hot pink, with a dark crimson edge line, glowing under one round armoured pale shell creature with a small cream light inside, raised ready to slam; at the circle's edge a statue made of grey unfired clay in the shape of a hooded person, matte grey-ochre clay skin, dark slate-grey tunic, mid-roll sideways just outside the circle, a trail of pale gold sparkles behind it. Two full figures seen from a distance. Dim lavender light. No text, no letters."
   },
   {
    "file": "party-room-pixen-384x216-a.png",
@@ -70,9 +76,10 @@
    "job_id": "b321e989-f7ed-4855-9575-d95a24edc6f2",
    "seed": 4197,
    "generations_charged": 1,
-   "verdict": "check before use: four figures, olive-tan feet and faces, not clay; weapons right",
-   "placement": "Party play; check before use",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "verdict": "do not place: the four figures have olive-tan skin and bare feet, not clay; weapons right",
+   "placement": "do not place",
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant. Four full figures seen from a distance, standing together in the middle of the dark floor: four statues made of grey unfired clay in the shape of hooded people, matte dry grey-ochre clay skin with fine hairline cracks, dark slate-grey tunics, each holding a different thing: a short curved hooked blade, a leather sling, a heavy maul, and a small clay jar; around them a few pale curled flakes of shell on the floor. Dim cool lavender light. No text, no letters."
   },
   {
    "file": "visit-holding-pixen-384x216-a.png",
@@ -80,9 +87,10 @@
    "job_id": "42ccf427-1d05-4dfb-a3aa-f996a5d7abf4",
    "seed": 4198,
    "generations_charged": 1,
-   "verdict": "check before use: stall, plot, jetty, boat, watering visitor all right; figures hooded dark with ochre faces, not clearly clay",
-   "placement": "Visits; check before use",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "verdict": "do not place: the figures are dark-hooded with ochre faces and do not read as clay; stall, plot, jetty, boat and watering are right",
+   "placement": "do not place",
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene on a small black rock island seen from above at a slant: a holding with a square garden plot of green furrows and a wooden market stall with a striped cloth and baskets of loaves and clay jars; two full figures seen from a distance: on the left a statue made of grey unfired clay in the shape of a hooded person, matte grey-ochre clay skin, dark slate-grey tunic, standing at the stall handing over a small clay jar; on the right a second hooded clay statue person, visiting, watering the plot with a clay pot. A small dark boat moored at a wooden jetty behind. Flat lavender haze overhead, even light. No text, no letters."
   },
   {
    "file": "city-board-pixen-384x216-a.png",
@@ -92,7 +100,8 @@
    "generations_charged": 1,
    "verdict": "keep: board of five columns of blank tablets, readers from behind, lamp; a few tally strokes only, no script",
    "placement": "City's counters and boards; ok",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=side, detail=highly detailed",
+   "prompt": "scene on a stone quay of a dark brick stepped city: a tall wooden notice board with five columns of plain clay tablets pinned in rows, each tablet blank and washed smooth, a few with a small row of short straight tally notches; in front of the board three figures seen from behind and from the side, statues made of grey unfired clay in the shape of hooded people, matte grey-ochre clay skin, reading it; a lamp on a post. Flat lavender haze overhead. No text, no letters."
   },
   {
    "file": "telegraph-dodge-pixen-384x216-b.png",
@@ -102,7 +111,8 @@
    "generations_charged": 1,
    "verdict": "do not place: the Nutshell drawn with arms and legs, red ring not pink, figure orange-faced",
    "placement": "do not place",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant: a large flat circle on the ground filled with a dotted pattern of hot pink, with a dark crimson edge line, under one round armoured pale shell like a giant walnut with a diagonal crack and a small cream light inside, with no arms and no legs, raised up ready to slam; at the circle's edge a hooded person with matte dry grey-ochre clay skin with fine hairline cracks, calm dark eyes, dark slate-grey tunic, mid-roll sideways just outside the circle, a trail of pale gold sparkles behind. Dim lavender light. No text, no letters."
   },
   {
    "file": "hookblade-fight-pixen-384x216-b.png",
@@ -112,7 +122,8 @@
    "generations_charged": 1,
    "verdict": "keep: hooded figure with cracked clay skin, hooked blade, taut chain to a round shell; shell is a walnut-ball, no crack",
    "placement": "Hookblade; ok",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant, far away so the figures are small. Two full figures seen from a distance: on the left a statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, calm dark eyes, dark slate-grey tunic, holding out a short curved pale blade with a hook on its back and a long chain stretched taut across the floor; on the right a round armoured pale shell like a walnut with no arms, sliding across the floor toward the blade on the end of the chain. Dim cool lavender light. No text, no letters."
   },
   {
    "file": "party-room-pixen-384x216-b.png",
@@ -122,7 +133,8 @@
    "generations_charged": 1,
    "verdict": "keep: four grey clay figures with blade, sling, maul and one standing back; Peeling is a pale shell; faces slightly green",
    "placement": "Party play; ok",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant. Four full figures seen from a distance in a row on the dark floor: four statues made of grey unfired clay in the shape of hooded people, the whole skin of face and hands matte dry grey clay with fine hairline cracks, calm dark eyes, a few faint amber points of light on the cheeks, dark slate-grey tunics; one swings a hooked blade, one whirls a sling, one lifts a heavy maul, one stands back; facing a pale curled flake of shell. Dim cool lavender light. No text, no letters."
   },
   {
    "file": "telegraph-dodge-pixen-384x216-c.png",
@@ -130,9 +142,10 @@
    "job_id": "95a496ce-23e0-4361-996a-3979d396870a",
    "seed": 4203,
    "generations_charged": 1,
-   "verdict": "check before use: crimson ring (not pink), shell like a clam; figure kneeling, not dodging",
-   "placement": "Telegraph and dodge; check before use",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "verdict": "do not place: the ring is crimson, not telegraph pink; shell like a clam; figure kneels instead of dodging",
+   "placement": "do not place",
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant, from far away so the figures are small. A large flat circle on the ground filled with a dotted pattern of hot pink with a dark crimson edge line; in the middle of the circle one big round pale shell like a boulder of grey-white plates, lying on the floor, perfectly round with a diagonal crack, nothing else, no limbs; just outside the circle's edge a statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, calm dark eyes, dark slate-grey tunic, caught mid-roll sideways, a faint trail of pale gold light behind. Dim lavender light. No text, no letters."
   },
   {
    "file": "telegraph-dodge-pixen-384x216-d.png",
@@ -142,7 +155,10 @@
    "generations_charged": 1,
    "verdict": "check before use: best pink dithered ring with dark edge and cracked round shell; figure sits (no roll), grey-brown, gold line round it",
    "placement": "Telegraph and dodge; check before use",
-   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+   "params": "width 384, height 216, no_background=false, view=low top-down, detail=highly detailed",
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant, from far away so the figures are small. A large flat circle on the ground filled with a dotted pattern of hot pink with a dark crimson edge line; in the middle of the circle one big round pale shell like a boulder of grey-white plates, lying on the floor, perfectly round with a diagonal crack, nothing else, no limbs; just outside the circle's edge a statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, calm dark eyes, dark slate-grey tunic, caught mid-roll sideways, a faint trail of pale gold light behind. Dim lavender light. No text, no letters."
   }
- ]
+ ],
+ "prompts_exact": true,
+ "note": "Prompts are the exact text sent, copied from the calls; verdicts revised after review (wrong-thing verdicts are do not place)."
 }
