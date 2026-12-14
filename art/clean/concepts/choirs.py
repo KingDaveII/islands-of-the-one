@@ -267,11 +267,13 @@ ENEMIES = {
 # ---- panel C: the ground shapes -----------------------------------------------------------------------
 
 
-def dither_mask(img, mask, col, step=2):
+def dither_mask(img, mask, col, step=2, cell=2):
+    """A checker of `cell` x `cell` image px (cell 2 = one world px at the boards' 2x), so it reads as a dither at 2x
+    zoom instead of as a near-solid fill (#429)."""
     px, mp = img.load(), mask.load()
     for y in range(img.height):
         for x in range(img.width):
-            if mp[x, y] and (x + y) % step == 0:
+            if mp[x, y] and (x // cell + y // cell) % step == 0:
                 px[x, y] = col
 
 

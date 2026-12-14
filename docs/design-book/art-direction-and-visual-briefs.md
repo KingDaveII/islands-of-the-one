@@ -166,7 +166,7 @@ Mood: warm, organic, uncanny.
 
 ```
 Top-down pixel-art scene, 16x16 tiles, Islands of the One design system.
-A tiny floating shard, about 8x6 tiles, with a stone post at its center holding a palm-sized clay tablet (the Writ). Its face is inscribed in glowing Old Letters (Hebrew square script, right to left): the seal word אמת ("truth") on the first line, then the holding's Name (example: גבעה).
+A small floating island, about 28 x 20 tiles (the four 6 x 6 plots in a ring round the post; `game-design.md` has the layout), with a stone post at its center holding a palm-sized clay tablet (the Writ). Its face is inscribed in glowing Old Letters (Hebrew square script, right to left): the seal word אמת ("truth") on the first line, then the holding's Name (example: גבעה).
 A raft of pale shell-matter is tied at the edge. Empty building plots are marked on the ground, each corner stone cut with one Old Letter. The outermost edge fades into haze.
 Show 3 states: Writ charged (all plots clear); Writ dimming (the left end of the Name dims, outer plots hazy); Writ dark (every letter dark but still carved, the aleph of אמת dark so the seal reads מת, "dead", in ember; outer plots faded but still faintly visible, never gone).
 No run of letters may spell the Tetragrammaton or the title read in its place.
@@ -364,9 +364,9 @@ Pixel-art enemy sheet, top-down, Dream-Spawn palette (warm flesh tones plus nigh
 Nightmares of sleeping giants: wrong-scale things.
 - Hungerling: tiny giant with an oversized mouth and belly.
 - Felled Gardener: gaunt gardener figure, half drowned and half burned.
-- Tablet-Wraith: floating figure carrying a dripping tablet whose Aramaic letters wash away.
+- Tablet-Wraith: floating figure carrying a dripping tablet whose Aramaic letters wash away in five steps of 20% (the sheet draws them: EN-04b).
 - Mahaway (mini-boss): a winged giant carrying stone tablets between Sleeper shards.
-Also a "re-dream" variant of each: same silhouette, mutated (extra limb, swapped scale, inverted colors).
+Also a "re-dream" variant of each: same silhouette, mutated. The engine makes it from the base sheet (a tint and a scale, Wrong-scaled ×1.4; EN-04b), so no variant is redrawn.
 ```
 
 Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/dream_spawn.py`). Every figure casts two dream-night shadows that fall different ways; the engine draws them, a sheet bakes none. The Hungerling's 26×24 and the Gardener's 44 px are the targets already set; the spec gives the Tablet-Wraith, the Mahaway and the Dream-lord a weight and a radius only, so their heights were the concept's. David's answers (#423, 2026-12-14): the Mahaway is bigger, 50–55 px, drawn at **52 px** (ART's pick: inside his range, a hair above the Seraph's 51 so the mini-boss reads as the larger of the two on one screen, and low enough that the winged figure with his tablets stays one readable mass; wings 71 px across, so the 80×72 canvas of the style sheet); the Dream-lord's 87 px stands; the Mahaway's wings stay night blue and feathered; the Tablet-Wraith should be slightly bigger than 30 px but David gave no number, so it stays drawn at the concept's 30 px and **its height is open with David**; whether any hitbox or radius grows with the bigger sprites is open (GAME DESIGN's), nothing is changed. No letters are drawn (streaks and scratches on the tablets), and the re-dream variants are not drawn (the four mutations are engine tints and a scale, EN-04b). The Dream-lord is the template, shown as the Unnamed Child, whose fight the template is (Lore 6.6.4); the Last Gardener and the Washed Scribe wait for the Pillar dungeon pass.
@@ -666,6 +666,8 @@ Hour two, plus the three held scenes revised under Game design's interaction mod
 ![Puzur-Amurri's portrait and sprite; the Weigh-House clerk, the Beacon's clerk, the mason foreman, the hearth-speaker, the crier, Kesh in the bow](media/art-41-puzur-amurri-s-portrait-and-sprite-the-weigh-hou.png)
 
 **CV2-C01 Hour-two cast.** Lore §15.8, §17.1. Puzur-Amurri gets a portrait (he speaks); the clerks, mason, hearth-speaker and crier are sprites only; Kesh in the bow for the sailing scenes. The Concord look stays Mesopotamian.
+
+*Superseded in part: the "shell slot" drawn in the picture below is retired; the Shell takes a pack slot (see "The Glowing Shell as built" under it).*
 
 ![Glowing Shell, Unpicked Veil-strip, Lost sack, the bell with no clapper, Ration, Catch; tiles rachav sheket chalom; the Shamur with one to three stitch-rows; the two-word plot seal and the carried shell; the shell slot, the Catch ability slot with its seal word, tooltips](media/art-42-glowing-shell-unpicked-veil-strip-lost-sack-the.png)
 

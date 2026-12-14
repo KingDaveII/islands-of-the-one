@@ -1,0 +1,37 @@
+{
+ "job": "book-unwritten",
+ "issue": 396,
+ "session": "2026-12-14-1145",
+ "generations_total": 24,
+ "task_limit": 40,
+ "decision": "#370 answered: missing pixels show Hollow lavender and dusk; one candidate",
+ "parameters": {
+  "alone": "pixen 256x256 transparent low top-down single color outline highly detailed",
+  "place": "pixen 384x216 side highly detailed",
+  "lineup": "create_image_pro 344x192 28-colour palette"
+ },
+ "seeds": {
+  "scratcher-alone-a": 3961,
+  "blank-captain-alone-a": 3962,
+  "figurehead-alone-a": 3963,
+  "veil-cutter-alone-a": 3964,
+  "chorister-alone-a": 3965,
+  "scratcher-place-a": 3966,
+  "blank-captain-place-a": 3967,
+  "figurehead-place-a": 3968,
+  "chorister-place-a": 3969,
+  "veil-cutter-place-a": 3970,
+  "lineup-a": 3971,
+  "blank-captain-alone-b": 3972,
+  "figurehead-alone-c": 3976,
+  "figurehead-place-b": 3977,
+  "figurehead-alone-b": 3973
+ },
+ "do_not_place": [
+  "blank-captain-alone-pixen-256-a",
+  "figurehead-alone-pixen-256-a",
+  "figurehead-alone-pixen-256-b",
+  "figurehead-place-pixen-384x216-a"
+ ],
+ "downloaded_as": "get_image saved 1x PNGs; copied byte for byte; no API call from Bash"
+}

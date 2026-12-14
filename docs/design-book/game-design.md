@@ -256,7 +256,13 @@ Each weapon's data holds one blueprint id, a parts list (metal from Smithing, wo
 
 ![Concept picture (script-drawn, not a shippable sheet): the Glowing Shell beside the Kindled, unstruck with the stand-down mark, and the 4 slivers it drops broken; it has no spec yet (no weight, size or attack), so no telegraph is drawn and the 24 px size is David's (#424).](media/husks-glowing-shell.png)
 
+*Concept picture (script-drawn, not a shippable sheet): the Glowing Shell beside the Kindled, unstruck with the stand-down mark, and the 4 slivers it drops broken; it has no spec yet (no weight, size or attack), so no telegraph is drawn and the 24 px size is David's (#424).*
+
 **The Nutshell** (first seen in the second cave) has two poise bars, 30 outer and 20 inner, and its core takes damage only after both are broken; the inner shell regrows if left alone for 8 s. Weight: heavy. It walks at 34 px/s (a third of the player's 100) and slams when within 34 px (`attackRangePx`); its attack is in the Husk table below.
+
+![Concept picture (script-drawn, not a shippable sheet): the Nutshell as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, with its outer shell broken and with both broken, and its Slam circle (40 px, pink).](media/husks-nutshell.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Nutshell as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, with its outer shell broken and with both broken, and its Slam circle (40 px, pink).*
 
 **Hollow Storms.** A map event on the Hollow: a band of overexposed light that drifts across a region for 2–4 minutes. A ship on autopilot drops anchor at its edge (hint: "Danger ahead…"); a player who sails in starts a one-room encounter of Peelings forming out of flakes, with a storm-only drop (humming glass rather than a sliver). The first storm every player meets, on the way back from the second cave, is scripted and harmless: it passes in 20 s and seeds nothing.
 
@@ -469,9 +475,13 @@ The Husks as built, for scale (damage is HP of the player's 100):
 | Peeling | light | 72 | 8 / 16 | Lunge 450 / 170 / 500 | 280 ms | 12 |
 | Nutshell | heavy | 34 | 30 + 20 / 50 | Slam 900 / 70 / 700 | 360 ms | 24 |
 
-![Concept picture (script-drawn, not a shippable sheet): the Peeling as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, lunging and broken, and the dotted line of its Lunge (44 px).](media/husks-peeling.png)
+![Concept picture (script-drawn, not a shippable sheet): the Peeling as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, lunging and broken, and the solid 2 px line of its Lunge (44 px).](media/husks-peeling.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Peeling as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, lunging and broken, and the solid 2 px line of its Lunge (44 px).*
 
 ![Concept picture (script-drawn, not a shippable sheet): the Nutshell as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, with its outer shell broken and with both broken, and its Slam circle (40 px, pink).](media/husks-nutshell.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Nutshell as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, with its outer shell broken and with both broken, and its Slam circle (40 px, pink).*
 
 **Four rules for every new attack** (a test in `packages/shared` can check all of them from the data):
 
@@ -502,13 +512,19 @@ The Peeling and the Nutshell teach one question: break the shell. The elites ask
 
 ![Concept picture (script-drawn, not a shippable sheet): the Storm-Husk beside the Kindled, spinning and stopped with its core out, and the Draw ring (72 px, dashed hollow-below, not pink) with the Whirl ring (36 px, pink) and the two Peelings it flings; the height (40 px) is David's (#424).](media/husks-storm-husk.png)
 
+*Concept picture (script-drawn, not a shippable sheet): the Storm-Husk beside the Kindled, spinning and stopped with its core out, and the Draw ring (72 px, dashed hollow-below, not pink) with the Whirl ring (36 px, pink) and the two Peelings it flings; the height (40 px) is David's (#424).*
+
 **Cloud-Husk.** A drifting bank of grey shell, 64 px across, that hides the room around it (the client's fog; telegraph decals draw over it, so nothing that can hurt is ever hidden). It moves at 30 px/s and **hatches a Peeling every 6 s** from inside the bank, three alive at most. The core moves within the fog; **600 ms before it strikes it glints** (a pale spark, not the hit white or the telegraph pink), then *Strike*: the core darts out along a 90 px line, 700 ms wind-up (the glint is the first 600 ms, the pink line on the ground the last 400, overlapping), 200 ms active, 900 ms recovery, 18 damage; it follows you for 300 ms and then locks, 400 ms before it lands. While it recovers the core stands still in the open. **Breaking its shell (24) blows the fog away for 5 s**: no more hatching in that time, the core stands where it is and takes the shell-break factor as usual, and the bank re-forms after. Perfect dodge on the Strike: voided, and the core stays open 600 ms longer. Medium weight, slow: it is the elite for the Sling and the Hookblade, who can hit it from outside.
 
 ![Concept picture (script-drawn, not a shippable sheet): the Cloud-Husk's bank beside the Kindled (64 px across, as the text says; the proposed data's fogRadiusPx 64 is twice that), the glint, the core with the fog blown away, and the Strike line (90 px, pink, over the fog).](media/husks-cloud-husk.png)
 
+*Concept picture (script-drawn, not a shippable sheet): the Cloud-Husk's bank beside the Kindled (64 px across, as the text says; the proposed data's fogRadiusPx 64 is twice that), the glint, the core with the fog blown away, and the Strike line (90 px, pink, over the fog).*
+
 **Fire-Husk.** A shell that burns inward: its outer layer **shrinks** over the fight, speed rising from 44 to 66 px/s as it does, until it bursts. The clock is 14 s from when it wakes (a ring around it fills slowly and is readable the whole fight). *Scorch*: a 90° cleave, 40 px, 600 ms wind-up, 120 ms active, 600 ms recovery, 14 damage, tracks 300 ms, so it locks 300 ms before. **Burst**: if the shell is unbroken at 14 s (if a Scorch is under way then, the Burst waits until that Scorch's recovery ends, so the 640 ms cadence and the 1,200 ms after the last hit hold), a ring of 60 px fills for 1,200 ms (pink, on the ground), then 150 ms active, 20 damage, and the core is left open for 900 ms after. The Burst happens once: afterwards the clock is spent, the shell is gone, and the Husk fights on as a bare core (Scorch only, at 66 px/s) until it dies. **Breaking the shell (34) before the clock ends defuses it**: the Burst is voided and it staggers as for any shell. Perfect dodge on the Burst: voided and the shell cracks (its outer layer breaks), the same as if you had done it. The elite for the player who has not learned to hurry.
 
 ![Concept picture (script-drawn, not a shippable sheet): the Fire-Husk beside the Kindled, shrinking in three stages to a bare core, and the Scorch cleave (90 degrees, 40 px) with the Burst ring (60 px), both pink; the 14 s clock ring has no look yet and is not drawn; the height (44 px shrinking to 30) is David's (#424).](media/husks-fire-husk.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Fire-Husk beside the Kindled, shrinking in three stages to a bare core, and the Scorch cleave (90 degrees, 40 px) with the Burst ring (60 px), both pink; the 14 s clock ring has no look yet and is not drawn; the height (44 px shrinking to 30) is David's (#424).*
 
 **What is different about the elites.** The Husk is slow and armored and the Peeling's swarm is a nuisance; the elites make the shell a thing on a clock, a place or a moment. Their cores are 50 to 70 (the Nutshell's is 50) because the fight is not the core, it is the opening. They are the family's answer to "break the shell, then hit it": here you break it to *get* the opening.
 

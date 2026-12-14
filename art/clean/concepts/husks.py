@@ -334,12 +334,11 @@ def panel_c(kind, spec, player):
         img, d = canvas(400, 300, s)
         x0, y0 = 90, 150
         n = 44 * 2 * s                                                          # lungeSpeed 260 x 170 ms = 44 px
-        for t in range(12 * s, n, 6 * s):                                       # the dotted 2 px line, from its centre
-            R(d, x0 + t, y0 - s, x0 + t + 3 * s - 1, y0 + s - 1, PINK)
+        R(d, x0, y0 - s, x0 + n - 1, y0 + s - 1, PINK)                          # the solid 2 px line, from its centre
         R(d, x0 + n - s, y0 - 2 * s + s // 2, x0 + n + 2 * s - 1, y0 + s + s // 2 - 1, PINKD)   # the 3 x 3 end mark
         put(img, frame("husk-peeling", 7), x0, y0 + 8 * s, s)
         put(img, player, x0 + n + 40, y0 + 22 * s, s)
-        note = ("Lunge: a dotted telegraph-pink line, 2 px wide, from its centre along the aim, with a dark-pink "
+        note = ("Lunge: a solid telegraph-pink line, 2 px wide, from its centre along the aim, with a dark-pink "
                 "3 x 3 mark at the lunge's full reach (260 px/s for 170 ms = 44 px, 88 world px). It follows you for "
                 "280 ms, then locks. As built in the game (readability 2).")
         return img, s, note

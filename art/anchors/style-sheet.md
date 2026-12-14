@@ -55,7 +55,7 @@ Whitelist (28): #F4EFE6 #D9D2E9 #A99FC4 #5B5478 #2A2540 #F2B65A #C9733A #4A4E57 
 - Kindled are clay folk: two eyes of at most 2×2 px (a dark pupil, at most one eye-white pixel), 3 amber freckles, a mouth at most 2 px of shade, skin in the clay ramp. The Hookblade (a short blade with a hook at the tip) sits in the right hand. In W it may sit in the near hand, where the generator draws it, so the blade stays visible; in NW and N it may be hidden behind the body. The Haul sheets (`haul_*`) and `run_back` draw SW with the blade in the near hand as well (Haul's W and SW are E and SE mirrored; `run_back` SW is the generator's own frame).
 - Husks are hollow shells: pale shell ramp, one bright core with its ring, no face, eyes or legs.
 - Silhouette first: everything must read as a flat shape at 1×.
-- Dream-night #1C2147 appears only on player sheets, as the outline and inside the figure. On everyone else its job goes to hollow-deep or sleeper-night.
+- Dream-night #1C2147 appears only on player sheets, as the outline and inside the figure. On everyone else its job goes to hollow-deep or sleeper-night. The one other use is the engine-drawn doubled ground shadows of the Dream-Spawn (`readability.md` §2), never baked in a sheet.
 - Motion: a walk or idle may bob the body by up to 2 px at B (1 px was M1's limit at 16×24).
 - Neutral greys from generators have no exact match in the whitelist and snap to the wrong material (tan, lavender, skin). A recipe maps them to the right ramp (steel, cloth, leather) before the snap, never by luck.
 - Icons: 16×16, 1 px dream-night outline, the same ramps, one clear shape filling about 12–14 px. Generated at 32 px, they are reduced to 16 and snapped.
