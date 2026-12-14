@@ -460,6 +460,11 @@ async function main() {
   const firstEncounter = await rowEncounter();
   await padTap(15);
   const steppedEncounter = await rowEncounter();
+  // With the pad as the device the D-pad's glyphs flank NEXT (#350): the left one on its left, clear of the name.
+  const flank = await page.evaluate(() => window.__iot.game.scene.getScene('start').encounterRow);
+  if (!flank?.left || !flank.right) throw new Error("the ENCOUNTER row shows no D-pad glyphs with the pad as the device");
+  if (!(flank.name.x + flank.name.width < flank.left.x && flank.left.x + flank.left.width < flank.next.x && flank.next.x + flank.next.width < flank.right.x))
+    throw new Error(`the ENCOUNTER row does not read name, left glyph, NEXT, right glyph: ${JSON.stringify(flank)}`);
   if (steppedEncounter === firstEncounter) throw new Error(`the pad's D-pad right left the encounter on ${firstEncounter}`);
   await padTap(14);
   if ((await rowEncounter()) !== firstEncounter)
@@ -467,7 +472,7 @@ async function main() {
   if ((await page.evaluate(() => window.__iot.game.scene.isActive('start') && window.__iot.scene() === null)) !== true)
     throw new Error("the pad's D-pad on the start screen left it or started a run");
   log(`the pad's D-pad stepped the encounter ${firstEncounter} > ${steppedEncounter} > ${firstEncounter}`);
-  check("the pad's D-pad stepped the ENCOUNTER row");
+  check("the pad's D-pad stepped the ENCOUNTER row, its glyphs flanking NEXT");
   await frames(2);
   await page.evaluate(() => {
     navigator.getGamepads = window.__smokePad.real;
