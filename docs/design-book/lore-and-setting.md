@@ -1807,7 +1807,7 @@ Run refusal (#272, 2026-12-09): a run started with a weapon that hangs on the ra
 - Tooltip: The stain: A hand. Four times the size of yours.
 - Hint: You can carry it out whole. The Wet House will want it that way.
 - Narrator: *It isn't angry, little light. Nothing in here has been angry for a very long time. You decide.*
-- Carried: it is warm and heavy and does not struggle; the player's own light-freckles slow to its rhythm. Card: Glowing Shell, unbroken (§16.1). Hint: It takes a slot of its own. Everything else you find goes round it.
+- Carried: it is warm and heavy and does not struggle; the player's own light-freckles slow to its rhythm. Card: Glowing Shell, unbroken (§16.1). Hint: It takes one slot in your pack. Everything else you find goes round it.
 - Journal, Errands: The Glowing Shell: Tabita pays double for one unbroken.
 - Narrator (on the cliff, leaving): *A hand, little light. Don't tell the clerks. They'd only paint it gold.*
 
@@ -1819,7 +1819,7 @@ Run refusal (#272, 2026-12-09): a run started with a weapon that hangs on the ra
 - Tooltip: Hollow Storm: The void remembering being full. Husks are born in it.
 - Narrator: *Look, little light. For a moment it remembers what it was. Then it forgets again.*
 
-**Places:** the wild Shard (Inspect: the two traces; Sign: a trace spot by the mouth; entering starts the encounter) · the encounter, three rooms (the pack is a chest; loot and traces open on contact; the Glowing Shell is struck or picked up) · the Hollow map (the storm; Inspect on hover). Noted for GAME DESIGN: the Ration from a sailor's pack is the first consumable (decided); the Glowing Shell as a carryable unbroken item with its own slot, and the scripted first storm, are proposals.
+**Places:** the wild Shard (Inspect: the two traces; Sign: a trace spot by the mouth; entering starts the encounter) · the encounter, three rooms (the pack is a chest; loot and traces open on contact; the Glowing Shell is struck or picked up) · the Hollow map (the storm; Inspect on hover). Noted for GAME DESIGN: the Ration from a sailor's pack is the first consumable (decided); the Glowing Shell as a carryable unbroken item taking one pack slot (decided, #357; the first one is the Pickup `glowing-shell`, words in §16.1), and the scripted first storm, are proposals.
 
 ### 14.18 Back to Malkhut: the Weighing (beat 12)
 
@@ -2354,8 +2354,11 @@ Odd catches
 
 Glowing Shell (unbroken)
 
-- Spec: a nogah Husk (§6.1) lifted whole instead of broken: a lamp-sized shell lit from inside, warm, heavy, turning slowly; it takes a slot of its own. Tabita buys them unbroken and won't say why (§11.2).
+- Spec: a nogah Husk (§6.1) lifted whole instead of broken: a lamp-sized shell lit from inside, warm, heavy, turning slowly; it takes one pack slot (stack limit 1, kind lore). Tabita buys them unbroken and won't say why (§11.2).
 - Card: Glowing Shell: Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole.
+- Data words, item `glowing-shell` (for `items.json`, final; ASCII, within the §16.3 rules): `name` Glowing Shell; `plural` glowing shells; `description` Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole.; `from` the second cave; Husks, whole (29 characters; the first is the scripted Shell of §14.17, the rest are Husks lifted whole, which the book has and the game does not yet).
+- Pickup `glowing-shell`, tooltip (one `tooltip` line, no slots; the same words as §14.17 Room 3): Glowing Shell: A shell that is all light and no hunger. Slow to anger. The Wet House pays double for one unbroken.
+- Refused Take, full pack (one `hint` line, no slots, for any pickup): Your pack is full.
 
 The Shamur (the Keeping)
 
@@ -2427,9 +2430,12 @@ Card text grows more personal the deeper the glass comes from (§8).
 | grey-seeds | Kesh's gift; fields | game (Kesh's four seeds; a field's sow item) |
 | pale-grain | grown in fields | game (the field plot's yield) |
 | ration | cooked from pale grain; chests | game (already in data) |
+| glowing-shell | the second cave; Husks, whole | game for the scripted Shell (the Pickup `glowing-shell`, room not drawn yet); book for Husks lifted whole (§6.1, §14.17) |
 | hookblade | the first wreck's rack | book (§14.5, §16.5; the game gives all three weapons on the rack today) |
 | sling | the first wreck's rack | book (same) |
 | keelmaul | the first wreck's rack | book (same) |
+
+**The full-pack hint** (2026-12-14, #358). One line for a refused Take, any pickup: "Your pack is full." It names the pack, not the thing, so it is true for a shell, a washed-up find or a haze-dive find, and it carries no slot. The thing stays where it stood, so the line is the whole answer.
 
 ### 16.4 Ships and sailing gear
 
