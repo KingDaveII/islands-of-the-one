@@ -169,6 +169,10 @@ combat sheet, `kindled-ash`, for every Remembrance: the other combat sheets wait
 | `death` | 4 | 10 | no | |
 | `drop` | 1 | — | hold | |
 
+### An enemy with no sheet yet (ART, #380)
+
+A kind without a sheet (today the Scratcher) is drawn by the engine's stand-in, by the rules in [`readability.md`](readability.md) §2e: tokens only, whole-body pink through the wind-up, the spawn ring without the Husks' core dot, no poses beyond the resting one and the wind-up. A stand-in is not a sheet and follows none of §2–§6; when the kind's sheet lands it replaces the stand-in whole, and the kind's animation list is written here then. The stand-in's drawing is not a model for the sheet: the concept picture in the book is.
+
 ### NPCs (`npc-<name>`, G1.2b)
 
 | Name | Frames | fps | Loop | Facings |
