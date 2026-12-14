@@ -11,6 +11,7 @@ import {
 import { deviceStore, type Device } from './game/activeDevice.js';
 import { connectedPad, padSnapshot } from './game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from './game/keyboard.js';
+import { handleKeyEventsOnce, keyQueueOf } from './game/keyQueue.js';
 import { Palette } from './palette.js';
 import { deviceNow, fitCanvasToWindow } from './render/cameras.js';
 import { GameScene, type GameData } from './scenes/GameScene.js';
@@ -28,7 +29,7 @@ import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
 import { choose, encounterField, encounterPicker, startTuning } from './game/encounter.js';
-import { isRackRefusal, serverRuns } from './game/serverRun.js';
+import { isRackRefusal, isUncounted, serverRuns } from './game/serverRun.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
 import { DebugOverlay } from './ui/debugOverlay.js';
@@ -82,6 +83,9 @@ function startGame(): void {
     ],
   });
   game.scene.start('portrait');
+  // Each key event reaches the scenes once, however many arrive within a frame (#321, game/keyQueue.ts).
+  const keyQueue = keyQueueOf(game.input.keyboard);
+  if (keyQueue) handleKeyEventsOnce(window, keyQueue);
   // Also fires when the browser zoom (and so the device pixel ratio) changes.
   window.addEventListener('resize', () => {
     fitCanvasToWindow(game);
@@ -182,8 +186,13 @@ function startGame(): void {
       const begun = await serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker), ...(rooms ? { rooms } : {}) });
       // The rack refused the weapon (#272): no run plays, and the playtest fails loudly.
       if (isRackRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
-      const serverRun = begun;
-      const data: GameData = { seed, weapon, ...(rooms ? { rooms } : {}), ...(serverRun ? { serverRun } : {}) };
+      // Refused for another reason: the run plays on its own and its results screen says why (#333).
+      const data: GameData = {
+        seed,
+        weapon,
+        ...(rooms ? { rooms } : {}),
+        ...(isUncounted(begun) ? { notCounted: begun.uncounted } : begun ? { serverRun: begun } : {}),
+      };
       game.scene.start('game', data);
     },
     /** Whether the server's encounter picker is on (#330; false until its /health has answered). */
@@ -228,6 +237,14 @@ function startGame(): void {
     setSpeed(speed: number): void {
       const s = activeGame();
       if (s) s.session.speed = Math.max(0, speed);
+    },
+    /**
+     * Hold the run while `fn` says so of the state (asked before every step; null lets it go): a playtest stops it on
+     * an exact tick, whatever the frame rate. Pacing only, never part of the record.
+     */
+    setHold(fn: ((state: RunState) => boolean) | null): void {
+      const s = activeGame();
+      if (s) s.session.holdWhen = fn;
     },
     record(): RunRecord | null {
       return activeGame()?.session.run.record ?? null;

@@ -343,3 +343,32 @@ export function hudName(view: WritView): { typed: string; letters: string } | nu
 export function overLine(letters: string): boolean {
   return heardLetterCount(letters) > writData.lineLetters;
 }
+
+// --- The panel's height ----------------------------------------------------------
+
+/** The Writ panel's padding and its text row (UI px). */
+export const WRIT_PANEL_PAD = 8;
+export const WRIT_PANEL_ROW = 11;
+/**
+ * The refusal's row under FEED, there only while a refusal shows (#301): one text row. It had 4 px more under the
+ * line, which made the panel with a refusal 273 px on the 270 px grid (#321); the line's own leading is what stands
+ * between it and the foot's divider now.
+ */
+export const WRIT_RESULT_ROW = WRIT_PANEL_ROW;
+/** A button's height on the panel (UI px). */
+const WRIT_PANEL_BUTTON = 15;
+
+/**
+ * The panel's height without the refusal's row (UI px, without its 1 px drop shadow): the face and the gap under
+ * it; the rim, the charge (when shown), the state, line 1 and line 2; a divider; the kinds; the preview; FEED and
+ * FILL; the foot's divider, SLEEP and its hint.
+ */
+export function writPanelRestHeight(p: { faceH: number; chargeRows: number; kinds: number; hintH: number }): number {
+  const PAD = WRIT_PANEL_PAD;
+  const ROW = WRIT_PANEL_ROW;
+  const lines = p.faceH + 6 + (4 + p.chargeRows) * ROW;
+  const kinds = 4 + 1 + 4 + p.kinds * ROW + 4 + ROW;
+  const buttons = 4 + WRIT_PANEL_BUTTON;
+  const foot = 4 + 1 + 4 + WRIT_PANEL_BUTTON + 3 + p.hintH;
+  return PAD + lines + kinds + buttons + foot + PAD;
+}

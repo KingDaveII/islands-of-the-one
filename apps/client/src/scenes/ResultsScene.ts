@@ -7,7 +7,7 @@ import { continueHint, menuCursor, padFamilyNow } from '../render/menus.js';
 import { HintRow } from '../render/hint.js';
 import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { body, label, place, preloadFonts, registerFonts } from '../render/text.js';
-import { rationLine, serverRuns } from '../game/serverRun.js';
+import { notCountedLine, rationLine, serverRuns } from '../game/serverRun.js';
 import { panel } from '../render/ui.js';
 import type { ResultsData } from './GameScene.js';
 import { UI_H, UI_W } from '../game/view.js';
@@ -79,9 +79,14 @@ export class ResultsScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-SPACE', back);
     this.input.on('pointerdown', back);
     // Under the panel, once the server answers: the Rations line (only when something moved), or the refusal of the
-    // run's end (too fast, the limit, unreachable).
+    // run's end (too fast, the limit, unreachable). A run whose start the server refused has no server run: its line
+    // is there from the first frame (#333).
     const runId = this.data_.runId;
     const belowY = 78 + rows.length * 14 + 14;
+    const notCounted = (reason: string): void => {
+      place(body(this, 0, 0, notCountedLine(reason), Palette.healthLoss, 256), cx, belowY, 0.5);
+    };
+    if (!runId && this.data_.notCounted !== undefined) notCounted(this.data_.notCounted);
     let answered = false;
     this.events.on(Phaser.Scenes.Events.UPDATE, () => {
       if (runId && !answered) {
@@ -96,7 +101,7 @@ export class ResultsScene extends Phaser.Scene {
           }
         } else if (refusal) {
           answered = true;
-          place(body(this, 0, 0, `Not counted: ${refusal}`, Palette.healthLoss, 256), cx, belowY, 0.5);
+          notCounted(refusal);
         }
       }
       const edges = padEdges(this.pad);

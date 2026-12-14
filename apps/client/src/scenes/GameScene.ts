@@ -21,8 +21,8 @@ import { preloadSpriteSheets, registerSpriteSheets } from '../render/spriteSheet
 import { blinkOut, place, preloadFonts, registerFonts, worldWord, type Text } from '../render/text.js';
 import { drawReticle, rad, WorldRenderer } from '../render/world.js';
 import { TouchControls, type TouchButtonState } from '../ui/touchControls.js';
-import { ABILITY_CONTROLS, TOUCH, type TouchControlId } from '../game/touchLayout.js';
-import { leaveRunView, TapAgain, type LeaveInput } from '../game/tapAgain.js';
+import { ABILITY_CONTROLS, type TouchControlId } from '../game/touchLayout.js';
+import { leaveRunView, LEAVE_CONFIRM_MS, TapAgain, type LeaveInput } from '../game/tapAgain.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import { eventKeyFor, keyboardKeys } from '../game/keyboard.js';
@@ -41,6 +41,8 @@ export interface ResultsData {
   rooms?: number;
   /** The server's run, when there is one: the results screen shows a refusal of its end. */
   runId?: string;
+  /** Why the server refused the run's start (signed in; #333): the screen says the run was not counted. */
+  notCounted?: string;
 }
 
 export interface GameData {
@@ -51,6 +53,8 @@ export interface GameData {
   rooms?: string[];
   /** The server's start of this run (its id and the slots filled from the pack); absent when signed out. */
   serverRun?: RunStartResponse;
+  /** Signed in, why the server refused the run's start (#333): it plays on its own, and the results screen says so. */
+  notCounted?: string;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -83,15 +87,17 @@ export class GameScene extends Phaser.Scene {
   private weapon = 'hookblade';
   private rooms: string[] | undefined;
   private serverRun: RunStartResponse | undefined;
+  /** Why the server refused this run's start, when it did: the results screen's "Not counted: …" (#333). */
+  private notCounted: string | undefined;
   /** The input log went to the server (once: at the end of the run, or when the scene shuts down first). */
   private settled = false;
   /** The touch layer (M2 Task 10): the stick, LIGHT, HEAVY, DODGE, the Haul's arc, the item slots, USE and the gear. */
   touch!: TouchControls;
   /**
    * Leaving the run: the gear (tap or click), Esc and the pad's Options, on a second press of the same kind within
-   * `leaveConfirmMs` (GAME DESIGN, 2026-10-21; Esc and Options 2026-12-10, #281 and #284).
+   * `ui.leaveConfirmMs` (GAME DESIGN, 2026-10-21; Esc and Options 2026-12-10, #281 and #284).
    */
-  private readonly leaveRun = new TapAgain(TOUCH.leaveConfirmMs);
+  private readonly leaveRun = new TapAgain(LEAVE_CONFIRM_MS);
   /** The pad's buttons last frame, for Options' press (one already held when the run starts waits for its release). */
   private pad: { prev: boolean[] } = { prev: [] };
   private endAt = -1;
@@ -109,6 +115,7 @@ export class GameScene extends Phaser.Scene {
     this.weapon = data.weapon;
     this.rooms = data.rooms;
     this.serverRun = data.serverRun;
+    this.notCounted = data.notCounted;
     this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
@@ -179,7 +186,7 @@ export class GameScene extends Phaser.Scene {
       },
       onControl: (id, via) => {
         // The gear (a tap, or a click on every device) is the menu: a run has no pause yet, so it leaves for the start
-        // screen, on a second tap or click within `leaveConfirmMs` (GAME DESIGN, 2026-10-21: a stray thumb never ends a run).
+        // screen, on a second tap or click within `ui.leaveConfirmMs` (GAME DESIGN, 2026-10-21: a stray thumb never ends a run).
         if (id === 'gear') this.pressLeave(via);
       },
       state: (id) => this.touchState(id),
@@ -592,6 +599,7 @@ export class GameScene extends Phaser.Scene {
         results: this.session.results(),
         rooms: this.session.run.params.run.rooms.length,
         ...(this.serverRun ? { runId: this.serverRun.runId } : {}),
+        ...(this.notCounted !== undefined ? { notCounted: this.notCounted } : {}),
       };
       this.scene.start('results', data);
     }

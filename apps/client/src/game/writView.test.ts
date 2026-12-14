@@ -1,7 +1,12 @@
 import { HOUR_MS, pressedWrit, toWritView, WRIT_FULL, WRIT_TOO_MUCH_EVER, WRIT_TOO_MUCH_NOW, writData, type InventoryResponse, type WritView } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
+import { footerPanelTop } from './panelFooter.js';
+import { UI_H } from './view.js';
 import {
   chargeLines,
+  FEED_KINDS,
+  WRIT_RESULT_ROW,
+  writPanelRestHeight,
   COUNT_SIGN,
   derive,
   feedButtonLabel,
@@ -257,5 +262,23 @@ describe('the HUD', () => {
     expect(derive(view, at(30)).state).toBe('dark');
     expect(derive(view, at(30)).chargeMs).toBe(0);
     expect(derive(view, at(0)).chargeMs).toBe(30 * H);
+  });
+});
+
+describe("the panel's height", () => {
+  // The panel at its tallest: the face with the Name's line (two lines of letters at 2 px, its padding), the charge
+  // shown, every kind, and the sleep hint on two lines (11 px pitch, 8 px glyphs).
+  const rest = writPanelRestHeight({ faceH: 48, chargeRows: 1, kinds: FEED_KINDS.length, hintH: 19 });
+
+  it('fits the 270 px grid with a refusal showing, its drop shadow included (#321)', () => {
+    expect(rest).toBe(258);
+    expect(rest + WRIT_RESULT_ROW + 1).toBeLessThanOrEqual(UI_H);
+  });
+
+  it('keeps its top inside the frame, and the same top with and without the refusal', () => {
+    const frame = { y: 0, h: UI_H };
+    const top = footerPanelTop(frame, rest, WRIT_RESULT_ROW + 1);
+    expect(top).toBeGreaterThanOrEqual(frame.y);
+    expect(top + rest + WRIT_RESULT_ROW + 1).toBeLessThanOrEqual(frame.y + frame.h);
   });
 });

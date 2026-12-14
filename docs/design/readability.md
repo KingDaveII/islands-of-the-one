@@ -196,6 +196,29 @@ A boarding room is a ship's deck; its rail is the room's wall, and it is where t
 
 **Engine proposals for `lead-dev`** (none changes a rule or a token): `pixelShapes.ts` gets the sector (arc plus two radii, 90° to 180°), the dashed circle (4 on, 4 off), the dithered strip (a line of any width with an edge pattern), and the chevron; `plusPixels` is reused for the glint. All world-grid, all whole pixels.
 
+## 2d. A non-hostile enemy (ART's answer to #318, 2026-12-12)
+
+An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a delivering Malakh, later an unstruck Glowing Shell) must read at a glance as **"this will not attack"**. The look is the same for every family and holds whatever a family decides it does when struck, and whatever the soft lock does with it (#317, #217, #218 are open and nothing here depends on them). It uses no new sheet, no new token and no signal colour.
+
+**What changes**
+
+1. **The stand-down mark.** A small solid mark floats over the enemy: a **5 × 3 px downward chevron** in `hollow-below` with a 1 px `hollow-deep` outline (7 × 5 with the outline), centred over the sprite's centre line, its bottom row 3 world px above the sprite's top opaque row, on the poise bar's slot. Whole pixels, drawn from `pixelShapes.ts` by `plot` on the world grid, under the damage numbers and above the sprites. It never moves, blinks or fades: a hostile's marks all blink or flash when they mean danger (section 2), so a steady mark is the quiet one. `hollow-below` is 4.8:1 on the pale floor and no signal.
+2. **No poise bar.** A non-hostile enemy shows no poise bar even if it has taken damage (the bar's "opening for the player" meaning is about a fight it is not in).
+3. **No pink, ever.** A non-hostile enemy never shows the wind-up flash, a ground decal or the Cloud-Husk glint; it has no attack to warn of. Its sprite is the family's own sheet frame (the kneeling or carrying pose is the family sheet's job, [`sprites.md`](sprites.md)); the engine holds its facing and does not turn it toward the player.
+4. **Everything else stays as drawn.** The 1 px `hollow-deep` outline, the grounding shadow, the husk core ring and the hit flash are unchanged: it can still be hit, and a hit must still read as a hit (`signal-hit` white for the usual frames; the mark stays under the flash and does not flash). A non-hostile enemy is not dimmed, tinted or made see-through.
+
+**Forbidden**
+
+- Any reserved signal colour on the mark or the enemy (`signal-hit` white, telegraph pink and its dark shade, `spark-glow`), and `spark-amber` (it means a pickup, a ready slot or a taut chain).
+- A tint, desaturation or alpha on the sprite (it blends off-palette, and a see-through enemy reads as dying or spawning), a recoloured outline, or a text label such as "CALM" or "FRIENDLY" (a word over a pale body fails the 4.5:1 rule and says too much; a surrender line is the family's own speech bubble, not this mark).
+- A ring or dashed circle (the Draw ring and Chorister's chant own them) and any colour that reads as a friend on the party's side: the mark is not `hollow-light`, the player's and the weapon's colour.
+
+**Turning hostile again** (`setHostile(e, true)`, or a delivering Malakh struck): the mark goes in **one frame**, with no fade and no flash, on the first tick `hostile` is absent. From then on the enemy is drawn as any hostile: the poise bar returns if it has taken damage, and the next thing it shows is its own pink wind-up, which is the only warning the player needs. The mark returns the same way, in one frame, if it is made non-hostile again. A kill or a leave removes it with the body.
+
+**Soft lock and aim.** The look does not decide whether a non-hostile enemy can be locked (#317). If it can, the pad reticle snaps onto it as on any enemy and the mark stays unchanged under the reticle; if it cannot, nothing about the mark changes.
+
+**Engine proposal for `lead-dev`:** a `standDownMark` shape in `pixelShapes.ts` (the 5 × 3 chevron with its outline) and a read of `EnemyState.hostile` in `world.ts` (see the dev issue). No contract change: `hostile` is already on `EnemyState`.
+
 ## 3. HUD
 
 HUD elements sit in the **four corners of the world view** (its rectangle in UI px, rounded

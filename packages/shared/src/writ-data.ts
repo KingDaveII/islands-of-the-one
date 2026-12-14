@@ -1,6 +1,7 @@
 import writJson from '../data/writ.json' with { type: 'json' };
 import { isItemId } from './items.js';
 import { shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * The Writ's numbers (data/writ.json, docs/design/holding.md "The Writ"),
@@ -38,8 +39,6 @@ export interface WritData {
   flickerPatternMs: readonly number[];
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
 

@@ -1,3 +1,5 @@
+import { controlsData } from '@iot/shared';
+
 /**
  * A control that acts only on a second press within a window (GAME DESIGN,
  * 2026-10-21; Esc and Options joined 2026-12-10, #281 and #284): leaving a run,
@@ -24,6 +26,9 @@ export const LEAVE_RUN_LINES: Readonly<Record<LeaveInput, string>> = {
   mouse: 'Click again to leave the run.',
   press: 'Press again to leave the run.',
 };
+
+/** The window for leaving a run, ms (controls.json `ui.leaveConfirmMs`; a client number, never the sim's). */
+export const LEAVE_CONFIRM_MS: number = controlsData.ui.leaveConfirmMs;
 
 export class TapAgain {
   private armedAt = Number.NEGATIVE_INFINITY;

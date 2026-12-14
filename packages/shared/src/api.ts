@@ -5,6 +5,7 @@ import { isPlace, isStationId, type Place } from './places.js';
 import { isSkill, type Skill } from './skills.js';
 import type { ClayTone } from './sprites.js';
 import { WRIT_LINE_STATES, WRIT_STATES, type WritLineState, type WritState } from './writ.js';
+import { isObject } from './content-checks.js';
 
 /**
  * The HTTP JSON API (docs/design/accounts.md): routes, request and response
@@ -602,8 +603,6 @@ export interface HoldingStationRequest {
 
 type Obj = Record<string, unknown>;
 
-const isObject = (value: unknown): value is Obj =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 const hasOnly = (v: Obj, keys: readonly string[]): boolean =>
   Object.keys(v).every((k) => keys.includes(k));

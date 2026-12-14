@@ -11,7 +11,7 @@ type Leaf = string | number | boolean;
 const ENUMS: Record<string, readonly string[]> = {
   weightClass: WEIGHT_CLASSES,
   kind: ABILITY_KINDS,
-  // The encounter the next run plays (EF-6); changed mid-run, the rest of the run's rooms take the new one's waves.
+  // The encounter the next run plays (EF-6). A run already playing keeps its own (#316, `keepEncounter`).
   encounter: encounterNames(defaultTuning),
 };
 
@@ -182,6 +182,7 @@ export class TuningPanel {
         });
         input = range;
       }
+      if (isEncounterLeaf(path)) row.title = "The next run's encounter: a run already playing keeps the one it started with.";
       input.dataset.path = JSON.stringify(path);
       row.append(name, input, num);
       body.append(row);

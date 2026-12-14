@@ -246,8 +246,16 @@ await useAt(postUse, 'the post');
 await check(
   'writ',
   '01-writ-panel',
-  15,
-  () => scene("s.feedWrit({ itemId: 'wild-sliver', count: 1 })"),
+  // One text row (#321): with 15 px the panel with a refusal was 273 px on the 270 px grid.
+  11,
+  async () => {
+    await scene("s.feedWrit({ itemId: 'wild-sliver', count: 1 })");
+    // With the row there, the panel and its drop shadow stay inside the frame (#321).
+    await until((x) => x.writPanel?.footer === true, "the Writ panel's refusal row");
+    const fit = await scene('const r = s.writPanel.rect(); return { top: r.y, bottom: r.y + r.h, frameTop: s.frame.y, frameBottom: s.frame.y + s.frame.h };');
+    if (fit.top < fit.frameTop || fit.bottom > fit.frameBottom) throw new Error(`the Writ panel leaves the frame with a refusal: ${JSON.stringify(fit)}`);
+    console.log(`  writ: ${fit.top} to ${fit.bottom} in the frame's ${fit.frameTop} to ${fit.frameBottom}`);
+  },
   "You don't have that many.",
 );
 await page.keyboard.press('Escape');

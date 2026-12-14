@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { DRAWABLE_CHARS } from '@iot/shared';
+import { controlsData, DRAWABLE_CHARS } from '@iot/shared';
 import { glyphsFor, MENU_BUTTONS, PRESETS } from './gamepad.js';
 import { KEYBOARD_ACTIONS, keyboardKeys } from './keyboard.js';
-import { leaveRunView, LEAVE_RUN_AGAIN, LEAVE_RUN_LINES, TapAgain, type LeaveInput } from './tapAgain.js';
-import { TOUCH } from './touchLayout.js';
+import { leaveRunView, LEAVE_CONFIRM_MS, LEAVE_RUN_AGAIN, LEAVE_RUN_LINES, TapAgain, type LeaveInput } from './tapAgain.js';
 
 describe("the gear in a run: tap again to leave (GAME DESIGN, 2026-10-21)", () => {
   it('leaves only on a second tap within the window, then resets', () => {
-    expect(TOUCH.leaveConfirmMs).toBe(2000);
+    // The window is the `ui` block's (#333): Esc and Options use it too, so it is not a touch number.
+    expect(LEAVE_CONFIRM_MS).toBe(controlsData.ui.leaveConfirmMs);
+    expect(LEAVE_CONFIRM_MS).toBe(2000);
+    expect('leaveConfirmMs' in controlsData.touch).toBe(false);
     expect(LEAVE_RUN_AGAIN).toBe('Tap again to leave the run.');
     const gear = new TapAgain(2000);
     expect(gear.armed(0)).toBe(false);
@@ -77,7 +79,7 @@ describe('Esc and Options leave a run by the same rule as the gear (GAME DESIGN,
   });
 
   it.each<LeaveInput>(['touch', 'mouse', 'press'])('a %s press arms, its second within the window leaves, else it lapses', (input) => {
-    const rule = new TapAgain(TOUCH.leaveConfirmMs);
+    const rule = new TapAgain(LEAVE_CONFIRM_MS);
     expect(rule.tap(1000, input)).toBe(false);
     expect(leaveRunView(rule, 1000, false).note).toBe(LEAVE_RUN_LINES[input]);
     expect(leaveRunView(rule, 3000, false).note).toBe(LEAVE_RUN_LINES[input]);

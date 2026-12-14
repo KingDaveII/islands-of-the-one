@@ -1,6 +1,7 @@
 import scaffoldJson from '../data/scaffold.json' with { type: 'json' };
 import { itemDef } from './items.js';
 import { shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * M2's scaffolding flags (data/scaffold.json, docs/design/holding.md
@@ -18,8 +19,6 @@ export interface ScaffoldData {
   kit: readonly string[];
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Check scaffold.json-shaped data; every problem is listed. */
 export function validateScaffoldData(data: unknown): { ok: true; data: ScaffoldData } | { ok: false; problems: string[] } {

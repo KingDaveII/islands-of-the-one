@@ -1,5 +1,6 @@
 import tideJson from '../data/tide.json' with { type: 'json' };
 import { shippedFailed } from './shipped.js';
+import { isObject } from './content-checks.js';
 
 /**
  * The tide (data/tide.json, docs/design/holding.md "Kesh", M2 Task 4b):
@@ -19,8 +20,6 @@ export interface TideData {
   timeZone: string;
 }
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /** Whether `Intl` knows the zone. */

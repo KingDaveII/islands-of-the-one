@@ -193,7 +193,7 @@ export const CONTENT_FILES: readonly ContentFile[] = [
     file: 'tuning.json',
     outOfScope: 'not content: the balance and feel numbers MAIN commits from playtests, in the shape the F2 panel exports; TypeScript checks the shape',
   },
-  { file: 'controls.json', outOfScope: 'not content: the bindings and the touch layout; TypeScript checks the shape' },
+  { file: 'controls.json', outOfScope: 'not content: the bindings, the menu timings (`ui`) and the touch layout; TypeScript checks the shape' },
   { file: 'palette.json', outOfScope: "ART's colour tokens, checked by the sprite and palette tests" },
   { file: 'names.json', outOfScope: 'two numbers (how many Old Letters a Name has), read by the Name rules' },
   { file: 'telling.json', outOfScope: 'one value, the current Telling' },
