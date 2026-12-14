@@ -51,6 +51,14 @@
         "pixellab_cap": 450,
         "roles": ["art-director"],
         "models": { "producer": "fable", "art-director": "fable" }
+      },
+      {
+        "date": "2026-12-14",
+        "at": "11:45",
+        "preset": "heavy",
+        "wall_minutes": 150,
+        "pixellab_cap": 500,
+        "roles": ["art-director"]
       }
     ],
     "changed": [],
