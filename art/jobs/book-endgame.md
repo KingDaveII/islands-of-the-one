@@ -1,0 +1,23 @@
+# Art job book-endgame: the Tellings and the tear, as a picture story
+
+Book art (#418, session 2026-12-14-1415, ART DIRECTION). Raw PixelLab results, nothing cleaned, in `art/raw/book/endgame/` (`manifest.json` every call). Tools and wording follow `art/jobs/book-art-costs.md`. Limit: 40 generations (producer's brief; the issue says 55): 3 pro (30) + 10 pixen.
+
+Sources: `docs/design-book/lore-and-setting.md` (L) 13.1 The last Suture, 13.2 The Telling arc, 11.3.
+
+**Wording.** The One is never drawn. Nothing reads as writing: "alephs" are drawn as beads and points of light. The Eclipse is "one vast dark rounded shape with a thin ring of light" (no bird or wing words). Kindled: "grey unfired clay statue people", said per figure. Mended half = calm, clean, brass-gold glass; Kept-Apart half = raw, jagged, wild orange glass. Pro = `create_image_pro` 344x192, `no_background=false`, 28-colour palette; pixen = `create_image_pixen` `no_background=false`, `view="side"`, `detail="highly detailed"`.
+
+## Shot table (ordered by how much the shot helps a reader)
+
+| # | Shot | Source | Prompt (short; full text in manifest) | Tool, size | Planned | Charged | Files |
+|---|---|---|---|---|---|---|---|
+| 1 | tear-pro | L 13.2 step 3 | level pale floor torn along a straight line, calm brass half and raw half, threads still across | pro 344x192 | 10 | | tear-pro-344x192 |
+| 2 | last-suture-pro | L 13.1 | thread of amber beads joining two islands with pillars, kneeling clay people | pro 344x192 | 10 | | last-suture-pro-344x192 |
+| 3 | new-telling-pro | L 13.2 step 6 | shell raft, three clay people, torn island ahead | pro 344x192 | 10 | | new-telling-pro-344x192 |
+| 4 | omen-pixen | L 13.2 step 1 | vast dark rounded shape with ring of light over a stepped city | pixen 384x216 | 2 | | omen-pixen-384x216 |
+| 5 | hush-pixen | L 13.2 step 2 | the Hollow dimmed, people standing still | pixen 384x216 | 2 | | hush-pixen-384x216 |
+| 6 | mending-pixen | L 13.2 step 2 | people set sealed glass along a line | pixen 384x216 | 2 | | mending-pixen-384x216 |
+| 7 | keeping-apart-pixen | L 13.2 step 2 | raiders and scribes lay stitches along the line | pixen 384x216 | 2 | | keeping-apart-pixen-384x216 |
+| 8 | seam-city-pixen | L 13.2 step 4 | a stepped city straddling the crack, quay on each side | pixen 384x216 | 2 | | seam-city-pixen-384x216 |
+
+## Results
+(filled in below)

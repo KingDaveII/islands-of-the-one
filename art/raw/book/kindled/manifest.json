@@ -1,0 +1,141 @@
+{
+ "task": "#416 book-kindled",
+ "total_generations": 39,
+ "items": [
+  {
+   "file": "portrait-ash-proflash-128-a.png",
+   "tool": "create_image_pro_flash 128x128 palette",
+   "generations_charged": 6,
+   "job_id": "86fb23d9-c593-4642-b872-bd41f36ce4fc",
+   "seed": 4161,
+   "placement": "Kindled Ash portrait",
+   "note": "ok: clay-ochre skin, hood back, soot cloak; skin warmer tan than grey-ochre, freckle lights weak; check before use for skin"
+  },
+  {
+   "file": "portrait-clay-proflash-128-a.png",
+   "tool": "create_image_pro_flash 128x128 palette",
+   "generations_charged": 6,
+   "job_id": "720893ee-46d4-4dd3-8900-e81298512253",
+   "seed": 4162,
+   "placement": "Kindled Clay portrait",
+   "note": "ok: wrap, apron, sleeves; skin tan, lights not visible; check before use"
+  },
+  {
+   "file": "portrait-tide-proflash-128-a.png",
+   "tool": "create_image_pro_flash 128x128 palette",
+   "generations_charged": 6,
+   "job_id": "bcea5d48-4819-4848-b708-f949bbba576c",
+   "seed": 4163,
+   "placement": "Kindled Tide portrait",
+   "note": "ok: salt tunic, rope belt; skin tan; lights weak; check before use"
+  },
+  {
+   "file": "portrait-wing-proflash-128-a.png",
+   "tool": "create_image_pro_flash 128x128 palette",
+   "generations_charged": 6,
+   "job_id": "641d1747-11c2-4615-b80d-7b5db8b1e992",
+   "seed": 4164,
+   "placement": "Kindled Wing portrait",
+   "note": "ok: down mantle, harness; skin pale tan; lights weak; check before use"
+  },
+  {
+   "file": "figure-ash-v3-64-*.png (8 rotations)",
+   "tool": "create_character v3 64 low top-down",
+   "generations_charged": 2,
+   "job_id": "88f747e9-caa0-4170-9fab-1fbf4133041d",
+   "seed": null,
+   "placement": "Kindled Ash full figure",
+   "note": "ok: grey-brown clay skin, hood back; stocky"
+  },
+  {
+   "file": "figure-clay-v3-64-*.png",
+   "tool": "create_character v3 64 low top-down",
+   "generations_charged": 2,
+   "job_id": "574979db-0a92-44f8-ba57-4da2fdce88c9",
+   "seed": null,
+   "placement": "Kindled Clay full figure",
+   "note": "ok, best figure: clay grey, apron, wrap; stocky"
+  },
+  {
+   "file": "figure-tide-v3-64-*.png",
+   "tool": "create_character v3 64 low top-down",
+   "generations_charged": 2,
+   "job_id": "a0534009-43aa-4298-aeca-edd64a3b392a",
+   "seed": null,
+   "placement": "Kindled Tide full figure",
+   "note": "ok: grey clay skin, salt tunic, rope belt"
+  },
+  {
+   "file": "figure-wing-v3-64-*.png",
+   "tool": "create_character v3 64 low top-down",
+   "generations_charged": 2,
+   "job_id": "38ec08fe-cc3d-47d0-a57c-15d1017df783",
+   "seed": null,
+   "placement": "Kindled Wing full figure",
+   "note": "check before use: face reads dark/shadowed, mantle looks like a fur-collared coat"
+  },
+  {
+   "file": "ash-stair-pixen-384x216-a.png",
+   "tool": "create_image_pixen mcp pixen 384x216 view=side detail=highly detailed no_background=false",
+   "generations_charged": 1,
+   "job_id": "13566920-a704-4246-b89c-f09a6d3f41bf",
+   "seed": 4171,
+   "placement": "Ash Remembrance step 1, warm stair",
+   "note": "ok: warm glowing stair, soot cloak, hooded; reads as a child (cloak too big); stair has no landing visible"
+  },
+  {
+   "file": "clay-brick-pixen-384x216-a.png",
+   "tool": "create_image_pixen mcp pixen 384x216 view=side detail=highly detailed no_background=false",
+   "generations_charged": 1,
+   "job_id": "e87a36ba-90cf-481a-b9d0-dc213ad21c56",
+   "seed": 4172,
+   "placement": "Clay Remembrance step 1, pressing a brick",
+   "note": "ok, best: clay skin, freckle lights, brick, tall stack; reads young"
+  },
+  {
+   "file": "tide-light-poured-pixen-384x216-a.png",
+   "tool": "create_image_pixen mcp pixen 384x216 view=side detail=highly detailed no_background=false",
+   "generations_charged": 1,
+   "job_id": "5b1eb9f2-6fde-4e84-a42f-e1a31ae8d67e",
+   "seed": 4173,
+   "placement": "Tide Remembrance step 1, light poured",
+   "note": "ok: freckle lights on cheeks, light from bowl rim; the bowl reads as a lamp; child-like; no one tipping it"
+  },
+  {
+   "file": "wing-falling-pixen-384x216-a.png",
+   "tool": "create_image_pixen mcp pixen 384x216 view=side detail=highly detailed no_background=false",
+   "generations_charged": 1,
+   "job_id": "c0809e9a-0f3c-4791-bf12-1bc7efa47708",
+   "seed": 4174,
+   "placement": "Wing Remembrance step 1, falling",
+   "note": "check before use: slices of bread drawn literally for 'torn bread'; figure bare-chested, tan skin"
+  },
+  {
+   "file": "raft-waking-pixen-384x216-a.png",
+   "tool": "create_image_pixen mcp pixen 384x216 view=side detail=highly detailed no_background=false",
+   "generations_charged": 1,
+   "job_id": "57151a9c-9559-4936-91b1-d558a2034649",
+   "seed": 4175,
+   "placement": "waking on the raft",
+   "note": "ok: shell raft, bowl rim, clay skin, lights; check before use: the slab is drawn as a face mask, and the person is small/child-like"
+  },
+  {
+   "file": "taking-a-name-pixen-384x216-a.png",
+   "tool": "create_image_pixen mcp pixen 384x216 view=side detail=highly detailed no_background=false",
+   "generations_charged": 1,
+   "job_id": "60621d82-b34e-4b40-8cf3-a2226c92f76a",
+   "seed": 4176,
+   "placement": "taking a Name",
+   "note": "check before use: the slab on a post is drawn as a round smiling head; skin tan; amber glow right"
+  },
+  {
+   "file": "death-waking-at-post-pixen-384x216-a.png",
+   "tool": "create_image_pixen mcp pixen 384x216 view=side detail=highly detailed no_background=false",
+   "generations_charged": 1,
+   "job_id": "c3635d0f-dc77-46ce-932f-1252903e1864",
+   "seed": 4177,
+   "placement": "death and waking at the post",
+   "note": "check before use: a young child; the post is a wooden signboard (blank, no marks); skin olive-green; boat anchored right"
+  }
+ ]
+}
