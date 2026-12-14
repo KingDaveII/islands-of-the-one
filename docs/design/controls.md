@@ -183,6 +183,24 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   to solve, the fallback one row with the word BACK before the pair),
   [`combat.md`](combat.md) §9; with the picker off the start screen reads no D-pad. The start screen's
   pad is one function, `startPadPress` in `gamepad.ts`).
+- **The start screen's Left/Right and its hint lines** (GAME DESIGN, Controls → Menu screens; #351). What steps the
+  ENCOUNTER row and what the hint lines say come from one source, `START_STEP` / `startStep(picker)` in `gamepad.ts`,
+  where `picker` is "the row is drawn":
+  - **Keys:** with the row drawn the Right arrow is NEXT and the Left arrow goes back (`startKeyPress`), like the
+    D-pad and the click; with it not drawn the arrows do nothing. The key hint line's second row then reads
+    "< > encounter" after "Shift+Enter run" (`startKeyStepHint`; characters, since the glyph sheet has no arrow-key
+    cells, and short: "Left/Right encounter" makes the line 416 UI px, wider than the screen leaves beside the
+    Kindled on the shore), and leaves it out otherwise. The hint panel never leaves the screen: it is centred on
+    x 282 and moves left just enough to keep 2 px from the right edge (`hintPanelCentre` in `encounterRow.ts`; with
+    this line, 6 px).
+  - **Pad:** the first pad line reads Left/Right as "encounter" while the row is drawn (the two D-pad glyphs the
+    screen reads), and as "items" (the preset's `item1` / `item2` bindings, the run's) while it is not
+    (`startPadStepHint`). Both lines follow the row live: they are rebuilt when it appears and when it goes.
+- **A start the server refuses** (the same ruling; #351) keeps the player on the start screen with the server's line
+  under the weapon's name, and no run plays: the rack's refusals (#272), the picker turned off under an open page
+  (which also takes the ENCOUNTER row away, [`combat.md`](combat.md) §9), the rate limit, a session that ended.
+  Only a start the server never answered (`unreachable`) plays on its own, "Not counted: …" on its results screen
+  (`beginOutcome` in `serverRun.ts`, [`inventory.md`](inventory.md) → Runs).
 
 ## 6. Touch
 
@@ -327,8 +345,11 @@ holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build 
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
 with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
 its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
-focus frame while the pad is the device, and Circle or Options closes the screen. The pad reads nothing else there:
-the Name is typed (a keyboard, or a phone's), and SLEEP on that screen stays a click or a tap. One press has one effect: the Cross that opens a panel does not also press its focus
+focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; not
+while a Name is with the server or flaring), its glyph drawn 6 px right of the button while the pad is the device.
+Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
+`gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
+or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus
 (one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
 whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
 keyboard's E and touch's USE are unchanged.

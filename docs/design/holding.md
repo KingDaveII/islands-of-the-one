@@ -342,8 +342,9 @@ left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), an
 Options is that `back()` too, as Esc: it closes what is open, else leaves for the start screen, one press one effect
 (#294, #298, [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
 is open (it presses the focused button, advances the talk box, places in build mode), and Use only while nothing is
-open (#298). On the Name screen Cross presses CONFIRM (#316; it is not Use there either), and Circle
-or Options closes it as Esc does; the Name is typed with a keyboard, and its SLEEP button is a click or a tap. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
+open (#298). On the Name screen Cross presses CONFIRM (#316; it is not Use there either), Triangle presses
+SLEEP (#351, its glyph beside the button while the pad is the device), and Circle
+or Options closes it as Esc does and never sleeps; the Name is typed with a keyboard. **A tap outside an open panel closes it** (Circle's meaning: the station panel, the plot
 sentence panel, the Writ panel, the rack panel); the talk box advances on a tap, the away card closes on any touch,
 and build mode keeps its own touch rules (§12). **Tap to walk and use** (GAME DESIGN 2026-10-20: "On a phone,
 tapping a station from across the island is most of what idle play is"): a tap on the world that isn't a control
@@ -973,7 +974,8 @@ the Writ panel (Use on the post), the last item in the panel's focus order (the 
 FEED and FILL; Left/Right step FEED, FILL, SLEEP round), with LORE's hint under it, muted: "Lie down to sleep and leave
 the game. Your holding keeps working while you sleep, until the Writ runs low." The Name screen, which opens instead
 of the panel while the island is unnamed, has the same button and hint at its foot, so sleep is there whether or not
-the island is named. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
+the island is named; there the pad's Triangle presses it (#351, [controls.md](controls.md) §6), since that screen has
+no focus order to reach it by. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
 `sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; a sheet without it holds
 the stand-in `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
 2026-10-19; `sitPose` in `render/sleepPose.ts`) for `sleepSitMs`. Where the sheet also has `lie_down` (#275; 3 frames
