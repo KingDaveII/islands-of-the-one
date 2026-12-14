@@ -374,3 +374,20 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book yesod: wheel-tooth a (#406) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book yesod: lost-sack a (#406) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book yesod: dive-haze b (#406) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book script-1: raft-waking pro a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book script-1: writ-post-island pro a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: crack-to-malkhut a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: island-appears a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: kesh-glass-basket a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: kesh-spike a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: kesh-tosses-tile a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: plot-shoots a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: post-rises a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: raft-sea a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-ash a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-clay a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-tide a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-wing a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: scratched-line a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: scratched-line b (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: tablet-closeup a (#407) | #433 |
