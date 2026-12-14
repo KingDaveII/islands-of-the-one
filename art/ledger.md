@@ -243,3 +243,16 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: chorister-alone a (#396) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: chorister-place a (#396) | #433 |
 | 2026-12-14-1145 | create_image_pro | 10 | book unwritten: lineup pro-palette a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book withheld: coil-scale pro-palette a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book withheld: ziz-scale pro-palette a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: coil-scale a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-scale a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-scale b (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: ziz-scale a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: coil-alone a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-alone a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: ziz-alone a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: coil-place a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-place a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-place b (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: ziz-place a (#399) | #433 |
