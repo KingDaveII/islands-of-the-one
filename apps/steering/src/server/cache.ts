@@ -49,6 +49,9 @@ export function withCache(inner: GitHub, ttlMs = CACHE_MS, now = () => Date.now(
     listComments: read('listComments', g.listComments.bind(g)),
     getFile: read('getFile', g.getFile.bind(g)),
     listDirectory: read('listDirectory', g.listDirectory.bind(g)),
+    getTree: read('getTree', g.getTree.bind(g)),
+    // Blobs never change (the hash names the content); the library keeps what it read.
+    getBlob: g.getBlob.bind(g),
     listPulls: read('listPulls', g.listPulls.bind(g)),
     getPull: read('getPull', g.getPull.bind(g)),
     listPullFiles: read('listPullFiles', g.listPullFiles.bind(g)),

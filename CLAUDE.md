@@ -273,6 +273,18 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   producer model, `STEERING_FIRE_URL_<NAME>` + `STEERING_FIRE_TOKEN_<NAME>` beside the default
   pair, and a session whose producer model has no task is skipped, never run on another.
   Optional: `STEERING_PIXELLAB_TOKEN` (the balance meter).
+- The chat beside a ticket (`docs/tasks/steering-chat.md`; its README → The chat): with
+  `STEERING_ANTHROPIC_KEY` (a Claude API key, billed apart from the subscription; without it no
+  "Start chat" and no chat routes), a ticket or a Board card opens a chat with a model that only
+  reads: a library of the project's text and picture paths at one commit (the newest open session
+  branch, else `main`), your issues and comments, through read-only tools; no write tool, web
+  access or shell. Its system prompt is one file, `src/server/chat-prompt.ts`. The conversation
+  stays in the server's memory (24 hours at most); the only thing posted is the record David
+  approves (shape in `steering/README.md`), refused while it holds the staging domain, the app's
+  host name, an IP address, a private key or anything token-shaped (`src/server/record.ts`).
+  `STEERING_CHAT_MODELS` and `STEERING_CHAT_MONTHLY_TOKENS` (counted in memory; the hard limit is
+  the key's spend limit). A record with something under "Still open" keeps its ticket open, and
+  every `blocked:human` issue gets a ticket (the producer's step 4).
 
 ## Environment notes
 

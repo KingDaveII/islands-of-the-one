@@ -32,6 +32,8 @@ export interface MetaResponse {
   login: boolean;
   trustedAuthor: string;
   repoUrl: string;
+  /** The chat beside a ticket: the models it may run on, the default first. Null: no key, no chat. */
+  chat: { models: { id: string; name: string }[] } | null;
 }
 
 /** `<base>api/health`, the one API route that answers without a session; nothing else in it. */
@@ -107,6 +109,8 @@ export interface TicketView {
   answers: { createdAt: string; html: string }[];
   /** The producer's newest comment on the ticket, if any (e.g. what is still missing). */
   producerHtml: string | null;
+  /** His newest answer is a chat's record whose "Still open" is not "Nothing.". */
+  inPart: boolean;
 }
 
 export interface TicketsResponse {
@@ -154,6 +158,8 @@ export interface IssueDetail {
   comments: CommentView[];
   /** Comments by other accounts: never shown, only counted (they are not trusted input). */
   hiddenComments: number;
+  /** A task that waits on David (`blocked:human`): the open ticket that lists it, if one does. */
+  ticket: { number: number; askHtml: string } | null;
 }
 
 /** The role agents a session may run (scripts/steer-resolve.mjs `ROLES`, the same order). */
