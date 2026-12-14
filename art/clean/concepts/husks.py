@@ -15,8 +15,9 @@ hollow-lavender, hollow-dusk), a hollow-deep outline, and one husk-core light wi
 No shadows are drawn: a Husk's is the engine's (readability 2).
 
 Sizes. Settled: the two sheets, and "medium Husks, 36-44 px" for the elites (EN-01b); the heights picked inside
-that band (Storm 40, Fire 44 shrinking to 30) and the Cloud-Husk's core (22 px) are the concept's. The Glowing
-Shell has no size anywhere: 24 px is the concept's, read off "the size you carry in both arms" (CV2-I01).
+that band (Storm 40, Fire 44 shrinking to 30), the Cloud-Husk's core (22 px) and the Glowing Shell's 24 px are
+David's (#424, 2026-12-14: "ART is more or less right with the guesses, I approve"), no longer guesses. The Glowing
+Shell has no size in the spec: 24 px is read off read off "the size you carry in both arms" (CV2-I01).
 Not drawn, because the text does not settle it: the Glowing Shell's attack (it has no spec: no weight, radius,
 attack or telegraph); the Fire-Husk's 14 s clock ring (the spec says a ring fills slowly, readability 2b gives it
 no look yet); the Rind-Eel and the Mourning Husk (Lore 6.1 names them, the spec has no entry for either).
@@ -285,7 +286,7 @@ def build():
     bank_s = sprite(bank, 128, lined=False)
     fire = [sprite(fire_fn(44)), sprite(fire_fn(37, 3)), sprite(fire_fn(30, 5, True)), sprite(bare_core)]
     drawn = " This one is the game's own sheet (husk-%s.png), shown as it ships."
-    concept = " The size in px is the concept's, inside EN-01b's 36-44 px for a medium Husk."
+    concept = " The size in px is David's (#424), inside EN-01b's 36-44 px for a medium Husk."
     return {
         "peeling": ("Peeling", "light, 22 x 18 px: a curled flake, the swarmer", drawn % "peeling",
                     [("idle", frame(pe, 4)), ("wind-up, 450 ms: all pink", frame(pe, 7)), ("the lunge", frame(pe, 9)),
@@ -296,20 +297,20 @@ def build():
                       ("outer shell (30) broken: the inner one (20), regrows in 8 s", frame(nu, 15)),
                       ("both broken: the core is bare", frame(nu, 16))],
                      frame(nu, 4), "slam"),
-        "storm-husk": ("Storm-Husk", "medium, concept height 40 px: air; it pulls you in and flings Peelings", concept,
+        "storm-husk": ("Storm-Husk", "medium, 40 px (David, #424): air; it pulls you in and flings Peelings", concept,
                        [("spinning: the core cannot be hit", sprite(storm_fn(False))),
                         ("stopped to turn, 1,200 ms: the open window", sprite(storm_fn(True)))],
                        sprite(storm_fn(False)), "storm"),
         "cloud-husk": ("Cloud-Husk", "medium, a bank 64 px across (128 world px): water; it hides the room",
-                       " The core's size (22 px) is the concept's; the bank's is the text's (the data says twice that).",
+                       " The core's size (22 px) is David's (#424); the bank's is the text's (the data says twice that).",
                        [("the bank, the glint 600 ms before the Strike", sprite(bank_glint, 128, lined=False)),
                         ("shell broken: the fog blown away for 5 s", sprite(cloud_core))], bank_s, "cloud"),
-        "fire-husk": ("Fire-Husk", "medium, concept height 44 px shrinking: fire; it bursts at 14 s if not broken",
+        "fire-husk": ("Fire-Husk", "medium, 44 px shrinking (David, #424): fire; it bursts at 14 s if not broken",
                       concept,
                       [("it wakes", fire[0]), ("shrinking, faster", fire[1]), ("near 14 s", fire[2]),
                        ("after the Burst: a bare core", fire[3])], fire[0], "fire"),
-        "glowing-shell": ("Glowing Shell", "concept height 24 px: slow to anger; the light shows through its whole body",
-                          " It has no spec yet: no weight, size or attack. The size is the concept's.",
+        "glowing-shell": ("Glowing Shell", "24 px (David, #424): slow to anger; the light shows through its whole body",
+                          " It has no spec yet: no weight, size or attack. The size, 24 px, is David's (#424).",
                           [("unstruck: not hostile, the stand-down mark over it", shell_m)], shell_m, "shell"),
     }
 

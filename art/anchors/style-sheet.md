@@ -7,7 +7,7 @@ The visual rules every generated asset is judged against. Exemplars in this fold
 - About 3 heads tall. Height is counted from the lowest sole pixel to the top of the head, hair or hood; a held rod or weapon doesn't count.
   - Kindled: **45 px** (44–46).
   - Scattered folk: **48 px**.
-  - Enemies: 24–44 px bodies.
+  - Enemies: 24–57 px bodies (widened 2026-12-14 on David's #371, #423 and #424). Most stay 24–44 px on the 64×64 canvas. The ones above that are David's sizes: Malakh 39, Ophan 44, Seraph 51, Cherub 57, Mahaway 52 (his 50–55 px, ART's pick inside it; the Tablet-Wraith's height, "slightly bigger" than the concept's 30 px, is still open with David). A 64×64 canvas has only 54 rows above the soles (row 53) and 64 columns across, so the **Seraph (51 px, its spread wings 72 px across with the outline, and a hover that lifts it about 9 px), the Cherub (57 px, wings 56 px across) and the Mahaway (52 px, a hover, wings 71 px across) are drawn on an 80×72 canvas, soles on row 63, centre line at x 39.5** (the weapon rack's 72-row convention). The Malakh (39) and the Ophan (44, 46 px across) keep 64×64. The Cherub's wings alone fit 64 columns; the 80 wide canvas is for the three to share one cell, not for its wings.
   - Props: 12–32 px.
 - At the 2× world (32 px tiles) a Kindled stands about 1.4 tiles tall, the same proportion as M1.
 - Width at most 30 px without weapons or held tools. Front views are symmetric except the weapon hand.

@@ -11,9 +11,9 @@ the ring drawing). CONCEPT pictures for understanding the spec and the lore, not
 The heights are David's (#371, 2026-12-14): Malakh 39, Ophan 44, Seraph 51, Cherub 57 px (each 5 px over the first
 concept's 34/39/46/52); the wings and the Ophan's rings scale up with them. The sketches were drawn at the old heights
 and are redrawn through Sc (below): every shape's coordinates scale about the sprite's centre line and the soles, the
-1 px details stay 1 px, nothing is resampled. Width and canvas: the Seraph's spread wings (phase 3) are 69 px wide and
-the Cherub is 57 tall, so those two (and the Mahaway, dream_spawn.py) are drawn on a 72 x 72 canvas, soles on row 63,
-centre line at x 35.5; the Malakh and the Ophan keep the 64 x 64 canvas. Not hitboxes: none is changed. Settled things only:
+1 px details stay 1 px, nothing is resampled. Width and canvas: the Seraph's spread wings (phase 3) are 72 px wide with their
+outline and the Cherub is 57 tall (more than the 54 rows above the soles of a 64 x 64 canvas), so those two (and the
+Mahaway, dream_spawn.py) are drawn on an 80 x 72 canvas, soles on row 63, centre line at x 39.5; the Malakh and the Ophan keep the 64 x 64 canvas. Not hitboxes: none is changed. Settled things only:
 #220 (where the Cherub guards) is not drawn (no door, no seal), #221 (audio on the 600 ms beat) is not drawn, and no
 letters are drawn (the Choir hand waits on DS-01; the Seraph's Greek is too small at this size).
 
@@ -33,7 +33,7 @@ from unwritten import (BELOW, BRASS, BRASSD, CLEAR, DEEP, DUSK, EYE, FONT, FONT_
                        dashed_circle, FOOT, R, E, P, L)
 
 OUT = U.OUT
-KFIX = {}
+KFIX = {"seraph": 1.02}
 FLAME, FLAMED = U.H("#f07a3a"), U.H("#b5402e")
 CORE = U.H("#fff4c7")
 
@@ -100,10 +100,11 @@ def outline_any(img):
     return img
 
 
-def sprite_k(fn, k, n=64):
-    """The sketch fn drawn at scale k on an n x n canvas (n 64: soles row 53; n 72: soles row 63)."""
-    img = Image.new("RGBA", (n, n), CLEAR)
-    fn(Sc(ImageDraw.Draw(img), k, n, n), img)
+def sprite_k(fn, k, size=(64, 64)):
+    """The sketch fn drawn at scale k on a (w, h) canvas, soles on row h - 11 (64 x 64: row 53; 80 x 72: row 63)."""
+    w, h = size
+    img = Image.new("RGBA", (w, h), CLEAR)
+    fn(Sc(ImageDraw.Draw(img), k, w, h), img)
     return outline_any(img)
 
 
@@ -251,16 +252,16 @@ def cherub_fn(face):
 # name: (title, blurb, [(label, fn)] for B, A's fn index, fray, panel-C kind)
 ENEMIES = {
     "malakh": ("Malakh", "light, 39 px (David, #371): herald, warns or fights if struck",
-               [("", malakh)], 0, "trigger", 39, 64),
+               [("", malakh)], 0, "trigger", 39, (64, 64)),
     "ophan": ("Ophan", "heavy, 44 px (David, #371): a wheel of two rings, four to a formation",
               [("eye opening (pink), eye open, eye closed, eye shut", ophan_fn(("pink", "closed", "shut", "open")))],
-              0, "grid", 44, 64),
+              0, "grid", 44, (64, 64)),
     "seraph": ("Seraph", "heavy, 51 px (David, #371): three phases, announced by the chant",
                [("1 face veiled", seraph_fn(1)), ("2 grounded", seraph_fn(2)), ("3 winged, hovering", seraph_fn(3))],
-               1, "seraph", 51, 72),
+               1, "seraph", 51, (80, 72)),
     "cherub": ("Cherub", "heavy, boss-tier, 57 px (David, #371): four faces, the turning sword",
                [("human", cherub_fn("human")), ("lion", cherub_fn("lion")), ("ox", cherub_fn("ox")),
-                ("eagle", cherub_fn("eagle"))], 0, "cherub", 57, 72),
+                ("eagle", cherub_fn("eagle"))], 0, "cherub", 57, (80, 72)),
 }
 
 # ---- panel C: the ground shapes -----------------------------------------------------------------------
@@ -392,10 +393,10 @@ def make(key):
     k0 = {"malakh": 34, "ophan": 39, "seraph": 46, "cherub": 52}[key]     # the height each sketch was drawn at
     k = height / k0 * KFIX.get(key, 1.0)
     sprs = [(lab, sprite_k(fn, k, n)) for lab, fn in variants]
-    foot = n - 11
+    foot = n[1] - 11
     player = Image.open(ROOT / "art/anchors/kindled-ash-s-64.png").convert("RGBA")
     spr = sprs[a_index][1]
-    a_w, a_h, s = 96 + (n - 64), n, 4
+    a_w, a_h, s = 32 + n[0], n[1], 4
     A = floor(a_w * s, a_h * s, s)
     strip = Image.new("RGBA", (a_w, a_h), CLEAR)
     strip.alpha_composite(player, (-8, foot - 53)); strip.alpha_composite(spr, (32, 0))

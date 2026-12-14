@@ -48,48 +48,51 @@
     "art/clean/concepts/choirs.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
-        "art/clean/concepts/choirs.py": "e440f3a2726cfe5c88ac0c71b3676e063b2023dadd7585dfd4b72276969ae808"
+        "art/clean/concepts/choirs.py": "fea5dacee8147dd569170611b2b7b552b599967332bf1f1ba0f7e858dbd6c910",
+        "art/clean/concepts/unwritten.py": "00e9b469153b07bf36511208fc23d1343543276a12d38b74cf7d34651575b950"
       },
       "writes": {
-        "docs/design-book/media/choirs-cherub.png": "1e0f584722f3a6a59df762554790b5dbdf53254ecf77be81188e16983fd6a7dc",
-        "docs/design-book/media/choirs-malakh.png": "7c9cdbb7a827e558b23b741c5937cbca807f58ec946e27a329879418caea9cd3",
-        "docs/design-book/media/choirs-ophan.png": "42814d2a138e95315b854decb86af166a6d8fb9da154f75ad6b75261b3a4f7af",
-        "docs/design-book/media/choirs-seraph.png": "6d2a32df75a30bb7a2b7b4a427a78929470b1e5c705f2a37c15c54818c00a956"
+        "docs/design-book/media/choirs-cherub.png": "068554740fd0ea0979661f6a5d7a2f461671596eeb795fc1df8f3fb0d0bb0ff1",
+        "docs/design-book/media/choirs-malakh.png": "0d5ba4138e0bf7f84c07434937958d31be43a0bab83371a0ef586279b8ce0762",
+        "docs/design-book/media/choirs-ophan.png": "31448c7bbe5ce8c12cc9625c8ec23487bafb32dfff34b2947fbae34ce5c997af",
+        "docs/design-book/media/choirs-seraph.png": "13ed4f919df15417ec4d315bb1a2774bacb4d20a3b2d21dec2ad00ea7081c22a"
       }
     },
     "art/clean/concepts/dream_spawn.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
-        "art/clean/concepts/dream_spawn.py": "73dda3bca3f05f568c82d38be0225eccf173ece4099ca9597beb0d2b591f76fb"
+        "art/clean/concepts/dream_spawn.py": "634375ff069d3fd6076d5465848070e3d9dfcdb739592f19454a1b4e25a074d0",
+        "art/clean/concepts/unwritten.py": "00e9b469153b07bf36511208fc23d1343543276a12d38b74cf7d34651575b950"
       },
       "writes": {
         "docs/design-book/media/dream-spawn-dream-lord.png": "f7bfa2275382039c5b05af3c965d2eec17c9fce872fbaf65e2f716e8aff5206f",
         "docs/design-book/media/dream-spawn-felled-gardener.png": "5b3e5516fae0dedb0d9553dad1ba0c86b404000c685926b29f7a4dd2a28b5664",
-        "docs/design-book/media/dream-spawn-hungerling.png": "8f01e30c3b3f8b73289185b181e4aa9b78192c87b756e08332ac2ec5b9363e98",
-        "docs/design-book/media/dream-spawn-mahaway.png": "65a0cbf6b60339995b7476962bbdc792bbd2ec8b181f6b3261f69e0ff7ab9cc5",
-        "docs/design-book/media/dream-spawn-tablet-wraith.png": "85e50641a84f90ecb340010264dc6942e490240414f9d0198c2863f60f25c9ba"
+        "docs/design-book/media/dream-spawn-hungerling.png": "38025320e335e71b8cd3b686ea3103ecb364ddaa9c338d3cf59948a793ca305a",
+        "docs/design-book/media/dream-spawn-mahaway.png": "2830c95ce4811b56bce3f7f8b3dfdebe9fccadb5e30ddadd41963e975e0b06ae",
+        "docs/design-book/media/dream-spawn-tablet-wraith.png": "583452de42aff0f451d8123a385555e3a95e89cb21b32c21b22e7865ec427eb6"
       }
     },
     "art/clean/concepts/husks.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
-        "art/clean/concepts/husks.py": "256f1d9a4be76aa70de8e039e6419756fccbe44b05f70d60bb85d049a9613a80",
+        "art/clean/concepts/husks.py": "ca6a949f552381d5d6b286481a331c7dc03192b50a6a1ef9f962a182bf8e0708",
+        "art/clean/concepts/unwritten.py": "00e9b469153b07bf36511208fc23d1343543276a12d38b74cf7d34651575b950",
         "packages/shared/assets/sprites/husk-nutshell.png": "b302e26a68fd4d8c6072d51fce6ee5a743a32d5e2042504cefc1c82328fa73cf",
         "packages/shared/assets/sprites/husk-peeling.png": "56dcb05f2ba6dc9be9d800e27dbc32507d0d6a3c68e24f3ed98b2ee4f796a6ee"
       },
       "writes": {
-        "docs/design-book/media/husks-cloud-husk.png": "19f2fea8811e88e40c96f28522602aa613841c36bed60fa54f18b9e9811879bd",
-        "docs/design-book/media/husks-fire-husk.png": "97fe9682d07153eaa1d3fc8a8a36412dbd682fe3bacbaedeef7f2546fe954645",
-        "docs/design-book/media/husks-glowing-shell.png": "674b0bbbf1d8f6920e9338c3f23f10e3122c30c7788273cd39b2d7b9915cbc74",
+        "docs/design-book/media/husks-cloud-husk.png": "f33e8946caa73df39f13b08c4a02b97909c431a871527aaf272d0339fcf17390",
+        "docs/design-book/media/husks-fire-husk.png": "5efa492eea9921d0262d70805695ab9807669992660652981b25cbbc34e64737",
+        "docs/design-book/media/husks-glowing-shell.png": "995304f1500130ea8923bf06dc3d7e9101e8e0cf4eb42c6c5edc3bdf8b5a528f",
         "docs/design-book/media/husks-nutshell.png": "aeefc45728b10784494cedc613a2e3aad44fd20c7697d581261b2da15cdde9ba",
         "docs/design-book/media/husks-peeling.png": "389a322a50b76a498dc6a0e8f7810d6d7078f0b13e45c595b217f78bf11c4c0c",
-        "docs/design-book/media/husks-storm-husk.png": "78d527068f3d2a53f3f45f6bd207e4df5c1269309946c54ea73170ac8a052389"
+        "docs/design-book/media/husks-storm-husk.png": "562fdef0d0d725193637c8f0322ed070660880e2f13113b40eef5c9a02e09113"
       }
     },
     "art/clean/concepts/unwritten.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
-        "art/clean/concepts/unwritten.py": "a4f07410410d51cefbd1ebc1fc9a68016095dedad343418b43272d20d202d08b"
+        "art/clean/concepts/unwritten.py": "00e9b469153b07bf36511208fc23d1343543276a12d38b74cf7d34651575b950"
       },
       "writes": {
         "docs/design-book/media/unwritten-blank-captain.png": "0c0123583e72c78807b99781b00aa79b0d2119a39d8a181f2a376175ec8d549f",
