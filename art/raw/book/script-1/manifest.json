@@ -283,5 +283,29 @@
    "session": "2026-12-14-2000",
    "prompt_abridged": true
   }
- ]
+ ],
+ "retakes_442": {
+  "issue": 442,
+  "session": "2026-12-14-2000",
+  "note": "files end in -r442; each prompt exact; placement field says where it may go",
+  "pictures": [
+   {
+    "file": "writ-fed-with-glass-pixen-384x216-b-r442.png",
+    "job_id": "c02d0703-785a-4434-a45d-04bd66bfc25e",
+    "tool": "create_image_pixen",
+    "size": "384x216",
+    "seed": 4435,
+    "generations_charged": 1,
+    "prompt": "a short chest-high black stone pillar with a flat smooth top, and lying flat on the top a plain rectangular slab of blank grey clay; around the slab a small heap of glowing pale lavender glass shards, some pressed into the clay and glowing from within; a young grey clay statue person kneeling beside the pillar, plain wool tunic; dark rock and pale lavender light. No text, no letters.",
+    "parameters": {
+     "view": "side",
+     "detail": "highly detailed",
+     "no_background": false
+    },
+    "earlier_failure": "'writ-fed-with-glass-pixen-384x216-a-retake' (an orb). Change: slab and post described separately, shards 'pressed into the clay'",
+    "verdict": "Right: a short black stone pillar with a flat top and slab, a ring of glowing pale lavender glass shards at its foot, a grey clay-skinned young person kneeling beside it in a plain tunic, dark rock, lavender light. No orb. Flaws: the shards lie on the ground, not on the slab; the slab reads as the pillar's own top.",
+    "placement": "check before use"
+   }
+  ]
+ }
 }

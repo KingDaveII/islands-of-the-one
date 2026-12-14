@@ -335,5 +335,150 @@
  ],
  "prompt_note": "Every prompt is exact, copied from the call as sent; 'prompt_end' is already included in each.",
  "do_not_place_count": 10,
- "check_before_use_count": 7
+ "check_before_use_count": 7,
+ "retakes_442": {
+  "issue": 442,
+  "session": "2026-12-14-2000",
+  "note": "files end in -r442; each prompt exact; placement field says where it may go",
+  "pictures": [
+   {
+    "file": "cylinder-seal-pixen-128-b-r442.png",
+    "job_id": "0c4431f4-c9d2-4666-b4d3-a0505d21e8bc",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4428,
+    "generations_charged": 1,
+    "prompt": "a small plain cylinder of smooth dark polished stone with a thin bronze cap at each end and a hole through its middle, lying on its side on a bare flat slab of blank smooth ochre clay. No text, no letters.",
+    "parameters": {
+     "view": "low top-down",
+     "direction": "south",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "'cylinder-seal-pixen-128-a' (script-like rows). Change: no carving named at all, 'smooth', 'plain', 'blank'",
+    "verdict": "No marks of any kind at 4x: a smooth dark stone cylinder with a bronze band and a bore, on a plain clay slab. The 'untried wording' (no carving named) works for the object. Reads a little like a cannon barrel; the seal's carving is not shown (as intended).",
+    "placement": "check before use"
+   },
+   {
+    "file": "plot-seal-pixen-128-c-r442.png",
+    "job_id": "dcbf1c84-332d-49c1-9bb3-da795fea0590",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4432,
+    "generations_charged": 1,
+    "prompt": "a perfectly smooth round ring of glowing ochre-gold light lying flat on bare brown ground seen from above, the ring plain and unbroken, a patch of bare earth inside it, and at the very centre one short straight line of the same light. No text, no letters.",
+    "parameters": {
+     "view": "high top-down",
+     "outline": "lineless",
+     "no_background": true
+    },
+    "earlier_failure": "'plot-seal-pixen-128-a' (script-like band, star), '-b' (hexagon sigil). Change: 'perfectly smooth ... plain and unbroken', sigil as 'one short straight line'",
+    "verdict": "No script. A gold ring on a wooden-looking disc with a speckled middle and a small hole; reads as a wooden disc, no sigil line.",
+    "placement": "check before use"
+   },
+   {
+    "file": "plot-seal-pixen-128-d-r442.png",
+    "job_id": "e3d6dfe4-632b-4bc7-89ac-086fa7cd33cf",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4440,
+    "generations_charged": 1,
+    "prompt": "a thin glowing ring of ochre-gold light lying flat on dark bare earth seen from above, the ring smooth, even and unbroken, the bare earth inside it plain and dark, and at the very centre one short straight line of the same gold light. No text, no letters.",
+    "parameters": {
+     "view": "high top-down",
+     "outline": "lineless",
+     "no_background": false
+    },
+    "earlier_failure": "same; change: 'dark bare earth', background kept (no_background false), 'thin ... even and unbroken'",
+    "verdict": "MEETS: a thin smooth ochre-gold ring, no marks on it, dark bare earth, one short line of light at the centre as the sigil. No script, no star.",
+    "placement": "ok"
+   },
+   {
+    "file": "unpicked-veil-strip-pixen-128-b-r442.png",
+    "job_id": "1735a2e9-cb8a-44d5-ba54-de567bef82e4",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4431,
+    "generations_charged": 1,
+    "prompt": "a strip of pale grey sailcloth laid flat, ragged at both ends: the left half sewn with even rows of small plain dark stitches, the right half with the stitches pulled out, loose threads hanging and bare holes left behind; nothing else on it. No text, no letters.",
+    "parameters": {
+     "view": "low top-down",
+     "direction": "south",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "'unpicked-veil-strip-pixen-128-a' (two glyph-like marks). Change: stitches described as 'plain dark', 'even rows'",
+    "verdict": "No glyph-like marks at 4x (speckles and white loose threads at the edges only), but reads as a grey slab with speckles, not cloth; the two halves are not told apart.",
+    "placement": "check before use"
+   },
+   {
+    "file": "unpicked-veil-strip-pixen-128-c-r442.png",
+    "job_id": "caef8c41-b28f-4a47-9bac-87a3b8358995",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4439,
+    "generations_charged": 1,
+    "prompt": "a long narrow strip of soft pale grey cloth lying in a loose curve, one half neatly sewn along both edges with a row of small dark thread stitches, the other half with the thread pulled out, a few loose threads trailing from it, frayed ends. No text, no letters.",
+    "parameters": {
+     "view": "high top-down",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "same; change: 'soft pale grey cloth', 'frayed ends', 'trailing thread', high top-down",
+    "verdict": "Right: a pale grey cloth strip with frayed ends, a loose thread trailing, no marks. The stitched/unpicked halves are not clearly different.",
+    "placement": "ok"
+   },
+   {
+    "file": "rubbing-pixen-128-b-r442.png",
+    "job_id": "7f476339-2566-4452-aff8-648d6e487118",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4433,
+    "generations_charged": 1,
+    "prompt": "a single thin sheet of paper lying flat, rubbed all over with charcoal so it is dark grey and slightly smudged, with one smooth pale oval patch in the middle where the charcoal did not take, a torn corner. No text, no letters.",
+    "parameters": {
+     "view": "high top-down",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "'rubbing-pixen-128-a' (a grey box of layered slabs). Change: 'a single thin sheet of paper', 'pale oval patch'",
+    "verdict": "MEETS: one sheet of paper, charcoal-dark and smudged, a pale blank patch in the middle, a folded corner, no marks.",
+    "placement": "ok"
+   },
+   {
+    "file": "raft-trace-planks-pixen-128-c-r442.png",
+    "job_id": "d064d56b-00b0-44cc-96d8-a13c20dc52df",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4434,
+    "generations_charged": 1,
+    "prompt": "three rough pale grey-brown driftwood planks lashed side by side with rope, bleached and worn; across the top plank five short deep straight vertical cuts in a neat row, like tally strokes, and nothing else cut anywhere. No text, no letters.",
+    "parameters": {
+     "view": "high top-down",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "'raft-trace-plank-pixen-128-a' (a stone slab), '-planks-b' (no scratches). Change: 'deep straight vertical cuts', 'neat row'",
+    "verdict": "No script. Lashed planks with five peg-like teeth standing along the top: the strokes became pegs, not cuts; reads as a bundle with a comb.",
+    "placement": "check before use"
+   },
+   {
+    "file": "raft-trace-plank-pixen-128-d-r442.png",
+    "job_id": "7b23c7c4-a7f3-4366-bfed-8cbeff3e06a2",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4446,
+    "generations_charged": 1,
+    "prompt": "one long weathered pale grey driftwood plank lying flat, worn smooth, with a row of five short straight vertical cuts near one end, evenly spaced like tally strokes, and nothing else cut into it. No text, no letters.",
+    "parameters": {
+     "view": "high top-down",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "same; change: one plank, cuts 'near one end'",
+    "verdict": "Planks lashed with gold-brown rope; no cuts visible. The trace is not drawn (it is set in by hand).",
+    "placement": "check before use"
+   }
+  ]
+ }
 }

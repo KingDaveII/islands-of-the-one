@@ -142,5 +142,138 @@
    "session": "2026-12-14-1415 (round 2)",
    "palette": null
   }
- ]
+ ],
+ "retakes_442": {
+  "issue": 442,
+  "session": "2026-12-14-2000",
+  "note": "files end in -r442; each prompt exact; placement field says where it may go",
+  "pictures": [
+   {
+    "file": "figurehead-pixen-128-f-r442.png",
+    "job_id": "2aeb47d3-7a64-407c-a489-fa7938f75e80",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4424,
+    "generations_charged": 1,
+    "prompt": "a ship's prow timber on its own: a tall curved dark wooden beam rising from the front of a hull and curling over at the top, carved grain, barnacles, rope lashings, four rusted bolts, nothing else. No text, no letters.",
+    "parameters": {
+     "view": "low top-down",
+     "direction": "south",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "figurehead drew a living woman, girl, child. Change: 'a ship's prow timber', no body word",
+    "verdict": "No living person (the first time in five tries). A dark carved wooden post seen from the front with rope and bolts; reads as a bedpost or prow timber, not as a figure.",
+    "placement": "check before use"
+   },
+   {
+    "file": "figurehead-beast-pixen-128-g-r442.png",
+    "job_id": "b45b0c53-acc1-4f8b-a9d4-5224d4dc7446",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4425,
+    "generations_charged": 1,
+    "prompt": "a carved wooden sea-beast head on the end of a ship's prow beam: dark old wood with deep grain, open jaws, two round painted white eyes, rope wound round the neck, barnacles, nothing else. No text, no letters.",
+    "parameters": {
+     "view": "low top-down",
+     "direction": "south",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "same; change: 'sea-beast head' (the text's 'beast')",
+    "verdict": "A carved wooden beast head on a prow beam, rope round the neck, wood grain; the text allows 'a beast'. Flaws: reads lively (teeth, a tongue), the eyes are not white painted discs.",
+    "placement": "check before use"
+   },
+   {
+    "file": "figurehead-pillar-pixen-128-h-r442.png",
+    "job_id": "5814e610-712e-4694-86db-d0ebdca0cbe5",
+    "tool": "create_image_pixen",
+    "size": "128x128",
+    "seed": 4438,
+    "generations_charged": 1,
+    "prompt": "a dark carved wooden pillar from a ship's prow: its lower half carved in long deep folds like a heavy robe, its top a smooth blank wooden egg shape, thick rope coiled and knotted round it, barnacles and old grain, standing upright on a bare plank. No text, no letters.",
+    "parameters": {
+     "view": "low top-down",
+     "direction": "south",
+     "outline": "single color outline",
+     "no_background": true
+    },
+    "earlier_failure": "same; change: 'pillar ... robe folds ... blank wooden egg'",
+    "verdict": "A wooden post with rope and spikes at its base; the robe and the blank head did not come. No living person.",
+    "placement": "check before use"
+   },
+   {
+    "file": "figurehead-pro-128-i0-r442.png",
+    "job_id": "58e420e9-1c3d-4421-8dd5-fc3e00c1dda3",
+    "tool": "create_image_pro",
+    "size": "128x128",
+    "seed": 4448,
+    "generations_charged": 10,
+    "prompt": "a ship's carved wooden prow ornament standing upright on a plank: dark old carved wood with deep grain, a long robed shape of carved folds ending in a smooth blank wooden head like an egg, rope tied round its middle and rope coiled beneath it like legs, barnacles on the lower half, dim colours. No text, no letters.",
+    "parameters": {
+     "no_background": true,
+     "palette_name": "dusk clay and brass, 28 colours",
+     "candidates": 4,
+     "candidate_index": 0
+    },
+    "earlier_failure": "a living person four times in pixen. Change: pro tool with the palette; 'carved wooden prow ornament', 'robed shape', 'blank wooden head like an egg', 'rope coiled beneath it like legs'",
+    "verdict": "Candidate 0 of 4: a dark carved robed figure of deep folds, a smooth blank wooden head, rope knotted round it, coiled rope at the foot like legs, pale barnacle dots; best of four. Carved wood with rope legs and a blank head, no living face (the text's 'rope legs', and the Unwritten's blank). Charge of 10 is for the whole call (shown on candidate 0).",
+    "placement": "ok"
+   },
+   {
+    "file": "figurehead-pro-128-i1-r442.png",
+    "job_id": "58e420e9-1c3d-4421-8dd5-fc3e00c1dda3",
+    "tool": "create_image_pro",
+    "size": "128x128",
+    "seed": 4448,
+    "generations_charged": 0,
+    "prompt": "a ship's carved wooden prow ornament standing upright on a plank: dark old carved wood with deep grain, a long robed shape of carved folds ending in a smooth blank wooden head like an egg, rope tied round its middle and rope coiled beneath it like legs, barnacles on the lower half, dim colours. No text, no letters.",
+    "parameters": {
+     "no_background": true,
+     "palette_name": "dusk clay and brass, 28 colours",
+     "candidates": 4,
+     "candidate_index": 1
+    },
+    "earlier_failure": "a living person four times in pixen. Change: pro tool with the palette; 'carved wooden prow ornament', 'robed shape', 'blank wooden head like an egg', 'rope coiled beneath it like legs'",
+    "verdict": "Candidate 1 of 4: a rope-wrapped carved figure, brown blank head, rope coils and barnacle bits on the plank. Carved wood with rope legs and a blank head, no living face (the text's 'rope legs', and the Unwritten's blank). Charge of 10 is for the whole call (shown on candidate 0).",
+    "placement": "ok"
+   },
+   {
+    "file": "figurehead-pro-128-i2-r442.png",
+    "job_id": "58e420e9-1c3d-4421-8dd5-fc3e00c1dda3",
+    "tool": "create_image_pro",
+    "size": "128x128",
+    "seed": 4448,
+    "generations_charged": 0,
+    "prompt": "a ship's carved wooden prow ornament standing upright on a plank: dark old carved wood with deep grain, a long robed shape of carved folds ending in a smooth blank wooden head like an egg, rope tied round its middle and rope coiled beneath it like legs, barnacles on the lower half, dim colours. No text, no letters.",
+    "parameters": {
+     "no_background": true,
+     "palette_name": "dusk clay and brass, 28 colours",
+     "candidates": 4,
+     "candidate_index": 2
+    },
+    "earlier_failure": "a living person four times in pixen. Change: pro tool with the palette; 'carved wooden prow ornament', 'robed shape', 'blank wooden head like an egg', 'rope coiled beneath it like legs'",
+    "verdict": "Candidate 2 of 4: a dark robed carved figure with a blank head, thick rope coils at the foot. Carved wood with rope legs and a blank head, no living face (the text's 'rope legs', and the Unwritten's blank). Charge of 10 is for the whole call (shown on candidate 0).",
+    "placement": "ok"
+   },
+   {
+    "file": "figurehead-pro-128-i3-r442.png",
+    "job_id": "58e420e9-1c3d-4421-8dd5-fc3e00c1dda3",
+    "tool": "create_image_pro",
+    "size": "128x128",
+    "seed": 4448,
+    "generations_charged": 0,
+    "prompt": "a ship's carved wooden prow ornament standing upright on a plank: dark old carved wood with deep grain, a long robed shape of carved folds ending in a smooth blank wooden head like an egg, rope tied round its middle and rope coiled beneath it like legs, barnacles on the lower half, dim colours. No text, no letters.",
+    "parameters": {
+     "no_background": true,
+     "palette_name": "dusk clay and brass, 28 colours",
+     "candidates": 4,
+     "candidate_index": 3
+    },
+    "earlier_failure": "a living person four times in pixen. Change: pro tool with the palette; 'carved wooden prow ornament', 'robed shape', 'blank wooden head like an egg', 'rope coiled beneath it like legs'",
+    "verdict": "Candidate 3 of 4: a rope-bound wooden pawn-like post with a round head, no folds. Carved wood with rope legs and a blank head, no living face (the text's 'rope legs', and the Unwritten's blank). Charge of 10 is for the whole call (shown on candidate 0).",
+    "placement": "check before use"
+   }
+  ]
+ }
 }
