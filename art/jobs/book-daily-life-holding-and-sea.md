@@ -19,3 +19,55 @@ What the text settles and the prompts use: the Hollow has no sun and no day; its
 | 7 | `neighbour-visit` | game-design.md -> Visits | pixen 640x360, view side | scene on a small island of black rock and grey sand: two clay golem people meet beside a small square field of pale cream grain; the visitor, whose whole skin is matte dry terracotta-red unfired clay with tiny amber points of light on the cheeks, wearing a down-lined mantle, pours water from a clay jar onto the grain; the host, whose whole skin is matte dry grey-ochre unfired clay with tiny amber points of light on the cheeks, wearing a potter's wrap and apron, holds out a small wrapped gift with a smile; beside them a small wooden market stall with baskets and an open blank book on a wooden stand; two narrow patched skiffs tied at the shore; behind, a calm softly glowing pale lavender mist; an empty flat lavender haze overhead with even shadowless light. No text, no letters. |
 | 8 | `haze-diving` | game-design.md -> Encounters & dungeons (Haze-diving v1) | pixen 640x360, view side | scene inside thick softly glowing white-lavender fog with no ground or sky to be seen: a clay golem person whose whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with a few tiny amber points of light like freckles on the cheeks, the amber freckles of light on face and arms shining as the only warm lights, wades slowly through the fog carrying a lumpy sack tied with a knotted cloth strip; around, half-seen dim grey shapes drift in the fog: another tied sack, a small bronze bell, a loose strip of pale cloth, broken pieces of clay tablet; far at the edge of sight a pale grey faded figure of the same build stands watching; behind, the dim outline of a narrow skiff; hushed and lonely. No text, no letters. |
 | 9 | `night-watch` | game-design.md -> The tide and the lighting, The ship; lore-and-setting.md -> 3. The Tehiru | pixen 640x360, view side | scene at the low ebb of the light: a narrow one-person patched skiff with a strip of pale cloth wound round its hull and a small slack cloth sail lies still on a dim deep indigo-violet mist, darkest directly under the hull, with a thin band of pale lavender glow along the far horizon; a clay golem person whose whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with a few tiny amber points of light like freckles on the cheeks, wrapped in a sailcloth blanket, sits awake at the bow keeping watch, the amber freckles on the face and the faintly amber-glowing clay seams of the hull the only warm lights; a dark empty hazy violet overhead; still, quiet, watchful. No text, no letters. |
+
+## Results
+
+9 shots planned, 9 made; 21 paid calls, **48 generations** charged (3 `create_image_pro` at 10, 18 `create_image_pixen` at 1), each job's own count. Balance 1681 before the first call, 1601 after the last (another book-art task spent on the same account meanwhile). Board: `art/raw/book/daily-life-holding-and-sea/contact.png`; every call, prompt, job id and verdict: `manifest.json` beside it. Nothing cleaned, nothing scaled (the board shows every picture at 1x).
+
+Changes from the plan: a third `create_image_pro` (the skiff, after pixen drew a sun and water twice); the second seeds became reworded retakes; the last three retakes were made at 384x216, see below.
+
+| File | Gen | Verdict |
+|---|---|---|
+| `holding-at-dawn-pixen-640x360-a.png` | 1 | **Fair.** Rich and close to the text in every object (post, chest, rack, plots, trees, skiff, the hermit) but it draws TWO islands; the mist reads as water with clouds above. |
+| `holding-at-dawn-pro-palette-344x192-a.png` | 10 | **Good.** One island, the lit post on the rise, plots with corner stones, a grain field, the chest and rack, the trees on one side, the outcrop on the other, the skiff at the landing, Kesh on his rock with a pole, a bright band at the horizon. On the 28 colours. Small; four plots are five; Kesh's rock is a stump, not a needle. |
+| `coming-home-faded-pixen-640x360-a.png` | 1 | **Failed.** The Kindled is drawn twice (a close-up and a small figure), the island is not faded at all, a wooden sign on the post. Skin and freckles of light are right. |
+| `mending-a-veil-pixen-640x360-a.png` | 1 | **Good.** Clay skin with lights, the apron, the needle and gold thread, strips with gold cross stitches. The strips hang off the hull instead of being wound round it; a second sail at the left edge; grey sea. |
+| `tending-a-field-pixen-640x360-a.png` | 1 | **Good.** The Kindled in wrap and apron kneeling in pale grain, corner stones, the basket of grain, seed jars, a channel, a signpost. The post carries a glowing jug, not a tablet; two signposts; green grass tufts; skin without lights. |
+| `coming-home-faded-pro-palette-344x192-a.png` | 10 | **Good.** The picture of the text: the dark post on solid ground, the outer island gone to pale haze with a shed, a field and trees as ghost outlines, the Kindled stepping from the skiff with one amber shard. On the 28 colours. Small; the face is a dark mask. |
+| `skiff-at-work-pixen-640x360-a.png` | 1 | **Failed.** A sun (there is none), water, a second sail at the edge. The shell plates along the hull are well drawn. |
+| `haze-diving-pixen-640x360-a.png` | 1 | **Failed.** Naked figures with glowing eyes, drawn twice. The fog, the sacks, the bell and the lights under the skin are strong. |
+| `twisted-trees-pixen-640x360-a.png` | 1 | **Good.** Leafless twisted trees in cracked black rock, the hatchet, the basket of twisted logs, two cut stumps budding again, loose black stones. Skin is ordinary brown; more than six trees. |
+| `neighbour-visit-pixen-640x360-a.png` | 1 | **Failed.** The clay people came out as green and red goblins, a third one added; a leafy forest and a river. |
+| `coming-home-faded-pixen-640x360-b.png` | 1 | **Fair.** The holding stands grey and misted with its shed, field and fence, the Kindled in the bow holding up the glass: the mood is right. A second rock with a signpost was added, and the holding is foggy, not turning to haze. |
+| `mending-a-veil-pixen-640x360-b.png` | 1 | **Good.** The best of the set: strips wound round the hull, rows of gold stitches, amber seams, the Kindled in a one-sleeved sailcloth tunic sewing an end, a cloak-sized sail. The mist is a grey sea with hills behind. |
+| `night-watch-pixen-640x360-a.png` | 1 | **Failed.** Two boats and two watchers; hollow glowing eyes; water. |
+| `holding-at-dawn-pixen-640x360-b.png` | 1 | **Fair.** Reworded 'exactly one island': still two. The right island alone is the best large holding: post, three fields, trees, Kesh on a real needle of rock, the skiff. |
+| `haze-diving-pixen-640x360-b.png` | 1 | **Fair.** Dressed divers with sacks in knee-deep fog, drifting sacks, bells, a cloth strip, the skiff's outline, grey figures at the edge. Two divers and two faded figures where one of each was asked (it can pass as a party dive); mask-like faces. |
+| `neighbour-visit-pixen-640x360-b.png` | 1 | **Failed.** Two islands and the visitor drawn twice; ordinary skin. The right half alone (watering, the gift, the book) reads well. |
+| `skiff-at-work-pixen-640x360-b.png` | 1 | **Failed.** A sun again, water, oars, and two boats. |
+| `night-watch-pixen-384x216-b.png` | 1 | **Good.** One skiff with bandage strips and amber seams, still on dark violet, a pale band at the horizon, the Kindled awake at the bow. No lights on the face; the dark below reads half as water. |
+| `neighbour-visit-pixen-384x216-c.png` | 1 | **Good.** One island; a red-clay visitor pouring water on the grain, a grey-clay host with a gift, the stall, the book on a stand, a twisted tree, cloud all round. The figures are squat and toy-like; the gift is a ribboned box. |
+| `skiff-at-work-pixen-384x216-c.png` | 1 | **Good.** One boat of shell plates on logs, hanging in cloud with nothing like water, the sail turned by hand, no sun. Skin is warm brown, not clay; the figure is childlike. |
+| `skiff-at-work-pro-palette-344x192-a.png` | 10 | **Good.** One boat with shell plates and a bandage strip, the hooded Kindled hauling a cloak-sized sail, sack, rope, stones, a band of light at the horizon and the arc of a broken bowl rim. On the 28 colours. The skin is ordinary; a little water under the hull. |
+
+Reworded prompts (candidates b and c) are in `manifest.json` under each file.
+
+### What the tools did with the text
+
+- **pixen at 640x360 draws the subject twice.** Seven of the thirteen 640x360 pictures hold two islands, two boats or the same figure twice, also after "exactly one island" and "one lone figure". All three retakes at **384x216** with "one boat only" / "one island only" as the first words came back single. For a scene with one subject use 384x216; keep 640x360 for crowds and landscapes.
+- **The Hollow as a sea**: "mist in place of a sea" still gives water, waves and reflections. "a flat bank of softly glowing pale lavender cloud that fills the lower half of the picture" gave a boat hanging in cloud.
+- **A sun** came unasked in both 640x360 skiff pictures; the prompt had "brightest at the horizon". "brightest in an even band along the far horizon" with `create_image_pro`, and the 384x216 retake, drew none.
+- **Kindled skin**: "clay golem person" gives clay skin and freckles of light in close views, monsters (goblins, naked figures, glowing eyes) in wide ones. "clay statue people come alive ... matte dry pottery clay with fine hairline cracks" gave calm clay people in two colours. Say "calm dark eyes" and name the clothes, or the lights move into the eyes.
+- **`create_image_pro` 344x192 with the palette** met the text at the first try all three times (the holding's layout, the fading, the bowl rim), as the cost pilot found. It is the tool for any picture that must show a layout or a rule.
+- **The Veil**: "wrapped round and round from bow to stern like a bandaged limb" winds the strips; "wound round the hull like bandages" let them hang. Gold stitches came as dots and small crosses, nothing letter-like.
+- All 21 pictures were checked for lettering: none holds text, a signature or Old Letters. The signposts and the open guestbook are blank.
+
+### What the text did not say enough to draw
+
+- "Dawn" and "night": the Hollow has no day, only the tide's swell and ebb. Drawn as the light swelling and at its lowest; how dark the ebb gets on a holding or at sea is not written.
+- "A crew at work on a patch-skiff": a patch-skiff seats one. Drawn as one Kindled working the boat.
+- What the guestbook, the market stall, the holding store and the weapon rack look like; drawn as a blank book on a stand, a small wooden stall, a chest, a rack.
+- What pale grain looks like growing, and what a visitor waters a field with (there is no water in the Hollow's text).
+- What a Kindled wears and breathes in a haze-dive, and how a diver gets from the boat into the fog.
+- Whether a ship at rest shows any light at the ebb besides its seams and the Kindled's own lights.
+- What a fading plot looks like part-way (the text gives lit and faded, "frozen as they were").

@@ -96,3 +96,43 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: kallistos-place, b (kallistos-place-pixen-384x216-b.png) (#389) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: foreman-place, b (foreman-place-pixen-384x216-b.png) (#389) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: iltani-place, b (iltani-place-pixen-384x216-b.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-malkhut: lighting pro (#391) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-malkhut: weighing-balance pro (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: lighting a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: weighing-balance a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: weighing-balance b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: lighting b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: board-queue a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: children-shell-chaff a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: quay-work a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: eel-market a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: courtyard-meal a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: house-hearth a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: counter-quarrel a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: ebb-lamp-stair a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: children-shell-chaff b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: board-queue b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: quay-work b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: counter-quarrel b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-malkhut: ebb-lamp-stair pro (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: holding-at-dawn, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-holding-and-sea: holding-at-dawn, candidate a (pro, palette 344x192) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: coming-home-faded, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: mending-a-veil, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: tending-a-field, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-holding-and-sea: coming-home-faded, candidate a (pro, palette 344x192) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: skiff-at-work, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: haze-diving, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: twisted-trees, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: neighbour-visit, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: coming-home-faded, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: mending-a-veil, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: night-watch, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: holding-at-dawn, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: haze-diving, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: neighbour-visit, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: skiff-at-work, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: night-watch, candidate b (pixen 384x216) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: neighbour-visit, candidate c (pixen 384x216) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: skiff-at-work, candidate c (pixen 384x216) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-holding-and-sea: skiff-at-work, candidate a (pro, palette 344x192) (#392) | #421 |
