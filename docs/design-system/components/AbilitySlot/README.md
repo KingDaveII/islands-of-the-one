@@ -4,4 +4,4 @@ A weapon ability or dodge slot with a cooldown sweep and a locked state.
 
 - The sweep darkens the remaining time clockwise from 12 o'clock; the seconds sit on top in `number` style.
 - Locked slots show the lock in `hollow-dusk` with a sunken frame and no key hint.
-- M1: slot 1 is Lunge, slots 2-3 are locked.
+- M1: slot 1 is Haul, slots 2-3 are locked.

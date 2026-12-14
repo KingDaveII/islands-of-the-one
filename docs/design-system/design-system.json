@@ -59,7 +59,6 @@
         "ration.svg",
         "tonic.svg",
         "bomb.svg",
-        "lunge.svg",
         "lock.svg",
         "reticle.svg"
       ],
@@ -92,12 +91,6 @@
           "name": "bomb.svg",
           "blob": "bb2c40433c54d68ba8b8d9f75a1238a5",
           "size": 2399,
-          "type": "image/svg+xml"
-        },
-        "lunge.svg": {
-          "name": "lunge.svg",
-          "blob": "e28f43ab6a8fadbc5627b93a692a6a19",
-          "size": 1418,
           "type": "image/svg+xml"
         },
         "lock.svg": {
