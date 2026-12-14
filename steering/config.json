@@ -43,14 +43,22 @@
       { "date": "2026-12-09", "at": "05:00", "preset": "heavy" },
       { "date": "2026-12-09", "at": "09:00", "preset": "heavy" },
       { "date": "2026-12-10", "at": "15:45", "preset": "heavy", "models": { "producer": "fable" } },
-      { "date": "2026-12-11", "at": "21:15", "preset": "normal" }
+      { "date": "2026-12-11", "at": "21:15", "preset": "normal" },
+      {
+        "date": "2026-12-14",
+        "at": "06:45",
+        "preset": "heavy",
+        "pixellab_cap": 450,
+        "roles": ["art-director"],
+        "models": { "producer": "fable", "art-director": "fable" }
+      }
     ],
     "changed": [],
     "max_unreviewed": 7
   },
   "models": { "allowed": ["default", "opus", "sonnet", "haiku", "fable"], "roles": {} },
   "roles_disabled": [],
-  "pins": [],
+  "pins": [388],
   "pixellab": { "floor": 100, "billing_anchor_day": 15 },
   "usage_week": { "resets_day": "mon", "resets_at": "17:00" }
 }
