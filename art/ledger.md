@@ -256,3 +256,22 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-place a (#399) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-place b (#399) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book withheld: ziz-place a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land c (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land d (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land e (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: dream-lord-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: dream-lord-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: mahaway-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: mahaway-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: hungerling-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: felled-gardener-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: felled-gardener-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: tablet-wraith-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: tablet-wraith-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: mahaway-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: hungerling-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: felled-gardener-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: tablet-wraith-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book dream-spawn: dream-lord-place pro-palette a (#398) | #433 |
