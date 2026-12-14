@@ -40,4 +40,12 @@ Cut first if the budget stops: shots 17-20, then 14-16, then 8, 10.
 
 ## Results
 
-(filled in below)
+22 shot pictures made from 20 planned shots (two in-hands retakes); 22 paid calls, **40 generations** (20 for the two `create_image_pro`, 20 for `create_image_pixen`). Balance 962 at the start; others spent on the account meanwhile. Every call, job id and verdict: `manifest.json`. Board: `contact.png`. The retakes (sling and keelmaul in hands, seed 416, "statue made of grey unfired clay") used the reserve; no budget was left for more.
+
+- **Keep:** patch-skiff (pro), shell-raft, lettered-sloop, scribe-ketch, veil-strip, keelmaul, hookblade in hands, keelmaul in hands (b), pieces-lumber, pieces-quarry; unwritten-hull with care.
+- **Check before use:** name-barque (cropped, European galleon), tevah (a galleon, not an ark), seal-ship (the stepped stern drawn as a black pyramid amidships), figurehead (a living face), hookblade alone (hook only a notch), sling alone (cradle on a cord loop), sling in hands (b) (no sling held), pieces-field (swirl marks on the jar lids and the floor), pieces-forge (no anvil, cauldrons for pots).
+- **Do not place:** `sling-in-hands-a`, `keelmaul-in-hands-a` (ordinary tan-skinned people, not clay). No picture carries script; the notches on the lumber plank are plain strokes.
+- Ships: the pro tool kept the patch-skiff's shape; pixen with "one ... only" at 384×216 gave a single ship every time but with European rigging.
+- "Full figure" at 192 px came out as bust and half-length figures, not full figures.
+
+**What the text did not say enough to draw:** the Tevah's shape beyond "great ship" and "one long sentence"; the seal-ship's stepped stern's size; how a sling looks when not in use; the Name-barque's hull beyond "deep"; the figurehead (what it depicts); what the upgrade pieces' surroundings are; tenders, cutters, tithe-barges and reading-boats not drawn.
