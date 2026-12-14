@@ -1,0 +1,30 @@
+{
+ "job": "book-breaking", "issue": 402, "date": "2026-12-14", "session": "2026-12-14-1145",
+ "purpose": "picture story from the Bowls to the Breaking and after; raw 1x outputs, nothing cleaned",
+ "parameters": {
+  "pro": "create_image_pro 344x192 no_background=false, 28-colour palette, seed 402",
+  "pixen": "create_image_pixen no_background=false view=side detail=highly detailed; 384x216 (640x360 for hermon-oath, scattered); seeds 402 (a), 403 (b)",
+  "prompts": "full prompts as submitted are in the session transcript; short forms in art/jobs/book-breaking.md"
+ },
+ "generations_total": 36, "task_limit": 40,
+ "pictures": {
+  "bowls-pro-palette-344x192-a": {"job": "7d046d51-de0f-4011-be54-1c29b52a4d33", "gen": 10, "placement": "ok", "note": "ten bowls as a stair, faceless figures beside, clay people below; best of the set"},
+  "breaking-pro-palette-344x192-a": {"job": "849afdf5-42fc-4e53-973c-cce91ab0313e", "gen": 10, "placement": "ok", "note": "tower is a thin spike, bowls read as pale petals; dark storm-like clouds at the sides (wrong for the Hollow); breaking-pixen is clearer"},
+  "hermon-oath-pixen-640x360-a": {"job": "772718e7-6c49-45ed-8ff1-9c43ffc99e55", "gen": 1, "placement": "ok", "note": "two groups on two peaks, grey cloud sea and mountains (not the Hollow); about 30 figures, not two hundred"},
+  "watchers-teach-metal-pixen-384x216-a": {"job": "c8344743-8722-4e5c-9fcd-fde04e926290", "gen": 1, "placement": "ok", "note": "student has ordinary tan skin, not clay"},
+  "watchers-teach-metal-pixen-384x216-b": {"job": "e399db4b-c2db-4d09-a7d3-f21d4749e91e", "gen": 1, "placement": "ok", "note": "student ordinary skin; blade on anvil"},
+  "nephilim-pixen-384x216-a": {"job": "b94d08d3-8d43-4735-8812-3c6145751eca", "gen": 1, "placement": "ok", "note": "two huge men with sacks of grain, very close and large; small people barely read"},
+  "nephilim-pixen-384x216-b": {"job": "481a7db4-7fbc-4ca3-b189-1d443b37fa6c", "gen": 1, "placement": "ok", "note": "same; small people visible at left and centre"},
+  "spire-building-pixen-384x216-a": {"job": "c4c6c71f-4804-4fc1-8da1-8f16134bda8e", "gen": 1, "placement": "ok", "note": "grey figures on ladders, kilns; thin vertical frame lines at the edges"},
+  "spire-building-pixen-384x216-b": {"job": "6acb7a4a-635e-436f-b44b-6f92b5eb0c44", "gen": 1, "placement": "ok", "note": "battlemented top (castle-like) but clear; ordinary-skinned workers"},
+  "breaking-pixen-384x216-a": {"job": "4b41715a-2aa5-4d26-8088-78453c64063c", "gen": 1, "placement": "ok", "note": "arched door in tower; ring of cracked bowl overhead, light beams; ground has circle line pattern, no text"},
+  "breaking-pixen-384x216-b": {"job": "684fcdbe-1027-4407-96c0-687d4e04e02a", "gen": 1, "placement": "ok", "note": "best breaking; tower splitting, glowing ring of cracked bowl"},
+  "scattered-pixen-640x360-a": {"job": "cdc15110-6498-4b2b-b581-e0683f3ac92e", "gen": 1, "placement": "ok", "note": "cracked ground, hugging pairs of small round clay figures; reads as shattering, not as the Hollow; figures are cartoonish"},
+  "holding-pillar-pixen-384x216-a": {"job": "238a6a12-466c-459a-adb3-3d974c5c1af2", "gen": 1, "placement": "ok", "note": "one shard in Hollow mist, pillar, faceless figure kneeling, mud-brick houses; best of the set"},
+  "pillared-city-pixen-384x216-a": {"job": "cb183126-d46b-4e42-b869-d14f1c40803b", "gen": 1, "placement": "ok", "note": "terraced city round pillar, two ships with bandage-like sails; dark stone, fairly castle-like"},
+  "kindled-arrive-pixen-384x216-a": {"job": "9b8750ed-cf90-4515-984a-d51c64782cdc", "gen": 1, "placement": "ok", "note": "figure in a wooden boat with shells on the gunwale, not a shell raft; skin tan; city on horizon; thin frame lines at edges"},
+  "kindled-arrive-pixen-384x216-b": {"job": "daf4fafa-ef76-4b83-822a-1ab0c43b5b82", "gen": 1, "placement": "ok", "note": "best Kindled: clay skin with freckles, a great spiral shell as the raft; Hollow floor right"}
+ },
+ "not_made": ["hermon-oath b", "holding-pillar b (queue full; budget left 4)"],
+ "letters_check": "no writing, lettering or Old Letters shapes seen in any picture; the ground patterns in breaking-pixen-a are plain lines and circles"
+}

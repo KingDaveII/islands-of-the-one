@@ -307,3 +307,19 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book creation: shards-fall b (#400) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-islands a (#400) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-islands b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book breaking: breaking pro-palette a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book breaking: bowls pro-palette a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: hermon-oath a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: watchers-teach-metal a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: watchers-teach-metal b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: nephilim a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: nephilim b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: spire-building a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: spire-building b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: breaking-pixen a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: breaking-pixen b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: scattered a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: holding-pillar a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: pillared-city a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: kindled-arrive a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: kindled-arrive b (#402) | #433 |

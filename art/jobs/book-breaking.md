@@ -23,4 +23,7 @@ Sources: `docs/design-book/lore-and-setting.md` (L) 2.2 From the Watchers to the
 | 11 | kindled-arrive | L 2.3 | raft of pale shell at the Hollow's edge, one clay person standing | pixen 384x216 | 2 | | kindled-arrive-pixen-384x216-a,b |
 
 ## Results
-(filled in below)
+Charged 36 of 40 (2 pro = 20, 16 pixen = 16). Shots made: 11 of 11 (hermon-oath, holding-pillar and pillared-city, scattered one candidate; kindled, forge, nephilim, spire, breaking two).
+Best: kindled-arrive b, bowls-pro, holding-pillar a, breaking-pixen b. Do not place: none. Check before use: breaking-pro (dark storm clouds, tower a spike), hermon-oath (grey cloud sea, about 30 figures), scattered (cartoon pairs, not the Hollow), kindled-arrive a (wooden boat, tan skin).
+No lettering seen. Pixen drew the Watchers' students and tower workers with ordinary skin in several pictures.
+For LORE: how many Watchers look like at the oath (two hundred is a crowd, not a ring); what the Watchers look like (the text gives no face); whether the Nephilim are one kind of figure or many; what the shared word on the Spire looked like (drawn as plain bands); what the Holding looks like when a Watcher holds a Shard (drawn as kneeling with hands on the ground); what the raft of shell is.
