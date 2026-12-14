@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-14 | The producer reads its PR's checks (`check + build`, `e2e-smoke`, `guard`) and not only its own `pnpm check`: for the commit it starts from, before each new task, and at the end, where it waits up to 15 minutes. A red check is fixed like a red local check before any new work; one it cannot fix heads the PR and the report and gets a ticket. Reason: sessions run as root and CI does not, so a permissions-dependent test (the uptime env-file test, #349 and #368) was green in the session and red on the PR | Agent kit / sessions | MAIN |
 | 2026-12-12 | #333: `leaveConfirmMs` moves from `controls.json` `touch` to `ui` (same value, 2000): Esc and Options use it, so it is a menu timing beside `startGuardMs` | Controls / data | MAIN |
 | 2026-12-12 | #333: a run start refused for a reason other than the rack still plays on its own, and its results screen says "Not counted: <the server's reason>"; after a `bad-request` to a start naming an encounter the client asks the server about the picker again | Runs / client | MAIN |
 | 2026-12-12 | #333: the playtest hold `Session.holdWhen` / `window.__iot.setHold(fn)` stops a run on an exact tick (pacing only, never in the record); the smoke's encounter leg samples its hash there | Tools / smoke | MAIN |
