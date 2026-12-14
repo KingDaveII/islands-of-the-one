@@ -285,6 +285,7 @@ describe('ledger vocabulary', () => {
       'build',
       'kit',
       'run',
+      'pickup',
     ]);
     expect(isInventoryReason('trade')).toBe(true);
     expect(isInventoryReason('theft')).toBe(false);

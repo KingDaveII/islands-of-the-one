@@ -217,7 +217,7 @@ export const CONTENT_FILES: readonly ContentFile[] = [
   },
   {
     file: 'interactables.json',
-    values: "GAME DESIGN: the types, a pickup's item, quantity, claim and pool, the placements, clearTiles. LORE: each tooltip's text.",
+    values: "GAME DESIGN: the types, a pickup's item, quantity, claim and pool, the placements, clearTiles. LORE: each tooltip's text and packFull.",
     validate: (data, read) =>
       withRef(itemsFrom(read), (items) => withRef(roomsFrom(read), (rooms) => problemsOf(validateInteractablesData(data, { items, rooms })))),
   },

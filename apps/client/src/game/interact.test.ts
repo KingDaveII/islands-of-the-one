@@ -25,6 +25,7 @@ function fixture(): InteractablesData {
   const result = validateInteractablesData(
     {
       clearTiles: 1,
+      packFull: { who: 'hint', text: 'No room for it.' },
       definitions: INTERACTABLE_TYPES.map((type, i) => ({
         id: IDS[i],
         type,
