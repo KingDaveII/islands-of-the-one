@@ -40,12 +40,16 @@ def mir(pts):
 # ---- the four sketches (south view, light from the top left) ------------------------------------------
 
 def malakh(d, img):  # 34 px: top row 20. Tall, thin, paper-white, faceless; linen, gold cord, halo disc, staff.
-    E(d, 27, 20, 36, 23, SHELL)                                              # plain pale halo disc (flat, behind the head)
+    # Plain pale halo disc, round and wider than the head, standing behind it. (Until 2026-12-14 it was a flat 10x4
+    # ellipse on top of a head as wide as the linen, which read as a bottle with its cap at 4x: #383.)
+    E(d, 25, 20, 38, 33, SHELL)
     P(d, [(27, 33), (36, 33), (38, 53), (25, 53)], PAPER)                    # long linen
     P(d, [(33, 34), (36, 33), (38, 53), (32, 53)], SHELL)                    # shade
     for x in (28, 30):
         L(d, [(x, 44), (x - 1, 52)], LAV)                                    # folds
-    E(d, 28, 23, 35, 33, PAPER); R(d, 33, 26, 35, 31, SHELL)                 # head: smooth, no face
+    d.arc([25, 20, 38, 33], 20, 160, fill=LAV, width=1)                      # the disc's lower rim, over the shoulders
+    E(d, 29, 23, 34, 30, PAPER); R(d, 30, 30, 33, 32, PAPER)                 # head and neck: smooth, no face
+    L(d, [(34, 26), (34, 28)], LAV); L(d, [(33, 30), (33, 32)], LAV)         # the shaded side, so head reads off disc
     R(d, 27, 41, 36, 42, GOLD); d.point([(31, 43), (31, 44), (32, 45)], fill=GOLD)  # the gold cord, its only colour
     P(d, [(26, 35), (37, 35), (36, 40), (27, 40)], SHELL)                    # arms folded like closed wings
     L(d, [(27, 38), (36, 37)], LAV)
