@@ -1,6 +1,7 @@
 /**
  * The server's settings, read once from the environment at start (apps/steering/README.md).
  */
+import { CHAT_LIMITS, CHAT_MODELS, DEFAULT_CHAT_MODELS } from '../shared/chat.js';
 import { decodeHash } from './auth.js';
 import { isFireUrl } from './fire.js';
 import { isRepoName } from './github.js';
@@ -46,6 +47,11 @@ export interface Config {
    * STEERING_FIRE_URL_<NAME> and STEERING_FIRE_TOKEN_<NAME>. Used only beside `fire`.
    */
   fires: Record<string, { url: string; token: string }>;
+  /**
+   * The chat beside a ticket: Anthropic's API key (STEERING_ANTHROPIC_KEY), the models David
+   * may pick and the month's token budget. Null: no key, no "Start chat".
+   */
+  chat: { apiKey: string; models: string[]; monthlyTokens: number } | null;
   /** What was set but cannot be used (never quotes a secret), for the log at start. */
   warnings: string[];
 }
@@ -158,6 +164,37 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     }
   }
 
+  // The chat: a key, the models (known ids only) and the month's budget.
+  const chatKey = env.STEERING_ANTHROPIC_KEY?.trim() ?? '';
+  let chat: Config['chat'] = null;
+  if (chatKey !== '') {
+    const asked = (env.STEERING_CHAT_MODELS ?? '')
+      .split(',')
+      .map((m) => m.trim())
+      .filter((m) => m !== '');
+    const models = [...new Set(asked.filter((m) => CHAT_MODELS[m] !== undefined))];
+    for (const m of asked.filter((id) => CHAT_MODELS[id] === undefined)) {
+      warnings.push(
+        `STEERING_CHAT_MODELS names ${/^[A-Za-z0-9._-]{1,60}$/.test(m) ? m : 'a model'}, which the chat does not know: left out (the known ids are ${Object.keys(CHAT_MODELS).join(', ')})`,
+      );
+    }
+    const budgetText = env.STEERING_CHAT_MONTHLY_TOKENS?.trim() ?? '';
+    let monthlyTokens: number = CHAT_LIMITS.monthlyTokens;
+    if (budgetText !== '') {
+      if (/^\d{1,12}$/.test(budgetText)) monthlyTokens = Number(budgetText);
+      else {
+        warnings.push(
+          'STEERING_CHAT_MONTHLY_TOKENS is not a whole number: the chat uses the default budget',
+        );
+      }
+    }
+    chat = {
+      apiKey: chatKey,
+      models: models.length > 0 ? models : [...DEFAULT_CHAT_MODELS],
+      monthlyTokens,
+    };
+  }
+
   return {
     mode,
     unconfiguredReason,
@@ -180,6 +217,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     pixellabToken: mode === 'unconfigured' || pixellabToken === '' ? null : pixellabToken,
     fire: mode === 'unconfigured' ? null : fire,
     fires: mode === 'unconfigured' ? {} : fires,
+    chat: mode === 'unconfigured' ? null : chat,
     warnings,
   };
 }

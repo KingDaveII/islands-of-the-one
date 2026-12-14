@@ -184,6 +184,19 @@ export async function startFakeGitHub(
           await gh.removeLabel(n, label);
           return send(200, []);
         }
+        if ((r = m(/^\/repos\/[^/]+\/[^/]+\/git\/trees\/(.+)$/)) && req.method === 'GET') {
+          const tree = await gh.getTree(decodeURIComponent(r[1] ?? ''));
+          return send(200, {
+            tree: tree.entries.map((e) => ({ ...e, type: 'blob' })),
+            truncated: tree.truncated,
+          });
+        }
+        if ((r = m(/^\/repos\/[^/]+\/[^/]+\/git\/blobs\/([0-9a-f]+)$/)) && req.method === 'GET') {
+          const bytes = await gh.getBlob(r[1] ?? '');
+          res.writeHead(200, { 'content-type': 'application/octet-stream' });
+          res.end(Buffer.from(bytes));
+          return true;
+        }
         if ((r = m(/^\/repos\/[^/]+\/[^/]+\/contents\/(.+)$/)) && req.method === 'GET') {
           const path = decodeURIComponent(r[1] ?? '');
           if (req.headers.accept === 'application/vnd.github.raw+json') {

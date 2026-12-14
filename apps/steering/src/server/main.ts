@@ -23,6 +23,7 @@ delete process.env.STEERING_PASSWORD_HASH_B64;
 delete process.env.STEERING_PIXELLAB_TOKEN;
 delete process.env.STEERING_FIRE_TOKEN;
 delete process.env.STEERING_FIRE_URL;
+delete process.env.STEERING_ANTHROPIC_KEY;
 for (const key of Object.keys(process.env)) {
   if (FIRE_NAMED_RE.test(key)) Reflect.deleteProperty(process.env, key);
 }
@@ -71,6 +72,7 @@ const app =
             : { passwordHash: config.passwordHash, secureCookie: !isLoopback(config.host) },
         pixellab: pixellabToken === null ? null : createPixelLab({ token: pixellabToken }),
         fire: fires,
+        chat: config.chat,
         ...(clientDir === undefined ? {} : { clientDir }),
       });
 
@@ -95,6 +97,11 @@ if (config.mode === 'unconfigured') {
         ? 'demo mode: no STEERING_GITHUB_TOKEN, showing fixtures; nothing reaches GitHub'
         : `steering ${config.repo}`) +
       ` at ${config.basePath}`,
+  );
+  app.log.info(
+    config.chat === null
+      ? 'the chat: off (no STEERING_ANTHROPIC_KEY)'
+      : `the chat: on, models ${config.chat.models.join(', ')}`,
   );
   if (clientDir === undefined) app.log.warn('no built client found: run `vite build` first');
 }
