@@ -1,0 +1,282 @@
+{
+ "task": "#414 book-materials-and-glass",
+ "tool_note": "all pixen; prompts in art/jobs/book-materials-and-glass.md (items: \"one ... only ... on a plain ground. No text, no letters.\"; humming glass a/b/c reworded; shared retakes by seed 4142/4143)",
+ "pictures": {
+  "wild-sliver-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "2f6a617b-b5bd-4a33-838e-daad9e10d380",
+   "charged_generations": 1,
+   "placement": "Item card (16.2/16.7 Wild sliver)",
+   "note": "good: amber-white glow"
+  },
+  "wild-sliver-pixen-128-b.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4142,
+   "job_id": "732556cd-3fee-4783-b91d-feb9cb759ad9",
+   "charged_generations": 1,
+   "placement": "Item card (16.2 Wild sliver), second",
+   "note": "check before use: sits on a dark tray/pedestal the text does not have"
+  },
+  "humming-glass-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "8f68b4f6-7dc2-4036-a3c4-264eb33d77f7",
+   "charged_generations": 1,
+   "placement": "do not place",
+   "note": "\"thumb-sized\" drew a thumbs-up hand; kept raw, failed"
+  },
+  "humming-glass-pixen-128-b.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4142,
+   "job_id": "6ad9d2de-5db0-40e4-9cd0-014096b3c19f",
+   "charged_generations": 1,
+   "placement": "do not place",
+   "note": "\"almond-sized\" drew a nut; failed"
+  },
+  "humming-glass-pixen-128-c.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4143,
+   "job_id": "ce9ae64e-b51c-4f77-811d-01c7c1fe63a5",
+   "charged_generations": 1,
+   "placement": "Humming glass card (16.2/16.7)",
+   "note": "good: bright crystal, rings of light for the hum"
+  },
+  "deep-glass-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "450d9692-47d8-491d-bba7-82ee02f0e287",
+   "charged_generations": 1,
+   "placement": "Deep glass card (16.2/16.7)",
+   "note": "good: dark edge, bright heart; reads as a round lens/orb"
+  },
+  "deep-glass-pixen-128-b.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4142,
+   "job_id": "cfadff25-19aa-4294-8d5c-a2b51e77f06e",
+   "charged_generations": 1,
+   "placement": "do not place",
+   "note": "\"heart\" drew a valentine heart shape in the core"
+  },
+  "deep-glass-pixen-128-c.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4143,
+   "job_id": "1d250ce1-cd6b-4a49-850d-9326c5f85b2b",
+   "charged_generations": 1,
+   "placement": "Deep glass card, alternate (16.2)",
+   "note": "good: dark faceted edges, warm core; cube shape"
+  },
+  "sealed-gin-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "c6fef8d5-2bcf-40c1-934e-1357d1e6d58f",
+   "charged_generations": 1,
+   "placement": "Sealed gin card (16.2/16.7)",
+   "note": "check before use: clay band carries small round emblems and one tiny hatched hexagon; no letter shapes at 4x; seal motifs (tower, bowls, hands, ring) not all readable"
+  },
+  "mana-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "681fc03c-233c-479e-86c8-9908d07678c1",
+   "charged_generations": 1,
+   "placement": "Mana card (16.2)",
+   "note": "good: coil of beads on cord; beads are pale, not glowing; count is far over sixty"
+  },
+  "talent-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "8bf34e71-172b-44cb-94d4-06ec5d436e95",
+   "charged_generations": 1,
+   "placement": "Talent card (16.2)",
+   "note": "good: sealed iron-bound strongbox; seal reads as a brass lock, no clay disc"
+  },
+  "twisted-log-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "1f3269ca-f4ef-4193-b53e-55edbd87da0a",
+   "charged_generations": 1,
+   "placement": "Twisted log card (16.3)",
+   "note": "good: whorled rings, warm centre"
+  },
+  "black-stone-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "5351babb-403b-4847-a693-b7a83779423f",
+   "charged_generations": 1,
+   "placement": "Black stone card (16.3)",
+   "note": "ok: reads as a scaled cube more than a rough lump"
+  },
+  "streaked-stone-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "81355bb4-cff3-45e8-92b1-30ac21653360",
+   "charged_generations": 1,
+   "placement": "weak, do not place",
+   "note": "a stack of black slabs bound with a lace ribbon, not a vein"
+  },
+  "streaked-stone-pixen-128-b.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4142,
+   "job_id": "75aeb3c5-b59d-4705-b5be-98a379945505",
+   "charged_generations": 1,
+   "placement": "Streaked stone card (16.3)",
+   "note": "ok: pale porous band across black stone; band is flat, cube-like"
+  },
+  "grey-seeds-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "440fd573-ef08-475c-a5d0-84990ee86349",
+   "charged_generations": 1,
+   "placement": "Grey seeds card (16.3)",
+   "note": "good"
+  },
+  "pale-shoots-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "2db625cb-44cb-4807-aa4b-9d9a960ef4ad",
+   "charged_generations": 1,
+   "placement": "Pale shoots card (16.3)",
+   "note": "ok: pale leaning blades by a post; reads a little as grass"
+  },
+  "pale-grain-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "1562db00-758a-4301-b816-23a4c3e136f9",
+   "charged_generations": 1,
+   "placement": "Pale grain card (16.3)",
+   "note": "good: paper-coloured kernels (reads slightly golden)"
+  },
+  "ration-pixen-128-a.png": {
+   "tool": "create_image_pixen",
+   "size": "128x128",
+   "no_background": true,
+   "view": "low top-down",
+   "seed": 4141,
+   "job_id": "e2b7f6b4-bf28-4926-9744-cd15e0e53758",
+   "charged_generations": 1,
+   "placement": "Ration card (16.3)",
+   "note": "good: hard bread in sailcloth tied with rope"
+  },
+  "use-harvest-pixen-384x216-a.png": {
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "no_background": false,
+   "view": "side",
+   "seed": 4141,
+   "job_id": "7ee2f078-0162-4aa7-9a4f-b5df8987ac4b",
+   "charged_generations": 1,
+   "placement": "check before use",
+   "note": "two near-identical mirrored figures with ordinary tan skin, not clay; rain-sky lavender ok; two posts"
+  },
+  "use-harvest-pixen-384x216-b.png": {
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "no_background": false,
+   "view": "side",
+   "seed": 4142,
+   "job_id": "c30b8564-c704-4b2c-9cb2-f692fc7bf4e4",
+   "charged_generations": 1,
+   "placement": "Harvest in use (16.3), check before use",
+   "note": "two identical stooping figures (twins), skin ordinary tan not grey clay; haze sky right; no sun"
+  },
+  "use-store-pixen-384x216-a.png": {
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "no_background": false,
+   "view": "side",
+   "seed": 4141,
+   "job_id": "78028fe3-5ed4-4bdc-b0a7-e1a7aba8c5b0",
+   "charged_generations": 1,
+   "placement": "check before use",
+   "note": "ordinary skin, a hanging bundle; good shelves"
+  },
+  "use-store-pixen-384x216-b.png": {
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "no_background": false,
+   "view": "side",
+   "seed": 4142,
+   "job_id": "0bdcf23e-8ddb-41cb-96c5-f1911ca65ff1",
+   "charged_generations": 1,
+   "placement": "Store in use (16.3)",
+   "note": "good: grain sacks, logs, black stones, seeds, loaves, one lamp; person greyish with a sack"
+  },
+  "use-trade-pixen-384x216-a.png": {
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "no_background": false,
+   "view": "side",
+   "seed": 4141,
+   "job_id": "1b55ef75-9898-4a04-aa60-02a0bafd016c",
+   "charged_generations": 1,
+   "placement": "check before use",
+   "note": "bearded European merchant, bald customer: not clay people; good counter, coil of beads, strongbox"
+  },
+  "use-trade-pixen-384x216-b.png": {
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "no_background": false,
+   "view": "side",
+   "seed": 4142,
+   "job_id": "ce733cb7-ee5a-4852-97aa-68684ddc44b3",
+   "charged_generations": 1,
+   "placement": "Trade in use (16.2), best",
+   "note": "two cracked grey clay people, balance weighing a glowing bead, bead cord and strongbox; very good"
+  }
+ },
+ "total_generations": 25
+}
