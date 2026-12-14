@@ -1,0 +1,19 @@
+{
+ "job": "book-script-2", "issue": 408, "date": "2026-12-14", "session": "2026-12-14-1415",
+ "purpose": "storyboard of lore 14.4-14.8; raw 1x results, nothing cleaned; contact.png at 1x",
+ "generations_total": 29, "task_limit": 36,
+ "common": {"pixen": "create_image_pixen 384x216 view=side (sailing map: high top-down) detail=highly detailed no_background=false", "pro": "create_image_pro 344x192 no_background=false, 28-colour dusk clay and brass palette"},
+ "pictures": {
+  "malkhut-arrival-pro-344x192-a.png": {"shot":"14.8 Malkhut from the water","seed":408,"job":"ee0c80b1-ee82-46f0-bcc5-d7e76a72b1c2","gen":10,"placement":"14.8 Arriving at Malkhut (best; terraces, Wheel as two rings, black ships with rams; Wheel eyes not visible)"},
+  "waymark-herald-pro-344x192-a.png": {"shot":"14.7 waymark and Herald","seed":409,"job":"670978ae-7ebf-4d40-b936-2d8fcb3ecafc","gen":10,"placement":"14.7 (stone bare, no letter; set the letter in by hand; Herald blank, halo, no cord seen; one Wheel ring only; floor is cream)"},
+  "skiff-built-pixen-384x216-a.png": {"shot":"14.4 finished skiff","seed":410,"job":"2785a288-0e26-4520-ab42-eabbcb630057","gen":1,"placement":"14.4 ok (person orange-skinned, bald; sail bellied; sea at the horizon)"},
+  "wreck-pixen-384x216-a.png": {"shot":"14.5 wreck","seed":411,"job":"591b931a-7f6c-4b43-a36a-16e42e1a3997","gen":1,"placement":"do not place (wheelhouse and portholes, a modern trawler; no empty prow)"},
+  "wreck-pixen-384x216-b.png": {"shot":"14.5 wreck","seed":421,"job":"23e75910-ff83-4f82-860c-d272f8ffbdfc","gen":1,"placement":"14.5 ok (wooden hull tilted on black rock, snapped mast, grey strips; prow detail unclear)"},
+  "tally-cave-mouth-pixen-384x216-a.png": {"shot":"14.6 Tally at the cave","seed":412,"job":"b29a1f16-ad31-413a-813f-1c2233d901fb","gen":1,"placement":"14.6 ok (Tally with light freckles; stone arch cave; skin brown not red clay)"},
+  "tally-skiffs-pixen-384x216-b.png": {"shot":"14.6 Tally","seed":422,"job":"392b0b97-3133-4a6e-ba24-5357c3e0ac69","gen":1,"placement":"14.6 ok, best Tally (red-clay skin, rope belt, torn tunic, grey figure in second boat)"},
+  "cave-room-1-pixen-384x216-a.png": {"shot":"14.5 room 1","seed":413,"job":"90a965f6-e9e2-47e2-bd21-7ae5bd7ba09c","gen":1,"placement":"14.5 ok (ribbed tunnel, flakes with no clear lights; figure is grey, clear)"},
+  "quay-harbour-board-pixen-384x216-a.png": {"shot":"14.8 quay and board","seed":414,"job":"a27ef4bc-09fd-47dd-9c4f-c4fb2dd6fde5","gen":1,"placement":"check before use: carved bands on the tile wall are rows of scroll shapes that may read as script; tiles themselves blank; black ship with ram is right"},
+  "sailing-map-pixen-384x216-a.png": {"shot":"14.4 sailing map","seed":415,"job":"76df1638-38e3-4587-b50e-3f983810a294","gen":1,"placement":"14.4 ok as mood (round mist floor in cliffs, small island, skiff; glow is a brown cliff band, not a horizon; cliffs not in text)"},
+  "unclaimed-rock-pixen-384x216-a.png": {"shot":"14.4 unclaimed rock","seed":416,"job":"2f6d8a66-92da-44f2-9eff-5b22fedef758","gen":1,"placement":"14.4 ok (grey, hazy, stumps; the edge is sharp not smudged; person grey)"}
+ }
+}

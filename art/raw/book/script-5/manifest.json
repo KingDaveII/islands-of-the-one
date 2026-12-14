@@ -1,0 +1,81 @@
+{
+ "job": "book-script-5",
+ "issue": 411,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1415",
+ "generations_total": 28,
+ "task_limit": 36,
+ "parameters": "pro: create_image_pro 344x192 no_background=false, 28-colour palette; pixen: no_background=false view=side detail=highly detailed; prompts in the job file shot table and the tool calls",
+ "pictures": {
+  "beacon-lit-pro-344x192-a.png": {
+   "job": "1d967f45-d1dd-4cdb-a319-fbda3aaf4f72",
+   "gen": 10,
+   "seed": 411,
+   "placement": "ok",
+   "note": "best: black lintel doorway with a still gold curtain, long shadow, crowd on a breakwater; no lamps/second shadow beyond one; the mist reads as pale floor"
+  },
+  "haze-inside-pro-344x192-a.png": {
+   "job": "ead93289-0bd1-443a-8538-f605aac50b9b",
+   "gen": 10,
+   "seed": 412,
+   "placement": "ok",
+   "note": "circle of amber light, flagged post, sack, chair, bell, grey figure fading at the edge with its back turned: all the finds. Figure is grey stone-like not clay; tiny bell high up"
+  },
+  "breakwater-five-to-full-pixen-384x216-a.png": {
+   "job": "8956d407-2475-4fc5-aa35-0a7126fef70b",
+   "gen": 1,
+   "seed": 413,
+   "placement": "ok",
+   "note": "Tide Bell tower, lamp-lit stepped ziggurat, clerk with a blank gold tablet, mason, black course of blocks; clerk is a smiling ordinary boy not clay; stone is brick-like European; tablet blank"
+  },
+  "lighting-hearth-square-pixen-640x360-a.png": {
+   "job": "389d4ffd-0841-4219-8b82-f4e2c1838163",
+   "gen": 1,
+   "seed": 414,
+   "placement": "ok",
+   "note": "packed square, roaring hearth, bead bowl, speaker on a step under a mural; lights drawn as candle flames on heads; mural shows a faced painted group (it is a painting); medieval stone town look; grey crowd"
+  },
+  "kesh-skiff-haze-pixen-384x216-a.png": {
+   "job": "9afd3f01-bf95-4c01-8f54-8ff9e38c9301",
+   "gen": 1,
+   "seed": 415,
+   "placement": "ok",
+   "note": "Kesh in the bow with a pole, clay rower, slack sail; the haze patch is plain grey cloud and the shapes in it are missing"
+  },
+  "surfacing-pixen-384x216-a.png": {
+   "job": "c7bac923-7477-4c74-bcef-5edf3ab5a475",
+   "gen": 1,
+   "seed": 416,
+   "placement": "ok",
+   "note": "skiff breaking out of a grey disc into pale light, bell in the boat; the rower is an old man, so the diver is missing (see b)"
+  },
+  "surfacing-diver-pixen-384x216-b.png": {
+   "job": "1b06f0ca-387d-4fa9-8e7b-5ff872eb9433",
+   "gen": 1,
+   "seed": 419,
+   "placement": "ok",
+   "note": "retake: one single figure holding a bronze bell and a cloth strip in a skiff before a grey haze disc; skin tan not grey, no lights, bearded old face; flat lavender ground; the first clean single diver"
+  },
+  "ebb-sleeper-pixen-384x216-a.png": {
+   "job": "a55bc361-2dfb-493a-a0ee-1e4ef885b636",
+   "gen": 1,
+   "seed": 418,
+   "placement": "check before use",
+   "note": "sleeper beside a glowing post on black stone is right; European square-rigged ships, grey water and a Gothic-ish pyramid; violet sky"
+  },
+  "road-to-yesod-pixen-640x360-a.png": {
+   "job": "6c774290-875e-42e2-a532-1f3a3417de5e",
+   "gen": 1,
+   "seed": 417,
+   "placement": "check before use",
+   "note": "lit road to a brass ring is right; two European galleons, a dark grey floor, the ring upright and not tilted, the road is two lanes"
+  },
+  "yesod-arrival-pixen-640x360-a.png": {
+   "job": "e4f218ed-118a-4744-8a92-323d0fd992a3",
+   "gen": 1,
+   "seed": 420,
+   "placement": "check before use",
+   "note": "brass ring with a carved eye, scaffold, stele in water, green-wrapped figures: right; the city is a European tile-roofed harbour town on water: wrong"
+  }
+ }
+}

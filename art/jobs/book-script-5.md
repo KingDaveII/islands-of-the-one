@@ -16,3 +16,26 @@ Plan: 2 x `create_image_pro` 344x192 + palette (10 each; the Beacon lit, the ins
 | 6 | `surfacing` | 14.23 | pixen 384x216 | skiff into open light, Kesh in the bow, haze-bank a grey disc behind |
 | 7 | `road-to-yesod` | 14.25 | pixen 640x360 | lit groove of light across the mist, sails on it, tilted brass ring far ahead |
 | 8 | `ebb-quay` | 14.22 | pixen 384x216 | water drawn back, hulls on glass, lower violet light |
+
+## Results
+
+8 shots planned, 8 made (the surfacing twice, so 10 pictures); 10 paid calls, **28 generations** (2 `create_image_pro` at 10, 8 `create_image_pixen` at 1). Balance 1079 before, 972 after (other tasks spent meanwhile). Board: `art/raw/book/script-5/contact.png`; calls, seeds, job ids, verdicts: `manifest.json`. Stopped at 28 of 36 for time (the slots were full of other tasks); no budget block.
+
+| File | Verdict |
+|---|---|
+| `beacon-lit-pro-344x192-a` | **Good.** One black lintel doorway on two legs, a still gold curtain, its long shadow, the breakwater crowd. Small. |
+| `haze-inside-pro-344x192-a` | **Good.** Circle of light, flagged post, sack, chair, bell, grey figure back turned at the edge. Figure reads stone grey, not clay. |
+| `breakwater-five-to-full-pixen-384x216-a` | **Good.** Tide Bell tower, lamp-lit ziggurat, clerk with blank tablet, masons, black blocks. Clerk is an ordinary boy; brick is European. |
+| `lighting-hearth-square-pixen-640x360-a` | **Good.** Packed square, roaring hearth, bead bowl, speaker under a mural. Freckles of light came as candle flames on heads. |
+| `kesh-skiff-haze-pixen-384x216-a` | **Good.** Kesh in the bow, clay rower. The haze is plain cloud; no shapes in it. |
+| `surfacing-pixen-384x216-a` | **Fair.** Breaking out of a grey disc; the rower is an old man, no diver. |
+| `surfacing-diver-pixen-384x216-b` | **Fair.** One clean single figure with bell and cloth (the diver the haze-dive jobs lacked); tan skin, no lights. |
+| `ebb-sleeper-pixen-384x216-a` | **Check before use.** Sleeper and glowing post right; European ships, grey water. |
+| `road-to-yesod-pixen-640x360-a` | **Check before use.** European galleons, dark floor, upright ring. |
+| `yesod-arrival-pixen-640x360-a` | **Check before use.** Eye-carved brass ring right; the city is a European tile-roofed town on water. |
+
+No lettering anywhere (tablets blank). Nothing is `do not place` for script; the three "check before use" ones carry wrong-culture ships or towns.
+
+Not drawn: the unreachable pouring water, the second haze find (Veil-strip), the Beacon from the breakwater with the hearth leaning to the sea.
+
+Text did not say enough: how a diver is dressed in the fog and how they leave the boat (also in book-daily-life); what the haze-bank's shapes look like beyond the four named; the lit road's width and whether sails keep to lanes.
