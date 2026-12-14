@@ -103,8 +103,11 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
 - Chart peek and journal are bound in data but do nothing yet. Interact reaches the sim (Calm only)
   but nothing in M1 needs it: chests, loot and traces open on contact with no prompt in both
   contexts. The **interact prompt** (the interact glyph and a word over the target,
-  `juice.promptRangePx`) shows only in Calm, over things that need an interact press; the first is
-  the Glowing Shell pickup in hour two (`apps/client/src/game/interact.ts`).
+  `juice.promptRangePx`) shows only in Calm, over things that need an interact press. Those are
+  data: the placements of `interactables.json` for the room being played, and the word is the verb
+  of the thing's type, in capitals (LOOK, TALK, USE, WORK, BOARD, SIGN, TAKE;
+  `apps/client/src/game/interact.ts`, `content.md` → Interactables). None is placed yet; the first
+  is the Glowing Shell pickup in hour two.
 
 ## 3. Aim and the soft lock
 
@@ -114,6 +117,11 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   `softlock.angleDeg` (15°) for right-stick presets, `softlock.leftStickAngleDeg` (20°) for the
   Left-stick preset, both in `tuning.json`. With no enemy in the angle the aim is just the move
   direction; with no movement the previous aim is kept.
+- The soft lock is offered **hostile enemies only** (GAME DESIGN, #317; [`combat.md`](combat.md) §8,
+  "Spawns, exits and non-hostiles"): a non-hostile enemy never takes the aim or the reticle, however
+  near, and a lock held on one that stands down lets go like a lock on one that is gone. It is
+  offered again the tick it is hostile. Direct aim (right stick, mouse, a dragged touch button) can
+  still point at it. The touch buttons' soft lock (§6) takes the same list, so the same rule holds.
 - The soft lock never touches the **dodge**: a dodge rolls in the raw move direction (the sim's
   rule; aim is only its fallback when standing still).
 - Mouse aim is unchanged and always direct. Which one aims is decided by the **active device** (§5):
@@ -135,11 +143,14 @@ DESIGN, 2026-10-21; `combat.md` §4). Light, dodge and ability presses are buffe
 **One key event, handled once** (#321). Phaser's keyboard manager keeps every DOM key event of a frame in a queue and
 has every scene's keyboard plugin process the whole queue again as each new event arrives; its guard only skips an
 event equal to the one just before it. With more than two key events between two game steps (quick presses, a slow
-frame) the earlier ones were handled again: three quick ArrowDowns moved a menu's focus up to nine rows.
+frame) the earlier ones were handled again: three quick ArrowDowns (six events, downs and ups) ran a menu's
+`keydown` listener eleven times, not three.
 `handleKeyEventsOnce` (`apps/client/src/game/keyQueue.ts`, installed once in `main.ts`) empties that queue in the
 capture phase of each key event, so Phaser queues and processes each event alone. It covers every scene's
 `keydown-…` listeners and `Key` objects; `game/keyQueue.test.ts` runs Phaser's own manager and plugin with and
-without it.
+without it. `main.ts` adds it after Phaser's own listener and relies on the capture phase to run first; Node's
+`EventTarget` does not order listeners by phase, so the smoke test proves that order in Chrome: three presses
+within one frame on the start screen reach a scene's listener three times (`tools/e2e-smoke.mjs`, #346).
 
 ## 5. The active device
 
@@ -325,15 +336,20 @@ the outcrop's panel, then Options twice: the first closes the panel, the second 
 is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
 starts a run.
 
-**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11; #299, #310). Letting go is not
-enough: a double-tap of Options on the holding would leave and then start a run. So for `ui.startGuardMs` (600,
-`controls.json`; a client number, not part of a run's tuning) after the start screen opens, START RUN by press does
-nothing: Shift+Enter, and the pad's Start / Options (one button, standard-mapping 9). A press inside the guard is
-dropped, not queued: nothing starts when the guard ends, and the next press after it starts the run. A click or a
-tap on the START RUN button is never guarded (it is aimed), and neither is anything else on the screen (HOLDING,
-Enter, Cross, the other buttons, and the D-pad on the ENCOUNTER row, #316: a step starts nothing, shows at once and
-the other direction undoes it; no screen that leads here is left by the D-pad). The guard runs from every arrival, whichever screen it came from. The rule above
-stays beside it: a button held on arrival counts only after its release, guard or no guard (`StartGuard` in
+**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11 and widened to LOG OUT 2026-12-12;
+#299, #310, #343). Letting go is not enough: a double-tap of Options on the holding would leave and then start a run,
+and a double-tap of Esc or Circle (both "back" on the holding) would leave and then end the session. So for
+`ui.startGuardMs` (600, `controls.json`; a client number, not part of a run's tuning) after the start screen opens,
+its two guarded presses do nothing: START RUN by Shift+Enter or the pad's Start / Options (one button,
+standard-mapping 9), and LOG OUT by Esc or Circle. A press inside the guard is dropped, not queued: nothing happens
+when the guard ends, and the next press after it counts. A click or a tap on the START RUN or the LOG OUT button is
+never guarded (it is aimed), and neither is anything else on the screen (HOLDING by Enter or Cross, Triangle's
+controls screen, Square's inventory, NEW SEED, and the D-pad on the ENCOUNTER row, #316): each is one press from
+undone, and a step on the row starts nothing, shows at once and the other direction undoes it; no screen that leads
+here is left by the D-pad. The guard runs from every arrival, whichever screen it came from. The rule above stays
+beside it: a button held on arrival counts only after its release, guard or no guard, so a Circle held from the
+holding does nothing when let go inside the guard, and a held Esc's key repeats are not presses. Every key and pad
+press on the screen takes one path, `guardStartPress` (`StartGuard` and `GUARDED_START_PRESSES` in
 `game/startGuard.ts`, tested with a fake clock in `game/startGuard.test.ts`).
 
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,

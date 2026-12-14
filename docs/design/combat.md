@@ -354,6 +354,16 @@ that is absent on an enemy that does not use it, so a run without them hashes as
   does to it is its family's answer (CH-1, UN-2). Until a family brings a non-hostile behaviour, a
   non-hostile enemy **stands**: it finishes materializing, slides with a push, never attacks, and drops a
   hit reaction (flinch, stagger, hold) on its next tick. The autopilot leaves non-hostiles alone.
+  The client's **soft lock skips non-hostiles** (#341; `sampleContext` in `apps/client/src/game/session.ts` offers
+  it hostile enemies only, the autopilot's test, for the pad and the touch buttons alike), so one never takes the
+  aim or the reticle, and it is offered again the tick it is hostile; free aim at it still works. No sim rule.
+  The client draws it by [`readability.md`](readability.md) §2d (#340): the stand-down mark over it in the
+  poise bar's place (`apps/client/src/render/enemyMarks.ts`, read from `hostile` every frame, so it comes
+  and goes in one frame), no poise bar, no telegraph pose or ground decal, no stagger marks, and its sprite
+  keeps the flip it had (`huskPose`, `huskFlip`); the hit flash is unchanged. The mark sits 3 world px over
+  the top opaque row of the animation the body rests in (`idle`, or its chipped frame), one height an
+  animation, so it holds still through the idle's breath and a hit frame. `tools/screenshots-340.mjs`
+  forces the state for shots (`docs/screenshots/340/`); no family sets it yet.
 
 **The rules every enemy attack keeps** (`enemyRules` in tuning.json; GAME DESIGN's four rules):
 
@@ -408,7 +418,10 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   of `run.encounter` (or Reset) while a run plays is the next run's: the client hands the running run
   the edited tuning with the run's own encounter put back (`keepEncounter` in
   `apps/client/src/game/encounter.ts`, used by `Session`), every other edited number applies live and
-  is recorded as ever, and the F2 row's tooltip says so. (The sim itself would take such a change,
+  is recorded as ever, and the F2 row's tooltip says so. An edit that leaves the run's tuning as it is
+  (only `run.encounter` changed, or a Reset of nothing) is no change for this run: `Session` sets
+  nothing and the record gets no `tuningChanges` entry (#346; an entry setting the tuning the run
+  already has replays the same with or without it). (The sim itself would take such a change,
   `setRunTuning`: the remaining rooms would play the new encounter's waves in the old room order. A
   record holding one still replays; the client no longer makes one.)
   - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.
@@ -502,7 +515,8 @@ into an empty slot; the chest's `chestOpened` event says what went in (`count`),
 (`found`; the rest waits in the run's loot) and whether its room was Calm, fully cleared, at the
 opening tick (`roomCleared`). The server settles the finds after the run: a death keeps none of
 them (#209), a left run only those of chests opened with `roomCleared`, and found Rations are credited up to 5 a tide
-([inventory.md](inventory.md) "Runs"). The flag is an event field only, so no run's state hash
+([inventory.md](inventory.md) "Runs"); the finds not credited are reported as lost, and the results line says so
+(`RATIONS  USED 1  LOST 3`, #342). The flag is an event field only, so no run's state hash
 changed.
 
 - **Ration** (`consumables.ration`; the item `ration` in `items.json` carries its name and card):

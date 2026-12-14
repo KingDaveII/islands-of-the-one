@@ -3,9 +3,8 @@
 How design output becomes data: where each kind of content lives, what checks it, the one command
 that says what is wrong with an edit, and who may change what. The plan behind it is
 [`docs/tasks/content-pipeline.md`](../tasks/content-pipeline.md) (tasks CP1 to CP4); this file
-describes what is built. Today that is CP1 (the registry, the command, the message format and the
-room templates), CP2 (script lines with slots) and CP4 (the guestbook pools). Interactables (CP3)
-get their section here when they land.
+describes what is built: CP1 (the registry, the command, the message format and the room
+templates), CP2 (script lines with slots), CP3 (interactables) and CP4 (the guestbook pools).
 
 ## The formats
 
@@ -19,7 +18,11 @@ get their section here when they land.
   the first), and it returns the parsed data or the problems. New validators return
   `ContentResult<T>` (`{ ok: true; data } | { ok: false; problems }`, in `content-checks.ts`); a few
   older ones name their data field differently (`items`, `words`, `stations`). Ids another file
-  defines (an item id, a plot kind) come in through `refs`, so a test can feed fixtures.
+  defines (an item id, a word id, a plot kind) come in through `refs`, so a test can feed fixtures
+  and the command can check a directory against its own files. A validator never looks them up in
+  the shipped data itself (`isItemId`, `itemDef`, `isWordId`); the validators that name items take
+  `items` (ids and kinds, `ItemRef`), which defaults to the shipped items for a caller that has
+  only the one file.
 - The module validates the shipped file when it loads and throws `data/<file>:` followed by one
   problem per line (`shippedFailed` in `src/shipped.ts`, the one place that throws it). So a bad
   file never reaches the game: the server won't start, the client won't build, and `pnpm check`
@@ -53,6 +56,7 @@ module, add its entry to `CONTENT_FILES`, add its row below.
 | `inventory.json` | `validateInventoryData` (`places.ts`) | GAME DESIGN |
 | `creation.json` | `validateCreationData` (`creation.ts`) | LORE: every line. GAME DESIGN: the timings |
 | `rooms.json` | `validateRoomsData` (`rooms.ts`) | GAME DESIGN: the layouts and the size cap |
+| `interactables.json` | `validateInteractablesData` (`interactables.ts`), its tooltips on `parseScriptLine` (`script.ts`) | GAME DESIGN: the types, a pickup's item, quantity, claim and pool, the placements, `clearTiles`. LORE: each tooltip's text |
 | `writ.json`, `tide.json` | `validateWritData`, `validateTideData` | GAME DESIGN |
 | `sigil.json` | `validateSigilData` (`sigil.ts`) | LORE |
 | `scaffold.json` | `validateScaffoldData` (`scaffold.ts`) | MAIN |
@@ -81,49 +85,60 @@ It validates the files on disk against the registry, prints one line per problem
 ```
 rooms.json templates[1] (Crossing): row 3 is 30 wide, the first row is 32; GAME DESIGN evens the rows (nothing pads them) (game-designer)
 rooms.json templates[4] (Spill): no player start (P); there must be exactly one; GAME DESIGN places it (game-designer)
-content:check: 2 problems in 1 file (16 checked, 6 out of scope)
+content:check: 2 problems in 1 file (17 checked, 6 out of scope)
 ```
 
-A clean run prints `content:check: 16 files checked, 6 out of scope, no problems`.
+A clean run prints `content:check: 17 files checked, 6 out of scope, no problems`.
 
 - It is not a new gate. The same check runs inside `pnpm check`: each module validates its file on
   load, and `content.test.ts` runs the registry over the shipped data. The command exists so a
   design role can check an edit without reading a test trace.
 - Besides the validators' problems it reports a file that is not valid JSON, a file in `data/` the
   registry doesn't name, and a registered file that is missing.
-- Ids one file takes from another (a word's plot kind from `stations.json`, the items and words a
-  script line's slots can name) are read from the same directory; when that file is missing or broken itself, the shipped ids stand in and the broken
-  file reports its own problems.
+- Ids one file takes from another (a word's plot kind from `stations.json`, the items a station, a
+  piece, the pack, the Writ, the kit or Kesh names, Kesh's gift word, the items and words a script
+  line's slots can name, the item a pickup gives and the room an interactable stands in) are read from the same directory, so `--dir` checks a directory against
+  its own `items.json` and `words.json`; when that file is missing or broken itself, the shipped
+  ids stand in and the broken file reports its own problems.
 - **One run reports every file, also when the shipped data is what's broken.** The validators live
   in the game's data modules, which throw on a bad shipped file. So before it imports them the
   command calls `collectShippedProblems()` (`src/shipped.ts`): for this run a module whose file
   has problems notes them and loads with an empty stand-in instead of throwing, the registry
   loads, and every file is validated from the JSON on disk as usual. A shipped file that is not
-  valid JSON is imported as `{}` for the run (a Node load hook in `content-check.ts`; needs Node
-  22.15) and reported as not valid JSON. Nothing else may turn the collecting on: it is not
+  valid JSON is imported as `{}` for the run (a Node load hook in `content-check.ts`,
+  `module.registerHooks`: the reason the root `package.json` asks for Node 22.15 or later) and
+  reported as not valid JSON. Nothing else may turn the collecting on: it is not
   exported from the package's index, and a stand-in is never game data.
-- Then one thing cannot be checked: a file that reads ids from a broken shipped file, with nothing
-  good to stand in. It gets one line instead of made-up problems, and is checked on the run after
-  the fix:
+- A file that only needs another file's **ids** is still checked when that file is broken: against
+  the ids the broken file still names (an item's id and kind, a word's id, a plot kind's id), as
+  its module does on load (`SHIPPED_ITEM_REFS`, `SHIPPED_WORD_IDS`, `rawPlotKindIds`). So one bad
+  item in `items.json` no longer holds back the six files that name items.
+- Then one thing cannot be checked: a file that reads from a broken shipped file with nothing
+  good to stand in (the file names no ids at all any more, or the reader needs its entries in
+  full). It gets one line instead of made-up problems, and is checked on the run after the fix:
 
   ```
   holding.json not checked: it reads from stations.json, which has problems or is not checked itself; fix that first, then run pnpm content:check again
   ```
 
-  Which files wait on which: `items.json` broken holds back `stations.json`, `pieces.json`,
-  `inventory.json`, `writ.json`, `scaffold.json`, `kesh.json` (their validators look item ids up
-  in the shipped items: the entry's `reads` in the registry) and the two script files (their
-  slots' items); `words.json` broken holds back `kesh.json` and the script files; `stations.json`
-  broken holds back `holding.json` and the script files, and `words.json` and `pieces.json` only
-  when it no longer names any plot kind (otherwise they are checked against the plot kind ids it
-  still names, as their modules do on load). A file that waits names the file to fix first; every
-  other file is checked in the same run. A new validator that looks up another file's shipped
-  values lists that file in `reads`; `content-shipped.test.ts` fails when it doesn't.
+  Which files wait on which: `items.json` broken holds back the two script files (a slot draws an
+  item's name, so they need the items checked in full), and `stations.json`, `pieces.json`,
+  `inventory.json`, `writ.json`, `scaffold.json` and `kesh.json` only when it no longer names any
+  item; `words.json` broken holds back the script files (their epithets), and `kesh.json` only
+  when it no longer names any word; `stations.json` broken holds back `holding.json` and the
+  script files, and `words.json` and `pieces.json` only when it no longer names any plot kind;
+  `rooms.json` broken holds back `interactables.json` (a placement reads a room's tiles), which
+  also waits when `items.json` no longer names any item. A
+  file that waits names the file to fix first; every other file is checked in the same run. A new
+  validator takes another file's values as refs from the registry's `read`, never from the
+  shipped data; `content-shipped.test.ts` fails when one reports a problem that is not its own.
 - With `--dir`, shipped data that has problems of its own adds a last line naming those files
   (`run it without --dir for them`) and the exit code is 1.
 - The code: `packages/shared/cli/content-check.ts` (arguments, loading) and `cli/content-run.ts`
   (the check, tested in `content.test.ts` with exact lines on `test/fixtures/content/`), run
-  through `tsx --conditions=source`, so no build is needed. `content-shipped.test.ts` covers the
+  through `tsx --conditions=source`, so no build is needed. The root script runs it with
+  `pnpm -C packages/shared exec`, not `pnpm --filter … exec`, whose error report printed a stray
+  `undefined` line on a failing run. `content-shipped.test.ts` covers the
   broken shipped data: it gives the modules a broken file in place of the shipped one, sees two
   files reported in one run, every checked file reported when all are broken, and the throw
   still there without the collecting. A new data module's load must go through `shippedFailed`
@@ -174,7 +189,7 @@ checks every file repeats, so the words are the same everywhere:
 | `isKnownId(value, ids)` | an id another file defines, from `refs` |
 | `tooLong(text, cap)` | a length cap, in characters |
 
-`items.ts`, `creation.ts`, `skills.ts`, `rooms.ts` and `script.ts` use them; the other validators
+`items.ts`, `creation.ts`, `skills.ts`, `rooms.ts`, `script.ts` and `interactables.ts` use them; the other validators
 move onto them when a task touches them and the change is mechanical.
 
 ## Script lines
@@ -314,7 +329,7 @@ line parser:
   "slots": { "epithet": { "kind": "epithet-lower" }, "ground": { "kind": "ground" }, "label": { "kind": "label" }, "name": { "kind": "tiles" } },
   "faded": {
     "openingVirtue": { "who": "faded", "text": "I was {a|an} {epithet} {ground}." },
-    "openingBare": { "who": "faded", "text": "I was a {ground}." },
+    "openingBare": { "who": "faded", "text": "I was {a|an} {ground}." },
     "keeping": ["… three lines …"],
     "waiting": ["… three lines …"],
     "thanksOwn": { "who": "faded", "text": "I'd like to thank whoever came back." },
@@ -357,6 +372,79 @@ line parser:
   entries allowed in the first *p* generic slots).
 - Not here: which lines a plot picks, the Youth's shuffle, the guestbook panel and the server
   writing entries. They come with guestbooks in M5 (#253).
+
+## Interactables
+
+[`packages/shared/data/interactables.json`](../../packages/shared/data/interactables.json): the
+things in a room that need an interact press (game-design.md, Places and interactables), read by
+[`packages/shared/src/interactables.ts`](../../packages/shared/src/interactables.ts). **Definitions**
+say what a thing is; **placements** put a definition on a cell of a room template, so `rooms.json`
+stays geometry.
+
+```json
+{
+  "clearTiles": 2,
+  "definitions": [
+    { "id": "old-trace", "type": "inspect", "tooltip": { "who": "tooltip", "text": "…" } },
+    { "id": "washed-up-find", "type": "pickup", "tooltip": { "who": "tooltip", "text": "…" }, "itemId": "glass-chip", "quantity": 1, "claim": "one-per-player" }
+  ],
+  "placements": [{ "template": "Shell Gallery", "id": "old-trace", "col": 12, "row": 6 }]
+}
+```
+
+(The example is the shape only. The shipped file has no definition and no placement yet: GAME
+DESIGN has not placed the first one.)
+
+**The data decides nothing of value.** The client reads the placements to draw the prompt. What a
+press does is the server's: a Take is a grant the server makes through `inventory.apply` (a reason
+named for the pickup), after it has looked up the definition's item, quantity and claim itself
+(`pickupDef(id)`), never from what the client says. That server path, the claim the server keeps
+and the thing leaving the world are the first Pickup's task; nothing in this file or its module
+grants an item.
+
+| Field | Rule |
+| --- | --- |
+| `clearTiles` | a whole number, 0 or more: no player start (`P`), spawn point (`S`) or chest (`C`) within this many tiles of a placement (the square round its cell). GAME DESIGN's number; 2 today, the chests' own clearance, until GAME DESIGN sets it |
+| `definitions[].id` | kebab-case, unique in the file, permanent once shipped (the server will store it with a claim) |
+| `definitions[].type` | one of the seven: `inspect`, `talk`, `use`, `station`, `board`, `sign`, `pickup` |
+| `definitions[].tooltip` | a script line in the `tooltip` voice, LORE's words; no slots |
+| `itemId` (pickup only) | an item of `items.json`: what one Take gives |
+| `quantity` (pickup only) | a positive whole number; 1 when left out |
+| `claim` (pickup only) | who may take it: `one-per-player` (each player takes their own; it leaves only their world), `first-come` (the first to take it takes it from everyone), `shared-pool` (it holds `pool` takes in all, each press takes one, and it leaves the world when the pool is empty) |
+| `pool` (pickup only) | a positive whole number, there exactly when `claim` is `shared-pool` |
+| `placements[].template` | the `name` of a room of `rooms.json` |
+| `placements[].id` | a definition's id; one definition may stand in several cells |
+| `placements[].col`, `row` | the cell, from 0 at the west wall and the north wall |
+
+- **The verb comes from the type, never from the data**, so a prompt can't drift from Game
+  design's table. The one map is `INTERACTABLE_VERBS` (`interactableVerb(type)`): Inspect Look,
+  Talk Talk, Use Use, Station Work, Board Board, Sign Sign, Pickup Take. A definition has no verb
+  field, and one that tries is an unknown field.
+- **Only a Pickup gives an item.** `itemId`, `quantity`, `claim` or `pool` on another type is a
+  problem: it would read as a grant nobody checks.
+- **A placement's cell** is inside its room, plain floor (`.`), can be walked to from `P` (the
+  same walk as room rule 6, `reachFromStart` in `rooms.ts`), has no `P`, `S` or `C` within
+  `clearTiles` tiles, and holds no other placement.
+- The items and the rooms come in as refs (`InteractableRefs`): from the set being checked in the
+  command, from fixtures in the tests.
+- **In the client** (`apps/client/src/game/interact.ts`): `interactables(template)` gives the
+  placements of the room being played, each with its definition, its cell converted to sim units
+  there, once (the centre of the tile), and its prompt word, the type's verb in capitals (`TAKE`).
+  `promptTarget` picks the nearest within `juice.promptRangePx`, in Calm only (`controls.md`): a
+  Pickup prompts only in Calm, and inside an encounter loot is still taken on contact with no
+  prompt. The run scene looks the room up by its template's name. The tooltip is carried with the
+  target; the run scene does not draw it yet (it comes with the first placed thing).
+- The holding's things (stations, plots, the store, the rack, the post, Kesh's rock) stay in
+  `holding.json`.
+
+```
+interactables.json definitions[3] (the-forge): itemId: only a pickup has this field (this is station); GAME DESIGN takes them out, or makes it a pickup (game-designer)
+interactables.json placements[0] (old-trace): (3, 15) in Shell Gallery is within 2 tiles (clearTiles) of a chest at (4, 15); GAME DESIGN moves it clear (game-designer)
+```
+
+Not here, and waiting on the first Pickup's task: the Take itself (the route or message, the grant,
+the claim's storage), a thing leaving the world once taken, and drawing a placed thing and its
+tooltip.
 
 ## Room templates
 

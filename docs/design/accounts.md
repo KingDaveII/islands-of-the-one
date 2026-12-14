@@ -43,6 +43,16 @@ no-store`.
 application/json` (`415` otherwise) and an `Origin` whose host is the request's `Host` (`403`
   otherwise). A cross-site form or fetch can't log anyone in or out or create anything. Staging serves
   client and API from one origin; the Vite dev proxy keeps the page's `Host` (`changeOrigin: false`).
+- **The protocol header.** The client names the protocol it speaks on every call: `x-iot-protocol:
+  <PROTOCOL_VERSION>` (`PROTOCOL_HEADER` in `packages/shared/src/protocol.ts`; read with `clientProtocol`, where
+  absent or malformed is 0, an older client). The client's guards refuse unknown fields, and a page stays open
+  across a deploy, so a field added to an answer would make that page read a good answer as "can't reach the
+  server" after the server already acted. A field added to an answer is therefore optional in its type and guard,
+  and sent only to a client whose header is at or past the protocol that added it (first use: `lost` on a run
+  end's items, `RUN_LOST_PROTOCOL` 10, #342; [inventory.md](inventory.md) "Runs"). The other way round (a new page,
+  a server rolled back) the field is missing and the client reads it as its zero. The header is not an identity
+  and not trusted for anything else: it only picks which shape of the same answer is sent. Request bodies stay
+  as they are: an added request field is still a breaking change.
 - **Rate limits** (`@fastify/rate-limit`, per client IP, in memory): login 10 a minute, register 10
   an hour; `429` rate-limited. Behind Caddy the IP comes from `X-Forwarded-For` (see `trustProxy` in
   `apps/server/src/config.ts`).
@@ -116,7 +126,9 @@ from `schema.ts` and drops it.
 
 On load the gate scene asks `GET /api/me`: no session → the account scene (log in / create account),
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
-and a log-out button (Esc, Circle). `apps/client/src/api.ts` is the typed API client.
+and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
+click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
+`apps/client/src/api.ts` is the typed API client.
 
 ### Creation (M2 Task 9)
 

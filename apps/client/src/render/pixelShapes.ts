@@ -142,6 +142,29 @@ export function plusPixels(size = 5): Px[] {
   return out;
 }
 
+/**
+ * A downward chevron, a 1 px V: `width` px wide (odd) and `(width + 1) / 2`
+ * high, its top row at y = 0 and its point on x = 0 (5 wide: 5 × 3, five pixels).
+ */
+export function chevronDownPixels(width = 5): Px[] {
+  const arm = Math.floor(width / 2);
+  const out: Px[] = [];
+  for (let i = arm; i >= 1; i--) out.push([-i, arm - i], [i, arm - i]);
+  out.push([0, arm]);
+  return out;
+}
+
+/**
+ * The stand-down mark over a non-hostile enemy (readability.md §2d): the
+ * 5 × 3 downward chevron (`fill`) inside its 1 px outline (`outline`, the
+ * pixels round it: 7 × 5 together). Centred on x = 0 with the outline's
+ * bottom row on y = 0, so the mark is placed by the row it rests on.
+ */
+export function standDownMark(): { fill: Px[]; outline: Px[] } {
+  const fill = chevronDownPixels(5).map(([x, y]): Px => [x, y - 3]);
+  return { fill, outline: outlinePixels(fill, 1) };
+}
+
 /** The 4 × 4 Bayer matrix: an ordered dither's thresholds, 0..15. */
 const BAYER4 = [
   [0, 8, 2, 10],

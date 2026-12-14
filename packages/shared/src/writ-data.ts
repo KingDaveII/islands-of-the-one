@@ -1,5 +1,5 @@
 import writJson from '../data/writ.json' with { type: 'json' };
-import { isItemId } from './items.js';
+import { itemIdIn, SHIPPED_ITEM_REFS, type ItemRef } from './items.js';
 import { shippedFailed } from './shipped.js';
 import { isObject } from './content-checks.js';
 
@@ -57,9 +57,10 @@ const KEYS = [
   'flickerPatternMs',
 ];
 
-/** Check writ.json-shaped data; every problem is listed, not just the first. */
-export function validateWritData(data: unknown): { ok: true; data: WritData } | { ok: false; problems: string[] } {
+/** Check writ.json-shaped data against the items of items.json (`items`); every problem is listed, not just the first. */
+export function validateWritData(data: unknown, items: readonly ItemRef[] = SHIPPED_ITEM_REFS): { ok: true; data: WritData } | { ok: false; problems: string[] } {
   if (!isObject(data)) return { ok: false, problems: ['expected an object'] };
+  const isItemId = itemIdIn(items);
   const problems: string[] = [];
   const extra = Object.keys(data).filter((k) => !KEYS.includes(k));
   if (extra.length > 0) problems.push(`unknown field(s) ${extra.join(', ')}`);

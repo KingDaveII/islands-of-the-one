@@ -280,6 +280,13 @@ export interface RunSettledItem {
   pack: number;
   /** The store's change: what found didn't fit the pack, or what the pack couldn't cover of the used ones. */
   store: number;
+  /**
+   * The finds the settle did not credit (#342): everything the run's chests held less `found` (all of them on a
+   * death, chests opened in a fighting room on a left run, the surplus over the per-tide cap on any run). Sent only
+   * to a client of `RUN_LOST_PROTOCOL` or later (`PROTOCOL_HEADER`); missing from an older server's answer and from
+   * a run settled before it, where it reads as 0.
+   */
+  lost?: number;
 }
 
 /** The answer to a run end: the server's replay (its status, ticks and state hash) and what it settled. */
@@ -755,12 +762,13 @@ const isNonNegativeIntValue = (value: unknown): value is number => isIntValue(va
 export function isRunSettledItem(value: unknown): value is RunSettledItem {
   return (
     isObject(value) &&
-    hasOnly(value, ['itemId', 'used', 'found', 'pack', 'store']) &&
+    hasOnly(value, ['itemId', 'used', 'found', 'pack', 'store', 'lost']) &&
     typeof value.itemId === 'string' &&
     isNonNegativeIntValue(value.used) &&
     isNonNegativeIntValue(value.found) &&
     isIntValue(value.pack) &&
-    isIntValue(value.store)
+    isIntValue(value.store) &&
+    (value.lost === undefined || isNonNegativeIntValue(value.lost))
   );
 }
 

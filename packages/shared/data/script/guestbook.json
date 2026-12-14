@@ -21,7 +21,7 @@
     },
     "openingBare": {
       "who": "faded",
-      "text": "I was a {ground}."
+      "text": "I was {a|an} {ground}."
     },
     "keeping": [
       {

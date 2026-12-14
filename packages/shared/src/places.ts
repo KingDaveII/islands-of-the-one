@@ -1,5 +1,5 @@
 import inventoryJson from '../data/inventory.json' with { type: 'json' };
-import { itemDef, ITEM_KINDS, MAX_QUANTITY, type ItemKind } from './items.js';
+import { itemDef, ITEM_KINDS, MAX_QUANTITY, SHIPPED_ITEM_REFS, type ItemKind, type ItemRef } from './items.js';
 import { shippedFailed } from './shipped.js';
 import { isObject } from './content-checks.js';
 
@@ -38,9 +38,10 @@ export interface InventoryData {
 const isCount = (value: unknown): value is number =>
   typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= MAX_QUANTITY;
 
-/** Check inventory.json-shaped data; every problem is listed, not just the first. */
+/** Check inventory.json-shaped data against the items of items.json (`items`); every problem is listed, not just the first. */
 export function validateInventoryData(
   data: unknown,
+  items: readonly ItemRef[] = SHIPPED_ITEM_REFS,
 ): { ok: true; data: InventoryData } | { ok: false; problems: string[] } {
   if (!isObject(data)) return { ok: false, problems: ['expected an object'] };
   const problems: string[] = [];
@@ -77,7 +78,7 @@ export function validateInventoryData(
   if (!isObject(consumables)) problems.push('consumables must be an object by consumable item id');
   else {
     for (const [id, v] of Object.entries(consumables)) {
-      if (itemDef(id)?.kind !== 'consumable') problems.push(`consumables: ${id} is not a consumable item`);
+      if (items.find((item) => item.id === id)?.kind !== 'consumable') problems.push(`consumables: ${id} is not a consumable item`);
       else if (!isObject(v) || Object.keys(v).some((k) => k !== 'foundPerTide') || !isCount(v.foundPerTide))
         problems.push(`consumables.${id} must be { foundPerTide: a positive integer }`);
       else consumablesOut[id] = { foundPerTide: v.foundPerTide };

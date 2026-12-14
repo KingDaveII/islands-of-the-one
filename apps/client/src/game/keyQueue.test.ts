@@ -47,7 +47,10 @@ function rig(fixed: boolean): { target: EventTarget; step(): void; moves(): numb
   };
   const keyboard = new KeyboardManager(inputManager);
   inputManager.keyboard = keyboard;
-  // As main.ts installs it: through the queue Phaser's manager really has.
+  // As main.ts installs it: through the queue Phaser's manager really has. Here it is added before Phaser's own
+  // listener (the `boot` below); main.ts adds it after and relies on the capture phase to run first all the same.
+  // Node's EventTarget runs listeners in the order they were added, capture or not, so that order can't be proven
+  // here: the smoke test's quick-press check proves it in Chrome, on the built client (`tools/e2e-smoke.mjs`, #346).
   const queue = keyQueueOf(keyboard);
   if (!queue) throw new Error("Phaser's keyboard manager has no queue");
   if (fixed) handleKeyEventsOnce(target, queue);
@@ -83,7 +86,8 @@ describe('handleKeyEventsOnce', () => {
   it('the cause: Phaser alone handles a key event again with each later one of the same frame', () => {
     const r = rig(false);
     pressQuickly(r.target, 3);
-    expect(r.moves()).toBeGreaterThan(3);
+    // Six events (three downs, three ups): the down listener fires eleven times, not three.
+    expect(r.moves()).toBe(11);
   });
 
   it('three ArrowDowns within one frame move the menu three rows', () => {

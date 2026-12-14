@@ -25,8 +25,8 @@ function standInForBrokenJson(): void {
   const broken = new Set(
     readDataFiles(SHIPPED_DIR, listDataFiles(SHIPPED_DIR)).problems.map((line) => pathToFileURL(join(SHIPPED_DIR, ...line.slice(0, line.indexOf(':')).split('/'))).href),
   );
-  // Node 22.15 has registerHooks; before it (the repo allows 22.13) the import below fails and the command says so.
-  if (broken.size === 0 || typeof nodeModule.registerHooks !== 'function') return;
+  // registerHooks came with Node 22.15, which is why the root package.json's `engines` asks for it.
+  if (broken.size === 0) return;
   nodeModule.registerHooks({
     load: (url, context, nextLoad) => (broken.has(url) ? { format: 'json', source: '{}', shortCircuit: true } : nextLoad(url, context)),
   });

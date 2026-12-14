@@ -1,7 +1,7 @@
 import holdingJson from '../data/holding.json' with { type: 'json' };
 import stationsJson from '../data/stations.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
-import { isItemId } from './items.js';
+import { itemIdIn, SHIPPED_ITEM_REFS, type ItemRef } from './items.js';
 import { isStationId } from './places.js';
 import { isSkill, type Skill } from './skills.js';
 import { STATION_PART_SHEETS } from './sprites.js';
@@ -246,7 +246,9 @@ export function rectsTouch(a: TileRect, b: TileRect): boolean {
 const pointRect = (p: TilePoint): TileRect => ({ col: p.col, row: p.row, cols: 1, rows: 1 });
 
 /** An action block of stations.json: the yield, the cycle, the skill and the XP (the cycle's seconds). */
-function parseAction(action: unknown, where: string, problems: string[]): StationAction | null {
+type IsItemId = (value: unknown) => value is string;
+
+function parseAction(action: unknown, where: string, problems: string[], isItemId: IsItemId): StationAction | null {
   if (!isObject(action)) {
     problems.push(`${where}: action must be an object`);
     return null;
@@ -277,7 +279,7 @@ function parseAction(action: unknown, where: string, problems: string[]): Statio
 }
 
 /** A cycle block of stations.json: the item, the quantity and the cycle, positive whole numbers. */
-function parseCycle(cycle: unknown, where: string, problems: string[]): StationCycle | null {
+function parseCycle(cycle: unknown, where: string, problems: string[], isItemId: IsItemId): StationCycle | null {
   if (!isObject(cycle)) {
     problems.push(`${where}: cycle must be an object`);
     return null;
@@ -293,7 +295,7 @@ function parseCycle(cycle: unknown, where: string, problems: string[]): StationC
 }
 
 /** A sow block of a plot kind: the item and the count, positive whole numbers. */
-function parseSow(sow: unknown, where: string, problems: string[]): PlotSowing | null {
+function parseSow(sow: unknown, where: string, problems: string[], isItemId: IsItemId): PlotSowing | null {
   if (!isObject(sow)) {
     problems.push(`${where}: sow must be an object`);
     return null;
@@ -307,12 +309,14 @@ function parseSow(sow: unknown, where: string, problems: string[]): PlotSowing |
   return { itemId: sow.itemId as string, quantity: sow.quantity as number };
 }
 
-/** Check stations.json-shaped data (the stations and the plot kinds); every problem is listed. */
+/** Check stations.json-shaped data (the stations and the plot kinds) against the items of items.json (`items`); every problem is listed. */
 export function validateStationsData(
   data: unknown,
+  items: readonly ItemRef[] = SHIPPED_ITEM_REFS,
 ): { ok: true; stations: StationDef[]; plotKinds: PlotKindDef[] } | { ok: false; problems: string[] } {
   if (!isObject(data) || !Array.isArray(data.stations))
     return { ok: false, problems: ['expected { stations: [...] }'] };
+  const isItemId = itemIdIn(items);
   const problems: string[] = [];
   const stations: StationDef[] = [];
   const seen = new Set<string>();
@@ -337,8 +341,8 @@ export function validateStationsData(
     if (!isKind(kind)) problems.push(`${where}: kind must be one of ${STATION_KINDS.join(', ')}`);
     if (typeof name !== 'string' || name.trim() === '' || !isDrawable(name))
       problems.push(`${where}: name must be non-empty text the game can draw`);
-    const parsed = action === undefined ? null : parseAction(action, where, problems);
-    const parsedCycle = cycle === undefined ? null : parseCycle(cycle, where, problems);
+    const parsed = action === undefined ? null : parseAction(action, where, problems, isItemId);
+    const parsedCycle = cycle === undefined ? null : parseCycle(cycle, where, problems, isItemId);
     if (isKind(kind) && ACTIONLESS_KINDS.includes(kind) && action !== undefined) problems.push(`${where}: the ${kind} has no action`);
     if (isKind(kind) && !ACTIONLESS_KINDS.includes(kind) && action === undefined) problems.push(`${where}: a ${kind} needs an action`);
     if (isKind(kind) && ACTIONLESS_KINDS.includes(kind) && cycle !== undefined) problems.push(`${where}: the ${kind} has no cycle`);
@@ -368,10 +372,10 @@ export function validateStationsData(
         if (typeof name !== 'string' || name.trim() === '' || !isDrawable(name))
           problems.push(`${where}: name must be non-empty text the game can draw`);
         const before = problems.length;
-        const parsed = action === undefined ? null : parseAction(action, where, problems);
+        const parsed = action === undefined ? null : parseAction(action, where, problems, isItemId);
         if (action === undefined) problems.push(`${where}: a plot kind needs an action`);
-        const parsedCycle = cycle === undefined ? null : parseCycle(cycle, where, problems);
-        const parsedSow = sow === undefined ? null : parseSow(sow, where, problems);
+        const parsedCycle = cycle === undefined ? null : parseCycle(cycle, where, problems, isItemId);
+        const parsedSow = sow === undefined ? null : parseSow(sow, where, problems, isItemId);
         if (problems.length > before || !parsed) return;
         plotKinds.push({ id, name: name as string, action: parsed, cycle: parsedCycle, sow: parsedSow });
       });

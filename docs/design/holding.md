@@ -288,8 +288,10 @@ no weapon picker: the run takes the weapon chosen at the rack (§14). While the 
 development tool, off on staging unless set; [combat.md](combat.md) §9) the screen has an ENCOUNTER row: NEXT, or the
 pad's D-pad (right as NEXT, left back, its glyphs beside NEXT while the pad is the device; #316). For `ui.startGuardMs` (600, `controls.json`)
 after the screen opens, START RUN ignores Shift+Enter and the pad's Start / Options, so a double-tap of the Options
-that left the holding starts no run; a press in that time is dropped, not queued, and a click or tap on the button
-is never guarded (#310, [controls.md](controls.md) §6 "The start screen's guard").
+that left the holding starts no run, and LOG OUT ignores Esc and Circle, so a double-tap of the Esc or Circle that
+left the holding does not end the session (#343); a press in that time is dropped, not queued, and a click or tap on
+either button is never guarded, nor is anything else on the screen (#310, [controls.md](controls.md) §6 "The start
+screen's guard").
 
 **The holding scene** (`apps/client/src/scenes/HoldingScene.ts`) runs on the world and UI cameras as
 runs do. In the world: the island (`HoldingWorld`, `render/holdingWorld.ts`, the shore set over the hollow

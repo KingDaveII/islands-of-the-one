@@ -21,6 +21,7 @@ import {
   gaitPose,
   huskFlip,
   huskPose,
+  huskRestAnim,
   isMoving,
   kindledPose,
   loopFrame,
@@ -840,6 +841,53 @@ describe('the Husk state machine', () => {
     expect(huskFlip(h, false)).toBe(true);
     h.attackDir = deg(45);
     expect(huskFlip(h, true)).toBe(false);
+  });
+
+  it('a non-hostile Husk never shows the telegraph and holds its flip (readability.md §2d)', () => {
+    const run = newRun(4);
+    const s = run.state;
+    const P = run.params;
+    for (const [kind, sheet] of [
+      ['peeling', PEELING],
+      ['nutshell', NUTSHELL],
+    ] as const) {
+      const h = fakeHusk(4, kind);
+      // Made non-hostile in the middle of a wind-up: the sim leaves the action for a tick (longer in hitstop).
+      h.action = 'windup';
+      h.attackDir = deg(180);
+      h.hostile = false;
+      for (const t of [1, P.husks[kind].track + 1, P.husks[kind].startup]) {
+        h.t = t;
+        for (const blink of [true, false]) expect(huskPose(s, P, h, sheet, NO_CLOCKS, blink).anim, kind).toBe('idle');
+      }
+      // The flip it had stays: not by the attack direction, not by a push's slide.
+      expect(huskFlip(h, false)).toBe(false);
+      expect(huskFlip(h, true)).toBe(true);
+      h.action = 'chase';
+      h.vx = -300;
+      expect(huskFlip(h, false)).toBe(false);
+      // A hit still shows its hit frame.
+      expect(huskPose(s, P, h, sheet, { hitMs: 10 }, true).anim, kind).toBe('hit');
+      // Hostile again (the field gone): the telegraph and the turn are back on the same frame.
+      delete h.hostile;
+      h.action = 'windup';
+      h.t = 1;
+      expect(huskPose(s, P, h, sheet, NO_CLOCKS, true).anim, kind).toBe('telegraph');
+      expect(huskFlip(h, false)).toBe(true);
+    }
+  });
+
+  it('rests in idle, or in its chipped frame once a layer is gone (where the stand-down mark sits)', () => {
+    const peeling = fakeHusk(5, 'peeling');
+    expect(huskRestAnim(peeling, PEELING)).toBe('idle');
+    peeling.shell = [0];
+    expect(huskRestAnim(peeling, PEELING)).toBe('chipped');
+    const nutshell = fakeHusk(6, 'nutshell');
+    expect(huskRestAnim(nutshell, NUTSHELL)).toBe('idle');
+    nutshell.shell = [0, 20];
+    expect(huskRestAnim(nutshell, NUTSHELL)).toBe('chipped_outer');
+    nutshell.shell = [0, 0];
+    expect(huskRestAnim(nutshell, NUTSHELL)).toBe('chipped_inner');
   });
 });
 

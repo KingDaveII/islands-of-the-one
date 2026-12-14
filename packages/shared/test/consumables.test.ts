@@ -3,7 +3,12 @@ import {
   CONSUMABLE_SLOT_COUNT,
   fillSlots,
   isInventoryResponse,
+  clientProtocol,
   isRunEndRequest,
+  isRunEndResponse,
+  isRunSettledItem,
+  PROTOCOL_HEADER,
+  RUN_LOST_PROTOCOL,
   isRunStartRequest,
   isSlotItem,
   normalizeSlots,
@@ -44,9 +49,27 @@ describe('the consumable slots', () => {
 });
 
 describe('the run protocol', () => {
-  it('is protocol 9: slots in the inventory answer, the slot and run routes', () => {
-    expect(PROTOCOL_VERSION).toBe(9);
+  it('slots in the inventory answer, the slot and run routes made it protocol 9', () => {
     expect(isInventoryResponse({ purse: [], pack: [], store: [], baskets: {}, slots: [null, null] })).toBe(true);
+  });
+
+  it('is protocol 10: the client names its protocol in a header, and a run end answers `lost` to those that know it (#342)', () => {
+    expect(PROTOCOL_VERSION).toBe(10);
+    expect(RUN_LOST_PROTOCOL).toBe(10);
+    expect(PROTOCOL_HEADER).toBe('x-iot-protocol');
+    expect(clientProtocol(String(PROTOCOL_VERSION))).toBe(PROTOCOL_VERSION);
+    expect(clientProtocol('9')).toBe(9);
+    // Absent or malformed: an older client.
+    for (const bad of [undefined, '', '0', '-1', '1.5', '10 ', 'ten', '1e3', '9999999', ['10'], 10]) expect(clientProtocol(bad), String(bad)).toBe(0);
+    const item = { itemId: 'ration', used: 1, found: 0, pack: 0, store: 0 };
+    const answer = (items: unknown[]) => ({ status: 'dead', ticks: 1, hash: 1, items, inventory: { purse: [], pack: [], store: [], baskets: {}, slots: [null, null] } });
+    // With the field, and without it (an older server, a run settled before it).
+    expect(isRunSettledItem({ ...item, lost: 3 })).toBe(true);
+    expect(isRunSettledItem({ ...item, lost: 0 })).toBe(true);
+    expect(isRunSettledItem(item)).toBe(true);
+    expect(isRunEndResponse(answer([{ ...item, lost: 3 }, item]))).toBe(true);
+    for (const lost of [-1, 1.5, '3', null]) expect(isRunSettledItem({ ...item, lost }), String(lost)).toBe(false);
+    expect(isRunSettledItem({ ...item, lost: 3, more: 1 })).toBe(false);
   });
 
   it('guards a run start and a run end', () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   arcPixels,
   bayerLevel,
+  chevronDownPixels,
   checker,
   circlePixels,
   DASH_COUNT,
@@ -12,6 +13,7 @@ import {
   pixelAngle,
   plusPixels,
   stageArcs,
+  standDownMark,
   type Px,
 } from './pixelShapes.js';
 
@@ -210,5 +212,42 @@ describe("stageArcs: HEAVY's charge on its touch button (ART on #137)", () => {
   it('clamps out-of-range stages', () => {
     expect(stageArcs(ring, -1)).toEqual([]);
     expect(stageArcs(ring, 5)).toEqual(ring);
+  });
+});
+
+describe('the stand-down mark (readability.md §2d)', () => {
+  /** The set as rows of text over x −3..3 and the given rows. */
+  const rows = (set: readonly Px[], y0: number, y1: number): string[] => {
+    const has = new Set(set.map(key));
+    const out: string[] = [];
+    for (let y = y0; y <= y1; y++) {
+      let row = '';
+      for (let x = -3; x <= 3; x++) row += has.has(`${x},${y}`) ? '#' : '.';
+      out.push(row);
+    }
+    return out;
+  };
+
+  it('the chevron is a 5 × 3 downward V of five whole pixels, its point on the centre column', () => {
+    const v = chevronDownPixels();
+    expect(rows(v, 0, 2)).toEqual(['.#...#.', '..#.#..', '...#...']);
+    expect(v).toHaveLength(5);
+    expect(unique(v)).toBe(true);
+    expect(v.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y))).toBe(true);
+  });
+
+  it('the mark is the chevron inside a 1 px outline, 7 × 5 together, its bottom row on y = 0', () => {
+    const { fill, outline } = standDownMark();
+    expect(rows(fill, -4, 0)).toEqual(['.......', '.#...#.', '..#.#..', '...#...', '.......']);
+    expect(rows(outline, -4, 0)).toEqual(['###.###', '#.###.#', '##.#.##', '.##.##.', '..###..']);
+    // Nothing outside the 7 × 5 box, and no pixel in both sets.
+    const all = [...fill, ...outline];
+    expect(unique(all)).toBe(true);
+    expect(Math.min(...all.map((p) => p[0]))).toBe(-3);
+    expect(Math.max(...all.map((p) => p[0]))).toBe(3);
+    expect(Math.min(...all.map((p) => p[1]))).toBe(-4);
+    expect(Math.max(...all.map((p) => p[1]))).toBe(0);
+    // Mirror-symmetric about the centre column.
+    for (const set of [fill, outline]) expect(keys(set.map(([x, y]): Px => [-x, y]))).toEqual(keys(set));
   });
 });

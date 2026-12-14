@@ -4,10 +4,10 @@ import type { Tuning } from '@iot/sim';
 import { accountStore, api } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
-import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, startPadPress, type PadFamily } from '../game/gamepad.js';
+import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, startPadPress, type PadFamily, type StartPadPress } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
-import { StartGuard } from '../game/startGuard.js';
+import { guardStartPress, StartGuard } from '../game/startGuard.js';
 import { isRackRefusal, isUncounted, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
 import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, startTuning, stepEncounter } from '../game/encounter.js';
@@ -52,8 +52,9 @@ const HINT_PANEL_PAD = 6;
  * tool (#330): drawn only once the server has said its picker is on, signed
  * in or not; otherwise START RUN plays the default encounter and the D-pad
  * does nothing. START RUN by press (Shift+Enter, the pad's Start /
- * Options) does nothing for `ui.startGuardMs` after the screen opens
- * (`StartGuard`, #310); the button itself is never guarded.
+ * Options) and LOG OUT by press (Esc, Circle) do nothing for
+ * `ui.startGuardMs` after the screen opens (`StartGuard`, #310, #343); the
+ * buttons themselves are never guarded.
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
@@ -72,7 +73,10 @@ export class StartScene extends Phaser.Scene {
   private encounterHint: HintRow | null = null;
   private alive = false;
   private pad = { prev: [] as boolean[] };
-  /** START RUN by press waits out a guard after arriving (#310): a double-tap of Options never starts a run. */
+  /**
+   * START RUN and LOG OUT by press wait out a guard after arriving (#310, #343): a double-tap of the Options, Esc or
+   * Circle that left the holding never starts a run or logs out.
+   */
   private readonly guard = new StartGuard();
   /** The two hint lines (the active device's bindings, then the menu keys) and the pad family they are drawn in. */
   private hintRows: HintRow[] = [];
@@ -218,10 +222,10 @@ export class StartScene extends Phaser.Scene {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Enter') {
-        if (e.shiftKey) this.pressStartRun();
+        if (e.shiftKey) this.press('run');
         else this.startHolding();
       }
-      else if (e.key === 'Escape') this.logOut();
+      else if (e.key === 'Escape') this.press('logout');
       else if (e.key.toLowerCase() === controlsKey) this.scene.start('controls');
       else if (e.key.toLowerCase() === inventoryKey) this.scene.start('inventory');
       else if (e.key === 'Backspace') this.seedText = this.seedText.slice(0, -1);
@@ -389,11 +393,19 @@ export class StartScene extends Phaser.Scene {
   }
 
   /**
-   * START RUN from a key or the pad (Shift+Enter, Start / Options): dropped while the arrival guard runs, never
-   * queued (#310). The button's click or tap calls `startRun` itself, unguarded.
+   * One press from a key or the pad. START RUN (Shift+Enter, Start / Options) and LOG OUT (Esc, Circle) are dropped
+   * while the arrival guard runs, never queued (#310, #343); the rest is never guarded. The buttons' clicks and taps
+   * call `startRun` and `logOut` themselves, unguarded.
    */
-  private pressStartRun(): void {
-    if (this.guard.allows(performance.now())) this.startRun();
+  private press(pressed: StartPadPress): void {
+    const press = guardStartPress(pressed, this.guard, performance.now());
+    if (press === 'holding') this.startHolding();
+    else if (press === 'run') this.startRun();
+    else if (press === 'controls') this.scene.start('controls');
+    else if (press === 'inventory') this.scene.start('inventory');
+    else if (press === 'logout') this.logOut();
+    else if (press === 'encounter-next') this.stepEncounter(1);
+    else if (press === 'encounter-prev') this.stepEncounter(-1);
   }
 
   startRun(): void {
@@ -447,17 +459,8 @@ export class StartScene extends Phaser.Scene {
     this.field.setText(this.seedText);
     this.encounterName?.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
     this.caret.setX(Math.round(this.field.x + this.field.width + 1));
-    const press = startPadPress(
-      padEdges(this.pad),
-      buttonsFor(controlsStore.get(), 'inventory', 'calm'),
-      this.encounterName !== null,
+    this.press(
+      startPadPress(padEdges(this.pad), buttonsFor(controlsStore.get(), 'inventory', 'calm'), this.encounterName !== null),
     );
-    if (press === 'holding') this.startHolding();
-    else if (press === 'run') this.pressStartRun();
-    else if (press === 'controls') this.scene.start('controls');
-    else if (press === 'inventory') this.scene.start('inventory');
-    else if (press === 'logout') this.logOut();
-    else if (press === 'encounter-next') this.stepEncounter(1);
-    else if (press === 'encounter-prev') this.stepEncounter(-1);
   }
 }

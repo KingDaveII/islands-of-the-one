@@ -150,7 +150,7 @@ export type StartPadPress = 'holding' | 'run' | 'controls' | 'inventory' | 'logo
 /**
  * The start screen's pad: Cross is HOLDING, Start / Options is START RUN (the scene's arrival guard decides whether
  * it counts, #310), Triangle the controls screen, Square or the preset's `inventory` binding the inventory, Circle
- * logs out. While the ENCOUNTER row is drawn (`picker`: the server's encounter picker is on, #330) the D-pad steps
+ * logs out (guarded on arrival like START RUN, #343: `guardStartPress` in `startGuard.ts`). While the ENCOUNTER row is drawn (`picker`: the server's encounter picker is on, #330) the D-pad steps
  * through the encounters, right as the row's NEXT and left back (#316): the menus' "D-pad steps through choices",
  * which nothing else on this screen reads. With the row not drawn the D-pad does nothing. One press, one action;
  * `edges` are the buttons that went down this frame (`padEdges`), `inventory` is
