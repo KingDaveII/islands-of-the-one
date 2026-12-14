@@ -330,6 +330,20 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   it). A line longer than the width wraps centred to two rows (16 UI px margins), never to a smaller font; a test
   holds every Narrator line in `creation.json` to two rows. It shows only the line the moment calls for
   ([`accounts.md`](accounts.md), Creation) and changes in one frame.
+- **The results screen's Ration line** (ART's answer to #366, 2026-12-14; seen on a real death, `RATIONS  USED 1  LOST 2`,
+  72 UI px beside the 39 px label in the 228 px row, `docs/screenshots/366/`). One row while the line leaves at least
+  12 UI px of air after the label: measured width <= 228 - 39 - 12 = 177 px. Past that it goes to two rows, not
+  smaller type and never a cut: `RATIONS` stays at the left of its row and the whole line, still in `spark-amber` and
+  still right-aligned to the row's right edge, moves to its own row 12 UI px below. The test is the measured width
+  of the drawn line, not a count of parts, so a short line never wraps because it has four parts. Today's chests
+  (4 Rations a run) never reach it; the widest line (`USED n  FOUND n  LOST n  TO STORE n`, about 180 px with one
+  digit, more with two) always does. The second row sits above the "or click to continue" hint with room to spare.
+- **Pad glyphs beside a control** (ART's verdict on #344 and #350, 2026-12-14). A glyph says which button reaches a
+  control that Cross does not already reach; so a focused default (CONFIRM) carries only its focus frame, and a
+  shortcut (SLEEP's Triangle, NEXT's D-pad) carries a glyph, 6 UI px from the control, centred on the control's box
+  (a 1 px offset against the text's cap line is fine). Two D-pad glyphs for left and right must differ: the left
+  one has its left arm filled, the right one its right arm, otherwise they read as one shape twice (this holds in a
+  hint panel too: the "items" and "encounter" pairs). A variable-length name beside a control never moves the glyphs.
 - **Rarity** also shows as tier pips, never by color alone.
 
 ## 5. Start screen
@@ -338,4 +352,7 @@ One weapon per run: the start screen shows the weapon roster as cards. The Hookb
 tier pips, a Tiny5 stat line and its lore below a divider; the other weapons show as locked
 ("???", a lock, no stats). Only an unlocked weapon can be picked, and it can't be swapped mid-run.
 The key hints at the bottom sit on a plain panel sized to them over the shore strip, with the
-Kindled standing beside it on the floor (the ink would be under 2:1 on the floor itself).
+Kindled standing beside it on the floor (the ink would be under 2:1 on the floor itself). The panel keeps at least
+4 UI px of floor between its edge and the Kindled's blade (2026-12-14: with the encounter hint it grew to 1 px from
+the tip), by moving the Kindled left, never by cutting a hint. A refusal line ("No such encounter.") takes the
+weapon note's muted ink and its place.
