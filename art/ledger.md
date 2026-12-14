@@ -211,3 +211,20 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-0645 | create_image_pro | 10 | book hollow-and-rings: hollow-calm pro-palette-a (#394) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: route-waymark a (#394) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: starting-waters a (#394) | #421 |
+| 2026-12-14-1145 | create_image_pro | 10 | book choirs: lineup pro-palette a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book choirs: ophan-formation pro-palette a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-alone b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-alone b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-alone b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-place b (#397) | #433 |

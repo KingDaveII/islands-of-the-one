@@ -1,0 +1,47 @@
+{
+ "job": "book-choirs",
+ "issue": 397,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1145",
+ "purpose": "book pictures of the four Choirs, each alone and at its post with a Kindled for scale, a line-up and an Ophan formation; raw 1x outputs, nothing cleaned",
+ "prompts": "first prompts in art/jobs/book-choirs.md; retakes reworded: malakh-alone b (full-length, staff upright), cherub-alone b (small lion, ox, eagle faces), ophan-place b (rings with no spokes)",
+ "parameters": {
+  "alone": "create_image_pixen 256x256 no_background=true view=low top-down outline=single color outline detail=highly detailed, seeds 397 (a) and 398 (b)",
+  "place": "create_image_pixen 384x216 no_background=false view=side detail=highly detailed, seeds 397 (a) and 398 (b)",
+  "pro": "create_image_pro 344x192 no_background=false, 28-colour palette 'dusk clay and brass, 28 colours', seeds 397 (lineup) and 398 (ophan-formation)"
+ },
+ "downloaded_as": "get_image results copied byte for byte; no API call from Bash",
+ "generations_total": 35,
+ "task_limit": 40,
+ "calls": {
+  "lineup-pro": "job a3c38f08-1f03-46c4-80b6-addba4dfc30e, 10",
+  "ophan-formation-pro": "job 04ba7c7f-d138-4408-bf14-04451eef28ad, 10",
+  "malakh-alone a/b": "55b34b08-f49a-4cbd-b039-119056890cd6; 678c9d35-1df0-42ce-9c56-609c141ebde4, 1 each",
+  "ophan-alone a": "8293d453-330d-4c91-a0d2-8e76eb380670, 1",
+  "seraph-alone a/b": "f943c8d8-1647-473d-86b4-631113984a30; 24c7b899-a093-47a7-b352-d668692490be, 1 each",
+  "cherub-alone a/b": "3a109e47-8a00-4e6a-85d1-566903f655bc; af926f36-8452-480d-b2f7-5de74be86d5f, 1 each",
+  "malakh-place a/b": "440af314-a082-4859-9a16-50f23def6106; 6057d1f5-e88e-4c42-8591-bfe30931c534, 1 each",
+  "seraph-place a/b": "f0b4db33-7a5c-49c8-b116-8f3f7e563231; 00a2aa3b-500b-42b6-95ba-6d6d4de1672c, 1 each",
+  "cherub-place a/b": "9d0703a5-0bc0-4599-b37b-cc0c3d079111; c601ae4c-1ac1-49b0-bf50-a4e67a54881f, 1 each",
+  "ophan-place a/b": "dca6c14c-3e99-40b4-8dac-77606db0d926; 9dd77a81-10d9-4ca0-bb00-eab9fff386ef, 1 each"
+ },
+ "picks": {
+  "malakh-alone": "b (full length, staff, folded paper)",
+  "ophan-alone": "a",
+  "seraph-alone": "a (face veiled by two wings)",
+  "cherub-alone": "b (human face front)",
+  "malakh-place": "b",
+  "seraph-place": "b or a",
+  "cherub-place": "b",
+  "ophan-place": "b (a drew spoked cartwheels)",
+  "lineup": "a",
+  "ophan-formation": "a (rings tilted, few eyes)"
+ },
+ "do_not_place": [
+  "ophan-place-pixen-384x216-a (spoked cartwheels with one eye, not a wheel within a wheel)"
+ ],
+ "not_made": [
+  "ophan-alone b (queue full, time)"
+ ],
+ "letters_check": "no writing, lettering or Old Letters shapes seen in any picture"
+}
