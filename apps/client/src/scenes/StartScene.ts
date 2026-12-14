@@ -10,10 +10,12 @@ import { parseSeed, randomSeed } from '../game/seed.js';
 import { guardStartPress, StartGuard } from '../game/startGuard.js';
 import { isRackRefusal, isUncounted, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
+import { encounterRowLayout } from '../game/encounterRow.js';
 import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, startTuning, stepEncounter } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
+import { GLYPH_SIZE } from '../render/glyphCells.js';
 import { glyphs, HintRow, word, type HintItem } from '../render/hint.js';
 import { button } from '../render/button.js';
 import { menuCursor, menuGlyph, padFamilyNow } from '../render/menus.js';
@@ -47,8 +49,10 @@ const HINT_PANEL_PAD = 6;
  * signed-in Kindled shows top right, with the log-out button (Esc, Circle).
  * The ENCOUNTER row (EF-6, the picker) names the encounter START RUN plays
  * (tuning.json `run.encounters`, `cave` first); NEXT steps through them, and
- * so does the pad's D-pad (right as NEXT, left back; its glyphs show beside
- * NEXT while the pad is the device, #316). It is a development and testing
+ * so does the pad's D-pad (right as NEXT, left back; while the pad is the
+ * device its glyphs flank NEXT, the left one on its left and the right one
+ * on its right, so the place says the direction, #316, #350). It is a
+ * development and testing
  * tool (#330): drawn only once the server has said its picker is on, signed
  * in or not; otherwise START RUN plays the default encounter and the D-pad
  * does nothing. START RUN by press (Shift+Enter, the pad's Start /
@@ -69,8 +73,13 @@ export class StartScene extends Phaser.Scene {
   private weaponNote!: Text;
   /** The ENCOUNTER row's name; null while the row isn't drawn (the server's picker is off, or hasn't answered). */
   private encounterName: Text | null = null;
-  /** The D-pad glyphs beside NEXT, shown while the pad is the device (#316); null with the row. */
-  private encounterHint: HintRow | null = null;
+  /**
+   * The D-pad glyphs flanking NEXT (`left` on its left, `right` on its right: `encounterRowLayout`), shown while the
+   * pad is the device (#316, #350); null with the row.
+   */
+  private encounterHint: { left: HintRow; right: HintRow } | null = null;
+  /** NEXT's left edge and width (UI px); null with the row. */
+  private encounterNext: { x: number; width: number } | null = null;
   private alive = false;
   private pad = { prev: [] as boolean[] };
   /**
@@ -175,17 +184,21 @@ export class StartScene extends Phaser.Scene {
     // Drawn only when the server says its picker is on (#330): the row is not made at all until then.
     this.encounterName = null;
     this.encounterHint = null;
+    this.encounterNext = null;
     const encounterY = seedY + 66;
     void encounterPicker.ask().then(() => {
       if (!this.alive || this.encounterName || !encounterPicker.on()) return;
       place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
-      this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
       const next = button(this, cx + 50, encounterY, 'NEXT', false, () => {
         this.stepEncounter(1);
       });
-      // The pad's way to the row (#316): the D-pad, its glyphs beside NEXT while the pad is the device.
-      this.encounterHint = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInkMuted });
-      this.encounterHint.place(cx + 50 + next.width + 6, encounterY + 2, 0);
+      const row = encounterRowLayout(cx, next.width, GLYPH_SIZE);
+      this.encounterName = label(this, row.nameX, encounterY + 4, '', Palette.uiInk);
+      // The pad's way to the row (#316): the D-pad, its glyphs flanking NEXT while the pad is the device (#350).
+      const glyph = (x: number): HintRow =>
+        new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInkMuted }).place(x, encounterY + 2, 0);
+      this.encounterHint = { left: glyph(row.leftGlyphX), right: glyph(row.rightGlyphX) };
+      this.encounterNext = { x: row.nextX, width: next.width };
       this.syncHints();
     });
 
@@ -334,11 +347,10 @@ export class StartScene extends Phaser.Scene {
     this.hintLines().forEach((items, i) => {
       this.hintRows[i]?.setItems(items).place(cx, HINT_PANEL_Y + HINT_PANEL_PAD + i * 14, 0.5);
     });
-    this.encounterHint?.setItems(
-      deviceStore.get() === 'gamepad'
-        ? glyphs([menuGlyph(MENU_BUTTONS.left), menuGlyph(MENU_BUTTONS.right)], this.padFamily)
-        : [],
-    );
+    const dpad = (index: number): HintItem[] =>
+      deviceStore.get() === 'gamepad' ? glyphs([menuGlyph(index)], this.padFamily) : [];
+    this.encounterHint?.left.setItems(dpad(MENU_BUTTONS.left));
+    this.encounterHint?.right.setItems(dpad(MENU_BUTTONS.right));
     const w = Math.max(...this.hintRows.map((r) => r.width)) + 2 * HINT_PANEL_PAD;
     this.hintPanel.clear();
     if (w <= 2 * HINT_PANEL_PAD) {
@@ -375,6 +387,18 @@ export class StartScene extends Phaser.Scene {
   /** The encounter START RUN plays, as the ENCOUNTER row has it; null while the row isn't drawn (playtests read it). */
   get encounter(): string | null {
     return this.encounterName ? currentEncounter(tuningStore.get()) : null;
+  }
+
+  /**
+   * The ENCOUNTER row as drawn, left to right (UI px, each part's left edge and width; playtests and the shots read
+   * it): the name, the left D-pad glyph, NEXT, the right D-pad glyph. A glyph is null while it isn't drawn (the device
+   * is not the pad); the whole is null while the row isn't drawn.
+   */
+  get encounterRow(): Record<'name' | 'next', { x: number; width: number }> & Record<'left' | 'right', { x: number; width: number } | null> & { y: number } | null {
+    const { encounterName: name, encounterHint: hint, encounterNext: next } = this;
+    if (!name || !hint || !next) return null;
+    const drawn = (r: HintRow): { x: number; width: number } | null => (r.width > 0 ? { x: r.container.x, width: r.width } : null);
+    return { name: { x: name.x, width: Math.round(name.width) }, left: drawn(hint.left), next, right: drawn(hint.right), y: name.y - 4 };
   }
 
   /**

@@ -286,7 +286,7 @@ taken from the rack, the Rations from the pack, the finds and the per-tide cap);
 settles nothing, as the M1 run did. Since Task 8 it has
 no weapon picker: the run takes the weapon chosen at the rack (§14). While the server's encounter picker is on (a
 development tool, off on staging unless set; [combat.md](combat.md) §9) the screen has an ENCOUNTER row: NEXT, or the
-pad's D-pad (right as NEXT, left back, its glyphs beside NEXT while the pad is the device; #316). For `ui.startGuardMs` (600, `controls.json`)
+pad's D-pad (right as NEXT, left back, its glyphs flanking NEXT while the pad is the device, left on its left and right on its right; #316, #350). For `ui.startGuardMs` (600, `controls.json`)
 after the screen opens, START RUN ignores Shift+Enter and the pad's Start / Options, so a double-tap of the Options
 that left the holding starts no run, and LOG OUT ignores Esc and Circle, so a double-tap of the Esc or Circle that
 left the holding does not end the session (#343); a press in that time is dropped, not queued, and a click or tap on

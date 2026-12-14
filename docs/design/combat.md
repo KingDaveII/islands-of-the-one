@@ -431,8 +431,8 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   - **Picking one** is a development and testing tool (David, 2026-12-11, #330): in the game an
     encounter belongs to a place and the player does not choose it. The picker is the start screen's
     ENCOUNTER row (NEXT steps through the names in the data's order, wrapping round; on the pad the
-    D-pad's right is NEXT and its left steps back, the two glyphs drawn beside NEXT while the pad is
-    the device, #316, [`controls.md`](controls.md) §5) and the F2 panel's `run.encounter` select. The choice is sent with the run's start (`RunStartRequest.encounter`),
+    D-pad's right is NEXT and its left steps back, the two glyphs flanking NEXT while the pad is
+    the device, the left one on its left and the right one on its right, #316, #350, [`controls.md`](controls.md) §5) and the F2 panel's `run.encounter` select. The choice is sent with the run's start (`RunStartRequest.encounter`),
     the server records it (`runs.encounter`) and replays the run with its own tuning playing that
     encounter, so the hashes still match. The client sends it only when it is not the default (absent
     means the default), so a default run's start still passes an older server's guard after a rollback.

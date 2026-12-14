@@ -176,7 +176,11 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
   (#246; nothing else on that screen reads either, [`accounts.md`](accounts.md) → Creation), the D-pad
   (left/right) steps through choices (the preset on the controls screen; on the start screen the
-  ENCOUNTER row while the server's encounter picker is on, right as its NEXT and left back, #316,
+  ENCOUNTER row while the server's encounter picker is on, right as its NEXT and left back, #316; the
+  two D-pad glyphs flank NEXT, the left one on its left and the right one on its right, 6 px from it, so the
+  place says the direction (ART, #344; #350: at 1× the two cells look alike side by side. The left glyph must
+  clear the widest encounter name by 2 px, tested in `encounterRow.test.ts`; a name too long for that is ART's
+  to solve, the fallback one row with the word BACK before the pair),
   [`combat.md`](combat.md) §9; with the picker off the start screen reads no D-pad. The start screen's
   pad is one function, `startPadPress` in `gamepad.ts`).
 
