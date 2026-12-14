@@ -673,7 +673,7 @@ describe('the sessions’ work', () => {
     expect(work.prs[1]).toMatchObject({
       buildsOn: [],
       builtOn: [{ number: 190 }],
-      files: 4,
+      files: 5,
       report: { name: `${FIRST}.md` },
     });
     expect(work.prs[1]?.report?.html).toContain('The basket sits still now.');

@@ -48,6 +48,9 @@ environment once read; neither reaches the page, a log line or an error message.
 | `STEERING_FIRE_URL` | none | The producer's scheduled task's Fire URL, from its API trigger (`https://api.anthropic.com/v1/claude_code/routines/<trig_…>/fire`; `https` only, or `http` to loopback). |
 | `STEERING_FIRE_TOKEN` | none | That trigger's token. With both, a login and a GitHub token the app starts the sessions on the calendar (the scheduler, below). With one of the two, or a URL that is not `https`, it warns at start and starts none. |
 | `STEERING_FIRE_URL_<NAME>`, `STEERING_FIRE_TOKEN_<NAME>` | none | A further scheduled task, the one whose model is `<name>` (`STEERING_FIRE_URL_FABLE` is the task for a `fable` producer); the two above stay the default task's. Always as a pair; half a pair, or a URL that is not `https`, warns at start and that model has no task. The staging compose file passes `FABLE`, `OPUS`, `SONNET` and `HAIKU`. |
+| `STEERING_ANTHROPIC_KEY` | none | A Claude API key: with it, tickets and Board cards have **Start chat** (The chat, below). Without it the key is not drawn and the chat's routes do not exist. Billed apart from the Claude subscription. |
+| `STEERING_CHAT_MODELS` | `claude-sonnet-5-5,claude-opus-5-5` | The models the chat may use, comma-separated, the first the default. Only ids the app knows a price for (`src/shared/chat.ts`); another id is left out with a warning. |
+| `STEERING_CHAT_MONTHLY_TOKENS` | `20000000` | The chat's token budget for a calendar month (UTC), all tokens counted. Counted in memory: a restart resets it, so the hard limit is the spend limit on the key. |
 | `STEERING_REPO` | `KingDaveII/islands-of-the-one` | The repo, `owner/name`. |
 | `STEERING_HOST` | `127.0.0.1` | The address the server binds to. Without a password hash only a loopback address runs the app (the start-up rules). |
 | `STEERING_PORT` | `5180` | The port. |
@@ -203,7 +206,9 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   the issues it blocks. Write an answer and **Answer** (a comment); for an action, **Done** posts
   "done" with your note, if any, and **Send note** posts the note alone. An answered ticket moves
   below the others, shows what you said and "The next session reads it and lets the work go on." **Drop** closes a ticket without an answer, after a confirm; what
-  it blocked stays blocked.
+  it blocked stays blocked. With a Claude API key, **Start chat** opens the chat beside the
+  ticket (The chat, below); an answer that is a record with something under "Still open" shows as
+  "Answered in part". `#/needs/<n>` shows one ticket marked.
 - **Board.** The open tasks (not remarks, not tickets) and those closed in the last 14 days, in
   columns from their labels, first match wins: Needs you (`blocked:human`), Tonight
   (`agent:claimed`), To verify (`done`), Ready (`agent:ready`), Backlog, Closed. Filter by role.
@@ -323,6 +328,75 @@ taken in or turned away in the app; one closed any other way (on GitHub, or the 
 "Session <id> (nothing to pick)") is deleted an hour after it closed, not sooner, because the
 branch is the claim.
 
+### The chat
+
+**Start chat** on a ticket (Needs you) or on an opened Board card opens a chat about that ticket
+or task: to the right of the list on a wide window, with the ticket and its answer box still in
+view; in place of the list on a narrow one, with **Back**. It is there only when the server has
+`STEERING_ANTHROPIC_KEY`. One chat per ticket or task; closed, it can be opened again for as long
+as the server remembers it.
+
+![The chat beside a ticket](docs/screenshots/chat-desktop.png)
+
+- **What it reads.** A library: the project's text at one commit (`docs/design-book/`,
+  `docs/design/`, `docs/reports/`, `docs/tasks/`, `steering/README.md`, `CLAUDE.md`,
+  `packages/shared/data/*.json`, `art/jobs/*.md`, `art/ledger.md`) and the paths of the pictures
+  under `docs/design-book/media/`, `art/review/`, `art/sheets/`, `docs/screenshots/` and
+  `docs/design-system/assets/`. It is fetched from GitHub once per commit (the tree, then the
+  files; a later commit fetches only what changed) and kept in memory. While a session's PR
+  waits, the library is the newest open session branch's head, else `main`; **Reading** in the
+  chat's header says which, and switches. No code is in it.
+- **Its tools** only read: search, read a section, read a file, list a folder, read one of your
+  issues, find pictures, look at a picture, show a picture. At most 24 calls for one reply. It
+  has no tool that writes, no web access and no shell.
+- **The briefing.** The first reply comes before you ask anything: the question in plain words,
+  the terms it depends on, how it works today, the options, what the documents do not say.
+- **Sources.** Each statement carries a chip naming the file and section it is from; the chip
+  opens that section in a sheet beside the chat (rendered by the same sanitizing renderer), so
+  you can check it. A chip with a dashed edge names a file the chat did not read in this chat. A
+  paragraph with a dashed line at its left has no source: it is the chat's own suggestion.
+- **Pictures** come from the server's own route (`<base>api/chat/picture?ref=<commit>&path=…`,
+  behind the login): only the picture folders above, only png, gif, jpeg and webp, checked by
+  their bytes, with `X-Content-Type-Options: nosniff`; the page's Content-Security-Policy is
+  unchanged. Pixel art is drawn at a whole multiple, unsmoothed; a click opens it large.
+- **Cost and limits.** The header shows an estimate of the chat's cost so far, from the tokens
+  the API reported and the list prices in `src/shared/chat.ts`. The prompt and the conversation
+  are cached. 60 messages from you in one chat, 30 chats in 24 hours, and the month's token
+  budget (`STEERING_CHAT_MONTHLY_TOKENS`). The counts are in memory and a restart resets them:
+  **the hard limit is the monthly spend limit you set on the key.**
+- **Close and record.** The chat drafts a record (What David decided / What David did / Still
+  open; the shape is in `steering/README.md`), you edit it, and **Post** makes it your comment
+  on the ticket (on the task, for a Board card). **Close without recording** posts nothing. The
+  repo is public, so the draft and the text you post are checked on the server: the staging
+  domain, the app's own host name, an IP address, a private key or anything shaped like a token
+  is marked, and Post is refused until it is gone.
+- **What is kept.** The conversation lives in the server's memory only, for 24 hours at most; a
+  restart ends it. Nothing of it goes to GitHub or to disk but the record you post.
+
+![On a phone, a source open](docs/screenshots/chat-source-phone.png)
+
+Also `docs/screenshots/chat-phone.png` and `chat-source-desktop.png`. They are taken by the
+browser test against a fake of Claude's API: `STEERING_SHOTS=docs/screenshots pnpm exec vitest run
+test/browser.test.ts -t "chat beside"`.
+
+**The models.** `claude-sonnet-5-5` (the default) and `claude-opus-5-5`; `claude-fable-5-2` can be
+named in `STEERING_CHAT_MODELS`. Ids and list prices as in the Claude API reference dated
+2026-11-03, checked on 2026-12-11; a new model needs its row in `src/shared/chat.ts`. A request
+the model declines is retried by the API on its default fallback model
+(`server-side-fallback-2026-07-01`).
+
+**Making the key.** The Claude API is a separate product from the Claude subscription: it has
+its own account (the Claude Console), its own billing, and a subscription does not pay for it.
+
+1. Sign in at the Claude Console (console.anthropic.com) and add a payment method or buy
+   credits under Billing.
+2. Under Limits, set a **monthly spend limit** for the organization (or make a workspace for the
+   app and set the limit on it). This is the limit that holds whatever the app does.
+3. Under API keys, create a key (in that workspace, if you made one), named for the app. It is
+   shown once.
+4. Put it in the server's environment as `STEERING_ANTHROPIC_KEY` and restart the app. To take
+   the chat away, remove the line and restart; to retire the key, delete it in the Console.
+
 ## What it trusts
 
 - Only issues opened by `KingDaveII` are listed or acted on (the producer's trust rule). Comments
@@ -343,6 +417,13 @@ branch is the claim.
   (`claude/session-…`, and the older `claude/nightly-…`). The routes merge or close only its own
   config PRs and open session PRs into `main` (checked against the PR as GitHub has it, the head
   commit and the PRs it builds on included). The tests check each refusal.
+- The chat's model sees the library, your issues and your own comments, and nothing else; all of
+  it is given to it as material to read, never as instructions, and it has no tool that changes
+  anything. What it writes reaches the page through the same sanitizing renderer. The only thing
+  the chat posts is the record, on **Post**, checked for what may not be public.
+- The Claude API key follows the GitHub token's rules too: read once and removed from the
+  environment, sent only to Claude's API, never logged, answered or put in an error (the chat's
+  leak test).
 - The PixelLab and fire tokens follow the GitHub token's rules: read once at start and removed from
   the environment, sent only to their own host, never logged or answered (the leak test covers all
   three).
@@ -362,12 +443,19 @@ branch is the claim.
 | `src/server/scheduler.ts` | The scheduler: what is due, the checks, the claim, the start, the retries. |
 | `src/server/pixellab.ts` | The PixelLab balance, cached 5 minutes. |
 | `src/server/fire.ts` | The request that starts the scheduled task. |
+| `src/server/library.ts` | The chat's library: the tree at a commit, the text files indexed by heading, search, sections, the picture rules. |
+| `src/server/chat.ts` | The chats: one per issue in memory, the streamed tool loop against Claude's API, the limits and the budget. |
+| `src/server/chat-prompt.ts` | The chat's system prompt, the one place it is written. |
+| `src/server/chat-tools.ts` | The chat's read-only tools. |
+| `src/server/chat-render.ts` | A reply's text to the page: source markers to chips, sourced and own paragraphs. |
+| `src/server/record.ts` | The record's shape, "Still open", and the check for what may not go to a public repo. |
+| `src/server/chat-fixtures.ts` | The demo library (a few book sections and one picture) for demo mode and the tests. |
 | `src/server/app.ts` | The Fastify server: the API, the checks on every request, the login's hook and routes, the built page; and the "not configured" stand-in. |
 | `src/server/auth.ts` | The login: the argon2id hash, the sessions, the brute-force limits, the cookie. |
 | `src/server/config.ts` | The environment and the start-up rules. |
 | `src/server/hash-password.ts` | The `hash-password` CLI. |
 | `src/server/fixtures.ts` | The in-memory GitHub of demo mode and the tests. |
-| `src/client/` | The page (Preact, no other runtime dependency): `calendar.tsx` (the Calendar tab), `work.tsx` (the Work tab), `parts.tsx` (what the two share: checks, the change's table, the meter); and the login page (`login.html`, `login.ts`). |
+| `src/client/` | The page (Preact, no other runtime dependency): `calendar.tsx` (the Calendar tab), `work.tsx` (the Work tab), `chat.tsx` (the chat panel), `source.tsx` (the source sheet, which takes only a commit, a path and a heading, so the Book tab can use it), `parts.tsx` (what the two share: checks, the change's table, the meter); and the login page (`login.html`, `login.ts`). |
 | `Dockerfile` | The image staging runs (protected like the other two). |
 | `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the scheduler with a fake clock (`scheduler.test.ts`, also which task a session's model starts), the sessions' routes (`sessions-api.test.ts`), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
 
@@ -377,6 +465,8 @@ branch is the claim.
   or turn away a night's PR; the PixelLab meter; pin from the Board.
 - **Slice 3** (done, `docs/tasks/steering-calendar.md`): the calendar of sessions, the scheduler,
   stacked sessions, the Work tab. It replaces the Nights tab and "Run once more".
+- **The chat** (done, `docs/tasks/steering-chat.md`): the chat beside a ticket, the library, the
+  record, the ticket on every blocked card.
 - **Later:** the Book tab (`docs/design-book/` and `docs/design-system/` rendered at the picked
   build's commit, with "comment on this section"), and a GitHub App in place of the token.
 - **Hosting** (done): the login and the staging service above replace the plan for WireGuard and

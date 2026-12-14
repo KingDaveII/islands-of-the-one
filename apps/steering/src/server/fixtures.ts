@@ -5,7 +5,9 @@
  * PRs with their checks, auto-merge and merging. Writes change only this process's memory;
  * nothing reaches GitHub.
  */
+import { createHash } from 'node:crypto';
 import type { CheckView } from '../shared/types.js';
+import { demoLibraryAhead, demoLibraryFiles } from './chat-fixtures.js';
 import { buildRemarkBody, buildTicketBody, PRODUCER_SIGNATURE } from './bodies.js';
 import type {
   AutoMergeResult,
@@ -94,6 +96,8 @@ export interface MemoryGitHub extends GitHub {
 /** The checks main requires, by their names (a new commit starts them, pending). */
 export const REQUIRED_CHECKS = ['check + build', 'e2e-smoke', 'guard'];
 
+const PICTURE_FILE_RE = /\.(png|gif|jpe?g|webp)$/i;
+
 /** A guard's refusal as a rejected promise, as the REST client gives it. */
 function refusal(check: () => void): Promise<never> | null {
   try {
@@ -157,6 +161,10 @@ export function createMemoryGitHub(
     const sha = state.branches[ref] ?? ref;
     return state.snapshots[sha]?.files ?? null;
   };
+  /** A picture's text here is its bytes in base64; every other file is its own text. */
+  const bytesOf = (path: string, content: string): Buffer =>
+    PICTURE_FILE_RE.test(path) ? Buffer.from(content, 'base64') : Buffer.from(content, 'utf8');
+  const blobSha = (bytes: Buffer): string => createHash('sha1').update(bytes).digest('hex');
   const nextNumber = (): number =>
     1 + Math.max(0, ...state.issues.map((i) => i.number), ...state.pulls.map((p) => p.number));
 
@@ -400,6 +408,28 @@ export function createMemoryGitHub(
 
     getFile(path, ref) {
       return Promise.resolve(filesAt(ref)?.[path] ?? null);
+    },
+
+    getTree(ref) {
+      const files = filesAt(ref);
+      if (files === null) return Promise.reject(new GitHubError('GET', '/git/trees', 404));
+      return Promise.resolve({
+        entries: Object.entries(files).map(([path, content]) => {
+          const bytes = bytesOf(path, content);
+          return { path, sha: blobSha(bytes), size: bytes.length };
+        }),
+        truncated: false,
+      });
+    },
+
+    getBlob(sha) {
+      for (const files of [state.files, ...Object.values(state.snapshots).map((s) => s.files)]) {
+        for (const [path, content] of Object.entries(files)) {
+          const bytes = bytesOf(path, content);
+          if (blobSha(bytes) === sha) return Promise.resolve(new Uint8Array(bytes));
+        }
+      }
+      return Promise.reject(new GitHubError('GET', '/git/blobs', 404));
     },
 
     listDirectory(path, ref) {
@@ -918,6 +948,7 @@ export function demoSeed(
   const [nothing, taken, first, second] = past;
 
   const files: Record<string, string> = {
+    ...demoLibraryFiles(),
     'steering/config.json': configText,
     [`docs/reports/${taken.id}.md`]: `# Session ${taken.id}\n\n## Summary\n\nOne task done (#172), one remark read (#181), one question for David (#186).\n\n## Tasks\n\n- **#172 Station tooltips**: they stack now. Playtest: open the holding, hover two stations.\n`,
     'docs/reports/README.md': '# Nightly reports',
@@ -998,6 +1029,7 @@ export function demoSeed(
     }));
   const firstFiles = {
     ...files,
+    ...demoLibraryAhead(),
     'apps/client/src/holding/basket.ts': 'export const basket = 2;\n',
     'apps/client/test/basket.test.ts': 'test\n',
     'packages/shared/data/lore.json': '{}\n',

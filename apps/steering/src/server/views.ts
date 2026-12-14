@@ -71,6 +71,7 @@ import {
   zoneOf,
 } from './steer.js';
 import { renderComment, renderFile } from './markdown.js';
+import { leavesOpen } from './record.js';
 import {
   boardColumn,
   isProducerComment,
@@ -185,6 +186,7 @@ export async function tickets(gh: GitHub): Promise<{ tickets: TicketView[]; unan
       answered: state.answered,
       answers: state.answers.map((c) => ({ createdAt: c.createdAt, html: renderComment(c.body) })),
       producerHtml: state.producer === null ? null : renderComment(state.producer.body),
+      inPart: leavesOpen(state.answers[state.answers.length - 1]?.body ?? ''),
     };
   });
   // Unanswered first, oldest first within each group.
@@ -244,7 +246,22 @@ export async function issueDetail(gh: GitHub, number: number): Promise<IssueDeta
   const comments = issue.comments > 0 ? await gh.listComments(number) : [];
   const trusted = comments.filter((c) => c.author === TRUSTED_AUTHOR);
   const kind = kindOf(issue);
+  const column = kind === 'task' ? boardColumn(issue.labels, issue.state) : null;
+  // A task that waits on David: the open ticket that lists it under Blocks, if one does.
+  let ticket: IssueDetail['ticket'] = null;
+  if (column === 'needs-you') {
+    for (const t of await trustedIssues(gh, { state: 'open', labels: [LABEL.ticket] })) {
+      const parsed = parseTicket(t.body);
+      if (!parsed.blocks.includes(number)) continue;
+      ticket = {
+        number: t.number,
+        askHtml: renderComment(parsed.ask === '' ? t.title : parsed.ask),
+      };
+      break;
+    }
+  }
   return {
+    ticket,
     model: kind === 'task' ? modelOf(issue.labels) : null,
     modelChoices: kind === 'task' ? choices : [],
     number,
@@ -254,7 +271,7 @@ export async function issueDetail(gh: GitHub, number: number): Promise<IssueDeta
     labels: issue.labels,
     open: issue.state === 'open',
     kind,
-    column: kind === 'task' ? boardColumn(issue.labels, issue.state) : null,
+    column,
     comments: trusted.map(commentView),
     hiddenComments: comments.length - trusted.length,
   };

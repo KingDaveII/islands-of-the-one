@@ -151,6 +151,25 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
     expect(await github.listDirectory('nope', 'main')).toEqual([]);
   });
 
+  it('the tree at a commit and a blob’s bytes (the chat’s library)', async () => {
+    const { github } = await start();
+    const tree = await github.getTree('main');
+    expect(tree.truncated).toBe(false);
+    const doc = tree.entries.find((e) => e.path === 'docs/design-book/game-design.md');
+    if (doc === undefined) throw new Error('no game-design.md in the tree');
+    expect(doc.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(Buffer.from(await github.getBlob(doc.sha)).toString('utf8')).toContain('# Game design');
+    expect(doc.size).toBe((await github.getBlob(doc.sha)).length);
+    const picture = tree.entries.find((e) => e.path.endsWith('art-09-husk-concept-sheet.png'));
+    expect(
+      Buffer.from(await github.getBlob(picture?.sha ?? ''))
+        .subarray(1, 4)
+        .toString('latin1'),
+    ).toBe('PNG');
+    // Only a blob's own name is asked for: never a path.
+    await expect(github.getBlob('../../contents/.env')).rejects.toThrow();
+  });
+
   it('pulls and checks: a missing Checks permission reads as unknown', async () => {
     const { github } = await start();
     const pulls = await github.listPulls('open');
@@ -165,7 +184,7 @@ describe('the REST client (github.ts) against a fake GitHub', () => {
       mergeable: true,
       mergeableState: 'clean',
     });
-    expect((await github.listPullFiles(189)).length).toBe(4);
+    expect((await github.listPullFiles(189)).length).toBe(5);
   });
 
   it('fails with the method, path and status only', async () => {
@@ -530,6 +549,7 @@ describe('the token never leaves the server', () => {
       pixellabToken: null,
       fire: null,
       fires: {},
+      chat: null,
       warnings: [],
     });
     expect(
