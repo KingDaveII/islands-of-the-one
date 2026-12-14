@@ -280,6 +280,20 @@ Husks (the Scriptorium calls them qliphoth, "shells"): hollow, translucent, flak
 For each: idle frame, telegraph frame in #E0457B, hit frame with pixels chipping off, death frame where the core flares and a Sparkglass chip drops.
 ```
 
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/husks.py`). The Peeling and the Nutshell are the game's own sheets, shown as they ship. The Storm-Husk, the Cloud-Husk and the Fire-Husk (EN-01b) and the Glowing Shell are drawn from the Lore and the spec, not from the brief above; the Rind-Eel and the Mourning Husk have no spec and are not drawn.
+
+![Concept picture (script-drawn, not a shippable sheet): the Peeling as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, lunging and broken, and the dotted line of its Lunge (44 px).](media/husks-peeling.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Nutshell as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, with its outer shell broken and with both broken, and its Slam circle (40 px, pink).](media/husks-nutshell.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Storm-Husk beside the Kindled, spinning and stopped with its core out, and the Draw ring (72 px, dashed hollow-below, not pink) with the Whirl ring (36 px, pink) and the two Peelings it flings; the height is the concept's.](media/husks-storm-husk.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Cloud-Husk's bank beside the Kindled (64 px across, as the text says; the proposed data's fogRadiusPx 64 is twice that), the glint, the core with the fog blown away, and the Strike line (90 px, pink, over the fog).](media/husks-cloud-husk.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Fire-Husk beside the Kindled, shrinking in three stages to a bare core, and the Scorch cleave (90 degrees, 40 px) with the Burst ring (60 px), both pink; the 14 s clock ring has no look yet and is not drawn; the height is the concept's.](media/husks-fire-husk.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Glowing Shell beside the Kindled, unstruck with the stand-down mark, and the 4 slivers it drops broken; it has no spec yet (no weight, size or attack), so no telegraph is drawn and the size is the concept's.](media/husks-glowing-shell.png)
+
 ### EN-02 The Unwritten
 
 ```
@@ -354,6 +368,28 @@ Nightmares of sleeping giants: wrong-scale things.
 - Mahaway (mini-boss): a winged giant carrying stone tablets between Sleeper shards.
 Also a "re-dream" variant of each: same silhouette, mutated (extra limb, swapped scale, inverted colors).
 ```
+
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/dream_spawn.py`). Every figure casts two dream-night shadows that fall different ways; the engine draws them, a sheet bakes none. The Hungerling's 26×24 and the Gardener's 44 px are the targets already set; the spec gives the Tablet-Wraith, the Mahaway and the Dream-lord a weight and a radius only, so their heights (30, 44 and 87 px) are the concept's, and so are the Mahaway's night-blue wings. No letters are drawn (streaks and scratches on the tablets), and the re-dream variants are not drawn (the four mutations are engine tints and a scale, EN-04b). The Dream-lord is the template, shown as the Unnamed Child, whose fight the template is (Lore 6.6.4); the Last Gardener and the Washed Scribe wait for the Pillar dungeon pass.
+
+![Concept picture (script-drawn, not a shippable sheet): the Hungerling beside the Kindled, waiting and with its jaw drawn pink for the Bite, and the 14 px eat ring round dropped glass (not pink); Bite has no ground shape in the spec.](media/dream-spawn-hungerling.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Hungerling beside the Kindled, waiting and with its jaw drawn pink for the Bite, and the 14 px eat ring round dropped glass (not pink); Bite has no ground shape in the spec.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Felled Gardener beside the Kindled, large, and the Prune half disc (180 degrees, 36 px, pink) with a bed growing, in its last second and in bloom (20 px).](media/dream-spawn-felled-gardener.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Felled Gardener beside the Kindled, large, and the Prune half disc (180 degrees, 36 px, pink) with a bed growing, in its last second and in bloom (20 px).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Tablet-Wraith beside the Kindled, its five steps of washing away, and the Cast's fan of three tablets (24 degrees, 150 px) with the 110 px and 70 px distances; the height is the concept's.](media/dream-spawn-tablet-wraith.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Tablet-Wraith beside the Kindled, its five steps of washing away, and the Cast's fan of three tablets (24 degrees, 150 px) with the 110 px and 70 px distances; the height is the concept's.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Mahaway beside the Kindled, with and without his tablet layer, and the Dive line (120 px), the five Tablet rain circles (14 px) and the three tablet stacks; the height and the wings' look are the concept's.](media/dream-spawn-mahaway.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Mahaway beside the Kindled, with and without his tablet layer, and the Dive line (120 px), the five Tablet rain circles (14 px) and the three tablet stacks; the height and the wings' look are the concept's.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Dream-lord template, shown as the Unnamed Child (Lore 6.6.4), beside the Kindled, at rest and yawning, and the Yawn cone (90 degrees, 100 px), the three Reach circles (36 px) and its three Hungerlings; the height is the concept's.](media/dream-spawn-dream-lord.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Dream-lord template, shown as the Unnamed Child (Lore 6.6.4), beside the Kindled, at rest and yawning, and the Yawn cone (90 degrees, 100 px), the three Reach circles (36 px) and its three Hungerlings; the height is the concept's.*
 
 ## World bosses: the Three Withheld
 
@@ -634,6 +670,10 @@ Hour two, plus the three held scenes revised under Game design's interaction mod
 ![Glowing Shell, Unpicked Veil-strip, Lost sack, the bell with no clapper, Ration, Catch; tiles rachav sheket chalom; the Shamur with one to three stitch-rows; the two-word plot seal and the carried shell; the shell slot, the Catch ability slot with its seal word, tooltips](media/art-42-glowing-shell-unpicked-veil-strip-lost-sack-the.png)
 
 **CV2-I01 Hour-two items.** Lore §16.1, §4.5. The Ration reuses the CV1 consumable icon. The Catch icon carries no letters; חכה is the label beside the slot. The Shamur's example Name is כוכב. The rim-band Writ is shown as the full WritBar; a rim state on the Writ tablet is a pending DS addition.
+
+**The Glowing Shell as built (2026-12-14, #359).** The concept sheet's "shell slot" outside the pack is retired: the Shell is an item of kind lore that takes one pack slot of its own (GAME DESIGN's ruling on #357; Game design, Carrying a Glowing Shell out whole), so no slot asset is drawn. What exists instead, hand-drawn in code after the Husk concept (a barrel of pearl lit through its whole body): the 16 px item icon `glowing-shell` (`art/clean/item-icons/icons.py`; it joins the item-icons sheet with the item), the pickup standing in a room `prop-glowing-shell` (22 × 24 px, six frames of a slow turn) and the bare cell it leaves, `prop-glowing-shell-bare` (a shallow hollow and two flakes of pearl). How a pickup reads against the floor is `docs/design/readability.md` §2f. The "carried shell" (the Kindled holding it) is still only the concept.
+
+![The Glowing Shell as built, on the cave floor (top) and on the shaded floor (bottom): the Kindled for scale, the pickup's six frames and the bare cell at 1× and at 2×, then frame 0 and the bare cell at 6× with the item icon on a lit and on a sunken slot](media/glowing-shell-pickup.png)
 
 ![Toasts: the seven kinds plus the five-minute bell warning; the While you were away card; Herald subtitles traced, partly resolved and fully inked with the dotted plain line under; the waymark small print; the interact prompts for the seven verbs (Look, Talk, Use, Work, Board, Sign, Take)](media/art-43-toasts-the-seven-kinds-plus-the-five-minute-bell.png)
 
@@ -1013,7 +1053,7 @@ Sizes: everything dated before 2026-10-15 is concept or M1 art at 16×24. Produc
 | CV2-ENV-07 | Malkhut hub plan: five terraces, services placed | M4 (UI-04 hub) | Prototype ready | [Concept v2 · Hour two](https://claude.ai/artifact/7276t2ZiUc5rpWaJ1xyfVK) | 2026-10-11. Overhead plan at 480×400, 18 numbered services per Game design City services and Lore §17.1, with the legend and verbs on the board. Assumptions: Kallistos's reading-boat is moored below the Wet House (13); the Weighing's open hall and the Weigh-House are two markers (9, 10). ENV-07's location-art brief (the painted view) stays Prompted. |
 | CV2-P01…P10 | Places, hour two: holding after a day, the chart, the second cave (3 rooms), small Hollow Storm, the Weighing, the Wet House, breakwater at five to the full, the lighting, the ebb, haze-bank and surfacing | M2–M4 | Prototype ready | [Concept v2 · Hour two](https://claude.ai/artifact/7276t2ZiUc5rpWaJ1xyfVK) | 2026-10-11. Lore §14.15–14.23. Fourteen 480×270 scenes as walkable spaces of the six kinds; images also placed beside each Lore scene. |
 | CV2-C01 | Hour-two cast: Puzur-Amurri (portrait), clerks, mason foreman, hearth-speaker, crier, Kesh in the bow | M4 | Prototype ready | [Concept v2 · Hour two](https://claude.ai/artifact/7276t2ZiUc5rpWaJ1xyfVK) | 2026-10-11. Only Puzur gets a portrait; the others are sprites. Open: whether the hearth-speaker needs a portrait for the lighting. |
-| CV2-I01 | Hour-two items: Glowing Shell, Veil-strip, Lost sack, the bell, Ration, tiles, Shamur 1–3, Catch seal, plot seal, shell slot, carried shell | M2–M4 | Prototype ready | [Concept v2 · Hour two](https://claude.ai/artifact/7276t2ZiUc5rpWaJ1xyfVK) | 2026-10-11. The Ration reuses c-ration. Open: a rim-band state on the Writ tablet (DS); the Catch icon carries no letters (seal word as the slot label). |
+| CV2-I01 | Hour-two items: Glowing Shell, Veil-strip, Lost sack, the bell, Ration, tiles, Shamur 1–3, Catch seal, plot seal, carried shell | M2–M4 | Prototype ready | [Concept v2 · Hour two](https://claude.ai/artifact/7276t2ZiUc5rpWaJ1xyfVK) | 2026-10-11. The Ration reuses c-ration. Open: a rim-band state on the Writ tablet (DS); the Catch icon carries no letters (seal word as the slot label). 2026-12-14 (#359): the "shell slot" is retired, the Shell takes one pack slot of its own (#357); the concept picture still shows it. Built: the item icon `glowing-shell`, `prop-glowing-shell` and `prop-glowing-shell-bare` (job `glowing-shell`); the carried shell is still concept only. |
 | CV2-U01 | Toasts, While you were away card, Herald partial-resolve subtitle, the interact prompt | M1–M4 | Prototype ready | [Concept v2 · Hour two](https://claude.ai/artifact/7276t2ZiUc5rpWaJ1xyfVK) | 2026-10-11. DS v13 adds Prompt, Toast and Inscription resolved. Engine spec for MAIN: toast 3 s, two deep, bottom left above consumables; prompt within \~1 tile or on hover; Herald subtitle resolved letters from the cipher leaves. |
 | AS-01 | Controller glyph sheet (engine): controller-glyphs-12px.png + .json, 44 cells | M1 task 3 | Prototype ready | [Design system v14, assets/Icons; project files](https://claude.ai/artifact/RBtKRQ5gmdj76MLCM4fPAt) | 2026-10-12. Working rule 8: in the repo on branch art/m1-ui-fx, draft PR #9 (packages/shared/assets/). Test for MAIN: every cell in the JSON lies on the 12 px grid inside the PNG, pixels only transparent and white. DualSense, Xbox, keyboard caps, mouse. Touch has no glyphs (its buttons are drawn on screen). |
 | AS-02 | Hookblade effect sheet (engine): hookblade-fx.png + .json (chain link, taut link, hook, set hook, spark ×3) | M1 task 3 | Prototype ready | [Design system v14, assets/Icons; project files](https://claude.ai/artifact/RBtKRQ5gmdj76MLCM4fPAt) | 2026-10-12. In the repo on branch art/m1-ui-fx, draft PR #9. Redrawn at B with the Kindled sheet (links 5 px, one per 32 px; the hook 8 px; the spark 3→5 px). The JSON carries the charge\_spark anim (12 fps, hold last) and the chain spacing (16 px). Tint at draw time. |

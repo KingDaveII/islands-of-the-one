@@ -169,6 +169,10 @@ combat sheet, `kindled-ash`, for every Remembrance: the other combat sheets wait
 | `death` | 4 | 10 | no | |
 | `drop` | 1 | — | hold | |
 
+### An enemy with no sheet yet (ART, #380)
+
+A kind without a sheet (today the Scratcher) is drawn by the engine's stand-in, by the rules in [`readability.md`](readability.md) §2e: tokens only, whole-body pink through the wind-up, the spawn ring without the Husks' core dot, no poses beyond the resting one and the wind-up. A stand-in is not a sheet and follows none of §2–§6; when the kind's sheet lands it replaces the stand-in whole, and the kind's animation list is written here then. The stand-in's drawing is not a model for the sheet: the concept picture in the book is.
+
 ### NPCs (`npc-<name>`, G1.2b)
 
 | Name | Frames | fps | Loop | Facings |
@@ -288,6 +292,22 @@ magnet motion, `idle` looping on the client clock, with a grounding shadow by th
 (`drawPickup` in `world.ts`), the same pattern as the chest before #61. `window.__iot.pickups()` says which draws and
 reads the frames; the tests use the fixture `packages/shared/test/fixtures/prop-sparkglass.*` (made by the `.py`
 beside it; it never ships) for both paths.
+
+#### The Glowing Shell pickup (`prop-glowing-shell`, `prop-glowing-shell-bare`; ART, #359)
+
+Two props without a table, so `idle` alone each, on the 64×64 prop cell, origin (32, 54), drawn by
+`art/clean/prop-glowing-shell/shell.py` (no generations) and built from `art/sheets/prop-glowing-shell.json` and
+`prop-glowing-shell-bare.json`:
+
+| Sheet | `idle` | The drawing | Shadow |
+|---|---|---|---|
+| `prop-glowing-shell` | 6 frames at 3 fps, looping | the Shell, 22 × 24 px: columns 21–42, rows 30–53, its foot on the soles row; only the staves move | the prop rule's (18 × 6) |
+| `prop-glowing-shell-bare` | 1 frame, held | the bare cell: a hollow 14 × 6 px, columns 25–38, rows 48–53, and two flakes at columns 19–20 and 45–46 | none (flat, part of the floor) |
+
+Both stand on the same origin, so the bare sheet replaces the Shell in place. The bare sheet has no outline on purpose
+(its report lists every edge pixel as an outline gap). How a pickup reads is [`readability.md`](readability.md) §2f.
+Neither sheet is in `SPRITE_SHEET_NAMES` or `OPTIONAL_SPRITE_SHEETS` yet: the client does not load them until #377
+names them (the sheet test already checks both, as it does every sheet on disk).
 
 #### The chest (`prop-chest`, G1.5f)
 

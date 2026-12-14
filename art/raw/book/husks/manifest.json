@@ -1,0 +1,498 @@
+{
+ "job": "book-husks",
+ "issue": 395,
+ "date": "2026-12-14",
+ "session": "2026-12-14-0645",
+ "purpose": "book pictures of the Husks: each alone and in the place it is met beside a Kindled, a line-up and a shell-reef; raw 1x outputs, nothing cleaned",
+ "prompts": "the first prompt of every shot is in art/jobs/book-husks.md (shot table) and under planned_prompts here; a retake's changed wording is in its 'reworded' field",
+ "parameters": {
+  "create_image_pixen alone": "256x256, no_background=true, view=low top-down, outline=single color outline, detail=highly detailed",
+  "create_image_pixen place": "384x216 (shell-reef 640x360), no_background=false, view=side (glowing-shell-place b: high top-down), detail=highly detailed",
+  "create_image_pro": "344x192, no_background=false, palette = the 28 colours of art/jobs/book-art-costs.md, palette_name='dusk clay and brass, 28 colours'"
+ },
+ "downloaded_as": "get_image returns the picture inline and the MCP client saves it as a 1x PNG; those files were copied byte for byte. No image was passed in; no API call from Bash.",
+ "contact_sheet": "contact.png: every picture at 1x, the shot name and verdict under each; shell-reef is shown as a centre crop",
+ "generations_total": 48,
+ "task_limit": 50,
+ "balance_before": 1601,
+ "balance_after": 1465,
+ "balance_note": "other book-art tasks spent on the same account meanwhile",
+ "no_spec": [
+  "rind-eel-alone",
+  "rind-eel-place",
+  "rind-eel-pier",
+  "mourning-husk-alone"
+ ],
+ "planned_prompts": {
+  "lineup": "line-up on a plain pale lavender floor, seven things left to right standing on one ground line: first a small hooded person with dark clay skin in a slate-grey tunic, for scale; then a hand-sized curled flake of pale shell, a loose spiral curl with a tiny light inside; then a round armoured pale shell like a giant walnut, chest high and wider than the person, with a diagonal crack and a light inside; then a spinning spiral whirl of pale shell flakes as tall as the person; then a low wide bank of pale grey fog with one glint of light inside; then a pale shell shaped like a flame curling inward on itself, with embers on its edges and a light in its hollow centre, as tall as the person; last a smooth translucent egg-shaped shell glowing cream through its whole body, knee high. Every shell pale pearl-grey with a dark outline and one cream light. No text, no letters.",
+  "peeling-place": "scene inside a low cold cave chamber whose pale walls curve up and over in long regular smooth ridges like the inside of a ribcage: a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain stands on the dark floor facing a swarm of eight hand-sized curled flakes of pale grey shell that skitter on their edges toward the pouch at the belt, each a loose spiral curl like a wood shaving with one tiny bright cream point of light inside; dim cool lavender light. No text, no letters.",
+  "peeling-alone": "one small creature only: a single curled flake of broken shell rolled into a loose spiral like a wood shaving or a curled dry leaf, hand-sized, thin, hollow and translucent, standing on its edge, its rim chipped and flaking; one tiny bright warm cream point of light glowing inside the curl; it is only shell and one light. Pale pearl-grey shell with a dark outline, light from the top left. No text, no letters.",
+  "nutshell-alone": "one creature only: a heavy round armoured shell like a great pale walnut, wider than it is tall, thick plates with fine vertical ridges; one long diagonal dark crack across its front through which a second smaller smooth shell shows inside, and one small bright cream point of light deep within that; flakes chipping off the edge of the crack; it is only shell and one light. Pale pearl-grey shell with a dark outline, light from the top left. No text, no letters.",
+  "nutshell-place": "scene inside a dark rock cave with pale rib-like ridges in its walls and scratches on the floor: a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain faces one heavy round armoured pale shell like a giant walnut, as high as the person's chest and wider than the person, split by a diagonal dark crack that shows a second shell and one bright cream light inside; shell flakes on the floor; dim cool lavender light. No text, no letters.",
+  "glowing-shell-alone": "one object only: a smooth whole egg-shaped shell of translucent pale pearl, the size a person carries in both arms, lit softly from inside through its whole body with warm cream-yellow light, faint vertical bands showing through, calm and uncracked, a soft glow on the ground under it. Dark outline. No text, no letters.",
+  "glowing-shell-place": "scene inside a warm quiet cave room: on a raised round floor of pale stone a huge open hand is painted in dark ochre; at the centre of the painted palm rests a smooth whole egg-shaped shell of translucent pearl, the size a person carries in both arms, glowing softly cream-yellow through its whole body and lighting the floor around it; a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain kneels at the edge of the raised floor looking at it, the blade lowered; pale rib-like ridges in the dark walls. No text, no letters.",
+  "storm-husk-alone": "one creature only: a whirlwind made of flakes of pale pearl-grey shell, three curved arms of shell plates wound into one tight spinning spiral like a pinwheel, as tall as a person, small flakes thrown off its rim, a dim lavender eye at the centre of the spiral; it is only shell. Pale pearl-grey shell with a dark outline, light from the top left. No text, no letters.",
+  "storm-husk-place": "scene in a roofless ruin of broken pale stone walls on a bare black rock island: a whirlwind of pale pearl-grey shell flakes as tall as a person, wound into one spinning spiral, pulls dust and loose flakes in toward itself along the ground; a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain leans back against the pull, the hood and tunic blown toward the whirl; two small curled shell flakes fly outward from it; beyond the walls a flat bank of softly glowing pale lavender cloud, even shadowless lavender light. No text, no letters.",
+  "cloud-husk-alone": "one thing only: a low drifting bank of pale grey fog made of fine shell dust and tiny flakes, wide as a cart and waist high, heaped in soft rounded lobes, darker lavender underneath; deep inside it one small bright cream glint of light like a star. Light from the top left. No text, no letters.",
+  "cloud-husk-place": "scene inside a dark cave room, half of it hidden by a drifting bank of pale grey fog of shell dust that fills the right half of the room from floor to roof; inside the fog one small bright cream glint of light; one small curled flake of pale shell crawls out of the fog's edge; a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain stands at the left with the blade raised, watching the glint; pale rib-like ridges in the walls, dim cool lavender light. No text, no letters.",
+  "fire-husk-alone": "one creature only: a pale pearl-grey shell shaped like a flame that curls inward on itself, its pointed tongues of shell folding in toward its centre like a closing bud, as tall as a person, small orange embers glowing along its cracked edges, a dark round hollow in its middle holding one bright cream square of light; it is only shell, embers and one light. Pale pearl-grey shell with a dark outline, light from the top left. No text, no letters.",
+  "fire-husk-place": "scene inside a dark stone vault of a ruin: a pale pearl-grey shell shaped like a flame curling inward on itself, as tall as a person, orange embers along its cracked edges, one bright cream light in its dark hollow centre throwing warm light across the floor; shed flakes of shell lie in a ring around it; a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain circles it, blade ready; dim lavender light from a broken roof. No text, no letters.",
+  "rind-eel-alone": "one creature only: a long flat ribbon of mottled grey shell rind, segmented like strips of peeled bark, shaped like an eel, rising in an S curve, a dim line of pale cream light running along its whole length; it is only rind and light. Dark outline, light from the top left. No text, no letters.",
+  "rind-eel-place": "scene inside a cave chamber: the dark floor is split by long cracks that glow faintly pale lavender from below; three long flat ribbons of mottled grey shell rind, shaped like eels, each with a dim line of cream light along its length, rise swaying out of the cracks; a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain stands between the cracks, blade ready; pale rib-like ridges crowd close overhead. No text, no letters.",
+  "rind-eel-pier": "scene at the end of a short wooden pier on a small black rock island: a hooded person with matte dry dark grey-ochre clay skin with fine hairline cracks and calm dark eyes, in a dark slate-grey hooded tunic, holding a short hooked blade on a chain, the blade hung at the belt, hauls with both hands on a long fishing pole whose line runs down into a flat bank of softly glowing pale lavender cloud that fills the lower half of the picture; on the line a long flat ribbon of mottled grey shell rind shaped like an eel, with a dim line of cream light along it, thrashes up out of the cloud; even shadowless lavender light. No text, no letters.",
+  "mourning-husk-alone": "one creature only: a cracked hollow shell the height of a person, shaped like a standing cocoon of thin translucent pale pearl-grey shell; inside it a small human-shaped figure made of bright warm cream light with its arms spread, seen through the cracks and through the thin shell; flakes falling from it; it is only shell and the figure of light. Pale pearl-grey shell with a dark outline, light from the top left. No text, no letters.",
+  "shell-reef": "wide view of a reef of broken pale pearl-grey shell: heaped curved plates, ridges and hollow cups of giant cracked shell piled like coral into terraces, many small cream points of light glowing in its hollows like nests; it rises out of a flat bank of dim deep indigo cloud that fills the lower third of the picture; deep indigo emptiness overhead, the only light is the reef's own. No text, no letters."
+ },
+ "calls": [
+  {
+   "order": 1,
+   "tool": "create_image_pixen",
+   "file": "peeling-place-pixen-384x216-a.png",
+   "shot": "peeling-place",
+   "job_id": "3e689617-eb85-43d9-bcc7-4e5905329461",
+   "seed": 3952,
+   "generations_charged": 1,
+   "verdict": "FAILS the text: the Peelings came out as flat round discs with an eye-like centre, not curled flakes on edge. The rib-walled cave and the hooded clay Kindled are right. No lettering.",
+   "reworded": "",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 2,
+   "tool": "create_image_pixen",
+   "file": "peeling-alone-pixen-256-a.png",
+   "shot": "peeling-alone",
+   "job_id": "7f723c2c-156a-477e-b669-01e972b7464f",
+   "seed": 3953,
+   "generations_charged": 1,
+   "verdict": "Half right: a spiral curl of cracked pale shell with one light at its centre, but the words 'curled dry leaf' drew a real brown leaf inside it. No lettering.",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 3,
+   "tool": "create_image_pro",
+   "file": "lineup-pro-palette-344x192-a.png",
+   "shot": "lineup",
+   "job_id": "2aea45c1-5529-46df-af84-16eeeee599af",
+   "seed": 3951,
+   "generations_charged": 10,
+   "verdict": "MEETS the text: all seven in order, each shape as the concept pictures have it (curl, cracked round shell, whirl, fog bank, inward flame, glowing egg). Off: the Nutshell is taller than the Kindled (the sheet is 33 px to the Kindled's 45), the Storm-Husk is a standing funnel where the concept is a flat three-armed spiral, the Fire-Husk is mostly orange where the concept is pale shell with embers, and the Cloud-Husk's glint is missing. No lettering.",
+   "reworded": "",
+   "size": [
+    344,
+    192
+   ]
+  },
+  {
+   "order": 4,
+   "tool": "create_image_pixen",
+   "file": "peeling-alone-pixen-256-b.png",
+   "shot": "peeling-alone",
+   "job_id": "13287781-7785-4444-bb08-91d32b5df986",
+   "seed": 3954,
+   "generations_charged": 1,
+   "verdict": "MEETS the text: one curl of cracked pale shell, hollow, one cream light inside. Thicker and more ringed than the game's thin flake. No lettering.",
+   "reworded": "reworded: 'curled dry leaf' removed, 'a single thin flake ... curled into a loose open spiral like a wood shaving'",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 5,
+   "tool": "create_image_pixen",
+   "file": "nutshell-alone-pixen-256-a.png",
+   "shot": "nutshell-alone",
+   "job_id": "21971658-2d3e-406e-84cb-258eddc93b60",
+   "seed": 3955,
+   "generations_charged": 1,
+   "verdict": "MEETS the text: a round cracked outer shell, a second smooth shell inside the crack, one light. The light sits beside the inner shell, not inside it. No lettering.",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 6,
+   "tool": "create_image_pixen",
+   "file": "nutshell-place-pixen-384x216-a.png",
+   "shot": "nutshell-place",
+   "job_id": "292706f5-71b8-45d2-820f-d398044b4bad",
+   "seed": 3956,
+   "generations_charged": 1,
+   "verdict": "FAILS the text: the Kindled holds the shell on one arm like a shield; a beam of light from above; no light inside the crack. No lettering.",
+   "reworded": "",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 7,
+   "tool": "create_image_pixen",
+   "file": "peeling-place-pixen-384x216-b.png",
+   "shot": "peeling-place",
+   "job_id": "2bc9a7a7-76a2-43e7-9b22-593285d2deb5",
+   "seed": 3957,
+   "generations_charged": 1,
+   "verdict": "FAILS the text in one thing: the Peelings are curled shells with a light inside, but 'skittering' gave each little legs (seven, not eight). Cave ribs and the Kindled are right. No lettering.",
+   "reworded": "reworded: 'small thin flakes of broken pale grey shell, each curled into a loose open spiral like a wood shaving and standing on its edge'",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 8,
+   "tool": "create_image_pixen",
+   "file": "glowing-shell-alone-pixen-256-a.png",
+   "shot": "glowing-shell-alone",
+   "job_id": "aceb94ac-7870-4da0-820a-7fffd8739c2e",
+   "seed": 3958,
+   "generations_charged": 1,
+   "verdict": "FAILS in one thing: the egg is right (smooth, whole, lit through its whole body, faint vertical bands) but 'the size a person carries in both arms' drew two loose hands holding it. No lettering.",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 9,
+   "tool": "create_image_pixen",
+   "file": "glowing-shell-place-pixen-384x216-a.png",
+   "shot": "glowing-shell-place",
+   "job_id": "61be36e8-fa3c-4b1c-96dd-3f320a4654e5",
+   "seed": 3959,
+   "generations_charged": 1,
+   "verdict": "Half right: the raised pale floor, the glowing egg at the centre of the palm and the kneeling Kindled are there, but the Hand is a solid brown arm lying on the floor, not a painting, and the Kindled's skin is pale grey. No lettering.",
+   "reworded": "",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 10,
+   "tool": "create_image_pixen",
+   "file": "nutshell-place-pixen-384x216-b.png",
+   "shot": "nutshell-place",
+   "job_id": "8a098190-d0b8-427f-a660-50a5cacf0a68",
+   "seed": 3960,
+   "generations_charged": 1,
+   "verdict": "Mostly meets the text: the cracked round shell on the cave floor with light in the crack and flakes under it, the Kindled facing it with the hooked blade on its chain. Off: the shell is as tall as the Kindled (the sheet is 33 px to 45), and pixen added a second hooded figure in a lit doorway and built pillars, which no text has. No lettering.",
+   "reworded": "reworded: 'wide scene ... two full figures seen from a distance with the cave floor between them ... on the right, three steps away, resting on the cave floor'",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 11,
+   "tool": "create_image_pixen",
+   "file": "storm-husk-alone-pixen-256-a.png",
+   "shot": "storm-husk-alone",
+   "job_id": "5fe4f276-8033-48ff-849e-8423b74a8e14",
+   "seed": 3962,
+   "generations_charged": 1,
+   "verdict": "MEETS the text: arms of shell plates wound into one spiral, flakes thrown off the rim, a dim lavender eye, no core showing (it is spinning). It tapers to a point like a snail shell, which the concept's flat spiral does not. No lettering.",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 12,
+   "tool": "create_image_pixen",
+   "file": "storm-husk-place-pixen-384x216-a.png",
+   "shot": "storm-husk-place",
+   "job_id": "a0b7f06f-97f8-44ee-95a2-facb88521643",
+   "seed": 3964,
+   "generations_charged": 1,
+   "verdict": "MEETS the text: a whirl of flakes pulling dust in, the Kindled braced with the tunic blown toward it, a roofless ruin, lavender cloud beyond and no sun. Off: it is a tall weather funnel twice the Kindled's height (the spec's is a medium Husk, about person-high, a flat spiral in the concept), and the flung Peelings read as loose chips. No lettering.",
+   "reworded": "reworded: opens 'wide scene ..., two full figures seen from a distance'",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 13,
+   "tool": "create_image_pixen",
+   "file": "glowing-shell-alone-pixen-256-b.png",
+   "shot": "glowing-shell-alone",
+   "job_id": "5011585c-aa99-4f3f-86db-699f84cee3b2",
+   "seed": 3963,
+   "generations_charged": 1,
+   "verdict": "Weak: a smooth whole cream egg with faint bands, the concept's shape, but it reads as a plain egg; the light through the body and the glow under it are missing. No lettering.",
+   "reworded": "reworded: 'resting alone on the ground ... as big as a large melon' in place of 'the size a person carries in both arms'",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 14,
+   "tool": "create_image_pro",
+   "file": "peeling-place-pro-palette-344x192-c.png",
+   "shot": "peeling-place",
+   "job_id": "2a527509-4267-4f96-a200-2dbc44fa8189",
+   "seed": 3961,
+   "generations_charged": 10,
+   "verdict": "MEETS the text: the rib-walled chamber, a swarm of thin pale curls rolling on their rims toward the Kindled, each a loose spiral; hand-high beside the figure. Off: ten curls for the eight asked, the single light in each curl is hardly visible at this size, the Kindled's skin is mid brown and the tunic blue. No lettering.",
+   "reworded": "reworded for the pro tool: 'each rolling on its rim like a dropped coin' in place of 'skitter'",
+   "size": [
+    344,
+    192
+   ]
+  },
+  {
+   "order": 15,
+   "tool": "create_image_pixen",
+   "file": "cloud-husk-alone-pixen-256-a.png",
+   "shot": "cloud-husk-alone",
+   "job_id": "e181bb45-a6d2-422f-baba-070ba1a92c93",
+   "seed": 3965,
+   "generations_charged": 1,
+   "verdict": "Weak: a bank of rounded grey lobes with flecks, but it is a sky cloud cut off at the canvas edge, and 'a glint like a star' drew a literal five-pointed star in a pale disc. No lettering.",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 16,
+   "tool": "create_image_pixen",
+   "file": "fire-husk-alone-pixen-256-a.png",
+   "shot": "fire-husk-alone",
+   "job_id": "c47e848e-76a5-4872-af8e-9375470e40c9",
+   "seed": 3966,
+   "generations_charged": 1,
+   "verdict": "Half right: pale cracked shell with orange fire along the cracks and a dark hollow holding one cream square of light, as the concept has it; but the body is a sea-snail's conch, not a flame folding in on itself. No lettering.",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 17,
+   "tool": "create_image_pixen",
+   "file": "cloud-husk-place-pixen-384x216-a.png",
+   "shot": "cloud-husk-place",
+   "job_id": "a143e8e9-5a6b-49fe-a6a1-10a8666605e9",
+   "seed": 3967,
+   "generations_charged": 1,
+   "verdict": "MEETS the text: a bank of pale fog hiding half the room, one light inside it, a curled Peeling at its foot, the Kindled watching with the hooked blade on its chain. Off: the light is a wide moon-like glow where the text has a small glint, and the walls are cut brick, not the cave's ribs. No lettering.",
+   "reworded": "reworded: opens 'wide scene', the Peeling 'rolls' instead of 'crawls'",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 18,
+   "tool": "create_image_pixen",
+   "file": "glowing-shell-place-pixen-384x216-b.png",
+   "shot": "glowing-shell-place",
+   "job_id": "6a0d4fb5-0e1b-4126-a85f-d1112ab49965",
+   "seed": 3968,
+   "generations_charged": 1,
+   "verdict": "MEETS the text: a raised round pale floor, an open hand in ochre on it, the Shell whole and glowing at the centre of the palm, the Kindled kneeling at the edge with the blade laid down. Off: the Shell is half the Kindled's height (the concept's is about half that), and the hand is shaded a little like a relief. No lettering.",
+   "reworded": "reworded: 'a flat mural of one huge open hand painted in thin dark ochre paint, flat like a floor painting'; view high top-down",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 19,
+   "tool": "create_image_pixen",
+   "file": "fire-husk-place-pixen-384x216-a.png",
+   "shot": "fire-husk-place",
+   "job_id": "b78a0493-22a6-4979-a3d2-c6a31c770d51",
+   "seed": 3969,
+   "generations_charged": 1,
+   "verdict": "Half right: a pale shell with fire along its cracks, one light in a dark hollow, shed flakes around it, the Kindled circling in a stone vault. Off: the body is a conch twice the Kindled's height (a medium Husk is about person-high and is a flame folding inward), and a beam falls from the roof. No lettering.",
+   "reworded": "reworded: opens 'wide scene ..., two full figures seen from a distance'",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 20,
+   "tool": "create_image_pixen",
+   "file": "rind-eel-alone-pixen-256-a.png",
+   "shot": "rind-eel-alone",
+   "job_id": "35a024fd-a6f1-48d3-bd83-b4cb867daa39",
+   "seed": 3970,
+   "generations_charged": 1,
+   "verdict": "FAILS the text: 'shaped like an eel' drew a living snake with a head, eyes and scales; the text has a flat ribbon of rind with a dim light along it. The pale line along the body is there. No lettering. (No spec, #425.)",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 21,
+   "tool": "create_image_pixen",
+   "file": "rind-eel-place-pixen-384x216-a.png",
+   "shot": "rind-eel-place",
+   "job_id": "95bca737-1de9-44f4-9908-17e01f3b09a4",
+   "seed": 3971,
+   "generations_charged": 1,
+   "verdict": "FAILS the text: three giant serpents with heads and eyes, four times the Kindled's height. The glowing cracks in the floor and the Kindled between them are right; the roof has stalactites, not ribs. No lettering. (No spec, #425.)",
+   "reworded": "reworded: opens 'wide scene ..., full figures seen from a distance'",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 22,
+   "tool": "create_image_pixen",
+   "file": "mourning-husk-alone-pixen-256-a.png",
+   "shot": "mourning-husk-alone",
+   "job_id": "cadeb75f-affc-4d4c-bcd9-1bea6b7dfa92",
+   "seed": 3973,
+   "generations_charged": 1,
+   "verdict": "Half right: a cracked translucent shell with a human shape inside, arms spread. Off: the shell is a glass bell jar with a knob, and the figure is a pale body, not a spark of light. No lettering. (No spec, #425.)",
+   "reworded": "",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 23,
+   "tool": "create_image_pixen",
+   "file": "fire-husk-alone-pixen-256-b.png",
+   "shot": "fire-husk-alone",
+   "job_id": "b88ecd29-0a97-4e6c-99bd-4b51ac49c05a",
+   "seed": 3972,
+   "generations_charged": 1,
+   "verdict": "FAILS the text: 'like a closing tulip' drew an open flower on a stem with flames at the petal tips. The dark hollow with one cream square of light is as the concept has it. No lettering.",
+   "reworded": "reworded: 'a tall bud of thin cracked pale pearl-grey eggshell shaped like a single flame, its five curved pointed petals ... like a closing tulip' (to lose the conch)",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 24,
+   "tool": "create_image_pixen",
+   "file": "rind-eel-alone-pixen-256-b.png",
+   "shot": "rind-eel-alone",
+   "job_id": "89a345ba-61dc-4a5c-be31-7c0e27c2bd98",
+   "seed": 3974,
+   "generations_charged": 1,
+   "verdict": "MEETS what the text has: a long flat ribbon of mottled grey rind with a thin pale line of light along it, no head or eyes. One end curls to a stub like a tail tip; the line reads pale, hardly lit. Size and all else unsettled. No lettering. (No spec, #425.)",
+   "reworded": "reworded: 'a long flat limp ribbon of mottled grey rind, like a strip of peeled bark or a wide strap of dried kelp ... both of its ends ragged and torn'; the word eel removed",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 25,
+   "tool": "create_image_pixen",
+   "file": "rind-eel-place-pixen-384x216-b.png",
+   "shot": "rind-eel-place",
+   "job_id": "d81183c4-57cd-4b9c-bfc8-ed9d42eec4ad",
+   "seed": 3975,
+   "generations_charged": 1,
+   "verdict": "Mostly meets the text: the floor split by faintly glowing cracks, three flat ribbons with a line of light rising from them, the Kindled between, ribbed walls. Off: two ribbons run on into the roof as if they hang from it, they are twice the Kindled's height, and the Kindled's face is pale, not clay. No lettering. (No spec, #425.)",
+   "reworded": "reworded as the alone shot: ribbons of rind, the word eel removed",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 26,
+   "tool": "create_image_pixen",
+   "file": "mourning-husk-alone-pixen-256-b.png",
+   "shot": "mourning-husk-alone",
+   "job_id": "10c57b43-7b63-41b7-ab07-8447d3c8549e",
+   "seed": 3977,
+   "generations_charged": 1,
+   "verdict": "MEETS what the text has: a cracked hollow shell round a human-shaped figure of light with its arms spread, flakes falling. The shell is a plain egg and opaque (the family is translucent); its size beside a Kindled, its place and the whisper are not in the text and not drawn. No lettering. (No spec, #425.)",
+   "reworded": "reworded: 'a tall cracked hollow eggshell ... a small featureless silhouette of a person made only of glowing warm cream-yellow light, like a candle flame in the shape of a person'",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 27,
+   "tool": "create_image_pixen",
+   "file": "rind-eel-pier-pixen-384x216-a.png",
+   "shot": "rind-eel-pier",
+   "job_id": "96b1787f-5e74-430b-8938-5f420e72dd7f",
+   "seed": 3978,
+   "generations_charged": 1,
+   "verdict": "MEETS what the text has: a Kindled on a short pier over a bank of lavender cloud, a flat ribbon of grey rind on the line (deep-casting), no sun and no water. The ribbon's line of light is missing; the upper haze is grey, not lavender. No lettering. (No spec, #425.)",
+   "reworded": "ribbon wording as the retaken alone shot",
+   "size": [
+    384,
+    216
+   ]
+  },
+  {
+   "order": 28,
+   "tool": "create_image_pixen",
+   "file": "shell-reef-pixen-640x360-a.png",
+   "shot": "shell-reef",
+   "job_id": "d9f18018-7818-428a-b43c-73919811d082",
+   "seed": 3976,
+   "generations_charged": 1,
+   "verdict": "Half right: heaped hollow cups of cracked shell with lights in them like nests reads as a breeding reef. Off: 'like coral' drew real coral branches and sea-snail shells, and the far band reads as a dark sea under a clouded night sky (the Hollow has neither). No lettering.",
+   "reworded": "",
+   "size": [
+    640,
+    360
+   ]
+  },
+  {
+   "order": 29,
+   "tool": "create_image_pixen",
+   "file": "cloud-husk-alone-pixen-256-b.png",
+   "shot": "cloud-husk-alone",
+   "job_id": "140fc390-03bd-41d9-abd2-ff08e097f6f7",
+   "seed": 3980,
+   "generations_charged": 1,
+   "verdict": "Weak: whole in the picture, low and wide, one small cream light inside; but it is a ring of hard round pebbles round a dark pit, not a soft bank of fog. No lettering.",
+   "reworded": "reworded: 'whole inside the picture with empty space all round it: a low wide heap of pale grey fog resting on the ground ... one tiny bright cream point of light'; no outline parameter",
+   "size": [
+    256,
+    256
+   ]
+  },
+  {
+   "order": 30,
+   "tool": "create_image_pixen",
+   "file": "fire-husk-alone-pixen-256-c.png",
+   "shot": "fire-husk-alone",
+   "job_id": "bef72aff-0d6b-49d0-8ec4-95a844c2fe5b",
+   "seed": 3979,
+   "generations_charged": 1,
+   "verdict": "FAILS the text: a cracked egg with embers in the cracks and the cream square of light in a dark hollow, but the 'tongues' came out as two burning horns curling outward, which reads as a demon; the text has fire folding inward. No lettering.",
+   "reworded": "reworded: 'a tall hollow pale pearl-grey eggshell ... whose upper half has split into long pointed tongues shaped like flames that bend over and curl back down inward into its own open top'",
+   "size": [
+    256,
+    256
+   ]
+  }
+ ]
+}

@@ -48,13 +48,42 @@
     "art/clean/concepts/choirs.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
-        "art/clean/concepts/choirs.py": "d53759af22960abe4b07ae347410cd9faa0ffd6c23a506ed05abff60e4ce70f3"
+        "art/clean/concepts/choirs.py": "e440f3a2726cfe5c88ac0c71b3676e063b2023dadd7585dfd4b72276969ae808"
       },
       "writes": {
         "docs/design-book/media/choirs-cherub.png": "1e0f584722f3a6a59df762554790b5dbdf53254ecf77be81188e16983fd6a7dc",
-        "docs/design-book/media/choirs-malakh.png": "d6f6fb0e94a499b50bf7700b9451c3e7a41fd4ea37b35f8197b140627cc23c39",
+        "docs/design-book/media/choirs-malakh.png": "7c9cdbb7a827e558b23b741c5937cbca807f58ec946e27a329879418caea9cd3",
         "docs/design-book/media/choirs-ophan.png": "42814d2a138e95315b854decb86af166a6d8fb9da154f75ad6b75261b3a4f7af",
         "docs/design-book/media/choirs-seraph.png": "6d2a32df75a30bb7a2b7b4a427a78929470b1e5c705f2a37c15c54818c00a956"
+      }
+    },
+    "art/clean/concepts/dream_spawn.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/dream_spawn.py": "73dda3bca3f05f568c82d38be0225eccf173ece4099ca9597beb0d2b591f76fb"
+      },
+      "writes": {
+        "docs/design-book/media/dream-spawn-dream-lord.png": "f7bfa2275382039c5b05af3c965d2eec17c9fce872fbaf65e2f716e8aff5206f",
+        "docs/design-book/media/dream-spawn-felled-gardener.png": "5b3e5516fae0dedb0d9553dad1ba0c86b404000c685926b29f7a4dd2a28b5664",
+        "docs/design-book/media/dream-spawn-hungerling.png": "8f01e30c3b3f8b73289185b181e4aa9b78192c87b756e08332ac2ec5b9363e98",
+        "docs/design-book/media/dream-spawn-mahaway.png": "65a0cbf6b60339995b7476962bbdc792bbd2ec8b181f6b3261f69e0ff7ab9cc5",
+        "docs/design-book/media/dream-spawn-tablet-wraith.png": "85e50641a84f90ecb340010264dc6942e490240414f9d0198c2863f60f25c9ba"
+      }
+    },
+    "art/clean/concepts/husks.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/husks.py": "256f1d9a4be76aa70de8e039e6419756fccbe44b05f70d60bb85d049a9613a80",
+        "packages/shared/assets/sprites/husk-nutshell.png": "b302e26a68fd4d8c6072d51fce6ee5a743a32d5e2042504cefc1c82328fa73cf",
+        "packages/shared/assets/sprites/husk-peeling.png": "56dcb05f2ba6dc9be9d800e27dbc32507d0d6a3c68e24f3ed98b2ee4f796a6ee"
+      },
+      "writes": {
+        "docs/design-book/media/husks-cloud-husk.png": "19f2fea8811e88e40c96f28522602aa613841c36bed60fa54f18b9e9811879bd",
+        "docs/design-book/media/husks-fire-husk.png": "97fe9682d07153eaa1d3fc8a8a36412dbd682fe3bacbaedeef7f2546fe954645",
+        "docs/design-book/media/husks-glowing-shell.png": "674b0bbbf1d8f6920e9338c3f23f10e3122c30c7788273cd39b2d7b9915cbc74",
+        "docs/design-book/media/husks-nutshell.png": "aeefc45728b10784494cedc613a2e3aad44fd20c7697d581261b2da15cdde9ba",
+        "docs/design-book/media/husks-peeling.png": "389a322a50b76a498dc6a0e8f7810d6d7078f0b13e45c595b217f78bf11c4c0c",
+        "docs/design-book/media/husks-storm-husk.png": "78d527068f3d2a53f3f45f6bd207e4df5c1269309946c54ea73170ac8a052389"
       }
     },
     "art/clean/concepts/unwritten.py": {
@@ -70,13 +99,22 @@
         "docs/design-book/media/unwritten-veil-cutter.png": "fc94642f9611815fff082ff522c2bf53bafc8aaad8cfb9c1fdd4d51478f0ae4a"
       }
     },
+    "art/clean/controller-glyphs/dpad.py": {
+      "reads": {
+        "art/clean/controller-glyphs/dpad.py": "307eecfcd44fa1afdce146172ff63b7e164b5195de6c53a513a34f62810b3898",
+        "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
+      },
+      "writes": {
+        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
+      }
+    },
     "art/clean/controller-glyphs/key_r.py": {
       "reads": {
         "art/clean/controller-glyphs/key_r.py": "c72688e513168dd44223471ecaba365da157693528731e71e0d1e8e74e4bbdf6",
         "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
       },
       "writes": {
-        "packages/shared/assets/controller-glyphs-12px.png": "4adfe94ab1d03e00c5dd17721c920fe71eec514c4f69cfc204f4290ee0529000"
+        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
       }
     },
     "art/clean/controller-glyphs/touchpad.py": {
@@ -85,7 +123,7 @@
         "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
       },
       "writes": {
-        "packages/shared/assets/controller-glyphs-12px.png": "4adfe94ab1d03e00c5dd17721c920fe71eec514c4f69cfc204f4290ee0529000"
+        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
       }
     },
     "art/clean/field-ground/ground.py": {
@@ -228,7 +266,7 @@
     },
     "art/clean/item-icons/icons.py": {
       "reads": {
-        "art/clean/item-icons/icons.py": "3b9361da7c179d9f9074625b1e7975fd00ffc021d9b34b163b89079de4c626d5",
+        "art/clean/item-icons/icons.py": "15a999d35f658f84f090e1d18581b6658584eff08f0f02c45483ac6efc61ef8f",
         "packages/shared/data/items.json": "cf0858c9c52ae4482b467cbe5d2bb211bd5bcdfd8d51872424de7033d10de228",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },
@@ -1627,6 +1665,24 @@
         "art/clean/prop-chest/opening/frame-1.png": "dd4e4c132041cec8057b76f3581ec1318ce9141d760f3784767421e581c53858",
         "art/clean/prop-chest/opening/frame-2.png": "a492a0b487b801ce789c29fccb3accb9fb788e9180e40e37f7a339f5e5853946",
         "art/clean/prop-chest/opening/frame-3.png": "98b33f0c834c3721c417b953e85dbe5ad940999f9bf2bb884a5e89730d85dec9"
+      }
+    },
+    "art/clean/prop-glowing-shell/shell.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/prop-glowing-shell/shell.py": "0c0a275204df7441cec3139c5ca578159f6b3c162f1cfda1c99de41bb3996b2b",
+        "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
+      },
+      "writes": {
+        "art/clean/prop-glowing-shell-bare/idle/frame-0.png": "1e2b131e72fe59b0549b5f9c08de0cb04fe5b6e04864b9533fffe0034f1a47e9",
+        "art/clean/prop-glowing-shell/idle/frame-0.png": "118aeb68f0fcedc77d15289da71281bd7c3177bfbb407f3728e337b1e08f0480",
+        "art/clean/prop-glowing-shell/idle/frame-1.png": "a566ad833316b254f6c57f6fe35f4de825d642e35b14dd504bb10c721e45b663",
+        "art/clean/prop-glowing-shell/idle/frame-2.png": "778d994f2d114ba22d1adea302dc93baa377f1905f8eb6f43f95797ea740daab",
+        "art/clean/prop-glowing-shell/idle/frame-3.png": "9da50fa54f25cb2f0cf26ee7ecb11024d9cfd6f7fc644458c5aceb793ecddab3",
+        "art/clean/prop-glowing-shell/idle/frame-4.png": "296ba376d5da5cfb33874f3831e0261710cb5ba100960fa5772a707caeae83b6",
+        "art/clean/prop-glowing-shell/idle/frame-5.png": "afe22160fde935be37f6117c2ce72bc15d0927886a67accd01cbc7452eca9566",
+        "art/review/glowing-shell.png": "2bc54ad1194363818b7258df704e5ec76cb30fbabc55300ec1c43572c9793bc6",
+        "docs/design-book/media/glowing-shell-pickup.png": "2bc54ad1194363818b7258df704e5ec76cb30fbabc55300ec1c43572c9793bc6"
       }
     },
     "art/clean/prop-sparkglass/sparkglass.py": {

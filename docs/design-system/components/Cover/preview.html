@@ -4,6 +4,8 @@
 <head><link rel="stylesheet" href="../../tokens.css"><link rel="stylesheet" href="../bundle.css"><script src="../bundle.js"></script><meta charset="utf-8"><title>Cover</title>
 <style>
   html, body { margin: 0; }
+  /* The card is 960x288 by design. Narrower than that it is shown at half size (every measure is a multiple of 8, so all stay whole px; the tagline lands on Tiny5's 8px) instead of clipping. */
+  @media (max-width: 959px) { html { zoom: 0.5; } }
   body { width: 960px; height: 288px; position: relative; overflow: hidden; background: var(--hollow-light); }
   svg { position: absolute; left: 0; top: 0; shape-rendering: crispEdges; }
   .lav { fill: var(--hollow-lavender); } .dusk { fill: var(--hollow-dusk); } .deep { fill: var(--hollow-deep); }

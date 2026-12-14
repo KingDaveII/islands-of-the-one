@@ -5,7 +5,10 @@ top left). One per item in packages/shared/data/items.json, named by its id, in 
 The three Sparkglass grades read as a progression: the wild sliver a thin brittle shard, humming glass
 the same faceted chip as the Husks' drop and the pickup, deep glass a bigger stone with dark edges and a
 bright heart. Sealed gin is a round bead with the Concord's ring stamped in it (no letters). No
-husk-core anywhere: that colour is the Husks'.
+husk-core anywhere but on the Glowing Shell: that colour is the Husks', and the Shell is one.
+
+An icon may be drawn before its item ships (PENDING, below): its cell joins the sheet on the first rerun
+after the item's id is in items.json, since the content check refuses a cell no item has.
 
 Writes packages/shared/assets/item-icons-16px.png and item-icons.json.
 
@@ -23,7 +26,7 @@ K = {
     "G": "choir-gold", "B": "wheel-brass", "b": "wheel-brass-dark", "W": "watcher-bronze",
     "s": "sleeper-soil", "q": "sleeper-ochre", "i": "watcher-iron", "t": "watcher-stone",
     "D": "hollow-dusk", "v": "hollow-lavender", "u": "hollow-below", "d": "hollow-deep",
-    "n": "sleeper-night", "E": "wheel-eye",
+    "n": "sleeper-night", "E": "wheel-eye", "S": "husk-shell", "C": "husk-core",
 }
 S = 16
 
@@ -252,10 +255,37 @@ ICONS["keelmaul"] = [
     "................",
 ]
 
+# The Glowing Shell (#359; Lore 6.1, 14.17, 16.1; the concept docs/design-book/media/husks-glowing-shell.png): the same
+# barrel of pearl as the world sprite (art/clean/prop-glowing-shell/shell.py), lamp-sized, lit through its whole body:
+# husk-core under a husk-shell rim, two faint staves, a hollow-light tick top left, the pearl's lavender shade bottom
+# right. The only icon with husk-core. Pale all over, so it reads on a lit and on a sunken slot by its outline.
+ICONS["glowing-shell"] = [
+    "................",
+    ".....oooooo.....",
+    "...ooSSSSSSoo...",
+    "..oSLCCSCCSCSo..",
+    "..oLCCCSCCSCSo..",
+    ".oSLCCCSCCSCCSo.",
+    ".oSCCCCSCCSCCSo.",
+    ".oSCCCCSCCSCCvo.",
+    ".oSCCCCSCCSCCvo.",
+    ".oSCCCCSCCSCCvo.",
+    ".oSCCCCSCCSCvvo.",
+    "..oSCCCSCCSCvo..",
+    "..oSCCCSCCSvvo..",
+    "...ooSvvvvvoo...",
+    ".....oooooo.....",
+    "................",
+]
+
 ORDER = ["sealed-gin", "wild-sliver", "glass-chip", "deep-glass", "twisted-log", "black-stone",
          "streaked-stone", "grey-seeds", "pale-grain", "ration",
          "hookblade", "sling", "keelmaul"]
 # "ration" joined ORDER with the item in items.json (#204).
+
+# Drawn, waiting for their item: appended to the sheet after ORDER, in this order, once items.json has the id (then
+# `pnpm art:pin item-icons` and `pnpm art:build item-icons`; art:check asks for it, items.json's ids are pinned).
+PENDING = ["glowing-shell"]
 
 
 def rgb(name):
@@ -265,10 +295,11 @@ def rgb(name):
 
 def main():
     items = [it["id"] for it in json.loads((ROOT / "packages/shared/data/items.json").read_text())["items"]]
-    assert sorted(items) == sorted(ORDER), (items, ORDER)
-    img = Image.new("RGBA", (S * len(ORDER), S), (0, 0, 0, 0))
+    order = ORDER + [name for name in PENDING if name in items]
+    assert sorted(items) == sorted(order), (items, order)
+    img = Image.new("RGBA", (S * len(order), S), (0, 0, 0, 0))
     cells = []
-    for i, name in enumerate(ORDER):
+    for i, name in enumerate(order):
         rows = ICONS[name]
         assert len(rows) == S and all(len(r) == S for r in rows), name
         for y, r in enumerate(rows):

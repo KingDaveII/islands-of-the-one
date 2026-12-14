@@ -1,0 +1,348 @@
+{
+ "job": "book-art-costs",
+ "issue": 388,
+ "date": "2026-12-14",
+ "session": "2026-12-14-0645",
+ "purpose": "cost pilot for the book art tasks: each useful picture tool once on four subjects from the book; raw 1x outputs, nothing cleaned",
+ "palette_28": [
+  "#F4EFE6",
+  "#D9D2E9",
+  "#A99FC4",
+  "#5B5478",
+  "#2A2540",
+  "#F2B65A",
+  "#C9733A",
+  "#4A4E57",
+  "#7D8794",
+  "#3E5C7A",
+  "#A8743A",
+  "#C79A3E",
+  "#8A6420",
+  "#E9E4D4",
+  "#2F7F7A",
+  "#C98F78",
+  "#9C5B4A",
+  "#E3C29E",
+  "#24305A",
+  "#E8E2D6",
+  "#FFF4C7",
+  "#8C7F6E",
+  "#5E5448",
+  "#FBF8F0",
+  "#D8B24A",
+  "#F07A3A",
+  "#B5402E",
+  "#1C2147"
+ ],
+ "downloaded_as": "get_image / get_map_object / get_character return the picture inline and the MCP client saves it as a 1x PNG under its tool-results folder; those files were copied byte for byte. The character rotations came from the backblaze.pixellab.ai links get_character prints (no token). No image was passed in; no API call from Bash.",
+ "balance": {
+  "before_first_call": 1820,
+  "after_first_7_one_generation_jobs": 1813,
+  "after_15_cheap_jobs_minus_the_last_and_pro_flash": 1803,
+  "after_create_image_pro": 1793,
+  "after_create_character": 1791,
+  "after_last_call": 1790,
+  "measured_total": 30,
+  "task_limit": 30
+ },
+ "measured": "every generations_charged is the charged_generations of the job where the tool reports one (get_image) and agrees with the balance: 1820 -> 1813 (seven 1-generation jobs) -> 1803 (pixen 640x360, pro flash 6, three 1-generation jobs) -> 1793 (pro 10) -> 1791 (character v3 2) -> 1790 (pixen 1). create_map_object prints no cost; its 1 is from the balance.",
+ "charged_when": "on completion, not on submit (the balance did not move until a job finished)",
+ "calls": [
+  {
+   "order": 1,
+   "tool": "create_image_pixen",
+   "file": "landscape-harbour-pixen-640x360.png",
+   "job_id": "211f824f-4551-4445-bcdb-c81e4e3156b1",
+   "generations_charged": 1,
+   "took": "about 2.5 min (sat at 95% for 2 min)",
+   "parameters": {
+    "width": 640,
+    "height": 360,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed",
+    "seed": 388
+   },
+   "prompt": "wide view of a harbour city on a round island seen from the water: stepped terraces of dark tar-sealed brick lined with small warm lamps climbing to the middle, a huge brass ring set inside a second tilted brass ring rising from the centre and glowing, stone quays with broad black high-sterned ships with bronze rams moored along them, calm glassy pale lavender sea, pale hazy lavender sky with no sun, small pale shell flakes wheeling like gulls. No text, no letters.",
+   "verdict": "rich and usable; drew a sun although the prompt said \"no sun\", gulls instead of shell flakes, one ring not two, sailing ships with white sails"
+  },
+  {
+   "order": 2,
+   "tool": "create_image_pixflux",
+   "file": "landscape-harbour-pixflux-400x224.png",
+   "job_id": "8846ca6c-06c5-4051-a909-0b2678403a2c",
+   "generations_charged": 1,
+   "took": "under 40 s",
+   "parameters": {
+    "width": 400,
+    "height": 224,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed",
+    "shading": "detailed shading",
+    "seed": 388
+   },
+   "prompt": "wide view of a harbour city on a round island seen from the water: stepped terraces of dark tar-sealed brick lined with small warm lamps climbing to the middle, a huge brass ring set inside a second tilted brass ring rising from the centre and glowing, stone quays with broad black high-sterned ships with bronze rams, calm glassy pale lavender sea, pale hazy lavender sky with no sun. No text, no letters.",
+   "verdict": "flat and empty; a cross on the island nobody asked for; not for the book"
+  },
+  {
+   "order": 3,
+   "tool": "create_image_pixen",
+   "file": "portrait-kesh-pixen-128.png",
+   "job_id": "1abdbc1e-3196-4946-9861-5710fdbebb03",
+   "generations_charged": 1,
+   "took": "under 40 s",
+   "parameters": {
+    "width": 128,
+    "height": 128,
+    "no_background": false,
+    "detail": "highly detailed",
+    "seed": 388
+   },
+   "prompt": "bust portrait of an old hermit made of clay: matte river-dark brown-black clay skin with a dry dusty look, a few small faint amber points of light like freckles on the cheeks, long white hair and a long white beard, deep-set calm eyes, a patched grey-ochre sailcloth tunic; plain dark slate background. No text, no letters.",
+   "verdict": "on brief: dark clay skin, freckle lights, patched sailcloth; stiff front view"
+  },
+  {
+   "order": 4,
+   "tool": "create_image_pixflux",
+   "file": "portrait-kesh-pixflux-128.png",
+   "job_id": "9541f9e0-ca82-45d3-b7bb-51941b6c7c11",
+   "generations_charged": 1,
+   "took": "under 40 s",
+   "parameters": {
+    "width": 128,
+    "height": 128,
+    "no_background": false,
+    "detail": "highly detailed",
+    "shading": "detailed shading",
+    "outline": "single color outline",
+    "seed": 388
+   },
+   "prompt": "bust portrait of an old hermit made of clay: matte river-dark brown-black clay skin with a dry dusty look, a few small faint amber points of light like freckles on the cheeks, long white hair and a long white beard, deep-set calm eyes, a patched grey-ochre sailcloth tunic; plain dark slate background. No text, no letters.",
+   "verdict": "a generic pale wizard: ignored the dark clay skin and the sailcloth"
+  },
+  {
+   "order": 5,
+   "tool": "create_image_pixen",
+   "file": "creature-scratcher-pixen-64.png",
+   "job_id": "70e71e9f-e5fb-46fe-bbdb-1f8a40b2c94c",
+   "generations_charged": 1,
+   "took": "under 40 s",
+   "parameters": {
+    "width": 64,
+    "height": 64,
+    "no_background": true,
+    "view": "low top-down",
+    "direction": "south",
+    "outline": "single color outline",
+    "seed": 388
+   },
+   "prompt": "a Scratcher, a ragged boarding raider: lean crouching figure in torn sailcloth the colour of grey-ochre and tar, a boarding hook in one hand and a short knife in the other, a hood, parts of the body edge missing as if worn away; full figure, facing the viewer. No text, no letters.",
+   "verdict": "crouch, hook and knife all there; fills the canvas"
+  },
+  {
+   "order": 6,
+   "tool": "create_image_pixflux",
+   "file": "creature-scratcher-pixflux-64.png",
+   "job_id": "47fca558-0bc9-4219-a6f6-8b5f1ae56767",
+   "generations_charged": 1,
+   "took": "under 40 s",
+   "parameters": {
+    "width": 64,
+    "height": 64,
+    "no_background": true,
+    "view": "low top-down",
+    "direction": "south",
+    "outline": "single color outline",
+    "shading": "basic shading",
+    "seed": 388
+   },
+   "prompt": "a Scratcher, a ragged boarding raider: lean crouching figure in torn sailcloth the colour of grey-ochre and tar, a boarding hook in one hand and a short knife in the other, a hood, parts of the body edge missing as if worn away; full figure, facing the viewer. No text, no letters.",
+   "verdict": "readable but standing, two knives, no hook"
+  },
+  {
+   "order": 7,
+   "tool": "create_image_pixen",
+   "file": "item-writ-tablet-pixen-64.png",
+   "job_id": "886c9057-2409-4b31-9ebb-0e0572b554c0",
+   "generations_charged": 1,
+   "took": "under 40 s",
+   "parameters": {
+    "width": 64,
+    "height": 64,
+    "no_background": true,
+    "outline": "single color outline",
+    "seed": 388
+   },
+   "prompt": "a Writ tablet: a small rectangular tablet of grey-ochre fired clay with rounded corners, four rows of small pressed wedge marks on its face, a warm amber light in the grooves, a chipped corner; a single item. No readable text, no letters.",
+   "verdict": "reads as a clay tablet with lit grooves; grooves as plain bars, no letter shapes"
+  },
+  {
+   "order": 8,
+   "tool": "create_map_object",
+   "file": "item-writ-tablet-mapobject-64.png",
+   "job_id": "object 9b3b00a9-b273-499e-a1f6-74b77772e76a",
+   "generations_charged": 1,
+   "took": "under 60 s",
+   "parameters": {
+    "width": 64,
+    "height": 64,
+    "view": "low top-down"
+   },
+   "prompt": "a Writ tablet: a small rectangular tablet of grey-ochre fired clay with rounded corners, four rows of small pressed wedge marks on its face, a warm amber light in the grooves, a chipped corner; no readable text",
+   "verdict": "reads as a wooden sign with nails, not clay; weaker than pixen"
+  },
+  {
+   "order": 9,
+   "tool": "create_image_pro_flash",
+   "file": "portrait-kesh-proflash-palette-128.png",
+   "job_id": "8459d69c-dd57-4ae9-bd1c-598d984840c9",
+   "generations_charged": 6,
+   "took": "about 1.5 min",
+   "parameters": {
+    "width": 128,
+    "height": 128,
+    "no_background": false,
+    "palette": "the 28 whitelist colours",
+    "palette_name": "dusk clay and brass, 28 colours",
+    "seed": 388
+   },
+   "prompt": "bust portrait of an old hermit made of clay: matte river-dark brown-black clay skin with a dry dusty look, a few small faint amber points of light like freckles on the cheeks, long white hair and a long white beard, deep-set calm eyes, a patched grey-ochre sailcloth tunic; head and shoulders, three-quarter view, light from the top left, plain dark background. No text, no letters.",
+   "verdict": "the best portrait: three-quarter view, painterly, 20 colours, every pixel on the whitelist (0 off-palette)"
+  },
+  {
+   "order": 10,
+   "tool": "create_image_pro",
+   "file": "landscape-harbour-pro-palette-344x192.png",
+   "job_id": "4ff6c5c8-1e31-419d-bec7-96b5d29fa4b6",
+   "generations_charged": 10,
+   "took": "about 4 min",
+   "parameters": {
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette": "the 28 whitelist colours",
+    "palette_name": "dusk clay and brass, 28 colours",
+    "seed": 388,
+    "candidates": 1
+   },
+   "prompt": "wide view of a harbour city on a round island seen from the water: stepped terraces of dark tar-sealed brick lined with small warm lamps climbing from every side to the middle, a huge brass ring set inside a second tilted brass ring rising from the centre, taller than anything, glowing softly, stone quays with broad black high-sterned ships with bronze rams moored along them, calm glassy sea, pale hazy lavender sky with no sun, small pale shell flakes wheeling like gulls. No text, no letters.",
+   "verdict": "closest to the text: two rings at an angle, lamp-lit terraces, no sun, black ships; 19 colours, all on the whitelist; small (344x192) and one candidate"
+  },
+  {
+   "order": 11,
+   "tool": "create_character (mode v3)",
+   "file": "creature-scratcher-character-v3-64/<direction>.png",
+   "job_id": "character 119dc40b-507b-4ca3-ab2a-1b2c6af21607",
+   "generations_charged": 2,
+   "took": "about 2.5 min",
+   "parameters": {
+    "mode": "v3",
+    "size": 64,
+    "view": "low top-down",
+    "name": "Scratcher (book pilot)"
+   },
+   "prompt": "a Scratcher, a ragged boarding raider: lean hunched figure in torn hooded sailcloth the colour of grey-ochre and tar, a boarding hook in one hand and a short knife in the other, parts of the body edge missing as if worn away",
+   "verdict": "8 consistent rotations for 2 generations; more detail than the pixen single; a humanoid only"
+  },
+  {
+   "order": 12,
+   "tool": "create_image_pixen",
+   "file": "scene-harbour-board-pixen-384x216.png",
+   "job_id": "c7505dc0-82e9-4925-9b87-dc22188eb1da",
+   "generations_charged": 1,
+   "took": "31 s",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed",
+    "seed": 388
+   },
+   "prompt": "scene on a stone quay: a clerk in layered wrapped cloth presses a small fired-clay tile into a tall wall of rows of plain clay tiles, two travellers with matte grey-ochre clay skin and soot-dark hooded clothes stand watching, a broad black ship moored behind them, lamps on dark brick terraces, pale lavender hazy light. No text, no letters.",
+   "verdict": "three figures in the right roles, readable faces and hands; too brown and night-dark, a steamship funnel, ordinary skin on the two Kindled"
+  },
+  {
+   "order": 13,
+   "tool": "create_image_pixen",
+   "file": "panel-kesh-fishing-pixen-256.png",
+   "job_id": "2b47fdcb-a41a-4cef-b77d-c0e7d026f640",
+   "generations_charged": 1,
+   "took": "30 s",
+   "parameters": {
+    "width": 256,
+    "height": 256,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed",
+    "seed": 388
+   },
+   "prompt": "story panel: an old hermit with river-dark clay skin, long white hair and a white beard, in patched sailcloth, sits on top of a bare needle of black rock with his legs hanging over the edge, holding a long fishing pole whose line runs straight down into a sea of pale glowing light below; empty pale lavender haze all around, no sun. No text, no letters.",
+   "verdict": "a usable story panel; drew a sun although the prompt said \"no sun\"; a reel on the pole"
+  },
+  {
+   "order": 14,
+   "tool": "create_image_pixflux",
+   "file": "panel-kesh-fishing-pixflux-256.png",
+   "job_id": "402518fe-a50b-4916-92a9-06779ef03fe0",
+   "generations_charged": 1,
+   "took": "29 s",
+   "parameters": {
+    "width": 256,
+    "height": 256,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed",
+    "shading": "detailed shading",
+    "seed": 388
+   },
+   "prompt": "story panel: an old hermit with river-dark clay skin, long white hair and a white beard, in patched sailcloth, sits on top of a bare needle of black rock with his legs hanging over the edge, holding a long fishing pole whose line runs straight down into a sea of pale glowing light below; empty pale lavender haze all around, no sun. No text, no letters.",
+   "verdict": "rejected: wrote a fake signature in the corner despite \"No text, no letters\"; pale skin; a sun"
+  },
+  {
+   "order": 15,
+   "tool": "create_image_pixen",
+   "file": "landscape-harbour-pixen-v2-640x360.png",
+   "job_id": "b521bab7-eee5-472f-954c-a9567740e1bd",
+   "generations_charged": 1,
+   "took": "41 s",
+   "parameters": {
+    "width": 640,
+    "height": 360,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed",
+    "seed": 389
+   },
+   "prompt": "wide view of a harbour city on a round island seen from the water: stepped terraces of dark tar-sealed brick lined with small warm lamps climbing from every side to the middle; out of the centre rise two huge brass rings, one set inside the other at an angle like a gyroscope, glowing softly; stone quays with broad black high-sterned ships with bronze rams and furled banded sails; calm glassy sea; an empty flat lavender haze overhead with even shadowless light; small pale shell flakes drifting in the air",
+   "verdict": "the reworded prompt: no sun and shell flakes this time (the sky described by what it is, the word \"sun\" left out); the rings came out concentric and twice, the island as several"
+  }
+ ],
+ "contact_sheet": "contact.png (small pictures enlarged x2 or x4 nearest-neighbour for the board only; the files are 1x)",
+ "sha256": {
+  "contact.png": "3668f4decfe9c1ccaf0f9a67e33b3be732480277892b6e6d9198df6d804a6746",
+  "creature-scratcher-character-v3-64/east.png": "2e4869257969c0cb721e57a3d195ccbc5106692309d97ddb91c54ee8c8f91ae9",
+  "creature-scratcher-character-v3-64/north-east.png": "f95380599f4d231452785e540c36021d9055dc4fde56984bb0bcd5e575fe60ab",
+  "creature-scratcher-character-v3-64/north-west.png": "d5d161f6181cf437dfbf5f33afa571f6339e4a06958e40a5c1a391fa129df2db",
+  "creature-scratcher-character-v3-64/north.png": "a660c4d7db2113f9a70716da137f3ebf3b4bd0ca5d84adb16474106f3e59bfbb",
+  "creature-scratcher-character-v3-64/south-east.png": "9f2504a8056aafc6880e35f09e76bff4ef5db922185595fd09d1bf3347dc5d33",
+  "creature-scratcher-character-v3-64/south-west.png": "9d455aa3ce2e5ad5261c6501bb39d9d81918b9914e20bae951f2f29565eff524",
+  "creature-scratcher-character-v3-64/south.png": "afd678a0b895ca452ea4301794db579eaa74369838cbfce88ee84a6027c4ece2",
+  "creature-scratcher-character-v3-64/west.png": "9087f62c35a400054db2de79c2ebe7c4a6cac58cacc4b363382ce69cb208b2d4",
+  "creature-scratcher-pixen-64.png": "ab7c718536071ca23db6025972c2772eb225bbcb84fdae08407cf1263edb7e8a",
+  "creature-scratcher-pixflux-64.png": "de5f8e54aaa8e155dbb96fd8cf27b724b9e44d4a8f8ef54579cde9dd6bad51b1",
+  "item-writ-tablet-mapobject-64.png": "0b092b7465726878243d4bbc6827289a36d08733bcde427a25f95ff52483557b",
+  "item-writ-tablet-pixen-64.png": "d7c7dd23bdd78dd6263224b81cf2d7e865cb8132676bfd42911ef0a9f672a2a6",
+  "landscape-harbour-pixen-640x360.png": "bc9800ed4f8f11750cceb16c008fc79a9f6bfda7f2037ae641b513b28d4293e9",
+  "landscape-harbour-pixen-v2-640x360.png": "878e661700019173af2b50ed5d80605ddcfeba6d7dcdccd2e03a7880fdaf8dd3",
+  "landscape-harbour-pixflux-400x224.png": "6b8677d383d78f4d23925c8581a0aa87e2ebe03002cd0c88f8ac4101ec7bc99f",
+  "landscape-harbour-pro-palette-344x192.png": "a915230fd9bd41e3c4e1d29cba69bde53dc0ca863940816434f94fd90cdb3865",
+  "panel-kesh-fishing-pixen-256.png": "ba919c2b2aa008305e8ca0aadfef087168baf0c1c0a1dabb904b5aabdee6f334",
+  "panel-kesh-fishing-pixflux-256.png": "340bb2ec14a478a29941cae53239e0b111c569e5524dff407622bc8bd5d8f6dd",
+  "portrait-kesh-pixen-128.png": "1f69ed94bf53128085542e077aadaba5ee73e8457d06a895cbd19660a5c0103f",
+  "portrait-kesh-pixflux-128.png": "b8d3576a9b61de48ef62ecf592d4324fee06974409dfb68ef8eb3a0b4dc9bfe2",
+  "portrait-kesh-proflash-palette-128.png": "431cd28e590e4cb81f244f5d615fbff605ad4216cb13016ff1b507f91e96e8c5",
+  "scene-harbour-board-pixen-384x216.png": "e3de50195295577d7c2c5f4f28a96abd3ff425a485553c9e94a19aa04770ac3f"
+ }
+}

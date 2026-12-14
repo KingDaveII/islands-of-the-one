@@ -2,7 +2,7 @@
 
 Every paid PixelLab call made by a producer's session, one row each, appended by the nightly producer
 from `.claude/state/pixellab-session.json` (written by the budget hook, `.claude/hooks/pixellab-budget.sh`).
-Generations are the balance before the call minus the balance before the next one.
+Generations are the balance before the call minus the balance before the next one. From session 2026-12-14-0645 on, where jobs ran side by side (they are charged when they finish, so the balance cannot split them), a row holds the job's own charged generations as PixelLab reported it; the rows of a session still add up to the balance's change.
 
 | Night | Tool | Generations | Asset | PR |
 | --- | --- | --- | --- | --- |
@@ -24,3 +24,190 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-10-1545 | create_character_state | 10 | kindled-clay-sheathed: Clay prop2, from lie (lie_down frame 1) (#276) | #297 |
 | 2026-12-10-1545 | create_character_state | 10 | kindled-tide-sheathed: Tide prop2, from lie (lie_down frame 1) (#276) | #297 |
 | 2026-12-10-1545 | create_character_state | 10 | kindled-wing-sheathed: Wing prop2, from lie (lie_down frame 1) (#276) | #297 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book pilot: Malkhut's harbour, 640×360 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixflux | 1 | book pilot: Malkhut's harbour, 400×224 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book pilot: Old Kesh portrait, 128×128 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixflux | 1 | book pilot: Old Kesh portrait, 128×128 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book pilot: Scratcher, 64×64 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixflux | 1 | book pilot: Scratcher, 64×64 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book pilot: Writ tablet, 64×64 (#388) | #421 |
+| 2026-12-14-0645 | create_map_object | 1 | book pilot: Writ tablet, 64×64 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pro_flash | 6 | book pilot: Old Kesh portrait, 128×128, 28-colour palette (#388) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book pilot: Malkhut's harbour, 344×192, 28-colour palette (#388) | #421 |
+| 2026-12-14-0645 | create_character | 2 | book pilot: Scratcher, 8 rotations, mode v3 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book pilot: scene at the harbour board, 384×216 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book pilot: story panel, Kesh fishing, 256×256 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixflux | 1 | book pilot: story panel, Kesh fishing, 256×256 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book pilot: Malkhut's harbour reworded, 640×360 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book peoples: line-up, candidate pro (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-kindled, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-concord-official, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-scriptorium-archivist, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-unwritten-raider, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-choir-malakh, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-scattered, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-kindled-raft, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-concord-sealing, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-scriptorium-wet-house, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-unwritten-boarding, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-choir-ruin, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-kindled-raft, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-concord-sealing, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-scattered-market, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-choir-ruin, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-kindled, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-unwritten-raider, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-scriptorium-archivist, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-mender, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-scattered-market, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-choir-ophan, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: line-up, candidate pixen a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-choir-ophan, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pro_flash | 6 | book core-cast: tally-portrait, a (tally-portrait-proflash-208-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pro_flash | 6 | book core-cast: iltani-portrait, a (iltani-portrait-proflash-208-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: tally-portrait, a (tally-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: iltani-portrait, a (iltani-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: tabita-portrait, a (tabita-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pro_flash | 6 | book core-cast: tabita-portrait, a (tabita-portrait-proflash-208-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: kallistos-portrait, a (kallistos-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: herald-portrait, a (herald-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: puzur-portrait, a (puzur-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: tally-place, a (tally-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: iltani-place, a (iltani-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: tabita-place, a (tabita-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: kallistos-place, a (kallistos-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: herald-place, a (herald-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: kesh-place, a (kesh-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: herald-portrait, b (herald-portrait-pixen-256-b.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: puzur-place, a (puzur-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: hearth-keeper-place, a (hearth-keeper-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: kesh-portrait, a (kesh-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: foreman-place, a (foreman-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: hearth-speaker-place, a (hearth-speaker-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: crier-place, a (crier-place-pixen-384x216-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: hearth-keeper-portrait, a (hearth-keeper-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: hearth-speaker-portrait, a (hearth-speaker-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: crier-portrait, a (crier-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: foreman-portrait, a (foreman-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: enlil-bani-portrait, a (enlil-bani-portrait-pixen-256-a.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: tally-portrait, b (tally-portrait-pixen-256-b.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: herald-portrait, c (herald-portrait-pixen-256-c.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: kesh-place, b (kesh-place-pixen-384x216-b.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: kallistos-place, b (kallistos-place-pixen-384x216-b.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: foreman-place, b (foreman-place-pixen-384x216-b.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book core-cast: iltani-place, b (iltani-place-pixen-384x216-b.png) (#389) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-malkhut: lighting pro (#391) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-malkhut: weighing-balance pro (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: lighting a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: weighing-balance a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: weighing-balance b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: lighting b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: board-queue a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: children-shell-chaff a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: quay-work a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: eel-market a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: courtyard-meal a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: house-hearth a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: counter-quarrel a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: ebb-lamp-stair a (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: children-shell-chaff b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: board-queue b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: quay-work b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-malkhut: counter-quarrel b (#391) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-malkhut: ebb-lamp-stair pro (#391) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: holding-at-dawn, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-holding-and-sea: holding-at-dawn, candidate a (pro, palette 344x192) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: coming-home-faded, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: mending-a-veil, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: tending-a-field, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-holding-and-sea: coming-home-faded, candidate a (pro, palette 344x192) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: skiff-at-work, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: haze-diving, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: twisted-trees, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: neighbour-visit, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: coming-home-faded, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: mending-a-veil, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: night-watch, candidate a (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: holding-at-dawn, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: haze-diving, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: neighbour-visit, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: skiff-at-work, candidate b (pixen 640x360) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: night-watch, candidate b (pixen 384x216) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: neighbour-visit, candidate c (pixen 384x216) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: skiff-at-work, candidate c (pixen 384x216) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book daily-life-holding-and-sea: skiff-at-work, candidate a (pro, palette 344x192) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: malkhut-lamp-stair candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book cities: malkhut-whole-city candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book cities: yesod-the-sunk-wheel candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: yesod-sunk-quay candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: hod-ink-canals candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: netzach-the-sleeping-giant candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: malkhut-lamp-stair candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: gevurah-the-forge-pit candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book cities: tiferet-the-great-wheel candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: netzach-the-sleeping-giant candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: hod-ink-canals candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: yesod-sunk-quay candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chesed-the-garden-on-the-back candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: keter-the-empty-seat candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: binah-the-hanging-chain candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chesed-the-garden-on-the-back candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: binah-the-hanging-chain candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chokhmah-the-washed-tablets candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chokhmah-the-washed-tablets candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: keter-the-empty-seat candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: netzach-the-sleeping-giant candidate c (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: yesod-sunk-quay candidate c (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book husks: lineup a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: nutshell-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: nutshell-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: nutshell-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: storm-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: storm-husk-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book husks: peeling-place c (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: cloud-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: cloud-husk-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: mourning-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: mourning-husk-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-pier a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: shell-reef a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: cloud-husk-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-alone c (#395) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book hollow-and-rings: starting-waters pro-palette-a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book hollow-and-rings: route-waymark pro-palette-a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: hollow-calm a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: hollow-storm a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: haze-bank-outside a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: haze-bank-inside a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-1-shallows a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-2-near-deep a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-3-heart-reach a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-4-supernal-deep a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-5-crown-deep a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: hollow-calm b (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: hollow-storm b (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: shard-from-a-ship a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: road-to-yesod a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: haze-bank-outside b (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-1-shallows b (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-2-near-deep b (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-3-heart-reach b (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: ring-5-crown-deep b (#394) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book hollow-and-rings: hollow-calm pro-palette-a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: route-waymark a (#394) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: starting-waters a (#394) | #421 |
