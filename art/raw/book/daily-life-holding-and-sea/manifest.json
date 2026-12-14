@@ -504,7 +504,7 @@
    "size_and_options": "384x216 side, highly detailed",
    "prompt": "one diver only in thick white-lavender fog: statue person of grey unfired clay, hooded slate-grey tunic, wading with a knotted sack; a bronze bell and a cloth strip drift; dim skiff behind",
    "verdict": "One diver, the fog, the sack, the bell, the cloth strip and the skiff are right. Wrong: a modern diving mask and helmet on a tan face (no clay, no lights); the fog is dark grey-violet, not glowing white-lavender.",
-   "placement": "check before use (diving mask)",
+   "placement": "do not place (a modern diving mask on a tan face)",
    "issue": 428,
    "date": "2026-12-14",
    "session": "2026-12-14-1415",

@@ -36,8 +36,8 @@
    "job_id": "0381aae8-960e-4eb3-ad86-5d9638eefaca",
    "charged_generations": 10,
    "short_prompt": "chalk-smudged island, post, grey figure, skiff; palette",
-   "verdict": "Fair: pale island, gold pinprick post, grey translucent figure. A palm tree came unasked; plots are not drawn.",
-   "placement": "script 14.30 faded holding; check before use (palm tree, plots missing)"
+   "verdict": "Do not place (a palm tree, a rowboat): pale island, gold pinprick post, grey translucent figure. A palm tree came unasked; plots are not drawn.",
+   "placement": "script 14.30 faded holding; do not place (a palm tree and a rowboat, no plots)"
   },
   {
    "file": "dive-fog-pixen-384x216-a.png",
@@ -48,8 +48,8 @@
    "job_id": "12b74630-39e9-43ef-8aba-dbc401e41f3b",
    "charged_generations": 1,
    "short_prompt": "diver in lamp-oil fog, spoke, rivets, spoon, sack",
-   "verdict": "Good: bent spoke, rivets, spoon, sack, lamp. Diver wears a brass-helmet deep-sea suit (not in the text); a brass wheel with rope.",
-   "placement": "script 14.27 the dive; check before use (diving suit)"
+   "verdict": "Do not place (a brass-helmet deep-sea suit): bent spoke, rivets, spoon, sack, lamp. Diver wears a brass-helmet deep-sea suit (not in the text); a brass wheel with rope.",
+   "placement": "script 14.27 the dive; do not place (a brass-helmet deep-sea suit, not in the text)"
   },
   {
    "file": "rim-eye-set-pixen-384x216-a.png",
@@ -60,8 +60,8 @@
    "job_id": "e283fe5c-c7d2-4f4b-a95b-1b8185960ad9",
    "charged_generations": 1,
    "short_prompt": "Gugal on catwalk setting rim-eye in socket",
-   "verdict": "Good portrait of Gugal: green wrap, grey beard, three keys, brass eyes on the rim. He holds two brass cymbal-like dishes, not an eye; background is a European harbour.",
-   "placement": "script 14.27 Gugal at the rim; check before use (cymbals, European harbour)"
+   "verdict": "Do not place (dishes, a European harbour). Strong portrait of Gugal: green wrap, grey beard, three keys, brass eyes on the rim. He holds two brass cymbal-like dishes, not an eye; background is a European harbour.",
+   "placement": "script 14.27 Gugal at the rim; do not place (cymbal-like dishes, a European harbour)"
   },
   {
    "file": "waking-at-post-pixen-384x216-a.png",
@@ -72,8 +72,8 @@
    "job_id": "89f6c577-6856-48fd-a37c-e687e66ed2e9",
    "charged_generations": 1,
    "short_prompt": "clay Kindled waking by gold post",
-   "verdict": "Fair: clay-grey statue-like person with amber cheek marks, post, skiff. Reads as a lying child; a candle for the post; trees.",
-   "placement": "script 14.29 waking; check before use"
+   "verdict": "Do not place (a lying child, a candle): clay-grey statue-like person with amber cheek marks, post, skiff. Reads as a lying child; a candle for the post; trees.",
+   "placement": "script 14.29 waking; do not place (a lying child, a candle for the post, trees)"
   },
   {
    "file": "waking-kneel-pixen-384x216-b.png",
@@ -84,8 +84,8 @@
    "job_id": "c7ef081f-6f37-4bc2-ad76-9ed7cc17e9ce",
    "charged_generations": 1,
    "short_prompt": "clay Kindled kneeling at the post, hand over it",
-   "verdict": "Fair: black stone post with a gold flame, skiff, calm. Skin is ordinary tan, no clay, no lights; a tree; brown light.",
-   "placement": "script 14.29/14.30 hand on the post; check before use (not clay)"
+   "verdict": "Do not place (tan skin, a tree): black stone post with a gold flame, skiff, calm. Skin is ordinary tan, no clay, no lights; a tree; brown light.",
+   "placement": "script 14.29/14.30 hand on the post; do not place (tan skin, no clay; a tree)"
   },
   {
    "file": "writ-refed-pixen-384x216-a.png",

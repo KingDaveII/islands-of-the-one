@@ -10,7 +10,7 @@
    "charged_generations": 10,
    "prompt": "thread of amber glass beads joining two islands with pillars, four kneeling clay people",
    "pick": "only two figures drawn (asked four); clean",
-   "placement": "13.1 The last Suture"
+   "placement": "13.1 The last Suture; check before use: two figures, not four"
   },
   {
    "file": "tear-pro-palette-344x192-a.png",
@@ -40,7 +40,7 @@
    "charged_generations": 1,
    "prompt": "vast dark rounded shape with ring of light over stepped city, clay people on quay",
    "pick": "good; the dark shape reads as a planet, check before use; city small",
-   "placement": "13.2 step 1 Omen; check before use: dark shape reads as a planet, clouds"
+   "placement": "13.2 step 1 Omen; do not place: a planet with a sun and clouds, no ring of light"
   },
   {
    "file": "omen-pixen-384x216-b.png",
@@ -90,7 +90,7 @@
    "charged_generations": 1,
    "prompt": "raiders drive stakes, pale figures lay slabs along a line",
    "pick": "check before use: the lying pale figures have faces (Choir look is faceless)",
-   "placement": "13.2 step 2 The Keeping-Apart; check before use: pale figures drawn with faces"
+   "placement": "13.2 step 2 The Keeping-Apart; do not place: pale figures drawn with faces"
   },
   {
    "file": "keeping-apart-pixen-384x216-b.png",
@@ -110,7 +110,7 @@
    "charged_generations": 1,
    "prompt": "stepped city split by a crack",
    "pick": "check before use: a street with a violet river, battlemented citadel, European-ish lamps; no crack, no halves",
-   "placement": "13.2 step 4 Seam cities (weak); check before use: a citadel with battlements and a violet river, not a crack (weak)"
+   "placement": "13.2 step 4 Seam cities; do not place: a battlemented citadel and a violet river, not a crack"
   },
   {
    "file": "seam-city-pixen-384x216-b.png",

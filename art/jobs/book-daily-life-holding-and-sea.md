@@ -79,7 +79,7 @@ Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/
 
 | File | Tool, generations | Prompt (changed part) | Verdict | Placement |
 |---|---|---|---|---|
-| `haze-diving-pixen-384x216-c-retake.png` | create_image_pixen, 1 | one diver only in thick white-lavender fog: statue person of grey unfired clay, hooded slate-grey tunic, wading with a knotted sack; a bronze bell and a cloth strip drift; dim skiff behind | One diver, the fog, the sack, the bell, the cloth strip and the skiff are right. Wrong: a modern diving mask and helmet on a tan face (no clay, no lights); the fog is dark grey-violet, not glowing white-lavender. | check before use (diving mask) |
+| `haze-diving-pixen-384x216-c-retake.png` | create_image_pixen, 1 | one diver only in thick white-lavender fog: statue person of grey unfired clay, hooded slate-grey tunic, wading with a knotted sack; a bronze bell and a cloth strip drift; dim skiff behind | One diver, the fog, the sack, the bell, the cloth strip and the skiff are right. Wrong: a modern diving mask and helmet on a tan face (no clay, no lights); the fog is dark grey-violet, not glowing white-lavender. | do not place (a modern diving mask on a tan face) |
 
 ### Round 2 (#428)
 

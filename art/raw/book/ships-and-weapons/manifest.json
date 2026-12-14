@@ -32,8 +32,8 @@
    "job_id": "056984a7-d5ee-47b6-9119-c9a8532bc44b",
    "seed": 415,
    "shot": "name-barque",
-   "verdict": "check before use: three masts, stern cabin, strips, lanterns right, but cropped at the right edge and reads as a European galleon",
-   "placement": "3.1 tier 4 Name-barque; check before use: cropped, European galleon"
+   "verdict": "do not place: three masts, stern cabin, strips, lanterns right, but cropped at the right edge and reads as a European galleon",
+   "placement": "3.1 tier 4 Name-barque; do not place: a European galleon, cropped"
   },
   {
    "file": "shell-raft-pixen-384x216-a.png",
@@ -52,8 +52,8 @@
    "job_id": "3fa6d6e0-a2cd-4cf0-9f4f-5e10aa862719",
    "seed": 415,
    "shot": "lettered-sloop",
-   "verdict": "keep: one mast, one sail, strips in neat rows, small carved figurehead, amber seams; sail is a European triangle",
-   "placement": "3.1 tier 2"
+   "verdict": "check before use: one mast, one sail, strips in neat rows, small carved figurehead, amber seams; sail is a European triangle",
+   "placement": "3.1 tier 2; check before use: a European triangular sail"
   },
   {
    "file": "scribe-ketch-pixen-384x216-a.png",
@@ -72,8 +72,8 @@
    "job_id": "f1aa9831-786f-48b9-b91c-7be682f78a1c",
    "seed": 415,
    "shot": "tevah",
-   "verdict": "check before use: long hull, one long band, three masts, roofed deck, but reads as a European galleon, not clearly an ark",
-   "placement": "3.1 tier 5 Tevah; check before use: a galleon, not an ark; see the #428 retake tevah-pro-344x192-b-retake"
+   "verdict": "do not place: long hull, one long band, three masts, roofed deck, but reads as a European galleon, not clearly an ark",
+   "placement": "3.1 tier 5 Tevah; do not place: a European galleon, not an ark; see the #428 retake tevah-pro-344x192-b-retake"
   },
   {
    "file": "seal-ship-pixen-384x216-a.png",
@@ -82,8 +82,8 @@
    "job_id": "3168a303-29d0-4f24-980f-307a415c2991",
    "seed": 415,
    "shot": "seal-ship",
-   "verdict": "check before use: black hull, bow ram, banded winged seal cylinder; the stepped stern is a huge black pyramid amidships and a chimney stands beside it",
-   "placement": "3.1 Other fleets; check before use: stepped stern drawn as a black pyramid amidships"
+   "verdict": "do not place: black hull, bow ram, banded winged seal cylinder; the stepped stern is a huge black pyramid amidships and a chimney stands beside it",
+   "placement": "3.1 Other fleets; do not place: stepped stern drawn as a black pyramid amidships, a chimney beside it"
   },
   {
    "file": "unwritten-hull-pixen-384x216-a.png",
@@ -92,8 +92,8 @@
    "job_id": "f4b1a254-c660-43ce-93e9-3aa811b78a8c",
    "seed": 415,
    "shot": "unwritten-hull",
-   "verdict": "keep with care: bare grey patched hull, ragged sail, chains, dark carved figure chained on deck; has a funnel and wheelhouse like a steam tug",
-   "placement": "3.1 Other fleets"
+   "verdict": "do not place: bare grey patched hull, ragged sail, chains, dark carved figure chained on deck; has a funnel and wheelhouse like a steam tug",
+   "placement": "3.1 Other fleets; do not place: a funnel and a wheelhouse like a steam tug"
   },
   {
    "file": "figurehead-pixen-128x128-a.png",
@@ -102,8 +102,8 @@
    "job_id": "b2dee2fe-7a62-4ed7-88ed-e0e397e6b08a",
    "seed": 415,
    "shot": "figurehead",
-   "verdict": "check before use: dark carved wood bust with grain but reads as a living woman's face; no prow beam; eyes not clearly painted",
-   "placement": "3.1 figurehead; check before use: a living face"
+   "verdict": "do not place: dark carved wood bust with grain but reads as a living woman's face; no prow beam; eyes not clearly painted",
+   "placement": "3.1 figurehead; do not place: a living woman's face"
   },
   {
    "file": "veil-strip-pixen-128x128-a.png",
@@ -232,8 +232,8 @@
    "job_id": "3e47783f-76a3-4d05-a547-7e29b6c4dc3f",
    "seed": 415,
    "shot": "pieces-forge",
-   "verdict": "check before use: steaming trough and two clay pots piped to a hearth, but the pots are cauldrons with no leather tops or ropes and the anvil is missing (a brick furnace instead)",
-   "placement": "16.8 Forge; check before use: no anvil, cauldrons for pots"
+   "verdict": "do not place: steaming trough and two clay pots piped to a hearth, but the pots are cauldrons with no leather tops or ropes and the anvil is missing (a brick furnace instead)",
+   "placement": "16.8 Forge; do not place: cauldrons for pots, no anvil"
   }
  ],
  "retakes_428": [
@@ -246,7 +246,7 @@
    "size_and_options": "344x192 palette",
    "prompt": "one huge long ship only, side view: very long deep dark hull like a floating barn, a steep peaked barn-roof over the whole deck, the entire hull wound bow to stern in one pale cloth strip, three tall masts, plain pale sails, amber lanterns; in a level floor of pale cream and lavender mist",
    "verdict": "Good: one ship, long dark hull with a barn-roof deck, the hull wound in one long pale strip, three masts, amber lights, pale mist floor. Still a three-masted square-rigger rig and cropped at the top of the masts.",
-   "placement": "best ship; the tevah",
+   "placement": "check before use (square rig, cropped masts)",
    "issue": 428,
    "date": "2026-12-14",
    "session": "2026-12-14-1415",
@@ -261,7 +261,7 @@
    "size_and_options": "344x192 palette",
    "prompt": "one broad black ship only, small in the frame; bitumen-black hull, high stern stepped like a ziggurat, bronze ram, one mast, one pale sail, a tall bronze-banded stone cylinder as tall as the mast at the bow; level mist floor",
    "verdict": "Good: one broad black ship, whole in the frame, a bronze ram, a bronze-banded stone cylinder upright at the bow, one pale sail, terraced stern rails, mist floor. The stern is galleon-like rails more than a ziggurat; one mast with square-ish sail.",
-   "placement": "the seal-ship (best ship of both rounds)",
+   "placement": "check before use (stern rails more galleon than ziggurat)",
    "issue": 428,
    "date": "2026-12-14",
    "session": "2026-12-14-1415 (round 2)",
@@ -276,7 +276,7 @@
    "size_and_options": "344x192 palette",
    "prompt": "one large deep dark ship, small in the frame so all three masts fit; hull wound in hundreds of pale strips, three masts, stern cabin with amber lanterns, carved dark prow figure with rope legs",
    "verdict": "Masts and sails all inside the frame, mist floor, amber lanterns at the stern. Fails: a European three-masted galleon with a bowsprit; the hull strips are not visible; the figure is a red smear.",
-   "placement": "check before use (European galleon)",
+   "placement": "do not place (a European galleon)",
    "issue": 428,
    "date": "2026-12-14",
    "session": "2026-12-14-1415 (round 2)",

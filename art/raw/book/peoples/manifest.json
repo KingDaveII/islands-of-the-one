@@ -345,7 +345,7 @@
    "size_and_options": "128x128 transparent, low top-down, south",
    "prompt": "one ragged bare-headed boarding raider only: torn grey-ochre sailcloth with patches of black tar, face a pale blurred smudge, one forearm fading into pale lavender haze and dusk violet, boarding hook, clay tablet on a cord",
    "verdict": "Half right: bare-headed man, grey sailcloth, hook, a hand glowing violet. Skin is tan and the face is plain, no tar patches; reads as a mage.",
-   "placement": "check before use",
+   "placement": "do not place (tan skin, plain face, reads as a mage)",
    "issue": 428,
    "date": "2026-12-14",
    "session": "2026-12-14-1415",

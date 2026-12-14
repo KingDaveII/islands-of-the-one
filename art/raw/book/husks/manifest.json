@@ -505,7 +505,7 @@
    "size_and_options": "344x192 palette",
    "prompt": "one creature only on a dark ruin floor: a hollow thin cracked pale pearl-grey eggshell flame, tongues bending inward like a closing bud, embers, round dark hollow with one cream square of light, shed flakes",
    "verdict": "Half right: a cracked egg with ember cracks and the cream square in a dark hollow (an eye), one horn; the flame folding inward is lost. Ruin and flakes right. Size not shown.",
-   "placement": "check before use (an egg, not a flame)",
+   "placement": "do not place (an egg, not a flame)",
    "issue": 428,
    "date": "2026-12-14",
    "session": "2026-12-14-1415",

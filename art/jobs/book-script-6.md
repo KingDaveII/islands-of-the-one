@@ -27,12 +27,12 @@ Results are appended below after generation.
 | `yesod-harbour-pro-344x192-a` | **Best.** Cracked tilted brass wheel city, half sunk in mist, verdigris wraps, stele. Eyes not visible. |
 | `road-to-yesod-pro-344x192-a` | **Good.** One straight gold groove, small boats, tilted brass ring ahead; no galleons (fixes script-5). Plain. |
 | `writ-refed-pixen-384x216-a` | **Good.** Black post, gold top, four plots with haze, sprouts leaning in, footprints. |
-| `dive-fog-pixen-384x216-a` | **Good.** Lamp-oil fog, bent spoke, rivets, spoon, sack. Diver is in a brass-helmet deep-sea suit. |
-| `rim-eye-set-pixen-384x216-a` | **Check before use.** Strong Gugal (green wrap, keys, eyes on the rim) but two brass dishes in his hands, European harbour behind. |
-| `faded-holding-pro-344x192-a` | **Check before use.** Smudged pale island, gold pinprick, grey figure; a palm tree, no plots. |
-| `waking-at-post-pixen-384x216-a` | **Check before use.** Clay-coloured, amber cheek marks, but a lying child, a candle for the post. |
-| `waking-kneel-pixen-384x216-b` | **Check before use.** Calm and clear, but tan skin, no clay or lights, a tree. |
+| `dive-fog-pixen-384x216-a` | **Do not place.** Lamp-oil fog, bent spoke, rivets, spoon, sack are right, but the diver is in a brass-helmet deep-sea suit, which the text does not have. |
+| `rim-eye-set-pixen-384x216-a` | **Do not place.** A strong Gugal (green wrap, keys, eyes on the rim), but he holds two cymbal-like brass dishes instead of an eye and a European harbour is behind him. |
+| `faded-holding-pro-344x192-a` | **Do not place.** Smudged pale island, gold pinprick, grey figure, but a palm tree and a rowboat the text does not have, and no plots. |
+| `waking-at-post-pixen-384x216-a` | **Do not place.** Clay-coloured with amber cheek marks, but it reads as a lying child, the post is a candle, and there are trees. |
+| `waking-kneel-pixen-384x216-b` | **Do not place.** Calm and clear, but tan skin with no clay or lights, and a tree. |
 
-No lettering or script-like marks; nothing `do not place`.
+Placement: 3 usable (`yesod-harbour`, `road-to-yesod`, `writ-refed`), 5 `do not place` (a picture that contradicts the text: `dive-fog`, `rim-eye-set`, `faded-holding`, `waking-at-post-a`, `waking-kneel-b`), 0 check before use. No lettering or script-like marks. `writ-refed` is the one Writ post so far that came out right (black post, gold top).
 
 Text did not say enough to draw: how the Kindled looks at death in the fade (a ring closing is a screen effect); a diver's dress; how the faded island's plots look (frozen haze); the Writ's brow (מת, lettering, not drawn).
