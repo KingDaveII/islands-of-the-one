@@ -27,4 +27,12 @@ Sources: `docs/design-book/lore-and-setting.md` (L) 4.1 Pillars, 4.2 The Writ, 4
 Planned total 39 of 40; one retake held back.
 
 ## Results
-(filled after generation)
+Planned 11 shots (39 gen); made 11 shots, 15 pictures, **33 generations** (2 pro = 20; 13 pixen = 13). Not done: writ-post c, writ-tablet b, seal-door b, wheel-near b, watcher-far b, name-cut b (budget left 7). Balance before 1277.
+
+Best three: pillar-wheel-near a, pillar-watcher-far a, plots-sharpening (pro) a. Also good: veil-hull b, sparkglass-wild b, writ-post b.
+
+Verdicts: see manifest.json (placement and note per picture). Weak: pillar-sleeper-far a (reads as stumps), veil-hull a (dark sky, not Hollow), seal-door a (plain dish). No picture is "do not place". Check before use: sparkglass-wild a (flecks, dots only).
+
+Old Letters: no prompt asked for letters; every picture looked at; none shows script-like marks, and nothing could be read as a Hebrew letter. The name-cut slab shows only smooth concentric rings.
+
+What the text did not say enough to draw (for LORE): how the Writ post looks (stone post, size, shape of the tablet's mount); what a Pillar looks like from far (only the Watcher's chains and the Wheel's rings are described; the Sleeper's island has ribs and knuckles, not drawable); what the Concord cylinder seal's carving is; what a Veil's lettering looks like stitched (blank here); what a waymark looks like.
