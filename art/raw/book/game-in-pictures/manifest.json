@@ -311,5 +311,85 @@
    "verdict": "Far view of a dark cave floor: a ring of dotted pink-red with a dark edge under a cracked boulder of plates; the Kindled, a small curled hooded ball outside the ring, with a long curved gold arc trailing behind it (a roll). The ring is more red than pink; the figure is tiny, skin not seen.",
    "placement": "check before use: the closest to a telegraph and a roll; ring reads red-pink, figure tiny"
   }
+ ],
+ "retakes_448": [
+  {
+   "file": "telegraph-dodge-pro-palette-344x192-i-r448.png",
+   "item": "Telegraph and rolling dodge (pro, pale rose-pink)",
+   "tool": "create_image_pro",
+   "job_id": "de020e3a-5a18-4e86-8492-51d9ea9290bb",
+   "seed": 4481,
+   "generations_charged": 10,
+   "size_and_options": "344x192, no_background false, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant, from far away so the figures are small: a large flat circle on the ground filled with a dotted pattern of pale rose-pink dots with a thin dark plum edge line; in the middle of the circle one big round boulder of grey-white plates with a diagonal crack, nothing else; just outside the circle one grey unfired clay statue person in a plain dark slate-grey tunic leaping sideways through the air, body horizontal and tucked, both knees drawn up to the chest, both feet well off the floor, a faint pale gold afterimage trailing behind. Dim lavender light. No text, no letters.",
+   "verdict": "Fails: the palette turned the ring orange-peach (no pink at all) and the figure crouches at the ring edge with a gold arc, not airborne.",
+   "placement": "do not place",
+   "issue": 448
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-j-r448.png",
+   "item": "Telegraph and rolling dodge (pixen, flung through the air)",
+   "tool": "create_image_pixen",
+   "job_id": "9e7c8edd-6138-4178-bedd-e56e8357d7fd",
+   "seed": 4501,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view high top-down, no_background false, detail highly detailed",
+   "prompt": "scene on the dark stone floor of a cave room seen from above at a slant: a large flat circle on the ground filled with a dotted pattern of pink dots with a thin deep pink edge line; in the middle of the circle one big round boulder of grey-white plates with a diagonal crack; just outside the circle one grey unfired clay statue person in a plain dark slate-grey tunic flung sideways through the air, body horizontal and curled up, both feet well off the floor, a faint pale gold streak behind. Dim lavender light. No text, no letters.",
+   "verdict": "Fair: dotted ring with a hot-pink to magenta edge (pink, but near red), boulder of plates with a crack; the figure lies on its back over the ring, curled, grey, in mid-air, but it is large and overlaps the ring.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-k-r448.png",
+   "item": "Telegraph and rolling dodge (pixen, somersault)",
+   "tool": "create_image_pixen",
+   "job_id": "8a729b94-fcdf-4733-8648-43a9616e2ce0",
+   "seed": 4502,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view high top-down, no_background false, detail highly detailed",
+   "prompt": "scene on the dark stone floor of a cave room seen from above at a slant, far away so the figures are small: one wide round pink circle drawn on the floor, its inside filled evenly with tiny pink dots, a thin deep pink line round its edge; one huge round boulder of grey-white plates stands in the middle of the circle; outside the circle one small grey clay person in the middle of a somersault, upside down in the air above the floor with tucked knees. Dim lavender light. No text, no letters.",
+   "verdict": "Meets the text best: soft pink dotted ring with a thin pink edge (pink, not red), a boulder of grey-white plates, and a small grey clay person upside down in the air with tucked knees. The person is tiny at the top edge.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "party-room-pixen-384x216-e-r448.png",
+   "item": "Party with grey skin (neutral grey, pixen)",
+   "tool": "create_image_pixen",
+   "job_id": "bead7c13-df89-40b5-8712-17ce207f76e2",
+   "seed": 4496,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage. Four adult statues made of neutral grey unfired clay, the grey of a dry grey pot, neither blue nor green, stand in a row on the dark floor, bare round heads, the whole skin of faces, necks, hands, forearms and feet matte dry grey clay with fine hairline cracks, calm dark eyes, a few faint amber points of light on the cheeks, dark slate-grey tunics; one swings a curved blade, one whirls a leather sling, one lifts a heavy maul, one stands back; facing a pale curled flake of bone-grey plates. Dim cool lavender light. No text, no letters.",
+   "verdict": "Fails: skin came out olive-green and the figures are childlike and barefoot; nobody faces the flake. Weapons (blade, sling, maul, one turned away) right.",
+   "placement": "do not place",
+   "issue": 448
+  },
+  {
+   "file": "party-room-pixen-384x216-f-r448.png",
+   "item": "Party with grey skin (ash-grey, pixen)",
+   "tool": "create_image_pixen",
+   "job_id": "69f94f53-d5e2-4b25-b049-e992cadba0f8",
+   "seed": 4510,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage. Four adult statues made of ash-grey unfired clay, the cool grey of cold ash, stand in a row on the dark floor, bare round heads, the whole skin of faces, necks, hands, forearms and feet matte dry ash-grey clay with fine hairline cracks, calm dark eyes, a few faint amber points of light on the cheeks, dark slate-grey tunics and dark boots; one swings a curved blade, one whirls a leather sling, one lifts a heavy maul, one stands back; facing a pale curled flake of bone-grey plates. Dim cool lavender light. No text, no letters.",
+   "verdict": "Fair: four bald figures in a row with blade, sling cord, maul, one turned away, dark boots, amber freckle lights; the skin is tan-olive grey and the room is dark with a violet glow; no flake.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "party-room-pro-palette-344x192-g-r448.png",
+   "item": "Party with grey skin (pro)",
+   "tool": "create_image_pro",
+   "job_id": "43d2baab-4668-4552-81b9-6785fc8950f7",
+   "seed": 4512,
+   "generations_charged": 10,
+   "size_and_options": "344x192, no_background false, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage: four adult statues made of grey unfired clay stand in a row on the dark floor, bare round heads, the whole skin of faces, necks, hands and forearms matte dry cool grey clay with fine hairline cracks, calm dark eyes, a few faint amber points of light on the cheeks, dark slate-grey tunics; one swings a curved blade, one whirls a leather sling, one lifts a heavy maul, one stands back; facing a pale curled flake of bone-grey plates. Dim cool lavender light. No text, no letters.",
+   "verdict": "Best for grey skin: four grey-skinned bald figures in dark tunics with maul, sling, blade (a ribbed cave curves behind them in pale lavender); the flake is drawn as a segmented grub, nobody stands back, no lights seen.",
+   "placement": "check before use",
+   "issue": 448
+  }
  ]
 }

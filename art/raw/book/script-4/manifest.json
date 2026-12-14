@@ -263,5 +263,46 @@
    "verdict": "A wall of pale stone with eight oval hollows in one row, each with a dark dry crumpled husk of curled plates, no gems; wide glowing cracks on the floor. Hollows are larger than fist-size and the wall is brick-like.",
    "placement": "ok: Room 2's dry hollows (check: the wall reads as dressed stone, not ridges)"
   }
+ ],
+ "retakes_448": [
+  {
+   "file": "wet-house-racked-slabs-glow-pixen-384x216-c-r448.png",
+   "item": "Wet House with the Glowing Shell (first try)",
+   "tool": "create_image_pixen",
+   "job_id": "d2eab48b-b098-41c1-b685-2a79169a9b41",
+   "seed": 4486,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene inside a whitewashed room dripping from every gutter, no people: three rows of flat grey clay slabs standing on their edges side by side like roof tiles on racks, each slab a plain smooth blank rectangle, standing in shallow stone troughs of water; in the middle trough lies one small cluster of thin cracked bone-grey plates, curled like a flame, glowing amber from within and lighting the water around it; drips falling from the ceiling, cool pale light through a low window. No text, no letters.",
+   "verdict": "Fails: the Shell reads as a campfire burning in a stone ring; slabs are big dark tombstone-like blocks.",
+   "placement": "do not place",
+   "issue": 448
+  },
+  {
+   "file": "wet-house-racked-slabs-glow-pixen-384x216-d-r448.png",
+   "item": "Wet House racked blank tablets with the Glowing Shell",
+   "tool": "create_image_pixen",
+   "job_id": "58e0e326-d2bc-411d-80ff-6821c9b1b404",
+   "seed": 4503,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene inside a whitewashed room dripping from every gutter, no people: three rows of flat grey clay slabs standing on their edges side by side like roof tiles on racks, each slab a plain smooth blank rectangle, standing in shallow stone troughs of water; in the middle of the room on a low stone stand a small crescent of thin cracked bone-grey plates stands upright, a faint pale gold glow shining out between its plates; drips from the ceiling, cool pale light through a low window. No text, no letters.",
+   "verdict": "Meets: blank slabs racked on edge in water troughs, drips, window, and one upright crescent of cracked bone-grey plates with a faint gold glow on a low stand (no fire, no face). Slabs are large and dark; the glow is faint.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "wet-house-racked-slabs-glow-pixen-384x216-e-r448.png",
+   "item": "Wet House with the Glowing Shell (flame-shaped try)",
+   "tool": "create_image_pixen",
+   "job_id": "90d47425-f465-43cf-8fcc-e034abbfd649",
+   "seed": 4504,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene inside a whitewashed room dripping from every gutter, no people: three rows of flat grey clay slabs standing on their edges like roof tiles on racks in shallow stone troughs of water; on the wet floor in front of the racks lies one small flame-shaped sculpture of thin cracked bone-grey plates with a soft pale gold light inside it, about as big as a large melon; drips from the ceiling, cool pale light through a low window. No text, no letters.",
+   "verdict": "Fails: \"flame-shaped\" with a light inside drew a real fire in a stone bowl; room and slabs right.",
+   "placement": "do not place",
+   "issue": 448
+  }
  ]
 }

@@ -180,5 +180,20 @@
    "verdict": "A roaring hearth, the speaker arms raised on a step, a tall painted stack of round basins on the wall (no face), a grey crowd seen from behind with blank round heads, a bowl of beads at the front. No freckle lights, no flame-heads; battlemented wall left. The pro tool was not used for the painting (the painting here is plain basins).",
    "placement": "check before use: lighting and painting right; crowd without lights, a battlemented wall"
   }
+ ],
+ "retakes_448": [
+  {
+   "file": "lighting-hearth-square-pixen-384x216-c-r448.png",
+   "item": "Lighting in the hearth square",
+   "tool": "create_image_pixen",
+   "job_id": "ccaff662-2b55-436c-9f7c-0a8b2161c9ff",
+   "seed": 4487,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene on a stone square at the full of the tide: one very large hearth fire roaring in front of a row of low flat-roofed houses of dark mud-brick with smooth flat tops; its flames lean to one side; a hearth-speaker in long fringed robes stands on a stone step with both arms raised; behind him a huge flat painted wall showing a tall stack of ten round basins joined by thin channels; a packed crowd of plain grey clay statue people facing him, and in front two of them close and large, matte grey skin with a few small faint amber points of light like freckles on their cheeks; a stone bowl at the front where people drop small beads. Flat lavender haze overhead. No text, no letters.",
+   "verdict": "Fair: roaring hearth, speaker with raised arms, painted stack of round basins, crowd of grey bald clay people, a bowl of beads, flat-roofed dark brick houses (no battlements); freckle lights only faint on the left front figure; the sky is dark brown-grey, not lavender haze.",
+   "placement": "check before use",
+   "issue": 448
+  }
  ]
 }

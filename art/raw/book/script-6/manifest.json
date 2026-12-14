@@ -154,5 +154,20 @@
    "verdict": "One low island of black rock and pale sand on a pale floor, four grey rectangular plots in a row, small signposts, a dark pillar at the centre, one thin grey figure on a plot. No palm, no boat. The edges are crisp, not smudged; the pillar is dark (no gold point); the figure is tiny.",
    "placement": "ok: the faded holding with four plots (check: edges not smudged, post not gold)"
   }
+ ],
+ "retakes_448": [
+  {
+   "file": "rim-eye-set-pixen-384x216-c-r448.png",
+   "item": "The rim-eye being set",
+   "tool": "create_image_pixen",
+   "job_id": "b789d03c-da60-4afb-a997-91cb4923444d",
+   "seed": 4488,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene in a small riveted brass hut: one old man with a grey beard in a green wrap, ink-stained hands, stands at a wall covered in hundreds of tiny square brass compartments in neat rows, each holding one small round brass disc with a dark glass dot at its middle; he holds one small disc with a dark dot between finger and thumb and sets it into the one empty compartment. Warm lamplight. No text, no letters.",
+   "verdict": "Meets: old grey-bearded man in a green wrap sets a small brass disc with a dark centre into the one empty compartment of a wall of many small brass compartments, each with a disc; no marks. Close view, compartments large (a few dozen, not hundreds).",
+   "placement": "ok",
+   "issue": 448
+  }
  ]
 }

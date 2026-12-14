@@ -213,5 +213,33 @@
    "verdict": "Again eight faceless blank-headed white figures with spears, three identical bald dark-skinned raiders swinging mauls, close and large, not far. The clay words did not change the raiders.",
    "placement": "check before use: the faceless figures right; raiders cloned, dark-skinned, not clay; not seen from a distance"
   }
+ ],
+ "retakes_448": [
+  {
+   "file": "seam-city-mist-gap-pro-palette-344x192-d-r448.png",
+   "item": "Seam city with a mist floor in the tear",
+   "tool": "create_image_pro",
+   "job_id": "b684a493-c7fd-4d3f-8a12-e26c93294d30",
+   "seed": 4482,
+   "generations_charged": 10,
+   "size_and_options": "344x192, no_background false, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "view over a level floor of glowing pale cream and lavender mist, and one straight narrow gap running from the top to the bottom of the picture; inside the gap the same glowing mist lies deep down, paler and lower, with a faint light rising out of it; a few flat-roofed stepped mud-brick houses stand only on the two rims, the left rim calm and tidy with brass-gold glass and warm lamps, the right rim raw and jagged with bright orange glass; a stone quay on each rim and a few thin golden threads stretched across the gap; a few small clay statue people on each quay. Flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "verdict": "Meets: a straight gap with pale lit mist deep in it (no street, no canal), mist floor all round, mud-brick houses only on the two rims (left gold, right orange), threads across, a few tiny people. Houses are cube-like.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "keeping-apart-clay-raiders-pixen-384x216-e-r448.png",
+   "item": "Keeping-Apart with clay-skinned raiders",
+   "tool": "create_image_pixen",
+   "job_id": "d9f18fb9-5d0d-4859-b25e-78db9ef4c867",
+   "seed": 4485,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene on a broad level pale floor of glowing cream and lavender mist: in a wide row stand eight tall faceless white figures in plain long white robes, each head a completely blank flat white egg with no eyes, no nose and no mouth; in front of them two ragged raiders large in the frame, each an adult statue made of grey unfired clay, bare round head, the whole skin of face, neck, hands and forearms matte dry grey clay with fine hairline cracks, calm dark eyes, in torn grey sailcloth soaked with black tar, driving a pale stake into the floor with a mallet, a small flame on the stake. Flat lavender haze overhead. No text, no letters.",
+   "verdict": "Meets, first time: two bare-headed raiders with grey cracked clay-like skin in torn tarred grey sailcloth, mallets, a stake with a flame, beside a row of faceless blank-egg white figures. The raiders read as stone statues and are cropped at the knees; only two raiders and about eight figures.",
+   "placement": "ok",
+   "issue": 448
+  }
  ]
 }

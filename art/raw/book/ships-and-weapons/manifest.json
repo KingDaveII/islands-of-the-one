@@ -481,5 +481,124 @@
     "placement": "ok"
    }
   ]
- }
+ },
+ "retakes_448": [
+  {
+   "file": "pieces-forge-stone-block-pixen-384x216-d-r448.png",
+   "item": "Forge with a black stone block for an anvil",
+   "tool": "create_image_pixen",
+   "job_id": "77ab8c2a-39f3-453b-bbe1-3e92f2474676",
+   "seed": 4489,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene inside a stone smithy: a plain square block of black stone, chest-high, with a flat top and a thin dull grey metal plate set into its top, frost-pale where it is struck, standing on a flat stone floor with a small hammer lying on it; beside it a long stone trough of dark water with a curl of steam; two round clay pots with leather lids joined by a clay pipe to a small hearth glowing orange. No text, no letters.",
+   "verdict": "Meets for the first time: a square block of black stone bricks with a pale metal plate on top (no iron anvil), long stone trough of black water with steam, two round clay pots joined to a small orange hearth, a hammer on the floor. The plate reads as glass or ice; pots are large jars.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "unwritten-hull-whole-pixen-384x216-d-r448.png",
+   "item": "Unwritten hull whole (first try)",
+   "tool": "create_image_pixen",
+   "job_id": "39825fdf-c33d-49ba-b426-992f51df7fd2",
+   "seed": 4490,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "one ship only, seen from far off so the whole ship is small in the middle of the frame with empty pale mist all round it: a bare stripped grey wooden hull with a flat open deck, one bare mast and a ragged sail patched with mismatched scraps of cloth; lying on the deck, chained down with thick iron chains, a dark carved wooden beast head on a long timber taken from another ship's prow; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
+   "verdict": "Whole ship in frame, patched sail, chains, a carved beast head at the bow; but black sky and a dark floor, portholes and a rail.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "unwritten-hull-whole-pixen-384x216-f-r448.png",
+   "item": "Unwritten hull whole in the frame with its chained carved shape",
+   "tool": "create_image_pixen",
+   "job_id": "f92c6207-f076-45ab-b4cc-6563d2f1e8af",
+   "seed": 4505,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "one ship only, seen from far off so the whole ship is small in the middle of the frame: a bare stripped grey wooden hull with a plain unbroken wooden side, a flat open deck, one bare mast and a ragged sail patched with mismatched scraps of cloth; lying on the deck, chained down with thick iron chains, a dark carved wooden beast head on a long timber; floating on a level floor of bright softly glowing pale cream and lavender mist that reaches a far straight horizon, with a flat bright pale lavender haze overhead. No text, no letters.",
+   "verdict": "Meets: the whole ship in the frame, grey stripped hull, patched sail, chains, a dark carved beast head chained at the bow, bright cream and lavender mist floor and haze. The mist is heaped cumulus-like and a small mast-top box stands on the mast.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "unwritten-hull-whole-pixen-384x216-g-r448.png",
+   "item": "Unwritten hull whole (pale and bright try)",
+   "tool": "create_image_pixen",
+   "job_id": "1c6888ea-cbeb-4b08-957a-aca84b1c6844",
+   "seed": 4506,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "one ship only, small in the middle of a wide empty frame: a bare stripped grey wooden hull, flat open deck, one bare mast, a ragged patched sail; on the deck lies a dark carved wooden beast head with a snarling mouth, bound down with thick iron chains; the ship rests on a bright level floor of glowing pale cream and lavender mist; the whole picture is pale and bright, even light, nothing dark in it. No text, no letters.",
+   "verdict": "Fails: ship cropped at both edges (not small), a wheelhouse with windows on the deck, snarling beast head. Bright sky is right.",
+   "placement": "do not place",
+   "issue": 448
+  },
+  {
+   "file": "sling-in-clay-hands-pixen-192x192-f-r448.png",
+   "item": "Sling lying across two open clay hands (pixen)",
+   "tool": "create_image_pixen",
+   "job_id": "15a5fc0c-72c9-4b6d-a7fd-261fa1e13281",
+   "seed": 4484,
+   "generations_charged": 1,
+   "size_and_options": "192x192, view high top-down, no_background true, outline single color outline",
+   "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch.",
+   "verdict": "Fair: two open grey clay hands with a leather cord and a small round patch lying across the palms and one pellet; no lasso, no flask. The patch is a small ring, so it still reads a little as a pendant.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "sling-in-clay-hands-pro-128-g0-r448.png",
+   "item": "Sling lying across two open clay hands (pro, g0 (index 0))",
+   "tool": "create_image_pro",
+   "job_id": "fd36cb35-befb-4db0-b63c-34cdc0441246",
+   "seed": 4483,
+   "generations_charged": 10,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
+   "verdict": "Two blue-grey clay hands with a small round brown pouch, cord looped across the palms; reads as a sling pouch.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "sling-in-clay-hands-pro-128-g1-r448.png",
+   "item": "Sling lying across two open clay hands (pro, g1 (index 1))",
+   "tool": "create_image_pro",
+   "job_id": "fd36cb35-befb-4db0-b63c-34cdc0441246",
+   "seed": 4483,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
+   "verdict": "Two blue-grey clay hands holding a bean-shaped brown leather pouch with a cord around it; closest to a sling pouch.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "sling-in-clay-hands-pro-128-g2-r448.png",
+   "item": "Sling lying across two open clay hands (pro, g2 (index 2))",
+   "tool": "create_image_pro",
+   "job_id": "fd36cb35-befb-4db0-b63c-34cdc0441246",
+   "seed": 4483,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
+   "verdict": "Clay hands with a flat patch and a cord looped round the wrist; patch reads as a gem or brooch.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "sling-in-clay-hands-pro-128-g3-r448.png",
+   "item": "Sling lying across two open clay hands (pro, g3 (index 3))",
+   "tool": "create_image_pro",
+   "job_id": "fd36cb35-befb-4db0-b63c-34cdc0441246",
+   "seed": 4483,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
+   "verdict": "Clay hands with a brown leather pouch and a long cord trailing down to the right; the pouch and its cord read as a sling.",
+   "placement": "ok",
+   "issue": 448
+  }
+ ]
 }

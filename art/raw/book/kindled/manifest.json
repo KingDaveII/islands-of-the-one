@@ -602,5 +602,33 @@
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
   }
+ ],
+ "retakes_448": [
+  {
+   "file": "death-waking-at-post-pixen-384x216-d-r448.png",
+   "item": "Waking at the post with an adult (first try)",
+   "tool": "create_image_pixen",
+   "job_id": "9a6f6fb0-c821-498b-a036-5a1a08ed17af",
+   "seed": 4494,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene on a tiny round bare black rock in pale cream and lavender mist: one grown middle-aged man, an adult statue made of grey unfired clay, broad shoulders, heavy brow, deep lines on the face and a rough stubble beard, matte dry grey clay face and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks, in a plain pale wrap, sitting up on the black rock beside a short chest-high black stone pillar with a flat smooth front, one hand on the chest, as if just waking; a small boat pulled up on the rock; the mist floor stretches flat to a far straight horizon under flat lavender haze. No text, no letters.",
+   "verdict": "Adult now (heavy brow, grey beard) but ordinary tan skin with no clay; pillar, boat and haze right.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "death-waking-at-post-pixen-384x216-e-r448.png",
+   "item": "Waking at the post with an adult",
+   "tool": "create_image_pixen",
+   "job_id": "8532705f-2166-4278-9cfa-73f4631a3a54",
+   "seed": 4508,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene on a tiny round bare black rock in pale cream and lavender mist: one grown middle-aged man, an adult statue made entirely of grey unfired clay, every bit of skin of the face, shoulders, chest, arms and hands matte cool grey like a dry grey clay pot with fine hairline cracks, heavy brow, lines on the face, calm dark eyes, a few small faint amber points of light like freckles on the cheeks, in a plain pale wrap, sitting up beside a short chest-high black stone pillar with a flat smooth front, one hand on the chest, as if just waking; a small boat pulled up on the rock; the mist floor stretches flat to a far straight horizon under flat lavender haze. No text, no letters.",
+   "verdict": "Meets: an adult (older, lined face) of cracked grey clay sitting up on a black rock beside a chest-high black pillar with a flat front, hand on chest, small boat, pale mist and haze. Lights not seen; reads old rather than middle-aged.",
+   "placement": "ok",
+   "issue": 448
+  }
  ]
 }

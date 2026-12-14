@@ -334,5 +334,137 @@
     "placement": "check before use"
    }
   ]
- }
+ },
+ "retakes_448": [
+  {
+   "file": "writ-fed-glass-on-slab-pixen-256-c-r448.png",
+   "item": "Writ fed with glass (shards on the slab)",
+   "tool": "create_image_pixen",
+   "job_id": "7bb489e6-26a5-4ac3-a4d4-3e20a2a50bde",
+   "seed": 4491,
+   "generations_charged": 1,
+   "size_and_options": "256x256, view side, no_background false, detail highly detailed",
+   "prompt": "close view of the flat top of a short chest-high black stone pillar: a thin plain rectangular slab of blank grey clay lies on the pillar top, and on the slab itself lie five pieces of glowing pale lavender glass, some pressed into the clay and glowing from within; the top of the pillar around the slab is bare black stone; a cracked grey clay hand above the slab lets go of one more piece; dark rock and pale lavender light behind. No text, no letters.",
+   "verdict": "Meets: black stone pillar, a blank grey slab on its top, glowing lavender glass pieces lying on the slab (six, a few at its edge), a cracked grey clay hand letting go of one more. No marks.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "goodbye-kesh-pixen-384x216-d-r448.png",
+   "item": "Goodbye to Kesh (pixen, needle try)",
+   "tool": "create_image_pixen",
+   "job_id": "4f5ea318-90c9-43fd-ad01-c9f4d93abf70",
+   "seed": 4492,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "wide scene: a very thin needle of dark rock rising straight up out of glowing pale lavender haze, much taller than it is wide with a tiny flat top, on which one old hermit in patched grey sailcloth sits with one hand raised in a wave; in the foreground, large in the frame, a narrow black skiff wrapped round and round in pale cloth strips like a bandaged limb with one small pale strip for a sail, and in it one adult statue made of grey unfired clay, face, neck and arms matte dry grey clay with hairline cracks, in a plain undyed sailcloth tunic, looking back up at him; flat lavender haze overhead. No text, no letters.",
+   "verdict": "Fair: the person in the strip-wrapped skiff is grey cracked clay and looks up at Kesh, who waves from a rock; the rock is a squat boulder, not a needle, and grey cloud and rays fill the sky.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "goodbye-kesh-pro-palette-344x192-e-r448.png",
+   "item": "Goodbye to Kesh (pro, needle of rock)",
+   "tool": "create_image_pro",
+   "job_id": "0f7651f2-42f6-4ebb-9589-d9b68a551a14",
+   "seed": 4507,
+   "generations_charged": 10,
+   "size_and_options": "344x192, no_background false, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "wide scene: one single tall thin spire of dark rock rising straight up out of pale lavender haze, many times taller than it is wide, ending in a tiny flat top where one old hermit in patched grey sailcloth sits waving one hand; below, in the foreground, a narrow black skiff wrapped in pale cloth strips like a bandaged limb with one small pale strip for a sail, and in it one grey unfired clay statue person looking up at the spire, cool grey clay skin on face and arms; flat lavender haze overhead with a pale cream band along the horizon. No text, no letters.",
+   "verdict": "Meets: one tall needle of dark rock with a tiny hermit waving from its top, a black bandaged skiff with a pale sail and a grey clay-skinned person in it, lavender haze with a cream band, no sun. Both people are small.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "kesh-figure-pixen-128-d-r448.png",
+   "item": "Kesh at figure size (lit face, sitting)",
+   "tool": "create_image_pixen",
+   "job_id": "d5f64206-aaea-4d1d-a1fd-7a86a4347f87",
+   "seed": 4495,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view low top-down, direction south, no_background true, outline single color outline",
+   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, an adult statue made of grey unfired clay, bald head, matte dry grey clay face with fine hairline cracks, a grey clay beard, deep-set dark eyes looking down, the face lit brightly from the front so it is paler grey than the darker forearms, with white-grey highlights on the forehead, cheekbones and nose, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark boots.",
+   "verdict": "Fails: lit face, but ordinary tan skin; no clay.",
+   "placement": "do not place",
+   "issue": 448
+  },
+  {
+   "file": "kesh-figure-pixen-128-e-r448.png",
+   "item": "Kesh at figure size (lit face, standing)",
+   "tool": "create_image_pixen",
+   "job_id": "05211836-4597-4d10-abf3-f5c7ea0bce51",
+   "seed": 4497,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view low top-down, direction south, no_background true, outline single color outline",
+   "prompt": "full figure seen whole, standing, a pole with a basket over one shoulder: an old man, an adult statue made of grey unfired clay, bald head, matte dry grey clay face with fine hairline cracks, a grey clay beard, deep-set dark eyes, the face lit brightly from the front so it is paler than the rest, with white-grey highlights on the forehead, cheekbones and nose, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark grey clay forearms and hands, dark boots.",
+   "verdict": "Fails: lit face and basket, but tan face and a bald old man in a dirty tunic; no clay.",
+   "placement": "do not place",
+   "issue": 448
+  },
+  {
+   "file": "kesh-figure-pixen-128-f-r448.png",
+   "item": "Kesh at figure size (cool grey named for every part of the skin)",
+   "tool": "create_image_pixen",
+   "job_id": "316c7cbc-c10d-4199-8c5a-dcf6bc6b77ce",
+   "seed": 4509,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view low top-down, direction south, no_background true, outline single color outline",
+   "prompt": "full figure seen whole, standing, a pole with a basket over one shoulder: an old man made entirely of grey unfired clay like a statue, every bit of skin of the head, face, beard, neck, forearms and hands matte cool grey like a dry grey clay pot with fine hairline cracks, nothing tan or pink, bald head, deep-set dark eyes lit evenly, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark boots.",
+   "verdict": "Fails: pixen still drew a tan old man; naming \"nothing tan or pink\" did nothing.",
+   "placement": "do not place",
+   "issue": 448
+  },
+  {
+   "file": "kesh-figure-pro-128-g0-r448.png",
+   "item": "Kesh at figure size (pro, candidate g0)",
+   "tool": "create_image_pro",
+   "job_id": "4dbbcfb7-0ab9-4b9a-a60d-36a9d136db6e",
+   "seed": 4511,
+   "generations_charged": 10,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
+   "verdict": "Meets: whole old man with a pole and a basket, grey cracked clay skin on face and hands, a lit face with pale highlights and a beard; the best Kesh at figure size. Slightly slate-blue.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "kesh-figure-pro-128-g1-r448.png",
+   "item": "Kesh at figure size (pro, candidate g1)",
+   "tool": "create_image_pro",
+   "job_id": "4dbbcfb7-0ab9-4b9a-a60d-36a9d136db6e",
+   "seed": 4511,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
+   "verdict": "Meets: old bearded man with a pole across the shoulders and a basket, blue-grey clay skin, lit face, torn tunic; reads a little like a beggar.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "kesh-figure-pro-128-g2-r448.png",
+   "item": "Kesh at figure size (pro, candidate g2)",
+   "tool": "create_image_pro",
+   "job_id": "4dbbcfb7-0ab9-4b9a-a60d-36a9d136db6e",
+   "seed": 4511,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
+   "verdict": "Pale lavender-grey, near ghost-like skin and clothes, staff and basket; clay but washed out.",
+   "placement": "check before use",
+   "issue": 448
+  },
+  {
+   "file": "kesh-figure-pro-128-g3-r448.png",
+   "item": "Kesh at figure size (pro, candidate g3)",
+   "tool": "create_image_pro",
+   "job_id": "4dbbcfb7-0ab9-4b9a-a60d-36a9d136db6e",
+   "seed": 4511,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
+   "verdict": "Grey-brown skin and a pale cap-like head, staff and basket; skin only half clay.",
+   "placement": "check before use",
+   "issue": 448
+  }
+ ]
 }
