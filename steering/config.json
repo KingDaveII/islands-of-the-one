@@ -68,6 +68,14 @@
         "wall_minutes": 150,
         "pixellab_cap": 600,
         "roles": ["art-director"]
+      },
+      {
+        "date": "2026-12-14",
+        "at": "20:00",
+        "preset": "heavy",
+        "max_tasks": 30,
+        "pixellab_cap": 586,
+        "roles": ["art-director"]
       }
     ],
     "changed": [],
@@ -76,6 +84,6 @@
   "models": { "allowed": ["default", "opus", "sonnet", "haiku", "fable"], "roles": {} },
   "roles_disabled": [],
   "pins": [388],
-  "pixellab": { "floor": 100, "billing_anchor_day": 15 },
+  "pixellab": { "floor": 0, "billing_anchor_day": 15 },
   "usage_week": { "resets_day": "mon", "resets_at": "17:00" }
 }
