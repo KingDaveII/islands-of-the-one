@@ -246,42 +246,39 @@
    "tool": "create_image_pixen",
    "size_and_options": "create_image_pixen 128x128 transparent",
    "seed": 4421,
-   "prompt": "old man, statue made of dark river-brown unfired clay ... sitting on a rock mending a line",
+   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, a statue made of dark river-brown unfired clay, matte cracked clay skin on face, neck and hands like a dry riverbed, deep-set eyes looking down, grey stubble, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, bare cracked clay forearms.",
    "generations_charged": 1,
    "verdict": "Ordinary tan old man.",
    "placement": "do not place",
    "issue": 441,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000",
-   "prompt_abridged": true
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pixen-128-b-r441.png",
    "tool": "create_image_pixen",
    "size_and_options": "create_image_pixen 128x128 transparent",
    "seed": 4422,
-   "prompt": "old man, statue made of grey unfired clay, matte dry dark grey clay skin with hairline cracks like a dry riverbed, bald with a grey clay beard ...",
+   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, a statue made of grey unfired clay, the whole skin of face, neck and hands is matte dry dark grey clay with fine hairline cracks like a dry riverbed, bald with a grey clay beard, deep-set dark eyes looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, bare cracked grey clay forearms and bare grey clay feet.",
    "generations_charged": 1,
    "verdict": "Darker grey weathered man, deep-set eyes, basket, line; skin only half clay, bare feet tan.",
    "placement": "check before use",
    "issue": 441,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000",
-   "prompt_abridged": true
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-clay-pixen-256-c-r441.png",
    "tool": "create_image_pixen",
    "size_and_options": "create_image_pixen 256x256 side",
    "seed": 4424,
-   "prompt": "an old man seen from head to knees, sitting on a rock holding a fishing pole: statue made of dark grey unfired clay ... bald, grey clay beard, deep-set dark eyes down, far-apart amber lights; patched grey sailcloth tunic; pale lavender haze",
+   "prompt": "an old man seen from head to knees, sitting on a rock holding a fishing pole: a statue made of dark grey unfired clay, the whole skin of face, neck and hands is matte dry dark grey clay with fine hairline cracks, bald, a grey clay beard, deep-set dark eyes looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic; pale lavender haze behind. No text, no letters.",
    "generations_charged": 1,
    "verdict": "Meets: dark grey cracked skin, amber dots, beard, pole, haze. Knee-up, not figure size.",
    "placement": "ok (knee-up)",
    "issue": 441,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000",
-   "prompt_abridged": true
+   "session": "2026-12-14-2000"
   }
  ],
  "retakes_442": {

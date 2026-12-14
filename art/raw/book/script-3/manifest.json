@@ -143,7 +143,7 @@
    "tool": "create_image_pixen",
    "size_and_options": "create_image_pixen 384x216 side",
    "seed": 4431,
-   "prompt": "wide scene on a stone quay seen from a distance: bandaged skiff; young girl, statue made of red unfired clay, red-brown cracked skin, amber lights, plain grey clothes, kneeling untying the rope; tall dark stone pillar with blank white egg-shaped head; lavender haze",
+   "prompt": "wide scene on a stone quay seen from a distance: one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb, moored at the quay edge; on the quay a young girl, a statue made of red unfired clay, matte red-brown clay skin with fine hairline cracks on face and hands, a few small faint amber points of light on her cheeks, in plain grey clothes, kneeling and untying the rope; behind her a tall dark stone pillar with a smooth blank white egg-shaped head at the harbour mouth; pale lavender haze overhead. No text, no letters.",
    "generations_charged": 1,
    "verdict": "Meets: red clay skin, freckles, bandaged skiff, egg-head pillar. Still a mid view, not wide.",
    "placement": "ok",
@@ -156,14 +156,13 @@
    "tool": "create_image_pixen",
    "size_and_options": "create_image_pixen 384x216 side",
    "seed": 4432,
-   "prompt": "as c with \"seen from far away, the figures small in the frame ... a long empty quay\"",
+   "prompt": "wide scene on a stone quay seen from far away, the figures small in the frame: one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb, moored at the quay edge; on the quay a small young girl, a statue made of red unfired clay, red-brown clay skin on face and hands, in plain grey clothes, kneeling and untying the rope; behind her a tall dark stone pillar with a smooth blank white egg-shaped head at the harbour mouth; a long empty quay, pale lavender haze overhead. No text, no letters.",
    "generations_charged": 1,
    "verdict": "Wider, bandaged skiff, egg-head pillar; skin lighter red-brown, reads less clay.",
    "placement": "check before use: skin",
    "issue": 441,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000",
-   "prompt_abridged": true
+   "session": "2026-12-14-2000"
   }
  ]
 }
