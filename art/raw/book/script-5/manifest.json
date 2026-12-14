@@ -107,5 +107,78 @@
    "tool": "create_image_pixen",
    "size": "640x360"
   }
- }
+ },
+ "retakes_443": [
+  {
+   "file": "ebb-sleeper-pixen-384x216-b-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44316,
+   "job_id": "714f3910-3c3a-47f0-aaff-00f355c42e69",
+   "charged_generations": 1,
+   "prompt": "one scene only: a harbour quay at the ebb, the water drawn back off the quay stones so that the hulls of three broad black ships with high stepped sterns like ziggurats and bronze rams at the prow lie on a smooth floor of glass-like pale violet mist; the light low and violet; far off a stepped city of dark flat-roofed brick with dim lamps; in front on a small island of black rock one statue made of grey unfired clay in the shape of a person, matte grey-ochre clay skin, lying asleep wrapped in a sailcloth blanket beside a short black stone pillar with a faint glowing top. Empty flat violet haze overhead with even shadowless light. No text, no letters.",
+   "retakes": "ebb-sleeper-a (do not place: European square-riggers, grey water). Changed: ship wording from the costs file (stepped sterns, bronze rams).",
+   "verdict": "Three tall black ships with ram-head (sheep) figureheads and skull marks on the hulls, in grey water; a European brick town; the sleeper on a rock with a lit post. The \"bronze rams\" became carved ram heads; the water is not drawn back.",
+   "placement": "do not place: ram-head figureheads, water, a European town"
+  },
+  {
+   "file": "ebb-sleeper-pixen-384x216-c-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44329,
+   "job_id": "08527e27-ee11-4ade-b1c9-15711bdc4697",
+   "charged_generations": 1,
+   "prompt": "one scene only: a stone quay at low violet light, the water gone from the harbour so that the harbour bed is a smooth flat floor of glass-like pale violet mist with no ripples; three broad black wooden hulls with high stepped sterns lie resting on it, each with a single bare mast and no figurehead; far off a flat-roofed stepped city of dark brick with a few dim lamps; in front on a small island of black rock one statue made of grey unfired clay in the shape of a person, matte grey-ochre clay skin, lying asleep wrapped in a sailcloth blanket beside a short black stone pillar with a faint glow on its top. Empty flat violet haze overhead. No text, no letters.",
+   "retakes": "ebb-sleeper-b-r443. Changed: no rams, \"water gone ... flat floor of glass-like pale violet mist with no ripples\".",
+   "verdict": "Violet dusk, three black sailboats on violet water (reflections, ripples), a Georgian brick quay house and street lamps; the sleeper on a rock with a lit post is right. The water is back.",
+   "placement": "do not place: European harbour with water, not hulls on glass"
+  },
+  {
+   "file": "ebb-sleeper-pro-palette-344x192-d-r443.png",
+   "tool": "create_image_pro",
+   "parameters": {
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette_name": "dusk clay and brass, 28 colours (palette as in art/jobs/book-art-costs.md)"
+   },
+   "seed": 44331,
+   "job_id": "a5ebb000-8a1b-46a6-bc20-8065452db05a",
+   "charged_generations": 10,
+   "prompt": "scene at a harbour at the ebb: the water has drawn back off the quay stones and the harbour bed is a smooth flat floor of glass-like pale violet mist; three broad dark wooden hulls with high stepped sterns lie resting on that glass floor; a stone quay at the right with a short black stone pillar with a faint glowing top on a small island of black rock in front, and beside it one grey unfired clay statue person lying asleep wrapped in a sailcloth blanket; far off a flat-roofed stepped city of dark brick with a few dim lamps; the light low and violet. Empty flat violet haze overhead with even shadowless light. No text, no letters.",
+   "retakes": "ebb-sleeper-a, -b, -c (all water). Changed: the pro tool with the palette.",
+   "verdict": "Three hulls resting on a flat smooth pale violet floor (no water), a stepped stone quay, dim lamps, a short black pillar with a pale top, a person wrapped in sailcloth asleep on the quay edge. Meets the text; the hulls are small boats, the sleeper is grey and small.",
+   "placement": "ok: the ebb, hulls on glass (check: boats small, not broad ships)"
+  },
+  {
+   "file": "lighting-hearth-square-pixen-384x216-b-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44326,
+   "job_id": "d150283f-49ce-4e6d-9475-2b5a1ad63d60",
+   "charged_generations": 1,
+   "prompt": "scene on a stone square at the full of the tide: one very large hearth fire roaring in front of a stepped dark-brick hall, its flames leaning to one side; a hearth-speaker in long fringed robes stands on a stone step with both arms raised; behind him a huge flat painted wall showing a tall stack of ten round basins joined by thin channels; a packed crowd of plain grey clay statue people with matte grey-ochre skin and a few faint amber freckles of light on their cheeks fills the square facing him; a stone bowl at the front where people drop small beads. Flat lavender haze overhead. No text, no letters.",
+   "retakes": "lighting-hearth-square-a (do not place: battlements, candle flames over heads, a mural of a woman with a face). Changed: the painting named as \"a tall stack of ten round basins joined by thin channels\" only, no figure; freckles on the cheeks.",
+   "verdict": "A roaring hearth, the speaker arms raised on a step, a tall painted stack of round basins on the wall (no face), a grey crowd seen from behind with blank round heads, a bowl of beads at the front. No freckle lights, no flame-heads; battlemented wall left. The pro tool was not used for the painting (the painting here is plain basins).",
+   "placement": "check before use: lighting and painting right; crowd without lights, a battlemented wall"
+  }
+ ]
 }

@@ -410,6 +410,22 @@
       "issue": 444,
       "date": "2026-12-14",
       "session": "2026-12-14-2000"
+    },
+    {
+      "file": "netzach-ribcage-land-pixen-384x216-e-r444.png",
+      "item": "Netzach ribs (round 2)",
+      "round": 2,
+      "tool": "create_image_pixen",
+      "job_id": "0c0194ce-defe-49d0-895b-e1a1e5147835",
+      "seed": 44424,
+      "generations_charged": 1,
+      "size_and_options": "384x216 high top-down, highly detailed",
+      "prompt": "wide view of a warm island in pale lavender haze: the ground is a row of seven long curved grassy ridges side by side, each a curved bar rising from one straight central ridge like the bars of a rib cage seen from above, bare pale soil between the bars; a small town of flat-roofed mud-brick houses with clay lamps at one end, a dark cave mouth, a harbour with black boats; flat pale lavender haze overhead. No text, no letters.",
+      "verdict": "Round 2, meets as ribs: seven long curved bars side by side on one island, a town at the end, a dark cave mouth, lavender haze at the edges. No creature. Flaw: no central ridge, no harbour or boats, houses are small cottages with pitched roofs.",
+      "placement": "ok (pitched roofs, no harbour)",
+      "issue": 444,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000"
     }
   ]
 }

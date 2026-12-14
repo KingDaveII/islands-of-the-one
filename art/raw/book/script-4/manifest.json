@@ -225,5 +225,43 @@
    }
   }
  ],
- "prompts_note": "Every prompt is the exact text sent (copied from the calls). Parameters not listed were defaults; pixen/pro seeds are in each entry."
+ "prompts_note": "Every prompt is the exact text sent (copied from the calls). Parameters not listed were defaults; pixen/pro seeds are in each entry.",
+ "retakes_443": [
+  {
+   "file": "wet-house-racked-slabs-pixen-384x216-b-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44314,
+   "job_id": "c5d255f9-3899-43c1-ada4-0a90d2b693fc",
+   "charged_generations": 1,
+   "prompt": "scene inside a whitewashed room dripping from every gutter, no people: three rows of flat grey clay slabs standing on their edges side by side like roof tiles on racks, each slab a plain smooth blank rectangle, standing in shallow stone troughs of water; drips falling from the ceiling, wet floor, cool pale light through a low window. No text, no letters.",
+   "retakes": "wet-house-shell-trough-a (do not place: the racked tablets were drawn as face masks). Changed: \"tablets\" became \"flat grey clay slabs ... like roof tiles\", no people.",
+   "verdict": "Three rows of blank grey slabs on edge in water troughs, drips from the ceiling, window light, wet floor. No faces, no marks (looked at 3x). The slabs are thick cracked blocks, not thin tablets.",
+   "placement": "check before use: blank racked slabs in troughs (right), but heavy cracked blocks, and no Glowing Shell"
+  },
+  {
+   "file": "shell-hollows-pixen-384x216-b-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44315,
+   "job_id": "1fd34e49-7f4a-41a9-abfd-d3ff7000e658",
+   "charged_generations": 1,
+   "prompt": "scene inside a low cold cave room: a long wall of pale rock with smooth ridges, and set into the wall in one even row eight small round scooped hollows, each hollow holding one dull dry matte pale-grey husk of thin curled plates, dead and dark, no light in any of them; below on the floor wide glowing cracks. Seen from the front at a slant. Dim cool lavender light. No text, no letters.",
+   "retakes": "shell-hollows-a (do not place: bright gem-like discs, not dry dead husks). Changed: \"dull dry matte pale-grey husk of thin curled plates, dead and dark, no light in any of them\".",
+   "verdict": "A wall of pale stone with eight oval hollows in one row, each with a dark dry crumpled husk of curled plates, no gems; wide glowing cracks on the floor. Hollows are larger than fist-size and the wall is brick-like.",
+   "placement": "ok: Room 2's dry hollows (check: the wall reads as dressed stone, not ridges)"
+  }
+ ]
 }

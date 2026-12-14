@@ -189,6 +189,22 @@
       "issue": 444,
       "date": "2026-12-14",
       "session": "2026-12-14-2000"
+    },
+    {
+      "file": "breaking-pale-haze-pixen-384x216-d-r444.png",
+      "item": "The Breaking under pale haze (round 2)",
+      "round": 2,
+      "tool": "create_image_pixen",
+      "job_id": "00558943-98fb-4a86-941e-2f681ab14649",
+      "seed": 44422,
+      "generations_charged": 1,
+      "size_and_options": "384x216 side, highly detailed",
+      "prompt": "one tall straight tower of red-brown fired clay bound with bronze bands, its upper part split open by a long crack with bright cream-white light pouring straight upward out of the crack; behind and above it an even flat pale lavender haze with a bright cream band along a far straight horizon; below, the flat ground cracked into big pieces. No text, no letters.",
+      "verdict": "Round 2, meets: a slender tower of red-brown fired clay with bronze bands, split at the top, one column of cream light straight up, flat pale lavender haze with a cream band on a straight horizon; no sunburst, no cumulus. Flaw: the ground reads as grey paving with cracks, not as torn pieces; no clay people.",
+      "placement": "ok (ground reads as paving)",
+      "issue": 444,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000"
     }
   ]
 }

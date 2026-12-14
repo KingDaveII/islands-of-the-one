@@ -397,6 +397,38 @@
       "issue": 444,
       "date": "2026-12-14",
       "session": "2026-12-14-2000"
+    },
+    {
+      "file": "figure-unwritten-raider-g-whole-pixen-192-r444.png",
+      "item": "Unwritten raider (round 2)",
+      "round": 2,
+      "tool": "create_image_pixen",
+      "job_id": "5c47b47a-da06-4656-a5f9-c66cb826e6ce",
+      "seed": 44423,
+      "generations_charged": 1,
+      "size_and_options": "192x192 transparent, low top-down, south, single color outline, highly detailed",
+      "prompt": "seen from a distance, whole body from hooked tool to boots with space round it: one ragged bare-headed boarding raider standing, head and hands dull grey clay, torn grey-ochre sailcloth shirt and trousers smeared with black tar, a flat grey clay slab on a cord at the chest scored with a few crossed lines, an iron boarding hook held low in one hand, the other forearm fading into pale lavender haze and dusk violet.",
+      "verdict": "Round 2: whole figure to the boots, grey bald head and hands, grey-ochre sailcloth, lavender forearm, round grey slab with an X. Wrong: little tar, the hook is a ring on a handle, face is a plain face.",
+      "placement": "check before use (little tar, ring not hook)",
+      "issue": 444,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000"
+    },
+    {
+      "file": "figure-unwritten-raider-h-whole-tar-hook-pixen-192-r444.png",
+      "item": "Unwritten raider (round 2)",
+      "round": 2,
+      "tool": "create_image_pixen",
+      "job_id": "a8886cb2-8864-451e-ae06-dc5311aeff20",
+      "seed": 44426,
+      "generations_charged": 1,
+      "size_and_options": "192x192 transparent, low top-down, south, single color outline, highly detailed",
+      "prompt": "seen from a distance, whole body from boots to head with space round it: one ragged bare-headed boarding raider standing, head and hands dull grey clay, torn grey-ochre sailcloth shirt and trousers soaked black with tar in large dark patches down the chest and legs, a flat grey clay slab on a cord at the chest scored with a few crossed lines, a long wooden pole with a sharp curved iron hook at its end held in one hand, the other forearm fading into pale lavender haze and dusk violet.",
+      "verdict": "Round 2, best whole figure: boots to head in frame, large black tar patches on ochre sailcloth, a hooked pole fully in frame, lavender forearm, grey slab at the chest. Wrong: the face and cap read as tan, the cloth as yellow-ochre; no clay-grey head.",
+      "placement": "check before use (tan face, yellow cloth)",
+      "issue": 444,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000"
     }
   ]
 }

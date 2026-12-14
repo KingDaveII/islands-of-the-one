@@ -188,5 +188,114 @@
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
   }
+ ],
+ "retakes_443": [
+  {
+   "file": "telegraph-dodge-pixen-384x216-e-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "low top-down",
+    "detail": "highly detailed"
+   },
+   "seed": 44311,
+   "job_id": "8cdb5bfe-b33e-45d4-858d-b7b6b96858a8",
+   "charged_generations": 1,
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant, from far away so the figures are small. A large flat circle on the ground filled with a dotted pattern of hot pink with a dark crimson edge line; in the middle of the circle one big round boulder of grey-white plates lying on the floor, perfectly round with a diagonal crack, nothing else; just outside the circle's edge one statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin, dark slate-grey tunic, the whole body tucked into a tight ball and tumbling sideways over the floor in a forward roll, with a long streak of pale gold light behind it. Dim lavender light. No text, no letters.",
+   "retakes": "telegraph-dodge-d (check before use: the figure sat, did not roll). Changed: \"caught mid-roll\" became \"body tucked into a tight ball tumbling in a forward roll\".",
+   "verdict": "Boulder of plates right, pink dotted ring with dark edge right (a solid pink disc here), a light cone from above. The figure kneels huddled (a bowed hooded figure), no roll, and a gold light shaft that reads as a spotlight.",
+   "placement": "check before use: ring and boulder meet the text; the dodge (a roll) is not drawn"
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-f-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44312,
+   "job_id": "f53d21d0-e36e-4d48-b115-0e3b64d2f21f",
+   "charged_generations": 1,
+   "prompt": "scene on the dark floor of a cave room seen from the side, from far away so the figures are small. On the right one big round boulder of grey-white plates with a diagonal crack, raised on the floor, a flat dotted pattern of hot pink with a dark crimson edge line spread on the ground in a wide circle under it; on the left, just beyond the circle's edge, one statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin, dark slate-grey tunic, leaping and rolling away in the air curled up like a ball, a long streak of pale gold light behind it. Dim lavender light. No text, no letters.",
+   "retakes": "telegraph-dodge-d. Changed: side view, \"leaping and rolling away curled up like a ball\".",
+   "verdict": "Boulder of plates right and huge (not \"small from far away\"), ring pink dotted with dark edge. The figure sits crouched with a hand out, a gold streak at the left edge. No roll.",
+   "placement": "check before use: ring and boulder right; figure sits, no roll; boulder too big for \"far away\""
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-g-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "low top-down",
+    "detail": "highly detailed"
+   },
+   "seed": 44328,
+   "job_id": "1dc2255e-4cf4-41e3-9fc4-4fb6a4cc95fd",
+   "charged_generations": 1,
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant, from far away so the figures are small. A large flat circle on the ground filled with a dotted pattern of hot pink with a dark crimson edge line; in the middle of the circle one big round boulder of grey-white plates, perfectly round with a diagonal crack, nothing else; at the circle's edge one statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin, dark slate-grey tunic, three pale ghost copies of the same person in a row behind it showing it somersaulting sideways, curled into a ball in mid-air, with a trail of pale gold light. Dim lavender light. No text, no letters.",
+   "retakes": "telegraph-dodge-d. Changed: the roll shown as three pale ghost copies.",
+   "verdict": "Ring pink dotted, boulder right. The ghost copies became two white ghosts (sheet-ghost shapes) in the air and two hooded onlookers at the rim: reads as ghosts, not a dodge.",
+   "placement": "do not place: white ghosts and onlookers, no rolling Kindled"
+  },
+  {
+   "file": "hookblade-fight-pixen-384x216-c-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "low top-down",
+    "detail": "highly detailed"
+   },
+   "seed": 44313,
+   "job_id": "8a2d0114-082f-4efa-92fd-8433b9408e14",
+   "charged_generations": 1,
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant, far away so the figures are small. On the left one statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, dark slate-grey tunic, holding out a short curved pale blade with a hook on its back, a long thin chain stretched taut across the floor; on the right one big round boulder of grey-white plates with a diagonal crack, dragged across the floor toward the blade on the end of the chain, nothing else, no limbs. A wide empty stretch of dark floor between them. Dim cool lavender light. No text, no letters.",
+   "retakes": "hookblade-fight-a (do not place: a limbed walnut) and -b (a plain ball). Changed: \"boulder of grey-white plates ... nothing else, no limbs\" instead of \"walnut shell\".",
+   "verdict": "Ribcage cave, hooded figure with a pale curved blade, taut chain across the floor, a cracked boulder of plates with no limbs, dragged along. The blade is a plain curved sword (the hook on the back not seen), the face is warm tan, not clay.",
+   "placement": "ok: the fight at a distance with the Nutshell as a boulder (check: the figure's skin is tan, no hook seen)"
+  },
+  {
+   "file": "hookblade-fight-pixen-384x216-d-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "high top-down",
+    "detail": "highly detailed"
+   },
+   "seed": 44333,
+   "job_id": "4ccbd846-1e47-4e76-984c-1ef519056457",
+   "charged_generations": 1,
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from far above and far away so the figures are tiny: on the left a tiny statue made of grey unfired clay in the shape of a hooded person in a dark slate-grey tunic, holding a short curved pale blade with a hook on its back, a long thin chain stretched taut across a wide empty dark floor; on the far right a round boulder of grey-white plates with a diagonal crack dragged along the floor on the end of the chain. Dim cool lavender light. No text, no letters.",
+   "retakes": "hookblade-fight-a (do not place). Changed: from far above, \"tiny\", boulder of plates.",
+   "verdict": "A round pit with ribbed pale walls, hooded figure in dark blue-grey with a pale curved blade, the chain runs to a cracked round boulder, a second chain runs off the right edge. Cleaner and farther than c; skin not seen (hood).",
+   "placement": "ok: hookblade seen from a distance (the second chain at the edge is a small extra)"
+  },
+  {
+   "file": "telegraph-dodge-pro-palette-344x192-h-r443.png",
+   "tool": "create_image_pro",
+   "parameters": {
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette_name": "dusk clay and brass, 28 colours (palette as in art/jobs/book-art-costs.md)"
+   },
+   "seed": 44334,
+   "job_id": "63008ba7-b145-47a6-adba-46250be97764",
+   "charged_generations": 10,
+   "prompt": "scene on the dark floor of a cave room seen from above at a slant, from far away so the figures are small: a large flat circle on the ground filled with a dotted pattern of hot pink with a dark crimson edge line; in the middle of the circle one big round boulder of grey-white plates with a diagonal crack, nothing else; just outside the circle one grey unfired clay statue person in a hooded dark slate-grey tunic in a forward roll, the whole body curled up into a ball and turning over on the floor, a long streak of pale gold light trailing behind it. Dim lavender light. No text, no letters.",
+   "retakes": "telegraph-dodge-d and the pixen -e, -f, -g of this retake. Changed: the pro tool with the palette, same roll wording.",
+   "verdict": "Far view of a dark cave floor: a ring of dotted pink-red with a dark edge under a cracked boulder of plates; the Kindled, a small curled hooded ball outside the ring, with a long curved gold arc trailing behind it (a roll). The ring is more red than pink; the figure is tiny, skin not seen.",
+   "placement": "check before use: the closest to a telegraph and a roll; ring reads red-pink, figure tiny"
+  }
  ]
 }
