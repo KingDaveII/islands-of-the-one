@@ -492,6 +492,11 @@ export interface RunResults {
   sparkglassCollected: number;
   sparkglassKept: number;
   roomsCleared: number;
+  /**
+   * Sparkglass gone with enemies that got away (`stats.stolen`); it is in neither number above. Absent when nothing
+   * was stolen for good.
+   */
+  sparkglassStolen?: number;
 }
 
 export function runResults(run: Run): RunResults {
@@ -507,5 +512,6 @@ export function runResults(run: Run): RunResults {
     sparkglassCollected: s.sparkglass,
     sparkglassKept: cleared ? s.sparkglass : idiv(s.sparkglass * P.run.keptOnDeath, 1000),
     roomsCleared,
+    ...(s.stats.stolen ? { sparkglassStolen: s.stats.stolen } : {}),
   };
 }

@@ -293,6 +293,41 @@
       "innerRegrowMs": 8000
     }
   },
+  "unwritten": {
+    "stealGlassMax": 2,
+    "fleeSpeed": 110,
+    "fleeMs": 4000,
+    "perfectDodgeOverreachMs": 300,
+    "scratcher": {
+      "radiusPx": 6,
+      "shell": [6],
+      "core": 14,
+      "speed": 88,
+      "acceleration": 800,
+      "friction": 1200,
+      "mass": 0.7,
+      "weightClass": "light",
+      "attackRangePx": 30,
+      "attack": {
+        "startupMs": 450,
+        "activeMs": 140,
+        "recoveryMs": 450
+      },
+      "trackMs": 260,
+      "cooldownMs": 1000,
+      "cooldownJitterMs": 500,
+      "damage": 6,
+      "hitstopMs": 50,
+      "shake": 2,
+      "staggerMs": 380,
+      "flinchMs": 200,
+      "armoredKnockbackFactor": 0.5,
+      "sparkglassDrop": 1,
+      "spawnMs": 500,
+      "lungeSpeed": 240,
+      "hitPadPx": 2
+    }
+  },
   "enemyRules": {
     "telegraphFloorMs": 400,
     "lockLeadMs": 170,
@@ -376,6 +411,33 @@
               {
                 "nutshell": 2,
                 "peeling": 3
+              }
+            ]
+          }
+        ]
+      },
+      "unwritten-test": {
+        "rooms": [
+          {
+            "template": "Core Ring",
+            "waves": [
+              {
+                "peeling": 4
+              },
+              {
+                "scratcher": 3
+              }
+            ]
+          },
+          {
+            "template": "Spill",
+            "waves": [
+              {
+                "scratcher": 2,
+                "peeling": 3
+              },
+              {
+                "scratcher": 4
               }
             ]
           }

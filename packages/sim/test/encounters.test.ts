@@ -83,6 +83,24 @@ describe('named encounters', () => {
     expect(run.params.run.rooms).toHaveLength(named.length);
   });
 
+  it('unwritten-test (UN-1) puts Scratchers in two named rooms, plays to an end and replays', () => {
+    expect(encounterNames(tuning)).toContain('unwritten-test');
+    const t = withEncounter(tuning, 'unwritten-test');
+    const P = compileTuning(t, WEAPON);
+    expect(P.run.rooms.map((r) => r.template)).toEqual(['Core Ring', 'Spill']);
+    // The first wave is Peelings alone: their glass is what the Scratchers of the next come for.
+    expect(P.run.rooms[0]?.waves.map((w) => [w.peeling, w.scratcher])).toEqual([
+      [4, 0],
+      [0, 3],
+    ]);
+    expect(P.run.rooms.flatMap((r) => r.waves).reduce((n, w) => n + w.scratcher, 0)).toBeGreaterThan(0);
+    const run = play(t);
+    expect(run.state.status).not.toBe('playing');
+    const again = replayRun(run.record);
+    expect(hashRunState(again.state)).toBe(hashRunState(run.state));
+    expect(again.state).toEqual(run.state);
+  });
+
   it('two encounters on one seed differ, and each replays from its record', () => {
     const cave = play(tuning);
     const other = play(withEncounter(tuning, 'nutshells'));

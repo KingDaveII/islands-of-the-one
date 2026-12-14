@@ -166,8 +166,9 @@ export type WeightClass = (typeof WEIGHT_CLASSES)[number];
 
 /**
  * The enemy families. A family shares a state machine and a tuning block;
- * only the Husks have either yet (docs/tasks/enemy-families-plan.md), and only
- * the Husks are drawn to carried Sparkglass.
+ * the Husks have both, the Unwritten theirs from the Scratcher on (UN-1; the
+ * order of the rest is docs/tasks/enemy-families-plan.md), and only the Husks
+ * are drawn to carried Sparkglass.
  */
 export const ENEMY_FAMILIES = ['husk', 'unwritten', 'choir', 'dreamSpawn'] as const;
 export type EnemyFamily = (typeof ENEMY_FAMILIES)[number];
@@ -178,10 +179,10 @@ export type EnemyFamily = (typeof ENEMY_FAMILIES)[number];
  * `ENEMY_FAMILY`, compiled into `Params.enemies`; append it, so the order of
  * the kinds before it never moves.
  */
-export const ENEMY_KINDS = ['nutshell', 'peeling'] as const;
+export const ENEMY_KINDS = ['nutshell', 'peeling', 'scratcher'] as const;
 export type EnemyKind = (typeof ENEMY_KINDS)[number];
 
-export const ENEMY_FAMILY: Record<EnemyKind, EnemyFamily> = { nutshell: 'husk', peeling: 'husk' };
+export const ENEMY_FAMILY: Record<EnemyKind, EnemyFamily> = { nutshell: 'husk', peeling: 'husk', scratcher: 'unwritten' };
 
 export function isEnemyKind(k: string): k is EnemyKind {
   return (ENEMY_KINDS as readonly string[]).includes(k);
@@ -230,6 +231,33 @@ export interface NutshellTuning extends HuskTuning {
   slamOffsetPx: number;
   /** The inner shell layer regrows this long after its last hit, unless it broke. */
   innerRegrowMs: number;
+}
+
+/**
+ * The Scratcher (`unwritten.scratcher`): an enemy row in the Peeling's keys,
+ * with the Snatch's lunge (the Peeling's lunge pattern, its own numbers).
+ */
+export interface ScratcherTuning extends HuskTuning {
+  lungeSpeed: number;
+  hitPadPx: number;
+}
+
+/**
+ * The Unwritten's block (`unwritten`, docs/design/combat.md §8 "The
+ * Unwritten"): the family's shared keys, then one row per kind. Keys land
+ * with the task that reads them (the surrender's and Frayed's are not here
+ * yet).
+ */
+export interface UnwrittenTuning {
+  /** The most Sparkglass one Snatch takes from what the run carries. */
+  stealGlassMax: number;
+  /** A thief's speed while it flees with what it took, px/s. */
+  fleeSpeed: number;
+  /** A thief is gone from the room this long after its steal, with what it carries. */
+  fleeMs: number;
+  /** A perfect-dodged Snatch leaves the Scratcher staggered this long. */
+  perfectDodgeOverreachMs: number;
+  scratcher: ScratcherTuning;
 }
 
 /** A consumable's effect; its name and card are the item's (items.json, the same id). */
@@ -356,6 +384,12 @@ export interface Tuning {
     peeling: PeelingTuning;
     nutshell: NutshellTuning;
   };
+  /**
+   * The Unwritten's block. Absent in tunings made before UN-1 (the frozen
+   * Husk fixture, older records): such a tuning has no Unwritten rows in the
+   * enemy table, and a wave of it that counts one is refused.
+   */
+  unwritten?: UnwrittenTuning;
   /** Absent in records made before the block existed; nothing in the sim reads it yet. */
   enemyRules?: EnemyRulesTuning;
   consumables: {
@@ -514,6 +548,13 @@ export interface EnemyParams {
   innerRegrow: number;
 }
 
+/**
+ * The enemy table: the Husks' rows always, another family's rows when the
+ * tuning has that family's block (`unwritten` is absent in tunings made before
+ * UN-1). Read a row with `enemyParams`, which refuses a kind with no row.
+ */
+export type EnemyTable = Record<'nutshell' | 'peeling', EnemyParams> & Partial<Record<EnemyKind, EnemyParams>>;
+
 /** A wave, compiled: a count for every kind (0 for one the data leaves out). */
 export type Wave = Record<EnemyKind, number>;
 
@@ -555,7 +596,7 @@ export interface Params {
    * is not a family's own state machine reads an enemy's numbers from here
    * (`enemyParams`).
    */
-  enemies: Record<EnemyKind, EnemyParams>;
+  enemies: EnemyTable;
   /**
    * The Husks' block. `breakCore` and `knockbackTicks` are the poise and
    * knockback rules every enemy shares (their data keys are
@@ -571,6 +612,21 @@ export interface Params {
     peeling: EnemyParams & { lungeSpeed: number; hitPad: number };
     nutshell: EnemyParams & { slamRadius: number; slamOffset: number };
   };
+  /**
+   * The Unwritten's block, compiled; null for a tuning without one. `scratcher`
+   * is that kind's row of the table with the Snatch's numbers.
+   */
+  unwritten: {
+    /** The most Sparkglass one Snatch takes. */
+    stealMax: number;
+    /** Units/tick. */
+    fleeSpeed: number;
+    /** Ticks from the steal to the thief leaving the room. */
+    fleeTicks: number;
+    /** Ticks of stagger after a perfect-dodged Snatch. */
+    overreach: number;
+    scratcher: EnemyParams & { lungeSpeed: number; hitPad: number };
+  } | null;
   consumables: {
     slots: number;
     kinds: Consumable[];
@@ -826,6 +882,33 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
     slamOffset: pxToUnits(nTun.slamOffsetPx),
     innerRegrow: msToTicks(nTun.innerRegrowMs),
   };
+  const uTun = t.unwritten;
+  const unwritten: Params['unwritten'] = uTun
+    ? {
+        stealMax: Math.max(0, int(uTun.stealGlassMax)),
+        fleeSpeed: speedToUnits(uTun.fleeSpeed),
+        fleeTicks: Math.max(1, msToTicks(uTun.fleeMs)),
+        overreach: Math.max(1, msToTicks(uTun.perfectDodgeOverreachMs)),
+        scratcher: {
+          ...husk('scratcher', uTun.scratcher, classes),
+          lungeSpeed: speedToUnits(uTun.scratcher.lungeSpeed),
+          hitPad: pxToUnits(uTun.scratcher.hitPadPx),
+        },
+      }
+    : null;
+  const enemies: EnemyTable = { nutshell, peeling, ...(unwritten ? { scratcher: unwritten.scratcher } : {}) };
+  const rooms = encounter.rooms.map((r) => ({
+    ...(r.template !== undefined ? { template: r.template } : {}),
+    waves: r.waves.map(wave),
+  }));
+  // A wave may only count a kind the tuning has numbers for (a tuning from before a family's block has none of its kinds).
+  for (const room of rooms) {
+    for (const w of room.waves) {
+      for (const kind of ENEMY_KINDS) {
+        if (w[kind] > 0 && !enemies[kind]) throw new Error(`a wave counts "${kind}", but the tuning has no numbers for it`);
+      }
+    }
+  }
   return {
     player: {
       radius: pxToUnits(t.player.radiusPx),
@@ -868,7 +951,7 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
       heavy: heavy(weapon.heavy, (weapon.light[0] as StrikeTuning).damage),
       abilities: weapon.abilities.map(ability),
     },
-    enemies: { nutshell, peeling },
+    enemies,
     husks: {
       aggroPer: toPermille(t.husks.aggroPerSparkglass),
       aggroMax: toPermille(t.husks.aggroMax),
@@ -877,16 +960,14 @@ export function compileTuning(t: Tuning, weaponId: string): Params {
       peeling,
       nutshell,
     },
+    unwritten,
     consumables: {
       slots: Math.max(1, int(t.consumables.slots)),
       kinds: consumableKinds(t),
     },
     run: {
       encounter: encounter.name,
-      rooms: encounter.rooms.map((r) => ({
-        ...(r.template !== undefined ? { template: r.template } : {}),
-        waves: r.waves.map(wave),
-      })),
+      rooms,
       chests: t.run.chests.map((c) => ({ item: c.item, count: Math.max(0, int(c.count)) })),
       chestRadius: pxToUnits(t.run.chestRadiusPx),
       chestOpenReach: Math.max(0, pxToUnits(t.run.chestOpenReachPx)),
