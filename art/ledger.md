@@ -334,3 +334,13 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book shards: quarry a (#404) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book shards: quarry b (#404) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book shards: woodcutter a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book malkhut-places: breakwater-tide-bell pro-palette a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: thread-lofts a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: wet-house-inside a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: raft-pen a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: harbour-board-clerk a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: tithe-bowl-registry a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: reading-boat a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: seal-quay a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: ekalamma-hearth-square a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: puzur-amurri-stall a (#405) | #433 |

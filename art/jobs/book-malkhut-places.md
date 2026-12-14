@@ -22,3 +22,15 @@ All pixen shots: 384×216, `view="side"`, `detail="highly detailed"`, `no_backgr
 | 10 | puzur-amurri-stall | The Weighing (Puzur-Amurri's stall) | pixen | 1 |
 
 Prompts, job ids, seeds and verdicts: `art/raw/book/malkhut-places/manifest.json`. Results follow below once collected.
+
+## Results
+
+10 shots planned, 10 made, 10 pictures, 10 paid calls, **19 generations** (one `create_image_pro` at 10, nine `create_image_pixen` at 1). 21 of the 40 left unspent: the queue (8 slots shared) and time were the limit. Nothing cleaned or remapped. Board: `art/raw/book/malkhut-places/contact.png`; verdicts per picture in `manifest.json`. All placement "ok"; none carries script-like marks, none reads as an Old Letter.
+
+Best: `wet-house-inside`, `reading-boat`, `breakwater-tide-bell` (pro), `puzur-amurri-stall`, `thread-lofts`, `raft-pen`.
+Fair: `seal-quay` (cylinder far shorter than the mast, a rigged sailing ship), `ekalamma-hearth-square` (one ring not two, loose basins not a mosaic), `harbour-board-clerk` (a narrow tile wall), `tithe-bowl-registry` (fire does not lean).
+Check at 4x before placing: dark woven bands on the shrouds (`thread-lofts`), faint lines on the map (`puzur-amurri-stall`), bell and reflection (`breakwater-tide-bell`).
+
+Not shot (no budget of time): Hearth Square mosaic from above, the Board of Works with a crier (done earlier), kilns, the Governor's audience hall, the stele at the harbour mouth, the Wheel's ornament.
+
+What the text did not say enough to draw (for LORE): how big the harbour board is and how its tide-marks look; what the tithe-bowl stands on; what Concord weavers wear; what the Beacon's footing looks like beyond "knee-high ring"; what the registry table and the kilns look like; what Puzur-Amurri looks like.

@@ -1,0 +1,98 @@
+{
+ "task": "405 book-art Malkhut places",
+ "seed": 405,
+ "palette_name_pro": "dusk clay and brass, 28 colours",
+ "generations_total": 19,
+ "shots": [
+  {
+   "file": "breakwater-tide-bell-pro-344x192-a.png",
+   "tool": "create_image_pro",
+   "size": "344x192, 28-colour palette",
+   "job_id": "968cbe14-9648-4cff-9fb9-9fc8e3e8ea88",
+   "generations_charged": 10,
+   "placement": "ok",
+   "verdict": "Tide Bell in open brick tower, bronze-hopper ring of black stone with masons and clerk, black ships, stepped glazed ziggurat. Bell and its reflection are small bracket shapes, not letters."
+  },
+  {
+   "file": "thread-lofts-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "00a3b620-335b-4d4f-95a1-1f9dd68df062",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Open-sided hall, hanging shroud strips with dark woven bands (plain bands, not script), weavers at looms. Check bands at 4x before use."
+  },
+  {
+   "file": "wet-house-inside-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "18164e6c-346e-4a5c-b75d-227f3267dbdc",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Whitewashed dripping room, flooded floor, racks of blank slabs, archivist at a ring-shaped band. Best of the set."
+  },
+  {
+   "file": "raft-pen-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "979f276a-8e0b-4aa4-94ce-8aa71085be09",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Five bandage-wrapped skiffs, pen-folk, dockhand, stacked shell plates. Pen-folk wear helmets, not bare clay heads; skin is grey."
+  },
+  {
+   "file": "harbour-board-clerk-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "d2316d6a-89b4-40b9-83fa-24ab83418050",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Clerk on a ladder pressing a tile into a blank brick-framed tile wall, newcomers below, black ships. Blank; a carved frieze band is plain pattern. Wall is narrower than the lore's 'tall wall'."
+  },
+  {
+   "file": "tithe-bowl-registry-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "ee528d52-7d4a-4438-a69d-516703fe2e40",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Fire, bronze bowl with a shard dropped in, registrar at table with stacked slabs, a bald grey newcomer. Fire does not lean; hall reads as brick hearth."
+  },
+  {
+   "file": "reading-boat-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "a9557806-4fe5-46ea-9467-31bc81a4c90f",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Covered boat with reed roof, racks of blank slabs, lector, customer on steps, lamp at bow."
+  },
+  {
+   "file": "seal-quay-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "1730a73e-a92e-46c9-830e-47f34ab70c4d",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Carved cylinder (bulls, winged beasts) on the quay, black ship, black-clad sailors, clerk. Cylinder is far shorter than a mast; ship has rigging and a sail-ship look; not stepped stern."
+  },
+  {
+   "file": "ekalamma-hearth-square-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "dfad5e5e-b8a5-4adb-8618-6a04ad9eb468",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Stepped ziggurat in black/red/blue/ochre/gilt, one tilted ring (not ring-in-ring) at the summit, square with loose brass basins (not a mosaic), fire hall at left."
+  },
+  {
+   "file": "puzur-amurri-stall-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "size": "384x216",
+   "job_id": "a682ab57-0b8a-4e4e-bd4e-c0d7f0c6864f",
+   "generations_charged": 1,
+   "placement": "ok",
+   "verdict": "Merchant with strings of banded beads, awning, customer with grey clay skin, thread and slabs. Map on the counter shows faint lines: check at 4x before use."
+  }
+ ]
+}
