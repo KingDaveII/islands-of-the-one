@@ -317,7 +317,7 @@ describe('replay: a steal', () => {
   const stand = (): number => input();
 
   it('the Scratcher takes two of the Sparkglass the Peelings dropped, and the run replays to the same hash', () => {
-    const { run, events, stolenAt } = playThief(SEED, stand, 60 * 20);
+    const { run, events, checksum, stolenAt } = playThief(SEED, stand, 60 * 20);
     expect(stolenAt).toBeGreaterThan(0);
     const steal = ofType(events, 'steal');
     expect(steal).toHaveLength(1);
@@ -325,6 +325,24 @@ describe('replay: a steal', () => {
     const again = replayRun(run.record);
     expect(again.state).toEqual(run.state);
     expect(hashRunState(again.state)).toBe(hashRunState(run.state));
+    // Standing still after the steal, this run clears at tick 744, inside its 20 s: it is the escape's run below, so
+    // the two pin the same values.
+    expect(hashRunState(run.state)).toMatchInlineSnapshot(`630630091`);
+    expect({ results: runResults(run), checksum }).toMatchInlineSnapshot(`
+      {
+        "checksum": 2275889664,
+        "results": {
+          "kills": 2,
+          "perfectDodges": 0,
+          "roomsCleared": 1,
+          "sparkglassCollected": 0,
+          "sparkglassKept": 0,
+          "sparkglassStolen": 2,
+          "status": "cleared",
+          "ticks": 744,
+        },
+      }
+    `);
   });
 });
 
