@@ -45,6 +45,19 @@
         "docs/screenshots/app-icon/icons.png": "e5e8f2e6e5e731a1e7d931cd970a7efcaafe8177df017ca513029a99cfeb08fa"
       }
     },
+    "art/clean/concepts/unwritten.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/unwritten.py": "a4f07410410d51cefbd1ebc1fc9a68016095dedad343418b43272d20d202d08b"
+      },
+      "writes": {
+        "docs/design-book/media/unwritten-blank-captain.png": "0c0123583e72c78807b99781b00aa79b0d2119a39d8a181f2a376175ec8d549f",
+        "docs/design-book/media/unwritten-chorister.png": "516308c1dc5825ebc324256c162dd4e133d2972dcf44bbfe5792858a686554bc",
+        "docs/design-book/media/unwritten-figurehead.png": "ff0c9bfad15b29288ea8521ede4aed82fac1c92301e361be7e9f92c7a8d45fe8",
+        "docs/design-book/media/unwritten-scratcher.png": "06316e9310eb1d13fcd2a3912d710865bf7b091342063c825b70adcd49e5c5d6",
+        "docs/design-book/media/unwritten-veil-cutter.png": "fc94642f9611815fff082ff522c2bf53bafc8aaad8cfb9c1fdd4d51478f0ae4a"
+      }
+    },
     "art/clean/controller-glyphs/key_r.py": {
       "reads": {
         "art/clean/controller-glyphs/key_r.py": "c72688e513168dd44223471ecaba365da157693528731e71e0d1e8e74e4bbdf6",

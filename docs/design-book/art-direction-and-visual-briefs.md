@@ -291,6 +291,28 @@ Raiders who scratched out their own Names; the older they are, the more of their
 - Chorister of the Fled: chanting support caster, mouth open, sound rings that erase buffs.
 ```
 
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/unwritten.py`). The Figurehead, a heavy, is drawn from the Lore and the spec, not from the brief above.
+
+![Concept picture (script-drawn, not a shippable sheet): the Scratcher beside the Kindled, large, and its Snatch (the spec gives no ground shape for it).](media/unwritten-scratcher.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Scratcher beside the Kindled, large, and its Snatch (the spec gives no ground shape for it).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Veil-Cutter beside the Kindled, large, and the X of its Cut (100 degrees, 32 px reach, drawn pink).](media/unwritten-veil-cutter.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Veil-Cutter beside the Kindled, large, and the X of its Cut (100 degrees, 32 px reach, drawn pink).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Chorister beside the Kindled, large, and the Unsung ring (96 px, dashed hollow-below, not pink).](media/unwritten-chorister.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Chorister beside the Kindled, large, and the Unsung ring (96 px, dashed hollow-below, not pink).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Figurehead beside the Kindled, large, and its Grab line (56 px, pink); the hold itself is open (#222), not drawn.](media/unwritten-figurehead.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Figurehead beside the Kindled, large, and its Grab line (56 px, pink); the hold itself is open (#222), not drawn.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Blank Captain beside the Kindled, large, and one of its three stroke arcs (110 degrees, 36 px reach, pink).](media/unwritten-blank-captain.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Blank Captain beside the Kindled, large, and one of its three stroke arcs (110 degrees, 36 px reach, pink).*
+
 ### EN-03 The Choirs (construct guardians)
 
 ```

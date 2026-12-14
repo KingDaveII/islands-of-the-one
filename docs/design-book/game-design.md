@@ -542,13 +542,38 @@ Scratchers outrun a Kindled who backs away at 0.85 × 100 = 85 px/s; that is del
 
 **Scratcher.** Moves straight at the carrier of the most wild glass; circles at the edge of its range while its attack cools down, as the Peeling does. *Snatch*: a short lunge, 450 ms wind-up (it crouches, pink, one arm out), 140 ms active, 450 ms recovery; 6 damage and, on a hit, it takes up to 2 wild glass from the run's pack and **flees** at 110 px/s toward the nearest spawn point (`S`), leaving the map after 4 s with what it took. Staggering it (the Haul, a shell break) or killing it drops everything it carries where it stands. Only one steal per Scratcher. Perfect dodge on the Snatch: voided, and the Scratcher overreaches and stands staggered for 300 ms. A Scratcher whose shell is broken and whose core is under 25% surrenders 15% of the time (seeded): it kneels, stops being hostile (the room can turn Calm), drops a handful of glass and leaves a message, a trace-like line in the pool LORE writes.
 
+![Concept picture (script-drawn, not a shippable sheet): the Scratcher beside the Kindled, large, and its Snatch (the spec gives no ground shape for it).](media/unwritten-scratcher.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Scratcher beside the Kindled, large, and its Snatch (the spec gives no ground shape for it).*
+
+
 **Veil-Cutter.** Approaches by the flank, aiming for the side opposite your aim (135° off it), so it punishes retreating and backing into a corner. *Cut*: a two-stroke X drawn as one telegraph (the crossed pink lines on the ground, an arc of 100° and 32 px reach), 520 ms wind-up, 120 ms active, 600 ms recovery; 8 damage and **Frayed** for 6 s: you take 25% more damage from everything. Frayed does not stack; another cut restarts it. A Live Coal, a status draught or a helmet that blocks a status clears or stops it. Perfect dodge on the Cut: voided, and any Frayed on you ends (the Veil holds again).
+
+![Concept picture (script-drawn, not a shippable sheet): the Veil-Cutter beside the Kindled, large, and the X of its Cut (100 degrees, 32 px reach, drawn pink).](media/unwritten-veil-cutter.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Veil-Cutter beside the Kindled, large, and the X of its Cut (100 degrees, 32 px reach, drawn pink).*
+
 
 **Chorister of the Fled.** Keeps 120 px from you and backs off when you come within 60. *Chant* ("Unsung"): she stands still for 1,200 ms with a ring of 96 px filling in on the ground around her, then pulses. The ring is **not pink** (pink is only for a wind-up before a hurt, readability §2b rule 1; the chant does no damage): it is drawn as the Storm-Husk's Draw ring is, a dashed `hollow-below` circle with a `hollow-dusk` dither, and its own wind-up pose is not pink either. On the pulse: every player buff inside the ring ends (the Keelmaul's Ballast, a timed run-seal effect; never the seal itself, a ration's heal or a food buff), and every Unwritten inside has its outermost shell layer restored by 50% of that layer's maximum (a broken layer stays broken). Cooldown 6 s. She cannot be perfect-dodged (the chant does no damage): the answer is to break her. A stagger or a shell break during the chant stops it, staggers her 600 ms and starts the cooldown. Between chants she throws scrap (*Cast-off*, a slow projectile, 600 ms wind-up, 7 damage) so she is never idle. She is why the Sling and the Haul exist.
 
+![Concept picture (script-drawn, not a shippable sheet): the Chorister beside the Kindled, large, and the Unsung ring (96 px, dashed hollow-below, not pink).](media/unwritten-chorister.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Chorister beside the Kindled, large, and the Unsung ring (96 px, dashed hollow-below, not pink).*
+
+
 **Figurehead.** A carved saint on rope legs, slow; it advances while its arm of rope winds up. *Grab*: 800 ms wind-up (a pink line 56 px long on the ground; it follows you for 320 ms and then locks), 120 ms active, 900 ms recovery. Armored from the wind-up on. On a hit: 12 damage and you are **held**: you cannot move or dodge, but you can attack and use abilities; it walks you at 50 px/s toward the nearest wall (the rail, on a ship), you trailing 24 px behind it on the rope (inside the Hook-thrust's reach), for at most 2.5 s; at the wall it slams you for 14 and lets go. **The slam has a startup of 400 ms** (the readability floor, §1 rule 1): when the Figurehead is within 20 px of the wall (the distance 50 px/s covers in 400 ms), or at once if the hold began there, it stops and the wall's 32 px cell is marked pink (readability §2c, the slam point); the slam lands 400 ms later. The mark is seen by the whole party, who can still break the hold in that time (stagger, stun, kill: no slam). The 2.5 s cap on the hold includes the 400 ms; if the wall is not reached with 400 ms to spare, the hold ends with no slam (a wall farther than about 100 px is never slammed). The hold ends early if the Figurehead is staggered (an outer-layer break), stunned or killed; its shell is 60, so two full-charge thrusts break it, or a light, a near-full charged thrust (45) and a light (10 + 45 + 10 = 65); a tap thrust (20) is not enough in that count. **Reading its ship's name back** (a Scribing rubbing, a consumable) stuns it for 3 s, and in that time it takes no more than normal damage and stays where it stands. Perfect dodge on the Grab: voided, the rope snaps and it is staggered 600 ms.
 
+![Concept picture (script-drawn, not a shippable sheet): the Figurehead beside the Kindled, large, and its Grab line (56 px, pink); the hold itself is open (#222), not drawn.](media/unwritten-figurehead.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Figurehead beside the Kindled, large, and its Grab line (56 px, pink); the hold itself is open (#222), not drawn.*
+
+
 **Blank Captain.** A duelist who fights a count: three strokes, each its own arc and its own telegraph (110° arc, 36 px reach). Stroke 1 has a 520 ms wind-up; strokes 2 and 3 follow 500 ms after the last one's recovery; hits are 700 ms apart (the dodge cadence), so each can be answered. Damage 10, 10, 16; 800 ms recovery after the third. Tracks only 300 ms per stroke. **Rally**: at 50% core it sounds a horn (1,000 ms, armored) and calls two Scratchers from the spawn points, once. Medium weight: the Haul pulls it half way. Perfect dodge on any stroke is the usual; on the **third** it opens the Captain: 1,200 ms of stagger with no poise needed, the duel's reward. The Keelmaul's Ram stopping it, and the Catch's 250 ms window on stroke 3, are the intended answers.
+
+![Concept picture (script-drawn, not a shippable sheet): the Blank Captain beside the Kindled, large, and one of its three stroke arcs (110 degrees, 36 px reach, pink).](media/unwritten-blank-captain.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Blank Captain beside the Kindled, large, and one of its three stroke arcs (110 degrees, 36 px reach, pink).*
+
 
 **What is different about the family.** Husks come at you; the Unwritten come for your pack. The fight has a clock (4 s to hook a thief), a priority (the Chorister before the others), a status (Frayed) and a few moments where control is taken (the Figurehead's rope). They are fast and fragile where the Husks are slow and armored: poise is small, cores are small, mistakes are expensive.
 
