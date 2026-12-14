@@ -545,7 +545,7 @@ export class GameScene extends Phaser.Scene {
     return { x: x0, y: y0, w: Math.ceil(b.x) - x0, h: Math.ceil(b.y) - y0 };
   }
 
-  /** UI rectangles of the player and the awake hostiles (a HUD panel one is behind is dithered), through the projection. */
+  /** UI rectangles of the player and every enemy that has spawned and still has core, hostile or not (a HUD panel one is behind is dithered), through the projection. */
   private bodyRects(): BodyRect[] {
     const s = this.session.state;
     const rects: BodyRect[] = [];

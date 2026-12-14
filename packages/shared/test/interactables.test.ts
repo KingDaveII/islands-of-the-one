@@ -317,6 +317,12 @@ describe('interactables.json (validateInteractablesData)', () => {
       `${at}(6, 5) in Fixture Hall is within 2 tiles (clearTiles) of a spawn point at (8, 5); GAME DESIGN moves it clear (game-designer)`,
     );
     expect(problemsOf({ ...withPlacement({ col: 3, row: 1 }), clearTiles: 0 })).toEqual([]);
+    // No upper bound on the number, so the square is cut to the room: a typo is seven lines at once, never a loop over the square (#361).
+    for (const clearTiles of [200000, Number.MAX_SAFE_INTEGER]) {
+      const all = problemsOf({ ...copy(), clearTiles });
+      expect(all).toHaveLength(SEVEN.placements.length);
+      for (const one of all) expect(one).toContain(`in Fixture Hall is within ${clearTiles} tiles (clearTiles) of the player start at (2, 2), `);
+    }
     expect(problemsOf(withPlacement({ col: 9, row: 3 }))).toEqual([`${at}(9, 3) in Fixture Hall already holds another placement; GAME DESIGN moves one (game-designer)`]);
     // One definition may stand in several cells.
     const twice = copy();

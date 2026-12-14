@@ -253,10 +253,11 @@ export function validateInteractablesData(
         if (reached && !reached(col, row)) add(`${where} in ${room.name} can't be reached from the player start over floor`, design('moves it, or opens a way to it'));
         if (clearOk) {
           const near: string[] = [];
-          for (let dr = -clearTiles; dr <= clearTiles; dr++)
-            for (let dc = -clearTiles; dc <= clearTiles; dc++) {
-              const what = KEEP_CLEAR[at(col + dc, row + dr)];
-              if (what !== undefined) near.push(`${what} at (${col + dc}, ${row + dr})`);
+          // Only the part of the square that is inside the room: clearTiles has no upper bound, and a typo in it must not hang the check (#361).
+          for (let r = Math.max(0, row - clearTiles); r <= Math.min(rows - 1, row + clearTiles); r++)
+            for (let c = Math.max(0, col - clearTiles); c <= Math.min(cols - 1, col + clearTiles); c++) {
+              const what = KEEP_CLEAR[at(c, r)];
+              if (what !== undefined) near.push(`${what} at (${c}, ${r})`);
             }
           if (near.length > 0)
             add(`${where} in ${room.name} is within ${clearTiles} tile${clearTiles === 1 ? '' : 's'} (clearTiles) of ${near.join(', ')}`, design('moves it clear'));
