@@ -1,0 +1,14 @@
+{
+  "sheet": "prop-glowing-shell",
+  "kind": "prop",
+  "outline": "other",
+  "draft": false,
+  "notes": "ART (#359): the Glowing Shell as the first Pickup, drawn by art/clean/prop-glowing-shell/shell.py: a barrel of pearl 22 x 24 px, husk-core under a husk-shell rim in the Husks' hollow-deep ring, its foot on row 53. idle is the slow turn: 6 frames at 3 fps, only the staves move. The bare cell it leaves is prop-glowing-shell-bare.",
+  "anims": {
+    "idle": {
+      "src": "art/clean/prop-glowing-shell/idle",
+      "frames": [0, 1, 2, 3, 4, 5],
+      "fps": 3
+    }
+  }
+}

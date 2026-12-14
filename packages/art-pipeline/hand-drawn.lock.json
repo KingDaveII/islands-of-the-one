@@ -266,7 +266,7 @@
     },
     "art/clean/item-icons/icons.py": {
       "reads": {
-        "art/clean/item-icons/icons.py": "3b9361da7c179d9f9074625b1e7975fd00ffc021d9b34b163b89079de4c626d5",
+        "art/clean/item-icons/icons.py": "15a999d35f658f84f090e1d18581b6658584eff08f0f02c45483ac6efc61ef8f",
         "packages/shared/data/items.json": "cf0858c9c52ae4482b467cbe5d2bb211bd5bcdfd8d51872424de7033d10de228",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },
@@ -1665,6 +1665,23 @@
         "art/clean/prop-chest/opening/frame-1.png": "dd4e4c132041cec8057b76f3581ec1318ce9141d760f3784767421e581c53858",
         "art/clean/prop-chest/opening/frame-2.png": "a492a0b487b801ce789c29fccb3accb9fb788e9180e40e37f7a339f5e5853946",
         "art/clean/prop-chest/opening/frame-3.png": "98b33f0c834c3721c417b953e85dbe5ad940999f9bf2bb884a5e89730d85dec9"
+      }
+    },
+    "art/clean/prop-glowing-shell/shell.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/prop-glowing-shell/shell.py": "6301d915c7d87f8721ad8113de4eb4bcddbd4c8193f417680e7d12ab2185b1d9",
+        "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
+      },
+      "writes": {
+        "art/clean/prop-glowing-shell-bare/idle/frame-0.png": "1e2b131e72fe59b0549b5f9c08de0cb04fe5b6e04864b9533fffe0034f1a47e9",
+        "art/clean/prop-glowing-shell/idle/frame-0.png": "118aeb68f0fcedc77d15289da71281bd7c3177bfbb407f3728e337b1e08f0480",
+        "art/clean/prop-glowing-shell/idle/frame-1.png": "a566ad833316b254f6c57f6fe35f4de825d642e35b14dd504bb10c721e45b663",
+        "art/clean/prop-glowing-shell/idle/frame-2.png": "778d994f2d114ba22d1adea302dc93baa377f1905f8eb6f43f95797ea740daab",
+        "art/clean/prop-glowing-shell/idle/frame-3.png": "9da50fa54f25cb2f0cf26ee7ecb11024d9cfd6f7fc644458c5aceb793ecddab3",
+        "art/clean/prop-glowing-shell/idle/frame-4.png": "296ba376d5da5cfb33874f3831e0261710cb5ba100960fa5772a707caeae83b6",
+        "art/clean/prop-glowing-shell/idle/frame-5.png": "afe22160fde935be37f6117c2ce72bc15d0927886a67accd01cbc7452eca9566",
+        "art/review/glowing-shell.png": "2bc54ad1194363818b7258df704e5ec76cb30fbabc55300ec1c43572c9793bc6"
       }
     },
     "art/clean/prop-sparkglass/sparkglass.py": {

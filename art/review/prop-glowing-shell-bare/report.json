@@ -1,0 +1,72 @@
+{
+  "sheet": "prop-glowing-shell-bare",
+  "kind": "prop",
+  "outline": "other",
+  "draft": false,
+  "cell": {
+    "w": 64,
+    "h": 64
+  },
+  "origin": {
+    "x": 32,
+    "y": 54
+  },
+  "rows": [
+    "idle"
+  ],
+  "totals": {
+    "frames": 1,
+    "offPalette": 0,
+    "maxDeltaE": 0,
+    "outlineGaps": 34
+  },
+  "flags": {
+    "seam": [],
+    "bob": [],
+    "held": [],
+    "colours": []
+  },
+  "missing": [],
+  "optional": [],
+  "skinProblems": [],
+  "missingPoints": [],
+  "remap": [],
+  "staleRemap": [],
+  "snappedColours": 0,
+  "snapped": [],
+  "anims": [
+    {
+      "key": "idle",
+      "frames": 1,
+      "held": [],
+      "bob": {
+        "tops": [
+          5
+        ],
+        "range": 0,
+        "flag": false
+      }
+    }
+  ],
+  "frames": [
+    {
+      "name": "idle_0",
+      "source": "art/clean/prop-glowing-shell-bare/idle 0",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": 0,
+      "outlineGaps": 34,
+      "colours": 5,
+      "interiorDreamNight": 0
+    }
+  ],
+  "outputs": [
+    "art/review/prop-glowing-shell-bare/contact.png",
+    "art/review/prop-glowing-shell-bare/report.json",
+    "art/review/prop-glowing-shell-bare/report.md",
+    "packages/shared/assets/sprites/prop-glowing-shell-bare.json",
+    "packages/shared/assets/sprites/prop-glowing-shell-bare.png"
+  ]
+}

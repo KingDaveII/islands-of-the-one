@@ -1,0 +1,142 @@
+{
+  "sheet": "prop-glowing-shell",
+  "kind": "prop",
+  "outline": "other",
+  "draft": false,
+  "cell": {
+    "w": 64,
+    "h": 64
+  },
+  "origin": {
+    "x": 32,
+    "y": 54
+  },
+  "rows": [
+    "idle"
+  ],
+  "totals": {
+    "frames": 6,
+    "offPalette": 0,
+    "maxDeltaE": 0,
+    "outlineGaps": 0
+  },
+  "flags": {
+    "seam": [],
+    "bob": [],
+    "held": [],
+    "colours": []
+  },
+  "missing": [],
+  "optional": [],
+  "skinProblems": [],
+  "missingPoints": [],
+  "remap": [],
+  "staleRemap": [],
+  "snappedColours": 0,
+  "snapped": [],
+  "anims": [
+    {
+      "key": "idle",
+      "frames": 6,
+      "held": [],
+      "seam": {
+        "lastToFirst": 60,
+        "meanInCycle": 50.4,
+        "flag": false
+      },
+      "bob": {
+        "tops": [
+          23,
+          23,
+          23,
+          23,
+          23,
+          23
+        ],
+        "range": 0,
+        "flag": false
+      }
+    }
+  ],
+  "frames": [
+    {
+      "name": "idle_0",
+      "source": "art/clean/prop-glowing-shell/idle 0",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": 0,
+      "outlineGaps": 0,
+      "colours": 5,
+      "interiorDreamNight": 0
+    },
+    {
+      "name": "idle_1",
+      "source": "art/clean/prop-glowing-shell/idle 1",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": 0,
+      "outlineGaps": 0,
+      "colours": 5,
+      "interiorDreamNight": 0
+    },
+    {
+      "name": "idle_2",
+      "source": "art/clean/prop-glowing-shell/idle 2",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": 0,
+      "outlineGaps": 0,
+      "colours": 5,
+      "interiorDreamNight": 0
+    },
+    {
+      "name": "idle_3",
+      "source": "art/clean/prop-glowing-shell/idle 3",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": 0,
+      "outlineGaps": 0,
+      "colours": 5,
+      "interiorDreamNight": 0
+    },
+    {
+      "name": "idle_4",
+      "source": "art/clean/prop-glowing-shell/idle 4",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": 0,
+      "outlineGaps": 0,
+      "colours": 5,
+      "interiorDreamNight": 0
+    },
+    {
+      "name": "idle_5",
+      "source": "art/clean/prop-glowing-shell/idle 5",
+      "offPalette": 0,
+      "maxDeltaE": 0,
+      "dx": 0,
+      "dy": 0,
+      "shift": 0,
+      "outlineGaps": 0,
+      "colours": 5,
+      "interiorDreamNight": 0
+    }
+  ],
+  "outputs": [
+    "art/review/prop-glowing-shell/contact.png",
+    "art/review/prop-glowing-shell/report.json",
+    "art/review/prop-glowing-shell/report.md",
+    "packages/shared/assets/sprites/prop-glowing-shell.json",
+    "packages/shared/assets/sprites/prop-glowing-shell.png"
+  ]
+}
