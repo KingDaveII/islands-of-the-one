@@ -41,6 +41,15 @@ export function encounterRowLayout(cx: number, nextWidth: number, glyph: number)
   };
 }
 
+/**
+ * The centre of the start screen's hint panel (UI px): `cx` (right of the Kindled on the shore), moved left just
+ * enough that a panel `width` wide keeps `margin` px from the screen's right edge at `screenW` (#351: the key line
+ * with the arrows' part is wider than twice the room right of `cx`).
+ */
+export function hintPanelCentre(cx: number, width: number, screenW: number, margin = 2): number {
+  return Math.min(cx, screenW - margin - Math.ceil(width / 2));
+}
+
 /** The widest of the encounter `names` as the row writes them in the label font (UI px); nothing for none. */
 export function widestEncounterName(names: readonly string[]): { name: string; width: number } {
   let widest = { name: '', width: 0 };

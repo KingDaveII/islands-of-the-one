@@ -1,19 +1,28 @@
+import { DRAWABLE_CHARS } from '@iot/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { controlsStore } from './controlsStore.js';
 import {
   buttonsFor,
   DEFAULT_PRESET_ID,
   GLYPH_BUTTON,
+  glyphOf,
+  glyphsFor,
   hintFor,
   hints,
   holdingPadPress,
   MENU_BUTTONS,
+  namePadPress,
   padEdges,
   padEdgeState,
   presetById,
   PRESETS,
   softLock,
+  START_STEP,
+  startKeyPress,
+  startKeyStepHint,
   startPadPress,
+  startPadStepHint,
+  startStep,
 } from './gamepad.js';
 
 const deg = (d: number) => (d * Math.PI) / 180;
@@ -222,6 +231,74 @@ describe('menu pad edges', () => {
       expect(startPadPress([right, options], inv, true)).toBe('run');
       expect(startPadPress([left, select], inv, true)).toBe('holding');
     }
+  });
+
+  it('the start screen: the hint lines say what Left/Right do, from the same source as the presses (#351)', () => {
+    for (const preset of PRESETS) {
+      const inv = buttonsFor(preset, 'inventory', 'calm');
+      // The picker on: the first pad line shows the two buttons that step the row, left then right, as "encounter".
+      const on = startPadStepHint(preset, true);
+      expect(on.word, preset.id).toBe('encounter');
+      expect(on.glyphs, preset.id).toHaveLength(2);
+      const [prev, next] = on.glyphs.map((g) => GLYPH_BUTTON[g]);
+      expect(startPadPress([prev ?? -1], inv, true), preset.id).toBe('encounter-prev');
+      expect(startPadPress([next ?? -1], inv, true), preset.id).toBe('encounter-next');
+      // The picker off: the screen reads no D-pad, and the line keeps the run's item bindings as "items".
+      const off = startPadStepHint(preset, false);
+      expect(off.word, preset.id).toBe('items');
+      expect(off.glyphs, preset.id).toEqual([...glyphsFor(preset, 'item1'), ...glyphsFor(preset, 'item2')]);
+      for (const g of off.glyphs) expect(startPadPress([GLYPH_BUTTON[g] ?? -1], inv, false), preset.id).toBe(null);
+    }
+    // The key line names the arrows only while they do something.
+    expect(startKeyStepHint(true)).toBe('< > encounter');
+    for (const ch of '< > encounter') expect(DRAWABLE_CHARS.has(ch), ch).toBe(true);
+    expect(startKeyStepHint(false)).toBe(null);
+    expect(startStep(false)).toBe(null);
+    expect(startStep(true)).toBe(START_STEP);
+    expect(glyphOf(MENU_BUTTONS.left)).toBe('Left');
+    expect(glyphOf(MENU_BUTTONS.right)).toBe('Right');
+    expect(glyphOf(999)).toBe('');
+  });
+
+  it('the start screen: the Right arrow is NEXT and the Left arrow goes back while the ENCOUNTER row is drawn, and neither does anything otherwise (#351)', () => {
+    expect(startKeyPress('ArrowRight', true)).toBe('encounter-next');
+    expect(startKeyPress('ArrowLeft', true)).toBe('encounter-prev');
+    expect(startKeyPress('ArrowRight', false)).toBe(null);
+    expect(startKeyPress('ArrowLeft', false)).toBe(null);
+    // Up and Down, and every other key, are not this function's.
+    for (const picker of [true, false])
+      for (const key of ['ArrowUp', 'ArrowDown', 'Enter', 'Escape', 'a', 'Right', 'Left']) expect(startKeyPress(key, picker), key).toBe(null);
+    // The keys and the pad agree on what a step is.
+    const inv = buttonsFor(presetById(DEFAULT_PRESET_ID), 'inventory', 'calm');
+    expect(startKeyPress(START_STEP.keys.next, true)).toBe(startPadPress([START_STEP.pad.next], inv, true));
+    expect(startKeyPress(START_STEP.keys.prev, true)).toBe(startPadPress([START_STEP.pad.prev], inv, true));
+  });
+
+  it('the Name screen: Cross is CONFIRM, Triangle is SLEEP, Circle or Options closes it and never sleeps (#351)', () => {
+    const { back, options, select, sleep, left, right, up, down, inventory } = MENU_BUTTONS;
+    expect(sleep).toBe(GLYPH_BUTTON.Triangle);
+    expect(namePadPress([select])).toBe('confirm');
+    expect(namePadPress([sleep])).toBe('sleep');
+    expect(namePadPress([back])).toBe('back');
+    expect(namePadPress([options])).toBe('back');
+    // Circle never sleeps, alone or pressed with Triangle; CONFIRM wins over SLEEP.
+    expect(namePadPress([back, sleep])).toBe('back');
+    expect(namePadPress([options, sleep])).toBe('back');
+    expect(namePadPress([select, sleep])).toBe('confirm');
+    // Nothing else is read there.
+    for (const b of [left, right, up, down, inventory, GLYPH_BUTTON.L1 ?? -1, GLYPH_BUTTON.R2 ?? -1]) expect(namePadPress([b]), String(b)).toBe(null);
+    expect(namePadPress([])).toBe(null);
+    // A Triangle held when the screen opens sleeps nothing until it is let go and pressed again.
+    press(sleep, true);
+    const state = padEdgeState();
+    expect(namePadPress(padEdges(state))).toBe(null);
+    press(sleep, false);
+    expect(namePadPress(padEdges(state))).toBe(null);
+    press(sleep, true);
+    expect(namePadPress(padEdges(state))).toBe('sleep');
+    expect(namePadPress(padEdges(state))).toBe(null);
+    press(sleep, false);
+    padEdges(state);
   });
 
   it('the start screen: a D-pad direction held on arrival steps nothing until it is let go, then once per press (#316)', () => {

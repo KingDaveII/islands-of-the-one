@@ -2,7 +2,7 @@ import { defaultTuning } from '@iot/shared';
 import { encounterNames } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import { GLYPH_SIZE } from '../render/glyphCells.js';
-import { ENCOUNTER_GLYPH_GAP, ENCOUNTER_NAME_CLEARANCE, encounterRowLayout, widestEncounterName } from './encounterRow.js';
+import { ENCOUNTER_GLYPH_GAP, ENCOUNTER_NAME_CLEARANCE, encounterRowLayout, widestEncounterName, hintPanelCentre } from './encounterRow.js';
 import { UI_W } from './view.js';
 
 describe("the start screen's ENCOUNTER row (#350)", () => {
@@ -42,5 +42,18 @@ describe("the start screen's ENCOUNTER row (#350)", () => {
     expect(widestEncounterName(['a', 'a-much-longer-one', 'ab']).name).toBe('a-much-longer-one');
     expect(widestEncounterName(['a-b']).width).toBe(widestEncounterName(['A B']).width);
     expect(widestEncounterName([])).toEqual({ name: '', width: 0 });
+  });
+
+  it("the hint panel stays centred right of the Kindled, and moves left only as far as the screen's right edge asks (#351)", () => {
+    // Narrow enough: where it always was.
+    expect(hintPanelCentre(282, 373, UI_W)).toBe(282);
+    expect(hintPanelCentre(282, 392, UI_W)).toBe(282);
+    expect(hintPanelCentre(282, 0, UI_W)).toBe(282);
+    // The key line with the arrows' part (391 px and 6 px of padding each side): 2 px from the right edge.
+    const cx = hintPanelCentre(282, 403, UI_W);
+    expect(cx).toBe(276);
+    expect(Math.round(cx - 403 / 2) + 403).toBeLessThanOrEqual(UI_W - 2);
+    // And still clear of the Kindled on the shore (16 px wide, centred on x 60).
+    expect(Math.round(cx - 403 / 2)).toBeGreaterThan(68);
   });
 });

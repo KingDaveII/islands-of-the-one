@@ -1,27 +1,41 @@
-import { DRAWABLE_CHARS, RACK_TEXT, RUN_MAX_TICKS } from '@iot/shared';
+import { ApiErrorCode, DRAWABLE_CHARS, RACK_TEXT, RUN_MAX_TICKS } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { beginOutcome, isRackRefusal, isUncounted, logToSend, notCountedLine, pickerStale, rationLine } from './serverRun.js';
+import { beginOutcome, isRefusal, isUncounted, logToSend, notCountedLine, pickerStale, rationLine } from './serverRun.js';
 
 /** The server's line for a start naming an encounter while its picker is off (docs/design/combat.md §9). */
 const PICKER_OFF = 'Picking an encounter is for development and testing.';
 
-describe("a run start's answer (#272)", () => {
-  it('is the run when started; a rack refusal (not-owned, not-taken) stops it; any other refusal plays it on its own, with the reason (#333)', () => {
+describe("a run start's answer (#272, #351)", () => {
+  it('is the run when started; any refusal the server answered stops it, with its line; only no answer at all plays it on its own (#351)', () => {
     const run = { runId: 'r', slots: [] };
     expect(beginOutcome({ ok: true, value: run })).toBe(run);
-    expect(beginOutcome({ ok: false, error: 'not-owned', message: RACK_TEXT.NOT_OWNED })).toEqual({ refused: RACK_TEXT.NOT_OWNED });
-    expect(beginOutcome({ ok: false, error: 'not-taken', message: RACK_TEXT.NOT_TAKEN })).toEqual({ refused: RACK_TEXT.NOT_TAKEN });
-    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' })).toEqual({ uncounted: 'Slow down.' });
+    // The rack's refusals: the screen also reads the rack again.
+    expect(beginOutcome({ ok: false, error: 'not-owned', message: RACK_TEXT.NOT_OWNED })).toEqual({ refused: RACK_TEXT.NOT_OWNED, rack: true });
+    expect(beginOutcome({ ok: false, error: 'not-taken', message: RACK_TEXT.NOT_TAKEN })).toEqual({ refused: RACK_TEXT.NOT_TAKEN, rack: true });
+    // Every other refusal keeps the player on the start screen too: no run that would settle nothing.
+    expect(beginOutcome({ ok: false, error: 'bad-request', message: PICKER_OFF })).toEqual({ refused: PICKER_OFF, rack: false });
+    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' })).toEqual({ refused: 'Slow down.', rack: false });
+    expect(beginOutcome({ ok: false, error: 'not-signed-in', message: 'Not signed in.' })).toEqual({ refused: 'Not signed in.', rack: false });
+    for (const code of Object.values(ApiErrorCode)) {
+      const outcome = beginOutcome({ ok: false, error: code, message: 'x' });
+      expect(isRefusal(outcome), code).toBe(true);
+      expect(isUncounted(outcome), code).toBe(false);
+    }
+    // The server never answered: the run plays on its own, and the results screen says why.
     expect(beginOutcome({ ok: false, error: 'unreachable', message: 'down' })).toEqual({ uncounted: 'down' });
-    expect(beginOutcome({ ok: false, error: 'bad-request', message: PICKER_OFF })).toEqual({ uncounted: PICKER_OFF });
-    expect(isRackRefusal({ refused: 'x' })).toBe(true);
-    expect(isRackRefusal(run)).toBe(false);
-    expect(isRackRefusal(null)).toBe(false);
-    expect(isRackRefusal({ uncounted: 'x' })).toBe(false);
+    expect(isRefusal({ refused: 'x', rack: true })).toBe(true);
+    expect(isRefusal({ refused: 'x', rack: false })).toBe(true);
+    expect(isRefusal(run)).toBe(false);
+    expect(isRefusal(null)).toBe(false);
+    expect(isRefusal({ uncounted: 'x' })).toBe(false);
     expect(isUncounted({ uncounted: 'x' })).toBe(true);
-    expect(isUncounted({ refused: 'x' })).toBe(false);
+    expect(isUncounted({ refused: 'x', rack: false })).toBe(false);
     expect(isUncounted(run)).toBe(false);
     expect(isUncounted(null)).toBe(false);
+  });
+
+  it("the picker's refusal line can be drawn on the start screen, every character", () => {
+    for (const ch of PICKER_OFF) expect(DRAWABLE_CHARS.has(ch), ch).toBe(true);
   });
 
   it("the results screen's line for it names the server's reason, every character drawable", () => {

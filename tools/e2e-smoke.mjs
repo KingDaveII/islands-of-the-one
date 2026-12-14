@@ -500,6 +500,20 @@ async function main() {
   log('three key presses within one frame were heard three times');
   check('the quick key presses');
 
+  // The arrows step the ENCOUNTER row too (#351; this server's picker is on): the Right arrow is NEXT, the Left arrow
+  // goes back, and the key hint line's presses start nothing.
+  await page.keyboard.press('ArrowRight');
+  await frames(2);
+  const arrowed = await rowEncounter();
+  if (arrowed === firstEncounter) throw new Error(`the Right arrow left the encounter on ${firstEncounter}`);
+  await page.keyboard.press('ArrowLeft');
+  await frames(2);
+  if ((await rowEncounter()) !== firstEncounter) throw new Error(`the Left arrow did not step back from ${arrowed} to ${firstEncounter}`);
+  if ((await page.evaluate(() => window.__iot.game.scene.isActive('start') && window.__iot.scene() === null)) !== true)
+    throw new Error('the arrows on the start screen left it or started a run');
+  log(`the arrows stepped the encounter ${firstEncounter} > ${arrowed} > ${firstEncounter}`);
+  check('the arrows stepped the ENCOUNTER row');
+
   // Into a run by its button, then the fixed seed. Its autopilot, speed and hold go in with the start (`startRun`'s
   // `playtest`), on the session as it is made: the autopilot plays from tick 0 and the run stops on tick MAX_TICKS at
   // the latest, whatever frame the scene starts on or a poll lands on, so the hash below is the same on every
