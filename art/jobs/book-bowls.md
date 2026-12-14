@@ -8,11 +8,28 @@ Source: `docs/design-book/lore-and-setting.md` (L) -> 2.1 The Fountain of Bowls.
 
 | # | Beat | Source | Prompt (after the shared look) | Tool, size | Planned | Charged | Files |
 |---|---|---|---|---|---|---|---|
-| 1 | whole-fountain | L 2.1 (all) | story panel, flat mural painted in thin paint: at the top one tall smooth featureless figure of pale gold with two streams of light falling from its eyes; below it ten round shallow basins hung one beneath another in three columns (three on the right, three on the left, four down the middle), threads of gold light falling from basin to basin through straight grooves; at the bottom a row of small people with clay skin and cupped hands | create_image_pro 344x192, palette | 10 | | |
-| 2 | thread | L 2.1 | the Thread: a single thin line of gold light comes down from the top edge onto a tall smooth featureless figure of pale gold, light streams from its eyes | pixen 384x216 x3 | 3 | | |
-| 3 | highest-bowl | L 2.1 | streams of light from the eyes fall into the highest, topmost round basin, it is full | pixen 384x216 x3 | 3 | | |
-| 4 | three-columns | L 2.1 | ten basins in three columns, light overflowing down grooves into the lower ones | create_image_pro 344x192, palette | 10 | | |
-| 5 | lowest-bowl | L 2.1 | the lowest basin spills light over its rim onto flat ground as warm daylight | pixen 384x216 x3 | 3 | | |
-| 6 | hearth-painting | L 2.1 (painted above every hearth) | fire-hall with a hearth fire, the painting hung above it, people below with cupped hands | pixen 384x216 x3 | 3 | | |
+| 1 | whole-fountain | L 2.1 (all) | story panel, flat mural painted in thin paint: at the top one tall smooth featureless figure of pale gold with two streams of light falling from its eyes; below it ten round shallow basins hung one beneath another in three columns (three on the right, three on the left, four down the middle), threads of gold light falling from basin to basin through straight grooves; at the bottom a row of small people with clay skin and cupped hands | create_image_pro 344x192, palette | 10 | 10 | see manifest |
+| 2 | thread | L 2.1 | the Thread: a single thin line of gold light comes down from the top edge onto a tall smooth featureless figure of pale gold, light streams from its eyes | pixen 384x216 | 3 | 3 | see manifest |
+| 3 | highest-bowl | L 2.1 | streams of light from the eyes fall into the highest, topmost round basin, it is full | pixen 384x216 | 3 | 3 | see manifest |
+| 4 | channels | L 2.1 (twenty-two channels) | two basins, the upper overflowing down plain straight carved grooves into the lower | pixen 384x216 x2 | 2 | 2 | `channels-pixen-384x216-a/b.png` |
+| 5 | three-columns | L 2.1 | ten basins in three columns, light overflowing down grooves into the lower ones | create_image_pro 344x192, palette | 10 | 10 | see manifest |
+| 6 | lowest-bowl | L 2.1 | the lowest basin spills light over its rim onto flat ground as warm daylight | pixen 384x216 | 3 | 3 | see manifest |
+| 7 | hearth-painting | L 2.1 (painted above every hearth) | fire-hall with a hearth fire, the painting hung above it, people below with cupped hands | pixen 384x216 | 3 | 3 | see manifest |
 
 Not drawn: the names around the rims and the twenty-two Old Letters (text, never asked for). Missing in the text: the Form's exact look, the basins' size, the colours of the columns.
+
+Added: shot 1 also as pixen (`whole-fountain-pixen-384x216-b.png`, 1). Charged: 33 generations (2 pro = 20, 13 pixen = 13); planned 33 plus retakes; stopped under the 40 budget. Slots were full for most of the run.
+
+## Results (every picture, right and wrong)
+
+Order of the story: whole-fountain, thread, highest-bowl, channels, three-columns, lowest-bowl, hearth-painting. Best three: `whole-fountain-pixen-384x216-b.png` (figure, beams, ten basins in three columns), `hearth-painting-pixen-384x216-a.png`, `channels-pixen-384x216-b.png`.
+- whole-fountain pro a: right: figure, basins, threads, people with cupped hands. Wrong: twelve basins, not ten. Pixen b has ten.
+- thread a/b/c: all show the Thread and light from the eyes (a, c) or body (b). Wrong: faces have noses and mouths; c has a winged dark shape and star specks: check before use. The Form's look is not in the text.
+- highest-bowl a/b: right. a is brick, b is clay.
+- channels a/b: right (light runs down). Grooves are not clearly drawn; no marks.
+- three-columns pro: ten basins right, diamond layout wrong.
+- lowest-bowl a/b right; c do not place (wooden bowl, no daylight). b shows the people with small bowls.
+- hearth a/b: right; b has fewer basins.
+- Lettering: no picture shows script-like marks; rims and channels are plain. No mark could be read as Old Letters.
+
+Text did not say enough: how the Form looks (a person? size, face), the basins' size and material, which column carries which Bowl and the order of the ten in the columns, what the people below look like, what daylight on the Adamah looks like.

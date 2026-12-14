@@ -275,3 +275,18 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: felled-gardener-place a (#398) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: tablet-wraith-place a (#398) | #433 |
 | 2026-12-14-1145 | create_image_pro | 10 | book dream-spawn: dream-lord-place pro-palette a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book bowls: whole-fountain pro-palette a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book bowls: three-columns pro-palette a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: thread a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: thread b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: thread c (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: highest-bowl a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: highest-bowl b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: channels a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: channels b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: lowest-bowl a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: lowest-bowl b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: lowest-bowl c (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: hearth-painting a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: hearth-painting b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: whole-fountain pixen b (#401) | #433 |
