@@ -39,3 +39,27 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-0645 | create_image_pixen | 1 | book pilot: story panel, Kesh fishing, 256×256 (#388) | #421 |
 | 2026-12-14-0645 | create_image_pixflux | 1 | book pilot: story panel, Kesh fishing, 256×256 (#388) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book pilot: Malkhut's harbour reworded, 640×360 (#388) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book peoples: line-up, candidate pro (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-kindled, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-concord-official, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-scriptorium-archivist, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-unwritten-raider, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-choir-malakh, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-scattered, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-kindled-raft, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-concord-sealing, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-scriptorium-wet-house, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-unwritten-boarding, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-choir-ruin, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-kindled-raft, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-concord-sealing, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-scattered-market, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-choir-ruin, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_character | 3 | book peoples: figure-kindled, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-unwritten-raider, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-scriptorium-archivist, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-mender, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: group-scattered-market, candidate b (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-choir-ophan, candidate a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: line-up, candidate pixen a (#390) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book peoples: figure-choir-ophan, candidate b (#390) | #421 |
