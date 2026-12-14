@@ -1,5 +1,68 @@
 # Art job book-retakes: retakes where no candidate met the text (#428)
 
+## Overview: the sections of this file, in issue order (added by #449, session 2026-12-14-2000)
+
+This file holds the retakes of six tasks. Their sections are in the file in this order: #428 (the top of the file, two rounds), then #444, #441, #442, #443 and #448 (the file order is the order they were written, not the issue order; the sections are not moved). Read them in issue order:
+
+| Issue | Section heading to search for | Generations | Paid calls | Pictures | Board | Manifest key |
+|---|---|---|---|---|---|---|
+| #428 (session 2026-12-14-1415) | the first section, "Art job book-retakes" and "Round 2" | 90 | 31 | 31 | `art/raw/book/retakes/contact.png` | `retakes_428` |
+| #441 clay skin, two rounds | "#441: Book art retakes 1" with "#441 round 2" | 50 | 32 | 32 | `art/raw/book/retakes/contact-441.png` | `retakes_441` |
+| #442 ships, weapons, objects | "#442: Book art retakes 2" | 55 | 28 | 34 | `art/raw/book/retakes/contact-442.png` | `retakes_442` |
+| #443 story beats and rules | "#443: Book art retakes 3" | 108 (one stray 16x16 call, no picture) | 27 | 26 | `art/raw/book/retakes/contact-443.png` | `retakes_443` |
+| #444 what #428 did not reach, two rounds | "#444: Book art retakes 4" (round 1) and "Round 2 (session 2026-12-14-2000, producer's second call ..." (round 2, which sits at the end of the #443 section by mistake of position) | 42 (27 + 15) | 24 | 24 | `art/raw/book/retakes/contact-444.png` | `retakes_444` |
+| #448 what #441 to #444 left open | "#448: Book art retakes 5" | 83 | 29 | 35 | `art/raw/book/retakes/contact-448.png` | `retakes_448` |
+
+Sessions 2026-12-14-2000 together: 338 generations, 140 calls, 151 pictures (placement counted from the manifests: 58 ok, 69 check before use, 24 do not place). #443's own header line says 11 ok and 9 check; its manifest gives 9 ok and 11 check, since #449 moved `game-in-pictures/hookblade-fight-pixen-384x216-c-r443` from ok to check before use (a short plain blade with no hook, tan skin; `-d` is the ok one). Calls: `.claude/state/calls-<n>.json`. The manifests are the record of each prompt; the rule stays: a picture that contradicts the text is do not place, one that misses a detail is check before use.
+
+### Rows a later task superseded (the earlier rows are left as written)
+
+| Earlier row (section) | Said | Now (task, file) |
+|---|---|---|
+| Single haze-diver (#428, #428 round 2, #443) | "still failing" in round 1 | met in #428 round 2 (`haze-diving-...-d-retake`) and again in #443 (`script-6/dive-fog-pixen-384x216-b-r443`) |
+| Figurehead (#428 round 2) | "still failing twice" | #442: pro 128 with the palette, three good candidates (`unwritten/figurehead-pro-128-i0-r442`, `-i1`, `-i2`) |
+| Name-barque (#428 round 2) | "still failing" | #442: met in pro (`ships-and-weapons/name-barque-pro-344x192-c-r442`) |
+| Rim-eye with lid shut (#428 round 2) | "still failing: eye open" | #442: a shut lid without the word "eye" (check before use, reads as a porthole); #443 and #448: the rim-eye being set meets (`script-6/rim-eye-set-pixen-384x216-c-r448`) |
+| Writ fed with glass (#428 round 2, #442) | an orb; then shards on the ground | #448: met (`script-1/writ-fed-glass-on-slab-pixen-256-c-r448`) |
+| Tav stele (#428 round 2) | a mark at the foot, blue water | #442: met without the town in the words (`malkhut-places/tav-stele-pixen-384x216-c-r442`) |
+| Kesh with clay skin (#428 round 2, #441) | still failing at 384x216; best at 128 "face very dark" | #448: pixen failed three more times, pro 128 with the palette met (`script-1/kesh-figure-pro-128-g0-r448`, `-g1`) |
+| Raft Pen (#428, #441 round 1) | European skiffs | #441 round 2: pro 344x192 met (`daily-life-malkhut/raft-pen-pro-344x192-e-r441`) |
+| Creation beats (#428 round 2 "skipped") | no wording found | #444: beat 1 `-rings-...-b` and beat 2 pro `-f` (both check before use; still not placeable as met) |
+| Hearth mosaic (#428 round 2 "radial basins") | do not place | #444: pixen b is check before use (nearest), pro c do not place; unresolved, see the table below |
+| Goodbye to Kesh (#444 rounds 1 and 2) | rock a block, tan skin | #448: met with the pro tool (`script-1/goodbye-kesh-pro-palette-344x192-e-r448`) |
+| Sling (#441 round 2, "still failing, two wordings") | lasso, flask | #448: nearer, pro 128 g1 and g3 ok (`ships-and-weapons/sling-in-clay-hands-pro-128-g1-r448`) |
+| Telegraph and dodge (#443, "roll in pixen not solved") | figure sits or kneels | #448: `-k` ok, a somersault in the air (`game-in-pictures/telegraph-dodge-pixen-384x216-k-r448`) |
+| Seam city (#443, "tear reads as a canal street") | check before use | #448: met with mist in the gap (`endgame/seam-city-mist-gap-pro-palette-344x192-d-r448`) |
+| Keeping-Apart raiders (#443, "cloned and tan") | check before use | #448: met with two raiders large in the frame (`endgame/keeping-apart-clay-raiders-pixen-384x216-e-r448`) |
+| Wet House without the Glowing Shell (#443) | no Shell | #448: met with the crescent wording (`script-4/wet-house-racked-slabs-glow-pixen-384x216-d-r448`) |
+| Forge with an iron anvil (#442) | check before use | #448: a black stone block (`ships-and-weapons/pieces-forge-stone-block-pixen-384x216-d-r448`) |
+| Unwritten hull cropped (#442) | check before use | #448: whole ship, `-f` ok |
+| Waking at the pillar reads young (#441) | check before use | #448: `-e` ok, an older man |
+| Unwritten raider (#428, #444) | tan face, little tar | #448: nearest, `-i-bluegrey` (still check before use) |
+| Party with grey skin (#441 round 2) | blue-green cast | #448: pro with the palette gave grey skin (check before use: a grub for the flake, nobody stands back) |
+| Netzach as land (#444 round 1, #444 round 2) | d read as terraces | #444 round 2 `-e` ok (ribs) |
+| Raft trace and Sleeper islands (#428 "not reached") | not reached | Sleeper islands met in #444; the raft trace failed in #442 (see below) |
+
+### What still has no placeable picture after session 2026-12-14-2000
+
+"Placeable" means an `ok` pick, or a check before use whose missing detail does not decide the picture.
+
+| Subject | Best so far | Why it is not placeable | What to try or who decides |
+|---|---|---|---|
+| Hearth mosaic as a descending spiral | pixen 256 `malkhut-places/hearth-mosaic-spiral-pixen-256-b-r444` (check before use) | stays concentric outside the centre; pro drew three rings twice (do not place) | draw as one gold line in a plain spiral by hand with the pipeline, or accept rings |
+| Raft trace (five cuts) | `lore-objects/raft-trace-planks-pixen-128-c-r442` (check before use) | pegs, or no cuts, four tries | set in by hand |
+| Creation beat 1 (the One everywhere) | `creation/the-one-everywhere-rings-pixen-384x216-b-r444` (check before use) | a target on a grey-green ground, no wording for a field of light | accept the rings or leave it to a pipeline drawing; the One is never drawn |
+| Creation beat 2 (the hollow opens) | `creation/breath-hollow-opens-pro-344x192-f-r444` (check before use) | reads as a lavender ball | accept |
+| The party (grey skin, a blade, a sling, a maul, one standing back, the flake) | `game-in-pictures/party-room-pro-palette-344x192-g-r448` (check before use) | the flake is a grub, nobody stands back, no lights; pixen gives green or tan skin | pro with "a curled husk of thin cracked bone-grey plates" and a fourth figure turned away |
+| The lighting in the hearth square | `script-5/lighting-hearth-square-pixen-384x216-c-r448` (check before use) | freckle lights faint on one figure, brown sky; the Fountain painting with eyes, hands and cracks is not drawn | pro or accept |
+| The Unwritten raider (tar, tablet, hook, lavender forearm, clay face) | `peoples/figure-unwritten-raider-i-bluegrey-pixen-192-r448` (check before use) | forearm barely lavender, the hook reads as a ring | accept |
+| The rim-eye with its lid shut | `yesod/rim-eye-pro-128-g2-r442` (check before use) | a shut lid reads as a porthole; a text gap (what the shut eye looks like) | LORE |
+| The Figurehead's depiction | `unwritten/figurehead-pro-128-i0-r442` (ok) | a blank-headed robed carving until the text chooses saint, maiden or beast | LORE |
+| The Seal-ship's stern, the Name-barque's rig, the Tevah's rig | `ships-and-weapons/seal-ship-pro-344x192-b-retake` and the Tevah (check before use) | stern rails and a square rig read European | accept |
+| Behemoth alone; the looks of the Three Withheld | none | the text gives no look | waits for #426 |
+| A death (the Kindled's own death) | none | the text has no scene | LORE |
+
+
 Session 2026-12-14-1415, ART DIRECTION. Two rounds, **31 pictures, 90 generations**: round 1 had a budget of 50 and charged 46 (14 pictures: 1 pro flash 6, 3 pro 30, 10 pixen); round 2 was allowed 45 and charged 44 (17 pictures: 3 pro 30, 14 pixen). Final placement of the 31 (rule: a picture that contradicts the text is `do not place`, a missing detail is check before use): **13 usable, 3 check before use, 15 do not place**. Follows `book-art-costs.md`. Each retake changed one named thing in the words (new seeds only because each is a new subject). Raw files are in the folders of the jobs they retake (manifest key `retakes_428`, each with a `placement`), the board is `art/raw/book/retakes/contact.png`, the picture-by-picture verdicts are in a "Retakes (#428)" block of each job file.
 
 | Item of the issue | Outcome | File |

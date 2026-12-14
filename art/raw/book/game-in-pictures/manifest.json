@@ -274,7 +274,7 @@
    "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage, seen from above at a slant, far away so the figures are small. On the left one statue made of grey unfired clay in the shape of a hooded person, matte dry grey-ochre clay skin with fine hairline cracks, dark slate-grey tunic, holding out a short curved pale blade with a hook on its back, a long thin chain stretched taut across the floor; on the right one big round boulder of grey-white plates with a diagonal crack, dragged across the floor toward the blade on the end of the chain, nothing else, no limbs. A wide empty stretch of dark floor between them. Dim cool lavender light. No text, no letters.",
    "retakes": "hookblade-fight-a (do not place: a limbed walnut) and -b (a plain ball). Changed: \"boulder of grey-white plates ... nothing else, no limbs\" instead of \"walnut shell\".",
    "verdict": "Ribcage cave, hooded figure with a pale curved blade, taut chain across the floor, a cracked boulder of plates with no limbs, dragged along. The blade is a plain curved sword (the hook on the back not seen), the face is warm tan, not clay.",
-   "placement": "ok: the fight at a distance with the Nutshell as a boulder (check: the figure's skin is tan, no hook seen)"
+   "placement": "check before use: the fight at a distance with the Nutshell as a boulder is right; the figure's skin is tan and the blade shows no hook (corrected by #449 from ok after looking at the picture; hookblade-fight d is the ok one)"
   },
   {
    "file": "hookblade-fight-pixen-384x216-d-r443.png",
