@@ -1,0 +1,479 @@
+{
+ "job": "book-core-cast",
+ "issue": 389,
+ "date": "2026-12-14",
+ "session": "2026-12-14-0645",
+ "purpose": "book pictures of the core cast: a portrait and a full figure in their usual place each; raw 1x outputs, nothing cleaned",
+ "prompts": "every prompt is in art/jobs/book-core-cast.md (shot table and Retakes), by shot and candidate",
+ "parameters": {
+  "create_image_pixen": "portraits 256x256, places 384x216; view=side, detail=highly detailed, no_background=false",
+  "create_image_pro_flash": "208x208, no_background=false, palette = the 28 colours of art/jobs/book-art-costs.md, palette_name='dusk clay and brass, 28 colours'"
+ },
+ "downloaded_as": "get_image returns the picture inline and the MCP client saves it as a 1x PNG; those files were copied byte for byte. No image was passed in; no API call from Bash.",
+ "generations_total": 48,
+ "task_limit": 50,
+ "calls": [
+  {
+   "order": 1,
+   "tool": "create_image_pro_flash",
+   "file": "tally-portrait-proflash-208-a.png",
+   "shot": "tally-portrait",
+   "job_id": "bab8ec00-38ac-4709-aeb9-4608e6941fd8",
+   "seed": 3891,
+   "generations_charged": 6,
+   "size": [
+    208,
+    208
+   ],
+   "colours": 24
+  },
+  {
+   "order": 2,
+   "tool": "create_image_pro_flash",
+   "file": "iltani-portrait-proflash-208-a.png",
+   "shot": "iltani-portrait",
+   "job_id": "f4cc26e6-049c-4567-8549-7d5fc60bce55",
+   "seed": 3892,
+   "generations_charged": 6,
+   "size": [
+    208,
+    208
+   ],
+   "colours": 18
+  },
+  {
+   "order": 3,
+   "tool": "create_image_pixen",
+   "file": "tally-portrait-pixen-256-a.png",
+   "shot": "tally-portrait",
+   "job_id": "9eb6b247-630d-413c-9dc6-466c74d4c864",
+   "seed": 3894,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 42
+  },
+  {
+   "order": 4,
+   "tool": "create_image_pixen",
+   "file": "iltani-portrait-pixen-256-a.png",
+   "shot": "iltani-portrait",
+   "job_id": "fc354d29-18cb-4902-92c8-fb3be5cf886d",
+   "seed": 3895,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 71
+  },
+  {
+   "order": 5,
+   "tool": "create_image_pixen",
+   "file": "tabita-portrait-pixen-256-a.png",
+   "shot": "tabita-portrait",
+   "job_id": "0852eade-34ab-4624-b7bf-301e2516de51",
+   "seed": 3896,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 22
+  },
+  {
+   "order": 6,
+   "tool": "create_image_pro_flash",
+   "file": "tabita-portrait-proflash-208-a.png",
+   "shot": "tabita-portrait",
+   "job_id": "5db76d34-f1c8-42fc-8bef-3f84b48a0b15",
+   "seed": 3893,
+   "generations_charged": 6,
+   "size": [
+    208,
+    208
+   ],
+   "colours": 23
+  },
+  {
+   "order": 7,
+   "tool": "create_image_pixen",
+   "file": "kallistos-portrait-pixen-256-a.png",
+   "shot": "kallistos-portrait",
+   "job_id": "de480244-3d2a-42ad-978e-77957746064a",
+   "seed": 3897,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 72
+  },
+  {
+   "order": 8,
+   "tool": "create_image_pixen",
+   "file": "herald-portrait-pixen-256-a.png",
+   "shot": "herald-portrait",
+   "job_id": "ecddf838-8af6-408f-a571-5673d06b0ccd",
+   "seed": 3899,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 58
+  },
+  {
+   "order": 9,
+   "tool": "create_image_pixen",
+   "file": "puzur-portrait-pixen-256-a.png",
+   "shot": "puzur-portrait",
+   "job_id": "0362f422-87fd-4585-9198-c427d9dfc8c2",
+   "seed": 3901,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 44
+  },
+  {
+   "order": 10,
+   "tool": "create_image_pixen",
+   "file": "tally-place-pixen-384x216-a.png",
+   "shot": "tally-place",
+   "job_id": "7ea9fb32-08c7-4e39-8fdf-8db80448a829",
+   "seed": 3908,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 41
+  },
+  {
+   "order": 11,
+   "tool": "create_image_pixen",
+   "file": "iltani-place-pixen-384x216-a.png",
+   "shot": "iltani-place",
+   "job_id": "3f3abca6-ac84-4ab8-8689-44ef74f1ac31",
+   "seed": 3909,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 87
+  },
+  {
+   "order": 12,
+   "tool": "create_image_pixen",
+   "file": "tabita-place-pixen-384x216-a.png",
+   "shot": "tabita-place",
+   "job_id": "109a1331-4df3-471f-9af5-84c71e890d38",
+   "seed": 3910,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 75
+  },
+  {
+   "order": 13,
+   "tool": "create_image_pixen",
+   "file": "kallistos-place-pixen-384x216-a.png",
+   "shot": "kallistos-place",
+   "job_id": "8ea64ec2-d9b7-4701-968b-88ccaae027a8",
+   "seed": 3911,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 58
+  },
+  {
+   "order": 14,
+   "tool": "create_image_pixen",
+   "file": "herald-place-pixen-384x216-a.png",
+   "shot": "herald-place",
+   "job_id": "b01a8579-8d47-4864-8bea-45723c13891d",
+   "seed": 3912,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 44
+  },
+  {
+   "order": 15,
+   "tool": "create_image_pixen",
+   "file": "kesh-place-pixen-384x216-a.png",
+   "shot": "kesh-place",
+   "job_id": "7e19af5e-3c84-4b3a-bc0f-1c7920b1191a",
+   "seed": 3913,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 66
+  },
+  {
+   "order": 16,
+   "tool": "create_image_pixen",
+   "file": "herald-portrait-pixen-256-b.png",
+   "shot": "herald-portrait",
+   "job_id": "bef7f08f-8186-4138-b74b-e5070d26ab4a",
+   "seed": 3900,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 38
+  },
+  {
+   "order": 17,
+   "tool": "create_image_pixen",
+   "file": "puzur-place-pixen-384x216-a.png",
+   "shot": "puzur-place",
+   "job_id": "4761c679-6740-4d0a-820e-42fb2295d87f",
+   "seed": 3914,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 79
+  },
+  {
+   "order": 18,
+   "tool": "create_image_pixen",
+   "file": "hearth-keeper-place-pixen-384x216-a.png",
+   "shot": "hearth-keeper-place",
+   "job_id": "fab5f461-5e2f-44eb-b89e-972621494577",
+   "seed": 3915,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 75
+  },
+  {
+   "order": 19,
+   "tool": "create_image_pixen",
+   "file": "kesh-portrait-pixen-256-a.png",
+   "shot": "kesh-portrait",
+   "job_id": "ed09851b-7929-4507-9a88-6a8fbe130af3",
+   "seed": 3907,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 16
+  },
+  {
+   "order": 20,
+   "tool": "create_image_pixen",
+   "file": "foreman-place-pixen-384x216-a.png",
+   "shot": "foreman-place",
+   "job_id": "d13e66b7-5493-4ef5-83c0-2fd1b897268e",
+   "seed": 3918,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 56
+  },
+  {
+   "order": 21,
+   "tool": "create_image_pixen",
+   "file": "hearth-speaker-place-pixen-384x216-a.png",
+   "shot": "hearth-speaker-place",
+   "job_id": "eb675be1-e479-4fb5-99d3-8f8bd748db59",
+   "seed": 3916,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 91
+  },
+  {
+   "order": 22,
+   "tool": "create_image_pixen",
+   "file": "crier-place-pixen-384x216-a.png",
+   "shot": "crier-place",
+   "job_id": "c54f2c08-3feb-4406-bc84-fd21f31072df",
+   "seed": 3917,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 35
+  },
+  {
+   "order": 23,
+   "tool": "create_image_pixen",
+   "file": "hearth-keeper-portrait-pixen-256-a.png",
+   "shot": "hearth-keeper-portrait",
+   "job_id": "70a66e2d-6219-458d-99e2-31553512f1d4",
+   "seed": 3919,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 44
+  },
+  {
+   "order": 24,
+   "tool": "create_image_pixen",
+   "file": "hearth-speaker-portrait-pixen-256-a.png",
+   "shot": "hearth-speaker-portrait",
+   "job_id": "70c744fd-aa21-4964-9320-e26b01fae2f3",
+   "seed": 3920,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 44
+  },
+  {
+   "order": 25,
+   "tool": "create_image_pixen",
+   "file": "crier-portrait-pixen-256-a.png",
+   "shot": "crier-portrait",
+   "job_id": "5b6f1d4d-2b34-4aa4-aa85-9383c78c0848",
+   "seed": 3921,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 36
+  },
+  {
+   "order": 26,
+   "tool": "create_image_pixen",
+   "file": "foreman-portrait-pixen-256-a.png",
+   "shot": "foreman-portrait",
+   "job_id": "d49e7ae4-ff3a-4189-b105-a24159914082",
+   "seed": 3922,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 32
+  },
+  {
+   "order": 27,
+   "tool": "create_image_pixen",
+   "file": "enlil-bani-portrait-pixen-256-a.png",
+   "shot": "enlil-bani-portrait",
+   "job_id": "d502b612-647e-4240-a0f8-886ee675957d",
+   "seed": 3923,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 32
+  },
+  {
+   "order": 28,
+   "tool": "create_image_pixen",
+   "file": "tally-portrait-pixen-256-b.png",
+   "shot": "tally-portrait",
+   "job_id": "ccb4c0bf-1cef-4421-862b-443489ee4522",
+   "seed": 3924,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 38
+  },
+  {
+   "order": 29,
+   "tool": "create_image_pixen",
+   "file": "herald-portrait-pixen-256-c.png",
+   "shot": "herald-portrait",
+   "job_id": "53498a1a-5479-4c3f-9a4b-3bfeacd40440",
+   "seed": 3925,
+   "generations_charged": 1,
+   "size": [
+    256,
+    256
+   ],
+   "colours": 40
+  },
+  {
+   "order": 30,
+   "tool": "create_image_pixen",
+   "file": "kesh-place-pixen-384x216-b.png",
+   "shot": "kesh-place",
+   "job_id": "e0b60d78-d425-49d9-91e8-2b8aaccaa07f",
+   "seed": 3926,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 17
+  },
+  {
+   "order": 31,
+   "tool": "create_image_pixen",
+   "file": "kallistos-place-pixen-384x216-b.png",
+   "shot": "kallistos-place",
+   "job_id": "cfa9c016-d89c-4408-9e9f-71b082b0501b",
+   "seed": 3927,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 89
+  },
+  {
+   "order": 32,
+   "tool": "create_image_pixen",
+   "file": "foreman-place-pixen-384x216-b.png",
+   "shot": "foreman-place",
+   "job_id": "0e9cc48f-398b-40a8-83e6-b30b7a11774c",
+   "seed": 3928,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 74
+  },
+  {
+   "order": 33,
+   "tool": "create_image_pixen",
+   "file": "iltani-place-pixen-384x216-b.png",
+   "shot": "iltani-place",
+   "job_id": "7573d2cc-cc59-4bc1-bdcf-5c4630247b59",
+   "seed": 3929,
+   "generations_charged": 1,
+   "size": [
+    384,
+    216
+   ],
+   "colours": 81
+  }
+ ]
+}
