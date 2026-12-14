@@ -6,12 +6,17 @@
 # Settings and secrets come from the env file (default /etc/islands-uptime/env, mode 600, owned by
 # the user that runs this). Nothing secret is in the repo, and nothing secret is ever put on a
 # command line: curl gets its whole request on stdin.
+# Env file only (a variable of that name in the environment is ignored, also when the file leaves
+# it unset): STAGING_HEALTH_URL, VPS_DISK_CMD, NOTIFY_CHANNEL, NTFY_URL, TELEGRAM_TOKEN,
+# TELEGRAM_CHAT_ID, WEBHOOK_URL. The plain settings (SETTINGS below) may also be given in the
+# environment for one run.
 #
 # Options: --dry-run      print what would happen; send nothing, write nothing
 #          --test-notify  send one test message and stop
 #          --disks        read the disks now (otherwise only every 10th minute)
-# Exit:    0 fine; 1 a message was not delivered or something could not be read (the next run
-#          tries again); 2 the settings are wrong.
+# Exit:    0 fine (a disk that cannot be read is logged and, after 3 reads in a row, reported to
+#          the phone; it is not an exit 1); 1 a message was not delivered or the state could not
+#          be written (the next run tries again); 2 the settings are wrong.
 set -u
 umask 077
 export LC_ALL=C
@@ -32,9 +37,11 @@ for a in "$@"; do
 done
 
 # ---- settings ----
-# A setting given in the environment wins over the env file, so a test run can say
-# `env STATE_DIR=... FORCE_FAIL=1 islands-uptime` whatever the file holds. The URL and the
-# channel's keys come from the file only.
+# A plain setting given in the environment wins over the env file, so a test run can say
+# `env STATE_DIR=... FORCE_FAIL=1 islands-uptime` whatever the file holds. The names in FILE_ONLY
+# come from the file only: they are unset before the file is read.
+FILE_ONLY="STAGING_HEALTH_URL VPS_DISK_CMD NOTIFY_CHANNEL NTFY_URL TELEGRAM_TOKEN TELEGRAM_CHAT_ID
+  WEBHOOK_URL"
 SETTINGS="STATE_DIR FAIL_AFTER OK_AFTER TIMEOUT REMIND_SECS DISK_PATHS DISK_WARN_PCT
   DISK_REMIND_SECS VPS_DISK_TIMEOUT HEARTBEAT_HOUR FORCE_FAIL"
 declare -A OVERRIDE=()
@@ -49,6 +56,8 @@ case $(stat -L -c %a "$ENV_FILE") in
 esac
 [ "$(stat -L -c %u "$ENV_FILE")" = "$(id -u)" ] ||
   die "the env file must belong to the user that runs this (use: sudo -u islands-uptime ...)"
+# shellcheck disable=SC2086 # a list of names, split on purpose
+unset -v $FILE_ONLY
 # shellcheck disable=SC1090
 . "$ENV_FILE"
 for k in "${!OVERRIDE[@]}"; do printf -v "$k" '%s' "${OVERRIDE[$k]}"; done
@@ -69,6 +78,9 @@ need_int() {
 need_int FAIL_AFTER OK_AFTER TIMEOUT REMIND_SECS DISK_WARN_PCT DISK_REMIND_SECS VPS_DISK_TIMEOUT
 [ "$FAIL_AFTER" -ge 1 ] && [ "$OK_AFTER" -ge 1 ] && [ "$TIMEOUT" -ge 1 ] ||
   die "FAIL_AFTER, OK_AFTER and TIMEOUT must be at least 1"
+# Under a minute (0 above all) a reminder would go out on every run while the state is bad.
+[ "$REMIND_SECS" -ge 60 ] && [ "$DISK_REMIND_SECS" -ge 60 ] ||
+  die "REMIND_SECS and DISK_REMIND_SECS must be at least 60"
 if [ "$HEARTBEAT_HOUR" != off ]; then
   need_int HEARTBEAT_HOUR
   [ "$HEARTBEAT_HOUR" -le 23 ] || die "HEARTBEAT_HOUR must be 0 to 23, or off"
@@ -290,25 +302,39 @@ disk_track() { # NAME LABEL PCT
     "$label: $pct% used (warning at $DISK_WARN_PCT%)" \
     "$label: $pct% used (was over the line for @DUR@)"
 }
+# "Cannot read" is a state of its own per disk, so a broken key or a tunnel that is down cannot
+# hide a filling disk behind the heartbeat: one message after 3 failed reads in a row, a reminder
+# every DISK_REMIND_SECS, one message at the first good read. A failed read is not an exit 1; an
+# undelivered message is. The message never holds the command, an error text or an address.
+unreadable_track() { # NAME LABEL BAD(0|1)
+  track "$1" "$3" 3 1 "$DISK_REMIND_SECS" \
+    "Disk unreadable" "Disk still unreadable" "Disk readable again" \
+    "$2: cannot read the disk use" "$2: readable again (was unreadable for @DUR@)"
+}
 if [ "$FORCE_DISKS" = 1 ] || [ $((MINUTE % 10)) -eq 0 ]; then
   read -r -a disk_paths <<<"$DISK_PATHS"
   for p in "${disk_paths[@]}"; do
+    key=${p//[^a-zA-Z0-9]/_}
     pct=$(timeout 10 df --output=pcent -- "$p" 2>/dev/null 9>&- | tail -n 1 | read_pct)
     if [ -n "$pct" ]; then
-      disk_track "disk-home-${p//[^a-zA-Z0-9]/_}" "home server $p" "$pct"
+      unreadable_track "disk-unreadable-home-$key" "home server $p" 0
+      disk_track "disk-home-$key" "home server $p" "$pct"
     else
+      # The full-disk state stays as it is: a disk that was over the line is still "over" until
+      # a real reading says otherwise.
       echo "cannot read the disk use of $p" >&2
-      RC=1
+      unreadable_track "disk-unreadable-home-$key" "home server $p" 1
     fi
   done
   if [ -n "${VPS_DISK_CMD:-}" ]; then
     # The command is David's (the env file); it gets a time limit so it can never hold the lock.
     pct=$(timeout "$VPS_DISK_TIMEOUT" bash -c "$VPS_DISK_CMD" 2>/dev/null 9>&- </dev/null | read_pct)
     if [ -n "$pct" ]; then
+      unreadable_track disk-unreadable-vps "VPS" 0
       disk_track disk-vps "VPS" "$pct"
     else
       echo "cannot read the VPS disk use" >&2
-      RC=1
+      unreadable_track disk-unreadable-vps "VPS" 1
     fi
   fi
 fi

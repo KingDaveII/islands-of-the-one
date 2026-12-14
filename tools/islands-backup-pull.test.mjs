@@ -2,8 +2,8 @@
  * Tests of tools/islands-backup-pull/islands-backup-pull.sh, the off-site backup pull that runs on
  * the home server (docs/design-book/operations.md -> Backups). The real script runs with stub
  * `rsync`, `ssh` and `pg_restore` on PATH (the "VPS" is a temp folder), a loopback listener as the
- * phone's channel and the script's IOT_TEST_NOW as the clock. Skipped where bash 4.4+, curl,
- * flock or GNU coreutils are missing.
+ * phone's channel and the script's IOT_TEST_NOW as the clock. Where bash 4.4+, curl, flock or GNU
+ * coreutils are missing the file is skipped on a developer's machine and fails on CI (`CI` set).
  */
 import { createHash } from 'node:crypto';
 import {
@@ -19,11 +19,43 @@ import {
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { canRun, makeSandbox, runScript, startListener, utc } from './lib/home-server-test.mjs';
+import {
+  makeSandbox,
+  missingMessage,
+  missingTools,
+  runScript,
+  skipOrFail,
+  startListener,
+  utc,
+  which,
+} from './lib/home-server-test.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'islands-backup-pull/islands-backup-pull.sh');
-const OK = canRun(['curl', 'flock', 'timeout', 'sha256sum', 'awk', 'sort', 'du', 'date']);
+/** Everything the script and the stubs call that is not a bash builtin (the list a bare PATH needs). */
+const TOOLS = [
+  'bash',
+  'env',
+  'stat',
+  'id',
+  'mkdir',
+  'mv',
+  'rm',
+  'cp',
+  'cat',
+  'head',
+  'cut',
+  'curl',
+  'flock',
+  'timeout',
+  'sha256sum',
+  'awk',
+  'sort',
+  'du',
+  'date',
+];
+const MISSING = missingTools(TOOLS);
+const CAN = skipOrFail(MISSING);
 
 /** The "VPS": lists and hands out the files of $FAKE_REMOTE; `.down` in it means no connection. */
 const FAKE_RSYNC = `#!/usr/bin/env bash
@@ -55,11 +87,19 @@ const FAKE_PG_RESTORE = `#!/usr/bin/env bash
 [ "$(head -c 5 "$2")" = PGDMP ]
 `;
 
+const STUBS = { rsync: FAKE_RSYNC, ssh: '#!/bin/sh\nexit 0\n', pg_restore: FAKE_PG_RESTORE };
+
 const dumpName = (y, mo, d, h = 3) =>
   `game-${y}${String(mo).padStart(2, '0')}${String(d).padStart(2, '0')}T${String(h).padStart(2, '0')}0005Z.dump`;
 const goodDump = (seed) => `PGDMP${seed}${'x'.repeat(2000)}`;
 
-describe.skipIf(!OK)('islands-backup-pull', { timeout: 60_000 }, () => {
+if (CAN === 'fail') {
+  it('islands-backup-pull: this runner has what the script needs', () => {
+    expect.fail(missingMessage(MISSING));
+  });
+}
+
+describe.skipIf(CAN !== 'run')('islands-backup-pull', { timeout: 60_000 }, () => {
   let listener;
   let box;
   let dest;
@@ -81,9 +121,7 @@ describe.skipIf(!OK)('islands-backup-pull', { timeout: 60_000 }, () => {
     state = box.path('state');
     remote = box.path('vps');
     mkdirSync(remote);
-    box.stub('rsync', FAKE_RSYNC);
-    box.stub('ssh', '#!/bin/sh\nexit 0\n');
-    box.stub('pg_restore', FAKE_PG_RESTORE);
+    for (const [name, script] of Object.entries(STUBS)) box.stub(name, script);
     writeFileSync(box.path('rsync.log'), '');
     env();
   });
@@ -290,7 +328,7 @@ describe.skipIf(!OK)('islands-backup-pull', { timeout: 60_000 }, () => {
     await run(NOW);
     expect(messages()).toEqual(['Backup problem: newest copy is 73 h old']);
     appendFileSync(join(dest, d9), 'bit rot');
-    await run(NOW + HOUR);
+    await run(NOW + HOUR, ['--recheck']); // the daily pass, now
     await run(NOW + 2 * HOUR);
     expect(messages().slice(1)).toEqual([
       `Backup problem: the stored copy ${d9} no longer matches its checksum; newest copy is 74 h old`,
@@ -367,7 +405,7 @@ describe.skipIf(!OK)('islands-backup-pull', { timeout: 60_000 }, () => {
     writeFileSync(join(dest, names[4]), goodDump('changed on disk'));
     rmSync(join(dest, names[1]));
     env({ KEEP_RECENT: 1, KEEP_MONTHS: 0 });
-    const r = await run(NOW + HOUR);
+    const r = await run(NOW + HOUR, ['--recheck']);
     expect(r.stdout).toContain('not pruning');
     expect(stored()).toEqual([names[0], names[2], names[3], names[4]]);
     expect(messages()).toEqual([
@@ -375,6 +413,263 @@ describe.skipIf(!OK)('islands-backup-pull', { timeout: 60_000 }, () => {
     ]);
     expect((await run(NOW + HOUR, ['--status'])).stdout).toMatch(/problem\n$/);
   });
+
+  /** A \`sha256sum\` that notes each file it is asked for, then hashes it for real. */
+  const countHashes = () => {
+    const real = which('sha256sum');
+    writeFileSync(box.path('hashed.log'), '');
+    box.stub(
+      'sha256sum',
+      `#!/bin/sh\nfor a; do f=$a; done\nprintf '%s\\n' "\${f##*/}" >>"${box.path('hashed.log')}"\nexec ${real} "$@"\n`,
+    );
+    return () => {
+      const names = readFileSync(box.path('hashed.log'), 'utf8').split('\n').filter(Boolean);
+      writeFileSync(box.path('hashed.log'), '');
+      return names.sort();
+    };
+  };
+  const DAY0 = utc(2026, 12, 13, 0, 25);
+  const NAMES = [9, 10, 11, 12].map((d) => dumpName(2026, 12, d));
+  /** These tests are about the stored copies, not their age. */
+  const AGELESS = { MAX_AGE_HOURS: 1000 };
+
+  it('hashes every stored copy once per UTC day; the other runs only look that each one exists', async () => {
+    env(AGELESS);
+    seed(NAMES);
+    await run(DAY0); // records the four checksums
+    const hashed = countHashes();
+    expect(readFileSync(join(state, 'last-recheck'), 'utf8')).toBe('2026-12-13\n');
+
+    for (let h = 1; h <= 23; h++) expect((await run(DAY0 + h * HOUR)).code).toBe(0);
+    expect(hashed()).toEqual([]);
+
+    // A newly stored copy is hashed once, when it is stored, and nothing else with it.
+    offer(D13);
+    await run(DAY0 + 23 * HOUR + 60);
+    expect(hashed()).toEqual([D13]);
+
+    // The first run of the next UTC day hashes all five, the one after it none.
+    await run(DAY0 + 24 * HOUR);
+    expect(hashed()).toEqual([...NAMES, D13]);
+    expect(readFileSync(join(state, 'last-recheck'), 'utf8')).toBe('2026-12-14\n');
+    await run(DAY0 + 25 * HOUR);
+    expect(hashed()).toEqual([]);
+    expect(listener.state.attempts).toEqual([]);
+  });
+
+  it('the day of the recheck is UTC, whatever the time zone of the machine', async () => {
+    env(AGELESS);
+    seed(NAMES);
+    await run(utc(2026, 12, 13, 22, 25), [], { TZ: 'Europe/Berlin' }); // 23:25 in Berlin
+    const hashed = countHashes();
+    await run(utc(2026, 12, 13, 23, 25), [], { TZ: 'Europe/Berlin' }); // the 14th in Berlin, not in UTC
+    expect(hashed()).toEqual([]);
+    await run(utc(2026, 12, 14, 0, 25), [], { TZ: 'Europe/Berlin' });
+    expect(hashed()).toEqual(NAMES);
+  });
+
+  it('damage found by the daily pass stays a problem on the hourly runs, blocks pruning, and ends when the copy matches again', async () => {
+    env(AGELESS);
+    seed(NAMES);
+    await run(DAY0);
+    const good = readFileSync(join(dest, NAMES[1]));
+    appendFileSync(join(dest, NAMES[1]), 'bit rot');
+
+    // Not seen the same day: the hourly run does not hash.
+    await run(DAY0 + HOUR);
+    expect(listener.state.attempts).toEqual([]);
+    expect(existsSync(join(state, 'damaged'))).toBe(false);
+
+    const text = `the stored copy ${NAMES[1]} no longer matches its checksum`;
+    await run(DAY0 + 24 * HOUR);
+    expect(messages()).toEqual([`Backup problem: ${text}`]);
+    expect(readFileSync(join(state, 'damaged'), 'utf8')).toBe(`${NAMES[1]}\n`);
+
+    // The next hourly runs: still a problem (no "recovered"), only the damaged copy is hashed,
+    // nothing is pruned, and --status says so without writing.
+    const hashed = countHashes();
+    env({ ...AGELESS, KEEP_RECENT: 1, KEEP_MONTHS: 0 });
+    const r = await run(DAY0 + 25 * HOUR);
+    expect(r.stdout).toContain(`problem: ${text}`);
+    expect(r.stdout).toContain('not pruning');
+    expect(hashed()).toEqual([NAMES[1]]);
+    const status = await run(DAY0 + 25 * HOUR, ['--status']);
+    expect(status.code).toBe(1);
+    expect(status.stdout).toContain(`problem: ${text}`);
+    expect(hashed()).toEqual([NAMES[1]]);
+    await run(DAY0 + 26 * HOUR);
+    expect(messages()).toHaveLength(1);
+    expect(stored()).toEqual(NAMES);
+
+    // David puts the good bytes back: off the list, recovered, and pruning goes on.
+    writeFileSync(join(dest, NAMES[1]), good);
+    const fixed = await run(DAY0 + 27 * HOUR);
+    expect(messages().slice(1)).toEqual([`Backup recovered: Newest copy: ${NAMES[3]}`]);
+    expect(existsSync(join(state, 'damaged'))).toBe(false);
+    expect(fixed.stdout).toContain(`pruned ${NAMES[0]}`);
+    expect(stored()).toEqual([NAMES[3]]);
+    expectSumsConsistent();
+  });
+
+  it('a copy that is gone stays a problem until its line leaves SHA256SUMS; a damaged copy that is deleted counts as gone', async () => {
+    env(AGELESS);
+    seed(NAMES);
+    await run(DAY0);
+    rmSync(join(dest, NAMES[0]));
+    appendFileSync(join(dest, NAMES[2]), 'bit rot');
+    await run(DAY0 + 24 * HOUR);
+    expect(messages()).toEqual([
+      `Backup problem: the stored copy ${NAMES[0]} is gone; the stored copy ${NAMES[2]} no longer matches its checksum`,
+    ]);
+    expect(readFileSync(join(state, 'damaged'), 'utf8')).toBe(`${NAMES[0]}\n${NAMES[2]}\n`);
+
+    // Deleting the damaged file alone does not end it: it is "gone" now.
+    rmSync(join(dest, NAMES[2]));
+    let r = await run(DAY0 + 25 * HOUR);
+    expect(r.stdout).toContain(`problem: the stored copy ${NAMES[2]} is gone`);
+    expect(readFileSync(join(state, 'damaged'), 'utf8')).toBe(`${NAMES[0]}\n${NAMES[2]}\n`);
+
+    // Both lines removed by hand: fine again.
+    const keep = sums().filter(([, n]) => n !== NAMES[0] && n !== NAMES[2]);
+    writeFileSync(join(dest, 'SHA256SUMS'), keep.map((l) => `${l.join('  ')}\n`).join(''));
+    r = await run(DAY0 + 26 * HOUR);
+    expect(r.stdout).toContain('problems: 0');
+    expect(existsSync(join(state, 'damaged'))).toBe(false);
+    expect(messages().at(-1)).toBe(`Backup recovered: Newest copy: ${NAMES[3]}`);
+    expectSumsConsistent();
+  });
+
+  it('a damaged copy whose line was removed gets a new one only if pg_restore can read it', async () => {
+    env(AGELESS);
+    seed(NAMES);
+    await run(DAY0);
+    writeFileSync(join(dest, NAMES[1]), 'garbage'.repeat(400));
+    await run(DAY0 + 24 * HOUR);
+    const keep = sums().filter(([, n]) => n !== NAMES[1]);
+    writeFileSync(join(dest, 'SHA256SUMS'), keep.map((l) => `${l.join('  ')}\n`).join(''));
+
+    const text = `the stored copy ${NAMES[1]} was damaged and has no checksum on record`;
+    let r = await run(DAY0 + 25 * HOUR);
+    expect(r.stdout).toContain(`problem: ${text}`);
+    expect(sums().map(([, n]) => n)).not.toContain(NAMES[1]);
+    expect((await run(DAY0 + 25 * HOUR, ['--status'])).stdout).toContain(`problem: ${text}`);
+
+    writeFileSync(join(dest, NAMES[1]), goodDump('a readable replacement'));
+    r = await run(DAY0 + 26 * HOUR);
+    expect(r.stdout).toContain(`recorded the missing checksum of ${NAMES[1]}`);
+    expect(r.stdout).toContain('problems: 0');
+    expect(existsSync(join(state, 'damaged'))).toBe(false);
+    expectSumsConsistent();
+  });
+
+  it('an interrupted daily pass is repeated: the day is recorded only when the pass got through', async () => {
+    env(AGELESS);
+    seed(NAMES);
+    await run(DAY0);
+    const hashed = countHashes();
+    // The second hash of the next day's pass kills the run (the script and the subshell that
+    // asked for the hash), as systemd's time limit or a power cut would.
+    const real = which('sha256sum');
+    box.stub(
+      'sha256sum',
+      [
+        '#!/bin/sh',
+        'for a; do f=$a; done',
+        `printf '%s\\n' "\${f##*/}" >>"${box.path('hashed.log')}"`,
+        `if [ "$(wc -l <"${box.path('hashed.log')}")" -ge 2 ]; then`,
+        '  p=$PPID; chain=',
+        '  while grep -q islands-backup-pull "/proc/$p/cmdline" 2>/dev/null; do',
+        '    chain="$p $chain"; read -r _ _ _ p _ <"/proc/$p/stat"',
+        '  done',
+        '  kill -KILL $chain', // the script itself first, so it cannot go on to the next copy
+        '  exit 1',
+        'fi',
+        `exec ${real} "$@"`,
+        '',
+      ].join('\n'),
+    );
+    const killed = await run(DAY0 + 24 * HOUR);
+    expect(killed.code).not.toBe(0);
+    expect(killed.stdout).toBe('');
+    expect(readFileSync(join(state, 'last-recheck'), 'utf8')).toBe('2026-12-13\n');
+    expect(hashed()).toHaveLength(2);
+
+    countHashes();
+    await run(DAY0 + 25 * HOUR);
+    expect(hashed()).toEqual(NAMES);
+    expect(readFileSync(join(state, 'last-recheck'), 'utf8')).toBe('2026-12-14\n');
+    await run(DAY0 + 26 * HOUR);
+    expect(hashed()).toEqual([]);
+  });
+
+  it('--recheck hashes every copy now; with --dry-run it shows the result and writes nothing', async () => {
+    env(AGELESS);
+    seed(NAMES);
+    await run(DAY0);
+    appendFileSync(join(dest, NAMES[3]), 'bit rot');
+    const hashed = countHashes();
+    const text = `the stored copy ${NAMES[3]} no longer matches its checksum`;
+
+    const dry = await run(DAY0 + HOUR, ['--dry-run', '--recheck']);
+    expect(dry.code).toBe(0);
+    expect(dry.stdout).toContain('recheck: hashed 4 of 4 copies; problems: 1');
+    expect(dry.stdout).toContain(`problem: ${text}`);
+    expect(hashed()).toEqual(NAMES);
+    expect(existsSync(join(state, 'damaged'))).toBe(false);
+    expect(listener.state.attempts).toEqual([]);
+
+    // A plain --dry-run hashes nothing.
+    await run(DAY0 + HOUR, ['--dry-run']);
+    expect(hashed()).toEqual([]);
+
+    await run(DAY0 + HOUR, ['--recheck']);
+    expect(hashed()).toEqual(NAMES);
+    expect(messages()).toEqual([`Backup problem: ${text}`]);
+    expect(readFileSync(join(state, 'damaged'), 'utf8')).toBe(`${NAMES[3]}\n`);
+    expect(readFileSync(join(state, 'last-recheck'), 'utf8')).toBe('2026-12-13\n');
+
+    for (const args of [
+      ['--status', '--recheck'],
+      ['--test-notify', '--recheck'],
+      ['--dry-run', '--status'],
+    ]) {
+      const r = await run(DAY0 + HOUR, args);
+      expect(r.code, args.join(' ')).toBe(2);
+      expect(r.stderr).toContain('usage:');
+    }
+  });
+
+  it.each(['rsync', 'ssh', 'pg_restore'])(
+    'a missing %s is reported to the phone as a problem, not a crash',
+    async (tool) => {
+      seed([dumpName(2026, 12, 12)]);
+      offer(D13);
+      // A PATH with the stubs and the tools the script needs, and no other copy of the three.
+      rmSync(join(box.stubs, tool));
+      const PATH = box.pathWithOnly(TOOLS);
+      let r = await run(NOW, [], { PATH });
+      expect(r.code).toBe(0);
+      expect(r.stdout).toContain(`pull: ${tool} is not installed`);
+      expect(messages()).toEqual([`Backup problem: ${tool} is not installed on the home server`]);
+      expect(fetches()).toEqual([]);
+      expect(stored()).toEqual([dumpName(2026, 12, 12)]);
+      expectSumsConsistent();
+
+      // The next run says it again in the log, not on the phone.
+      r = await run(NOW + 60, [], { PATH });
+      expect(r.stdout).toContain(`problem: ${tool} is not installed on the home server`);
+      expect(messages()).toHaveLength(1);
+      // --status does not pull, so it needs none of the three.
+      const status = await run(NOW + 60, ['--status'], { PATH });
+      expect(status.stdout).toMatch(/problems: 0\nok\n$/);
+
+      // Installed again: recovered, and the pull goes on.
+      box.stub(tool, STUBS[tool]);
+      const back = await run(NOW + 120, [], { PATH });
+      expect(back.stdout).toContain(`stored ${D13}`);
+      expect(messages().slice(1)).toEqual([`Backup recovered: Newest copy: ${D13}`]);
+    },
+  );
 
   it('a copy without a checksum line gets one (a run that died between the move and the record)', async () => {
     offer(D13);
@@ -490,6 +785,8 @@ describe.skipIf(!OK)('islands-backup-pull', { timeout: 60_000 }, () => {
       [{ KEEP_RECENT: 0 }, 'KEEP_RECENT must be at least 1'],
       [{ MAX_AGE_HOURS: 'a day' }, 'MAX_AGE_HOURS must be a whole number'],
       [{ NOTIFY_CHANNEL: '' }, 'NOTIFY_CHANNEL is not set'],
+      [{ REMIND_SECS: 0 }, 'REMIND_SECS must be at least 60'],
+      [{ REMIND_SECS: 59 }, 'REMIND_SECS must be at least 60'],
     ];
     for (const [extra, message] of cases) {
       env(extra);
@@ -501,5 +798,39 @@ describe.skipIf(!OK)('islands-backup-pull', { timeout: 60_000 }, () => {
     expect(existsSync(dest)).toBe(false);
     expect(readFileSync(box.path('rsync.log'), 'utf8')).toBe('');
     expect((await run(NOW, ['--nonsense'])).code).toBe(2);
+  });
+
+  it('SRC and the channel come from the env file only, never the environment', async () => {
+    // The file leaves SRC unset; the environment's one is not used.
+    box.writeEnv({ NOTIFY_CHANNEL: 'webhook', WEBHOOK_URL: `${listener.origin}/hook` });
+    let r = await run(NOW, [], { SRC: 'someone@elsewhere.invalid' });
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('SRC must look like user@host');
+    expect(readFileSync(box.path('rsync.log'), 'utf8')).toBe('');
+
+    // The file names no channel; the environment's channel and key are ignored.
+    box.writeEnv({ SRC: 'offsite@tunnel.invalid' });
+    r = await run(NOW, ['--test-notify'], {
+      NOTIFY_CHANNEL: 'webhook',
+      WEBHOOK_URL: `${listener.origin}/from-the-environment`,
+    });
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('NOTIFY_CHANNEL is not set');
+
+    // The file's values win; the plain settings can still be given in the environment.
+    env();
+    r = await run(NOW, [], {
+      SRC: 'someone@elsewhere.invalid',
+      NOTIFY_CHANNEL: 'ntfy',
+      NTFY_URL: `${listener.origin}/from-the-environment`,
+      WEBHOOK_URL: `${listener.origin}/from-the-environment`,
+      SSH_PORT: 2200,
+    });
+    expect(r.code).toBe(0);
+    const log = readFileSync(box.path('rsync.log'), 'utf8');
+    expect(log).toContain('offsite@tunnel.invalid:/');
+    expect(log).not.toContain('elsewhere');
+    expect(log).toContain('-p 2200');
+    expect(listener.state.attempts.map((p) => p.path)).toEqual(['/hook']);
   });
 });

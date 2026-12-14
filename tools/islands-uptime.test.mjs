@@ -2,17 +2,20 @@
  * Tests of tools/islands-uptime/islands-uptime.sh, the staging uptime and disk check that runs on
  * the home server (docs/design-book/operations.md -> Monitoring). The real script runs against a
  * loopback listener that plays /health and the phone's channel; `df` is a stub; the clock is the
- * script's IOT_TEST_NOW. Skipped where bash 4.4+, curl, flock or GNU coreutils are missing.
+ * script's IOT_TEST_NOW. Where bash 4.4+, curl, flock or GNU coreutils are missing the file is
+ * skipped on a developer's machine and fails on CI (`CI` set).
  */
 import { spawn } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  canRun,
   makeSandbox,
+  missingMessage,
+  missingTools,
   runScript,
+  skipOrFail,
   startListener,
   utc,
   which,
@@ -21,13 +24,20 @@ import {
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(HERE, 'islands-uptime/islands-uptime.sh');
 const PULL_SCRIPT = join(HERE, 'islands-backup-pull/islands-backup-pull.sh');
-const OK = canRun(['curl', 'flock', 'timeout', 'df', 'tr', 'tail', 'grep', 'mktemp']);
+const MISSING = missingTools(['curl', 'flock', 'timeout', 'df', 'tr', 'tail', 'grep', 'mktemp']);
+const CAN = skipOrFail(MISSING);
 
 /** 2026-12-13 08:03 UTC: before the heartbeat hour, and not a 10th minute (no disk check). */
 const T0 = utc(2026, 12, 13, 8, 3);
 const MIN = 60;
 
-describe.skipIf(!OK)('islands-uptime', { timeout: 60_000 }, () => {
+if (CAN === 'fail') {
+  it('islands-uptime: this runner has what the script needs', () => {
+    expect.fail(missingMessage(MISSING));
+  });
+}
+
+describe.skipIf(CAN !== 'run')('islands-uptime', { timeout: 60_000 }, () => {
   let listener;
   let box;
   let state;
@@ -232,28 +242,119 @@ describe.skipIf(!OK)('islands-uptime', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it('VPS_DISK_CMD: a number is tracked; anything else, or a hang, is an error and no message', async () => {
+  it('VPS_DISK_CMD: a number is tracked; anything else, or a hang, is logged as unreadable and not an error', async () => {
     env({ VPS_DISK_CMD: 'echo " 91%"' });
     expect((await run(T0, ['--disks'])).code).toBe(0);
     expect(listener.state.posts.map((p) => p.message)).toEqual(['VPS: 91% used (warning at 85%)']);
 
+    // Each kind of bad answer once, with a good read between them: never 3 in a row, no message.
     for (const cmd of ['echo "87% 12%"', 'echo connection refused', 'echo 250', 'exit 3']) {
       env({ VPS_DISK_CMD: cmd });
       const r = await run(T0 + MIN, ['--disks']);
-      expect(r.code, cmd).toBe(1);
-      expect(r.stderr).toContain('cannot read the VPS disk use');
+      expect(r.code, cmd).toBe(0);
+      expect(r.stderr, cmd).toContain('cannot read the VPS disk use');
+      expect(readFileSync(join(state, 'disk-unreadable-vps'), 'utf8'), cmd).toContain('S_bad=1\n');
+      env({ VPS_DISK_CMD: 'echo 91' });
+      await run(T0 + MIN, ['--disks']);
     }
     env({ VPS_DISK_CMD: 'sleep 30', VPS_DISK_TIMEOUT: 1 });
-    expect((await run(T0 + 2 * MIN, ['--disks'])).code).toBe(1);
+    const hung = await run(T0 + 2 * MIN, ['--disks']);
+    expect(hung.code).toBe(0);
+    expect(hung.stderr).toContain('cannot read the VPS disk use');
     expect(listener.state.posts).toHaveLength(1);
   });
 
-  it('a disk that cannot be read is an error, not a warning', async () => {
-    box.stub('df', '#!/bin/sh\nexit 1\n');
-    const r = await run(T0, ['--disks']);
-    expect(r.code).toBe(1);
-    expect(r.stderr).toContain('cannot read the disk use of /');
+  it('a VPS disk that cannot be read: silent twice, "Disk unreadable" at the 3rd read, a reminder, one recovery', async () => {
+    env({ VPS_DISK_CMD: 'echo connection refused; exit 255', DISK_REMIND_SECS: 3600 });
+    const TEN = 10 * MIN;
+    expect((await run(T0, ['--disks'])).code).toBe(0);
+    expect((await run(T0 + TEN, ['--disks'])).code).toBe(0);
     expect(listener.state.attempts).toEqual([]);
+
+    const third = await run(T0 + 2 * TEN, ['--disks']);
+    expect(third.code).toBe(0);
+    expect(third.stderr).toContain('cannot read the VPS disk use');
+    expect(listener.state.posts.map((p) => `${p.title}: ${p.message}`)).toEqual([
+      'Disk unreadable: VPS: cannot read the disk use',
+    ]);
+    // Never the command, its output or an address.
+    expect(listener.state.posts[0].raw).not.toMatch(/refused|echo|255/);
+
+    await run(T0 + 3 * TEN, ['--disks']);
+    await run(T0 + 2 * TEN + 3600 - MIN, ['--disks']);
+    expect(titles()).toEqual(['Disk unreadable']);
+    await run(T0 + 2 * TEN + 3600, ['--disks']);
+    await run(T0 + 2 * TEN + 3600 + TEN, ['--disks']);
+    expect(titles()).toEqual(['Disk unreadable', 'Disk still unreadable']);
+    // Counted from the first failed read, T0.
+    expect(listener.state.posts[1].message).toBe('VPS: cannot read the disk use (for 1 h 20 min)');
+
+    env({ VPS_DISK_CMD: 'echo 40', DISK_REMIND_SECS: 3600 });
+    await run(T0 + 2 * 3600, ['--disks']);
+    await run(T0 + 2 * 3600 + TEN, ['--disks']);
+    expect(titles().slice(2)).toEqual(['Disk readable again']);
+    expect(listener.state.posts[2].message).toBe(
+      'VPS: readable again (was unreadable for 2 h 0 min)',
+    );
+  });
+
+  it('a home disk that cannot be read is tracked per path; a good read in between starts the count over', async () => {
+    env({ DISK_PATHS: '/ /var/lib' });
+    // `df` answers for / and fails for /var/lib while the flag file exists.
+    box.stub(
+      'df',
+      '#!/bin/sh\nfor a; do p=$a; done\nif [ "$p" = /var/lib ] && [ -e "$FAKE_DF.broken" ]; then exit 1; fi\necho "Use%"\necho " $(cat "$FAKE_DF")%"\n',
+    );
+    const broken = `${box.path('df-pct')}.broken`;
+    const TEN = 10 * MIN;
+    writeFileSync(broken, '');
+    await run(T0, ['--disks']);
+    const second = await run(T0 + TEN, ['--disks']);
+    expect(second.code).toBe(0);
+    expect(second.stderr).toContain('cannot read the disk use of /var/lib');
+    rmSync(broken);
+    await run(T0 + 2 * TEN, ['--disks']); // a good read: the streak is over
+    writeFileSync(broken, '');
+    await run(T0 + 3 * TEN, ['--disks']);
+    await run(T0 + 4 * TEN, ['--disks']);
+    expect(listener.state.attempts).toEqual([]);
+    await run(T0 + 5 * TEN, ['--disks']);
+    expect(listener.state.posts.map((p) => `${p.title}: ${p.message}`)).toEqual([
+      'Disk unreadable: home server /var/lib: cannot read the disk use',
+    ]);
+    expect(readdirSync(state)).toContain('disk-unreadable-home-_var_lib');
+    expect(readFileSync(join(state, 'disk-unreadable-home-_'), 'utf8')).toContain('S_status=up');
+  });
+
+  it('while a disk is unreadable its full-disk state is left alone', async () => {
+    const TEN = 10 * MIN;
+    setDisk(90);
+    await run(T0, ['--disks']);
+    expect(titles()).toEqual(['Disk warning']);
+    const before = readFileSync(join(state, 'disk-home-_'), 'utf8');
+
+    box.stub('df', '#!/bin/sh\nexit 1\n');
+    for (let i = 1; i <= 3; i++) await run(T0 + i * TEN, ['--disks']);
+    expect(titles()).toEqual(['Disk warning', 'Disk unreadable']);
+    expect(readFileSync(join(state, 'disk-home-_'), 'utf8')).toBe(before);
+
+    // Readable again and still over the line: no second warning, no "back to normal".
+    box.stub('df', '#!/bin/sh\necho "Use%"\necho " $(cat "$FAKE_DF")%"\n');
+    await run(T0 + 4 * TEN, ['--disks']);
+    expect(titles()).toEqual(['Disk warning', 'Disk unreadable', 'Disk readable again']);
+    expect(readFileSync(join(state, 'disk-home-_'), 'utf8')).toContain('S_status=down');
+  });
+
+  it('an undelivered "Disk unreadable" is an exit 1 and is sent by the next disk read', async () => {
+    env({ VPS_DISK_CMD: 'exit 1' });
+    const TEN = 10 * MIN;
+    await run(T0, ['--disks']);
+    await run(T0 + TEN, ['--disks']);
+    listener.state.notifyStatus = 500;
+    expect((await run(T0 + 2 * TEN, ['--disks'])).code).toBe(1);
+    listener.state.notifyStatus = 200;
+    expect((await run(T0 + 3 * TEN, ['--disks'])).code).toBe(0);
+    expect(titles()).toEqual(['Disk unreadable']);
   });
 
   it('the heartbeat: once a day at the first run from HEARTBEAT_HOUR on, retried until delivered', async () => {
@@ -308,6 +409,26 @@ describe.skipIf(!OK)('islands-uptime', { timeout: 60_000 }, () => {
     expect((await run(T0, ['--dry-run'])).stdout).toContain('health: ok');
   });
 
+  it('--dry-run shows a disk that cannot be read, and the message it would send, without sending or writing', async () => {
+    env({ VPS_DISK_CMD: 'exit 1' });
+    let r = await run(T0, ['--dry-run']);
+    expect(r.code).toBe(0);
+    expect(r.stderr).toContain('cannot read the VPS disk use');
+    expect(r.stdout).not.toContain('Disk unreadable');
+    expect(existsSync(state)).toBe(false);
+
+    // Two failed reads on record: the dry run is the third and shows the message.
+    await run(T0, ['--disks']);
+    await run(T0 + 10 * MIN, ['--disks']);
+    const before = readFileSync(join(state, 'disk-unreadable-vps'), 'utf8');
+    r = await run(T0 + 20 * MIN, ['--dry-run']);
+    expect(r.stdout).toContain(
+      '[dry-run] would send: Disk unreadable - VPS: cannot read the disk use',
+    );
+    expect(readFileSync(join(state, 'disk-unreadable-vps'), 'utf8')).toBe(before);
+    expect(listener.state.attempts).toEqual([]);
+  });
+
   it('refuses a loose, missing or foreign-looking env file and wrong settings, sending nothing', async () => {
     env({}, 0o644);
     let r = await run(T0);
@@ -330,6 +451,9 @@ describe.skipIf(!OK)('islands-uptime', { timeout: 60_000 }, () => {
       [{ FAIL_AFTER: 'three' }, 'FAIL_AFTER must be a whole number'],
       [{ FAIL_AFTER: 0 }, 'must be at least 1'],
       [{ HEARTBEAT_HOUR: 24 }, 'HEARTBEAT_HOUR must be 0 to 23, or off'],
+      [{ REMIND_SECS: 0 }, 'REMIND_SECS and DISK_REMIND_SECS must be at least 60'],
+      [{ REMIND_SECS: 59 }, 'REMIND_SECS and DISK_REMIND_SECS must be at least 60'],
+      [{ DISK_REMIND_SECS: 0 }, 'REMIND_SECS and DISK_REMIND_SECS must be at least 60'],
     ];
     for (const [extra, message] of cases) {
       env(extra);
@@ -341,6 +465,42 @@ describe.skipIf(!OK)('islands-uptime', { timeout: 60_000 }, () => {
     expect(listener.state.attempts).toEqual([]);
     expect(listener.state.healthHits).toBe(1); // only the mode-400 run
     expect((await run(T0, ['--nonsense'])).code).toBe(2);
+
+    // The smallest interval that is allowed.
+    env({ REMIND_SECS: 60, DISK_REMIND_SECS: 60 });
+    expect((await run(T0)).code).toBe(0);
+  });
+
+  it('the URL, the VPS disk command and the channel come from the env file only, never the environment', async () => {
+    // The file leaves the URL unset; the environment's one is not used.
+    box.writeEnv({ NOTIFY_CHANNEL: 'webhook', WEBHOOK_URL: `${listener.origin}/hook` });
+    let r = await run(T0, [], { STAGING_HEALTH_URL: `${listener.origin}/health` });
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('STAGING_HEALTH_URL is not set');
+    expect(listener.state.healthHits).toBe(0);
+
+    // The file names no channel; the environment's channel and key are ignored.
+    box.writeEnv({ STAGING_HEALTH_URL: `${listener.origin}/health`, HEARTBEAT_HOUR: 'off' });
+    r = await run(T0, ['--test-notify'], {
+      NOTIFY_CHANNEL: 'webhook',
+      WEBHOOK_URL: `${listener.origin}/from-the-environment`,
+    });
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain('NOTIFY_CHANNEL is not set');
+
+    // The file's channel wins over the environment's, and a VPS_DISK_CMD from the environment never runs.
+    env({ FAIL_AFTER: 1 });
+    listener.state.health = 'http500';
+    r = await run(T0, ['--disks'], {
+      NOTIFY_CHANNEL: 'ntfy',
+      NTFY_URL: `${listener.origin}/from-the-environment`,
+      WEBHOOK_URL: `${listener.origin}/from-the-environment`,
+      VPS_DISK_CMD: `touch ${box.path('ran')}; echo 99`,
+    });
+    expect(r.code).toBe(0);
+    expect(listener.state.attempts.map((p) => p.path)).toEqual(['/hook?key=SECRET-IN-URL']);
+    expect(titles()).toEqual(['Staging DOWN']);
+    expect(existsSync(box.path('ran'))).toBe(false);
   });
 
   it('a setting in the environment wins over the env file', async () => {
@@ -440,6 +600,25 @@ describe.skipIf(!OK)('islands-uptime', { timeout: 60_000 }, () => {
       ].join('\n'),
     );
     expect(readFileSync(box.path('argv'), 'utf8')).not.toMatch(/PLACEHOLDER|42/);
+  });
+});
+
+describe('a runner that lacks a tool', () => {
+  it('skips these tests on a developer machine and fails them on CI', () => {
+    expect(skipOrFail([], { CI: 'true' })).toBe('run');
+    expect(skipOrFail(['flock'], {})).toBe('skip');
+    expect(skipOrFail(['flock'], { CI: '' })).toBe('skip');
+    expect(skipOrFail(['flock'], { CI: 'false' })).toBe('skip');
+    expect(skipOrFail(['flock'], { CI: '0' })).toBe('skip');
+    expect(skipOrFail(['flock'], { CI: 'true' })).toBe('fail');
+    expect(skipOrFail(['flock'], { CI: '1' })).toBe('fail');
+    expect(missingMessage(['flock', 'bash 4.4+'])).toContain('missing: flock, bash 4.4+');
+  });
+
+  it('names what is missing', () => {
+    if (process.platform !== 'linux') return;
+    expect(missingTools(['sh'])).not.toContain('sh');
+    expect(missingTools(['sh', 'no-such-command-iot'])).toContain('no-such-command-iot');
   });
 });
 

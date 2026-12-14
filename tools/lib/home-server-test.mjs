@@ -5,21 +5,41 @@
  * environment. Nothing here knows a real host: loopback and temp folders only.
  */
 import { execFile, spawnSync } from 'node:child_process';
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** Whether the scripts can run here: bash 4.4+, GNU stat and the named commands. */
-export function canRun(commands) {
-  if (process.platform !== 'linux') return false;
+/**
+ * What keeps the scripts from running here, as a list of words for a message: `Linux`,
+ * `bash 4.4+`, `GNU stat` or the name of a missing command. Empty when they can run.
+ */
+export function missingTools(commands) {
+  if (process.platform !== 'linux') return ['Linux'];
   const probe = [
-    '[ "${BASH_VERSINFO[0]}${BASH_VERSINFO[1]}" -ge 44 ] || exit 1',
-    'stat -c %a / >/dev/null 2>&1 || exit 1',
-    'for c in "$@"; do command -v "$c" >/dev/null 2>&1 || exit 1; done',
+    '[ "${BASH_VERSINFO[0]}${BASH_VERSINFO[1]}" -ge 44 ] || echo "bash 4.4+"',
+    'stat -c %a / >/dev/null 2>&1 || echo "GNU stat"',
+    'for c in "$@"; do command -v "$c" >/dev/null 2>&1 || echo "$c"; done',
   ].join('\n');
-  return spawnSync('bash', ['-c', probe, 'probe', ...commands]).status === 0;
+  const r = spawnSync('bash', ['-c', probe, 'probe', ...commands], { encoding: 'utf8' });
+  if (r.status !== 0) return ['bash'];
+  return r.stdout.split('\n').filter(Boolean);
 }
+
+/**
+ * What a test file does when something is missing: `run` with nothing missing; otherwise `skip`
+ * on a developer's machine and `fail` on CI (`CI` set to anything but an empty string, `0` or
+ * `false`), where a skipped file would leave `pnpm check` green with the scripts untested.
+ */
+export function skipOrFail(missing, env = process.env) {
+  if (missing.length === 0) return 'run';
+  const ci = (env.CI ?? '').trim().toLowerCase();
+  return ci === '' || ci === '0' || ci === 'false' ? 'skip' : 'fail';
+}
+
+/** The text of the test that fails on CI when something is missing. */
+export const missingMessage = (missing) =>
+  `the home-server script tests cannot run on this CI runner; missing: ${missing.join(', ')}`;
 
 /** The full path of a command (so a stub of the same name can still call the real one). */
 export function which(command) {
@@ -93,13 +113,28 @@ export function makeSandbox(prefix) {
       writeFileSync(join(stubs, name), script);
       chmodSync(join(stubs, name), 0o755);
     },
+    /**
+     * A PATH that holds the stubs and nothing but the named commands (links in `bin/`), for a
+     * test of "a tool is not installed": the machine's own copy of it cannot be found either.
+     */
+    pathWithOnly(commands) {
+      const bin = join(root, 'bin');
+      mkdirSync(bin, { recursive: true });
+      for (const c of commands) {
+        const real = which(c);
+        if (!real.startsWith('/')) throw new Error(`pathWithOnly: ${c} is not a command on PATH`);
+        rmSync(join(bin, c), { force: true });
+        symlinkSync(real, join(bin, c));
+      }
+      return `${stubs}:${bin}`;
+    },
     remove: () => rmSync(root, { recursive: true, force: true }),
   };
 }
 
 /**
- * Runs a script with only the environment given here (plus PATH with the stubs first, TZ=UTC and
- * a HOME inside the sandbox), without blocking the event loop: the listener answers from this
+ * Runs a script with only the environment given here (plus PATH with the stubs first, unless `env`
+ * names another PATH, TZ=UTC and a HOME inside the sandbox), without blocking the event loop: the listener answers from this
  * process. Resolves to `{ code, stdout, stderr }`.
  */
 export function runScript(script, sandbox, args = [], env = {}) {
