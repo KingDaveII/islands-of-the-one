@@ -88,6 +88,7 @@ One pnpm monorepo on GitHub ([KingDaveII/islands-of-the-one](https://github.com/
 | release.yml | GitHub release published | retag already-deployed images with version (`v*`) + `latest`; no prod deploy yet |
 
 - **Staging** runs on the shared VPS behind Caddy, client and server on one origin (CORS only outside production). Server facts, access, backups and runbooks: Operations; commands: `docs/DEPLOY.md`.
+- **`/health`** is ok (HTTP 200, `status: "ok"`, the build's SHA in `version`) only while the database answers one cheap query within 2 s; otherwise it answers 503 with `status: "error"` and nothing about the cause (#362). The deploy job, the server image's healthcheck, the smoke test and the home server's uptime check all read it. The rules: `docs/design/accounts.md` → `GET /health`.
 - **Rollback:** run Deploy staging manually on `main` with `sha` set to an earlier deployed commit; it redeploys those images without rebuilding.
 - **Release tags are created in GitHub's web UI**, because cloud sessions can't push tags. Only commits already deployed to staging can be released.
 - The client image is static files served by nginx; the server image runs migrations on startup (`SKIP_MIGRATIONS` turns that off). Images are amd64 only.

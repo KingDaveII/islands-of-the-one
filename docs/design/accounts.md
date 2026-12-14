@@ -69,6 +69,37 @@ application/json` (`415` otherwise) and an `Origin` whose host is the request's 
   nothing about which exist, and a flood of made-up names can't push a live lock out of memory. A
   success clears the count.
 
+## `GET /health`
+
+The one route outside `/api` (`HEALTH_ROUTE`; Caddy and the dev proxy send it to the server too). No
+session, no body, no rate limit. It asks the database one cheap query (`select 1`) on every request
+and is ok only while that answers (#362):
+
+| Answer | Body                                                                     | When                                                                    |
+| ------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `200`  | `HealthResponse`: `status: "ok"`, `version`, `encounterPicker`, plus `db` and `protocolVersion` | the query answered                               |
+| `503`  | `HealthDownResponse`: `{ "status": "error", "db": "postgres" \| "pglite" }`, `cache-control: no-store` | the query failed, or did not answer within 2 s |
+
+- **Nothing leaks.** The 503's body is those two fields and nothing else: no error text, host,
+  address or connection string. The reason goes to the server's log only.
+- **The timeout** is `HEALTH_DB_TIMEOUT_MS` (2 s, `apps/server/src/health.ts`), below every
+  caller's own: the server image's `HEALTHCHECK` (3 s), the deploy job's `curl` (5 s) and the home
+  server's uptime check (10 s). A database that hangs reads as a 503 to each, not as their timeout.
+- **One query at a time.** While a health query has not settled, later requests wait on that same
+  query (each for its own 2 s) and start no other, so a hung database costs the route one pooled
+  connection however often it is asked.
+- **Callers read "HTTP 200 and `status` is `ok`"** and nothing else of a failure: the deploy job
+  (`curl -f`, then `status == "ok"` and its SHA in `version`), the image's `HEALTHCHECK` and the
+  smoke test (a 2xx), the uptime check (200 and `"status":"ok"` in the body), the client (the
+  `isHealthResponse` guard; a 503 reads as "no answer": no server build in the label, no encounter
+  picker).
+- **Start-up.** The server listens only after its migrations ran (`apps/server/src/main.ts`), so
+  until then `/health` gives no answer at all rather than a 503.
+- **A dropped connection does not end the server.** The pool (`apps/server/src/db/client.ts`)
+  listens for its `error` event, so when Postgres restarts and drops the idle connections the
+  process stays up, `/health` answers 503 while Postgres is away and 200 on the first query that
+  gets through; no restart of the server is needed.
+
 ## The session cookie
 
 - `iot_session` (`SESSION_COOKIE`): 32 random bytes, base64url. `HttpOnly`, `SameSite=Lax`,
