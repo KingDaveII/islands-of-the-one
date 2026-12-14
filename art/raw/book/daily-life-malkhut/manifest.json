@@ -1,0 +1,261 @@
+{
+ "job": "book-daily-life-malkhut",
+ "issue": 391,
+ "date": "2026-12-14",
+ "session": "2026-12-14-0645",
+ "purpose": "book pictures of daily life in Malkhut; raw 1x outputs, nothing cleaned",
+ "shot_table": "art/jobs/book-daily-life-malkhut.md (the planned prompts are there in full)",
+ "downloaded_as": "get_image returns the picture inline and the MCP client saves it as a 1x PNG; those files were copied byte for byte. No image was passed in; no API call from Bash.",
+ "parameters": {
+  "create_image_pixen": {
+   "width": 640,
+   "height": 360,
+   "view": "side",
+   "detail": "highly detailed",
+   "no_background": false
+  },
+  "create_image_pro": {
+   "width": 344,
+   "height": 192,
+   "no_background": false,
+   "palette": "the 28 colours of art/jobs/book-art-costs.md, palette_name \"dusk clay and brass, 28 colours\""
+  }
+ },
+ "balance": {
+  "before": 1695,
+  "after": 1601,
+  "note": "another book-art task spent on the same account meanwhile; this task's own count is the sum of each job's charged_generations"
+ },
+ "generations_charged_total": 46,
+ "calls": [
+  {
+   "order": 1,
+   "tool": "create_image_pro",
+   "generations_charged": 10,
+   "file": "lighting-pro-palette-344x192.png",
+   "shot": "lighting",
+   "candidate": "pro",
+   "job_id": "7879c9bc-5d5a-47f7-bdd3-21c56a3289a1",
+   "seed": 391,
+   "prompt": "pro wording as planned",
+   "verdict": "keep, the best of the task: the ziggurat with a ring inside a tilted ring, the fire-hall, the painted basins over the door, the speaker with one hand raised, the bronze basin, the crowd from behind with grey clay figures in it, no sun; the ziggurat is pale, not glazed in colours, and the painting shows nine basins"
+  },
+  {
+   "order": 2,
+   "tool": "create_image_pro",
+   "generations_charged": 10,
+   "file": "weighing-balance-pro-palette-344x192.png",
+   "shot": "weighing-balance",
+   "candidate": "pro",
+   "job_id": "e95892ee-3b51-42eb-90ac-90e09590524d",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "keep: the balance with a heap of amber glass, the clerk with weights, a grey clay newcomer first in the queue, striped awnings, jars, lamps, a ziggurat behind; the balance is man-high, not cart-sized, and the Weigh-House itself is only a dark wall"
+  },
+  {
+   "order": 3,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "lighting-a-pixen-640x360.png",
+   "shot": "lighting",
+   "candidate": "a",
+   "job_id": "ec1bd80c-5341-4d98-9fb8-03dd1bea67a7",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "fails: the hall, the painting and the speaker are drawn twice side by side, and the walls are a battlemented stone castle; the painting's gold cracks and the crowd from behind are right"
+  },
+  {
+   "order": 4,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "weighing-balance-a-pixen-640x360.png",
+   "shot": "weighing-balance",
+   "candidate": "a",
+   "job_id": "51120f3e-ccf1-4590-809d-098e383d4eee",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "fails the look: a medieval European stone market with iron wall lamps, no Kindled, the clerks in plain tunics; the balance and the glass are good"
+  },
+  {
+   "order": 5,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "weighing-balance-b-pixen-640x360.png",
+   "shot": "weighing-balance",
+   "candidate": "b",
+   "job_id": "bdfe1121-0c67-4a84-92c4-1cf3c1885172",
+   "seed": 392,
+   "prompt": "as planned",
+   "verdict": "fails the look: castle battlements, a cart, glass in both pans, nobody weighing; the pale figure in the queue may read as clay"
+  },
+  {
+   "order": 6,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "lighting-b-pixen-640x360.png",
+   "shot": "lighting",
+   "candidate": "b",
+   "job_id": "d38add91-4bad-4cc1-8588-6027a567f729",
+   "seed": 392,
+   "prompt": "as planned",
+   "verdict": "fails as a: two halls, two paintings, two speakers"
+  },
+  {
+   "order": 7,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "board-queue-a-pixen-640x360.png",
+   "shot": "board-queue",
+   "candidate": "a",
+   "job_id": "c2a208aa-0c7a-4be5-b872-7e12fd92bfa2",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "fails rule 7 read strictly: the tablets carry rows of invented glyphs that read as a script (looked at 4x: none is an Old Letter). The queue, the pegs, the tiled roof, the crier, the lifted child and a grey clay Kindled are all there; the walls are a stone castle and the Kindled looks like a corpse"
+  },
+  {
+   "order": 8,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "children-shell-chaff-a-pixen-640x360.png",
+   "shot": "children-shell-chaff",
+   "candidate": "a",
+   "job_id": "ff4a4263-f5d4-4133-a162-036d744c8935",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "fails on the ships: European square-riggers and a steamship funnel; the children, the nets and the wheeling flakes are right"
+  },
+  {
+   "order": 9,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "quay-work-a-pixen-640x360.png",
+   "shot": "quay-work",
+   "candidate": "a",
+   "job_id": "5033beeb-0ef7-43e0-8ec2-101faa833f40",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "half: dockhands with crates and jars, two sailors in black hauling a rope, a clerk at the gangway; the ships are teal with animal figureheads and tall rigging, not black with stepped sterns and rams"
+  },
+  {
+   "order": 10,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "eel-market-a-pixen-640x360.png",
+   "shot": "eel-market",
+   "candidate": "a",
+   "job_id": "1585c234-bc78-4387-8a42-9754a5b3581a",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "keep: grills with eel on skewers and smoke, baskets of eels, customers with bowls, an old deep-caster mending a line, reed boats, a black ship; the wall behind has castle battlements and the horizon has a bright band (no sun disc)"
+  },
+  {
+   "order": 11,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "courtyard-meal-a-pixen-640x360.png",
+   "shot": "courtyard-meal",
+   "candidate": "a",
+   "job_id": "d9714f53-fd82-4552-9bd6-74278040f6dd",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "keep: flat roofs, dark brick courtyard, loom, washing line, lamp niches, bread, a jug poured; the family sits at two tables and the cords at the necks became bead collars"
+  },
+  {
+   "order": 12,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "house-hearth-a-pixen-640x360.png",
+   "shot": "house-hearth",
+   "candidate": "a",
+   "job_id": "88e94b8a-8fd6-44af-b35d-31368f2ba952",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "keep, among the best: the family at the fire, the hair combed, the story told, the sleeping child, the plaque of basins in three columns over the fire (twelve basins, not ten), the row of lamps on the terrace in the doorway; the dusk outside has hills and a pink horizon like a sunset, with no sun"
+  },
+  {
+   "order": 13,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "counter-quarrel-a-pixen-640x360.png",
+   "shot": "counter-quarrel",
+   "candidate": "a",
+   "job_id": "7f4a8836-ac18-4b59-ad05-4bea6798c931",
+   "seed": 391,
+   "prompt": "as planned",
+   "verdict": "fails: the clerk became a second clay figure, both bald like statues, and the tablet carries scribbled lines; the anger, the hand balance, the glass and the beads are right"
+  },
+  {
+   "order": 14,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "ebb-lamp-stair-a-pixen-640x360.png",
+   "shot": "ebb-lamp-stair",
+   "candidate": "a",
+   "job_id": "3d9530d3-1580-4d35-8148-11e74b424454",
+   "seed": 391,
+   "prompt": "reworded before sending: 'terraces of flat-roofed mud-brick houses' in place of 'terraces of dark tar-sealed brick' (the first results showed 'dark brick' draws a castle)",
+   "verdict": "half: the stair, the terraces, the lamp niches, people going home, the woman with a child, the lamp tender, the glazed stages; but two ziggurats with one ring each, and a dark cloudy night sky"
+  },
+  {
+   "order": 15,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "children-shell-chaff-b-pixen-640x360.png",
+   "shot": "children-shell-chaff",
+   "candidate": "b",
+   "job_id": "7ae12589-ade9-428e-b73d-1d0ae51870ea",
+   "seed": 392,
+   "prompt": "reworded: scene on a stone quay of an ancient Mesopotamian river harbour: four children of many skin shades in short plain tunics run laughing with small hand nets on reed poles, jumping to catch a swirling cloud of tiny pale flakes of shell that drift and wheel in the air over the water; a dockhand with a coil of rope watches and smiles, an old woman sits by a reed basket; moored behind them two broad low tar-black Sumerian reed-and-plank barges with high stepped sterns and furled grey cloth, behind those flat-roofed mud-brick terraces with small clay oil lamps in wall niches; calm glassy pale lavender sea, an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "verdict": "keep: black high-ended boats with grey sails, a mud-brick city with lamps, children with nets after the flakes, the dockhand and the old woman, no sun; the city is sand-coloured, not dark tar-sealed brick"
+  },
+  {
+   "order": 16,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "board-queue-b-pixen-640x360.png",
+   "shot": "board-queue",
+   "candidate": "b",
+   "job_id": "04c714e2-120f-4ff5-ab39-e4b5559a6508",
+   "seed": 392,
+   "prompt": "reworded: scene in a paved square of an ancient Mesopotamian stepped city, flat-roofed mud-brick walls: a queue of townsfolk of many skin shades from pale tan to deep brown in layered wrapped cloth, small stone cylinders on cords at their necks, waits in line before a long wall of square clay tablets hanging on bronze pegs under a short tiled roof, every tablet scored with plain rows of tiny short straight notches like tally strokes; at the front a town crier in a plain robe points at a tablet with a reed and calls out, a woman lifts a child to see, a newcomer whose whole skin is matte dry grey-ochre clay, with a calm living face, reaches up to touch one tablet; small clay oil lamps in wall niches, warm amber lamp light, an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "verdict": "keep: mud-brick square, the tiled roof, tablets on pegs scored with plain lines (no glyphs), a long queue with cylinders on cords, a mother with a baby; the crier became a woman touching a tablet with a reed and there is no Kindled"
+  },
+  {
+   "order": 17,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "quay-work-b-pixen-640x360.png",
+   "shot": "quay-work",
+   "candidate": "b",
+   "job_id": "38861671-8014-4d3b-95ba-e8c423cc65db",
+   "seed": 392,
+   "prompt": "reworded: scene on a stone quay of an ancient Mesopotamian river harbour: dockhands of many skin shades from pale tan to deep brown in plain belted wool tunics carry crates and big clay jars down a gangplank from a broad low tar-black Sumerian barge whose high stern rises in square steps like a stair, a bronze ram at its prow, its grey cloth furled; two sailors in black wrapped cloth haul a rope; at the gangway a clerk with a squared braided beard in a fringed robe counts the crates and presses marks into a clay ledger tablet with a reed; the water so calm and clear the black hull seems to sit on glass; flat-roofed mud-brick terraces with small clay oil lamps in wall niches rise behind; calm glassy pale lavender sea, an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "verdict": "keep: a black hull, grey furled cloth, the mud-brick city with lamps, dockhands, two sailors in black on the rope, the clerk with a tablet; 'a bronze ram at its prow' was drawn as a ram's head figurehead, and the stepped stern is out of the picture"
+  },
+  {
+   "order": 18,
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "file": "counter-quarrel-b-pixen-640x360.png",
+   "shot": "counter-quarrel",
+   "candidate": "b",
+   "job_id": "998b0af0-332c-4208-8373-cc3d2db2e9fc",
+   "seed": 392,
+   "prompt": "reworded: scene at the mud-brick counter of a squat flat-roofed market hall in ancient Mesopotamia, seen from the side: on the left, outside the counter, one newcomer, an adult clay golem person with short dark hair whose skin is matte dry grey-ochre unfired clay, in plain layered sailcloth with a single bead on a cord at the neck, leans forward arguing angrily and points at a small bronze hand balance on the counter; on the right, behind the counter, a calm Assyrian clerk with living warm tan skin, black hair and a long squared braided black beard, in a tiered fringed robe with a tall cylindrical headdress, stands with folded arms beside a small heap of raw amber crystal shards and a row of round amber beads; three townsfolk with brown skin in wrapped cloth queue behind the newcomer and whisper; clay oil lamps, warm amber lamp light. No text, no letters.",
+   "verdict": "keep: a grey clay Kindled with a bead on a cord points at the hand balance, the bearded clerk folds his arms, glass and beads on the counter, the queue whispers; a second gaunt clay figure stands at the left, and both Kindled look starved"
+  },
+  {
+   "order": 19,
+   "tool": "create_image_pro",
+   "generations_charged": 10,
+   "file": "ebb-lamp-stair-pro-palette-344x192.png",
+   "shot": "ebb-lamp-stair",
+   "candidate": "pro",
+   "job_id": "435efb8c-d267-4076-a043-cc12020d74c8",
+   "seed": 391,
+   "prompt": "reworded for pro: wide view of a broad stone stair climbing straight up the middle through five terraces of flat-roofed dark brick houses in an ancient Mesopotamian stepped city, a lit clay lamp in a wall niche every few steps: townsfolk of many skin shades in layered wrapped cloth walk home down the stair in small groups, a woman carries a sleeping child, a lamp tender refills a niche lamp, two friends sit talking on a step; at the top of the stair one single seven-stage ziggurat with stages glazed black, red, blue, ochre and gold, and rising out of its top a huge brass ring set at an angle inside a second brass ring, glowing steady brass-gold; a dim deep lavender haze overhead, the light low and fading, amber lamp light on the steps. No text, no letters.",
+   "verdict": "keep: one stair straight up through the terraces with a lamp at every few steps, people coming down, one ziggurat with a ring inside a tilted ring glowing over it, a dim lavender ebb; the stages are not glazed in separate colours and the figures are small"
+  }
+ ],
+ "contact_sheet": "contact.png (each picture at 1x, the 344x192 ones at 2x nearest neighbour for viewing only)"
+}
