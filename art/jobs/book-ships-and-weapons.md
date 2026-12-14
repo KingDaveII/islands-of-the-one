@@ -49,3 +49,12 @@ Cut first if the budget stops: shots 17-20, then 14-16, then 8, 10.
 - "Full figure" at 192 px came out as bust and half-length figures, not full figures.
 
 **What the text did not say enough to draw:** the Tevah's shape beyond "great ship" and "one long sentence"; the seal-ship's stepped stern's size; how a sling looks when not in use; the Name-barque's hull beyond "deep"; the figurehead (what it depicts); what the upgrade pieces' surroundings are; tenders, cutters, tithe-barges and reading-boats not drawn.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/book/ships-and-weapons/`, entries under `retakes_428` in its manifest; the board of all retakes is `art/raw/book/retakes/contact.png`.
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `tevah-pro-344x192-b-retake.png` | create_image_pro, 10 | one huge long ship only, side view: very long deep dark hull like a floating barn, a steep peaked barn-roof over the whole deck, the entire hull wound bow to stern in one pale cloth strip, three tall masts, plain pale sails, amber lanterns; in a level floor of pale cream and lavender mist | Good: one ship, long dark hull with a barn-roof deck, the hull wound in one long pale strip, three masts, amber lights, pale mist floor. Still a three-masted square-rigger rig and cropped at the top of the masts. | best ship; the tevah |

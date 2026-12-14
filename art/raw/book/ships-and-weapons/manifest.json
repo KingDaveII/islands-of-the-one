@@ -235,5 +235,22 @@
    "verdict": "check before use: steaming trough and two clay pots piped to a hearth, but the pots are cauldrons with no leather tops or ropes and the anvil is missing (a brick furnace instead)",
    "placement": "16.8 Forge"
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "tevah-pro-344x192-b-retake.png",
+   "tool": "create_image_pro",
+   "job_id": "17518c0e-403b-45f6-8688-f998f0c9b3fb",
+   "seed": 428,
+   "generations_charged": 10,
+   "size_and_options": "344x192 palette",
+   "prompt": "one huge long ship only, side view: very long deep dark hull like a floating barn, a steep peaked barn-roof over the whole deck, the entire hull wound bow to stern in one pale cloth strip, three tall masts, plain pale sails, amber lanterns; in a level floor of pale cream and lavender mist",
+   "verdict": "Good: one ship, long dark hull with a barn-roof deck, the hull wound in one long pale strip, three masts, amber lights, pale mist floor. Still a three-masted square-rigger rig and cropped at the top of the masts.",
+   "placement": "best ship; the tevah",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  }
  ]
 }

@@ -101,3 +101,14 @@ Made: 23 of 23 shots, 33 pictures, **48 generations** (3 pro flash at 6, 30 pixe
 | `enlil-bani-portrait-pixen-256-a.png` | **Failed**: he reads as a monk with prayer beads; the counting cord was this job's invention. Do not use without a look from LORE. |
 
 All 33 were checked for lettering: none holds text, a signature or Old Letters; the letter-like marks are the crier's tablets and the charts in `kallistos-place-…-a` (both: do not place), and the dashes on the tags in `kallistos-place-…-b` (check before use).
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/book/core-cast/`, entries under `retakes_428` in its manifest; the board of all retakes is `art/raw/book/retakes/contact.png`.
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `tally-portrait-proflash-128-d-retake.png` | create_image_pro_flash, 6 | bust portrait of a living clay statue of a grown young woman: skin matte dusty terracotta-red unfired clay with hairline cracks, a few amber freckles of light, calm dark eyes, half-smile, sharp cheekbones, short tangled dark hair, torn sailcloth tunic, rope; head and shoulders, plain dark background | Fails: ordinary tan-olive skin, no clay, no lights; a fine drawing of a woman. Not placed. | do not place (no clay skin) |
+| `tally-portrait-pixen-256-e-retake-red.png` | create_image_pixen, 1 | bust portrait of a living statue of a grown young woman made of red unfired clay: face, neck, shoulders matte dry terracotta-red clay with hairline cracks like a pot, a few small amber points of light like freckles on her cheeks, calm dark eyes, half-smile, short tangled dark hair, torn pale sailcloth tunic, rope over the other shoulder | MEETS the text: red clay skin with cracks, amber freckles of light on the cheeks, adult face, torn tunic, rope. Face is a little round; hair is neat. | portrait of Tally, core-cast (best) |
+| `tally-portrait-pixen-256-f-retake-grey.png` | create_image_pixen, 1 | same, "made of grey unfired clay", matte dry grey-ochre clay | Good: grey-ochre cracked clay, a few amber points, adult, rope, torn tunic. Grey where the text has red; use for another Kindled or as a second take. | alternative for Tally; for a grey Kindled |

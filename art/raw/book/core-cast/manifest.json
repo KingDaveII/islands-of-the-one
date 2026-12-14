@@ -478,5 +478,52 @@
    ],
    "colours": 81
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "tally-portrait-proflash-128-d-retake.png",
+   "tool": "create_image_pro_flash",
+   "job_id": "c09fcb28-0663-4860-9f43-150e4db23c7d",
+   "seed": 428,
+   "generations_charged": 6,
+   "size_and_options": "128x128 palette",
+   "prompt": "bust portrait of a living clay statue of a grown young woman: skin matte dusty terracotta-red unfired clay with hairline cracks, a few amber freckles of light, calm dark eyes, half-smile, sharp cheekbones, short tangled dark hair, torn sailcloth tunic, rope; head and shoulders, plain dark background",
+   "verdict": "Fails: ordinary tan-olive skin, no clay, no lights; a fine drawing of a woman. Not placed.",
+   "placement": "do not place (no clay skin)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  },
+  {
+   "file": "tally-portrait-pixen-256-e-retake-red.png",
+   "tool": "create_image_pixen",
+   "job_id": "c53947aa-7edc-40c5-9f65-e4702fdb1e87",
+   "seed": 4284,
+   "generations_charged": 1,
+   "size_and_options": "256x256, highly detailed",
+   "prompt": "bust portrait of a living statue of a grown young woman made of red unfired clay: face, neck, shoulders matte dry terracotta-red clay with hairline cracks like a pot, a few small amber points of light like freckles on her cheeks, calm dark eyes, half-smile, short tangled dark hair, torn pale sailcloth tunic, rope over the other shoulder",
+   "verdict": "MEETS the text: red clay skin with cracks, amber freckles of light on the cheeks, adult face, torn tunic, rope. Face is a little round; hair is neat.",
+   "placement": "portrait of Tally, core-cast (best)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  },
+  {
+   "file": "tally-portrait-pixen-256-f-retake-grey.png",
+   "tool": "create_image_pixen",
+   "job_id": "afec0d42-6f8a-4790-ad9d-6b23a47ce1fe",
+   "seed": 4285,
+   "generations_charged": 1,
+   "size_and_options": "256x256, highly detailed",
+   "prompt": "same, \"made of grey unfired clay\", matte dry grey-ochre clay",
+   "verdict": "Good: grey-ochre cracked clay, a few amber points, adult, rope, torn tunic. Grey where the text has red; use for another Kindled or as a second take.",
+   "placement": "alternative for Tally; for a grey Kindled",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  }
  ]
 }

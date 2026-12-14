@@ -257,5 +257,52 @@
    "verdict": "keep: one stair straight up through the terraces with a lamp at every few steps, people coming down, one ziggurat with a ring inside a tilted ring glowing over it, a dim lavender ebb; the stages are not glazed in separate colours and the figures are small"
   }
  ],
- "contact_sheet": "contact.png (each picture at 1x, the 344x192 ones at 2x nearest neighbour for viewing only)"
+ "contact_sheet": "contact.png (each picture at 1x, the 344x192 ones at 2x nearest neighbour for viewing only)",
+ "retakes_428": [
+  {
+   "file": "harbour-board-clerk-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "ac6d94cc-242f-4d30-bca4-ed60cbb6de5f",
+   "seed": 4286,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "scene on a stone quay: one tall wall of plain blank fired-clay tiles in even rows under carved wave marks; a clerk in a fringed wool wrap presses one more tile into the wall; a clay-skinned Kindled woman beside him",
+   "verdict": "Half right: the wall of blank clay tiles with wave scrolls, a clerk pressing a tile with both thumbs, a lamp. Too close: no quay, no Hollow; the woman has ordinary skin. Tiles carry wave scrolls, no letters; look at 3x before use.",
+   "placement": "check before use (close-up, tan skin)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  },
+  {
+   "file": "raft-pen-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "8a9ba3b6-fdbf-45d6-a42c-7423d67ddffb",
+   "seed": 4287,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "scene on a stone quay: a walled corner of the harbour with patched skiffs tied side by side, tall piles of curved pale shell plates for sale against the wall, dockhands haggling, two clay statue people",
+   "verdict": "Fair: the walled quay, two patched skiffs, piles of curved pale plates, dockhands. Wrong: European sailing skiffs with lateen sails, the Kindled read as ordinary people (one in orange, one grey), plain stone quay water.",
+   "placement": "check before use (European boats)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  },
+  {
+   "file": "tithe-bowl-pixen-128-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "a759dd35-6177-4d63-a47a-57bb4cab87cc",
+   "seed": 4290,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent",
+   "prompt": "one wide shallow bronze basin on a short stone stand, hammered rim green with age, holding a small heap of glowing pale lavender glass shards",
+   "verdict": "Good: a bronze basin on a stone stand with a heap of glowing pale shards. The inside is warm brown wood-like rather than bronze.",
+   "placement": "tithe-bowl item (good)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  }
+ ]
 }

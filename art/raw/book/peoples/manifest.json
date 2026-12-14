@@ -334,5 +334,37 @@
    "verdict": "keep: a ring inside a ring with eyes all round the rim; flat and concentric like a medallion, not tilted"
   }
  ],
- "contact_sheet": "contact.png (figures and the pro line-up enlarged x2 nearest neighbour for viewing only)"
+ "contact_sheet": "contact.png (figures and the pro line-up enlarged x2 nearest neighbour for viewing only)",
+ "retakes_428": [
+  {
+   "file": "figure-unwritten-raider-c-retake-pixen-128.png",
+   "tool": "create_image_pixen",
+   "job_id": "4be6ff3e-95d4-4b0d-bb2b-b09b65c57f67",
+   "seed": 4281,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent, low top-down, south",
+   "prompt": "one ragged bare-headed boarding raider only: torn grey-ochre sailcloth with patches of black tar, face a pale blurred smudge, one forearm fading into pale lavender haze and dusk violet, boarding hook, clay tablet on a cord",
+   "verdict": "Half right: bare-headed man, grey sailcloth, hook, a hand glowing violet. Skin is tan and the face is plain, no tar patches; reads as a mage.",
+   "placement": "check before use",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  },
+  {
+   "file": "figure-unwritten-raider-d-retake-pixen-128.png",
+   "tool": "create_image_pixen",
+   "job_id": "98507e92-8579-41cd-a7e6-8339d70ff3e8",
+   "seed": 4282,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent, low top-down, south",
+   "prompt": "same prompt, second seed",
+   "verdict": "Fair, the closest single raider so far: bald, pale-lavender blurred face, ragged grey and ochre rags, boarding hook, a wisp of haze fading from one shoulder. Rags carry orange, little tar; the tablet is not seen.",
+   "placement": "best single raider; check before use (orange trim)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  }
+ ]
 }
