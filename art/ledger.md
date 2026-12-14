@@ -359,3 +359,18 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: veil-hull a (#403) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: veil-hull b (#403) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: seal-door a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book yesod: wardens-hut pro-palette a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book yesod: rim-restored pro-palette a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pro_flash | 6 | book yesod: gugal-portrait proflash-128 a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: gugal-portrait a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: wardens-hut a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: herald-stele a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: rim-eye a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: rim-eye b (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: road-to-yesod a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: road-to-yesod b (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: carved-eyes a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: diver a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: wheel-tooth a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: lost-sack a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: dive-haze b (#406) | #433 |

@@ -1,0 +1,147 @@
+{
+ "job": "book-yesod",
+ "issue": 406,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1145",
+ "purpose": "book pictures of Yesod's places and people; raw 1x, nothing cleaned",
+ "generations_total": 38,
+ "task_limit": 45,
+ "unfinished": "dive-haze-a pixen 640x360 job 8bc1a402-48a9-4d7a-a94b-a0262a8ec985 stuck at 95% and never collected; may be charged 1 later",
+ "pictures": [
+  {
+   "file": "gugal-portrait-pixen-256-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "256x256 no_background=false detail=highly detailed seed 406",
+   "job_id": "340dcbc2-98ef-4eff-9a9c-3290e90fdfe2",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Best Gugal: old, white stubble, green wrap, three keys; no ink on hands visible"
+  },
+  {
+   "file": "gugal-portrait-proflash-128-a.png",
+   "tool": "create_image_pro_flash",
+   "parameters": "128x128 palette 28 seed 406",
+   "job_id": "53e03897-e20a-4549-900d-6836aa72fbaf",
+   "generations": 6,
+   "placement": "ok",
+   "verdict": "Good portrait, teal-green headcloth, three keys; a hood not in text"
+  },
+  {
+   "file": "wardens-hut-pro-palette-344x192-a.png",
+   "tool": "create_image_pro",
+   "parameters": "344x192 palette 28 seed 406",
+   "job_id": "44241e33-4697-4ef2-8f3d-b3d1d473cbf5",
+   "generations": 10,
+   "placement": "ok",
+   "verdict": "Hut with wall of drawers, catwalk to the rim socket, old man with keys; isometric tilt"
+  },
+  {
+   "file": "wardens-hut-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "384x216 view=side seed 406",
+   "job_id": "42b5e881-286b-479c-a41b-467006ef0ba2",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Best of set: brass hut, drawers with eyes, rail, rim of eyes, Gugal at door; timber quay, grey cloud"
+  },
+  {
+   "file": "herald-stele-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "384x216 view=side seed 406",
+   "job_id": "7d236c23-a39d-44e7-9708-d61c0a3e2269",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Faceless white Herald, halo disc, on a stele; stele face blank; the wheel behind is a spoked cart wheel; gold cord not clear"
+  },
+  {
+   "file": "rim-eye-pixen-128-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "128x128 transparent seed 406",
+   "job_id": "83b1c61a-e73c-4036-b4e7-8c835d16f5c7",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Brass cup-and-eye on rivets; eye OPEN, text says lid shut; weak"
+  },
+  {
+   "file": "rim-eye-pixen-128-b.png",
+   "tool": "create_image_pixen",
+   "parameters": "128x128 transparent seed 407",
+   "job_id": "055a4715-3eae-4881-81a1-1977b9899ae1",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Round brass disc with open green eye; lid not shut; weak"
+  },
+  {
+   "file": "road-to-yesod-pixen-640x360-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "640x360 view=side seed 406",
+   "job_id": "70444142-b1a9-48a3-8dac-75949fd6dd0a",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Two rings, grey-brown dark floor of tiles, European sailing boats with wake; wrong"
+  },
+  {
+   "file": "road-to-yesod-pixen-384x216-b.png",
+   "tool": "create_image_pixen",
+   "parameters": "384x216 view=side seed 408",
+   "job_id": "ea41a93f-67ba-4097-b9d9-7d8268e8f976",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Straight lit groove with a line of small skiffs; right idea; brown-grey floor not pale, ring not visible"
+  },
+  {
+   "file": "carved-eyes-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "384x216 view=side seed 406",
+   "job_id": "02baee69-2b93-4ed3-94ee-294678810033",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Excellent: eyes carved on brass steps, teal stains, rail, lamps; no script"
+  },
+  {
+   "file": "diver-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "384x216 view=side seed 406",
+   "job_id": "35e8adfb-620f-4421-9c23-ba53105cca62",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Black boat on a chain, diver in green lowering a lamp; diver wears a mask and goggles, a spoke-mast"
+  },
+  {
+   "file": "wheel-tooth-pixen-128-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "128x128 transparent seed 406",
+   "job_id": "7672e7c5-a863-4f81-8897-bee744473b85",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Bent brass band with notch edge; reads as a ring or arch, weak; the notches are plain"
+  },
+  {
+   "file": "lost-sack-pixen-128-a.png",
+   "tool": "create_image_pixen",
+   "parameters": "128x128 transparent seed 406",
+   "job_id": "b260fab4-19b1-44bd-8751-6d5d472d8e9b",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Good: sack of black stone and glass chips"
+  },
+  {
+   "file": "dive-haze-pixen-384x216-b.png",
+   "tool": "create_image_pixen",
+   "parameters": "384x216 view=side seed 408",
+   "job_id": "bc9a2a1b-a552-4a74-94d4-b7ba7a46c49b",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Bent brass spoke, rivets, spoon, sack, brass wall overhead, smoke-like fog; brown rather than lamp-oil; no figure"
+  },
+  {
+   "file": "rim-restored-pro-palette-344x192-a.png",
+   "tool": "create_image_pro",
+   "parameters": "344x192 palette 28 seed 407",
+   "job_id": "d2aa934b-ba59-4c66-882b-275f2ba6156a",
+   "generations": 10,
+   "placement": "ok",
+   "verdict": "Good: one tilted cracked wheel, rim of eyes, teal stains, catwalk, small people; eyes face outward, not turned north"
+  }
+ ]
+}

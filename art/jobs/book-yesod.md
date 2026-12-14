@@ -17,3 +17,11 @@ Shared wording: no sun; "even shadowless light"; Scattered people in verdigris-g
 | 10 | rim-restored | 14.27, ENV-08 | full rim of eyes, all open, turned north | pro 344x192 palette | 10 |
 
 Results are appended below after generation.
+
+## Results
+
+Planned 10 shots, made 10 (15 pictures; the 640x360 dive never came back). Generations charged 38 (hut pro 10, rim-restored pro 10, Gugal pro flash 6, 12 pixen at 1). Details per picture in `art/raw/book/yesod/manifest.json`; contact sheet `art/raw/book/yesod/contact.png`.
+Best: `wardens-hut-pixen-384x216-a`, `carved-eyes-pixen-384x216-a`, `rim-restored-pro-palette-344x192-a`; also the two Gugal portraits, the Herald, the sack.
+Do not place: `road-to-yesod-pixen-640x360-a` (two rings, European boats, dark floor). Weak: both rim-eyes (eye drawn open, lid not shut), the wheel-tooth (reads as a ring).
+No script-like marks on any picture; the stele face is blank.
+Not done: two shots (stele and Herald second candidate, diver second). Text not enough to draw: how the Herald looks at Yesod (gold cord, halo from the art brief only); Gugal's ink and age; the shape of the rim-eye's cut word (not drawn); the divers' gear; what the wardens and clerks wear.
