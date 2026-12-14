@@ -18,8 +18,8 @@ Tablet-Wraith, the Mahaway and the Dream-lord a weight and a collider radius onl
 2026-12-14): the Mahaway is bigger, 50-55 px (drawn at 52, ART's pick: it clears the Seraph's 51 and the Dream-lord's
 87 stays far above, and 52 keeps the wings' 71 px span on an 80 x 72 canvas, soles row 63, as the Cherub and the Seraph
 in choirs.py); the Dream-lord's 87 px stands; the Tablet-Wraith should be "slightly bigger" than 30 px with NO number,
-so it is still drawn at the concept's 30 px and its height is OPEN with David. Hitboxes and radii are not changed
-anywhere (open, GAME DESIGN's). The Mahaway's wings stay night blue and feathered; his Dive line stays as wide as his
+so it was drawn at the concept's 30 px, and David then decided 30 (#423, 2026-12-14). Hitboxes and radii grow a bit
+with the bigger sprites (David, #423); the amounts are GAME DESIGN's (#434), none is changed here. The Mahaway's wings stay night blue and feathered; his Dive line stays as wide as his
 body (radius 11) and his three stacks stay spread through the room; the Reach circles stay in a row (all approved).
 Not drawn, because the text does not settle it: any letters (the tablets carry streaks and scratches, not letters);
 the re-dream mutations (engine tints and a scale, EN-04b); the Hungerling's fed sizes (1.25 x cannot be shown without
@@ -317,8 +317,8 @@ def build():
                             ("Bite, 420 ms: the jaw drawn, pink", sprite(hungerling_fn(True), half=6))], 0, "eat"),
         "felled-gardener": ("Felled Gardener", "medium, 44 px: zone control, the pruning hook and thorn beds",
                             "", [("", sprite(gardener, half=7))], 0, "prune"),
-        "tablet-wraith": ("Tablet-Wraith", "light, concept height 30 px, hovering: a caster that washes away as it fights",
-                          " Height OPEN with David (#423: 'slightly bigger', no number): 30 px is the concept's, not a decision.",
+        "tablet-wraith": ("Tablet-Wraith", "light, 30 px (David, #423), hovering: a caster that washes away as it fights",
+                          " Height decided: 30 px (David, #423, 2026-12-14).",
                           [(lab, sprite(fn, half=5, lift=2, post=post)) for lab, (fn, post) in
                            zip(("whole", "after 1 cast", "after 2", "after 3", "after 4; gone at 5"), wr)], 0, "cast"),
         "mahaway": ("Mahaway", "medium, 52 px (David, #423: 50-55, ART's pick 52), flies: the winged mini-boss who carries the tablets",
