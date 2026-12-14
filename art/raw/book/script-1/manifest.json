@@ -1,0 +1,34 @@
+{
+ "job": "book-script-1",
+ "issue": 407,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1145",
+ "purpose": "storyboard of the first two hours part 1 (lore sections 14.0 to 14.3); raw 1x outputs, nothing cleaned; contact.png shows the 640x360 picture reduced to fit (board only)",
+ "parameters": {
+  "pro": "create_image_pro 344x192 no_background=false, 28-colour palette, seeds 407 (raft) 408 (post island)",
+  "pixen 384x216": "create_image_pixen no_background=false view=side detail=highly detailed, seeds 409,410,415,416,420",
+  "pixen 256": "same, 256x256, seeds 407,411,412,413,414,417,418,419,422",
+  "pixen 640x360": "seed 421"
+ },
+ "generations_total": 35,
+ "task_limit": 50,
+ "pictures": {
+  "raft-waking-pro-344x192-a.png": {"shot":"14.1 waking on the raft","job":"9d10d051-042a-4de4-a1dc-45fdce8e162c","gen":10,"placement":"ok","note":"best of the set; clay person on shell raft, bowl rims, far rock"},
+  "writ-post-island-pro-344x192-a.png": {"shot":"14.3 post, island, plots, Kesh","job":"a6791ba7-01aa-4705-b0a7-767d1f570e3c","gen":10,"placement":"ok","note":"post top is a small orange panel, blank; Kesh hooded"},
+  "tablet-closeup-pixen-256-a.png": {"shot":"14.1 the tablet","job":"7fb7d3eb-bc8f-42ba-9800-1e11d4ddf92f","gen":1,"placement":"ok","note":"blank, band across; plain swirl lines are not script"},
+  "raft-sea-pixen-384x216-a.png": {"shot":"14.1 the sea, carved stick","job":"6c1698d4-137f-4366-8bde-1c7aba42d079","gen":1,"placement":"ok","note":"person looks tan not grey; water ripples under raft; boat-like raft"},
+  "kesh-spike-pixen-384x216-a.png": {"shot":"14.2 Kesh and basket","job":"b7aca027-3768-470c-892f-f06076a773d1","gen":1,"placement":"ok","note":"Kesh drawn as an ordinary white-bearded man, not clay-skinned; island and basket right"},
+  "remembrance-clay-pixen-256-a.png": {"shot":"14.0 Clay","job":"318e2e1d-0295-4a63-ad32-836742953de2","gen":1,"placement":"ok"},
+  "remembrance-ash-pixen-256-a.png": {"shot":"14.0 Ash","job":"a9ce4255-ad42-4df5-aca0-46cfb3009615","gen":1,"placement":"ok","note":"tower of brick, crenellated top not drawn"},
+  "remembrance-tide-pixen-256-a.png": {"shot":"14.0 Tide","job":"b7b752bc-f8ab-425b-98ae-8e9867f6f9ce","gen":1,"placement":"ok","note":"slab is wooden-looking; a hand reaches in; dark brick wall behind"},
+  "remembrance-wing-pixen-256-a.png": {"shot":"14.0 Wing","job":"2c4564e7-7c31-4c8b-808b-9e42793eb105","gen":1,"placement":"do not place","note":"standing bearded man, not falling, wrong clothes; retake needed"},
+  "island-appears-pixen-384x216-a.png": {"shot":"14.1 the island appears","job":"c6ac1a84-c562-45b4-9cf3-25bf084e836f","gen":1,"placement":"ok","note":"raft edge reads as a scalloped shell"},
+  "scratched-line-pixen-256-a.png": {"shot":"14.1 scratched line","job":"19e76a06-d489-4d91-bf96-17f35f66ceb6","gen":1,"placement":"do not place","note":"drew a conch shell, no scratches"},
+  "scratched-line-pixen-256-b.png": {"shot":"14.1 scratched line","job":"17fb2b74-6e67-4227-b545-246c1da68afa","gen":1,"placement":"ok","note":"short straight slanted scratches on pale plate; no letters"},
+  "kesh-glass-basket-pixen-256-a.png": {"shot":"14.2/14.3 Sparkglass sliver and basket","job":"840b63df-1c50-4da7-9d4e-5c4a5a8b414d","gen":1,"placement":"ok"},
+  "post-rises-pixen-384x216-a.png": {"shot":"14.3 the post lifts the Writ","job":"5a221d4b-1b78-4115-822b-1e5548572bac","gen":1,"placement":"ok","note":"top reads as a round basin, not a slab; clouds not mist; island on a pedestal"},
+  "kesh-tosses-tile-pixen-384x216-a.png": {"shot":"14.3 Kesh tosses the word tile","job":"d82bb318-9245-46c3-9936-58b8503a9172","gen":1,"placement":"ok","note":"check: tiled floor and chasm, not an island; Kesh not clay-skinned"},
+  "plot-shoots-pixen-256-a.png": {"shot":"14.3 plot and pale shoots","job":"6c3d4f63-7b0c-4847-bc68-32c0fa71c33d","gen":1,"placement":"ok","note":"shoots brighter green than the text's barely green"},
+  "crack-to-malkhut-pixen-640x360-a.png": {"shot":"14.3 crack toward Malkhut","job":"9690e4b9-dddf-4c0e-8145-05a4dccd6f2e","gen":1,"placement":"do not place","note":"drew a battlemented castle and ruined arches, not a ziggurat city; ring right"}
+ }
+}
