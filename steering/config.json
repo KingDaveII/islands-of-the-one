@@ -59,6 +59,15 @@
         "wall_minutes": 150,
         "pixellab_cap": 500,
         "roles": ["art-director"]
+      },
+      {
+        "date": "2026-12-14",
+        "at": "14:15",
+        "preset": "heavy",
+        "max_tasks": 25,
+        "wall_minutes": 150,
+        "pixellab_cap": 600,
+        "roles": ["art-director"]
       }
     ],
     "changed": [],
