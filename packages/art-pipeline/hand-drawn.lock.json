@@ -1670,7 +1670,7 @@
     "art/clean/prop-glowing-shell/shell.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
-        "art/clean/prop-glowing-shell/shell.py": "1db08eec7caab5588c90c7e9ec1d89026e8925855222550f752d904a0cb1cbbe",
+        "art/clean/prop-glowing-shell/shell.py": "0c0a275204df7441cec3139c5ca578159f6b3c162f1cfda1c99de41bb3996b2b",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },
       "writes": {

@@ -46,7 +46,7 @@ Planned: 18 (figures) + 12 (groups) + 13 (line-ups) + 2 (extras) = 45.
 
 Changes from the plan: the second seeds of the Scriptorium and Unwritten scenes and two of the three pixen line-ups were not made (the first results met the text, and the pixen line-up cannot count to six); those generations went to reworded retakes of the Kindled, Unwritten and archivist figures and the Ophan.
 
-Best: `lineup-pro-palette-344x192.png`, `group-scriptorium-wet-house-a`, `group-choir-ruin-b`, `group-unwritten-boarding-a`, and the figures `figure-concord-official` and `figure-kindled-b`.
+Best: `lineup-pro-palette-344x192.png`, `group-choir-ruin-b`, `group-unwritten-boarding-a`, and the figures `figure-concord-official` and `figure-kindled-b`. `group-scriptorium-wet-house-a` is the best scene as a picture (the dripping whitewashed house, the racks in water), but: **do not place** (see the last paragraph).
 
 What the tools did with the text:
 
@@ -59,4 +59,4 @@ What the tools did with the text:
 - **`create_character` at 128** crops a figure that holds something wide (the archivist's tablet): the figure outgrew the canvas. 3 generations each, as the help said.
 - **pixen cannot hold a list of six different figures**; `create_image_pro` with the palette did it in one try.
 
-Nothing in any picture reads as an Old Letter or any other lettering, except the glyph on the seal in `group-concord-sealing-a` (not an Old Letter; kept raw, marked as failed).
+Nothing in any picture reads as an Old Letter or any other lettering, except two. `group-concord-sealing-a`: **do not place** (a glyph on the seal's end that reads as lettering; not an Old Letter; kept raw, marked as failed). `group-scriptorium-wet-house-a`: **do not place** (looked at 3x after the reviewer's read: its tablets carry rows of V-shaped wedge marks, clearest on the tablet lifted from the water and the one held at the left; no Old Letter among them, but they read as a script, the same kind as the crier's tablets in the core-cast job; kept raw).

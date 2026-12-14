@@ -302,7 +302,7 @@ Two props without a table, so `idle` alone each, on the 64×64 prop cell, origin
 | Sheet | `idle` | The drawing | Shadow |
 |---|---|---|---|
 | `prop-glowing-shell` | 6 frames at 3 fps, looping | the Shell, 22 × 24 px: columns 21–42, rows 30–53, its foot on the soles row; only the staves move | the prop rule's (18 × 6) |
-| `prop-glowing-shell-bare` | 1 frame, held | the bare cell: a hollow 16 × 6 px, columns 24–39, rows 48–53, and two flakes at columns 19–20 and 45–46 | none (flat, part of the floor) |
+| `prop-glowing-shell-bare` | 1 frame, held | the bare cell: a hollow 14 × 6 px, columns 25–38, rows 48–53, and two flakes at columns 19–20 and 45–46 | none (flat, part of the floor) |
 
 Both stand on the same origin, so the bare sheet replaces the Shell in place. The bare sheet has no outline on purpose
 (its report lists every edge pixel as an outline gap). How a pickup reads is [`readability.md`](readability.md) §2f.

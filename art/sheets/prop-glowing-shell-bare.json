@@ -3,7 +3,7 @@
   "kind": "prop",
   "outline": "other",
   "draft": false,
-  "notes": "ART (#359): the bare cell a taken Glowing Shell leaves, drawn by art/clean/prop-glowing-shell/shell.py: a shallow hollow 16 x 6 px on rows 48-53 (hollow-dusk, a hollow-below lip top left, a hollow-light edge bottom right) and two flakes of pearl. Flat on the floor: no outline (its edge pixels are reported as outline gaps, on purpose), no husk-core, and the engine draws no shadow under it.",
+  "notes": "ART (#359): the bare cell a taken Glowing Shell leaves, drawn by art/clean/prop-glowing-shell/shell.py: a shallow hollow 14 x 6 px on columns 25-38, rows 48-53 (hollow-dusk, a hollow-below lip top left, a hollow-light edge bottom right) and two flakes of pearl. Flat on the floor: no outline (its edge pixels are reported as outline gaps, on purpose), no husk-core, and the engine draws no shadow under it.",
   "anims": {
     "idle": {
       "src": "art/clean/prop-glowing-shell-bare/idle",

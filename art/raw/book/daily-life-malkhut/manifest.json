@@ -110,7 +110,7 @@
    "job_id": "c2a208aa-0c7a-4be5-b872-7e12fd92bfa2",
    "seed": 391,
    "prompt": "as planned",
-   "verdict": "fails rule 7 read strictly: the tablets carry rows of invented glyphs that read as a script (looked at 4x: none is an Old Letter). The queue, the pegs, the tiled roof, the crier, the lifted child and a grey clay Kindled are all there; the walls are a stone castle and the Kindled looks like a corpse"
+   "verdict": "Failed, do not place: fails rule 7 read strictly: the tablets carry rows of invented glyphs that read as a script (looked at 4x: none is an Old Letter). The queue, the pegs, the tiled roof, the crier, the lifted child and a grey clay Kindled are all there; the walls are a stone castle and the Kindled looks like a corpse"
   },
   {
    "order": 8,

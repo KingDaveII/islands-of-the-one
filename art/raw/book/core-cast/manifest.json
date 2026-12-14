@@ -193,7 +193,8 @@
     384,
     216
    ],
-   "colours": 58
+   "colours": 58,
+   "verdict": "Failed, do not place: he holds a tree leaf, and the wall charts carry stick diagrams that read as glyphs (branching strokes like runes on the blue chart, shapes like a 4 beside it); faint dashes on the tags; no Old Letter among them"
   },
   {
    "order": 14,
@@ -319,7 +320,8 @@
     384,
     216
    ],
-   "colours": 35
+   "colours": 35,
+   "verdict": "Do not place: good as a scene, but every tablet carries rows of V, I and Y wedge shapes, large on the biggest tablet where they read as A, Y and T: an invented script (not words, not Old Letters)"
   },
   {
    "order": 23,
@@ -445,7 +447,8 @@
     384,
     216
    ],
-   "colours": 89
+   "colours": 89,
+   "verdict": "Good; check before use: rows of faint dashes and dots on the hanging tags, short strokes on two strips over the opening, a scribbled chart; looked at 4x, none forms a letter shape"
   },
   {
    "order": 32,

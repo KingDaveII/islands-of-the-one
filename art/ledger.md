@@ -2,7 +2,7 @@
 
 Every paid PixelLab call made by a producer's session, one row each, appended by the nightly producer
 from `.claude/state/pixellab-session.json` (written by the budget hook, `.claude/hooks/pixellab-budget.sh`).
-Generations are the balance before the call minus the balance before the next one.
+Generations are the balance before the call minus the balance before the next one. From session 2026-12-14-0645 on, where jobs ran side by side (they are charged when they finish, so the balance cannot split them), a row holds the job's own charged generations as PixelLab reported it; the rows of a session still add up to the balance's change.
 
 | Night | Tool | Generations | Asset | PR |
 | --- | --- | --- | --- | --- |

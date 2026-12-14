@@ -151,7 +151,7 @@
    "job_or_character_id": "608e41f6-159f-495c-a9fc-718138453361",
    "seed": 390,
    "prompt": "shot 8 as planned",
-   "verdict": "fails rule 7: the seal's end carries a glyph that reads as East Asian lettering; robes lean East Asian too"
+   "verdict": "Failed, do not place: fails rule 7: the seal's end carries a glyph that reads as East Asian lettering; robes lean East Asian too"
   },
   {
    "order": 10,
@@ -163,7 +163,7 @@
    "job_or_character_id": "641daf6c-04db-491a-ae82-83b1d1be4d05",
    "seed": 390,
    "prompt": "shot 9 as planned",
-   "verdict": "keep, best scene: dripping whitewashed house, racks in water, tablets with grooves and no letters"
+   "verdict": "Do not place: best scene as a picture (dripping whitewashed house, racks in water), but looked at 3x the tablets carry rows of V-shaped wedge marks that read as a script (no Old Letter among them), the same kind as crier-place-pixen-384x216-a in core-cast; kept raw"
   },
   {
    "order": 11,

@@ -40,7 +40,7 @@ Changes from the plan: the second seeds of the Eel Market, the courtyard meal an
 
 Best: `lighting-pro-palette-344x192.png`, `house-hearth-a`, `courtyard-meal-a`, `children-shell-chaff-b`, then `weighing-balance-pro-palette-344x192.png`, `board-queue-b` and `ebb-lamp-stair-pro-palette-344x192.png`.
 
-Failed the text: `lighting-a` and `-b` (the hall, the painting and the speaker twice, side by side), `weighing-balance-a` and `-b` (a medieval stone market, no weighing in b), `children-shell-chaff-a` (European square-riggers and a funnel), `counter-quarrel-a` (the clerk is clay too), `board-queue-a` (glyphs on the tablets), `ebb-lamp-stair-a` (two ziggurats, one ring each).
+Failed the text: `lighting-a` and `-b` (the hall, the painting and the speaker twice, side by side), `weighing-balance-a` and `-b` (a medieval stone market, no weighing in b), `children-shell-chaff-a` (European square-riggers and a funnel), `counter-quarrel-a` (the clerk is clay too), `board-queue-a` (glyphs on the tablets: **do not place**), `ebb-lamp-stair-a` (two ziggurats, one ring each).
 
 What the tools did with the text:
 
@@ -53,4 +53,4 @@ What the tools did with the text:
 - **Ten basins** were never counted right: nine in the pro lighting, twelve on the house plaque.
 - The Wheel (a ring inside a tilted ring) is right in both pro pictures that ask for it, and wrong in pixen, as the pilot said.
 
-Nothing in any picture reads as an Old Letter. `board-queue-a` (glyph rows) and `counter-quarrel-a` (scribbled lines on the clerk's tablet) carry marks that read as writing; both are kept raw and marked as failed.
+Nothing in any picture reads as an Old Letter. `board-queue-a` (glyph rows) and `counter-quarrel-a` (scribbled lines on the clerk's tablet) carry marks that read as writing; both are kept raw and marked as failed. `board-queue-a`: **do not place**.

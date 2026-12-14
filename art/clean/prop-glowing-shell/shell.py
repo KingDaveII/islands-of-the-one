@@ -8,8 +8,8 @@ is husk-core under a husk-shell rim in the Husks' 1 px hollow-deep ring.
   x 32, its foot on row 53). It "sits lit from inside like a lamp, turning slowly" (Lore 14.17): the faint staves
   drift across the body, one step of the turn every 6 frames; the silhouette, the highlight and the shade hold
   still, so nothing shimmers at the edge. No glint, no amber, no glow: the light is the body's own colour.
-- prop-glowing-shell-bare, `idle`, 1 frame: the bare cell. A shallow hollow where it rested, 16 x 6 px (rows
-  48-53): hollow-dusk, its top and left edge in hollow-below (the lip's shade, light from the top left), its
+- prop-glowing-shell-bare, `idle`, 1 frame: the bare cell. A shallow hollow where it rested, 14 x 6 px (columns
+  25-38, rows 48-53): hollow-dusk, its top and left edge in hollow-below (the lip's shade, light from the top left), its
   bottom and right edge in hollow-light, and two flakes of pearl beside it. Flat on the floor: no outline and no
   husk-core (the light went with the Shell).
 

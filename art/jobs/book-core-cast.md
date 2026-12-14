@@ -85,8 +85,8 @@ Made: 23 of 23 shots, 33 pictures, **48 generations** (3 pro flash at 6, 30 pixe
 | `tabita-portrait-pixen-256-a.png` | Good: ink to the fingers, reed, hood, the tree on the sleeve. Older and sterner than "patient, dry, kind". |
 | `tabita-place-pixen-384x216-a.png` | Fair: the dripping white room, troughs with tablets, hooded copyists, the low window, the band of clay. Fails: black gloves for ink, a quill for a reed, a young face. |
 | `kallistos-portrait-pixen-256-a.png` | **Good.** The lens in one eye, pages in his collar, the showman's smile. A Greek bust more than a man in a robe. |
-| `kallistos-place-pixen-384x216-b.png` | **Good.** The covered boat, the lamp on the ridge pole, hanging tablets, pinned charts, stacks of leaves, one sheet offered. The lens is a hand glass, not screwed into the eye. |
-| `kallistos-place-pixen-384x216-a.png` | Failed in one thing: he holds a tree leaf. |
+| `kallistos-place-pixen-384x216-b.png` | **Good.** The covered boat, the lamp on the ridge pole, hanging tablets, pinned charts, stacks of leaves, one sheet offered. The lens is a hand glass, not screwed into the eye. **Check before use:** the hanging tags carry rows of faint dashes and dots, two strips over the opening carry rows of short strokes, and the chart is a scribbled diagram; looked at 4x, none of them forms a letter shape. |
+| `kallistos-place-pixen-384x216-a.png` | Failed, **do not place**: he holds a tree leaf, and the wall charts carry stick diagrams that read as glyphs (the blue chart on the right: branching strokes like runes; the chart beside it: shapes like a 4); the tags carry faint dashes. No Old Letter among them. |
 | `puzur-portrait-pixen-256-a.png` | **Good.** Bead strings, the coaxing hand, the grin, the striped wrap. |
 | `puzur-place-pixen-384x216-a.png` | **Good.** The stall under a striped awning, clay blocks, thread, a map, the brick hall with a grille, a balance. The balance is man-sized, not cart-sized; no stair. |
 | `hearth-keeper-portrait-pixen-256-a.png` | Good as a guess: the text gives him no look. |
@@ -94,10 +94,10 @@ Made: 23 of 23 shots, 33 pictures, **48 generations** (3 pro flash at 6, 30 pixe
 | `hearth-speaker-portrait-pixen-256-a.png` | Good as a guess: fringed robe, firelight from below. The staff is the tool's. |
 | `hearth-speaker-place-pixen-384x216-a.png` | **Good.** The speaker before the fire, the square answering. European gables at the edges. |
 | `crier-portrait-pixen-256-a.png` | Good as a guess. |
-| `crier-place-pixen-384x216-a.png` | Good: the wall of tablets on pegs under a tiled roof, the crier, the clerk at the biggest tablet. **Check before use:** the wedge marks read as rows of V, I and Y shapes; they are not words or Old Letters, but they are letter-like. A torch, not a lamp. |
+| `crier-place-pixen-384x216-a.png` | **Do not place.** Good as a scene (the wall of tablets on pegs under a tiled roof, the crier, the clerk at the biggest tablet), but the wedge marks are rows of V, I and Y shapes on every tablet, and on the biggest tablet they are large and read as A, Y and T: an invented script. They are not words or Old Letters. A torch, not a lamp. |
 | `foreman-portrait-pixen-256-a.png` | Good as a guess. |
 | `foreman-place-pixen-384x216-b.png` | Good: the ring of black stone, masons, the clerk on a basket, the bell tower. The ring is chest-high, not knee-high. |
 | `foreman-place-pixen-384x216-a.png` | **Failed the text**: a sun (there is none) and no ring. |
 | `enlil-bani-portrait-pixen-256-a.png` | **Failed**: he reads as a monk with prayer beads; the counting cord was this job's invention. Do not use without a look from LORE. |
 
-All 33 were checked for lettering: none holds text, a signature or Old Letters; the only letter-like marks are the crier's tablets.
+All 33 were checked for lettering: none holds text, a signature or Old Letters; the letter-like marks are the crier's tablets and the charts in `kallistos-place-…-a` (both: do not place), and the dashes on the tags in `kallistos-place-…-b` (check before use).
