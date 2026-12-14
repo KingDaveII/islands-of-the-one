@@ -32,6 +32,7 @@ code. Routes are under `/api` (Caddy routes it to the server in staging; Vite pr
 | `POST /api/plots/move`     | `{ plotId, pieceId, col, row, rotation }` (needs a session) | `200` the holding · `400` unknown-plot / blocked · `409` unnamed-plot / faded / not-built ([holding](holding.md) §12) |
 | `POST /api/plots/take-down` | `{ plotId, pieceId }` (needs a session)             | `200` the holding · `400` unknown-plot · `409` unnamed-plot / faded / not-built / store-full ([holding](holding.md) §12) |
 | `POST /api/holding/away/seen` | `{ to }` (ISO 8601; needs a session)             | `204`, the away card dismissed while its `to` still matches ([holding](holding.md) §13)                                |
+| `GET /api/pickups`, `POST /api/pickups/take` | `{ pickupId }` for the Take (needs a session) | `200` `{ gone }` · `200` `{ pickupId, itemId, quantity, gone, inventory }` · `404` no-pickup · `409` already-taken / pack-full ([inventory](inventory.md) "Pickups") |
 | `POST /api/holding/rack/choose` | `{ weaponId }` (needs a session)               | `200` the holding · `409` not-owned / not-ready ([holding](holding.md) §14)                                            |
 
 Errors are `{ error, message }`: `error` a code from `ApiErrorCode`, `message` the player-facing

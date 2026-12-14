@@ -56,7 +56,7 @@ module, add its entry to `CONTENT_FILES`, add its row below.
 | `inventory.json` | `validateInventoryData` (`places.ts`) | GAME DESIGN |
 | `creation.json` | `validateCreationData` (`creation.ts`) | LORE: every line. GAME DESIGN: the timings |
 | `rooms.json` | `validateRoomsData` (`rooms.ts`) | GAME DESIGN: the layouts and the size cap |
-| `interactables.json` | `validateInteractablesData` (`interactables.ts`), its tooltips on `parseScriptLine` (`script.ts`) | GAME DESIGN: the types, a pickup's item, quantity, claim and pool, the placements, `clearTiles`. LORE: each tooltip's text |
+| `interactables.json` | `validateInteractablesData` (`interactables.ts`), its tooltips on `parseScriptLine` (`script.ts`) | GAME DESIGN: the types, a pickup's item, quantity, claim and pool, the placements, `clearTiles`. LORE: each tooltip's text and `packFull` |
 | `writ.json`, `tide.json` | `validateWritData`, `validateTideData` | GAME DESIGN |
 | `sigil.json` | `validateSigilData` (`sigil.ts`) | LORE |
 | `scaffold.json` | `validateScaffoldData` (`scaffold.ts`) | MAIN |
@@ -384,6 +384,7 @@ stays geometry.
 ```json
 {
   "clearTiles": 2,
+  "packFull": { "who": "hint", "text": "Your pack is full." },
   "definitions": [
     { "id": "old-trace", "type": "inspect", "tooltip": { "who": "tooltip", "text": "…" } },
     { "id": "washed-up-find", "type": "pickup", "tooltip": { "who": "tooltip", "text": "…" }, "itemId": "glass-chip", "quantity": 1, "claim": "one-per-player" }
@@ -392,20 +393,22 @@ stays geometry.
 }
 ```
 
-(The example is the shape only. The shipped file has no definition and no placement yet: GAME
-DESIGN has not placed the first one.)
+(The example is the shape only. The shipped file has no definition and no placement yet: the
+Glowing Shell's item waits for its icon, #359, and its placement for ticket #360. Its rows are
+ready in `packages/shared/test/fixtures/glowing-shell.json`.)
 
 **The data decides nothing of value.** The client reads the placements to draw the prompt. What a
 press does is the server's: a Take is a grant the server makes through `inventory.apply` (a reason
 named for the pickup), after it has looked up the definition's item, quantity and claim itself
 (`pickupDef(id)`), never from what the client says. That server path, the claim the server keeps
-and the thing leaving the world are the first Pickup's task; nothing in this file or its module
-grants an item.
+and the thing leaving the world are in [inventory.md](inventory.md) "Pickups"
+(`apps/server/src/pickups/`); nothing in this file or its module grants an item.
 
 | Field | Rule |
 | --- | --- |
 | `clearTiles` | a whole number, 0 or more: no player start (`P`), spawn point (`S`) or chest (`C`) within this many tiles of a placement (the square round its cell). GAME DESIGN's number; 2 today, the chests' own clearance, until GAME DESIGN sets it |
-| `definitions[].id` | kebab-case, unique in the file, permanent once shipped (the server will store it with a claim) |
+| `packFull` | the one line a refused Take shows when the pack is full, for any pickup: a script line in the `hint` voice, LORE's words (Lore §16.3), no slots. The server's `pack-full` answer carries it (`pickupPackFullText`). A file that defines a pickup must have it; a file with none may leave it out |
+| `definitions[].id` | kebab-case, unique in the file, at most 64 characters (`MAX_INTERACTABLE_ID_LENGTH`: a Take names it), permanent once shipped (the server stores it with a claim: `pickup_claims`, `pickup_pools`, and in the ledger's refs) |
 | `definitions[].type` | one of the seven: `inspect`, `talk`, `use`, `station`, `board`, `sign`, `pickup` |
 | `definitions[].tooltip` | a script line in the `tooltip` voice, LORE's words; no slots |
 | `itemId` (pickup only) | an item of `items.json`: what one Take gives |
