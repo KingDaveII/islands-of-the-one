@@ -228,3 +228,18 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-place b (#397) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-place a (#397) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: blank-captain-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: blank-captain-alone b (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: blank-captain-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-alone b (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-alone c (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-place b (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: scratcher-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: scratcher-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: veil-cutter-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: veil-cutter-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: chorister-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: chorister-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book unwritten: lineup pro-palette a (#396) | #433 |
