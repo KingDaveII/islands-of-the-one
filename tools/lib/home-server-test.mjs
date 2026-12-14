@@ -105,6 +105,9 @@ export function makeSandbox(prefix) {
       const text = Object.entries(vars)
         .map(([k, v]) => `${k}='${String(v).replaceAll("'", "'\\''")}'`)
         .join('\n');
+      // Replace the file, never write through it: an earlier copy may be read-only (mode 400),
+      // which only root can open for writing.
+      rmSync(envFile, { force: true });
       writeFileSync(envFile, `${text}\n`);
       chmodSync(envFile, mode);
     },
