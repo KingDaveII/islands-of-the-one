@@ -290,3 +290,20 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book bowls: hearth-painting a (#401) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book bowls: hearth-painting b (#401) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book bowls: whole-fountain pixen b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book creation: fountain-of-bowls pro-palette a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book creation: bowls-break pro-palette a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: nothing-but-the-one a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in c (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in d (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-hollow a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-hollow b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: thread-of-light a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: thread-of-light b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-form a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-form b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: shards-fall a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: shards-fall b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-islands a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-islands b (#400) | #433 |

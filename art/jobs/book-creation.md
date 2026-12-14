@@ -24,4 +24,12 @@ Planned 34; 6 for retakes.
 
 ## Results
 
-(filled in after generation)
+Shots planned 9; made 9 (17 pictures, 35 generations: 2 pro = 20, 15 pixen = 15). Balance 1441 before (account-wide; other tasks spent meanwhile). Contact sheet `art/raw/book/creation/contact.png`; every verdict and the placement field per file in `manifest.json`.
+
+Best: `the-islands-pixen-640x360-b` (the result), `shards-fall-pixen-640x360-a` (the Breaking), `fountain-of-bowls-pro-palette-344x192-a` (the Fountain); also `the-form-...-a`, `thread-of-light-...-384x216-b`, `the-hollow-...-b`, `bowls-break-pro-...-a`.
+
+Do not place: nothing-but-the-one-a (two suns), breath-drawn-in a/b/c (stone tunnels, wells, scribbles), the-hollow-a (cobblestones), thread-of-light 640x360-a (doubled). `breath-drawn-in ...384x216-d` is weak but ok. No lettering seen in any picture; the scribble strokes of breath-b are not letter shapes but are kept out anyway.
+
+What the tools did: pixen cannot draw an empty abstract field ("the One everywhere", "the breath drawn in") and fills it with stone, wells or doubles; the word "floor" gives paving. Pro handles diagrams (Fountain). Slots were full all session (other tasks), most submits retried several times.
+
+What the text did not say enough (for LORE): how the One may be shown (not stated; no figure drawn for it); how the Firstborn Form looks (body, clothing, size, whether made of light); how the Bowls look (clay, metal, size, shape); the colour of the Thread; whether the Bowls break one by one or at once.
