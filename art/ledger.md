@@ -344,3 +344,18 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: seal-quay a (#405) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: ekalamma-hearth-square a (#405) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: puzur-amurri-stall a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book pillars-writ-sparkglass: pillars-three pro-palette a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book pillars-writ-sparkglass: plots-sharpening pro-palette a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: writ-post a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: writ-post b (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: writ-tablet a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: sparkglass-wild a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: sparkglass-wild b (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: sparkglass-sealed a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: pillar-watcher-far a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: pillar-wheel-near a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: pillar-sleeper-far a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: name-cut a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: veil-hull a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: veil-hull b (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: seal-door a (#403) | #433 |
