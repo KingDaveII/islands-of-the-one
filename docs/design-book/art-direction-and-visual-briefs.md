@@ -280,6 +280,20 @@ Husks (the Scriptorium calls them qliphoth, "shells"): hollow, translucent, flak
 For each: idle frame, telegraph frame in #E0457B, hit frame with pixels chipping off, death frame where the core flares and a Sparkglass chip drops.
 ```
 
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/husks.py`). The Peeling and the Nutshell are the game's own sheets, shown as they ship. The Storm-Husk, the Cloud-Husk and the Fire-Husk (EN-01b) and the Glowing Shell are drawn from the Lore and the spec, not from the brief above; the Rind-Eel and the Mourning Husk have no spec and are not drawn.
+
+![Concept picture (script-drawn, not a shippable sheet): the Peeling as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, lunging and broken, and the dotted line of its Lunge (44 px).](media/husks-peeling.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Nutshell as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, with its outer shell broken and with both broken, and its Slam circle (40 px, pink).](media/husks-nutshell.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Storm-Husk beside the Kindled, spinning and stopped with its core out, and the Draw ring (72 px, dashed hollow-below, not pink) with the Whirl ring (36 px, pink) and the two Peelings it flings; the height is the concept's.](media/husks-storm-husk.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Cloud-Husk's bank beside the Kindled (64 px across, as the text says; the proposed data's fogRadiusPx 64 is twice that), the glint, the core with the fog blown away, and the Strike line (90 px, pink, over the fog).](media/husks-cloud-husk.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Fire-Husk beside the Kindled, shrinking in three stages to a bare core, and the Scorch cleave (90 degrees, 40 px) with the Burst ring (60 px), both pink; the 14 s clock ring has no look yet and is not drawn; the height is the concept's.](media/husks-fire-husk.png)
+
+![Concept picture (script-drawn, not a shippable sheet): the Glowing Shell beside the Kindled, unstruck with the stand-down mark, and the 4 slivers it drops broken; it has no spec yet (no weight, size or attack), so no telegraph is drawn and the size is the concept's.](media/husks-glowing-shell.png)
+
 ### EN-02 The Unwritten
 
 ```

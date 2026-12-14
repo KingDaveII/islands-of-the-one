@@ -70,6 +70,22 @@
         "docs/design-book/media/dream-spawn-tablet-wraith.png": "85e50641a84f90ecb340010264dc6942e490240414f9d0198c2863f60f25c9ba"
       }
     },
+    "art/clean/concepts/husks.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/husks.py": "256f1d9a4be76aa70de8e039e6419756fccbe44b05f70d60bb85d049a9613a80",
+        "packages/shared/assets/sprites/husk-nutshell.png": "b302e26a68fd4d8c6072d51fce6ee5a743a32d5e2042504cefc1c82328fa73cf",
+        "packages/shared/assets/sprites/husk-peeling.png": "56dcb05f2ba6dc9be9d800e27dbc32507d0d6a3c68e24f3ed98b2ee4f796a6ee"
+      },
+      "writes": {
+        "docs/design-book/media/husks-cloud-husk.png": "19f2fea8811e88e40c96f28522602aa613841c36bed60fa54f18b9e9811879bd",
+        "docs/design-book/media/husks-fire-husk.png": "97fe9682d07153eaa1d3fc8a8a36412dbd682fe3bacbaedeef7f2546fe954645",
+        "docs/design-book/media/husks-glowing-shell.png": "674b0bbbf1d8f6920e9338c3f23f10e3122c30c7788273cd39b2d7b9915cbc74",
+        "docs/design-book/media/husks-nutshell.png": "aeefc45728b10784494cedc613a2e3aad44fd20c7697d581261b2da15cdde9ba",
+        "docs/design-book/media/husks-peeling.png": "389a322a50b76a498dc6a0e8f7810d6d7078f0b13e45c595b217f78bf11c4c0c",
+        "docs/design-book/media/husks-storm-husk.png": "78d527068f3d2a53f3f45f6bd207e4df5c1269309946c54ea73170ac8a052389"
+      }
+    },
     "art/clean/concepts/unwritten.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
