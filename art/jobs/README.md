@@ -26,5 +26,7 @@ ART DIRECTION's art jobs as they were run. Each one is a prompt David pastes int
 | [hung-weapons](hung-weapons.md) | The three rack weapons as hung from the pegs (16 x 24 cells with a `hang` point), hand-drawn in code, no generations | #158 |
 | [station-icons](station-icons.md) | The chip's 16 px station icons (field, trees, outcrop, forge), hand-drawn in code, no generations | #243 |
 | [book-art-costs](book-art-costs.md) | The cost pilot for the book art (#388): what each PixelLab picture tool costs, 15 trial pictures of Old Kesh, Malkhut's harbour, a Scratcher and a Writ tablet in `art/raw/book/pilot/` (30 generations), and what to call for each kind of shot | session 2026-12-14-0645 |
+| [book-peoples](book-peoples.md) | Book pictures of the peoples and factions (#390): a figure and a group scene for the Scattered, the Kindled, the Concord, the Scriptorium, the Unwritten and the Choir Remnant, and a line-up of all six; raw in `art/raw/book/peoples/` (47 generations) | session 2026-12-14-0645 |
+| [book-core-cast](book-core-cast.md) | Book art (#389): the core cast, a portrait and a full figure in their usual place each (Old Kesh, Tally, the Waymark Herald, Sukkal Iltani, Archivist Tabita, Lector Kallistos, Puzur-Amurri, the minor voices of Malkhut); 33 raw pictures in `art/raw/book/core-cast/` (48 generations), nothing cleaned | session 2026-12-14-0645 |
 
 The current rules (heights, canvas sizes, colours) are in `art/anchors/style-sheet.md`, not in these prompts. New jobs start from the shared header in these prompts and the style sheet.
