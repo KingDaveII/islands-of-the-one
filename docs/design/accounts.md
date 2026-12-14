@@ -86,8 +86,15 @@ and is ok only while that answers (#362):
   caller's own: the server image's `HEALTHCHECK` (3 s), the deploy job's `curl` (5 s) and the home
   server's uptime check (10 s). A database that hangs reads as a 503 to each, not as their timeout.
 - **One query at a time.** While a health query has not settled, later requests wait on that same
-  query (each for its own 2 s) and start no other, so a hung database costs the route one pooled
-  connection however often it is asked.
+  query (each for its own 2 s) and start no other, however often the route is asked.
+- **A query that never settles is abandoned.** The pool has no connect or query timeout yet (#382),
+  so a `select 1` stuck on a half-open connection neither answers nor fails for minutes. Once a
+  health query is three timeouts old (`HEALTH_DB_ABANDON_TIMEOUTS`, 6 s) the next request stops
+  waiting on it and starts a fresh one. An abandoned query cannot be cancelled and keeps its
+  connection until it settles, so at most three are unsettled at once (`HEALTH_DB_MAX_PINGS`: the
+  one waited on and two abandoned). The worst case: a database that hangs costs the route three
+  pooled connections (of the pool's 10), one more per 6 s at the fastest; and if three queries in a
+  row never settle, `/health` stays 503 until one of them does (the socket's own error).
 - **Callers read "HTTP 200 and `status` is `ok`"** and nothing else of a failure: the deploy job
   (`curl -f`, then `status == "ok"` and its SHA in `version`), the image's `HEALTHCHECK` and the
   smoke test (a 2xx), the uptime check (200 and `"status":"ok"` in the body), the client (the
@@ -98,7 +105,9 @@ and is ok only while that answers (#362):
 - **A dropped connection does not end the server.** The pool (`apps/server/src/db/client.ts`)
   listens for its `error` event, so when Postgres restarts and drops the idle connections the
   process stays up, `/health` answers 503 while Postgres is away and 200 on the first query that
-  gets through; no restart of the server is needed.
+  gets through; no restart of the server is needed. Where a health query was left stuck when the
+  database came back, that first query is the one started after it is abandoned: up to 6 s of 503
+  after the stuck query began, then 200 on the next request.
 
 ## The session cookie
 

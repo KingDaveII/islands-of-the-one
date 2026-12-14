@@ -2,7 +2,7 @@ import { isHealthResponse } from '@iot/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../src/app.js';
 import { createDb, type DbHandle } from '../src/db/client.js';
-import { createDbProbe, HEALTH_DB_TIMEOUT_MS } from '../src/health.js';
+import { createDbProbe, HEALTH_DB_ABANDON_TIMEOUTS, HEALTH_DB_MAX_PINGS, HEALTH_DB_TIMEOUT_MS } from '../src/health.js';
 
 describe('GET /health', () => {
   let db: DbHandle;
@@ -121,6 +121,22 @@ describe('GET /health when the database does not answer', () => {
     expect(pings).toBe(before + 2);
   });
 
+  it('a query that never settles is abandoned after three timeouts: the next request asks anew and is ok', async () => {
+    // A `select 1` stuck on a half-open connection: it neither answers nor fails.
+    ping = () => new Promise<void>(() => {});
+    const before = pings;
+    expect((await get()).statusCode).toBe(503);
+    ping = () => db.ping();
+    // Still young: the database is back, but the route waits on the stuck query.
+    expect((await get()).statusCode).toBe(503);
+    expect(pings).toBe(before + 1);
+    await new Promise((r) => setTimeout(r, TIMEOUT_MS * (HEALTH_DB_ABANDON_TIMEOUTS - 2) + 20));
+    const back = await get();
+    expect(back.statusCode).toBe(200);
+    expect(back.json()).toMatchObject({ status: 'ok', version: 'abc123' });
+    expect(pings).toBe(before + 2);
+  });
+
   it('is ok again as soon as the database answers', async () => {
     ping = () => Promise.reject(new Error(SECRET));
     expect((await get()).statusCode).toBe(503);
@@ -178,6 +194,82 @@ describe('createDbProbe', () => {
     await new Promise((r) => setImmediate(r));
     expect(await probe()).toEqual({ ok: false, reason: 'timeout' });
     expect(calls).toBe(2);
+  });
+});
+
+describe('createDbProbe and a ping that never settles', () => {
+  /** A probe on a clock the test moves, whose pings do what `next` says; `calls` counts the pings started. */
+  function stuckProbe(options: { maxPings?: number } = {}) {
+    const state = { calls: 0, clock: 0, next: (): Promise<void> => new Promise<void>(() => {}) };
+    const probe = createDbProbe(
+      () => {
+        state.calls += 1;
+        return state.next();
+      },
+      10,
+      { now: () => state.clock, ...options },
+    );
+    return { state, probe };
+  }
+
+  it('waits on it while it is young, then abandons it: a good ping after it answers ok', async () => {
+    const { state, probe } = stuckProbe();
+    expect(await probe()).toEqual({ ok: false, reason: 'timeout' });
+    state.next = () => Promise.resolve();
+    // One tick short of three timeouts: still the stuck ping, however often it is asked.
+    state.clock = 10 * HEALTH_DB_ABANDON_TIMEOUTS - 1;
+    expect(await Promise.all([probe(), probe()])).toEqual([
+      { ok: false, reason: 'timeout' },
+      { ok: false, reason: 'timeout' },
+    ]);
+    expect(state.calls).toBe(1);
+    state.clock = 10 * HEALTH_DB_ABANDON_TIMEOUTS;
+    expect(await probe()).toEqual({ ok: true });
+    expect(state.calls).toBe(2);
+    // And the route is back to a ping per request.
+    expect(await probe()).toEqual({ ok: true });
+    expect(state.calls).toBe(3);
+  });
+
+  it('starts at most one ping per abandon bound, and never more than the cap unsettled', async () => {
+    const { state, probe } = stuckProbe();
+    for (let i = 0; i < 20; i++) {
+      state.clock += 10 * HEALTH_DB_ABANDON_TIMEOUTS;
+      expect(await Promise.all([probe(), probe(), probe()])).toEqual(Array(3).fill({ ok: false, reason: 'timeout' }));
+      expect(state.calls).toBe(Math.min(i + 1, HEALTH_DB_MAX_PINGS));
+    }
+  });
+
+  it('at the cap, an abandoned ping that settles makes room for a fresh one', async () => {
+    const settle: (() => void)[] = [];
+    const { state, probe } = stuckProbe({ maxPings: 2 });
+    state.next = () => new Promise<void>((resolve) => settle.push(resolve));
+    await probe();
+    state.clock += 100;
+    await probe();
+    state.clock += 100;
+    await probe();
+    expect(state.calls).toBe(2);
+    // The first (abandoned) ping's connection errors or answers at last.
+    settle[0]?.();
+    await new Promise((r) => setImmediate(r));
+    state.next = () => Promise.resolve();
+    expect(await probe()).toEqual({ ok: true });
+    expect(state.calls).toBe(3);
+  });
+
+  it('a late answer from an abandoned ping does not displace the ping in flight', async () => {
+    const settle: (() => void)[] = [];
+    const { state, probe } = stuckProbe();
+    state.next = () => new Promise<void>((resolve) => settle.push(resolve));
+    await probe();
+    state.clock += 100;
+    await probe();
+    settle[0]?.();
+    await new Promise((r) => setImmediate(r));
+    // The second ping is young and still out: no third.
+    expect(await probe()).toEqual({ ok: false, reason: 'timeout' });
+    expect(state.calls).toBe(2);
   });
 });
 
