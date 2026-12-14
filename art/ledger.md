@@ -391,3 +391,4 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book script-1: scratched-line a (#407) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book script-1: scratched-line b (#407) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book script-1: tablet-closeup a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: dive-haze a, 640×360 (the job stuck at 95% and was never collected; charged, no picture) (#406) | #433 |
