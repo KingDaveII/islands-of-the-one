@@ -1,0 +1,296 @@
+{
+ "job": "book-lore-objects",
+ "tool": "create_image_pixen",
+ "generations_charged_each": 1,
+ "total": 40,
+ "common": {
+  "size": "128x128; the shelf and the hands 256x256 (no_background=false, view=side, detail=highly detailed)",
+  "no_background": true,
+  "view": "low top-down",
+  "direction": "south",
+  "outline": "single color outline (plot seal: lineless, high top-down)",
+  "prompt_end": "No text, no letters."
+ },
+ "pictures": [
+  {
+   "file": "writ-tablet-pixen-128-a.png",
+   "seed": 4101,
+   "job_id": "76ef7121-396b-4335-8e1f-73aed92ba2d1",
+   "charged_generations": 1,
+   "placement": "place: Writ (16.1). Rounded blank tablet, hole top right instead of a gap; blank. Fair."
+  },
+  {
+   "file": "writ-back-seal-band-pixen-128-a.png",
+   "seed": 4102,
+   "job_id": "4f63fa38-34a8-4ea6-8518-388ec9fba744",
+   "charged_generations": 1,
+   "placement": "place: Concord seal band. Stepped tower, band of small bowls, cupped-hand shapes, circle; no letters at 4x. Best seal-band picture."
+  },
+  {
+   "file": "writ-post-pixen-128-a.png",
+   "seed": 4103,
+   "job_id": "998b7cd6-7439-4569-a21b-50c3687588ff",
+   "charged_generations": 1,
+   "placement": "place: Writ post. Stone, ember window, warm crack. A small ring on the top face; no letters."
+  },
+  {
+   "file": "cylinder-seal-pixen-128-a.png",
+   "seed": 4104,
+   "job_id": "909526ea-cfdd-41ce-a839-c614072b7471",
+   "charged_generations": 1,
+   "placement": "do not place: the carving and the clay strip read as script-like marks (rows of glyph shapes) beside bulls and wings"
+  },
+  {
+   "file": "word-tile-pixen-128-a.png",
+   "seed": 4105,
+   "job_id": "2ea24397-d9a9-420c-bc25-4d74944b8e00",
+   "charged_generations": 1,
+   "placement": "place: Word tile (blank, a plain dip for the word to be set in by hand)"
+  },
+  {
+   "file": "tablet-scrap-pixen-128-a.png",
+   "seed": 4106,
+   "job_id": "bdfddb52-ec29-406b-9ea9-5526e57691a8",
+   "charged_generations": 1,
+   "placement": "check before use: faint rows of washed marks at the lower right edge; no shape reads as a letter"
+  },
+  {
+   "file": "unpicked-veil-strip-pixen-128-a.png",
+   "seed": 4107,
+   "job_id": "dafc8579-51cf-41db-9db1-9f520aed4326",
+   "charged_generations": 1,
+   "placement": "check before use: a few small stitched marks mid-strip could read as glyphs; otherwise right (half stitched, half loose threads, dotted holes)"
+  },
+  {
+   "file": "odd-catch-bell-pixen-128-a.png",
+   "seed": 4108,
+   "job_id": "59ce3172-a301-4b0a-8fc8-d79bb84c4323",
+   "charged_generations": 1,
+   "placement": "place: Odd catch, a bell. Tarnished bronze; small star-like dots on the body; tongue not visible"
+  },
+  {
+   "file": "glowing-shell-pixen-128-a.png",
+   "seed": 4109,
+   "job_id": "3af28abc-c4cb-4c38-8f51-0dc34a1dbe0d",
+   "charged_generations": 1,
+   "placement": "place with note: a snail-like shell lit amber between ridges; not a Husk shell, no turning"
+  },
+  {
+   "file": "shamur-cloak-pixen-128-a.png",
+   "seed": 4110,
+   "job_id": "aebf5269-549b-4174-8a6b-a0d14bf3cb65",
+   "charged_generations": 1,
+   "placement": "place: Shamur. Grey patched cloak with hem rows of stitching; hood lined violet"
+  },
+  {
+   "file": "rim-band-pixen-128-a.png",
+   "seed": 4112,
+   "job_id": "4726b28a-2745-4f98-9c6c-e8cff94e36d8",
+   "charged_generations": 1,
+   "placement": "weak: a clay tray and a stylus, no band on a tablet; use b instead"
+  },
+  {
+   "file": "counting-bead-pixen-128-a.png",
+   "seed": 4111,
+   "job_id": "4e56a9c0-113b-4fcd-982d-0f4205885664",
+   "charged_generations": 1,
+   "placement": "check before use: a ring bead with rivets on a cord; hint of tiny ticks on the face; no letters"
+  },
+  {
+   "file": "kallistos-chart-pixen-128-a.png",
+   "seed": 4113,
+   "job_id": "773d6a47-d603-4041-9c17-914b3db72eb7",
+   "charged_generations": 1,
+   "placement": "place: Kallistos's chart. Oiled paper, one dot with rings at its middle, all else blank"
+  },
+  {
+   "file": "humming-glass-pixen-128-a.png",
+   "seed": 4114,
+   "job_id": "76504aa0-71f2-4dd6-8f3a-e878e0ddea55",
+   "charged_generations": 1,
+   "placement": "place: Humming glass (clear gold crystal; no sound lines)"
+  },
+  {
+   "file": "deep-glass-pixen-128-a.png",
+   "seed": 4115,
+   "job_id": "12024fbf-c74e-42fc-b143-7582d6f463e3",
+   "charged_generations": 1,
+   "placement": "weak: reads as a clenched fist (my wording 'fist-sized'); do not place, see b"
+  },
+  {
+   "file": "mana-cord-pixen-128-a.png",
+   "seed": 4116,
+   "job_id": "679cc083-d156-4074-b0a3-5e8ad5c52c82",
+   "charged_generations": 1,
+   "placement": "place with note: a ring of gold beads (not a cord of sixty)"
+  },
+  {
+   "file": "hookblade-pixen-128-a.png",
+   "seed": 4117,
+   "job_id": "cefe7f25-bd60-4fea-ae48-b61f28dd6163",
+   "charged_generations": 1,
+   "placement": "weak: a straight knife with no hook; see b"
+  },
+  {
+   "file": "sling-pixen-128-a.png",
+   "seed": 4118,
+   "job_id": "bcfaa9ae-6bb7-42cd-ba19-ef203561d263",
+   "charged_generations": 1,
+   "placement": "place: Sling (pouch, belts, one red pellet; not a heap)"
+  },
+  {
+   "file": "keelmaul-pixen-128-a.png",
+   "seed": 4119,
+   "job_id": "6df0c705-fdbe-4886-8d30-6f3117084764",
+   "charged_generations": 1,
+   "placement": "check before use: a double-clawed hammer with iron bands, claws not in the text; heavy wooden head right"
+  },
+  {
+   "file": "talent-strongbox-pixen-128-a.png",
+   "seed": 4120,
+   "job_id": "212357b1-08af-4f5a-95d8-7e9f482cc8a5",
+   "charged_generations": 1,
+   "placement": "place: Talent. Iron-bound box sealed with a lump of ochre clay and rope"
+  },
+  {
+   "file": "sealed-gin-pixen-128-a.png",
+   "seed": 4121,
+   "job_id": "3a4ea5b4-d9c0-4c86-ae02-ae7e99f8d0f0",
+   "charged_generations": 1,
+   "placement": "check before use: gold bead right, but its band is a tiny photograph-like strip of scenes, not the seal's pictures; dithered noise below. Not the seal band"
+  },
+  {
+   "file": "raft-trace-plank-pixen-128-a.png",
+   "seed": 4122,
+   "job_id": "eff46af5-f410-43bb-8cde-c4ead2d259aa",
+   "charged_generations": 1,
+   "placement": "weak: grey stone slab, no notches; see planks b"
+  },
+  {
+   "file": "cipher-leaf-pixen-128-a.png",
+   "seed": 4123,
+   "job_id": "5a7a1eb9-f50a-4d0f-85a5-4253d05a3826",
+   "charged_generations": 1,
+   "placement": "do not place: drew a tree leaf (banned word 'leaf')"
+  },
+  {
+   "file": "plot-seal-pixen-128-a.png",
+   "seed": 4124,
+   "job_id": "f5c75651-7898-4e09-8588-9df7e0bccea2",
+   "charged_generations": 1,
+   "placement": "do not place: the band carries script-like marks and a six-pointed star"
+  },
+  {
+   "file": "codex-shelf-tablets-pixen-256-a.png",
+   "seed": 4125,
+   "job_id": "5511c5e2-c15b-422f-9431-fe6efbf8b1aa",
+   "charged_generations": 1,
+   "placement": "place: codex shelf, blank clay tablets in a lamp glow; they read as oval stones or loaves, no marks"
+  },
+  {
+   "file": "writ-tablet-in-clay-hands-pixen-256-a.png",
+   "seed": 4126,
+   "job_id": "060b6b70-f6eb-41d7-876e-cf2d0fe56595",
+   "charged_generations": 1,
+   "placement": "place: best picture. Cracked grey clay hands, amber freckle lights, blank tablet with rim glow (16.1 Writ / the tablet scene)"
+  },
+  {
+   "file": "odd-catch-shoe-pixen-128-a.png",
+   "seed": 4127,
+   "job_id": "c03827ac-4ad9-488e-ab25-31a9b25f4c6a",
+   "charged_generations": 1,
+   "placement": "place: the lost shoe / odd catch (shoe is dry and neat, not sea-soaked)"
+  },
+  {
+   "file": "wild-sliver-pixen-128-a.png",
+   "seed": 4128,
+   "job_id": "a20c6e0b-4bbb-451c-8e9f-78eb702bbca7",
+   "charged_generations": 1,
+   "placement": "place with note: orange amber shard, more copper than amber-white"
+  },
+  {
+   "file": "twisted-log-pixen-128-a.png",
+   "seed": 4129,
+   "job_id": "aeab746f-116e-4863-a49a-f71157806501",
+   "charged_generations": 1,
+   "placement": "place: Twisted log (glowing whorled rings; grain not twisted)"
+  },
+  {
+   "file": "streaked-stone-pixen-128-a.png",
+   "seed": 4130,
+   "job_id": "28a280cc-02ab-4cf6-a7c8-212113d3ea94",
+   "charged_generations": 1,
+   "placement": "place: Streaked stone (black stone, gold-tan vein; vein regular, not porous)"
+  },
+  {
+   "file": "ration-pixen-128-a.png",
+   "seed": 4131,
+   "job_id": "4fd2660c-7498-48d2-9ee5-cecabd532d3b",
+   "charged_generations": 1,
+   "placement": "place: Ration (a bread loaf tied with sailcloth)"
+  },
+  {
+   "file": "hookblade-pixen-128-b.png",
+   "seed": 4132,
+   "job_id": "fecc5752-ca8c-47ff-a414-2aa62f74a09d",
+   "charged_generations": 1,
+   "placement": "place: Hookblade (curved sickle blade with hook, cord loop; better than a)"
+  },
+  {
+   "file": "deep-glass-pixen-128-b.png",
+   "seed": 4133,
+   "job_id": "680c07f8-58aa-4dfa-b22d-151af2c7e24e",
+   "charged_generations": 1,
+   "placement": "place: Deep glass (dark edges, bright heart); a stray square base shows under it"
+  },
+  {
+   "file": "plot-seal-pixen-128-b.png",
+   "seed": 4134,
+   "job_id": "b3038e46-5af8-48b3-9f7e-962299d74951",
+   "charged_generations": 1,
+   "placement": "place: Plot seal. Plain ochre ring, earth patch, a small hexagon sigil; no letters; rocks at the corners"
+  },
+  {
+   "file": "cipher-page-pixen-128-b.png",
+   "seed": 4135,
+   "job_id": "e3df7b55-421a-4f38-8dc1-a8591fb1435a",
+   "charged_generations": 1,
+   "placement": "place: blank page stack with a double border, as the Cipher leaf (letters set in by hand)"
+  },
+  {
+   "file": "grey-seeds-pixen-128-a.png",
+   "seed": 4136,
+   "job_id": "fa0fbc43-a986-4457-ba5e-9ccc67bc4f90",
+   "charged_generations": 1,
+   "placement": "place with note: dark black-grey seeds in a cloth tray, darker than 'grey'"
+  },
+  {
+   "file": "rim-band-pixen-128-b.png",
+   "seed": 4137,
+   "job_id": "a33f1cfb-95d0-4603-8682-da5859af0345",
+   "charged_generations": 1,
+   "placement": "place: Rim-band (grey clay band on a blank ochre disc with a reed pen); no marks"
+  },
+  {
+   "file": "raft-trace-planks-pixen-128-b.png",
+   "seed": 4138,
+   "job_id": "90cd51bf-eb25-486b-a426-d4488493a362",
+   "charged_generations": 1,
+   "placement": "place with note: lashed planks, no scratches visible (the trace is set in by hand)"
+  },
+  {
+   "file": "pale-grain-pixen-128-a.png",
+   "seed": 4139,
+   "job_id": "5391f908-a547-454b-a146-70d25dd5b56b",
+   "charged_generations": 1,
+   "placement": "place: Pale grain (tied ears of wheat-like stalks)"
+  },
+  {
+   "file": "rubbing-pixen-128-a.png",
+   "seed": 4140,
+   "job_id": "272ba714-9362-4fea-9441-28b72eee3a75",
+   "charged_generations": 1,
+   "placement": "weak: a grey box of layered slabs, not a rubbing; do not place"
+  }
+ ]
+}
