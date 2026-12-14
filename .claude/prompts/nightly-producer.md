@@ -372,7 +372,9 @@ join the work waiting for David, and stop. The calendar reads that title.
 
 Keep the PR's number. For each task, in the order picked:
 
-1. Check the clock (step 2). Past `wall_minutes`: start no new task; go to step 9.
+1. Check the clock (step 2). Past `wall_minutes`: start no new task; go to step 9. Then read the
+   PR's checks for what you last pushed ("The PR's checks", below). Red: that comes before any new
+   task.
 2. Hand it to the role's agent with the Agent tool (`subagent_type` is the agent's name, e.g.
    `lead-dev`). Ask the resolver for the task's model (step 2, with the issue's labels): for a
    name, pass it as the call's `model` parameter (`model: "fable"`); for `default`, pass no
@@ -392,6 +394,44 @@ Keep the PR's number. For each task, in the order picked:
    report ("<time> #<n> done: <one line>"), committed and pushed too.
 6. The agent's decisions go into the decision log in `docs/design-book/workstreams.md` (date,
    decision, area, role), in the same push.
+
+### The PR's checks
+
+Your own `pnpm check` is not the last word. GitHub runs the same checks on every push to the PR,
+on a clean machine and **not as root**; you run as root. A test that depends on file permissions,
+on a file that is not committed or on something installed only here is green for you and red
+there, and David cannot take in a PR whose checks are red. So the PR's checks decide.
+
+```bash
+gh api "repos/KingDaveII/islands-of-the-one/commits/$(git rev-parse HEAD)/check-runs?per_page=100" \
+  --jq '.check_runs[] | "\(.name)\t\(.status)\t\(.conclusion)\t\(.id)"'
+```
+
+The three that must pass are `check + build`, `e2e-smoke` and `guard` (a name listed twice: the
+newest run counts). Read them:
+
+- before the first task, for the commit your branch starts from when it builds on earlier work
+  (step 2): a red check there is yours now, since your PR carries that work;
+- before each new task, for your last push (they take about five minutes; do not wait for them
+  here, read what is there);
+- at the end (step 11), for the final commit, and there you wait.
+
+A red check: read why, then fix it like a red `pnpm check` (step 7.4: through the owning agent,
+at most two repair attempts, then `pnpm check` and a push). Fix the cause, in the test or the
+code; never skip or weaken the test. The reason is in the job's log, and its annotations if the
+log cannot be fetched:
+
+```bash
+gh api repos/KingDaveII/islands-of-the-one/actions/jobs/<id>/logs | grep -n 'FAIL\|Error\|##\[error\]' | head -40
+gh api repos/KingDaveII/islands-of-the-one/check-runs/<id>/annotations
+```
+
+The log is public and so is what you write about it: quote the test's name and the error, never
+a host or an address. A red `guard` means a protected path changed: revert that change
+(`git revert`) and say in the report what David should change instead. Still red after two
+attempts and the failure came with one of this session's tasks: revert that task as in step 7.4.
+Red in work from an earlier session that you cannot fix: leave it, and open a ticket for David
+(step 10) with the check's name, the test and the error.
 
 ## 8. Art
 
@@ -443,7 +483,9 @@ this session's work (step 2). Then these sections:
 - **Decisions made**: also logged in `workstreams.md`.
 - **Approved by the producer**: the issues you approved yourself this session, one line.
 - **Questions for David**: one line each, with its ticket's number (below).
-- **Checks**: the last `pnpm check` and smoke results, the reviewer's notes.
+- **Checks**: the last `pnpm check` and smoke results, the PR's checks on the last commit you
+  could read (each by name: passed, failed or still running; what you fixed because of them), the
+  reviewer's notes.
 - **Screenshots**: if this session changed what the game shows, copy the smoke run's screenshots from
   `test-results/e2e-smoke/` to `docs/reports/media/<id>/` and link them.
 
@@ -464,6 +506,14 @@ Put `blocked:human` on each issue that waits for it and list those under the tic
 Commit and push the report.
 
 ## 11. Finish
+
+First the PR's checks on the final commit (step 7, "The PR's checks"). Wait for them: read them
+every minute, for 15 minutes at most. Red: fix it as that section says, also past
+`wall_minutes` (a session is not finished while its PR cannot be taken in), then push and wait
+once more. Still red, or still running after 15 minutes: finish anyway, and make it the first
+line of the PR's body and of the report's Summary, "Checks: `<name>` failed: <test>, <error>" or
+"Checks: `<name>` still running", with a ticket for a failure you could not fix. All three
+passed: nothing to add but the line under "Checks".
 
 ```bash
 gh api -X PATCH repos/KingDaveII/islands-of-the-one/pulls/<pr> -f title="Session <id>" -F body=@.claude/state/pr-body.md
