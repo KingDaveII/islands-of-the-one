@@ -1,0 +1,148 @@
+{
+ "job": "book-game-in-pictures",
+ "issue": 419,
+ "date": "2026-12-14",
+ "total_generations": 32,
+ "calls": [
+  {
+   "file": "loop-holding-voyage-cave-pro-344x192-a.png",
+   "tool": "create_image_pro",
+   "job_id": "d676069d-013f-4345-90a0-564407d6872b",
+   "seed": 4191,
+   "generations_charged": 10,
+   "verdict": "keep: three panels read as holding, ship on the mist, cave mouth; the hut is a thatched hut, the ship a European-style rigged boat",
+   "placement": "Opening of Core loop; ok",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "sailing-map-pro-344x192-a.png",
+   "tool": "create_image_pro",
+   "job_id": "235f4acd-a7f2-42e3-bfe4-9665720bffe7",
+   "seed": 4192,
+   "generations_charged": 10,
+   "verdict": "keep: five rings dark toward the rim, stepped city at the centre, ship with dotted course; islands tiny",
+   "placement": "Hollow map (sailing); ok",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "hookblade-fight-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "job_id": "050800dd-ef30-4bff-af94-a3778c335650",
+   "seed": 4193,
+   "generations_charged": 1,
+   "verdict": "check before use: a close-up; clay figure right (grey, cracks), but the Nutshell has an arm and a chain; blade is a short sword",
+   "placement": "Hookblade; check before use",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "sling-fight-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "job_id": "cb2daf3f-4df4-4115-b2cb-09a8feed88c8",
+   "seed": 4194,
+   "generations_charged": 1,
+   "verdict": "keep: clay-grey face, sling on two cords with pellet, Peeling hit with dust puff, ribcage cave",
+   "placement": "Sling; ok",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "keelmaul-fight-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "job_id": "5cd3fadd-119b-431c-a3e5-7ec0577b3c02",
+   "seed": 4195,
+   "generations_charged": 1,
+   "verdict": "keep: maul slam with cracked floor ring, cracked Nutshell with flying flakes; figure skin tan-ochre not clay (check)",
+   "placement": "Keelmaul; ok",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "job_id": "aa7cc825-d8a1-4d38-a391-c39394c15b69",
+   "seed": 4196,
+   "generations_charged": 1,
+   "verdict": "do not place: the enemy is a limbed clay golem, onlookers orange-faced, lightning drawn; pink dotted ring is right",
+   "placement": "do not place",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "party-room-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "job_id": "b321e989-f7ed-4855-9575-d95a24edc6f2",
+   "seed": 4197,
+   "generations_charged": 1,
+   "verdict": "check before use: four figures, olive-tan feet and faces, not clay; weapons right",
+   "placement": "Party play; check before use",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "visit-holding-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "job_id": "42ccf427-1d05-4dfb-a3aa-f996a5d7abf4",
+   "seed": 4198,
+   "generations_charged": 1,
+   "verdict": "check before use: stall, plot, jetty, boat, watering visitor all right; figures hooded dark with ochre faces, not clearly clay",
+   "placement": "Visits; check before use",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "city-board-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "job_id": "ef8ed93e-bb34-4ed3-90eb-715bec891b4d",
+   "seed": 4199,
+   "generations_charged": 1,
+   "verdict": "keep: board of five columns of blank tablets, readers from behind, lamp; a few tally strokes only, no script",
+   "placement": "City's counters and boards; ok",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-b.png",
+   "tool": "create_image_pixen",
+   "job_id": "b8484b58-bcd4-4b29-bc12-68c82e8ac160",
+   "seed": 4200,
+   "generations_charged": 1,
+   "verdict": "do not place: the Nutshell drawn with arms and legs, red ring not pink, figure orange-faced",
+   "placement": "do not place",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "hookblade-fight-pixen-384x216-b.png",
+   "tool": "create_image_pixen",
+   "job_id": "5277d9c0-0d78-440c-b356-265cfb540ea5",
+   "seed": 4201,
+   "generations_charged": 1,
+   "verdict": "keep: hooded figure with cracked clay skin, hooked blade, taut chain to a round shell; shell is a walnut-ball, no crack",
+   "placement": "Hookblade; ok",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "party-room-pixen-384x216-b.png",
+   "tool": "create_image_pixen",
+   "job_id": "a8dabebc-e753-4d9f-afc2-5b318df725ca",
+   "seed": 4202,
+   "generations_charged": 1,
+   "verdict": "keep: four grey clay figures with blade, sling, maul and one standing back; Peeling is a pale shell; faces slightly green",
+   "placement": "Party play; ok",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-c.png",
+   "tool": "create_image_pixen",
+   "job_id": "95a496ce-23e0-4361-996a-3979d396870a",
+   "seed": 4203,
+   "generations_charged": 1,
+   "verdict": "check before use: crimson ring (not pink), shell like a clam; figure kneeling, not dodging",
+   "placement": "Telegraph and dodge; check before use",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  },
+  {
+   "file": "telegraph-dodge-pixen-384x216-d.png",
+   "tool": "create_image_pixen",
+   "job_id": "640abd32-ee98-4b6e-be2e-08e1b271e60b",
+   "seed": 4204,
+   "generations_charged": 1,
+   "verdict": "check before use: best pink dithered ring with dark edge and cracked round shell; figure sits (no roll), grey-brown, gold line round it",
+   "placement": "Telegraph and dodge; check before use",
+   "params": "pixen: 384x216 no_background=false view=low top-down (board: side) detail=highly detailed; pro: 344x192 28-colour palette no_background=false; prompts in the job file"
+  }
+ ]
+}
