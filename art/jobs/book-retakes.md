@@ -284,3 +284,28 @@ What these retakes taught (for the costs file):
 | Creation beat 1 | Left as it is: no new wording that is not a target or an empty field (the rings picture stays check before use) | | |
 
 Round 2 taught: "a narrow black skiff wrapped round and round from bow to stern in pale cloth strips like a bandaged limb, with one small pale strip for a sail" drew the patch-skiff in a scene (it also held in round 1's notes for ships); "seen from a distance, whole body from boots to head with space round it" at pixen 192x192 transparent gave whole figures where 128 gave half lengths; "a long wooden pole with a sharp curved iron hook at its end" kept the hook in frame; "a row of seven long curved bars ... like the bars of a rib cage seen from above" drew ribs as land; "flat pale lavender haze ... a bright cream band along a far straight horizon" with "straight upward" for the light removed the sunburst and cumulus; pro does not draw a spiral either.
+
+## #448: Book art retakes 5: what #441 to #444 left open (session 2026-12-14-2000)
+
+Budget 120 generations; files end `-r448`, saved in the folder of the job each retakes (manifest key `retakes_448`, with the exact prompt, tool, seed, job id, charge, verdict, placement); board `art/raw/book/retakes/contact-448.png`; calls in `.claude/state/calls-448.json`. Earlier prompts and verdicts were read in the manifests (`retakes_441` to `retakes_444`). A retake changes the words or the tool.
+
+Shot list (written before generating):
+
+| # | Item | Earlier failure | New wording / tool | Calls |
+|---|---|---|---|---|
+| 1 | Sling | pendant, lasso, flask | lying across two open cupped clay hands, hands only (pixen 192 transparent); same in pro 128 + palette | 1 pixen, 1 pro |
+| 2 | Telegraph and rolling dodge | ring red-pink; figure sat or kneeled | pale rose-pink dots with a dark plum edge; figure leaping sideways in mid-air, feet off the floor (pro 344x192) | 1 pro |
+| 3 | Seam city with a mist floor in the tear | the tear read as a canal street | the gap filled with the same mist lying deep in it; houses only on the two rims (pro) | 1 pro |
+| 4 | Keeping-Apart with clay raiders | raiders cloned and tan | two raiders large in the frame, "statues of grey unfired clay" per raider (pixen 384x216) | 2 |
+| 5 | Wet House racked blank slabs with the Glowing Shell | no Shell | one small cluster of thin cracked bone-grey plates glowing amber in the middle trough (no "shell") | 2 |
+| 6 | Lighting in the hearth square | no freckle lights, battlements | low flat-roofed houses; freckles on two front figures only | 2 |
+| 7 | Rim-eye being set | drawers large, no pupil | many tiny sockets, a dark dot in each disc | 2 |
+| 8 | Forge with a black stone block | an iron anvil | a plain square block of black stone with a flat top, nothing iron | 2 |
+| 9 | Unwritten hull whole | cropped | seen from far off, empty mist all round, chained carved beast head on the deck | 2 |
+| 10 | Writ fed with glass | shards on the ground | close view, shards lying on the slab on the pillar top | 2 |
+| 11 | Goodbye to Kesh | block of rock, tan skin | a needle of rock much taller than wide; the skiff person large, grey clay | 2 |
+| 12 | Unwritten raider | tan face, yellow cloth | face and hands blue-grey like a grey pot, dark grey sailcloth, tar, tablet, hook | 2 |
+| 13 | Waking at the post with an adult | reads young | middle-aged, heavy brow, lines on the face | 2 |
+| 14 | Kesh at figure size, lit face | face very dark | face paler than the forearms, lit from the front | 2 |
+| 15 | Party with grey skin | blue-green cast | "neutral grey like a grey pot" | 2 |
+| 16 | Hearth mosaic spiral, raft trace, Creation beat 1, Behemoth, Three Withheld | | not retaken (see the issue; #426) | 0 |
