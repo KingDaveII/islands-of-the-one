@@ -136,3 +136,55 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: neighbour-visit, candidate c (pixen 384x216) (#392) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book daily-life-holding-and-sea: skiff-at-work, candidate c (pixen 384x216) (#392) | #421 |
 | 2026-12-14-0645 | create_image_pro | 10 | book daily-life-holding-and-sea: skiff-at-work, candidate a (pro, palette 344x192) (#392) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: malkhut-lamp-stair candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book cities: malkhut-whole-city candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book cities: yesod-the-sunk-wheel candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: yesod-sunk-quay candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: hod-ink-canals candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: netzach-the-sleeping-giant candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: malkhut-lamp-stair candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: gevurah-the-forge-pit candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book cities: tiferet-the-great-wheel candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: netzach-the-sleeping-giant candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: hod-ink-canals candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: yesod-sunk-quay candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chesed-the-garden-on-the-back candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: keter-the-empty-seat candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: binah-the-hanging-chain candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chesed-the-garden-on-the-back candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: binah-the-hanging-chain candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chokhmah-the-washed-tablets candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: chokhmah-the-washed-tablets candidate a (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: keter-the-empty-seat candidate b (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: netzach-the-sleeping-giant candidate c (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book cities: yesod-sunk-quay candidate c (#393) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book husks: lineup a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: nutshell-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: nutshell-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: peeling-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: nutshell-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: storm-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: storm-husk-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pro | 10 | book husks: peeling-place c (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: cloud-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: cloud-husk-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: glowing-shell-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-place a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: mourning-husk-alone a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-place b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: mourning-husk-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: rind-eel-pier a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: shell-reef a (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: cloud-husk-alone b (#395) | #421 |
+| 2026-12-14-0645 | create_image_pixen | 1 | book husks: fire-husk-alone c (#395) | #421 |
