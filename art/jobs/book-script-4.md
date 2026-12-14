@@ -26,6 +26,10 @@ Not drawn: the chart (CV2-P02 exists), the harvest (covered by home-again).
 
 11 shots planned, 11 made; 13 pictures, 13 paid calls, **31 generations** (2 `create_image_pro` x 10, 11 `create_image_pixen`... listed exactly in `art/raw/book/script-4/manifest.json`). Balance 1079 before, 962 after (other tasks spent meanwhile). Board: `art/raw/book/script-4/contact.png`. Not made: the chart; a second field of the harvest.
 
-Good: `painted-hand-pro-palette` (the hand, the shell, one small figure, ridged walls: the picture of 14.17 Room 3), `home-again-pro-palette-b`, `second-cave-mouth` (ridges like a rib cage), `light-surge` (bands of light, bowl rims; the skiff is a wooden boat on reflecting water), `weighing-balance`, `surfacing-shard`, `shell-hollows`. Fair: `wet-house-shell-trough` (right, but the hanging tablets are drawn as face masks: check before use), `nutshell-room`, `shared-rock` (water-like mist). Weak: `home-again-pixen-a` (grey water, post a candle), `rim-band` a (a shrine, do not place) and b (a well with a gold disc).
+Good (placeable): `painted-hand-pro-palette` (the Hand, the shell, one small figure: the picture of 14.17 Room 3), `home-again-pro-palette-b`, `second-cave-mouth` (traces are dashes and a tiny sail at 4x, no script), `light-surge`, `weighing-balance`, `surfacing-shard`, `nutshell-room` (ridges a vault, not a keel: a missing detail), `shared-rock` (fair, water-like mist).
+
+`do not place` (5, same as the manifest): `home-again-pixen-a` (a row of seven glyph-like Y-shaped white marks along the plot edge, grey water, a candle for a post), `wet-house-shell-trough` (the racked tablets are drawn as face masks, contradicting blank washed tablets), `shell-hollows` (bright gem-like discs, not dry husks), `rim-band` a (a shrine) and b (a stone well with a gold disc).
+
+Counts: 13 pictures, 8 placeable, 5 do not place. Every prompt, parameter and seed is in `manifest.json`, copied exactly from the calls.
 
 Text did not say enough: the colour of Tabita's hair and dress; the Weigh-House's size and the balance's look; the shape of the second cave's Room 1 ridges beyond "a keel"; what the rim-band looks like when pressed on (the clay's colour).

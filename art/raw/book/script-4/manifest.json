@@ -14,7 +14,14 @@
    "seed": 4101,
    "job": "8cd77c4f-5522-4cc4-9a6e-5e1b88815ddf",
    "pick": "best: hand, shell, figure, ridged walls",
-   "placement": "14.17 Room 3"
+   "placement": "14.17 Room 3",
+   "prompt": "story panel: the inside of a round chamber in a cave seen from above at an angle; the whole floor is one smooth plate of pale cream ridge-bone; at its centre a huge dark brown-violet stain in the shape of an open human hand with five fingers, many times larger than a person; in the palm of the stain sits one round shell the size of a large melon that glows from inside like a lamp, warm gold light; a small clay statue person whose whole skin is matte dry grey-ochre unfired clay with a few tiny amber points of light on the cheeks, in a soot-black hooded cloak, stands at the edge of the stain looking at the shell; walls of pale curved ridges; quiet and calm. No text, no letters.",
+   "params": {
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette_name": "dusk clay and brass, 28 colours (the book-art-costs palette)"
+   }
   },
   {
    "file": "home-again-pixen-384x216-a.png",
@@ -23,7 +30,15 @@
    "seed": 4201,
    "job": "d04f8a8c-a060-42cd-8c54-ab3c105689e6",
    "pick": "weak: grey water, post is a candle",
-   "placement": "do not place (use pro b)"
+   "placement": "do not place: a row of seven glyph-like Y-shaped white marks along the plot edge (read as script), grey water, post drawn as a candle; use the pro b",
+   "prompt": "one small low island only, seen from the sea, rising out of a calm softly glowing pale lavender mist: black rock and warm grey sand, at its centre a tiny pinprick of gold light on a short post; a small square field of pale cream shoots all leaning toward the post, a woven basket of pale grain at the field's edge, a few twisted trees with fresh small pale-green buds on their cut branches; a narrow patched skiff arriving at the near shore; an empty flat lavender haze overhead with even shadowless light, brightest in an even band along the far horizon. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "home-again-pro-palette-344x192-b.png",
@@ -32,7 +47,14 @@
    "seed": 4202,
    "job": "cc26a096-21be-4fa9-86da-7d5ec385f066",
    "pick": "good: one island, mist floor, field, basket, buds",
-   "placement": "14.15 Scene"
+   "placement": "14.15 Scene",
+   "prompt": "scene: one small low island only, seen from a boat, rising out of a level floor of softly glowing pale cream and lavender mist in bright pale colours, brightest in an even band along a far straight horizon; the island is black rock and warm grey sand; at its centre a short stone post with one tiny pinprick of gold light on top; a small square field of pale cream shoots, all leaning toward the post, with a woven basket of pale grain at its edge; a few twisted trees with fresh small pale buds on their cut branches; a narrow patched skiff nearing the shore; pale cream and lavender haze overhead with even shadowless light. No text, no letters.",
+   "params": {
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette_name": "dusk clay and brass, 28 colours (the book-art-costs palette)"
+   }
   },
   {
    "file": "second-cave-mouth-pixen-384x216-a.png",
@@ -41,7 +63,15 @@
    "seed": 4301,
    "job": "3f1c9f07-a118-4da6-812e-d01e8aa4687b",
    "pick": "good: rib-ridge cliff, mouth, two traces",
-   "placement": "14.17 Scene; traces are tiny dashes/sail, check before use"
+   "placement": "14.17 Scene (traces are only a few dashes and a tiny sail, checked at 4x: no invented script)",
+   "prompt": "one tilted old island only: one side eaten down to a tall cliff of pale curved ridges like the bars of a rib cage; low in the cliff a dark cave mouth breathing cold pale mist; beside the mouth on the smooth rock two small scratched marks, one over the other, one neat and small made of two short strokes, one newer with a tiny doodled sail shape; a narrow skiff tied at a grey sand landing below; calm softly glowing pale lavender mist around, an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "wet-house-shell-trough-pixen-384x216-a.png",
@@ -50,7 +80,15 @@
    "seed": 4401,
    "job": "d942e511-06cb-4a26-a3df-10623660bd26",
    "pick": "good; hanging tablets drawn as faces/masks",
-   "placement": "14.19; tablets read as faces, check before use"
+   "placement": "do not place: the racked tablets are drawn as face masks, which contradicts blank washed tablets (picture otherwise right)",
+   "prompt": "scene inside a wet clay workshop: a woman archivist with grey-streaked hair in a stained apron, a reed pen resting on a table beside her, stands at a long stone trough of water; in the trough lies one round pearl-grey shell on its side glowing warm gold from inside, its glow spreading under the water; on the walls racks of blank clay tablets with smooth washed faces hang perfectly still in the water above the trough; other troughs behind; damp dark brick, soft gold light. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "weighing-balance-pixen-384x216-a.png",
@@ -59,7 +97,15 @@
    "seed": 4501,
    "job": "a5cca81d-3c6c-484c-b856-76403de84754",
    "pick": "good; beam level not dipped",
-   "placement": "14.18"
+   "placement": "14.18",
+   "prompt": "scene on a stone terrace of an ancient Mesopotamian stepped city: one cart-sized bronze balance with two wide pans on a tall beam stands outside a squat dark brick hall whose only window is a bronze grille; striped awnings, grilled fish on a stall, wet clay pots; a clerk in a plain linen wrap lays small amber glass beads on one pan, the beam dips slightly; warm lamp light, an empty flat lavender haze overhead. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "surfacing-shard-pixen-384x216-a.png",
@@ -68,7 +114,15 @@
    "seed": 4601,
    "job": "ed0ec997-f5dc-4c24-ac29-89b281a47cec",
    "pick": "good, one rock steaming, star-like flakes",
-   "placement": "14.16 surfacing Shard"
+   "placement": "14.16 surfacing Shard",
+   "prompt": "one new small rock only, rising slick and steaming out of a calm softly glowing pale lavender mist: wet black stone with warm grey sand, a few leafless twisted pale trees, white steam curling off it, small pale flakes wheeling in the air above it; the far edge of the rock already going soft and grey into the haze; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "nutshell-room-pixen-384x216-a.png",
@@ -77,7 +131,15 @@
    "seed": 4701,
    "job": "cc17bd95-1ef6-40ba-97c5-8c1ffe0a5077",
    "pick": "fair: shell and pack right, ridges are a vault not a keel",
-   "placement": "14.17 Room 1"
+   "placement": "14.17 Room 1 (shell and pack right; the ridges are a vault, not a keel: a missing detail, not a contradiction)",
+   "prompt": "scene inside a cave: a wide chamber whose pale curved ridges meet overhead in a keel like the hull of an upturned boat; in the middle of the floor one round pearl-grey shell as big as a large barrel with a smooth domed surface, standing on hidden feet; wedged between two ridges at the edge a small sailor's pack of grey sailcloth with a loaf of hard bread; thin pale glowing cracks in the floor; cold dim pale light. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "shared-rock-pixen-384x216-a.png",
@@ -86,7 +148,15 @@
    "seed": 4901,
    "job": "15ce9c3f-ae05-4ae9-9335-0e9be8f2d50c",
    "pick": "fair: hooded figure with axe; mist is water-like; rock not softening",
-   "placement": "14.16 shared rock"
+   "placement": "14.16 shared rock",
+   "prompt": "scene on a small island of black rock and grey sand: a hooded clay statue person with matte dry grey-ochre unfired clay hands and a few tiny amber points of light on the cheeks stands with their back half turned cutting a branch of a leafless twisted tree with a hatchet and does not look up; on the near side two other twisted trees are grey and dry; the far edges of the rock are going soft and pale into the surrounding calm lavender mist; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "shell-hollows-pixen-384x216-a.png",
@@ -95,7 +165,15 @@
    "seed": 5001,
    "job": "0f43ce23-48ac-4400-98a4-1405772efe31",
    "pick": "good: row of eight hollows; husks read as bright gems",
-   "placement": "14.17 Room 2"
+   "placement": "do not place: the hollows hold bright gem-like discs, not dry dead husks; contradicts 'a dry husk like an empty nest'",
+   "prompt": "scene inside a cave: a long wall of pale curved ridges seen close up, and set into the wall a straight row of eight round fist-sized hollows like empty nests, each holding one dry pale husk of shell; thin glowing cracks of pale light run in the dark floor below; cold dim light, quiet. No text, no letters.",
+   "params": {
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "light-surge-pixen-640x360-a.png",
@@ -104,7 +182,15 @@
    "seed": 4801,
    "job": "63ce36b2-9ebd-4f16-95ef-be39b57b2496",
    "pick": "good: light bands, bowl rims, flakes; wooden boat with water reflections",
-   "placement": "14.17 on the way back"
+   "placement": "14.17 on the way back",
+   "prompt": "scene on a calm softly glowing pale lavender mist: a small narrow one-person skiff with a pale cloth strip wound round its hull sits still with its anchor down; around it a surge of pure light, wide bands of blinding overexposed cream-white light pour through the mist from the left, making everything near white; in the far distance the pale curved rims of great round bowls flash in the bands; a few grey flakes curl and drift off; on the skiff a small clay statue person in a hooded cloak crouches low. No text, no letters.",
+   "params": {
+    "width": 640,
+    "height": 360,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
   },
   {
    "file": "rim-band-pixen-128x128-a.png",
@@ -113,7 +199,14 @@
    "seed": 5101,
    "job": "b85972c2-da8e-40a3-950e-52bce6b2ef65",
    "pick": "failed: a brazier/shrine",
-   "placement": "do not place"
+   "placement": "do not place",
+   "prompt": "one small clay tablet set in the top of a short rough stone post, glowing warm gold, with a band of damp grey clay pressed round the tablet's rim like a ring, the band smooth and freshly set; black rock and grey sand below. No text, no letters, no marks on the tablet.",
+   "params": {
+    "width": 128,
+    "height": 128,
+    "view": "side",
+    "no_background": true
+   }
   },
   {
    "file": "rim-band-pixen-128x128-b.png",
@@ -122,7 +215,15 @@
    "seed": 5102,
    "job": "10c2bb98-e110-4563-bd4e-62a06d6d777c",
    "pick": "fair: reads as a stone well with a gold disc",
-   "placement": "14.15 rim-band, only as a small spot"
+   "placement": "do not place: reads as a stone well with a gold disc, not a tablet with a clay band",
+   "prompt": "one short round stone post on black rock, with a small flat round clay tablet laid in its top surface glowing warm gold, and a thick ring of damp grey clay pressed all round the tablet's edge like a rim; no roof, no frame, no lamp; grey sand around the base. No text, no letters.",
+   "params": {
+    "width": 128,
+    "height": 128,
+    "view": "low top-down",
+    "no_background": true
+   }
   }
- ]
+ ],
+ "prompts_note": "Every prompt is the exact text sent (copied from the calls). Parameters not listed were defaults; pixen/pro seeds are in each entry."
 }

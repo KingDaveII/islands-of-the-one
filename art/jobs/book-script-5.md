@@ -26,15 +26,15 @@ Plan: 2 x `create_image_pro` 344x192 + palette (10 each; the Beacon lit, the ins
 | `beacon-lit-pro-344x192-a` | **Good.** One black lintel doorway on two legs, a still gold curtain, its long shadow, the breakwater crowd. Small. |
 | `haze-inside-pro-344x192-a` | **Good.** Circle of light, flagged post, sack, chair, bell, grey figure back turned at the edge. Figure reads stone grey, not clay. |
 | `breakwater-five-to-full-pixen-384x216-a` | **Good.** Tide Bell tower, lamp-lit ziggurat, clerk with blank tablet, masons, black blocks. Clerk is an ordinary boy; brick is European. |
-| `lighting-hearth-square-pixen-640x360-a` | **Good.** Packed square, roaring hearth, bead bowl, speaker under a mural. Freckles of light came as candle flames on heads. |
+| `lighting-hearth-square-pixen-640x360-a` | **Do not place.** Packed square, roaring hearth, bead bowl, speaker on a step; but a battlemented castle, candle flames on the heads instead of freckles of light, and a mural of a woman with a face. |
 | `kesh-skiff-haze-pixen-384x216-a` | **Good.** Kesh in the bow, clay rower. The haze is plain cloud; no shapes in it. |
 | `surfacing-pixen-384x216-a` | **Fair.** Breaking out of a grey disc; the rower is an old man, no diver. |
 | `surfacing-diver-pixen-384x216-b` | **Fair.** One clean single figure with bell and cloth (the diver the haze-dive jobs lacked); tan skin, no lights. |
-| `ebb-sleeper-pixen-384x216-a` | **Check before use.** Sleeper and glowing post right; European ships, grey water. |
-| `road-to-yesod-pixen-640x360-a` | **Check before use.** European galleons, dark floor, upright ring. |
-| `yesod-arrival-pixen-640x360-a` | **Check before use.** Eye-carved brass ring right; the city is a European tile-roofed town on water. |
+| `ebb-sleeper-pixen-384x216-a` | **Do not place.** Sleeper and glowing post right; but European square-riggers and grey water contradict the text. |
+| `road-to-yesod-pixen-640x360-a` | **Do not place.** European galleons, dark floor, upright ring: contradicts the text (script-6 has the pro road). |
+| `yesod-arrival-pixen-640x360-a` | **Do not place.** Eye-carved brass ring right; the city is a European tile-roofed town on water: contradicts the text (script-6 has the pro harbour). |
 
-No lettering anywhere (tablets blank). Nothing is `do not place` for script; the three "check before use" ones carry wrong-culture ships or towns.
+No lettering anywhere (tablets blank). **Four pictures are `do not place`** (lighting-hearth-square, ebb-sleeper, road-to-yesod, yesod-arrival): each contradicts the text. Six are placeable. Every prompt is in the manifest, copied exactly from the calls.
 
 Not drawn: the unreachable pouring water, the second haze find (Veil-strip), the Beacon from the breakwater with the hearth leaning to the sea.
 

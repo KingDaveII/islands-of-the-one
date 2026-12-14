@@ -20,20 +20,20 @@ Results are filled in below after generation.
 
 ## Results
 
-Planned 9 shots; all 9 made, 11 pictures, 29 generations (2 pro at 10, 9 pixen at 1; limit 36). Contact sheet `art/raw/book/script-2/contact.png`. Not made: the weapon rack inside the wreck, Tally's race-or-together choice as a picture, the haze-bank, the far sail.
+Planned 9 shots; all 9 made, 11 pictures, 29 generations (2 pro at 10, 9 pixen at 1; limit 36). Contact sheet `art/raw/book/script-2/contact.png`. Not made: the weapon rack inside the wreck, Tally's race-or-together choice, the haze-bank, the far sail. Every prompt in the manifest is the exact text sent. Counts after review: 4 do not place, 6 check before use, 1 ok.
 
 | Picture | Verdict |
 |---|---|
-| malkhut-arrival-pro-344x192-a | right: terraces in dark brick with lamps, two brass rings at an angle, black high-sterned ships with rams, calm water. Wrong: no eyes on the rings, no stone quay shown. Best |
-| waymark-herald-pro-344x192-a | right: one stone, blank white figure with halo and no face, two boats, city and ring behind. Wrong: only one ring, no gold cord seen, stone bare (letter set by hand) |
-| skiff-built-pixen-a | right: narrow log hull, bandage bindings, filled sail. Wrong: person orange and bald, not grey clay |
-| wreck-pixen-a | do not place: wheelhouse and portholes read as a modern trawler |
-| wreck-pixen-b | right: wooden hull on its side over black rock, snapped mast, grey strips. Wrong: prow outline and four bolts unclear |
-| tally-cave-mouth-a | right: Tally, freckles of light, cave arch. Wrong: brown skin, not red clay |
-| tally-skiffs-b | right: red-clay skin, rope belt, torn tunic, two skiffs. Wrong: freckles faint. Best Tally |
-| cave-room-1-a | right: ribbed walls, shell flakes. Wrong: tunnel shape, lights faint |
-| quay-harbour-board-a | check before use: carved bands of scroll shapes could read as script. Right: blank tile wall, black ship with ram, mixed skin, one grey figure |
-| sailing-map-a | ok as mood. Wrong: cliffs round the mist floor, glow is a brown band |
-| unclaimed-rock-a | ok. Wrong: the edge is sharp, not smudged |
+| malkhut-arrival-pro-344x192-a | check before use: no carved eyes on the rings, no stone quay (missing); terraces, lamps, two angled rings, black ships with rams right. Best |
+| waymark-herald-pro-344x192-a | check before use: only one ring, no gold cord seen, stone bare (letter set by hand); stone, blank Herald with halo, two boats right |
+| skiff-built-pixen-a | do not place: person orange and bald, contradicts the clay-skinned Kindled |
+| wreck-pixen-a | do not place: wheelhouse and portholes, a modern trawler |
+| wreck-pixen-b | check before use: right hull, rock, mast, strips; prow outline and four bolts unclear |
+| tally-cave-mouth-a | do not place: three pale scratched marks on the near gunwale (about x 190-225, y 180-200) read as letter shapes at 8x (lettering rule); skin brown, not red clay |
+| tally-skiffs-b | ok, best Tally: red-clay skin, rope belt, torn tunic; freckles faint |
+| cave-room-1-a | check before use: ribbed walls right; tunnel shape, faint lights |
+| quay-harbour-board-a | check before use: carved bands of scroll shapes could read as script; tiles blank |
+| sailing-map-a | do not place: cliffs and a brown glow band contradict the text |
+| unclaimed-rock-a | check before use: edge sharp, not smudged |
 
-Text gaps for LORE: how the Wheel's eyes look at a distance; the wreck's size and shape (a sailing boat or a ship) and the pale outline; the haze-bank's slow shapes; what the Herald's cord looks like at a distance.
+Text gaps for LORE: how the Wheel's eyes look at a distance; the wreck's size and shape and the pale outline; the haze-bank's slow shapes; what the Herald's cord looks like at a distance.

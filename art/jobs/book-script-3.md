@@ -1,6 +1,6 @@
 # Art job book-script-3: pictures for the book, the first two hours, part 3: Malkhut
 
-Issue #409, session 2026-12-14-1415, ART DIRECTION. Raw PixelLab results, nothing cleaned. Source: `lore-and-setting.md` 14.9 to 14.14. Tools per `book-art-costs.md`. Budget given: 36. Files, manifest (prompts, seeds, job ids, placement): `art/raw/book/script-3/`.
+Issue #409, session 2026-12-14-1415, ART DIRECTION. Raw PixelLab results, nothing cleaned. Source: `lore-and-setting.md` 14.9 to 14.14. Tools per `book-art-costs.md`. Budget given: 36. Files, manifest (exact prompts, parameters, seeds, job ids, placement): `art/raw/book/script-3/`.
 
 | # | Shot | Source | Tool | Generations |
 |---|---|---|---|---|
@@ -16,7 +16,10 @@ Issue #409, session 2026-12-14-1415, ART DIRECTION. Raw PixelLab results, nothin
 
 ## Results
 
-9 shots planned, 9 made, 11 pictures, 11 paid calls, 29 generations (7 of 36 left: the slots, shared, were the limit). Board: `art/raw/book/script-3/contact.png`.
-Best: `hearth-lighting-painting-pro` (the Fountain of Bowls painting right), `registry-iltani`, `lamp-stair-wheel-b`, `wet-house-tabita`.
-One **do not place**: `hearth-lighting-painting-pixen-384x216-b` (the painting is a woman's face with a mouth, and the prompt wrongly said "night"). Not shot: the Herald unfolding its arm as a close view, Tally with a stone, the Recital crowd answering up close.
-Text did not say enough: how big the hearth-speaker is against the hall; Tabita's, Iltani's and the clerks' dress; the Beacon footing's exact size (the picture's ring is large); the Herald's pose.
+9 shots planned, 9 made, 11 pictures, 11 paid calls, **29 generations** (two pro at 10, nine pixen at 1; an earlier version of this file said 28, wrongly). 7 of 36 left: the shared job slots were the limit. Board: `art/raw/book/script-3/contact.png`. Every prompt in the manifest is the exact text sent.
+Placement: 7 ok, 1 check before use, 3 do not place.
+- Best: `hearth-lighting-painting-pro` (the Fountain painting right), `registry-iltani`, `lamp-stair-wheel-b`, `beacon-footing-herald-pro`.
+- **Check before use:** `wet-house-tabita-a`: the sheet on the right-hand desk has three rows of dashes that read as written lines (rows only, no shapes); slabs are blank.
+- **Do not place (contradict the text):** `hearth-lighting-painting-pixen-b` (the painting is a woman's face with a mouth; prompt wrongly said "night"); `lamp-stair-wheel-a` (battlemented castle, tan descending figure); `tally-untying-skiff-a` (ordinary tan skin, not clay). Raw files kept.
+- Not shot: the Herald's arm close up, Tally setting a stone, the Recital crowd answering up close.
+- Text did not say enough: the hearth-speaker's size against the hall; dress of Tabita, Iltani and the clerks; the Beacon footing's size (the ring is large in the picture); the Herald's pose; Kallistos's chart.

@@ -30,12 +30,14 @@ Sources: `docs/design-book/lore-and-setting.md` 16.2 Sparkglass, 16.3 Materials 
 ## Results
 Planned 16 shots; made 16 shots, 25 pictures, **25 generations** (all `create_image_pixen`, 1 each; 19 items at 128x128, 6 scenes at 384x216). Limit 40; 15 left. Balance before 962 (other tasks spend on the same account). Contact sheet `art/raw/book/materials-and-glass/contact.png`; verdict and placement per picture in `manifest.json`.
 
-Best: use-trade b (two cracked grey clay people weighing a glowing bead), use-store b, humming-glass c, twisted-log a, grey-seeds a, ration a, talent a.
+Best (placeable): use-trade b (two cracked grey clay people weighing a glowing bead), use-store b, humming-glass c, twisted-log a, grey-seeds a, ration a, talent a.
 
-Do not place (4): humming-glass a ("thumb-sized" drew a thumbs-up hand), humming-glass b ("almond-sized" drew a nut), deep-glass b ("heart" drew a valentine heart), streaked-stone a (bound slab stack; weak). Check before use: sealed-gin a (tiny emblems on the clay band, no letter shapes seen at 4x), wild-sliver b (invented dark tray), use-harvest a/b (identical twin figures, ordinary tan skin, not clay), use-store a, use-trade a (European merchant faces).
+Do not place (8): humming-glass a ("thumb-sized" drew a thumbs-up hand), humming-glass b ("almond-sized" drew a nut), deep-glass b ("heart" drew a valentine heart), streaked-stone a (bound slab stack; weak), use-harvest a and b (identical twin figures with ordinary tan skin; the text says clay people), use-store a (ordinary skin), use-trade a (European merchant and customer, not clay people). Check before use (2): sealed-gin a (tiny emblems on the clay band, no letter shapes seen at 4x), wild-sliver b (invented dark tray).
 
 Looked at: no picture shows script-like marks.
 
 Not drawn / not said enough (for LORE): the Concord seal's four motifs (tower, bowls, hands, ring) cannot be drawn legibly at 128 px; what a streaked stone's vein looks like on a rough rock (pixen draws a cube); how many pale shoots and what the post looks like; the humming glass's size words fail in pixen ("thumb", "almond" are read as the thing).
 
 Wording lessons: size words that are objects ("thumb", "almond", "heart") win; say "small crystal ... with thin curved rings of faint light". Clay skin in scenes only came out grey when two people face each other close-up (trade b); at field distance it comes out tan.
+
+Prompts: every manifest entry holds the exact prompt sent (copied from the calls); none is "not kept". Parameters: items 128x128 `no_background=true`, `view="low top-down"`, `outline="single color outline"`; scenes 384x216 `no_background=false`, `view="side"`, `detail="highly detailed"`.

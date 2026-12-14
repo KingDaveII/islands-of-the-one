@@ -11,7 +11,9 @@
    "job_id": "d38890c5-b359-45ed-86ea-347629b8acfd",
    "generations_charged": 10,
    "placement": "14.9 The Concord hearth",
-   "verdict": "Best. Painting: figure of eyes, stack of basins, cupped hands, gold cracks; crowd; speaker small at the fire."
+   "verdict": "Best. Painting: figure of eyes, stack of basins, cupped hands, gold cracks; crowd; speaker small at the fire.",
+   "prompt": "scene on a stone square: a hearth-speaker in long fringed robes steps out of a wide open hall mouth where a big fire roars, under a huge flat painted wall above the door: a single gold thread out of bare plaster, a vast figure of eyes with no mouth, a tall stack of ten round basins in three columns joined by thin channels, cupped hands of every skin shade below, gold-filled hairline cracks; a crowd of grey clay statue people with a few faint amber points of light on their cheeks gathers in the square; dark brick Mesopotamian stepped city, warm firelight, pale lavender haze overhead. No text, no letters.",
+   "parameters": "no_background=false, palette dusk clay and brass, 28 colours"
   },
   {
    "file": "beacon-footing-herald-pro-344x192-a.png",
@@ -21,7 +23,9 @@
    "job_id": "bb2a1e4b-2ebc-45a3-bac9-d2f11ec9981c",
    "generations_charged": 10,
    "placement": "14.12 The Beacon's footing",
-   "verdict": "Good. Ring of black stone, masons, clerk, bell tower, blank white-headed figure pointing. Ships have masts (not ziggurat sterns); ring is large not knee-high."
+   "verdict": "Good. Ring of black stone, masons, clerk, bell tower, blank white-headed figure pointing. Ships have masts (not ziggurat sterns); ring is large not knee-high.",
+   "prompt": "scene on a curved stone breakwater: a knee-high ring of new black stone with a rolled top edge, a squat bronze hopper beside it, masons in leather aprons laying stone and trowelling grey mortar, a clerk on an upturned basket; at the harbour mouth beyond stands one tall blank flat stele with a pale smooth featureless white egg-shaped head, one thin arm unfolded pointing at the ring; an open brick bell tower with a bronze bell; broad black ships with high stepped sterns; pale cream and lavender haze overhead, brightest in an even band along the far horizon. No text, no letters.",
+   "parameters": "no_background=false, palette dusk clay and brass, 28 colours"
   },
   {
    "file": "wet-house-tabita-pixen-384x216-a.png",
@@ -30,8 +34,10 @@
    "seed": 409,
    "job_id": "6ed7a520-28d1-4cf9-9bf5-765cfe288e87",
    "generations_charged": 1,
-   "placement": "14.13 The Wet House",
-   "verdict": "Good. Slabs in troughs, hooded archivists, ring and band at table. Check slabs at 4x for marks."
+   "placement": "check before use",
+   "verdict": "Slabs blank, archivists, ring and band right. CHECK BEFORE USE: the sheet on the right-hand desk has three rows of dashes that read as written lines (seen at 5x: rows only, no shapes).",
+   "prompt": "scene inside a whitewashed room dripping from every gutter: racks of blank grey clay slabs, their faces washed smooth, standing in shallow stone troughs of water; hooded archivists in robes copy with reed pens onto wax boards; one woman archivist at a table winds a thin band of wet clay round a ring; cool pale light through a low window; water on the floor. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "registry-iltani-pixen-384x216-a.png",
@@ -41,7 +47,9 @@
    "job_id": "82f9b5b8-6aa1-4e93-87f2-e1c423755760",
    "generations_charged": 1,
    "placement": "14.11 The registry",
-   "verdict": "Very good. Shelves of tablets, grille fire, kilns, Iltani with tablet, two clerks. No seal visible on cord."
+   "verdict": "Very good. Shelves of tablets, grille fire, kilns, Iltani with tablet, two clerks. No seal visible on cord.",
+   "prompt": "scene inside a low wide hot hall: shelves to the roof packed with thousands of palm-sized blank grey clay tablets; a fire roaring behind a bronze grille with glowing vents in the floor; at a long table of black wood under a hanging lamp sits a woman in dark robes with a flat clay tablet in the crook of her arm and a small cylinder on a cord at her chest; clerks either side press sticks into wet clay without looking up; behind a second grille glowing kilns and racks of cooling blank clay tablets. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "reading-boat-kallistos-pixen-384x216-a.png",
@@ -51,7 +59,9 @@
    "job_id": "02e48bcb-5438-4e94-9919-8c316cb7f1da",
    "generations_charged": 1,
    "placement": "14.14 reading-boat",
-   "verdict": "Good. Lens, leaves, lamp, racks. He holds a sheet, not a chart with one dot; boat is a stone-walled cabin."
+   "verdict": "Good. Lens, leaves, lamp, racks. He holds a sheet, not a chart with one dot; boat is a stone-walled cabin.",
+   "prompt": "scene inside a narrow covered boat: the inside of its canvas roof lined with racks of drying blank clay tablets and pinned blank sheets, an oil lamp swinging from the ridge pole; a bearded man sits cross-legged among stacks of loose pale leaves of paper, a round glass lens screwed into one eye, pages tucked into every fold of his robe; he holds out a skin of oiled paper with one small dot at its centre and nothing else; low light through a window, moored beside a stone wall. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "board-of-works-crier-pixen-384x216-a.png",
@@ -61,7 +71,9 @@
    "job_id": "71d249bf-48ae-4694-8f96-cec31bb09b98",
    "generations_charged": 1,
    "placement": "14.10 Board of Works",
-   "verdict": "Good. Tablets on pegs, crier, queue of grey figures. Dashes frieze only; tablets blank; five columns not clear."
+   "verdict": "Good. Tablets on pegs, crier, queue of grey figures. Dashes frieze only; tablets blank; five columns not clear.",
+   "prompt": "scene on a stone quay beside a short tiled roof: a wall of blank fired-clay tablets hanging on bronze pegs in five columns under carved plain pattern headings; a crier in a long robe with a bronze peg raised reads aloud to a small crowd of grey clay statue people; a clerk presses strokes into the biggest tablet; warm light, dark brick city. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "tally-untying-skiff-pixen-384x216-a.png",
@@ -70,8 +82,10 @@
    "seed": 409,
    "job_id": "2021c088-b074-4fa1-acbf-5412a5ee56ee",
    "generations_charged": 1,
-   "placement": "14.14 Tally on the quay (ok but skin is ordinary tan, not clay)",
-   "verdict": "Bandaged skiff right; girl ordinary human; stele is an egg on a post."
+   "placement": "do not place",
+   "verdict": "DO NOT PLACE: contradicts the text: Tally has ordinary tan human skin, not clay (Kindled). Skiff bandages and the stele right; use version b.",
+   "prompt": "one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb, moored at a stone quay; a young girl with grey-ochre clay skin and a few faint amber freckles of light, in plain grey clothes, kneels on the quay untying its rope; behind her a dark brick stone stele with a pale smooth white egg-shaped head at the harbour mouth; pale lavender haze overhead. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "tally-untying-skiff-pixen-384x216-b.png",
@@ -81,7 +95,9 @@
    "job_id": "d6bee349-0d7e-4e3a-8eb7-a6544a2d1507",
    "generations_charged": 1,
    "placement": "14.14 Tally on the quay",
-   "verdict": "Better: cracked clay skin and amber freckles, close-up; skiff mostly out of frame."
+   "verdict": "Better: cracked clay skin and amber freckles, close-up; skiff mostly out of frame.",
+   "prompt": "scene on a stone quay: a young girl whose whole skin of face, neck and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks, in plain grey clothes, kneels untying the rope of one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb; beyond, one tall dark stone stele with a smooth blank white egg-shaped head, no eyes, no nose and no mouth; pale lavender haze overhead. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "lamp-stair-wheel-pixen-384x216-a.png",
@@ -90,8 +106,10 @@
    "seed": 409,
    "job_id": "39a35689-451d-41ab-9733-c1dd6d2a73cf",
    "generations_charged": 1,
-   "placement": "14.9 Lamp Stair (fair)",
-   "verdict": "Wheel overhead, balance, awnings, lamp; battlemented castle, figure descends and is tan not clay."
+   "placement": "do not place",
+   "verdict": "DO NOT PLACE: contradicts the text: battlemented castle walls (not a flat-roofed brick city), the figure descends and has tan skin, not clay. Wheel, balance, awnings and lamp are right.",
+   "prompt": "scene on a long stair of worn stone steps climbing between whitewashed terraces of a dark brick Mesopotamian stepped city, a small oil lamp in a niche every tenth step, striped awnings and a cart-sized bronze balance at one landing, courtyards with looms and washing; a newcomer with grey-ochre clay skin and a few faint amber points of light on the cheeks climbs, looking up at a huge ring inside a tilted ring of pale light hanging overhead in pale lavender haze. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "lamp-stair-wheel-pixen-384x216-b.png",
@@ -101,7 +119,9 @@
    "job_id": "883f6975-d623-4027-ada7-d468c42a1bb7",
    "generations_charged": 1,
    "placement": "14.9 Lamp Stair",
-   "verdict": "Better: flat-roofed brick terraces, lamp, balance, awnings, washing, clay climber from behind with amber lights, ring overhead (single ring)."
+   "verdict": "Better: flat-roofed brick terraces, lamp, balance, awnings, washing, clay climber from behind with amber lights, ring overhead (single ring).",
+   "prompt": "scene on a long stair of worn stone steps climbing up between flat-roofed dark mud-brick terraces with plain square windows, a small oil lamp in a niche every tenth step, striped awnings, a cart-sized bronze balance on a landing, washing hung in courtyards; a newcomer with matte grey-ochre unfired clay skin with hairline cracks and a few faint amber points of light on the cheeks climbs upward seen from behind, looking up at a huge ring inside a tilted ring of pale light overhead in pale lavender haze. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   },
   {
    "file": "hearth-lighting-painting-pixen-384x216-b.png",
@@ -111,7 +131,10 @@
    "job_id": "f29ec7f0-47b3-42ae-ba2f-8e396415c1fd",
    "generations_charged": 1,
    "placement": "do not place",
-   "verdict": "DO NOT PLACE: the painting is a woman's face with eyes, nose and mouth (the figure has no mouth), a pot on the speaker's head; speaker is bearded man. Prompt wrongly used the banned word 'night'."
+   "verdict": "DO NOT PLACE: the painting is a woman's face with eyes, nose and mouth (the figure has no mouth), a pot on the speaker's head; speaker is bearded man. Prompt wrongly used the banned word 'night'.",
+   "prompt": "scene on a stone square at night-fire light: one hearth-speaker in long fringed robes stands before a roaring fire in the open mouth of a brick hall, arms raised, speaking; a crowd of plain grey clay statue people with matte grey-ochre skin stand in rows facing him, mouths open answering together; behind him a huge flat painted wall with a vast figure of eyes and a stack of ten round basins and many gold-filled cracks; pale lavender haze overhead. No text, no letters.",
+   "parameters": "view=side, detail=highly detailed, no_background=false"
   }
- ]
+ ],
+ "note": "Prompts are the exact text sent. Wet-house is 'check before use'; three pictures are 'do not place'."
 }
