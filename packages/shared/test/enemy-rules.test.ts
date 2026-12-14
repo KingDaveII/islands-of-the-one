@@ -22,7 +22,7 @@ describe('the enemy rules', () => {
 
   it('reads every attack of every enemy in the family blocks', () => {
     const attacks = enemyAttacks(defaultTuning);
-    expect(attacks.map((a) => a.path).sort()).toEqual(['husks.nutshell.attack', 'husks.peeling.attack']);
+    expect(attacks.map((a) => a.path).sort()).toEqual(['husks.nutshell.attack', 'husks.peeling.attack', 'unwritten.scratcher.attack']);
     // Every enemy in a family block is read: none is skipped for a missing weight class or attack.
     for (const block of ENEMY_FAMILY_BLOCKS) {
       const enemies = Object.entries((defaultTuning as Record<string, unknown>)[block] as Record<string, unknown>)
@@ -128,7 +128,7 @@ describe('the enemy rules', () => {
       x.husks.peeling.damage = 0;
       x.husks.peeling.attack.startupMs = 50;
     });
-    expect(enemyAttacks(t).map((a) => a.path)).toEqual(['husks.nutshell.attack']);
+    expect(enemyAttacks(t).map((a) => a.path)).toEqual(['husks.nutshell.attack', 'unwritten.scratcher.attack']);
     expect(enemyRuleProblems(t)).toEqual([]);
   });
 });

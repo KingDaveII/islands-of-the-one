@@ -32,6 +32,7 @@ code. Routes are under `/api` (Caddy routes it to the server in staging; Vite pr
 | `POST /api/plots/move`     | `{ plotId, pieceId, col, row, rotation }` (needs a session) | `200` the holding · `400` unknown-plot / blocked · `409` unnamed-plot / faded / not-built ([holding](holding.md) §12) |
 | `POST /api/plots/take-down` | `{ plotId, pieceId }` (needs a session)             | `200` the holding · `400` unknown-plot · `409` unnamed-plot / faded / not-built / store-full ([holding](holding.md) §12) |
 | `POST /api/holding/away/seen` | `{ to }` (ISO 8601; needs a session)             | `204`, the away card dismissed while its `to` still matches ([holding](holding.md) §13)                                |
+| `GET /api/pickups`, `POST /api/pickups/take` | `{ pickupId }` for the Take (needs a session) | `200` `{ gone }` · `200` `{ pickupId, itemId, quantity, gone, inventory }` · `404` no-pickup · `409` already-taken / pack-full ([inventory](inventory.md) "Pickups") |
 | `POST /api/holding/rack/choose` | `{ weaponId }` (needs a session)               | `200` the holding · `409` not-owned / not-ready ([holding](holding.md) §14)                                            |
 
 Errors are `{ error, message }`: `error` a code from `ApiErrorCode`, `message` the player-facing
@@ -43,6 +44,20 @@ no-store`.
 application/json` (`415` otherwise) and an `Origin` whose host is the request's `Host` (`403`
   otherwise). A cross-site form or fetch can't log anyone in or out or create anything. Staging serves
   client and API from one origin; the Vite dev proxy keeps the page's `Host` (`changeOrigin: false`).
+- **The protocol header.** The client names the protocol it speaks on every call: `x-iot-protocol:
+  <PROTOCOL_VERSION>` (`PROTOCOL_HEADER` in `packages/shared/src/protocol.ts`; read with `clientProtocol`, where
+  absent or malformed is 0, an older client). The client's guards refuse unknown fields, and a page stays open
+  across a deploy, so a field added to an answer would make that page read a good answer as "can't reach the
+  server" after the server already acted. A field added to an answer is therefore optional in its type and guard,
+  and sent only to a client whose header is at or past the protocol that added it (first use: `lost` on a run
+  end's items, `RUN_LOST_PROTOCOL` 10, #342; [inventory.md](inventory.md) "Runs"). The other way round (a new page,
+  a server rolled back) the field is missing and the client reads it as its zero. One case is left open on
+  purpose: a server rolled back to before #342 answers a repeated end of a run that the new server already
+  settled with the stored result as it is, `lost` included, whatever the header says, and a protocol-9 page's
+  guard refuses that answer; nothing of value moves (the run was settled once, and the retry changes nothing),
+  the page only shows "can't reach the server" for that run. The header is not an identity
+  and not trusted for anything else: it only picks which shape of the same answer is sent. Request bodies stay
+  as they are: an added request field is still a breaking change.
 - **Rate limits** (`@fastify/rate-limit`, per client IP, in memory): login 10 a minute, register 10
   an hour; `429` rate-limited. Behind Caddy the IP comes from `X-Forwarded-For` (see `trustProxy` in
   `apps/server/src/config.ts`).
@@ -53,6 +68,46 @@ application/json` (`415` otherwise) and an `Origin` whose host is the request's 
   at from many addresses; this can. Unknown usernames count the same way, so the throttle says
   nothing about which exist, and a flood of made-up names can't push a live lock out of memory. A
   success clears the count.
+
+## `GET /health`
+
+The one route outside `/api` (`HEALTH_ROUTE`; Caddy and the dev proxy send it to the server too). No
+session, no body, no rate limit. It asks the database one cheap query (`select 1`) on every request
+and is ok only while that answers (#362):
+
+| Answer | Body                                                                     | When                                                                    |
+| ------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `200`  | `HealthResponse`: `status: "ok"`, `version`, `encounterPicker`, plus `db` and `protocolVersion` | the query answered                               |
+| `503`  | `HealthDownResponse`: `{ "status": "error", "db": "postgres" \| "pglite" }`, `cache-control: no-store` | the query failed, or did not answer within 2 s |
+
+- **Nothing leaks.** The 503's body is those two fields and nothing else: no error text, host,
+  address or connection string. The reason goes to the server's log only.
+- **The timeout** is `HEALTH_DB_TIMEOUT_MS` (2 s, `apps/server/src/health.ts`), below every
+  caller's own: the server image's `HEALTHCHECK` (3 s), the deploy job's `curl` (5 s) and the home
+  server's uptime check (10 s). A database that hangs reads as a 503 to each, not as their timeout.
+- **One query at a time.** While a health query has not settled, later requests wait on that same
+  query (each for its own 2 s) and start no other, however often the route is asked.
+- **A query that never settles is abandoned.** The pool has no connect or query timeout yet (#382),
+  so a `select 1` stuck on a half-open connection neither answers nor fails for minutes. Once a
+  health query is three timeouts old (`HEALTH_DB_ABANDON_TIMEOUTS`, 6 s) the next request stops
+  waiting on it and starts a fresh one. An abandoned query cannot be cancelled and keeps its
+  connection until it settles, so at most three are unsettled at once (`HEALTH_DB_MAX_PINGS`: the
+  one waited on and two abandoned). The worst case: a database that hangs costs the route three
+  pooled connections (of the pool's 10), one more per 6 s at the fastest; and if three queries in a
+  row never settle, `/health` stays 503 until one of them does (the socket's own error).
+- **Callers read "HTTP 200 and `status` is `ok`"** and nothing else of a failure: the deploy job
+  (`curl -f`, then `status == "ok"` and its SHA in `version`), the image's `HEALTHCHECK` and the
+  smoke test (a 2xx), the uptime check (200 and `"status":"ok"` in the body), the client (the
+  `isHealthResponse` guard; a 503 reads as "no answer": no server build in the label, no encounter
+  picker).
+- **Start-up.** The server listens only after its migrations ran (`apps/server/src/main.ts`), so
+  until then `/health` gives no answer at all rather than a 503.
+- **A dropped connection does not end the server.** The pool (`apps/server/src/db/client.ts`)
+  listens for its `error` event, so when Postgres restarts and drops the idle connections the
+  process stays up, `/health` answers 503 while Postgres is away and 200 on the first query that
+  gets through; no restart of the server is needed. Where a health query was left stuck when the
+  database came back, that first query is the one started after it is abandoned: up to 6 s of 503
+  after the stuck query began, then 200 on the next request.
 
 ## The session cookie
 
@@ -116,7 +171,9 @@ from `schema.ts` and drops it.
 
 On load the gate scene asks `GET /api/me`: no session → the account scene (log in / create account),
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
-and a log-out button (Esc, Circle). `apps/client/src/api.ts` is the typed API client.
+and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
+click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
+`apps/client/src/api.ts` is the typed API client.
 
 ### Creation (M2 Task 9)
 

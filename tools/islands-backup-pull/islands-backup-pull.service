@@ -1,0 +1,20 @@
+[Unit]
+Description=Pull Islands database dumps from the VPS (docs/design-book/operations.md, Backups)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=islands-backup
+ExecStart=/usr/local/bin/islands-backup-pull
+# A hung run must never hold the lock: every later run would skip.
+TimeoutStartSec=2h
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# /var/lib/islands-backup (state) and the copies are the only places the unit may write.
+# /var/backups/islands must exist before the first start (the runbook's install step makes it).
+StateDirectory=islands-backup
+StateDirectoryMode=0700
+ReadWritePaths=/var/backups/islands

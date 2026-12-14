@@ -9,7 +9,7 @@ import {
   spriteSheets,
   type SpriteSheet,
 } from '@iot/shared';
-import { autopilot, createRun, stepRun, TURN, type EnemyKind, type EnemyState, type Run } from '@iot/sim';
+import { autopilot, createRun, stepRun, TURN, type EnemyState, type Run } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import {
   BACKPEDAL_OFF_DEG,
@@ -21,6 +21,7 @@ import {
   gaitPose,
   huskFlip,
   huskPose,
+  huskRestAnim,
   isMoving,
   kindledPose,
   loopFrame,
@@ -98,9 +99,11 @@ function newRun(seed: number): Run {
 }
 
 /** The Husk animations a playthrough showed, per kind. */
-type HuskShown = Record<EnemyKind, Set<string>>;
+type HuskShown = Record<'peeling' | 'nutshell', Set<string>>;
 
-const HUSK_SHEETS: Record<EnemyKind, SpriteSheet> = { peeling: PEELING, nutshell: NUTSHELL };
+/** The kinds with a sheet (a kind without one is the engine's stand-in, placeholderEnemy.ts, and has no animations). */
+type SheetKind = 'peeling' | 'nutshell';
+const HUSK_SHEETS: Record<SheetKind, SpriteSheet> = { peeling: PEELING, nutshell: NUTSHELL };
 
 /**
  * Drive a run with the autopilot through the state machine, collecting the
@@ -138,6 +141,8 @@ function playthrough(
     hits.add(pose.name);
     const blink = Math.floor((ms(tick) / 1000) * blinkHz) % 2 === 0;
     for (const h of run.state.enemies) {
+      // Only the kinds with a sheet have poses (these runs are the cave's: Peelings and Nutshells).
+      if (h.kind !== 'peeling' && h.kind !== 'nutshell') throw new Error(`no sheet for "${h.kind}"`);
       const hs = HUSK_SHEETS[h.kind];
       const hit = huskHitAt.get(h.id);
       const regrow = regrowAt.get(h.id);
@@ -840,6 +845,53 @@ describe('the Husk state machine', () => {
     expect(huskFlip(h, false)).toBe(true);
     h.attackDir = deg(45);
     expect(huskFlip(h, true)).toBe(false);
+  });
+
+  it('a non-hostile Husk never shows the telegraph and holds its flip (readability.md §2d)', () => {
+    const run = newRun(4);
+    const s = run.state;
+    const P = run.params;
+    for (const [kind, sheet] of [
+      ['peeling', PEELING],
+      ['nutshell', NUTSHELL],
+    ] as const) {
+      const h = fakeHusk(4, kind);
+      // Made non-hostile in the middle of a wind-up: the sim leaves the action for a tick (longer in hitstop).
+      h.action = 'windup';
+      h.attackDir = deg(180);
+      h.hostile = false;
+      for (const t of [1, P.husks[kind].track + 1, P.husks[kind].startup]) {
+        h.t = t;
+        for (const blink of [true, false]) expect(huskPose(s, P, h, sheet, NO_CLOCKS, blink).anim, kind).toBe('idle');
+      }
+      // The flip it had stays: not by the attack direction, not by a push's slide.
+      expect(huskFlip(h, false)).toBe(false);
+      expect(huskFlip(h, true)).toBe(true);
+      h.action = 'chase';
+      h.vx = -300;
+      expect(huskFlip(h, false)).toBe(false);
+      // A hit still shows its hit frame.
+      expect(huskPose(s, P, h, sheet, { hitMs: 10 }, true).anim, kind).toBe('hit');
+      // Hostile again (the field gone): the telegraph and the turn are back on the same frame.
+      delete h.hostile;
+      h.action = 'windup';
+      h.t = 1;
+      expect(huskPose(s, P, h, sheet, NO_CLOCKS, true).anim, kind).toBe('telegraph');
+      expect(huskFlip(h, false)).toBe(true);
+    }
+  });
+
+  it('rests in idle, or in its chipped frame once a layer is gone (where the stand-down mark sits)', () => {
+    const peeling = fakeHusk(5, 'peeling');
+    expect(huskRestAnim(peeling, PEELING)).toBe('idle');
+    peeling.shell = [0];
+    expect(huskRestAnim(peeling, PEELING)).toBe('chipped');
+    const nutshell = fakeHusk(6, 'nutshell');
+    expect(huskRestAnim(nutshell, NUTSHELL)).toBe('idle');
+    nutshell.shell = [0, 20];
+    expect(huskRestAnim(nutshell, NUTSHELL)).toBe('chipped_outer');
+    nutshell.shell = [0, 0];
+    expect(huskRestAnim(nutshell, NUTSHELL)).toBe('chipped_inner');
   });
 });
 

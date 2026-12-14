@@ -291,6 +291,28 @@ Raiders who scratched out their own Names; the older they are, the more of their
 - Chorister of the Fled: chanting support caster, mouth open, sound rings that erase buffs.
 ```
 
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/unwritten.py`). The Figurehead, a heavy, is drawn from the Lore and the spec, not from the brief above.
+
+![Concept picture (script-drawn, not a shippable sheet): the Scratcher beside the Kindled, large, and its Snatch (the spec gives no ground shape for it).](media/unwritten-scratcher.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Scratcher beside the Kindled, large, and its Snatch (the spec gives no ground shape for it).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Veil-Cutter beside the Kindled, large, and the X of its Cut (100 degrees, 32 px reach, drawn pink).](media/unwritten-veil-cutter.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Veil-Cutter beside the Kindled, large, and the X of its Cut (100 degrees, 32 px reach, drawn pink).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Chorister beside the Kindled, large, and the Unsung ring (96 px, dashed hollow-below, not pink).](media/unwritten-chorister.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Chorister beside the Kindled, large, and the Unsung ring (96 px, dashed hollow-below, not pink).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Figurehead beside the Kindled, large, and its Grab line (56 px, pink); the hold itself is open (#222), not drawn.](media/unwritten-figurehead.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Figurehead beside the Kindled, large, and its Grab line (56 px, pink); the hold itself is open (#222), not drawn.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Blank Captain beside the Kindled, large, and one of its three stroke arcs (110 degrees, 36 px reach, pink).](media/unwritten-blank-captain.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Blank Captain beside the Kindled, large, and one of its three stroke arcs (110 degrees, 36 px reach, pink).*
+
 ### EN-03 The Choirs (construct guardians)
 
 ```
@@ -302,6 +324,24 @@ The Choirs: ancient angelic constructs still guarding the way, holy and terrifyi
 - Malakh (messenger, lowest rank): tall, thin, paper-white and faceless, in long linen girded with a thin gold cord (its only colour), under a plain pale halo disc; arms folded like closed wings over a folded warning in the Choir hand (Enochian, Dee's 1583 letterforms, right to left), whose strokes appear pale gold and then ink black. Heralds that roam dungeons also carry a thin messenger's staff.
 Only "holy, holy, holy" from Isaiah 6:3, never the rest of the verse. Never write the Tetragrammaton or the title read in its place.
 ```
+
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/choirs.py`). The spec gives a weight, not a pixel size, so the heights are the concept's. No letters are drawn (the Choir hand waits on DS-01) and no door or seal (#220 is open).
+
+![Concept picture (script-drawn, not a shippable sheet): the Malakh beside the Kindled, large, and its 48 px wake ring (not pink).](media/choirs-malakh.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Malakh beside the Kindled, large, and its 48 px wake ring (not pink).*
+
+![Concept picture (script-drawn, not a shippable sheet): an Ophan beside the Kindled, its eye states, and a formation's beams.](media/choirs-ophan.png)
+
+*Concept picture (script-drawn, not a shippable sheet): an Ophan beside the Kindled, its eye states, and a formation's beams.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Seraph in its three phases, and the chant ring, Ring of fire and Dive line.](media/choirs-seraph.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Seraph in its three phases, and the chant ring, Ring of fire and Dive line.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Cherub's four faces, and the sword's sweep, the Lion's line, the Eagle's thrown sword and the Ox ring.](media/choirs-cherub.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Cherub's four faces, and the sword's sweep, the Lion's line, the Eagle's thrown sword and the Ox ring.*
 
 ### EN-04 Dream-Spawn
 

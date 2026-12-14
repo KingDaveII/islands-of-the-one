@@ -46,7 +46,7 @@ import {
 } from '../game/buildView.js';
 import { Controls } from '../game/controls.js';
 import { controlsStore } from '../game/controlsStore.js';
-import { buttonsFor, connectedPad, holdingPadPress, MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
+import { buttonsFor, connectedPad, holdingPadPress, MENU_BUTTONS, namePadPress, padEdges, padEdgeState } from '../game/gamepad.js';
 import {
   chipState,
   clockOffset,
@@ -2582,12 +2582,16 @@ export class HoldingScene extends Phaser.Scene {
       if (edges.length > 0 || pushed) this.awayDismiss = true;
       return;
     }
-    if (press === 'back') this.back();
+    if (this.nameScreen) {
+      // The Name screen (#316, #351): Circle or Options closes it, Cross is CONFIRM, Triangle is SLEEP; nothing else
+      // is read here (the Name is typed).
+      const name = namePadPress(edges);
+      if (name === 'back') this.back();
+      else if (name === 'confirm') this.nameScreen.press();
+      else if (name === 'sleep') this.nameScreen.pressSleep();
+    } else if (press === 'back') this.back();
     else if (press === 'use') this.use();
-    else if (this.nameScreen) {
-      // The Name screen (#316): Cross is CONFIRM, its one button for the pad; nothing else is read here.
-      if (confirmed()) this.nameScreen.press();
-    } else if (this.build) this.buildPad(edges, confirmed);
+    else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];
       const sy = Math.abs(axes[1] ?? 0) > 0.5 ? Math.sign(axes[1] ?? 0) : 0;

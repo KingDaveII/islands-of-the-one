@@ -162,6 +162,11 @@ export interface EnemyState {
   leaveIn?: number;
   /** It left the room this tick (`leaveRoom`); the run drops it from the list before the tick ends. */
   left?: true;
+  /**
+   * A Scratcher's one steal is spent (UN-1, docs/design/combat.md §8 "The Unwritten"): its Snatch only hurts from
+   * now on. Absent on every other kind and on a Scratcher that has not stolen.
+   */
+  stole?: true;
 }
 
 export interface ChestState {
@@ -208,6 +213,11 @@ export interface RunStats {
   perfectDodges: number;
   hitsLanded: number;
   damageTaken: number;
+  /**
+   * Sparkglass that left the run with an enemy that got away (a Scratcher that escaped with its steal). Absent until
+   * the first, so a run nothing was stolen from hashes as before.
+   */
+  stolen?: number;
 }
 
 export interface RunState {
@@ -281,6 +291,8 @@ export type SimEvent =
   | { type: 'enemyDeath'; id: number; kind: EnemyKind; x: number; y: number }
   /** `by`: the enemy that spawned it (absent for a wave's enemies). */
   | { type: 'spawn'; id: number; kind: EnemyKind; x: number; y: number; by?: number }
+  /** A thief took `count` of the run's Sparkglass from the Kindled at (x, y) and now carries it (it flees). */
+  | { type: 'steal'; id: number; kind: EnemyKind; x: number; y: number; count: number }
   /** An enemy left the room without dying, taking `carried` Sparkglass with it (not a kill, no drop). */
   | { type: 'enemyLeft'; id: number; kind: EnemyKind; x: number; y: number; carried: number }
   | { type: 'pickup'; x: number; y: number; value: number }

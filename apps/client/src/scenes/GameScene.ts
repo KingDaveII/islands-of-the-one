@@ -2,9 +2,9 @@ import Phaser from 'phaser';
 import { roomTemplates, RUN_MAX_TICKS, runItems, type RunStartResponse } from '@iot/shared';
 import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
-import { promptTarget } from '../game/interact.js';
+import { interactables, promptTarget, type Interactable } from '../game/interact.js';
 import { serverRuns } from '../game/serverRun.js';
-import { Session } from '../game/session.js';
+import { Session, type PlaytestStart } from '../game/session.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { fitUi, fitWorldView, viewInUi, type Rect as ViewRect, type UiFit, type WorldFit } from '../game/view.js';
 import { Palette } from '../palette.js';
@@ -55,6 +55,8 @@ export interface GameData {
   serverRun?: RunStartResponse;
   /** Signed in, why the server refused the run's start (#333): it plays on its own, and the results screen says so. */
   notCounted?: string;
+  /** Playtests only (`window.__iot.startRun`): the autopilot, the speed and the hold the session starts with (#346). */
+  playtest?: PlaytestStart;
 }
 
 export class GameScene extends Phaser.Scene {
@@ -89,6 +91,7 @@ export class GameScene extends Phaser.Scene {
   private serverRun: RunStartResponse | undefined;
   /** Why the server refused this run's start, when it did: the results screen's "Not counted: …" (#333). */
   private notCounted: string | undefined;
+  private playtest: PlaytestStart | undefined;
   /** The input log went to the server (once: at the end of the run, or when the scene shuts down first). */
   private settled = false;
   /** The touch layer (M2 Task 10): the stick, LIGHT, HEAVY, DODGE, the Haul's arc, the item slots, USE and the gear. */
@@ -116,6 +119,7 @@ export class GameScene extends Phaser.Scene {
     this.rooms = data.rooms;
     this.serverRun = data.serverRun;
     this.notCounted = data.notCounted;
+    this.playtest = data.playtest;
     this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
@@ -144,7 +148,7 @@ export class GameScene extends Phaser.Scene {
     const rooms = this.rooms;
     const templates = rooms ? roomTemplates.filter((t) => rooms.includes(t.name)) : roomTemplates;
     const items = this.serverRun ? runItems(this.serverRun.slots) : undefined;
-    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates, items);
+    this.session = new Session(this.seed, this.weapon, this.controls, templates.length ? templates : roomTemplates, items, this.playtest);
     this.world = new WorldRenderer(this, this.worldLayer, juice, () => tuningStore.get().anim);
     this.fx = new Fx(this, this.worldLayer, this.hudLayer, juice, (x, y) => this.toUi(x, y));
     // Words over the world are UI px, placed at their projected world position (readability.md §4).
@@ -379,9 +383,15 @@ export class GameScene extends Phaser.Scene {
         case 'spawn':
           this.fx.ring(e.x / SUB, e.y / SUB, 14, 2, 400, Palette.floorEdge, 1);
           break;
+        case 'steal':
+          // A thief took Sparkglass (UN-1): the loss over the Kindled as the HUD's count drops, slivers flying off it.
+          this.fx.float(e.x / SUB, e.y / SUB - 22, `-${e.count} SPARKGLASS`, 900, Palette.spark);
+          this.fx.burst(e.x / SUB, e.y / SUB, 4 * e.count, Palette.spark, 60, { life: 260 });
+          break;
         case 'enemyLeft':
-          // Gone through an exit (EF-5): the spawn ring played in reverse; its sprite drops with the state. No kind leaves yet.
+          // Gone through an exit (EF-5): the spawn ring played in reverse; its sprite drops with the state.
           this.fx.ring(e.x / SUB, e.y / SUB, 2, 14, 400, Palette.floorEdge, 1);
+          if (e.carried > 0) this.fx.float(e.x / SUB, e.y / SUB - 16, `${e.carried} STOLEN`, 900, Palette.spark);
           break;
         case 'pickup':
           this.fx.burst(e.x / SUB, e.y / SUB, 4, Palette.spark, 50, { life: 220 });
@@ -430,7 +440,7 @@ export class GameScene extends Phaser.Scene {
   private tapAt(x: number, y: number): void {
     const s = this.session.state;
     if (s.context !== 'calm' || !this.prompt.container.visible) return;
-    const target = promptTarget(s, tuningStore.get().juice.promptRangePx * SUB);
+    const target = this.promptNow();
     if (!target) return;
     const at = this.toUi(target.x / SUB, target.y / SUB);
     const reach = this.touch.layout.tapMove + 16;
@@ -438,16 +448,26 @@ export class GameScene extends Phaser.Scene {
   }
 
   /**
+   * The thing the prompt is for right now, or null: the nearest interactable placed in the room being played
+   * (interactables.json, by the room template's name) within the prompt's range, in Calm only. The range is a sim
+   * distance (sim units); only the drawing is in world and UI px.
+   */
+  private promptNow(): Interactable | null {
+    const s = this.session.state;
+    const template = this.session.run.templates[s.room.template];
+    if (!template) return null;
+    return promptTarget(s, tuningStore.get().juice.promptRangePx * SUB, interactables(template.name));
+  }
+
+  /**
    * The interact prompt: the interact glyph and the target's word over the
    * nearest interactable within reach, in Calm only (docs/design/controls.md).
-   * Chests, loot and traces open on contact and never prompt. The targets come
-   * from `interactables()` in game/interact.ts, which lists none yet (the first
-   * is the Glowing Shell pickup), so today this always hides the prompt.
+   * Chests, loot and traces open on contact and never prompt. The word is the
+   * verb of the target's type (TAKE for a Pickup). No placement is shipped
+   * yet, so today this always hides the prompt.
    */
   private updatePrompt(): void {
-    const s = this.session.state;
-    // The range is a sim distance (sim units); only the drawing is in world and UI px.
-    const target = promptTarget(s, tuningStore.get().juice.promptRangePx * SUB);
+    const target = this.promptNow();
     if (!target) {
       this.prompt.setVisible(false);
       return;
@@ -531,7 +551,7 @@ export class GameScene extends Phaser.Scene {
     return { x: x0, y: y0, w: Math.ceil(b.x) - x0, h: Math.ceil(b.y) - y0 };
   }
 
-  /** UI rectangles of the player and the awake hostiles (a HUD panel one is behind is dithered), through the projection. */
+  /** UI rectangles of the player and every enemy that has spawned and still has core, hostile or not (a HUD panel one is behind is dithered), through the projection. */
   private bodyRects(): BodyRect[] {
     const s = this.session.state;
     const rects: BodyRect[] = [];

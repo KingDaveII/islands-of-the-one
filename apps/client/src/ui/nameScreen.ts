@@ -1,5 +1,7 @@
 import type Phaser from 'phaser';
 import { creationData, shapeLetters, SLEEP_TEXT, validateIslandName } from '@iot/shared';
+import { deviceStore } from '../game/activeDevice.js';
+import { MENU_BUTTONS } from '../game/gamepad.js';
 import type { Rect as ViewRect } from '../game/view.js';
 import {
   EMET,
@@ -17,7 +19,9 @@ import { Palette } from '../palette.js';
 import { button, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
 import { FIELD_H, FieldFrame } from '../render/field.js';
+import { glyphs, HintRow } from '../render/hint.js';
 import { plotLetters, type LetterSheet, type LetterState } from '../render/letters.js';
+import { menuGlyph, padFamilyNow } from '../render/menus.js';
 import { body, label, place, type Text } from '../render/text.js';
 import { divider, panel } from '../render/ui.js';
 import { createForm, type DomForm, type UiToCss } from './formFields.js';
@@ -30,6 +34,8 @@ const INNER = W - 2 * PAD;
 const SCALE = 2;
 const TABLET_PAD = 6;
 const TABLET_H = TABLET_PAD * 2 + 8 * SCALE * 2 + 4;
+/** Between SLEEP and the pad's glyph for it (as the start screen's ENCOUNTER row keeps from NEXT). */
+const SLEEP_GLYPH_GAP = 6;
 /** How long a newly cut letter stays ember before it settles lit while typing. */
 const CUT_EMBER_MS = 350;
 
@@ -58,7 +64,9 @@ export interface NameScreenHost {
  * one line. When the Name is accepted each letter flares ember and settles
  * lit, whole frames, no alpha; then the scene closes it. On the pad Cross
  * presses CONFIRM (`press`, #316), which shows the focus frame while the pad
- * is the device; the Name itself is typed (a pad has no letters).
+ * is the device, and Triangle presses SLEEP (`pressSleep`, #351), its glyph
+ * beside the button while the pad is the device; the Name itself is typed
+ * (a pad has no letters).
  */
 export class NameScreen {
   private readonly g: Phaser.GameObjects.Graphics;
@@ -72,6 +80,8 @@ export class NameScreen {
   private readonly confirm: Button;
   private readonly sleep: Button;
   private readonly sleepHint: Text;
+  /** The pad's button for SLEEP (Triangle, #351), right of the button; empty unless the pad is the device. */
+  private readonly sleepGlyph: HintRow;
   private readonly form: DomForm;
   private field: FieldFrame | null = null;
   private placed = '';
@@ -110,6 +120,7 @@ export class NameScreen {
       host.sleep();
     });
     this.sleepHint = body(scene, 0, 0, SLEEP_TEXT.HINT, Palette.uiInkMuted, INNER);
+    this.sleepGlyph = new HintRow(scene, { tint: Palette.uiInk });
     this.form = createForm(
       [
         {
@@ -127,7 +138,7 @@ export class NameScreen {
       },
       () => undefined,
     );
-    const objects = [this.g, this.tablet, this.title, this.bodyText, this.error, this.tabletZone, this.confirm.container, this.sleep.container, this.sleepHint, this.tipG, this.tip];
+    const objects = [this.g, this.tablet, this.title, this.bodyText, this.error, this.tabletZone, this.confirm.container, this.sleep.container, this.sleepGlyph.container, this.sleepHint, this.tipG, this.tip];
     layer.add(objects);
     for (const o of objects) o.setDepth(DEPTH.prompt);
     this.tipG.setDepth(DEPTH.cursor - 1);
@@ -162,6 +173,12 @@ export class NameScreen {
   /** The pad's confirm (Cross, #316): CONFIRM, as its click and Enter in the field are. */
   press(): void {
     this.form.submit();
+  }
+
+  /** The pad's SLEEP (Triangle, #351): as the button's click. Not while a Name is with the server or flaring. */
+  pressSleep(): void {
+    if (this.busy || this.accepted !== null) return;
+    this.host.sleep();
   }
 
   private send(): void {
@@ -213,6 +230,7 @@ export class NameScreen {
     divider(this.g, x + PAD, ly, W - 2 * PAD);
     ly += 1 + 4;
     this.sleep.container.setPosition(x + PAD, ly);
+    this.sleepGlyph.place(x + PAD + this.sleep.width + SLEEP_GLYPH_GAP, ly + 1);
     ly += 15 + 3;
     place(this.sleepHint, x + PAD, ly);
     this.placeTip();
@@ -270,6 +288,7 @@ export class NameScreen {
       this.field.update();
     }
     this.confirm.setFocused(this.accepted === null && this.host.showFocus());
+    this.sleepGlyph.setItems(this.accepted === null && deviceStore.get() === 'gamepad' ? glyphs([menuGlyph(MENU_BUTTONS.sleep)], padFamilyNow()) : []);
     const showTip = this.tipVisible && this.accepted === null;
     this.tipG.setVisible(showTip);
     this.tip.setVisible(showTip);
@@ -277,13 +296,22 @@ export class NameScreen {
   }
 
   /** What the playtests read. */
-  snapshot(): { typed: string; letters: string; error: string; accepted: string | null; tip: boolean } {
-    return { typed: this.typed, letters: this.letters, error: this.error.text, accepted: this.accepted, tip: this.tipVisible };
+  snapshot(): { typed: string; letters: string; error: string; accepted: string | null; tip: boolean; sleepGlyph: boolean } {
+    return {
+      typed: this.typed,
+      letters: this.letters,
+      error: this.error.text,
+      accepted: this.accepted,
+      tip: this.tipVisible,
+      // Whether the pad's glyph for SLEEP is drawn (#351).
+      sleepGlyph: this.sleepGlyph.width > 0,
+    };
   }
 
   destroy(): void {
     this.form.destroy();
     this.field?.destroy();
+    this.sleepGlyph.destroy();
     for (const o of [this.g, this.tablet, this.title, this.bodyText, this.error, this.tabletZone, this.tipG, this.tip, this.sleepHint]) o.destroy();
     this.confirm.container.destroy(true);
     this.sleep.container.destroy(true);

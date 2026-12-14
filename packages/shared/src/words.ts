@@ -3,7 +3,7 @@ import wordsJson from '../data/words.json' with { type: 'json' };
 import { isDrawable } from './accounts.js';
 import { positionsFromText } from './letters.js';
 import { isSafe } from './safe-letters.js';
-import { rawPlotKindIds, shippedFailed } from './shipped.js';
+import { rawPlotKindIds, rawWordIds, shippedFailed } from './shipped.js';
 import { isObject } from './content-checks.js';
 
 /**
@@ -175,14 +175,17 @@ export function validateWordsData(
 /** The plot kind ids a Ground may build (stations.json's `plotKinds`, which holding.ts validates in full). */
 const PLOT_KIND_IDS: readonly string[] = rawPlotKindIds(stationsJson);
 
-function loadWords(): readonly WordDef[] {
-  const result = validateWordsData(wordsJson, PLOT_KIND_IDS);
-  if (!result.ok) return shippedFailed('words.json', result.problems, []);
-  return result.words;
-}
+const LOADED = validateWordsData(wordsJson, PLOT_KIND_IDS);
 
 /** Every word, in words.json order. */
-export const WORDS: readonly WordDef[] = loadWords();
+export const WORDS: readonly WordDef[] = LOADED.ok ? LOADED.words : shippedFailed('words.json', LOADED.problems, []);
+
+/**
+ * The shipped word ids as another file's validator reads them (Kesh's gift,
+ * when kesh.ts loads). The ids of `WORDS`, except while `pnpm content:check`
+ * collects and words.json has problems: then the ids the file still names.
+ */
+export const SHIPPED_WORD_IDS: readonly string[] = LOADED.ok ? LOADED.words.map((word) => word.id) : rawWordIds(wordsJson);
 const WORD_BY_ID: ReadonlyMap<string, WordDef> = new Map(WORDS.map((w) => [w.id, w]));
 
 export function wordDef(id: string): WordDef | undefined {

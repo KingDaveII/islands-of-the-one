@@ -45,6 +45,31 @@
         "docs/screenshots/app-icon/icons.png": "e5e8f2e6e5e731a1e7d931cd970a7efcaafe8177df017ca513029a99cfeb08fa"
       }
     },
+    "art/clean/concepts/choirs.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/choirs.py": "d53759af22960abe4b07ae347410cd9faa0ffd6c23a506ed05abff60e4ce70f3"
+      },
+      "writes": {
+        "docs/design-book/media/choirs-cherub.png": "1e0f584722f3a6a59df762554790b5dbdf53254ecf77be81188e16983fd6a7dc",
+        "docs/design-book/media/choirs-malakh.png": "d6f6fb0e94a499b50bf7700b9451c3e7a41fd4ea37b35f8197b140627cc23c39",
+        "docs/design-book/media/choirs-ophan.png": "42814d2a138e95315b854decb86af166a6d8fb9da154f75ad6b75261b3a4f7af",
+        "docs/design-book/media/choirs-seraph.png": "6d2a32df75a30bb7a2b7b4a427a78929470b1e5c705f2a37c15c54818c00a956"
+      }
+    },
+    "art/clean/concepts/unwritten.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/unwritten.py": "a4f07410410d51cefbd1ebc1fc9a68016095dedad343418b43272d20d202d08b"
+      },
+      "writes": {
+        "docs/design-book/media/unwritten-blank-captain.png": "0c0123583e72c78807b99781b00aa79b0d2119a39d8a181f2a376175ec8d549f",
+        "docs/design-book/media/unwritten-chorister.png": "516308c1dc5825ebc324256c162dd4e133d2972dcf44bbfe5792858a686554bc",
+        "docs/design-book/media/unwritten-figurehead.png": "ff0c9bfad15b29288ea8521ede4aed82fac1c92301e361be7e9f92c7a8d45fe8",
+        "docs/design-book/media/unwritten-scratcher.png": "06316e9310eb1d13fcd2a3912d710865bf7b091342063c825b70adcd49e5c5d6",
+        "docs/design-book/media/unwritten-veil-cutter.png": "fc94642f9611815fff082ff522c2bf53bafc8aaad8cfb9c1fdd4d51478f0ae4a"
+      }
+    },
     "art/clean/controller-glyphs/key_r.py": {
       "reads": {
         "art/clean/controller-glyphs/key_r.py": "c72688e513168dd44223471ecaba365da157693528731e71e0d1e8e74e4bbdf6",

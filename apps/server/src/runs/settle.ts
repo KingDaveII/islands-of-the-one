@@ -1,4 +1,4 @@
-import { isSlotItem, packSlotCount, PACK_SLOTS, type InventoryEntry, type RunSettledItem, type RunSlot } from '@iot/shared';
+import { isSlotItem, packSlotCount, PACK_SLOTS, RUN_LOST_PROTOCOL, type InventoryEntry, type RunSettledItem, type RunSlot } from '@iot/shared';
 import type { ItemSlot } from '@iot/sim';
 
 /**
@@ -108,8 +108,17 @@ export function usedOf(t: Tally): number {
  * Rations brought and eaten are taken. The outcome is already in the tally (`tallyRun`'s `found`).
  */
 export function netChange(t: Tally): number {
-  const uncredited = Math.max(0, t.foundAll - t.found);
-  return t.found - Math.max(0, usedOf(t) - uncredited);
+  return t.found - Math.max(0, usedOf(t) - lostOf(t));
+}
+
+/**
+ * The finds the settle did not credit (U above; the results line's LOST, GAME DESIGN, The Ration, "What the results
+ * screen says"): everything the run's chests held less the credited finds, whole. All of them on a death, those of
+ * chests opened in a fighting room on a left run, the surplus over the per-tide cap on any run. The Rations eaten
+ * do not lessen it: they offset what the pack loses (`netChange`), not what the line says was lost.
+ */
+export function lostOf(t: Tally): number {
+  return Math.max(0, t.foundAll - t.found);
 }
 
 /**
@@ -149,9 +158,19 @@ export function placeChanges(
       toStore = -Math.min(-net + toPack, storeNow.get(t.itemId) ?? 0) || 0;
     }
     storeNow.set(t.itemId, (storeNow.get(t.itemId) ?? 0) + toStore);
-    out.push({ itemId: t.itemId, used: usedOf(t), found: t.found, pack: toPack, store: toStore });
+    out.push({ itemId: t.itemId, used: usedOf(t), found: t.found, pack: toPack, store: toStore, lost: lostOf(t) });
   }
   return out;
+}
+
+/**
+ * A run's settled items as a client of `protocol` reads them (`clientProtocol` of its `PROTOCOL_HEADER`): `lost`
+ * only from `RUN_LOST_PROTOCOL` on. An older client's guard refuses a field it does not know, and the run is
+ * already settled by then, so it gets the answer it was built for. A run settled before `lost` has none to send.
+ */
+export function itemsFor(items: readonly RunSettledItem[], protocol: number): RunSettledItem[] {
+  if (protocol >= RUN_LOST_PROTOCOL) return items.map((it) => ({ ...it }));
+  return items.map(({ itemId, used, found, pack, store }) => ({ itemId, used, found, pack, store }));
 }
 
 /** The profile's slots after a run: a consumable found that no slot holds goes into the first empty one (as the sim put it). */

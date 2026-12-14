@@ -75,6 +75,13 @@ export const Palette = {
   shellCrack: T.hollowBelow,
   core: T.huskCore,
   coreRing: T.hollowDeep,
+  // The Unwritten's stand-in (placeholderEnemy.ts), until ART's sheets: sail and tar, as the family's tokens are named.
+  raiderOutline: T.hollowDeep,
+  raiderBody: T.unwrittenSail,
+  raiderShade: T.unwrittenTar,
+  raiderFace: T.dreamNight,
+  raiderEye: T.hollowLight,
+  raiderBelt: T.sleeperOchre,
   // Sparkglass
   spark: T.sparkAmber,
   sparkDeep: T.sparkEmber,
@@ -111,6 +118,9 @@ export const Palette = {
   healthLow: T.choirFlameDeep,
   poiseFill: T.hollowLavender,
   poiseTrack: T.hollowBelow,
+  /** The stand-down mark over a non-hostile enemy (readability.md §2d): its chevron and its 1 px outline. No signal. */
+  standDown: T.hollowBelow,
+  standDownOutline: T.hollowDeep,
   hurt: T.sparkEmber,
   /** Damage numbers over the world: choir-flame reads 5.6:1 against the text outline, where spark-ember is 4.4:1. */
   hurtInk: T.choirFlame,

@@ -5,7 +5,8 @@ import { isPlace, isStationId, type Place } from './places.js';
 import { isSkill, type Skill } from './skills.js';
 import type { ClayTone } from './sprites.js';
 import { WRIT_LINE_STATES, WRIT_STATES, type WritLineState, type WritState } from './writ.js';
-import { isObject } from './content-checks.js';
+import { isKebabId, isObject } from './content-checks.js';
+import { MAX_INTERACTABLE_ID_LENGTH } from './interactables.js';
 
 /**
  * The HTTP JSON API (docs/design/accounts.md): routes, request and response
@@ -41,6 +42,8 @@ export const ApiRoute = {
   InventorySlot: '/api/inventory/slot',
   RunStart: '/api/run/start',
   RunEnd: '/api/run/end',
+  Pickups: '/api/pickups',
+  PickupTake: '/api/pickups/take',
 } as const;
 export type ApiRoute = (typeof ApiRoute)[keyof typeof ApiRoute];
 
@@ -50,7 +53,7 @@ export const API_PREFIX = '/api';
 /** The server's liveness route, outside the prefix (Caddy and the dev proxy send it to the server too). */
 export const HEALTH_ROUTE = '/health';
 
-/** What GET /health answers when the server is up: among the rest, its build (the deploy's commit SHA, `dev` locally). */
+/** What GET /health answers (HTTP 200) when the server is up and its database answers: among the rest, its build (the deploy's commit SHA, `dev` locally). */
 export interface HealthResponse {
   status: 'ok';
   version: string;
@@ -60,6 +63,15 @@ export interface HealthResponse {
    * true, and never decides it itself; absent (an older server) reads as off.
    */
   encounterPicker?: boolean;
+}
+
+/**
+ * What GET /health answers, with HTTP 503, when the database does not answer one cheap query in time (#362). Nothing
+ * else is in it: no error text, host or address. `db` is the kind of database, as in the ok answer.
+ */
+export interface HealthDownResponse {
+  status: 'error';
+  db: 'postgres' | 'pglite';
 }
 
 /** The httpOnly session cookie; the client never reads it, the server and room auth do. */
@@ -125,6 +137,9 @@ export const ApiErrorCode = {
   // Runs (docs/design/inventory.md "Runs"): a run id that isn't this Kindled's; a log longer than the time since its start.
   NoRun: 'no-run',
   RunTooFast: 'run-too-fast',
+  // Pickups (docs/design/inventory.md "Pickups"): no such pickup where this Kindled is; a pickup whose claim is spent.
+  NoPickup: 'no-pickup',
+  AlreadyTaken: 'already-taken',
 } as const;
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode];
 
@@ -280,6 +295,13 @@ export interface RunSettledItem {
   pack: number;
   /** The store's change: what found didn't fit the pack, or what the pack couldn't cover of the used ones. */
   store: number;
+  /**
+   * The finds the settle did not credit (#342): everything the run's chests held less `found` (all of them on a
+   * death, chests opened in a fighting room on a left run, the surplus over the per-tide cap on any run). Sent only
+   * to a client of `RUN_LOST_PROTOCOL` or later (`PROTOCOL_HEADER`); missing from an older server's answer and from
+   * a run settled before it, where it reads as 0.
+   */
+  lost?: number;
 }
 
 /** The answer to a run end: the server's replay (its status, ticks and state hash) and what it settled. */
@@ -755,12 +777,13 @@ const isNonNegativeIntValue = (value: unknown): value is number => isIntValue(va
 export function isRunSettledItem(value: unknown): value is RunSettledItem {
   return (
     isObject(value) &&
-    hasOnly(value, ['itemId', 'used', 'found', 'pack', 'store']) &&
+    hasOnly(value, ['itemId', 'used', 'found', 'pack', 'store', 'lost']) &&
     typeof value.itemId === 'string' &&
     isNonNegativeIntValue(value.used) &&
     isNonNegativeIntValue(value.found) &&
     isIntValue(value.pack) &&
-    isIntValue(value.store)
+    isIntValue(value.store) &&
+    (value.lost === undefined || isNonNegativeIntValue(value.lost))
   );
 }
 
@@ -1063,6 +1086,63 @@ export function isPlotNameRequest(value: unknown): value is PlotNameRequest {
     'virtue' in value &&
     isStringOrNull(value.virtue)
   );
+}
+
+/**
+ * The body of POST /api/pickups/take: the press of Take on a Pickup
+ * (docs/design/inventory.md "Pickups"). It names the definition
+ * (`interactables.json` `definitions[].id`) and nothing else: the item, the
+ * quantity and who may take it are the server's to look up, and the Kindled
+ * comes from the session cookie.
+ */
+export interface PickupTakeRequest {
+  pickupId: string;
+}
+
+/**
+ * The answer to a Take that gave something: what went into the pack, whether
+ * the thing has now left this Kindled's world (always for `one-per-player`
+ * and `first-come`; for a `shared-pool`, once the pool is empty) and the
+ * inventory after it.
+ */
+export interface PickupTakeResponse {
+  pickupId: string;
+  itemId: string;
+  quantity: number;
+  gone: boolean;
+  inventory: InventoryResponse;
+}
+
+/**
+ * GET /api/pickups: the pickups that are no longer in this Kindled's world
+ * (a `one-per-player` it took, a `first-come` anyone took, a `shared-pool`
+ * run empty), by definition id in interactables.json's order. The client
+ * draws no thing and no prompt for them.
+ */
+export interface PickupsResponse {
+  gone: string[];
+}
+
+/** Shape only: exactly { pickupId }, a kebab-case id no longer than a definition's may be. Whether it names a pickup is the route's. */
+export function isPickupTakeRequest(value: unknown): value is PickupTakeRequest {
+  return isObject(value) && hasOnly(value, ['pickupId']) && isKebabId(value.pickupId) && value.pickupId.length <= MAX_INTERACTABLE_ID_LENGTH;
+}
+
+export function isPickupTakeResponse(value: unknown): value is PickupTakeResponse {
+  return (
+    isObject(value) &&
+    hasOnly(value, ['pickupId', 'itemId', 'quantity', 'gone', 'inventory']) &&
+    isShortString(value.pickupId) &&
+    typeof value.itemId === 'string' &&
+    isIntValue(value.quantity) &&
+    value.quantity > 0 &&
+    typeof value.gone === 'boolean' &&
+    isInventoryResponse(value.inventory)
+  );
+}
+
+export function isPickupsResponse(value: unknown): value is PickupsResponse {
+  return isObject(value) && hasOnly(value, ['gone']) && Array.isArray(value.gone) && value.gone.every(isShortString);
 }
 
 const ERROR_CODES = new Set<string>(Object.values(ApiErrorCode));

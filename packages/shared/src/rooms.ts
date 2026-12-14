@@ -87,6 +87,40 @@ const isPositiveInt = (value: unknown): value is number =>
 const cellText = (col: number, row: number): string => `(${col}, ${row})`;
 
 /**
+ * What can be walked to from a template's player start: a test for a cell,
+ * or null when the template has no single `P`. Walking is over floor (`.`,
+ * `P`, `S`), up, down, left or right, never through a wall, a pillar, a door
+ * or a chest. A solid cell (a door, a chest) counts as reached when a floor
+ * tile beside it is. The room rule 6 and an interactable's placement
+ * (interactables.ts) read the same walk.
+ */
+export function reachFromStart(template: RoomTemplate): ((col: number, row: number) => boolean) | null {
+  const rows = template.tiles.length;
+  const cols = template.tiles[0]?.length ?? 0;
+  const at = (col: number, row: number): string => template.tiles[row]?.[col] ?? '#';
+  const starts: [number, number][] = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (at(c, r) === 'P') starts.push([c, r]);
+  const start = starts.length === 1 ? starts[0] : undefined;
+  if (!start) return null;
+  const open = (c: number, r: number): boolean => ['.', 'P', 'S'].includes(at(c, r));
+  const reached = new Set<number>([start[1] * cols + start[0]]);
+  const stack: [number, number][] = [start];
+  const around = (c: number, r: number): [number, number][] => [
+    [c + 1, r],
+    [c - 1, r],
+    [c, r + 1],
+    [c, r - 1],
+  ];
+  for (let cell = stack.pop(); cell; cell = stack.pop())
+    for (const [c, r] of around(cell[0], cell[1])) {
+      if (c < 0 || r < 0 || c >= cols || r >= rows || !open(c, r) || reached.has(r * cols + c)) continue;
+      reached.add(r * cols + c);
+      stack.push([c, r]);
+    }
+  return (c, r) => (open(c, r) ? reached.has(r * cols + c) : around(c, r).some(([nc, nr]) => reached.has(nr * cols + nc)));
+}
+
+/**
  * The layout problems of one template whose rows are even and use only legend
  * characters: the border, the counts of `P`, `S` and `D`, the doors, what
  * can't be reached from `P`, and the chest clearance. Each is "<what is
@@ -133,24 +167,8 @@ function layoutProblems(template: RoomTemplate): string[] {
   // through a wall, a pillar, a door or a chest). A door or a chest is solid, so it is reached from a floor
   // tile beside it.
   const start = starts.length === 1 ? starts[0] : undefined;
-  if (start) {
-    const open = (c: number, r: number): boolean => ['.', 'P', 'S'].includes(at(c, r));
-    const reached = new Set<number>([start[1] * cols + start[0]]);
-    const stack: [number, number][] = [start];
-    const around = (c: number, r: number): [number, number][] => [
-      [c + 1, r],
-      [c - 1, r],
-      [c, r + 1],
-      [c, r - 1],
-    ];
-    for (let cell = stack.pop(); cell; cell = stack.pop())
-      for (const [c, r] of around(cell[0], cell[1])) {
-        if (c < 0 || r < 0 || c >= cols || r >= rows || !open(c, r) || reached.has(r * cols + c)) continue;
-        reached.add(r * cols + c);
-        stack.push([c, r]);
-      }
-    const isReached = (c: number, r: number): boolean =>
-      open(c, r) ? reached.has(r * cols + c) : around(c, r).some(([nc, nr]) => reached.has(nr * cols + nc));
+  const isReached = reachFromStart(template);
+  if (start && isReached) {
     for (const [ch, what] of [
       ['S', 'spawn point'],
       ['D', 'door cell'],

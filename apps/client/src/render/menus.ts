@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { deviceStore, type Device } from '../game/activeDevice.js';
 import {
   connectedPad,
-  GLYPH_BUTTON,
+  glyphOf,
   MENU_BUTTONS,
   padFamily,
   type PadFamily,
@@ -31,7 +31,7 @@ export function menuCursor(scene: Phaser.Scene): void {
 
 /** The glyph name of a menu button, for hints (standard-mapping index → PlayStation-style name). */
 export function menuGlyph(index: number): string {
-  return Object.entries(GLYPH_BUTTON).find(([, i]) => i === index)?.[0] ?? '';
+  return glyphOf(index);
 }
 
 /** GAME DESIGN's touch line on the results screen (final, M2 Task 10). */

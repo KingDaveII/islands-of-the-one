@@ -1,10 +1,11 @@
 import { brake, moveBody } from './body.js';
 import { enemyParams, stepPush, type Ctx } from './combat.js';
 import { huskAggro, updateHusk } from './husks.js';
+import { shakeLoose, updateUnwritten } from './unwritten.js';
 import { randInt } from './rng.js';
 import { isSolid, tileOf } from './rooms.js';
 import type { EnemyState } from './state.js';
-import type { EnemyKind } from './tuning.js';
+import { ENEMY_FAMILY, type EnemyKind } from './tuning.js';
 
 /**
  * The generic enemy: every kind is one `EnemyState` whose numbers are its
@@ -92,12 +93,14 @@ export function spawnEnemy(ctx: Ctx, by: EnemyState, kind: EnemyKind, x: number,
 /**
  * An enemy leaves the room without dying (EF-5: a thief fleeing through a
  * spawn point), taking what it carries: not a kill, no drop, its Sparkglass
- * gone with it. It is out of the list before the tick ends, so it no longer
- * holds the room or the door. Nothing happens to a dead enemy.
+ * gone with it and counted in `stats.stolen` (absent until the first). It is
+ * out of the list before the tick ends, so it no longer holds the room or the
+ * door. Nothing happens to a dead enemy.
  */
 export function leaveRoom(ctx: Ctx, e: EnemyState): void {
   if (e.core <= 0 || e.left) return;
   const carried = e.carried ?? 0;
+  if (carried > 0) ctx.s.stats.stolen = (ctx.s.stats.stolen ?? 0) + carried;
   if (e.carried !== undefined) delete e.carried;
   if (e.leaveIn !== undefined) delete e.leaveIn;
   e.left = true;
@@ -156,8 +159,12 @@ function stand(ctx: Ctx, e: EnemyState): void {
  * One tick of an enemy: its leave clock, then its family's state machine. A
  * non-hostile enemy stands (`stand`): no family has a non-hostile behaviour
  * yet; the first that does (a delivering Malakh walking, CH-1) routes it here.
+ * An Unwritten thief staggered since its last update drops what it carries
+ * before the leave clock runs, so a stagger on its last tick still saves the
+ * glass.
  */
 export function updateEnemy(ctx: Ctx, e: EnemyState): void {
+  if (ENEMY_FAMILY[e.kind] === 'unwritten') shakeLoose(ctx, e);
   if (e.leaveIn !== undefined && --e.leaveIn <= 0) {
     leaveRoom(ctx, e);
     return;
@@ -171,9 +178,12 @@ export function updateEnemy(ctx: Ctx, e: EnemyState): void {
     case 'husk':
       updateHusk(ctx, e);
       break;
+    case 'unwritten':
+      updateUnwritten(ctx, e);
+      break;
     default:
-      // No kind of the other families exists yet; each family's first task
-      // brings its state machine. Until then such an enemy stands.
+      // No kind of the Choirs or the Dream-Spawn exists yet; each family's first
+      // task brings its state machine. Until then such an enemy stands.
       stand(ctx, e);
   }
 }

@@ -107,6 +107,14 @@ function threat(s: RunState, P: Params, h: EnemyState): boolean {
       const nu = P.husks.nutshell;
       return h.action === 'windup' && nu.startup - h.t <= 2 && d <= nu.slamRadius + nu.slamOffset + P.player.radius;
     }
+    case 'scratcher': {
+      // The Snatch is the Peeling's lunge pattern: dodge as it is about to connect.
+      const sc = P.unwritten?.scratcher;
+      if (!sc) return false;
+      const reach = P.player.radius + sc.radius + sc.hitPad;
+      if (h.action === 'attack' && !h.attackHit) return d <= reach + sc.lungeSpeed * 2;
+      return h.action === 'windup' && sc.startup - h.t <= 0 && d <= reach + sc.lungeSpeed;
+    }
   }
 }
 

@@ -1,0 +1,16 @@
+[Unit]
+Description=Staging uptime and disk check (docs/design-book/operations.md, Monitoring)
+
+[Service]
+Type=oneshot
+User=islands-uptime
+ExecStart=/usr/local/bin/islands-uptime
+# A hung run must never hold the lock: every later run would skip in silence.
+TimeoutStartSec=120
+# /var/lib/islands-uptime, the one place the unit may write (ProtectSystem=strict makes the rest read-only).
+StateDirectory=islands-uptime
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

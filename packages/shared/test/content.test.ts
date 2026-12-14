@@ -21,6 +21,7 @@ import {
   unsafeLetters,
   type ContentFile,
 } from '../src/index.js';
+import * as index from '../src/index.js';
 
 /**
  * The content check (docs/design/content.md): the registry of every file in
@@ -76,6 +77,102 @@ describe('the content registry (CONTENT_FILES)', () => {
     expect(was).not.toBe(kind.id);
     // Without a stations.json in the set, the shipped plot kinds stand in.
     expect(checkContent(new Map([['words.json', read.parsed.get('words.json')]]))).toEqual([{ file: 'words.json', problems: [] }]);
+  });
+
+  it("checks the files that name items against the set's own items.json, not the shipped items (#338)", () => {
+    const named = ['stations.json', 'pieces.json', 'inventory.json', 'writ.json', 'scaffold.json', 'kesh.json'];
+    const read = readDataFiles(DATA_DIR, ['items.json', 'words.json', ...named]);
+    expect(read.problems).toEqual([]);
+    const problemsOf = (set: Map<string, unknown>, file: string): string[] => checkContent(set).find((r) => r.file === file)?.problems ?? ['not in the set'];
+    // A set whose items.json has other ids and no Sling (the weapons keep theirs: tuning.json names them): every file that names an item says so.
+    const items = JSON.parse(JSON.stringify(read.parsed.get('items.json'))) as { items: { id: string; kind: string }[] };
+    items.items = items.items.filter((item) => item.id !== 'sling');
+    for (const item of items.items) if (item.kind !== 'weapon') item.id = `fixture-${item.id}`;
+    expect(checkContent(new Map([['items.json', items]]))[0]?.problems.filter((p) => !p.includes('item-icons'))).toEqual([]);
+    const renamed = new Map(read.parsed).set('items.json', items);
+    expect(problemsOf(renamed, 'stations.json').some((p) => p.includes('must be an item of items.json'))).toBe(true);
+    expect(problemsOf(renamed, 'pieces.json').some((p) => p.includes('itemId must be an item of items.json'))).toBe(true);
+    expect(problemsOf(renamed, 'inventory.json')).toEqual(['consumables: ration is not a consumable item']);
+    expect(problemsOf(renamed, 'writ.json').some((p) => p.startsWith('feeds: unknown item '))).toBe(true);
+    expect(problemsOf(renamed, 'scaffold.json')).toEqual([]);
+    expect(problemsOf(new Map(renamed).set('scaffold.json', { m2Scaffold: false, kit: ['sling'] }), 'scaffold.json')).toEqual([
+      'kit must be a list of weapon item ids (items.json, kind weapon)',
+    ]);
+    expect(problemsOf(renamed, 'kesh.json')).toEqual(['gifts.seeds must be { itemId (items.json), quantity (a positive integer) }']);
+    // And an item only the set has is one its files may name: the shipped items would refuse it.
+    const writ = JSON.parse(JSON.stringify(read.parsed.get('writ.json'))) as { feeds: Record<string, number> };
+    writ.feeds['fixture-wild-sliver'] = 1;
+    expect(problemsOf(new Map(read.parsed).set('writ.json', writ), 'writ.json')).toEqual(['feeds: unknown item fixture-wild-sliver (see items.json)']);
+    const both = JSON.parse(JSON.stringify(read.parsed.get('items.json'))) as { items: { id: string }[] };
+    const first = both.items.find((item) => item.id === 'wild-sliver');
+    if (!first) throw new Error('no wild-sliver');
+    both.items.push({ ...first, id: 'fixture-wild-sliver' });
+    expect(problemsOf(new Map(read.parsed).set('writ.json', writ).set('items.json', both), 'writ.json')).toEqual([]);
+    // Without an items.json in the set, the shipped items stand in.
+    for (const file of named) expect(problemsOf(new Map([[file, read.parsed.get(file)]]), file), file).toEqual([]);
+  });
+
+  it("checks Kesh's gift against the set's own words.json (#338)", () => {
+    const read = readDataFiles(DATA_DIR, ['words.json', 'kesh.json']);
+    const words = JSON.parse(JSON.stringify(read.parsed.get('words.json'))) as { words: { id: string }[] };
+    const gift = (read.parsed.get('kesh.json') as { gifts: { word: string } }).gifts.word;
+    const word = words.words.find((w) => w.id === gift);
+    if (!word) throw new Error('no gift word');
+    word.id = 'fixture-word';
+    const kesh = checkContent(new Map<string, unknown>([['kesh.json', read.parsed.get('kesh.json')], ['words.json', words]])).find((r) => r.file === 'kesh.json');
+    expect(kesh?.problems).toEqual(['gifts.word must be a word of words.json']);
+  });
+
+  it("checks a set against the ids its own broken file still names, before the shipped ids (--dir, #361)", () => {
+    const read = readDataFiles(DATA_DIR, ['items.json', 'words.json', 'stations.json', 'writ.json', 'kesh.json']);
+    expect(read.problems).toEqual([]);
+    const problemsOf = (set: Map<string, unknown>, file: string): string[] => checkContent(set).find((r) => r.file === file)?.problems ?? ['not in the set'];
+    const copyOf = (file: string): unknown => JSON.parse(JSON.stringify(read.parsed.get(file)));
+    // items.json: an item only the set has, and one bad entry that breaks the file. The Writ may name the set's item; the shipped items would refuse it.
+    const items = copyOf('items.json') as { items: Record<string, unknown>[] };
+    const sliver = items.items.find((item) => item.id === 'wild-sliver');
+    if (!sliver) throw new Error('no wild-sliver');
+    items.items.push({ ...sliver, id: 'fixture-wild-sliver' }, { id: 'Not Kebab' });
+    const writ = copyOf('writ.json') as { feeds: Record<string, number> };
+    writ.feeds['fixture-wild-sliver'] = 1;
+    const brokenItems = new Map(read.parsed).set('items.json', items).set('writ.json', writ);
+    expect(problemsOf(brokenItems, 'items.json').filter((p) => !p.includes('item-icons'))).not.toEqual([]);
+    expect(problemsOf(brokenItems, 'writ.json')).toEqual([]);
+    // And an id the broken file no longer names is unknown, though the shipped items have it.
+    items.items = items.items.filter((item) => item.id !== 'wild-sliver');
+    expect(problemsOf(brokenItems, 'writ.json')).toEqual(['feeds: unknown item wild-sliver (see items.json)']);
+    // A broken file that names no id at all leaves the shipped ids to stand in.
+    expect(problemsOf(new Map(read.parsed).set('items.json', { items: 'none' }), 'writ.json')).toEqual([]);
+
+    // words.json: Kesh's gift is read from the set's broken words.json.
+    const words = copyOf('words.json') as { words: Record<string, unknown>[] };
+    const gift = (read.parsed.get('kesh.json') as { gifts: { word: string } }).gifts.word;
+    const word = words.words.find((w) => w.id === gift);
+    if (!word) throw new Error('no gift word');
+    word.id = 'fixture-word';
+    words.words.push({ id: 'Not Kebab' });
+    const brokenWords = new Map(read.parsed).set('words.json', words);
+    expect(problemsOf(brokenWords, 'words.json')).not.toEqual([]);
+    expect(problemsOf(brokenWords, 'kesh.json')).toEqual(['gifts.word must be a word of words.json']);
+
+    // stations.json: a word's plot kind is read from the set's broken stations.json.
+    const stations = copyOf('stations.json') as { plotKinds: Record<string, unknown>[] };
+    const kind = stations.plotKinds[0];
+    if (!kind) throw new Error('no plot kind');
+    kind.id = 'orchard-of-the-fixture';
+    stations.plotKinds.push({ id: 'Not Kebab' });
+    const brokenStations = new Map(read.parsed).set('stations.json', stations);
+    expect(problemsOf(brokenStations, 'stations.json')).not.toEqual([]);
+    expect(problemsOf(brokenStations, 'words.json').some((p) => p.includes('a Ground builds a plot kind of stations.json'))).toBe(true);
+  });
+});
+
+describe("the package index and the check's own tools (src/shipped.ts)", () => {
+  it('does not export what turns the collecting on, or the raw readers of a broken file (#361)', () => {
+    for (const name of ['collectShippedProblems', 'shippedProblems', 'shippedFailed', 'rawItemRefs', 'rawWordIds', 'rawPlotKindIds']) expect(index, name).not.toHaveProperty(name);
+    // Left in on purpose: read-only views of the shipped ids and a guard, which the validators' default arguments use.
+    expect(index.SHIPPED_ITEM_REFS).toBe(index.ITEMS);
+    expect(index.SHIPPED_WORD_IDS).toEqual(index.WORDS.map((word) => word.id));
   });
 });
 
@@ -142,9 +239,9 @@ describe('pnpm content:check (runContentCheck)', () => {
     expect(result.summary).toBe('content:check: 4 problems in 4 files (1 checked, 1 out of scope)');
   });
 
-  it('is wired as the root script content:check, through tsx with the source condition', () => {
+  it('is wired as the root script content:check, through tsx with the source condition (-C, not --filter: no stray line on a failing run)', () => {
     const root = JSON.parse(readFileSync(new URL('../../../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> };
-    expect(root.scripts['content:check']).toBe('pnpm --filter @iot/shared exec tsx --conditions=source cli/content-check.ts');
+    expect(root.scripts['content:check']).toBe('pnpm -C packages/shared exec tsx --conditions=source cli/content-check.ts');
   });
 });
 

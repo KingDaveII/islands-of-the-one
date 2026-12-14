@@ -34,6 +34,13 @@ export interface DbOptions {
 export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
   if (options.url) {
     const pool = new pg.Pool({ connectionString: options.url });
+    // An idle pooled connection that the database drops (a Postgres restart) emits 'error' on the pool; with no
+    // listener Node would end the process. The pool has already discarded that connection and opens a new one on the
+    // next query, so the server stays up and /health says not-ok until the database is back (#362). Only the error's
+    // code goes to the log.
+    pool.on('error', (err: Error & { code?: string }) => {
+      console.error(`db: an idle connection was lost (${err.code ?? err.name})`);
+    });
     const db = drizzleNodePg(pool, { schema });
     return {
       db,

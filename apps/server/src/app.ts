@@ -2,12 +2,21 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import { createNodeMatchmakingMiddleware, matchMaker, Server as GameServer } from '@colyseus/core';
 import { setTransport } from '@colyseus/core/Transport';
 import { WebSocketTransport } from '@colyseus/ws-transport';
-import { API_PREFIX, HEALTH_ROUTE, PROTOCOL_VERSION, RoomName, type HealthResponse } from '@iot/shared';
+import {
+  API_PREFIX,
+  HEALTH_ROUTE,
+  PROTOCOL_VERSION,
+  RoomName,
+  type HealthDownResponse,
+  type HealthResponse,
+  type InteractablesData,
+} from '@iot/shared';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { apiRoutes, DEFAULT_RATE_LIMITS, type ApiOptions } from './api/routes.js';
 import type { Clock } from './auth/sessions.js';
 import { DEFAULT_LOGIN_THROTTLE } from './auth/throttle.js';
 import type { DbHandle } from './db/client.js';
+import { createDbProbe, HEALTH_DB_TIMEOUT_MS } from './health.js';
 import { TestRoom } from './rooms/TestRoom.js';
 
 export interface AppOptions {
@@ -31,6 +40,10 @@ export interface AppOptions {
   playtestRuns?: boolean;
   /** The encounter picker: a run start may name a non-default encounter, and /health says so (see Config.encounterPicker; off unless set). */
   encounterPicker?: boolean;
+  /** The interactables the pickup routes read (tests feed fixtures; default the shipped interactables.json). */
+  interactables?: InteractablesData;
+  /** How long /health waits for the database before it answers 503 (tests lower it; default HEALTH_DB_TIMEOUT_MS). */
+  healthTimeoutMs?: number;
 }
 
 export interface App {
@@ -57,6 +70,8 @@ export async function createApp({
   now = () => new Date(),
   playtestRuns = false,
   encounterPicker = false,
+  interactables,
+  healthTimeoutMs = HEALTH_DB_TIMEOUT_MS,
 }: AppOptions): Promise<App> {
   const matchmaking = createNodeMatchmakingMiddleware();
   const http = Fastify({
@@ -73,9 +88,13 @@ export async function createApp({
       }),
   });
 
+  // Ok only while the database answers one cheap query in time (#362). The deploy job, the image's
+  // HEALTHCHECK, the smoke test and the home server's uptime check all read "200 and status ok";
+  // anything else is a 503 whose body says nothing about why (the reason goes to the log).
+  const probeDb = createDbProbe(() => db.ping(), healthTimeoutMs);
   http.get(HEALTH_ROUTE, async (_req, reply) => {
-    try {
-      await db.ping();
+    const probe = await probeDb();
+    if (probe.ok) {
       // The client reads the build and the encounter picker's switch from here (signed in or not).
       const body: HealthResponse & { db: string; protocolVersion: number } = {
         status: 'ok',
@@ -85,10 +104,11 @@ export async function createApp({
         encounterPicker,
       };
       return body;
-    } catch (err) {
-      http.log.error(err, 'health check: database unreachable');
-      return reply.code(503).send({ status: 'error', db: db.kind });
     }
+    if (probe.reason === 'timeout') http.log.error(`health check: the database did not answer within ${healthTimeoutMs} ms`);
+    else http.log.error(probe.error, 'health check: database unreachable');
+    const down: HealthDownResponse = { status: 'error', db: db.kind };
+    return reply.code(503).header('cache-control', 'no-store').send(down);
   });
 
   await http.register(apiRoutes, {
@@ -100,6 +120,7 @@ export async function createApp({
     loginThrottle,
     playtestRuns,
     encounterPicker,
+    ...(interactables ? { interactables } : {}),
   });
 
   const transport = new WebSocketTransport();

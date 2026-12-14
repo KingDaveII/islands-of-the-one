@@ -56,12 +56,28 @@ describe('data/script/guestbook.json', () => {
     expect(`${entry.body} ${entry.signature}`).toBe(
       "I was an old field. I kept my name warm by saying it. It helped, a little. Everyone I was waiting for had gone quiet, and the quiet had edges. I'd like to thank whoever came back. - the one who was the Old field",
     );
-    // A plot with no Virtue: "I was a {ground}.", and it signs Field.
+    // A plot with no Virtue: "I was {a|an} {ground}.", and it signs Field.
     const bare = { id: 'plot-1', kind: 'field', virtue: null };
     expect(fadedPlotEntry({ kind: 'field', virtue: null, keeping: 2, waiting: 2, book: 'own', label: plotLabel(bare, [bare]) })).toEqual({
       body: "I was a field. I counted my own rows in the dark. Most of them held. The haze came in the way a tide does, slowly, and nobody told me to leave. I'd like to thank whoever came back.",
       signature: '- the one who was the Field',
     });
+  });
+
+  it('the bare opening takes its article from the Ground: "a" before every Ground there is, "an" before a vowel (#347)', () => {
+    expect(GUESTBOOK.faded.openingBare.text).toBe('I was {a|an} {ground}.');
+    const bare = { virtue: null, keeping: 0, waiting: 0, book: 'own' } as const;
+    // No Ground starts with a vowel today, so each one reads "I was a ...", as it did before the article was a choice.
+    expect(PLOT_KINDS.length).toBeGreaterThan(0);
+    for (const kind of PLOT_KINDS) {
+      const { body } = fadedPlotEntry({ ...bare, kind: kind.id, label: kind.name });
+      expect(body.startsWith(`I was a ${kind.name.toLowerCase()}. `), kind.id).toBe(true);
+    }
+    // A Ground that does (a fixture: none is planned) reads "an", bare and with an epithet that starts with a consonant.
+    const refs: ScriptRefs = { items: ITEMS, words: [{ id: 'yashan', epithet: 'Old' }, { id: 'tov', epithet: 'Good' }], plotKinds: [{ id: 'orchard', name: 'Orchard' }] };
+    expect(fadedPlotEntry({ ...bare, kind: 'orchard', label: 'Orchard' }, GUESTBOOK, refs).body.startsWith('I was an orchard. ')).toBe(true);
+    expect(fadedPlotEntry({ ...bare, kind: 'orchard', virtue: 'tov', label: 'Good orchard' }, GUESTBOOK, refs).body.startsWith('I was a good orchard. ')).toBe(true);
+    expect(problemsOf(guestbookJson, refs)).toEqual([]);
   });
 
   it('builds every combination, and none runs over 360 characters before the signature', () => {
@@ -155,7 +171,7 @@ describe('validateGuestbookData refuses an edit that breaks it', () => {
       "faded.signatureOwn: the game doesn't fill {name} in this line (it fills {label} here); take it out, or ask MAIN to fill it here (lead-dev)",
     ]);
     expect(problemsOf(withFaded('keeping', [{ who: 'faded', text: 'I kept ☃.' }]))).toEqual(['faded.keeping[0]: the fonts can\'t draw "☃"; don\'t change the text, flag it to LORE']);
-    expect(problemsOf(withFaded('openingBare', { who: 'youth', text: 'I was a {ground}.' }))).toEqual(['faded.openingBare: who must be one of faded']);
+    expect(problemsOf(withFaded('openingBare', { who: 'youth', text: 'I was {a|an} {ground}.' }))).toEqual(['faded.openingBare: who must be one of faded']);
   });
 
   it('a missing line or pool, an unknown field, slots that are not the code\'s', () => {

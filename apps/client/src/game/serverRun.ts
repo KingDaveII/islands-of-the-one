@@ -32,9 +32,11 @@ const settles = new Map<string, RunEndResponse>();
 
 /**
  * The results screen's Rations line (GAME DESIGN, The Ration, "What the results screen says"):
- * `USED 2  FOUND 1  TO STORE 1`, each part left out when 0, null when nothing moved. FOUND is what the
+ * `USED 2  FOUND 1  LOST 2  TO STORE 1`, each part left out when 0, null when nothing moved. FOUND is what the
  * settle credited (a left run's finds from cleared rooms, under the per-tide cap; none on a death, so
- * a death never shows FOUND); TO STORE the finds that went to the store.
+ * a death never shows FOUND); LOST the finds it did not credit (all of them on a death, a left run's from
+ * fighting rooms, the surplus over the cap), so a death that cost 3 reads `USED 1  LOST 3`; TO STORE the
+ * finds that went to the store. A server from before `lost` (staging rolled back) sends none: no LOST part.
  */
 export function rationLine(items: readonly RunSettledItem[]): string | null {
   const r = items.find((i) => i.itemId === 'ration');
@@ -42,6 +44,7 @@ export function rationLine(items: readonly RunSettledItem[]): string | null {
   const parts: string[] = [];
   if (r.used > 0) parts.push(`USED ${r.used}`);
   if (r.found > 0) parts.push(`FOUND ${r.found}`);
+  if (r.lost !== undefined && r.lost > 0) parts.push(`LOST ${r.lost}`);
   if (r.store > 0) parts.push(`TO STORE ${r.store}`);
   return parts.length > 0 ? parts.join('  ') : null;
 }
@@ -56,29 +59,37 @@ export function logToSend(inputs: readonly number[]): { inputs: number[]; cut: b
 }
 
 /**
- * A run's start the rack refused (#272): the weapon sent isn't on the rack (`not-owned`) or isn't the one taken
- * (`not-taken`). The run does not play: the start screen shows the line and stays.
+ * A run's start the server refused (GAME DESIGN, Controls → Menu screens; #272, #351): it answered with a code and a
+ * line (the rack's `not-owned` / `not-taken`, the encounter picker being off, the rate limit, a session that ended).
+ * The run does not play: the start screen shows the line and stays. `rack` says the rack refused the weapon, so the
+ * screen reads the rack again and the next START RUN takes the weapon taken.
  */
-export interface RackRefusal {
+export interface StartRefusal {
   refused: string;
+  rack: boolean;
 }
 
 /**
- * A run's start refused for any other reason (the encounter picker turned off under an open page, the rate limit, the
- * server away; #333): the run plays on its own and settles nothing, and the results screen says why ("Not counted: …"),
- * as it does for a refused end. Never only in the console.
+ * A run's start the server never answered (`unreachable`: the network down, or no JSON from the API): the run plays
+ * on its own and settles nothing, and the results screen says why ("Not counted: …", #333), as it does for a refused
+ * end. Never only in the console.
  */
 export interface Uncounted {
   uncounted: string;
 }
 
-/** The codes of a run start's refusal that keep the player on the start screen; any other plays the run on its own. */
+/** The codes of a run start's refusal that come from the rack. */
 const RACK_REFUSALS: ReadonlySet<string> = new Set([ApiErrorCode.NotOwned, ApiErrorCode.NotTaken]);
 
-/** What a run start's answer means for the client: the server's run, a rack refusal, or a run played on its own with the reason. */
-export function beginOutcome(res: { ok: true; value: RunStartResponse } | { ok: false; error: string; message: string }): RunStartResponse | RackRefusal | Uncounted {
+/**
+ * What a run start's answer means for the client: the server's run; a refusal (any answer that is not the run: the
+ * player stays on the start screen with its line, one rule whatever the reason, #351); or, only when the server did
+ * not answer at all, a run played on its own with the reason.
+ */
+export function beginOutcome(res: { ok: true; value: RunStartResponse } | { ok: false; error: string; message: string }): RunStartResponse | StartRefusal | Uncounted {
   if (res.ok) return res.value;
-  return RACK_REFUSALS.has(res.error) ? { refused: res.message } : { uncounted: res.message };
+  if (res.error === 'unreachable') return { uncounted: res.message };
+  return { refused: res.message, rack: RACK_REFUSALS.has(res.error) };
 }
 
 /**
@@ -95,11 +106,11 @@ export function notCountedLine(reason: string): string {
   return `Not counted: ${reason}`;
 }
 
-export function isRackRefusal(value: RunStartResponse | RackRefusal | Uncounted | null): value is RackRefusal {
+export function isRefusal(value: RunStartResponse | StartRefusal | Uncounted | null): value is StartRefusal {
   return value !== null && 'refused' in value;
 }
 
-export function isUncounted(value: RunStartResponse | RackRefusal | Uncounted | null): value is Uncounted {
+export function isUncounted(value: RunStartResponse | StartRefusal | Uncounted | null): value is Uncounted {
   return value !== null && 'uncounted' in value;
 }
 
@@ -112,10 +123,10 @@ function inTurn<T>(job: () => Promise<T>): Promise<T> {
 export const serverRuns = {
   /**
    * Start a run on the server; null when signed out (the run plays on its own, as the M1 run always did); an
-   * Uncounted when the server refused it for a reason that still lets it play (on its own, the results screen
-   * saying why); a RackRefusal when the weapon isn't the one taken from the rack (the run must not play).
+   * Uncounted when the server did not answer (the run plays on its own, the results screen saying why); a
+   * StartRefusal when it answered with a refusal (the run must not play, #351).
    */
-  begin(req: RunStartRequest): Promise<RunStartResponse | RackRefusal | Uncounted | null> {
+  begin(req: RunStartRequest): Promise<RunStartResponse | StartRefusal | Uncounted | null> {
     if (!accountStore.current?.kindled) return Promise.resolve(null);
     return inTurn(async () => {
       const res = await api.runStart(req);

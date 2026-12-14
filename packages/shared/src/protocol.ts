@@ -3,7 +3,23 @@
  * Keep this package dependency-free: plain types and constants only.
  */
 
-export const PROTOCOL_VERSION = 9;
+export const PROTOCOL_VERSION = 10;
+
+/**
+ * The request header in which the client says the protocol it speaks, on every `/api` call (docs/design/accounts.md
+ * "The protocol header"). The client's guards refuse unknown fields, so a field added to an answer is sent only to
+ * a client that says it knows it (`clientProtocol`); a client that sends no header gets the answers of protocol 9.
+ */
+export const PROTOCOL_HEADER = 'x-iot-protocol';
+
+/** The protocol a request's `PROTOCOL_HEADER` names: a whole number of 1 or more, else 0 (absent, malformed, an older client). */
+export function clientProtocol(header: unknown): number {
+  if (typeof header !== 'string' || !/^[1-9][0-9]{0,5}$/.test(header)) return 0;
+  return Number(header);
+}
+
+/** The first protocol whose clients take `lost` on a run's settled items (#342). */
+export const RUN_LOST_PROTOCOL = 10;
 
 export const DEFAULT_SERVER_PORT = 2567;
 

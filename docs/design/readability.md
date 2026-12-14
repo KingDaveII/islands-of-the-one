@@ -198,13 +198,20 @@ A boarding room is a ship's deck; its rail is the room's wall, and it is where t
 
 ## 2d. A non-hostile enemy (ART's answer to #318, 2026-12-12)
 
-An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a delivering Malakh, later an unstruck Glowing Shell) must read at a glance as **"this will not attack"**. The look is the same for every family and holds whatever a family decides it does when struck, and whatever the soft lock does with it (#317, #217, #218 are open and nothing here depends on them). It uses no new sheet, no new token and no signal colour.
+An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a delivering Malakh, later an unstruck Glowing Shell) must read at a glance as **"this will not attack"**. The look is the same for every family and holds whatever a family decides it does when struck, and whatever the soft lock does with it (#317 is decided, see "Soft lock and aim"; #217 and #218 are open and nothing here depends on them). It uses no new sheet, no new token and no signal colour.
 
 **What changes**
 
-1. **The stand-down mark.** A small solid mark floats over the enemy: a **5 × 3 px downward chevron** in `hollow-below` with a 1 px `hollow-deep` outline (7 × 5 with the outline), centred over the sprite's centre line, its bottom row 3 world px above the sprite's top opaque row, on the poise bar's slot. Whole pixels, drawn from `pixelShapes.ts` by `plot` on the world grid, under the damage numbers and above the sprites. It never moves, blinks or fades: a hostile's marks all blink or flash when they mean danger (section 2), so a steady mark is the quiet one. `hollow-below` is 4.8:1 on the pale floor and no signal.
+1. **The stand-down mark.** A small solid mark floats over the enemy: a **5 × 3 px downward chevron** (the V of five pixels: the two arms on the top row, then two, then the point), centred over the sprite's centre line, on the poise bar's slot. Whole pixels, drawn from `pixelShapes.ts` by `plot` on the world grid, under the damage numbers and above the sprites. It never moves relative to its enemy, and never blinks or fades: a hostile's marks all blink or flash when they mean danger (section 2), so a steady mark is the quiet one. No signal colour.
+   - **Colours (ART, #353, after the first pictures).** Fill **`hollow-deep`**, outline **`hollow-dusk`** (the palette names `standDown` and `standDownOutline` swap to `T.hollowDeep` and `T.hollowDusk`). The first version (`hollow-below` fill in a `hollow-deep` outline) was two near-black tones, and the 1 px outline also filled the V's notch, so the mark read as one dark blob, a small heart (`docs/screenshots/340/stand-down-crop.png`). Now the V is the darkest thing on it (about 11:1 on the pale floor), and the outline is the light halo that keeps it readable where the backing is dark (wall tops, `hollow-deep`), where a dark V alone would vanish.
+   - **The notch stays open.** The outline is drawn on the outside of the V only: no outline pixel inside the notch, that is none at x = -1, 0, 1 on the V's top row or the row above it, and none at x = 0 on its middle row (7 of the 23 outline pixels; 16 remain). The floor or wall shows through the notch, which is what makes it a V and not a lump. The overall footprint is unchanged (7 × 5 with the outline, the V 5 × 3).
+   - **Where it sits.** "Bottom row" is the **outline's** bottom row, 3 world px above the sprite's top opaque row. "Top opaque row" is that of the enemy's **resting animation** (`idle`, or its chipped frame once a shell layer is gone), taken once for the whole animation and not read from the current frame: the mark holds still while the body flinches, kneels or walks. It follows the enemy's position (a pushed enemy carries its mark), never its frame.
+   - **When it shows.** Not while the enemy spawns in (`action: 'spawn'`): the mark arrives on the first tick after, as one frame. A non-hostile enemy shows **no stagger marks** either (no poise bar, no lit broken-bar outline), also when its shell is gone or it is `stagger`/`held`.
+   - **Backing.** Over the floor, a wall top or another enemy's pale shell the mark reads (deep V over a light halo or deep wall; the halo carries it on dark, the V on light). The gap of 3 px means the mark does not normally overlap its own sprite; over a **Husk shell** (another enemy standing behind it) the deep V on the pale shell is the best contrast the palette has, so no special case.
+   - **If it still reads as a heart.** The two top-row arms with a notch are what a heart's lobes look like. If David sees a heart on staging after this change, the fallback is a **filled triangle on the same 7 × 5 footprint** (rows of 5, 3 and 1 px), not a bigger mark; it is a new shape, so it waits for his answer on #348.
 2. **No poise bar.** A non-hostile enemy shows no poise bar even if it has taken damage (the bar's "opening for the player" meaning is about a fight it is not in).
 3. **No pink, ever.** A non-hostile enemy never shows the wind-up flash, a ground decal or the Cloud-Husk glint; it has no attack to warn of. Its sprite is the family's own sheet frame (the kneeling or carrying pose is the family sheet's job, [`sprites.md`](sprites.md)); the engine holds its facing and does not turn it toward the player.
+   **A pushed non-hostile enemy** (a struck Nutshell slides) keeps playing its family's `walk` frames while it slides, and that stays: the mark, which follows it, is what says it is not coming for the player, and a separate sliding frame is not worth a sheet row. If playtests read the slide as an approach, the answer is a sprite row for a family (`sprites.md`), not a change to the mark.
 4. **Everything else stays as drawn.** The 1 px `hollow-deep` outline, the grounding shadow, the husk core ring and the hit flash are unchanged: it can still be hit, and a hit must still read as a hit (`signal-hit` white for the usual frames; the mark stays under the flash and does not flash). A non-hostile enemy is not dimmed, tinted or made see-through.
 
 **Forbidden**
@@ -215,7 +222,7 @@ An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a deli
 
 **Turning hostile again** (`setHostile(e, true)`, or a delivering Malakh struck): the mark goes in **one frame**, with no fade and no flash, on the first tick `hostile` is absent. From then on the enemy is drawn as any hostile: the poise bar returns if it has taken damage, and the next thing it shows is its own pink wind-up, which is the only warning the player needs. The mark returns the same way, in one frame, if it is made non-hostile again. A kill or a leave removes it with the body.
 
-**Soft lock and aim.** The look does not decide whether a non-hostile enemy can be locked (#317). If it can, the pad reticle snaps onto it as on any enemy and the mark stays unchanged under the reticle; if it cannot, nothing about the mark changes.
+**Soft lock and aim.** Decided (#317, 2026-12-12, `game-design.md` → Combat → Movement and aim): the soft lock skips non-hostile enemies, so the pad reticle never snaps onto one and nothing about the mark depends on a lock. Free aim at it still works and a hit on it reads as any hit (point 4). The reticle snaps back to it, mark unchanged, the frame it is hostile again.
 
 **Engine proposal for `lead-dev`:** a `standDownMark` shape in `pixelShapes.ts` (the 5 × 3 chevron with its outline) and a read of `EnemyState.hostile` in `world.ts` (see the dev issue). No contract change: `hostile` is already on `EnemyState`.
 
@@ -323,6 +330,20 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   it). A line longer than the width wraps centred to two rows (16 UI px margins), never to a smaller font; a test
   holds every Narrator line in `creation.json` to two rows. It shows only the line the moment calls for
   ([`accounts.md`](accounts.md), Creation) and changes in one frame.
+- **The results screen's Ration line** (ART's answer to #366, 2026-12-14; seen on a real death, `RATIONS  USED 1  LOST 2`,
+  72 UI px beside the 39 px label in the 228 px row, `docs/screenshots/366/`). One row while the line leaves at least
+  12 UI px of air after the label: measured width <= 228 - 39 - 12 = 177 px. Past that it goes to two rows, not
+  smaller type and never a cut: `RATIONS` stays at the left of its row and the whole line, still in `spark-amber` and
+  still right-aligned to the row's right edge, moves to its own row 12 UI px below. The test is the measured width
+  of the drawn line, not a count of parts, so a short line never wraps because it has four parts. Today's chests
+  (4 Rations a run) never reach it; the widest line (`USED n  FOUND n  LOST n  TO STORE n`, about 180 px with one
+  digit, more with two) always does. The second row sits above the "or click to continue" hint with room to spare.
+- **Pad glyphs beside a control** (ART's verdict on #344 and #350, 2026-12-14). A glyph says which button reaches a
+  control that Cross does not already reach; so a focused default (CONFIRM) carries only its focus frame, and a
+  shortcut (SLEEP's Triangle, NEXT's D-pad) carries a glyph, 6 UI px from the control, centred on the control's box
+  (a 1 px offset against the text's cap line is fine). Two D-pad glyphs for left and right must differ: the left
+  one has its left arm filled, the right one its right arm, otherwise they read as one shape twice (this holds in a
+  hint panel too: the "items" and "encounter" pairs). A variable-length name beside a control never moves the glyphs.
 - **Rarity** also shows as tier pips, never by color alone.
 
 ## 5. Start screen
@@ -331,4 +352,7 @@ One weapon per run: the start screen shows the weapon roster as cards. The Hookb
 tier pips, a Tiny5 stat line and its lore below a divider; the other weapons show as locked
 ("???", a lock, no stats). Only an unlocked weapon can be picked, and it can't be swapped mid-run.
 The key hints at the bottom sit on a plain panel sized to them over the shore strip, with the
-Kindled standing beside it on the floor (the ink would be under 2:1 on the floor itself).
+Kindled standing beside it on the floor (the ink would be under 2:1 on the floor itself). The panel keeps at least
+4 UI px of floor between its edge and the Kindled's blade (2026-12-14: with the encounter hint it grew to 1 px from
+the tip), by moving the Kindled left, never by cutting a hint. A refusal line ("No such encounter.") takes the
+weapon note's muted ink and its place.

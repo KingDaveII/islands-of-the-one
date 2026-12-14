@@ -20,7 +20,7 @@
 import { isObject } from './content-checks.js';
 
 /** The top-level blocks of tuning.json that hold enemies. Each family's first sim task adds its block here. */
-export const ENEMY_FAMILY_BLOCKS: readonly string[] = ['husks'];
+export const ENEMY_FAMILY_BLOCKS: readonly string[] = ['husks', 'unwritten'];
 
 /** One attack of one enemy, as the rules see it. */
 export interface EnemyAttackRow {

@@ -103,8 +103,11 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
 - Chart peek and journal are bound in data but do nothing yet. Interact reaches the sim (Calm only)
   but nothing in M1 needs it: chests, loot and traces open on contact with no prompt in both
   contexts. The **interact prompt** (the interact glyph and a word over the target,
-  `juice.promptRangePx`) shows only in Calm, over things that need an interact press; the first is
-  the Glowing Shell pickup in hour two (`apps/client/src/game/interact.ts`).
+  `juice.promptRangePx`) shows only in Calm, over things that need an interact press. Those are
+  data: the placements of `interactables.json` for the room being played, and the word is the verb
+  of the thing's type, in capitals (LOOK, TALK, USE, WORK, BOARD, SIGN, TAKE;
+  `apps/client/src/game/interact.ts`, `content.md` → Interactables). None is placed yet; the first
+  is the Glowing Shell pickup in hour two.
 
 ## 3. Aim and the soft lock
 
@@ -114,6 +117,11 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   `softlock.angleDeg` (15°) for right-stick presets, `softlock.leftStickAngleDeg` (20°) for the
   Left-stick preset, both in `tuning.json`. With no enemy in the angle the aim is just the move
   direction; with no movement the previous aim is kept.
+- The soft lock is offered **hostile enemies only** (GAME DESIGN, #317; [`combat.md`](combat.md) §8,
+  "Spawns, exits and non-hostiles"): a non-hostile enemy never takes the aim or the reticle, however
+  near, and a lock held on one that stands down lets go like a lock on one that is gone. It is
+  offered again the tick it is hostile. Direct aim (right stick, mouse, a dragged touch button) can
+  still point at it. The touch buttons' soft lock (§6) takes the same list, so the same rule holds.
 - The soft lock never touches the **dodge**: a dodge rolls in the raw move direction (the sim's
   rule; aim is only its fallback when standing still).
 - Mouse aim is unchanged and always direct. Which one aims is decided by the **active device** (§5):
@@ -135,11 +143,14 @@ DESIGN, 2026-10-21; `combat.md` §4). Light, dodge and ability presses are buffe
 **One key event, handled once** (#321). Phaser's keyboard manager keeps every DOM key event of a frame in a queue and
 has every scene's keyboard plugin process the whole queue again as each new event arrives; its guard only skips an
 event equal to the one just before it. With more than two key events between two game steps (quick presses, a slow
-frame) the earlier ones were handled again: three quick ArrowDowns moved a menu's focus up to nine rows.
+frame) the earlier ones were handled again: three quick ArrowDowns (six events, downs and ups) ran a menu's
+`keydown` listener eleven times, not three.
 `handleKeyEventsOnce` (`apps/client/src/game/keyQueue.ts`, installed once in `main.ts`) empties that queue in the
 capture phase of each key event, so Phaser queues and processes each event alone. It covers every scene's
 `keydown-…` listeners and `Key` objects; `game/keyQueue.test.ts` runs Phaser's own manager and plugin with and
-without it.
+without it. `main.ts` adds it after Phaser's own listener and relies on the capture phase to run first; Node's
+`EventTarget` does not order listeners by phase, so the smoke test proves that order in Chrome: three presses
+within one frame on the start screen reach a scene's listener three times (`tools/e2e-smoke.mjs`, #346).
 
 ## 5. The active device
 
@@ -165,9 +176,31 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
   (#246; nothing else on that screen reads either, [`accounts.md`](accounts.md) → Creation), the D-pad
   (left/right) steps through choices (the preset on the controls screen; on the start screen the
-  ENCOUNTER row while the server's encounter picker is on, right as its NEXT and left back, #316,
+  ENCOUNTER row while the server's encounter picker is on, right as its NEXT and left back, #316; the
+  two D-pad glyphs flank NEXT, the left one on its left and the right one on its right, 6 px from it, so the
+  place says the direction (ART, #344; #350: at 1× the two cells look alike side by side. The left glyph must
+  clear the widest encounter name by 2 px, tested in `encounterRow.test.ts`; a name too long for that is ART's
+  to solve, the fallback one row with the word BACK before the pair),
   [`combat.md`](combat.md) §9; with the picker off the start screen reads no D-pad. The start screen's
   pad is one function, `startPadPress` in `gamepad.ts`).
+- **The start screen's Left/Right and its hint lines** (GAME DESIGN, Controls → Menu screens; #351). What steps the
+  ENCOUNTER row and what the hint lines say come from one source, `START_STEP` / `startStep(picker)` in `gamepad.ts`,
+  where `picker` is "the row is drawn":
+  - **Keys:** with the row drawn the Right arrow is NEXT and the Left arrow goes back (`startKeyPress`), like the
+    D-pad and the click; with it not drawn the arrows do nothing. The key hint line's second row then reads
+    "< > encounter" after "Shift+Enter run" (`startKeyStepHint`; characters, since the glyph sheet has no arrow-key
+    cells, and short: "Left/Right encounter" makes the line 416 UI px, wider than the screen leaves beside the
+    Kindled on the shore), and leaves it out otherwise. The hint panel never leaves the screen: it is centred on
+    x 282 and moves left just enough to keep 2 px from the right edge (`hintPanelCentre` in `encounterRow.ts`; with
+    this line, 6 px).
+  - **Pad:** the first pad line reads Left/Right as "encounter" while the row is drawn (the two D-pad glyphs the
+    screen reads), and as "items" (the preset's `item1` / `item2` bindings, the run's) while it is not
+    (`startPadStepHint`). Both lines follow the row live: they are rebuilt when it appears and when it goes.
+- **A start the server refuses** (the same ruling; #351) keeps the player on the start screen with the server's line
+  under the weapon's name, and no run plays: the rack's refusals (#272), the picker turned off under an open page
+  (which also takes the ENCOUNTER row away, [`combat.md`](combat.md) §9), the rate limit, a session that ended.
+  Only a start the server never answered (`unreachable`) plays on its own, "Not counted: …" on its results screen
+  (`beginOutcome` in `serverRun.ts`, [`inventory.md`](inventory.md) → Runs).
 
 ## 6. Touch
 
@@ -312,8 +345,11 @@ holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build 
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
 with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
 its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
-focus frame while the pad is the device, and Circle or Options closes the screen. The pad reads nothing else there:
-the Name is typed (a keyboard, or a phone's), and SLEEP on that screen stays a click or a tap. One press has one effect: the Cross that opens a panel does not also press its focus
+focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; not
+while a Name is with the server or flaring), its glyph drawn 6 px right of the button while the pad is the device.
+Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
+`gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
+or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus
 (one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
 whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
 keyboard's E and touch's USE are unchanged.
@@ -325,15 +361,20 @@ the outcrop's panel, then Options twice: the first closes the panel, the second 
 is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
 starts a run.
 
-**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11; #299, #310). Letting go is not
-enough: a double-tap of Options on the holding would leave and then start a run. So for `ui.startGuardMs` (600,
-`controls.json`; a client number, not part of a run's tuning) after the start screen opens, START RUN by press does
-nothing: Shift+Enter, and the pad's Start / Options (one button, standard-mapping 9). A press inside the guard is
-dropped, not queued: nothing starts when the guard ends, and the next press after it starts the run. A click or a
-tap on the START RUN button is never guarded (it is aimed), and neither is anything else on the screen (HOLDING,
-Enter, Cross, the other buttons, and the D-pad on the ENCOUNTER row, #316: a step starts nothing, shows at once and
-the other direction undoes it; no screen that leads here is left by the D-pad). The guard runs from every arrival, whichever screen it came from. The rule above
-stays beside it: a button held on arrival counts only after its release, guard or no guard (`StartGuard` in
+**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11 and widened to LOG OUT 2026-12-12;
+#299, #310, #343). Letting go is not enough: a double-tap of Options on the holding would leave and then start a run,
+and a double-tap of Esc or Circle (both "back" on the holding) would leave and then end the session. So for
+`ui.startGuardMs` (600, `controls.json`; a client number, not part of a run's tuning) after the start screen opens,
+its two guarded presses do nothing: START RUN by Shift+Enter or the pad's Start / Options (one button,
+standard-mapping 9), and LOG OUT by Esc or Circle. A press inside the guard is dropped, not queued: nothing happens
+when the guard ends, and the next press after it counts. A click or a tap on the START RUN or the LOG OUT button is
+never guarded (it is aimed), and neither is anything else on the screen (HOLDING by Enter or Cross, Triangle's
+controls screen, Square's inventory, NEW SEED, and the D-pad on the ENCOUNTER row, #316): each is one press from
+undone, and a step on the row starts nothing, shows at once and the other direction undoes it; no screen that leads
+here is left by the D-pad. The guard runs from every arrival, whichever screen it came from. The rule above stays
+beside it: a button held on arrival counts only after its release, guard or no guard, so a Circle held from the
+holding does nothing when let go inside the guard, and a held Esc's key repeats are not presses. Every key and pad
+press on the screen takes one path, `guardStartPress` (`StartGuard` and `GUARDED_START_PRESSES` in
 `game/startGuard.ts`, tested with a fake clock in `game/startGuard.test.ts`).
 
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,

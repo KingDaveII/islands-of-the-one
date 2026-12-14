@@ -1,31 +1,76 @@
-import type { RunState } from '@iot/sim';
+import { INTERACTABLES, interactableVerb, placementsIn, TILE_SIZE_PX, type InteractableType, type InteractablesData } from '@iot/shared';
+import { SUB, type RunState } from '@iot/sim';
 
 /**
  * The interact prompt (docs/design/controls.md): shown only in Calm, over the
  * nearest thing in reach that needs an interact press. Chests, loot and
- * traces open on contact in both contexts and never prompt. No interactable
- * is listed yet (the first is the Glowing Shell pickup), so `interactables`
- * is empty and the prompt never shows; the code and its test stay so the
- * first interactable only has to be listed here.
+ * traces open on contact in both contexts and never prompt.
+ *
+ * What stands in a room comes from data (packages/shared/data/interactables.json,
+ * docs/design/content.md "Interactables"): `interactables(template)` reads the
+ * placements for the room being played. The client only reads them to draw
+ * the prompt; it decides nothing. What a press gives (a Pickup's item) is the
+ * server's to grant, and no placement is shipped yet, so today the prompt
+ * never shows in a run.
  */
 export interface Interactable {
-  /** World position, sim units. */
+  /** The definition's id (interactables.json). */
+  id: string;
+  type: InteractableType;
+  /** World position, sim units: the centre of the placement's cell. */
   x: number;
   y: number;
-  /** The word next to the glyph ("TAKE", "READ"). */
+  /** The word next to the glyph, the type's verb in capitals ("TAKE", "LOOK"): from the type, never from the data. */
   label: string;
+  /** The thing's tooltip (LORE's line, as written). */
+  tooltip: string;
 }
 
-/** Everything in the room that needs an interact press. Empty for now: the first will be the Glowing Shell pickup. */
-export function interactables(): Interactable[] {
-  return [];
+/** The prompt's word for a type: its verb, in capitals like the holding's USE and TALK. */
+export function promptLabel(type: InteractableType): string {
+  return interactableVerb(type).toUpperCase();
 }
 
 /**
- * The interactable to prompt for: the nearest within `rangeUnits` of the
- * player, in Calm only, while the player is alive. Null otherwise.
+ * The interactables placed in a room template, from `data`: each placement
+ * with its definition, its cell converted to sim units here, once (the
+ * centre of the tile).
  */
-export function promptTarget(s: RunState, rangeUnits: number, targets: readonly Interactable[] = interactables()): Interactable | null {
+export function interactablesFrom(data: InteractablesData, template: string, tileSizePx: number = TILE_SIZE_PX): Interactable[] {
+  return placementsIn(template, data).flatMap((placement) => {
+    const def = data.definitions.find((d) => d.id === placement.id);
+    if (!def) return [];
+    return [
+      {
+        id: def.id,
+        type: def.type,
+        x: (placement.col * tileSizePx + tileSizePx / 2) * SUB,
+        y: (placement.row * tileSizePx + tileSizePx / 2) * SUB,
+        label: promptLabel(def.type),
+        tooltip: def.tooltip.text,
+      },
+    ];
+  });
+}
+
+const shipped = new Map<string, Interactable[]>();
+
+/** Everything in the room template of this name that needs an interact press, from the shipped data (read once per template). */
+export function interactables(template: string): readonly Interactable[] {
+  let list = shipped.get(template);
+  if (!list) {
+    list = interactablesFrom(INTERACTABLES, template);
+    shipped.set(template, list);
+  }
+  return list;
+}
+
+/**
+ * The interactable to prompt for: the nearest of `targets` within
+ * `rangeUnits` of the player, in Calm only, while the player is alive. Null
+ * otherwise.
+ */
+export function promptTarget(s: RunState, rangeUnits: number, targets: readonly Interactable[]): Interactable | null {
   if (s.context !== 'calm' || s.player.action === 'dead') return null;
   let best: { target: Interactable; d: number } | null = null;
   for (const t of targets) {

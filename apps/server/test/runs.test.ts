@@ -10,6 +10,9 @@ import {
   kitRef,
   RACK_TEXT,
   nextFullOfTide,
+  PROTOCOL_HEADER,
+  PROTOCOL_VERSION,
+  RUN_LOST_PROTOCOL,
   RUN_MAX_TICKS,
   RUN_PACE_SLACK_MS,
   runItems,
@@ -41,7 +44,7 @@ import { createDb, type DbHandle } from '../src/db/client.js';
 import { accounts, kindled, runs } from '../src/db/schema.js';
 import { createInventory, type Inventory } from '../src/inventory/index.js';
 import { runRef } from '../src/runs/runs.js';
-import { assignFound, capFinds, netChange, placeChanges, tallyRun, usedOf, type Tally } from '../src/runs/settle.js';
+import { assignFound, capFinds, itemsFor, lostOf, netChange, placeChanges, tallyRun, usedOf, type Tally } from '../src/runs/settle.js';
 
 /**
  * Runs and the consumable slots on in-memory PGlite (docs/design/inventory.md
@@ -65,7 +68,7 @@ const clock = { t: T0 };
 const call = (
   url: string,
   auth: string,
-  { method = 'POST', body, on = app }: { method?: 'GET' | 'POST'; body?: unknown; on?: App } = {},
+  { method = 'POST', body, on = app, protocol }: { method?: 'GET' | 'POST'; body?: unknown; on?: App; protocol?: number } = {},
 ) => {
   const opts: InjectOptions = {
     method,
@@ -74,6 +77,7 @@ const call = (
       host: HOST,
       ...(method === 'POST' ? { origin: ORIGIN, 'content-type': 'application/json' } : {}),
       ...(auth ? { cookie: auth } : {}),
+      ...(protocol !== undefined ? { [PROTOCOL_HEADER]: String(protocol) } : {}),
     },
   };
   if (method === 'POST') opts.payload = JSON.stringify(body ?? {});
@@ -117,8 +121,9 @@ async function start(cookie: string, body: unknown = { seed: SEED, weapon: 'hook
   return json;
 }
 
-async function end(cookie: string, runId: string, inputs: number[]): Promise<RunEndResponse> {
-  const res = await call(ApiRoute.RunEnd, cookie, { body: { runId, inputs } });
+/** End a run. Without `protocol` the request names none, as a page from before the header does (it gets no `lost`). */
+async function end(cookie: string, runId: string, inputs: number[], protocol?: number): Promise<RunEndResponse> {
+  const res = await call(ApiRoute.RunEnd, cookie, { body: { runId, inputs }, ...(protocol !== undefined ? { protocol } : {}) });
   const json: unknown = res.json();
   if (res.statusCode !== 200 || !isRunEndResponse(json)) throw new Error(`run end: ${res.statusCode} ${res.body}`);
   return json;
@@ -293,12 +298,19 @@ describe('a run', () => {
     ]);
     expect(run.state.status).toBe('dead');
     expect(run.state.player.items[0]?.count).toBe(firstChestHolds - 1);
-    const settled = await end(cookie, second.runId, run.record.inputs);
+    const settled = await end(cookie, second.runId, run.record.inputs, PROTOCOL_VERSION);
     expect(settled.status).toBe('dead');
     // Used: the ones brought and one found. Taken: used less the uncredited finds (all of them on a death).
     const used = brought + 1;
     const taken = Math.max(0, used - firstChestHolds);
-    expect(settled.items).toEqual([{ itemId: 'ration', used, found: 0, pack: -taken || 0, store: 0 }]);
+    // Lost (#342): every find of the run, whole; the eaten ones offset what the pack loses, not what was lost.
+    expect(settled.items).toEqual([{ itemId: 'ration', used, found: 0, pack: -taken || 0, store: 0, lost: firstChestHolds }]);
+    // The same end asked again by a page from before `lost` (no protocol header, or an older one): the stored
+    // answer without the field, which that page's guard would refuse.
+    const older = { itemId: 'ration', used, found: 0, pack: -taken || 0, store: 0 };
+    expect((await end(cookie, second.runId, run.record.inputs)).items).toEqual([older]);
+    expect(Object.keys((await end(cookie, second.runId, run.record.inputs, RUN_LOST_PROTOCOL - 1)).items[0] ?? {})).not.toContain('lost');
+    expect((await end(cookie, second.runId, run.record.inputs, RUN_LOST_PROTOCOL)).items).toEqual(settled.items);
     expect(countIn(settled.inventory.pack, 'ration')).toBe(brought - taken);
     expect(countIn(settled.inventory.store, 'ration')).toBe(0);
   }, 60_000);
@@ -452,9 +464,10 @@ describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The
   it('a left run keeps the finds of a chest opened once its room was cleared', async () => {
     const { cookie } = await player();
     const started = await start(cookie);
-    const settled = await end(cookie, started.runId, play(started, clearThenChest).record.inputs);
+    const settled = await end(cookie, started.runId, play(started, clearThenChest).record.inputs, PROTOCOL_VERSION);
     expect(settled.status).toBe('left');
-    expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, pack: firstChestHolds, store: 0 }]);
+    // Nothing lost: `lost` is 0, and the results line is as it was.
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, pack: firstChestHolds, store: 0, lost: 0 }]);
   });
 
   it('credits at most foundPerTide (5) found Rations a tide across runs, and again from the next tide', async () => {
@@ -463,12 +476,19 @@ describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The
     const { cookie } = await player();
     const runOnce = async () => {
       const started = await start(cookie);
-      return (await end(cookie, started.runId, play(started, clearThenChest).record.inputs)).items.find((i) => i.itemId === 'ration');
+      return (await end(cookie, started.runId, play(started, clearThenChest).record.inputs, PROTOCOL_VERSION)).items.find((i) => i.itemId === 'ration');
     };
     const credited: number[] = [];
-    for (let i = 0; i < 4; i++) credited.push((await runOnce())?.found ?? 0);
+    const lost: (number | undefined)[] = [];
+    for (let i = 0; i < 4; i++) {
+      const settled = await runOnce();
+      credited.push(settled?.found ?? 0);
+      lost.push(settled?.lost);
+    }
     // 2 + 2 + 1 (the cap's rest) + 0; the chests still opened every time.
     expect(credited).toEqual([firstChestHolds, firstChestHolds, cap - 2 * firstChestHolds, 0]);
+    // Lost (#342): the surplus over the cap, the rest of each chest.
+    expect(lost).toEqual([0, 0, firstChestHolds - (cap - 2 * firstChestHolds), firstChestHolds]);
     expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap);
     // At the cap, a finished run (the autopilot clears all three rooms, eating when hurt): its finds are all over the
     // cap, so none is credited, and the Rations it ate cancel against them: the pack loses max(0, used - found).
@@ -481,7 +501,7 @@ describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The
     };
     const fullRun = play(full, [{ policy: eating, until: () => false }]);
     expect(fullRun.state.status).toBe('cleared');
-    const fullSettle = (await end(cookie, full.runId, fullRun.record.inputs)).items.find((i) => i.itemId === 'ration');
+    const fullSettle = (await end(cookie, full.runId, fullRun.record.inputs, PROTOCOL_VERSION)).items.find((i) => i.itemId === 'ration');
     // U: everything this run's chests held (all over the cap), read from a replay of its log.
     const again = createRun({ seed: SEED, tuning: TUNING, rooms: [...roomTemplates], weapon: 'hookblade', items: runItems(full.slots) });
     let uncredited = 0;
@@ -491,6 +511,7 @@ describe('what a left run keeps, and the per-tide cap on finds (GAME DESIGN, The
     expect(uncredited).toBeGreaterThan(0);
     expect(used).toBeGreaterThan(0);
     expect(fullSettle?.found).toBe(0);
+    expect(fullSettle?.lost).toBe(uncredited);
     expect(fullSettle?.pack).toBe(-Math.max(0, used - uncredited) || 0);
     expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(cap + (fullSettle?.pack ?? 0));
     // The next tide: the cap is fresh.
@@ -710,14 +731,46 @@ describe('the settle arithmetic', () => {
       { itemId: 'black-stone', quantity: 19 * 50 },
       { itemId: 'ration', quantity: 3 },
     ];
-    expect(placeChanges([tally({ found: 6 })], pack, [])).toEqual([{ itemId: 'ration', used: 0, found: 6, pack: 2, store: 4 }]);
+    expect(placeChanges([tally({ found: 6 })], pack, [])).toEqual([{ itemId: 'ration', used: 0, found: 6, pack: 2, store: 4, lost: 0 }]);
     expect(placeChanges([tally({ start: 5, end: 0 })], [{ itemId: 'ration', quantity: 2 }], [{ itemId: 'ration', quantity: 9 }])).toEqual([
-      { itemId: 'ration', used: 5, found: 0, pack: -2, store: -3 },
+      { itemId: 'ration', used: 5, found: 0, pack: -2, store: -3, lost: 0 },
     ]);
     // Never below zero: what neither place has is not taken.
     expect(placeChanges([tally({ start: 5, end: 0 })], [], [{ itemId: 'ration', quantity: 1 }])).toEqual([
-      { itemId: 'ration', used: 5, found: 0, pack: 0, store: -1 },
+      { itemId: 'ration', used: 5, found: 0, pack: 0, store: -1, lost: 0 },
     ]);
+  });
+
+  it('lost is the finds not credited, whole: a death with 3 finds and 1 eaten is USED 1, LOST 3 (#342)', () => {
+    const chest = { item: 'ration', count: 3, found: 3, roomCleared: true };
+    // A death: all 3 lost, the eaten one offsets nothing of that number and costs the pack nothing.
+    const [dead] = tallyRun([], [{ id: 'ration', count: 2 }], [chest], 'dead');
+    if (!dead) throw new Error('no tally');
+    expect(lostOf(dead)).toBe(3);
+    expect(placeChanges([dead], [], [])).toEqual([{ itemId: 'ration', used: 1, found: 0, pack: 0, store: 0, lost: 3 }]);
+    // GAME DESIGN's own case: bring 5, eat 2, open a chest of 3, die: the pack loses 0, USED 2, LOST 3.
+    const [brought] = tallyRun([{ itemId: 'ration', count: 5 }], [{ id: 'ration', count: 3 }], [{ ...chest, count: 0 }], 'dead');
+    if (!brought) throw new Error('no tally');
+    expect(placeChanges([brought], [{ itemId: 'ration', quantity: 5 }], [])).toEqual([{ itemId: 'ration', used: 2, found: 0, pack: 0, store: 0, lost: 3 }]);
+    // A left run: only the chest opened while its room fought.
+    const [left] = tallyRun([], [{ id: 'ration', count: 3 }], [{ ...chest, found: 2, count: 2, roomCleared: false }, { ...chest, found: 1, count: 1 }], 'left');
+    expect(left && lostOf(left)).toBe(2);
+    // A cleared run over the tide cap: the surplus (3 found, 4 of the 5 already credited this tide).
+    const [capped] = capFinds(tallyRun([], [{ id: 'ration', count: 3 }], [chest], 'cleared'), new Map([['ration', 4]]), () => 5);
+    if (!capped) throw new Error('no tally');
+    expect(placeChanges([capped], [], [])).toEqual([{ itemId: 'ration', used: 0, found: 1, pack: 1, store: 0, lost: 2 }]);
+    // Nothing lost: 0.
+    const [kept] = tallyRun([], [{ id: 'ration', count: 3 }], [chest], 'cleared');
+    expect(kept && lostOf(kept)).toBe(0);
+  });
+
+  it('answers lost only to a client that knows it: an older page gets the items it was built for', () => {
+    const items = [{ itemId: 'ration', used: 1, found: 0, pack: 0, store: 0, lost: 3 }];
+    expect(itemsFor(items, RUN_LOST_PROTOCOL)).toEqual(items);
+    expect(itemsFor(items, RUN_LOST_PROTOCOL - 1)).toEqual([{ itemId: 'ration', used: 1, found: 0, pack: 0, store: 0 }]);
+    expect(Object.keys(itemsFor(items, 0)[0] ?? {})).toEqual(['itemId', 'used', 'found', 'pack', 'store']);
+    // A run settled before `lost` has none to send, to any client.
+    expect(itemsFor([{ itemId: 'ration', used: 1, found: 0, pack: 0, store: 0 }], RUN_LOST_PROTOCOL)).toEqual([{ itemId: 'ration', used: 1, found: 0, pack: 0, store: 0 }]);
   });
 
   it('a found consumable no slot holds goes into the first empty slot', () => {

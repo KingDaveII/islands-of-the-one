@@ -319,6 +319,47 @@ export const runs = pgTable(
   (t) => [index('runs_kindled_id_idx').on(t.kindledId)],
 );
 
+/**
+ * A Pickup's claim spent (docs/design/inventory.md "Pickups"): one row per
+ * Kindled and per definition id of interactables.json (`definitions[].id`,
+ * never a placement: one definition may stand in several cells) for a
+ * `one-per-player` pickup that Kindled has taken. Written in the same
+ * transaction as the grant, only when the grant succeeds, and never given
+ * back. `telling_id` is the Telling it was taken in. Written only by the
+ * pickups module. Migration 0014, expand-only.
+ */
+export const pickupClaims = pgTable(
+  'pickup_claims',
+  {
+    kindledId: uuid('kindled_id')
+      .notNull()
+      .references(() => kindled.id, { onDelete: 'cascade' }),
+    pickupId: text('pickup_id').notNull(),
+    tellingId: text('telling_id').notNull(),
+    takenAt: timestamp('taken_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.kindledId, t.pickupId] })],
+);
+
+/**
+ * How many takes a `first-come` or `shared-pool` pickup has given in one
+ * world (docs/design/inventory.md "Pickups"): one counter per definition id
+ * and world, raised in the same transaction as the grant. `first-come` stops
+ * at 1, `shared-pool` at the definition's `pool`. `world` names the world the
+ * thing stands in: the Telling's id while every Kindled shares one world.
+ * Migration 0014, expand-only.
+ */
+export const pickupPools = pgTable(
+  'pickup_pools',
+  {
+    pickupId: text('pickup_id').notNull(),
+    world: text('world').notNull(),
+    taken: integer('taken').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.pickupId, t.world] })],
+);
+
 export type Account = typeof accounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;
 export type KindledRow = typeof kindled.$inferSelect;
@@ -332,3 +373,5 @@ export type BasketCycleRow = typeof basketCycles.$inferSelect;
 export type PlotPieceRow = typeof plotPieces.$inferSelect;
 export type AwayCardRow = typeof awayCards.$inferSelect;
 export type RunRow = typeof runs.$inferSelect;
+export type PickupClaimRow = typeof pickupClaims.$inferSelect;
+export type PickupPoolRow = typeof pickupPools.$inferSelect;

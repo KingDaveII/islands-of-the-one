@@ -558,6 +558,15 @@ function huskBase(h: EnemyState, sheet: SpriteSheet, tick: number): Pose {
 }
 
 /**
+ * The animation a Husk rests in (`idle`, or its chipped frame once a layer
+ * is gone): what its body looks like between actions. The stand-down mark
+ * sits over this one's top row, so it holds still through a hit frame.
+ */
+export function huskRestAnim(h: EnemyState, sheet: SpriteSheet): string {
+  return huskBase(h, sheet, 0).anim;
+}
+
+/**
  * A Husk's pose from its sim state: spawn stretched over the spawn-in (the
  * engine's ring stays under it; the Husk is not awake until it ends),
  * telegraph during the wind-up (blinking with the resting pose while the
@@ -568,7 +577,8 @@ function huskBase(h: EnemyState, sheet: SpriteSheet, tick: number): Pose {
  * the recovery), the hit frame for 100 ms after a hit, the regrow one-shot
  * after the inner shell regrows, chipped frames once a layer is gone, idle
  * otherwise. Death plays on a transient the renderer keeps after the Husk is
- * gone.
+ * gone. A non-hostile Husk (readability.md §2d) never shows the telegraph,
+ * whatever action the sim left it in: it has no attack to warn of.
  */
 export function huskPose(
   s: RunState,
@@ -597,7 +607,7 @@ export function huskPose(
   switch (h.action) {
     case 'windup': {
       const telegraph = sheet.anims.telegraph;
-      if (!telegraph) return base;
+      if (!telegraph || h.hostile === false) return base;
       const tracking = h.t <= hp.track;
       if (tracking && !blink) return base;
       return { anim: 'telegraph', frame: onceFrame(telegraph, h.t) };
@@ -640,9 +650,12 @@ export function huskPose(
 /**
  * Whether a Husk sprite is flipped (Husks have no facings; the sheet faces
  * east): while winding up, lunging or recovering, by the attack direction;
- * otherwise by its movement, keeping the previous flip when still.
+ * otherwise by its movement, keeping the previous flip when still. A
+ * non-hostile Husk holds the flip it had (readability.md §2d): it turns
+ * toward nothing, not even when a push slides it.
  */
 export function huskFlip(h: EnemyState, prev: boolean): boolean {
+  if (h.hostile === false) return prev;
   if (h.action === 'windup' || h.action === 'attack' || h.action === 'recover') {
     const a = h.attackDir & (TURN - 1);
     return a > TURN / 4 && a < (3 * TURN) / 4;

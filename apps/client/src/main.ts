@@ -29,7 +29,8 @@ import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
 import { choose, encounterField, encounterPicker, startTuning } from './game/encounter.js';
-import { isRackRefusal, isUncounted, serverRuns } from './game/serverRun.js';
+import { isRefusal, isUncounted, serverRuns } from './game/serverRun.js';
+import type { PlaytestStart } from './game/session.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
 import { DebugOverlay } from './ui/debugOverlay.js';
@@ -170,9 +171,11 @@ function startGame(): void {
      * Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room), and
      * `encounter` picks one of tuning.json's `run.encounters` (EF-6; it stays the picker's choice, as on the start
      * screen), and is refused while the server's encounter picker is off (#330). Signed in, the server starts it first
-     * (the slots filled from the pack); resolves once the run's scene is started.
+     * (the slots filled from the pack); resolves once the run's scene is started. `playtest` sets the autopilot, the speed
+     * and the hold on the run's session as it is made, so they are in place before its first step whatever frame
+     * the scene starts on (#346): `setAutopilot` and `setHold` after this resolves may come a few ticks in.
      */
-    async startRun(seed: number, weapon = 'hookblade', rooms?: string[], encounter?: string): Promise<void> {
+    async startRun(seed: number, weapon = 'hookblade', rooms?: string[], encounter?: string, playtest?: PlaytestStart): Promise<void> {
       // Stopping a run's scene sends its log to the server; the start below waits its turn behind it.
       game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
       // The picker is the server's to turn on (#330): off, no encounter is picked here either, and the run plays the default.
@@ -184,13 +187,14 @@ function startGame(): void {
       if (tuning !== tuningStore.get()) tuningStore.set(tuning);
       // The default encounter is not sent (the server plays it for an absent one, and an older server's guard takes that).
       const begun = await serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker), ...(rooms ? { rooms } : {}) });
-      // The rack refused the weapon (#272): no run plays, and the playtest fails loudly.
-      if (isRackRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
-      // Refused for another reason: the run plays on its own and its results screen says why (#333).
+      // The server refused the start (#272, #351): no run plays, and the playtest fails loudly.
+      if (isRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
+      // The server did not answer: the run plays on its own and its results screen says why (#333).
       const data: GameData = {
         seed,
         weapon,
         ...(rooms ? { rooms } : {}),
+        ...(playtest ? { playtest } : {}),
         ...(isUncounted(begun) ? { notCounted: begun.uncounted } : begun ? { serverRun: begun } : {}),
       };
       game.scene.start('game', data);
