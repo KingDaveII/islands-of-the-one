@@ -120,7 +120,9 @@ session's tasks.
 git merge --no-edit origin/main
 ```
 
-Clean (or "Already up to date"): carry on. A conflict means David changed `main` by hand: fix
+Clean (or "Already up to date"): carry on. The decision log in `workstreams.md` merges by itself
+(`.gitattributes`: both sides' rows are kept); look at that file's diff once and put a row back in
+date order if it landed oddly. A conflict means David changed `main` by hand: fix
 what conflicts in files your agents own (through the owning agent), commit the merge, and say so
 in the report. A conflict you cannot resolve: `git merge --abort`, open a ticket for David
 (step 10) that names the files, and do no other work this session; still write the report and
@@ -507,7 +509,16 @@ Commit and push the report.
 
 ## 11. Finish
 
-First the PR's checks on the final commit (step 7, "The PR's checks"). Wait for them: read them
+First make sure the PR can still be taken in: `main` may have moved while you worked.
+
+```bash
+git fetch origin main && git merge --no-edit origin/main
+```
+
+"Already up to date" or clean: push if it made a merge commit. A conflict: as in step 2 (fix it
+in files your agents own, else `git merge --abort` and a ticket that names the files).
+
+Then the PR's checks on the final commit (step 7, "The PR's checks"). Wait for them: read them
 every minute, for 15 minutes at most. Red: fix it as that section says, also past
 `wall_minutes` (a session is not finished while its PR cannot be taken in), then push and wait
 once more. Still red, or still running after 15 minutes: finish anyway, and make it the first
