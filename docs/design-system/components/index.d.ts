@@ -2,7 +2,7 @@
 // The game renders its UI in Phaser; these define the look the engine reproduces.
 export type Tier = 1 | 2 | 3 | 4 | 5;
 export type GlyphState = 'lit' | 'draining' | 'dark' | 'dead' | 'ink';
-export type IconName = 'sparkglass' | 'hookblade' | 'ration' | 'tonic' | 'bomb' | 'lunge' | 'lock' | 'reticle';
+export type IconName = 'sparkglass' | 'hookblade' | 'ration' | 'tonic' | 'bomb' | 'lock' | 'reticle';
 export interface PanelProps { children?: Node | string | Array<Node | string>; title?: string; plain?: boolean; rim?: string; width?: number }
 export interface ButtonProps { label: string; variant?: 'primary' | 'secondary'; disabled?: boolean; pressed?: boolean; focused?: boolean; onClick?: (e: MouseEvent) => void }
 export interface TooltipProps { name: string; kind?: string; tier?: Tier; stats?: string[]; lore?: string[]; maker?: string }

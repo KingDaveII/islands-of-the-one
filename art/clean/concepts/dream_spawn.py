@@ -14,8 +14,13 @@ are the engine's to draw (the style sheet bakes none into a sheet); they are dra
 mark. Outlines are hollow-deep, never dream-night.
 
 Sizes. Settled: the Hungerling's 26 x 24 (Job 1's target) and the Gardener's 44 px (EN-04b). The spec gives the
-Tablet-Wraith, the Mahaway and the Dream-lord a weight and a collider radius only: their heights here (30, 44 and 87
-px) are the concept's, read off the radius, and are not a decision.
+Tablet-Wraith, the Mahaway and the Dream-lord a weight and a collider radius only. David's answers (#423,
+2026-12-14): the Mahaway is bigger, 50-55 px (drawn at 52, ART's pick: it clears the Seraph's 51 and the Dream-lord's
+87 stays far above, and 52 keeps the wings' 71 px span on an 80 x 72 canvas, soles row 63, as the Cherub and the Seraph
+in choirs.py); the Dream-lord's 87 px stands; the Tablet-Wraith should be "slightly bigger" than 30 px with NO number,
+so it is still drawn at the concept's 30 px and its height is OPEN with David. Hitboxes and radii are not changed
+anywhere (open, GAME DESIGN's). The Mahaway's wings stay night blue and feathered; his Dive line stays as wide as his
+body (radius 11) and his three stacks stay spread through the room; the Reach circles stay in a row (all approved).
 Not drawn, because the text does not settle it: any letters (the tablets carry streaks and scratches, not letters);
 the re-dream mutations (engine tints and a scale, EN-04b); the Hungerling's fed sizes (1.25 x cannot be shown without
 resampling); the Last Gardener and the Washed Scribe (the template's fight is the Unnamed Child's, Lore 6.6.4; the
@@ -36,9 +41,10 @@ import unwritten as U  # noqa: E402
 from unwritten import (AMBER, BELOW, BRONZE, BRASSD, CLEAR, DEEP, DUSK, EMBER, FLESH, FONT, FONT_B, IRON,  # noqa: E402
                        LAV, LIGHT, NIGHT, OCHRE, PATINA, PINK, PINKD, ROOT, SOIL, SHELL, STONE, TAR, scaled, floor,
                        R, E, P, L)
-from choirs import beam, dashed, dither_shape  # noqa: E402
+from choirs import beam, dashed, dither_shape, Sc  # noqa: E402
 
 OUT = U.OUT
+MK = 52 / 44      # the Mahaway: David's 50-55 px, ART's pick 52, drawn from the 44 px sketch
 SNIGHT = U.H("#24305a")      # sleeper-night: the mouths, a hole of night
 RAIN = U.H("#3e5c7a")        # watcher-rain: the drowned side's drips
 FLAME = U.H("#f07a3a")
@@ -64,9 +70,9 @@ def outline(img):
     return img
 
 
-def shadows(n, foot, half, lift=0):
+def shadows(n, foot, half, lift=0, h=None):
     """The family's mark: two flat dream-night shadows from under the figure, one falling left, one right."""
-    img = Image.new("RGBA", (n, n), CLEAR)
+    img = Image.new("RGBA", (n, h or n), CLEAR)
     d = ImageDraw.Draw(img)
     cx = n // 2
     y = foot + lift
@@ -76,13 +82,14 @@ def shadows(n, foot, half, lift=0):
     return img
 
 
-def sprite(fn, n=64, foot=53, half=7, lift=0, post=None):
-    fig = Image.new("RGBA", (n, n), CLEAR)
-    fn(ImageDraw.Draw(fig), fig)
+def sprite(fn, n=64, foot=53, half=7, lift=0, post=None, k=None, h=None):
+    """k: draw the sketch (made for 64 x 64, soles row 53) at scale k through choirs.Sc on an n x h canvas."""
+    fig = Image.new("RGBA", (n, h or n), CLEAR)
+    fn(Sc(ImageDraw.Draw(fig), k, n, h or n) if k else ImageDraw.Draw(fig), fig)
     outline(fig)
     if post:
         post(fig)
-    img = shadows(n, foot, half, lift)
+    img = shadows(n, foot, half, lift, h)
     img.alpha_composite(fig)
     return img
 
@@ -311,13 +318,13 @@ def build():
         "felled-gardener": ("Felled Gardener", "medium, 44 px: zone control, the pruning hook and thorn beds",
                             "", [("", sprite(gardener, half=7))], 0, "prune"),
         "tablet-wraith": ("Tablet-Wraith", "light, concept height 30 px, hovering: a caster that washes away as it fights",
-                          " The size in px is the concept's, the spec gives a weight and a radius only.",
+                          " Height OPEN with David (#423: 'slightly bigger', no number): 30 px is the concept's, not a decision.",
                           [(lab, sprite(fn, half=5, lift=2, post=post)) for lab, (fn, post) in
                            zip(("whole", "after 1 cast", "after 2", "after 3", "after 4; gone at 5"), wr)], 0, "cast"),
-        "mahaway": ("Mahaway", "medium, concept height 44 px, flies: the winged mini-boss who carries the tablets",
-                    " The size in px is the concept's, the spec gives a weight and a radius only.",
-                    [("with his tablet (the second layer, 24 poise)", sprite(mahaway_fn(True), half=8, lift=3)),
-                     ("the tablet broken", sprite(mahaway_fn(False), half=8, lift=3))], 0, "mahaway"),
+        "mahaway": ("Mahaway", "medium, 52 px (David, #423: 50-55, ART's pick 52), flies: the winged mini-boss who carries the tablets",
+                    " The height is David's (50-55 px, #423); 52 is ART's pick inside it.",
+                    [("with his tablet (the second layer, 24 poise)", sprite(mahaway_fn(True), 80, 63, int(MK * 8), int(MK * 3), k=MK, h=72)),
+                     ("the tablet broken", sprite(mahaway_fn(False), 80, 63, int(MK * 8), int(MK * 3), k=MK, h=72))], 0, "mahaway"),
         "dream-lord": ("Dream-lord (the template, shown as the Unnamed Child)",
                        "heavy, concept height 87 px: a dungeon's boss, one per Sleeper",
                        " The size in px is the concept's, the spec gives a weight and a radius only.",
@@ -330,7 +337,7 @@ def build():
 
 def panel_c(kind, sprs, player):
     spr = sprs[0][1]
-    foot = 117 if spr.width == 128 else 53
+    foot = 117 if spr.width == 128 else (63 if spr.width == 80 else 53)
 
     def canvas(W, Hh, s):
         img = floor(W, Hh, s, W // 2, Hh // 2)
@@ -349,9 +356,10 @@ def panel_c(kind, sprs, player):
         put(img, spr, 120, 222, s)
         put(img, player, 320, 300, s)
         note = ("It goes for DROPPED Sparkglass before it goes for you: within 14 px (28 world px, the dashed "
-                "hollow-below ring, not pink) it eats it, +25% damage and radius a meal, three at most. Bite has no "
-                "ground shape in the spec or in readability 2b (a 420 ms wind-up, the jaw pink, panel B); none is "
-                "drawn. The fed sizes are not drawn (1.25 x needs a redraw, not a scale).")
+                "hollow-below ring, not pink) it eats it, +25% damage and radius a meal, three at most; the "
+                "meals COMPOUND (David, #423): 1.25 x 1.25 x 1.25 = about +95%, not +75%. Bite has no ground shape "
+                "(approved; a 420 ms wind-up, the jaw pink, panel B); none is drawn. The fed sizes are not drawn "
+                "(1.25 x needs a redraw, not a scale).")
         return img, s, note
     if kind == "prune":
         s = 2
@@ -402,7 +410,7 @@ def panel_c(kind, sprs, player):
         beam(img, d, mx, my, mx + 240, my, 44)                                  # Dive: a 120 px line
         for x, y in ((150, 420), (222, 392), (296, 430), (368, 398), (440, 432)):
             ring(img, d, x, y, 28)                                              # Tablet rain: five 14 px circles
-        put(img, spr, mx, my + 26)
+        put(img, spr, mx, my + 26, 1, 63)
         put(img, player, mx + 230, my + 24)
         put(img, player, 296, 452)
         note = ("Two telegraphs, never at once (the Kindled is drawn in each). Dive: a 120 px line (240 world px), "
@@ -447,11 +455,16 @@ def make(key, spec):
     player = Image.open(ROOT / "art/anchors/kindled-ash-s-64.png").convert("RGBA")
     spr = sprs[a_index][1]
     big = spr.width == 128
+    wide = spr.width == 80
     # A: the player and the enemy on one ground line
     if big:
         s, a_w, a_h = 3, 168, 104
         strip = Image.new("RGBA", (a_w, a_h), CLEAR)
         strip.alpha_composite(player, (-8, a_h - 12 - 53)); strip.alpha_composite(spr, (40, a_h - 12 - 117))
+    elif wide:
+        s, a_w, a_h = 4, 112, 72
+        strip = Image.new("RGBA", (a_w, a_h), CLEAR)
+        strip.alpha_composite(player, (-8, 10)); strip.alpha_composite(spr, (32, 0))
     else:
         s, a_w, a_h = 4, 96, 64
         strip = Image.new("RGBA", (a_w, a_h), CLEAR)

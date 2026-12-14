@@ -9,6 +9,9 @@ and shown at whole-number scales (nothing is resampled). Each PNG has three pane
      (1 sim px = 2 world px; the pink is the telegraph rule, readability 2b; the Chorister's ring is NOT pink).
 Spec numbers are read from docs/design-book/game-design.md (the Unwritten). Settled things only; the open
 tickets (#216 Frayed, #217/#218 the Scratcher, #222 the Figurehead's hold) are not drawn as decided.
+David's #370 answer (2026-12-14): the missing pixels show Hollow colour (lavender and dusk), as fray() draws them, for
+all five. How many edge pixels go per age (the rates below are the concept's) and which hollow tokens the bleed uses
+(here hollow-dusk 60 %, hollow-lavender 40 %) are still ART's to settle when the real sprites are drawn (EN-02b).
 
     python3 art/clean/concepts/unwritten.py
 """

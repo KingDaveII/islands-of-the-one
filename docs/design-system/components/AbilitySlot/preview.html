@@ -7,11 +7,11 @@
 <div id="root" class="row"></div>
 <script>
   var U = window.IslandsUI, root = document.getElementById("root");
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Ready"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "lunge", key: "Q", name: "Lunge", ready: true })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Cooling 70%"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "lunge", key: "Q", name: "Lunge", cooldown: 0.7, seconds: 4 })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Cooling 25%"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "lunge", key: "Q", name: "Lunge", cooldown: 0.25, seconds: 1 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Ready"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "hookblade", key: "Q", name: "Haul", ready: true })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Cooling 70%"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "hookblade", key: "Q", name: "Haul", cooldown: 0.7, seconds: 4 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Cooling 25%"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "hookblade", key: "Q", name: "Haul", cooldown: 0.25, seconds: 1 })); root.appendChild(c); })();
   (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Locked"; c.appendChild(p); c.appendChild(U.AbilitySlot({ locked: true, name: "Slot 2" })); root.appendChild(c); })();
-  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Small (dodge)"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "lunge", size: "sm", key: "F", name: "Dodge", cooldown: 0.5 })); root.appendChild(c); })();
+  (function(){ var c = document.createElement("div"); var p = document.createElement("p"); p.className = "cap"; p.textContent = "Small (dodge)"; c.appendChild(p); c.appendChild(U.AbilitySlot({ icon: "hookblade", size: "sm", key: "F", name: "Dodge", cooldown: 0.5 })); root.appendChild(c); })();
 </script>
 </body>
 </html>

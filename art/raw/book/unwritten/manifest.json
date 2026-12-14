@@ -1,0 +1,114 @@
+{
+ "job": "book-unwritten",
+ "issue": 396,
+ "session": "2026-12-14-1145",
+ "generations_total": 24,
+ "task_limit": 40,
+ "decision": "#370 answered: missing pixels show Hollow lavender and dusk; one candidate",
+ "parameters": {
+  "alone": "pixen 256x256 transparent low top-down single color outline highly detailed",
+  "place": "pixen 384x216 side highly detailed",
+  "lineup": "create_image_pro 344x192 28-colour palette"
+ },
+ "seeds": {
+  "scratcher-alone-a": 3961,
+  "blank-captain-alone-a": 3962,
+  "figurehead-alone-a": 3963,
+  "veil-cutter-alone-a": 3964,
+  "chorister-alone-a": 3965,
+  "scratcher-place-a": 3966,
+  "blank-captain-place-a": 3967,
+  "figurehead-place-a": 3968,
+  "chorister-place-a": 3969,
+  "veil-cutter-place-a": 3970,
+  "lineup-a": 3971,
+  "blank-captain-alone-b": 3972,
+  "figurehead-alone-c": 3976,
+  "figurehead-place-b": 3977,
+  "figurehead-alone-b": 3973
+ },
+ "do_not_place": [
+  "blank-captain-alone-pixen-256-a",
+  "figurehead-alone-pixen-256-a",
+  "figurehead-alone-pixen-256-b",
+  "figurehead-place-pixen-384x216-a"
+ ],
+ "downloaded_as": "get_image saved 1x PNGs; copied byte for byte; no API call from Bash",
+ "pictures": [
+  {
+   "file": "lineup-pro-palette-344x192-a.png",
+   "placement": "ok",
+   "verdict": "Kid and five raiders on the palette; haze reads as pale patches; the best picture."
+  },
+  {
+   "file": "scratcher-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "Hunched hooded raider with a bag of glass; missing edges only faint violet streaks."
+  },
+  {
+   "file": "scratcher-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "Snatch of the glass, runner at the rail, lavender-cream sky."
+  },
+  {
+   "file": "blank-captain-alone-pixen-256-a.png",
+   "placement": "do not place",
+   "verdict": "Has a face and no haze."
+  },
+  {
+   "file": "blank-captain-alone-pixen-256-b.png",
+   "placement": "ok",
+   "verdict": "Blank clay head, arm as lavender cloud."
+  },
+  {
+   "file": "blank-captain-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "Blank head with a faint nose-line, arm as lavender cloud."
+  },
+  {
+   "file": "figurehead-alone-pixen-256-a.png",
+   "placement": "do not place",
+   "verdict": "A bearded man at a boat rail."
+  },
+  {
+   "file": "figurehead-alone-pixen-256-b.png",
+   "placement": "do not place",
+   "verdict": "A living monk."
+  },
+  {
+   "file": "figurehead-alone-pixen-256-c.png",
+   "placement": "check before use",
+   "verdict": "Wooden maiden on a base, rope legs; looks like a doll, not a carved saint."
+  },
+  {
+   "file": "figurehead-place-pixen-384x216-a.png",
+   "placement": "do not place",
+   "verdict": "A living saint-like man drags the Kindled."
+  },
+  {
+   "file": "figurehead-place-pixen-384x216-b.png",
+   "placement": "check before use",
+   "verdict": "Woman in blue on rope-wrapped legs; reads as alive, not carved."
+  },
+  {
+   "file": "veil-cutter-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "Crossed blades; purple only at the hood edge; missing edge weak."
+  },
+  {
+   "file": "veil-cutter-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "Web of lavender threads cut by the X."
+  },
+  {
+   "file": "chorister-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "Singing, hands raised, violet wisps; ring of dashes not drawn."
+  },
+  {
+   "file": "chorister-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "Ring of lavender dashes on the planks, two raiders."
+  }
+ ]
+}

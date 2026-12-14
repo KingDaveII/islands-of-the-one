@@ -1,0 +1,117 @@
+{
+ "job": "book-pillars-writ-sparkglass",
+ "issue": 403,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1145",
+ "purpose": "book pictures: Pillars, Writ, Sparkglass, Old Letters at work; raw 1x, nothing cleaned; no prompt asks for letters or script",
+ "generations_total": 33,
+ "task_limit": 40,
+ "old_letters_check": "no picture shows script-like marks or anything readable as a Hebrew letter",
+ "pictures": {
+  "pillars-three-pro-palette-344x192-a.png": {
+   "tool": "create_image_pro 344x192 palette seed 403",
+   "job_id": "2347d467-6a07-4bd4-a7dc-e4e876516dfe",
+   "generations": 10,
+   "placement": "ok",
+   "note": "Watcher chains and bells, Wheel rings, low Sleeper mound; all small; Sleeper reads as a plain mound"
+  },
+  "plots-sharpening-pro-palette-344x192-a.png": {
+   "tool": "create_image_pro 344x192 palette seed 404",
+   "job_id": "91ad34d2-96a6-42d0-b715-fbf25eb80e54",
+   "generations": 10,
+   "placement": "ok",
+   "note": "post with ember flame, tiles crisp near and faint far; seen isometric, island is a round disc; no marks"
+  },
+  "writ-post-pixen-256-a.png": {
+   "tool": "pixen 256 transparent seed 403",
+   "job_id": "0c499727-dc1a-4511-8ecf-099e8a56d1e8",
+   "generations": 1,
+   "placement": "ok",
+   "note": "blank clay slab on glowing stone block; a block more than a post"
+  },
+  "writ-post-pixen-256-b.png": {
+   "tool": "pixen 256 transparent seed 404",
+   "job_id": "ba3324ba-1a50-433f-aa3c-c1afed8bdc81",
+   "generations": 1,
+   "placement": "ok",
+   "note": "blank clay slab in stone shaft; blank face"
+  },
+  "writ-tablet-pixen-128-a.png": {
+   "tool": "pixen 128 transparent seed 403",
+   "job_id": "47469916-de4f-4a72-9b85-f65d8da36e80",
+   "generations": 1,
+   "placement": "ok",
+   "note": "blank clay slab with amber rim; no marks"
+  },
+  "sparkglass-wild-pixen-128-a.png": {
+   "tool": "pixen 128 transparent seed 403",
+   "job_id": "3275412b-4ba1-472f-b372-36420a9aedd2",
+   "generations": 1,
+   "placement": "check before use",
+   "note": "crystal with a few small pale flecks inside; flecks are dots, form no shape"
+  },
+  "sparkglass-wild-pixen-128-b.png": {
+   "tool": "pixen 128 transparent seed 404 (reworded: plain smooth facets)",
+   "job_id": "4bccbd99-098a-4b54-a0df-5d8d0c77fb0a",
+   "generations": 1,
+   "placement": "ok",
+   "note": "clean amber crystal splinter; best"
+  },
+  "sparkglass-sealed-pixen-128-a.png": {
+   "tool": "pixen 128 transparent seed 403",
+   "job_id": "66e8937b-d0d4-4cc2-b5e7-e2d256a947fc",
+   "generations": 1,
+   "placement": "ok",
+   "note": "amber bead, carved cylinder seal, rolled strip of animals; animal shapes only, no letters"
+  },
+  "pillar-watcher-far-pixen-384x216-a.png": {
+   "tool": "pixen 384x216 side seed 403",
+   "job_id": "2e0e4343-8f8e-4e5e-abc7-129951c2d532",
+   "generations": 1,
+   "placement": "ok",
+   "note": "chained floating rock with bells; good; floats over cloud-like mist, not a flat floor"
+  },
+  "pillar-wheel-near-pixen-384x216-a.png": {
+   "tool": "pixen 384x216 side seed 403",
+   "job_id": "62b56886-6779-49a3-9c79-63a746a167a2",
+   "generations": 1,
+   "placement": "ok",
+   "note": "brass rings with many eyes, a clay person for scale, stair; good; water ripple edge under the island"
+  },
+  "pillar-sleeper-far-pixen-384x216-a.png": {
+   "tool": "pixen 384x216 side seed 403",
+   "job_id": "b1f589f1-2585-4f8e-9eb8-35d6e0cffab5",
+   "generations": 1,
+   "placement": "ok, weak",
+   "note": "two hills read as tree stumps/volcano tops; water ripples round the island"
+  },
+  "name-cut-pixen-256-a.png": {
+   "tool": "pixen 256 side seed 403",
+   "job_id": "6abf8702-f6cf-4cf8-bb19-8b4cf2143dfd",
+   "generations": 1,
+   "placement": "ok",
+   "note": "hands and stylus, ember glow, concentric smooth rings on slab, not letters; hands are grey (clay) as asked"
+  },
+  "veil-hull-pixen-384x216-a.png": {
+   "tool": "pixen 384x216 side seed 403",
+   "job_id": "9d02b23b-cbea-4e92-817a-b1495770e35f",
+   "generations": 1,
+   "placement": "ok, weak",
+   "note": "bandaged skiff right but on a dark-sky stone floor, not the Hollow; no dots drawn"
+  },
+  "veil-hull-pixen-384x216-b.png": {
+   "tool": "pixen 384x216 side seed 404 (reworded: sky-less haze)",
+   "job_id": "37dddea8-9e29-45c3-9f8c-e08597e2418f",
+   "generations": 1,
+   "placement": "ok",
+   "note": "bandaged skiff on pale Hollow floor; good; stitches not shown"
+  },
+  "seal-door-pixen-128-a.png": {
+   "tool": "pixen 128 transparent seed 403",
+   "job_id": "5c6dd067-15bb-4f41-8f45-2a28399637e8",
+   "generations": 1,
+   "placement": "ok, weak",
+   "note": "plain blank clay dish; no doorframe, no glow"
+  }
+ }
+}

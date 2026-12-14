@@ -211,3 +211,184 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-0645 | create_image_pro | 10 | book hollow-and-rings: hollow-calm pro-palette-a (#394) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: route-waymark a (#394) | #421 |
 | 2026-12-14-0645 | create_image_pixen | 1 | book hollow-and-rings: starting-waters a (#394) | #421 |
+| 2026-12-14-1145 | create_image_pro | 10 | book choirs: lineup pro-palette a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book choirs: ophan-formation pro-palette a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-alone b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-alone b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-alone a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-alone b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: malakh-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: seraph-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: cherub-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-place a (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book choirs: ophan-place b (#397) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: blank-captain-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: blank-captain-alone b (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: blank-captain-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-alone b (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-alone c (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: figurehead-place b (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: scratcher-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: scratcher-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: veil-cutter-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: veil-cutter-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: chorister-alone a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book unwritten: chorister-place a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book unwritten: lineup pro-palette a (#396) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book withheld: coil-scale pro-palette a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book withheld: ziz-scale pro-palette a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: coil-scale a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-scale a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-scale b (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: ziz-scale a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: coil-alone a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-alone a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: ziz-alone a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: coil-place a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-place a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: behemoth-place b (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book withheld: ziz-place a (#399) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land c (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land d (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: sleeper-land e (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: dream-lord-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: dream-lord-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: mahaway-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: mahaway-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: hungerling-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: felled-gardener-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: felled-gardener-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: tablet-wraith-alone a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: tablet-wraith-alone b (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: mahaway-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: hungerling-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: felled-gardener-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book dream-spawn: tablet-wraith-place a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book dream-spawn: dream-lord-place pro-palette a (#398) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book bowls: whole-fountain pro-palette a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book bowls: three-columns pro-palette a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: thread a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: thread b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: thread c (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: highest-bowl a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: highest-bowl b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: channels a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: channels b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: lowest-bowl a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: lowest-bowl b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: lowest-bowl c (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: hearth-painting a (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: hearth-painting b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book bowls: whole-fountain pixen b (#401) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book creation: fountain-of-bowls pro-palette a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book creation: bowls-break pro-palette a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: nothing-but-the-one a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in c (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: breath-drawn-in d (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-hollow a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-hollow b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: thread-of-light a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: thread-of-light b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-form a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-form b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: shards-fall a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: shards-fall b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-islands a (#400) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book creation: the-islands b (#400) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book breaking: breaking pro-palette a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book breaking: bowls pro-palette a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: hermon-oath a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: watchers-teach-metal a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: watchers-teach-metal b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: nephilim a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: nephilim b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: spire-building a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: spire-building b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: breaking-pixen a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: breaking-pixen b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: scattered a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: holding-pillar a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: pillared-city a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: kindled-arrive a (#402) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book breaking: kindled-arrive b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book shards: quarry-layers pro-palette a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book shards: wild-vs-named pro-palette a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: named-shard a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: named-shard b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: wild-shard a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: wild-shard b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: bud a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: bud b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: quarry a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: quarry b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: woodcutter a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book malkhut-places: breakwater-tide-bell pro-palette a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: thread-lofts a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: wet-house-inside a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: raft-pen a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: harbour-board-clerk a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: tithe-bowl-registry a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: reading-boat a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: seal-quay a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: ekalamma-hearth-square a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book malkhut-places: puzur-amurri-stall a (#405) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book pillars-writ-sparkglass: pillars-three pro-palette a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book pillars-writ-sparkglass: plots-sharpening pro-palette a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: writ-post a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: writ-post b (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: writ-tablet a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: sparkglass-wild a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: sparkglass-wild b (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: sparkglass-sealed a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: pillar-watcher-far a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: pillar-wheel-near a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: pillar-sleeper-far a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: name-cut a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: veil-hull a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: veil-hull b (#403) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book pillars-writ-sparkglass: seal-door a (#403) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book yesod: wardens-hut pro-palette a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book yesod: rim-restored pro-palette a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pro_flash | 6 | book yesod: gugal-portrait proflash-128 a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: gugal-portrait a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: wardens-hut a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: herald-stele a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: rim-eye a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: rim-eye b (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: road-to-yesod a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: road-to-yesod b (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: carved-eyes a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: diver a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: wheel-tooth a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: lost-sack a (#406) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: dive-haze b (#406) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book script-1: raft-waking pro a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book script-1: writ-post-island pro a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: crack-to-malkhut a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: island-appears a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: kesh-glass-basket a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: kesh-spike a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: kesh-tosses-tile a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: plot-shoots a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: post-rises a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: raft-sea a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-ash a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-clay a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-tide a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: remembrance-wing a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: scratched-line a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: scratched-line b (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book script-1: tablet-closeup a (#407) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book yesod: dive-haze a, 640×360 (the job stuck at 95% and was never collected; charged, no picture) (#406) | #433 |

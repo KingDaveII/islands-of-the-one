@@ -7,7 +7,7 @@ The visual rules every generated asset is judged against. Exemplars in this fold
 - About 3 heads tall. Height is counted from the lowest sole pixel to the top of the head, hair or hood; a held rod or weapon doesn't count.
   - Kindled: **45 px** (44–46).
   - Scattered folk: **48 px**.
-  - Enemies: 24–44 px bodies.
+  - Enemies: 24–57 px bodies (widened 2026-12-14 on David's #371, #423 and #424). Most stay 24–44 px on the 64×64 canvas. The ones above that are David's sizes: Malakh 39, Ophan 44, Seraph 51, Cherub 57, Mahaway 52 (his 50–55 px, ART's pick inside it; the Tablet-Wraith's height, "slightly bigger" than the concept's 30 px, is still open with David). A 64×64 canvas has only 54 rows above the soles (row 53) and 64 columns across, so the **Seraph (51 px, its spread wings 72 px across with the outline, and a hover that lifts it about 9 px), the Cherub (57 px, wings 56 px across) and the Mahaway (52 px, a hover, wings 71 px across) are drawn on an 80×72 canvas, soles on row 63, centre line at x 39.5** (the weapon rack's 72-row convention). The Malakh (39) and the Ophan (44, 46 px across) keep 64×64. The Cherub's wings alone fit 64 columns; the 80 wide canvas is for the three to share one cell, not for its wings.
   - Props: 12–32 px.
 - At the 2× world (32 px tiles) a Kindled stands about 1.4 tiles tall, the same proportion as M1.
 - Width at most 30 px without weapons or held tools. Front views are symmetric except the weapon hand.
@@ -55,7 +55,7 @@ Whitelist (28): #F4EFE6 #D9D2E9 #A99FC4 #5B5478 #2A2540 #F2B65A #C9733A #4A4E57 
 - Kindled are clay folk: two eyes of at most 2×2 px (a dark pupil, at most one eye-white pixel), 3 amber freckles, a mouth at most 2 px of shade, skin in the clay ramp. The Hookblade (a short blade with a hook at the tip) sits in the right hand. In W it may sit in the near hand, where the generator draws it, so the blade stays visible; in NW and N it may be hidden behind the body. The Haul sheets (`haul_*`) and `run_back` draw SW with the blade in the near hand as well (Haul's W and SW are E and SE mirrored; `run_back` SW is the generator's own frame).
 - Husks are hollow shells: pale shell ramp, one bright core with its ring, no face, eyes or legs.
 - Silhouette first: everything must read as a flat shape at 1×.
-- Dream-night #1C2147 appears only on player sheets, as the outline and inside the figure. On everyone else its job goes to hollow-deep or sleeper-night.
+- Dream-night #1C2147 appears only on player sheets, as the outline and inside the figure. On everyone else its job goes to hollow-deep or sleeper-night. The one other use is the engine-drawn doubled ground shadows of the Dream-Spawn (`readability.md` §2), never baked in a sheet.
 - Motion: a walk or idle may bob the body by up to 2 px at B (1 px was M1's limit at 16×24).
 - Neutral greys from generators have no exact match in the whitelist and snap to the wrong material (tan, lavender, skin). A recipe maps them to the right ramp (steel, cloth, leather) before the snap, never by luck.
 - Icons: 16×16, 1 px dream-night outline, the same ramps, one clear shape filling about 12–14 px. Generated at 32 px, they are reduced to 16 and snapped.

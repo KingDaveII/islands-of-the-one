@@ -30,6 +30,7 @@ The engine, the §6 test and the G1.2 pipeline read these numbers from `packages
 | Every other sheet (Husks and other enemies, NPCs, props) | 64×64 | (32, 54) | (0, 0) |
 | Tall props (`PROP_CELLS`, M2 Task 3c: `prop-twisted-tree` and `prop-twisted-tree-2`) | 96×128 (ART on #82; 64×96 at first) | (48, 118), the line under the trunk | (16, 64), so canvas row 53 is cell row 117; the crown overhangs upwards and to the sides (the tree stands 2.5 times the Kindled's height, about 10 px past its 2 × 2 footprint a side) |
 | The weapon rack (`PROP_CELLS`, M2 Task 8: `prop-weapon-rack`) | 64×72 | (32, 64), the bottom centre of its 2 × 1 rect | (0, 10), so canvas row 53 is cell row 63; the rack is at most 62 px wide and about 40 px tall (§4 "The weapon rack") |
+| **Proposed (ART, 2026-12-14, for `lead-dev`):** the oversize enemies, the Seraph, the Cherub and the Mahaway (EN-03b, EN-04b) | 80×72 | (40, 64) | (0, 0), so canvas row 63 is the soles' row and the cell's row 63 (the 64×72 rack's rule, 80 wide); 54 rows above the soles is all a 64×64 canvas gives, and the Cherub is 57 px, the Seraph's spread wings 72 px across, the Mahaway's 71 |
 | Room tiles (`tiles-<set>`, G1.5e) | 32×32 per piece; doors 64×32 (`door_n`) or 32×64 (`door_w`, `door_e`) | none: a piece's top left sits on its cell's | no canvas: a piece is its own size, on one 16 sim px cell ("Tiles", §10) |
 
 - The Kindled's extra room is for actions: the heavy thrust, the Haul throw and the death fall. SS-01 measured

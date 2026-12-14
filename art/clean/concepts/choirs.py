@@ -8,8 +8,12 @@ the ring drawing). CONCEPT pictures for understanding the spec and the lore, not
   C) the ground shapes the spec gives, to scale (1 world px = 1 device px, 1 sim px = 2 world px), pink only where
      readability 2b makes it pink (wind-ups, beam lines, dive and lion/eagle lines; the sword, the rings' bodies and the
      Malakh's 48 px trigger are not pink).
-The spec gives no pixel size for a Choir, only a weight class: the heights here (Malakh 34, Ophan 39, Seraph 46,
-Cherub 52) are the concept's, read off the weight and the lore, and are not a decision. Settled things only:
+The heights are David's (#371, 2026-12-14): Malakh 39, Ophan 44, Seraph 51, Cherub 57 px (each 5 px over the first
+concept's 34/39/46/52); the wings and the Ophan's rings scale up with them. The sketches were drawn at the old heights
+and are redrawn through Sc (below): every shape's coordinates scale about the sprite's centre line and the soles, the
+1 px details stay 1 px, nothing is resampled. Width and canvas: the Seraph's spread wings (phase 3) are 72 px wide with their
+outline and the Cherub is 57 tall (more than the 54 rows above the soles of a 64 x 64 canvas), so those two (and the
+Mahaway, dream_spawn.py) are drawn on an 80 x 72 canvas, soles on row 63, centre line at x 39.5; the Malakh and the Ophan keep the 64 x 64 canvas. Not hitboxes: none is changed. Settled things only:
 #220 (where the Cherub guards) is not drawn (no door, no seal), #221 (audio on the 600 ms beat) is not drawn, and no
 letters are drawn (the Choir hand waits on DS-01; the Seraph's Greek is too small at this size).
 
@@ -29,8 +33,90 @@ from unwritten import (BELOW, BRASS, BRASSD, CLEAR, DEEP, DUSK, EYE, FONT, FONT_
                        dashed_circle, FOOT, R, E, P, L)
 
 OUT = U.OUT
+KFIX = {"seraph": 1.02}
 FLAME, FLAMED = U.H("#f07a3a"), U.H("#b5402e")
 CORE = U.H("#fff4c7")
+
+
+# ---- scaling a sketch drawn for the 64 x 64 canvas (soles row 53, centre line x 31.5) --------------------------
+
+class Sc:
+    """Wraps an ImageDraw: every coordinate is scaled by k about the centre line and the soles, then placed on a
+    canvas (w, h) with its soles on row h - 11. Shapes grow; points and line widths stay 1 px. Pillow's box
+    coordinates are inclusive, so a box maps its edges (x0, x1 + 1) and takes one off the far one."""
+
+    def __init__(self, d, k, w, h):
+        self.d, self.k, self.w, self.h = d, k, w, h
+        self.cx, self.foot = w / 2 - 0.5, h - 11
+
+    def X(self, x):
+        return self.cx + (x - 31.5) * self.k
+
+    def Y(self, y):
+        return self.foot + (y - 53) * self.k
+
+    def pt(self, p):
+        return (round(self.X(p[0])), round(self.Y(p[1])))
+
+    def box(self, b):
+        x0, y0, x1, y1 = b
+        a0, a1 = math.floor(self.X(x0 - .5) + .5), math.floor(self.X(x1 + .5) + .5) - 1
+        b0, b1 = math.floor(self.Y(y0 - .5) + .5), math.floor(self.Y(y1 + .5) + .5) - 1
+        return [a0, b0, max(a0, a1), max(b0, b1)]
+
+    def rectangle(self, b, fill=None, outline=None):
+        self.d.rectangle(self.box(b), fill=fill, outline=outline)
+
+    def ellipse(self, b, fill=None, outline=None):
+        self.d.ellipse(self.box(b), fill=fill, outline=outline)
+
+    def arc(self, b, a0, a1, fill=None, width=1):
+        self.d.arc(self.box(b), a0, a1, fill=fill, width=width)
+
+    def polygon(self, pts, fill=None, outline=None):
+        self.d.polygon([self.pt(p) for p in pts], fill=fill, outline=outline)
+
+    def line(self, pts, fill=None, width=1):
+        self.d.line([self.pt(p) for p in pts], fill=fill, width=width)
+
+    def point(self, pts, fill=None):
+        self.d.point([self.pt(p) for p in pts], fill=fill)
+
+
+def outline_any(img):
+    px = img.load()
+    w, h = img.size
+    add = []
+    for y in range(h):
+        for x in range(w):
+            if px[x, y][3] == 0:
+                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                    nx, ny = x + dx, y + dy
+                    if 0 <= nx < w and 0 <= ny < h and px[nx, ny][3] and px[nx, ny] != DEEP:
+                        add.append((x, y))
+                        break
+    for p in add:
+        px[p] = DEEP
+    return img
+
+
+def sprite_k(fn, k, size=(64, 64)):
+    """The sketch fn drawn at scale k on a (w, h) canvas, soles on row h - 11 (64 x 64: row 53; 80 x 72: row 63)."""
+    w, h = size
+    img = Image.new("RGBA", (w, h), CLEAR)
+    fn(Sc(ImageDraw.Draw(img), k, w, h), img)
+    return outline_any(img)
+
+
+def bbox_any(img, pad=2):
+    x0, y0, x1, y1 = img.getbbox()
+    return img.crop((max(0, x0 - pad), max(0, y0 - pad), min(img.width, x1 + pad), min(img.height, y1 + pad)))
+
+
+def body_height(img):
+    """Rows from the top of the art to the soles, outline left out (the concept's way of counting)."""
+    y0 = img.getbbox()[1] + 1
+    return img.height - 11 - y0 + 1
 
 
 def mir(pts):
@@ -165,27 +251,29 @@ def cherub_fn(face):
 
 # name: (title, blurb, [(label, fn)] for B, A's fn index, fray, panel-C kind)
 ENEMIES = {
-    "malakh": ("Malakh", "light, concept height 34 px: herald, warns or fights if struck",
-               [("", malakh)], 0, "trigger"),
-    "ophan": ("Ophan", "heavy, concept height 39 px: a wheel of two rings, four to a formation",
+    "malakh": ("Malakh", "light, 39 px (David, #371): herald, warns or fights if struck",
+               [("", malakh)], 0, "trigger", 39, (64, 64)),
+    "ophan": ("Ophan", "heavy, 44 px (David, #371): a wheel of two rings, four to a formation",
               [("eye opening (pink), eye open, eye closed, eye shut", ophan_fn(("pink", "closed", "shut", "open")))],
-              0, "grid"),
-    "seraph": ("Seraph", "heavy, concept height 46 px: three phases, announced by the chant",
+              0, "grid", 44, (64, 64)),
+    "seraph": ("Seraph", "heavy, 51 px (David, #371): three phases, announced by the chant",
                [("1 face veiled", seraph_fn(1)), ("2 grounded", seraph_fn(2)), ("3 winged, hovering", seraph_fn(3))],
-               1, "seraph"),
-    "cherub": ("Cherub", "heavy, boss-tier, concept height 52 px: four faces, the turning sword",
+               1, "seraph", 51, (80, 72)),
+    "cherub": ("Cherub", "heavy, boss-tier, 57 px (David, #371): four faces, the turning sword",
                [("human", cherub_fn("human")), ("lion", cherub_fn("lion")), ("ox", cherub_fn("ox")),
-                ("eagle", cherub_fn("eagle"))], 0, "cherub"),
+                ("eagle", cherub_fn("eagle"))], 0, "cherub", 57, (80, 72)),
 }
 
 # ---- panel C: the ground shapes -----------------------------------------------------------------------
 
 
-def dither_mask(img, mask, col, step=2):
+def dither_mask(img, mask, col, step=2, cell=2):
+    """A checker of `cell` x `cell` image px (cell 2 = one world px at the boards' 2x), so it reads as a dither at 2x
+    zoom instead of as a near-solid fill (#429)."""
     px, mp = img.load(), mask.load()
     for y in range(img.height):
         for x in range(img.width):
-            if mp[x, y] and (x + y) % step == 0:
+            if mp[x, y] and (x // cell + y // cell) % step == 0:
                 px[x, y] = col
 
 
@@ -220,7 +308,7 @@ def beam(img, d, x0, y0, x1, y1, w):
                 d.point([(rect[0], rect[1] + t + off), (rect[2], rect[1] + t + off)], fill=PINKD)
 
 
-def panel_c(kind, spr, player, cherub_spr=None):
+def panel_c(kind, spr, player, sfoot=FOOT):
     S = 560
     d_note = ""
     if kind == "trigger":
@@ -231,7 +319,7 @@ def panel_c(kind, spr, player, cherub_spr=None):
         cx, cy = W // 2, Hh // 2 + 20
         es, ps = scaled(spr, s), scaled(player, s)
         dashed_circle(d, cx, cy - 10 * s, 96 * s, BELOW)                         # 48 sim px = 96 world px; not pink
-        img.alpha_composite(es, (cx - es.width // 2, cy - FOOT * s))
+        img.alpha_composite(es, (cx - es.width // 2, cy - sfoot * s))
         img.alpha_composite(ps, (cx + 70 * s - ps.width // 2, cy - FOOT * s + 40 * s))
         d_note = ("Wakes within 48 px (96 world px), or when struck: the dashed hollow-below ring, NOT pink (it does "
                   "nothing, a delivering Malakh is not hostile). Strike has no ground shape in the spec (a 600 ms "
@@ -266,7 +354,7 @@ def panel_c(kind, spr, player, cherub_spr=None):
         dashed(d, cx, cy, 144, PINKD)
         dashed(d, cx, cy, 240, PINKD)                                           # Ring of fire, final radius 120 px
         beam(img, d, cx, cy, cx + 280, cy, 24)                                   # Dive, 140 px
-        put(es, cx, cy + 8)
+        put(es, cx, cy + sfoot - 45, sfoot)
         put(player, cx - 190, cy + 120)
         d_note = ("Three telegraphs overlaid (they never run at once): the chant pulse ring (72 px, pink from 1,200 ms), "
                   "Ring of fire (dashed, to its final 120 px) and the Dive line (140 px, pink). The flame ring body "
@@ -291,7 +379,7 @@ def panel_c(kind, spr, player, cherub_spr=None):
             a2 = ang - math.radians(10 * k)
             d.line([(cx + 100 * math.cos(a2), cy + 100 * math.sin(a2)), (cx + 140 * math.cos(a2), cy + 140 * math.sin(a2))],
                    fill=FLAMED, width=1)
-        put(es, cx, cy + 27)
+        put(es, cx, cy + sfoot - 26, sfoot)
         put(player, cx - 200, cy + 200)
         d_note = ("Overlaid, never at once: the sword's sweep (40-76 px of reach, 8 px wide; flame and gold, never pink), "
                   "the Lion's line (140 px), the Eagle's thrown sword (112 px out) and the Ox ring (to 130 px). The "
@@ -303,17 +391,20 @@ def panel_c(kind, spr, player, cherub_spr=None):
 
 
 def make(key):
-    name, blurb, variants, a_index, kind = ENEMIES[key]
-    sprs = [(lab, sprite(fn)) for lab, fn in variants]
+    name, blurb, variants, a_index, kind, height, n = ENEMIES[key]
+    k0 = {"malakh": 34, "ophan": 39, "seraph": 46, "cherub": 52}[key]     # the height each sketch was drawn at
+    k = height / k0 * KFIX.get(key, 1.0)
+    sprs = [(lab, sprite_k(fn, k, n)) for lab, fn in variants]
+    foot = n[1] - 11
     player = Image.open(ROOT / "art/anchors/kindled-ash-s-64.png").convert("RGBA")
     spr = sprs[a_index][1]
-    a_w, a_h, s = 96, 64, 4
+    a_w, a_h, s = 32 + n[0], n[1], 4
     A = floor(a_w * s, a_h * s, s)
     strip = Image.new("RGBA", (a_w, a_h), CLEAR)
-    strip.alpha_composite(player, (-8, 0)); strip.alpha_composite(spr, (32, 0))
+    strip.alpha_composite(player, (-8, foot - 53)); strip.alpha_composite(spr, (32, 0))
     A.alpha_composite(scaled(strip, s))
     # B: crops side by side at one whole-number scale
-    crops = [bbox_crop(sp, 1) for _, sp in sprs]
+    crops = [bbox_any(sp, 1) for _, sp in sprs]
     BW = 340 if len(crops) == 1 else 640
     BH = 360
     tot = sum(c.width for c in crops) + 3 * (len(crops) - 1)
@@ -328,7 +419,7 @@ def make(key):
         x += (c.width + 3) * sb
     if len(crops) == 1 and sprs[0][0]:
         pbd.text((10, BH - 22), sprs[0][0], font=FONT, fill=DEEP)
-    C, cs, note = panel_c(kind, spr, player)
+    C, cs, note = panel_c(kind, spr, player, foot)
     Cw, Ch = C.size
     top = 66
     W = 24 + A.width + 16 + BW + 16 + Cw + 24
@@ -337,7 +428,7 @@ def make(key):
     d = ImageDraw.Draw(page)
     d.text((24, 12), f"{name}   (the Choirs): {blurb}", font=FONT_B, fill=LIGHT)
     d.text((24, 36), "CONCEPT PICTURE, drawn by script to understand the spec and the lore. Not a shippable sheet; "
-           "it is not the final sprite. The size in px is the concept's, the spec gives a weight only.", font=FONT, fill=DUSK)
+           "it is not the final sprite. The heights are David's (#371); the sketch is a concept.", font=FONT, fill=DUSK)
     page.alpha_composite(A, (24, top))
     d.text((24, top + A.height + 4), "A  game scale, 4x: the Kindled (45 px) beside it; grid = one 32 px tile", font=FONT, fill=LIGHT)
     bx = 24 + A.width + 16

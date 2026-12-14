@@ -1,0 +1,163 @@
+{
+ "job": "book-bowls",
+ "issue": 401,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1145",
+ "purpose": "picture story of the Fountain of Bowls (lore 2.1): raw 1x outputs, nothing cleaned",
+ "parameters": {
+  "pixen": "pixen 384x216 no_background=false view=side detail=highly detailed",
+  "create_image_pro": "344x192 no_background=false palette=28 colours of art/jobs/book-art-costs.md palette_name='dusk clay and brass, 28 colours'"
+ },
+ "shared_look": "flat mural painted in thin paint on pale plaster, gold light on deep lavender indigo; prompts in art/jobs/book-bowls.md and in the tool records by job id; every prompt ends 'No text, no letters.'",
+ "downloaded_as": "get_image inline results copied byte for byte; nothing passed in",
+ "contact_sheet": "contact.png (1x, file name under each)",
+ "generations_total": 33,
+ "task_limit": 40,
+ "balance_before": 1443,
+ "balance_note": "other tasks spent on the same account meanwhile; counted per job charged_generations",
+ "pictures": [
+  {
+   "file": "whole-fountain-pro-palette-344x192-a.png",
+   "tool": "create_image_pro 344x192 palette",
+   "seed": 4011,
+   "job_id": "b6951ea8-4f7e-4cd4-90d5-e13a4ae45387",
+   "generations": 10,
+   "placement": "do not place",
+   "verdict": "Figure with a face at top, three columns of four basins (12, not 10), gold threads, row of clay-skinned people with cupped hands below; framed like a painting. Count wrong, read right. DO NOT PLACE: twelve basins, not ten."
+  },
+  {
+   "file": "whole-fountain-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4013,
+   "job_id": "1e7f43cb-7279-4534-bca5-39956e6a9e4a",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Best. Figure with two beams from its eyes into the top basin, then three columns of three: ten basins, right/left/middle. Figure is a bearded-less bald man, sketchy; no text."
+  },
+  {
+   "file": "thread-pixen-384x216-a.png",
+   "tool": "pixen 384x216",
+   "seed": 4021,
+   "job_id": "03684f5b-ba14-4f46-96b6-b88aaef7a649",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Thin line of light from above onto a bald head with glowing eyes, two streams down. Face has nose and mouth (not featureless). DO NOT PLACE: the Form as a scowling man with a spiked collar, in no text."
+  },
+  {
+   "file": "thread-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4022,
+   "job_id": "dae1615e-cda4-47fe-b6eb-3c92f0aad086",
+   "generations": 1,
+   "placement": "check before use",
+   "verdict": "Calm figure, eyes closed, thread above, a cone of light, a basin below. Light comes from the body, not the eyes. Fairest of the three for \"thread\", but eyes closed and light from the body, not streaming from the eyes."
+  },
+  {
+   "file": "thread-pixen-384x216-c.png",
+   "tool": "pixen 384x216",
+   "seed": 4023,
+   "job_id": "f6fac536-dfed-4e0b-91fa-6695b23842a0",
+   "generations": 1,
+   "placement": "check before use",
+   "verdict": "Strong eye beams and thread but a dark winged/mountain shape behind the head and tiny star specks: reads as wings, not in the text."
+  },
+  {
+   "file": "highest-bowl-pixen-384x216-a.png",
+   "tool": "pixen 384x216",
+   "seed": 4031,
+   "job_id": "6bdd9a0b-fc62-470c-a7d8-e004ef6797a6",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "One brick-built basin hung on chains, filled with gold light, two dim beams above, light spilling in strands. Brick, not clay."
+  },
+  {
+   "file": "highest-bowl-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4032,
+   "job_id": "2d4d0443-79d1-412b-bd46-233ca27afb26",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Clay basin on cords, beams from above, curtain of light spilling. Meets the text."
+  },
+  {
+   "file": "channels-pixen-384x216-a.png",
+   "tool": "pixen 384x216",
+   "seed": 4061,
+   "job_id": "2612d0b4-f1ba-4822-b37a-53824a976b97",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Upper basin pours a thick stream into a lower one; grooves only suggested; black strip at the bottom edge."
+  },
+  {
+   "file": "channels-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4062,
+   "job_id": "e68bad15-969b-4af4-905c-03aee49d1fbc",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Upper basin overflowing in several strands into the lower, glowing rim. Reads well. No marks."
+  },
+  {
+   "file": "lowest-bowl-pixen-384x216-a.png",
+   "tool": "pixen 384x216",
+   "seed": 4041,
+   "job_id": "5fbe191c-edc8-4733-bf1e-9ea0d82e9a0b",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Stone basin on paved floor, gold light spilling over the rim and across the stones as daylight. Reads as a real bowl, not a mural."
+  },
+  {
+   "file": "lowest-bowl-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4042,
+   "job_id": "2404bca5-8fb1-48f7-9f21-9afa88c53680",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Basin brimming, light on the floor, six clay-skinned figures with small bowls (cups) of light. Figures are bare-skinned and hold bowls, not just cupped hands."
+  },
+  {
+   "file": "lowest-bowl-pixen-384x216-c.png",
+   "tool": "pixen 384x216 view=high top-down",
+   "seed": 4043,
+   "job_id": "045a92a0-10ea-4b83-807b-c465a8205f7f",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "A plain wooden bowl on a floor in sunbeams: wrong material, no overflow, no daylight on the ground."
+  },
+  {
+   "file": "three-columns-pro-palette-344x192-a.png",
+   "tool": "create_image_pro 344x192 palette",
+   "seed": 4012,
+   "job_id": "fb8b4590-4967-4248-99b5-e72933badf83",
+   "generations": 10,
+   "placement": "do not place",
+   "verdict": "Ten basins (count right) in a diamond, not three columns; gold threads between them; ornamental border and cream plaster. Layout does not match the three columns. DO NOT PLACE: ten basins but in a diamond, not three columns."
+  },
+  {
+   "file": "hearth-painting-pixen-384x216-a.png",
+   "tool": "pixen 384x216",
+   "seed": 4051,
+   "job_id": "0a444037-532c-4428-85cb-1b8b95792f80",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Best of the set. Brick hearth with fire, framed painting above (gold figure on stacked basins, beams of light), clay-skinned people with raised hands below."
+  },
+  {
+   "file": "hearth-painting-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4052,
+   "job_id": "0c9d6cf3-6b14-4af9-82d2-88f56e425c02",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Hearth with fire, painting of a gold robed figure above a few bowls, people in silhouette with cupped hands. Basins are a short stack, not ten. DO NOT PLACE: a robed arms-spread gold figure that reads as a devotional image, not the Form with streaming eyes; basins a short stack."
+  }
+ ],
+ "picks": {
+  "whole fountain": "whole-fountain-pixen-384x216-b.png",
+  "thread": "thread-pixen-384x216-b.png (check before use: calm figure, thread above, light from the body; no thread picture is fully right, a and c are not placeable or doubtful)",
+  "highest bowl": "highest-bowl-pixen-384x216-b.png",
+  "channels": "channels-pixen-384x216-b.png",
+  "lowest bowl": "lowest-bowl-pixen-384x216-b.png",
+  "hearth": "hearth-painting-pixen-384x216-a.png"
+ }
+}

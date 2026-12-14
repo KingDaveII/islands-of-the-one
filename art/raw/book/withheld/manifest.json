@@ -1,0 +1,142 @@
+{
+ "job": "book-withheld",
+ "issue": 399,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1145",
+ "purpose": "book pictures of the Three Withheld: large, with scale, and the place; raw 1x outputs, nothing cleaned",
+ "prompts": "in art/jobs/book-withheld.md (shot table); retakes behemoth-scale-b and behemoth-place-b reworded as below",
+ "parameters": {
+  "pixen": "no_background=false, view=side, detail=highly detailed; 640x360 for scale shots, 384x216 for alone/place",
+  "pro": "create_image_pro 344x192, no_background=false, the 28-colour palette 'dusk clay and brass, 28 colours'"
+ },
+ "downloaded_as": "get_image returns the picture; the client's 1x PNG was copied byte for byte; no resize, no remap",
+ "contact_sheet": "contact.png (native size, two per row)",
+ "generations_total": 31,
+ "task_limit": 40,
+ "do_not_place": [
+  "behemoth-scale-pixen-640x360-a.png",
+  "behemoth-scale-pixen-640x360-b.png",
+  "behemoth-place-pixen-384x216-a.png"
+ ],
+ "pictures": [
+  {
+   "file": "coil-scale-pixen-640x360-a.png",
+   "tool": "create_image_pixen",
+   "seed": 3993,
+   "job_id": "53d37d81-49b3-41e1-9705-e67a46db3557",
+   "charged": 1,
+   "placement": "ok",
+   "verdict": "Separate huge scaled coils, small ships; storm-grey sky, East-Asian junks, coils are arches."
+  },
+  {
+   "file": "coil-scale-pro-palette-344x192-a.png",
+   "tool": "create_image_pro",
+   "seed": 3991,
+   "job_id": "9c50a6a6-b37d-409a-9979-58c91081ef43",
+   "charged": 10,
+   "placement": "ok",
+   "verdict": "Four receding coils in cream mist on the palette; truest Hollow light; smooth, low detail."
+  },
+  {
+   "file": "behemoth-scale-pixen-640x360-a.png",
+   "tool": "create_image_pixen",
+   "seed": 3995,
+   "job_id": "11809190-246b-4707-90e5-ac44b234b788",
+   "charged": 1,
+   "placement": "do not place",
+   "verdict": "Two beasts (a second enters at the left); the text has one. Peaks on one back only, sand floor."
+  },
+  {
+   "file": "behemoth-scale-pixen-640x360-b.png",
+   "tool": "create_image_pixen",
+   "seed": 4011,
+   "job_id": "9f550a67-d97f-4f3a-87a2-29d4b1e663f8",
+   "charged": 1,
+   "reworded": "'a single colossal ... alone in the picture', ships beside one foot",
+   "placement": "do not place",
+   "verdict": "Two beasts again; ridges not a thousand mountains; dark cracked floor. Good scale cue but wrong count."
+  },
+  {
+   "file": "ziz-scale-pixen-640x360-a.png",
+   "tool": "create_image_pixen",
+   "seed": 3997,
+   "job_id": "eb584cd8-14a9-44da-99be-01fa6377e131",
+   "charged": 1,
+   "placement": "check before use",
+   "verdict": "One huge dark bird with its shadow, small boat and islands; but the boat mast reads as a cross and the houses are European red-roofed cottages; grey sea, stormy sky."
+  },
+  {
+   "file": "ziz-scale-pro-palette-344x192-a.png",
+   "tool": "create_image_pro",
+   "seed": 3992,
+   "job_id": "d91ee684-5392-42b4-82c5-34daf1eca7ce",
+   "charged": 10,
+   "placement": "ok",
+   "verdict": "Bird over indigo shadow, pale mist floor, one tiny island; on the palette; orange streak upper left not in the text."
+  },
+  {
+   "file": "coil-alone-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "seed": 3999,
+   "job_id": "b771f991-4826-41ee-8d95-adc85ec1244e",
+   "charged": 1,
+   "placement": "ok",
+   "verdict": "Scaled serpent head and neck from glowing mist; black backdrop; reads as a snake."
+  },
+  {
+   "file": "behemoth-alone-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "seed": 4001,
+   "job_id": "5e8764e3-57af-41fa-944d-3fe4025632eb",
+   "charged": 1,
+   "placement": "check before use",
+   "verdict": "One beast with a mountain range on its back, but a fanged predator head (the text says grazing), dark sky."
+  },
+  {
+   "file": "ziz-alone-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "seed": 4003,
+   "job_id": "bf6d2b81-c5db-46c5-ae20-a9083cfe27d8",
+   "charged": 1,
+   "placement": "ok",
+   "verdict": "Huge dark bird from below; reads as a raven; no shadow."
+  },
+  {
+   "file": "coil-place-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "seed": 4005,
+   "job_id": "dd4711f4-92f8-4758-bfca-750b7cb7f6f2",
+   "charged": 1,
+   "placement": "ok",
+   "verdict": "Scaled ridge as a ring with quay, houses, ship and two Kindled; strong."
+  },
+  {
+   "file": "behemoth-place-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "seed": 4007,
+   "job_id": "f237fe6e-b171-43c5-8388-855222fd569c",
+   "charged": 1,
+   "placement": "do not place",
+   "verdict": "Four hooded figures with sabres before a brick-like wall; not a beast back."
+  },
+  {
+   "file": "behemoth-place-pixen-384x216-b.png",
+   "tool": "create_image_pixen",
+   "seed": 4013,
+   "job_id": "a98fe1d6-1b08-4bcc-b716-c8d02238c892",
+   "charged": 1,
+   "reworded": "'high on the back of a colossal beast ... ridges ... crooked trees', no 'cracked hide plates'",
+   "placement": "ok",
+   "verdict": "Stone-plated slope with grass, Kindled walking up; sabres, a stone arch at left; usable."
+  },
+  {
+   "file": "ziz-place-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "seed": 4009,
+   "job_id": "916397fa-459b-40a7-9eb2-f6b0aba200c4",
+   "charged": 1,
+   "placement": "ok",
+   "verdict": "Three small figures on a black rock under a huge wing; their eye-lights read as eyes; strong."
+  }
+ ]
+}

@@ -1,0 +1,175 @@
+{
+ "job": "book-creation",
+ "issue": 400,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1145",
+ "purpose": "picture story of the Creation (L 1 and 2.1); raw 1x outputs, nothing cleaned; prompts in art/jobs/book-creation.md, retake wording in 'reworded'",
+ "common_parameters": {
+  "pixen": "no_background=false, view=side (islands-b: high top-down), detail=highly detailed (breath b/c medium, d low)",
+  "pro": "no_background=false, palette = the 28 colours of art/jobs/book-art-costs.md, 28-colour palette, 'dusk clay and brass, 28 colours'"
+ },
+ "downloaded_as": "get_image copies byte for byte; no image passed in; no API call from Bash",
+ "generations_total": 35,
+ "task_limit": 40,
+ "pictures": [
+  {
+   "file": "fountain-of-bowls-pro-palette-344x192-a.png",
+   "tool": "create_image_pro 344x192, palette",
+   "seed": 4001,
+   "job_id": "74006e43-e86c-440a-9af8-a5028bda9840",
+   "generations": 10,
+   "placement": "ok",
+   "verdict": "MEETS: a vast figure (bare-chested man, not light) seated above ten-ish basins in tiers, threads of light overflowing; indigo ground. Figure is a body, not a light-shape; no marks."
+  },
+  {
+   "file": "bowls-break-pro-palette-344x192-a.png",
+   "tool": "create_image_pro 344x192, palette",
+   "seed": 4002,
+   "job_id": "488bf178-f149-4620-b0e1-18df1692cf1f",
+   "generations": 10,
+   "placement": "ok",
+   "verdict": "MEETS: a stack of five bowls, upper whole, lower split, light bursting up in bands. Five bowls not a column of ten."
+  },
+  {
+   "file": "nothing-but-the-one-pixen-640x360-a.png",
+   "tool": "pixen 640x360",
+   "seed": 4101,
+   "job_id": "f61b3b08-f416-435b-a188-85bbca18a0d0",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Doubled (two glowing discs) and reads as two suns; cracked-line texture. First try at 'an even field' (seed 4101 first submit was refused)."
+  },
+  {
+   "file": "breath-drawn-in-pixen-640x360-a.png",
+   "tool": "pixen 640x360",
+   "seed": 4102,
+   "job_id": "f1259b16-4278-44d7-9d96-2c134abd82a1",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Stone-brick tunnel with a white and a black hole, dead branches: wrong."
+  },
+  {
+   "file": "breath-drawn-in-pixen-640x360-b.png",
+   "tool": "pixen 640x360",
+   "seed": 4109,
+   "job_id": "bc0e99d4-91c2-428b-aecf-1bc8fa7e9ddc",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Scribbled white strokes over dark and a lavender target: noisy, strokes could be read as marks."
+  },
+  {
+   "file": "breath-drawn-in-pixen-640x360-c.png",
+   "tool": "pixen 640x360",
+   "seed": 4112,
+   "job_id": "4662c5f8-343e-44b4-9b3e-909bf271db81",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Two round stone wells; wrong."
+  },
+  {
+   "file": "breath-drawn-in-pixen-384x216-d.png",
+   "tool": "pixen 384x216",
+   "seed": 4114,
+   "job_id": "81c70bdb-d2f2-4045-b192-92ecf024d9c0",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Weak but readable: a glowing cream ring with a round dark hole opening in it. The hole is dark brown-violet, not lavender haze."
+  },
+  {
+   "file": "the-hollow-pixen-640x360-a.png",
+   "tool": "pixen 640x360",
+   "seed": 4103,
+   "job_id": "18dc3093-cb6f-448d-9eca-0e91ff10f68a",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Cobblestone paving with one cream stripe: the word 'floor' drew a floor of stones."
+  },
+  {
+   "file": "the-hollow-pixen-640x360-b.png",
+   "tool": "pixen 640x360",
+   "seed": 4108,
+   "job_id": "16fe4eef-f033-4325-bb17-f4fc366b313f",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "MEETS: smooth pale lavender and cream haze, one even bright band along a straight horizon. Very plain (it is empty by design)."
+  },
+  {
+   "file": "thread-of-light-pixen-640x360-a.png",
+   "tool": "pixen 640x360",
+   "seed": 4104,
+   "job_id": "c956e339-117d-4805-ae9c-c1f620626db2",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "Doubled: two threads and two rings (text says one). Grey, dark sky."
+  },
+  {
+   "file": "thread-of-light-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4110,
+   "job_id": "9f5ed33b-b4ba-4477-87ba-95b9a29bc69b",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "MEETS: one bright thread falling in an S, ring of light where it lands, mist banks, dark sky with faint rays at top (a glow up top, not a sun)."
+  },
+  {
+   "file": "the-form-pixen-384x216-a.png",
+   "tool": "pixen 384x216",
+   "seed": 4105,
+   "job_id": "a09ed92a-bb23-44b4-8e24-e01de2af83a6",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "MEETS: one vast pale figure above lavender mist, two beams of light fall from its eyes. Drawn as a muscular male body in pale stone/skin, not translucent light."
+  },
+  {
+   "file": "the-form-pixen-384x216-b.png",
+   "tool": "pixen 384x216",
+   "seed": 4111,
+   "job_id": "7901ade1-367c-4938-816a-458bec3ffe9e",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Same idea, in front of rock cliffs (not the Hollow), face with visible features; weaker than a."
+  },
+  {
+   "file": "shards-fall-pixen-640x360-a.png",
+   "tool": "pixen 640x360",
+   "seed": 4106,
+   "job_id": "86b0f711-caad-4cb7-822b-ee0d94819665",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "MEETS (strong): many broken clay bowls with threads of cream light, a bright band of light rising; indigo-lavender air. Bowls hang on strings, ground of dark rubble at bottom."
+  },
+  {
+   "file": "shards-fall-pixen-640x360-b.png",
+   "tool": "pixen 640x360",
+   "seed": 4115,
+   "job_id": "e3af9332-80fb-4189-9aba-811734f55810",
+   "generations": 1,
+   "placement": "do not place",
+   "verdict": "MEETS: bowls drifting and cracked in violet haze, a great beam of light pouring down from an opening above (text says up): the light direction is reversed; strings look like ropes. DO NOT PLACE: the light pours down; the text says it fled upward."
+  },
+  {
+   "file": "the-islands-pixen-640x360-a.png",
+   "tool": "pixen 640x360",
+   "seed": 4107,
+   "job_id": "7682e78f-0d09-4edf-86b7-dc54731729ff",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "Strong but busy: dark rock islands over pale mist with candle-like lights; more islands hang from the top edge (rock ceiling look), reads partly as a cavern."
+  },
+  {
+   "file": "the-islands-pixen-640x360-b.png",
+   "tool": "pixen 640x360 view=high top-down",
+   "seed": 4113,
+   "job_id": "433eda32-bf4a-421f-aa16-ffee694dcb7a",
+   "generations": 1,
+   "placement": "ok",
+   "verdict": "MEETS (best of the set): dark rock islands scattered in pale lavender and cream mist, small warm lights, a straight band at the horizon."
+  }
+ ],
+ "reworded": {
+  "nothing-but-the-one": "first wording 'an even field of soft warm cream-white light ... no shape, no horizon' was refused (queue) and resubmitted as 'glowing ... brightest at the centre fading toward lavender'",
+  "the-hollow-b": "added 'in bright pale colours' and 'empty flat lavender haze overhead'; dropped 'floor ... nothing else'",
+  "thread-b": "384x216 and 'to a smooth level floor' (single thread)",
+  "breath-d": "'a bright round glowing disc ... with a smooth round dark lavender hole'"
+ }
+}
