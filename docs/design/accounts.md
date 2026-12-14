@@ -51,7 +51,11 @@ application/json` (`415` otherwise) and an `Origin` whose host is the request's 
   server" after the server already acted. A field added to an answer is therefore optional in its type and guard,
   and sent only to a client whose header is at or past the protocol that added it (first use: `lost` on a run
   end's items, `RUN_LOST_PROTOCOL` 10, #342; [inventory.md](inventory.md) "Runs"). The other way round (a new page,
-  a server rolled back) the field is missing and the client reads it as its zero. The header is not an identity
+  a server rolled back) the field is missing and the client reads it as its zero. One case is left open on
+  purpose: a server rolled back to before #342 answers a repeated end of a run that the new server already
+  settled with the stored result as it is, `lost` included, whatever the header says, and a protocol-9 page's
+  guard refuses that answer; nothing of value moves (the run was settled once, and the retry changes nothing),
+  the page only shows "can't reach the server" for that run. The header is not an identity
   and not trusted for anything else: it only picks which shape of the same answer is sent. Request bodies stay
   as they are: an added request field is still a breaking change.
 - **Rate limits** (`@fastify/rate-limit`, per client IP, in memory): login 10 a minute, register 10

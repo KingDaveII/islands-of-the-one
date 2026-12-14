@@ -30,6 +30,8 @@ Fastify owns the HTTP server and passes `/matchmake/*` to Colyseus (0.18), so bo
 - **Shared deterministic sim.** Combat and generation live in a shared package: fixed timestep, seeded RNG, quantized inputs, own trig tables. Client and server run identical code.
 - **Run verification.** Solo runs upload seed + input log. The server replays the run before granting loot.
 - **Intent-based movement** on the map: `from, to, startTime, speed`, one message per course change.
+- **The protocol header** (from 2026-12-13, #342). The client names the protocol it speaks on every `/api` call (`x-iot-protocol`), so a page left open across a deploy still gets an answer in the shape it knows: a field added to an answer is optional and sent only to a client at or past the protocol that added it. The rule is in `docs/design/accounts.md` → The protocol header.
+- **Pickups** (from 2026-12-14, #262). A Take is an intent: `POST /api/pickups/take` grants through `inventory.apply` and keeps the claim (`pickup_claims`, `pickup_pools`) in the same transaction; `GET /api/pickups` says which are gone from this Kindled's world. The design is in `docs/design/inventory.md` → Pickups.
 
 ### Data model sketch
 

@@ -98,16 +98,28 @@ A clean run prints `content:check: 17 files checked, 6 out of scope, no problems
 - Ids one file takes from another (a word's plot kind from `stations.json`, the items a station, a
   piece, the pack, the Writ, the kit or Kesh names, Kesh's gift word, the items and words a script
   line's slots can name, the item a pickup gives and the room an interactable stands in) are read from the same directory, so `--dir` checks a directory against
-  its own `items.json` and `words.json`; when that file is missing or broken itself, the shipped
-  ids stand in and the broken file reports its own problems.
+  its own `items.json`, `words.json` and `stations.json`. The order, for every directory (#361):
+  1. the directory's file, when it passes its own validator;
+  2. when it has problems (which it reports itself) and the reader needs only ids: the ids that
+     file still names. So a directory is never checked against the shipped ids while its own file
+     still names some: an item only the directory has may be named, and one it dropped may not;
+  3. the shipped data, when the directory has no such file, the file names no id at all any more,
+     or the reader needs the entries in full (the script files: a slot draws a name);
+  4. nothing, when the shipped file is broken too: the `not checked` line below.
+
+  On the shipped directory the two are the same file, so a broken shipped file gets 2, then 4.
 - **One run reports every file, also when the shipped data is what's broken.** The validators live
   in the game's data modules, which throw on a bad shipped file. So before it imports them the
   command calls `collectShippedProblems()` (`src/shipped.ts`): for this run a module whose file
   has problems notes them and loads with an empty stand-in instead of throwing, the registry
   loads, and every file is validated from the JSON on disk as usual. A shipped file that is not
   valid JSON is imported as `{}` for the run (a Node load hook in `content-check.ts`,
-  `module.registerHooks`: the reason the root `package.json` asks for Node 22.15 or later) and
-  reported as not valid JSON. Nothing else may turn the collecting on: it is not
+  `module.registerHooks`, which came with Node 22.15) and
+  reported as not valid JSON. The root `package.json` asks for Node 22.13 or later, not 22.15
+  (#361: with `engine-strict` a higher floor stops every `pnpm` command, for this one case of a
+  dev-only command). On 22.13 or 22.14 the hook is not there: the run then reports the file that
+  is not valid JSON and stops with `the shipped data would not load`, and the other files are
+  checked on the run after the fix. Nothing else may turn the collecting on: it is not
   exported from the package's index, and a stand-in is never game data.
 - A file that only needs another file's **ids** is still checked when that file is broken: against
   the ids the broken file still names (an item's id and kind, a word's id, a plot kind's id), as
@@ -138,7 +150,7 @@ A clean run prints `content:check: 17 files checked, 6 out of scope, no problems
   (the check, tested in `content.test.ts` with exact lines on `test/fixtures/content/`), run
   through `tsx --conditions=source`, so no build is needed. The root script runs it with
   `pnpm -C packages/shared exec`, not `pnpm --filter … exec`, whose error report printed a stray
-  `undefined` line on a failing run. `content-shipped.test.ts` covers the
+  `undefined` line on a failing run (the `art:` scripts run the same way since #361). `content-shipped.test.ts` covers the
   broken shipped data: it gives the modules a broken file in place of the shipped one, sees two
   files reported in one run, every checked file reported when all are broken, and the throw
   still there without the collecting. A new data module's load must go through `shippedFailed`
