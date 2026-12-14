@@ -9,7 +9,7 @@ import {
   spriteSheets,
   type SpriteSheet,
 } from '@iot/shared';
-import { autopilot, createRun, stepRun, TURN, type EnemyKind, type EnemyState, type Run } from '@iot/sim';
+import { autopilot, createRun, stepRun, TURN, type EnemyState, type Run } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import {
   BACKPEDAL_OFF_DEG,
@@ -99,9 +99,11 @@ function newRun(seed: number): Run {
 }
 
 /** The Husk animations a playthrough showed, per kind. */
-type HuskShown = Record<EnemyKind, Set<string>>;
+type HuskShown = Record<'peeling' | 'nutshell', Set<string>>;
 
-const HUSK_SHEETS: Record<EnemyKind, SpriteSheet> = { peeling: PEELING, nutshell: NUTSHELL };
+/** The kinds with a sheet (a kind without one is the engine's stand-in, placeholderEnemy.ts, and has no animations). */
+type SheetKind = 'peeling' | 'nutshell';
+const HUSK_SHEETS: Record<SheetKind, SpriteSheet> = { peeling: PEELING, nutshell: NUTSHELL };
 
 /**
  * Drive a run with the autopilot through the state machine, collecting the
@@ -139,6 +141,8 @@ function playthrough(
     hits.add(pose.name);
     const blink = Math.floor((ms(tick) / 1000) * blinkHz) % 2 === 0;
     for (const h of run.state.enemies) {
+      // Only the kinds with a sheet have poses (these runs are the cave's: Peelings and Nutshells).
+      if (h.kind !== 'peeling' && h.kind !== 'nutshell') throw new Error(`no sheet for "${h.kind}"`);
       const hs = HUSK_SHEETS[h.kind];
       const hit = huskHitAt.get(h.id);
       const regrow = regrowAt.get(h.id);

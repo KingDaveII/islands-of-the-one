@@ -383,9 +383,15 @@ export class GameScene extends Phaser.Scene {
         case 'spawn':
           this.fx.ring(e.x / SUB, e.y / SUB, 14, 2, 400, Palette.floorEdge, 1);
           break;
+        case 'steal':
+          // A thief took Sparkglass (UN-1): the loss over the Kindled as the HUD's count drops, slivers flying off it.
+          this.fx.float(e.x / SUB, e.y / SUB - 22, `-${e.count} SPARKGLASS`, 900, Palette.spark);
+          this.fx.burst(e.x / SUB, e.y / SUB, 4 * e.count, Palette.spark, 60, { life: 260 });
+          break;
         case 'enemyLeft':
-          // Gone through an exit (EF-5): the spawn ring played in reverse; its sprite drops with the state. No kind leaves yet.
+          // Gone through an exit (EF-5): the spawn ring played in reverse; its sprite drops with the state.
           this.fx.ring(e.x / SUB, e.y / SUB, 2, 14, 400, Palette.floorEdge, 1);
+          if (e.carried > 0) this.fx.float(e.x / SUB, e.y / SUB - 16, `${e.carried} STOLEN`, 900, Palette.spark);
           break;
         case 'pickup':
           this.fx.burst(e.x / SUB, e.y / SUB, 4, Palette.spark, 50, { life: 220 });
