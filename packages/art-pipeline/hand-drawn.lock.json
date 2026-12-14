@@ -57,6 +57,19 @@
         "docs/design-book/media/choirs-seraph.png": "6d2a32df75a30bb7a2b7b4a427a78929470b1e5c705f2a37c15c54818c00a956"
       }
     },
+    "art/clean/concepts/dream_spawn.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/dream_spawn.py": "73dda3bca3f05f568c82d38be0225eccf173ece4099ca9597beb0d2b591f76fb"
+      },
+      "writes": {
+        "docs/design-book/media/dream-spawn-dream-lord.png": "f7bfa2275382039c5b05af3c965d2eec17c9fce872fbaf65e2f716e8aff5206f",
+        "docs/design-book/media/dream-spawn-felled-gardener.png": "5b3e5516fae0dedb0d9553dad1ba0c86b404000c685926b29f7a4dd2a28b5664",
+        "docs/design-book/media/dream-spawn-hungerling.png": "8f01e30c3b3f8b73289185b181e4aa9b78192c87b756e08332ac2ec5b9363e98",
+        "docs/design-book/media/dream-spawn-mahaway.png": "65a0cbf6b60339995b7476962bbdc792bbd2ec8b181f6b3261f69e0ff7ab9cc5",
+        "docs/design-book/media/dream-spawn-tablet-wraith.png": "85e50641a84f90ecb340010264dc6942e490240414f9d0198c2863f60f25c9ba"
+      }
+    },
     "art/clean/concepts/unwritten.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",

@@ -717,13 +717,38 @@ The giants' dreams, pooled in the caves under Sleeper Shards and given shape (Lo
 
 **Hungerling.** Chases the nearest **dropped** Sparkglass on the floor, then you. Within 14 px of dropped glass it eats it (a meal): +25% damage and radius, three meals at most; at three it counts as medium. What it ate drops again when it dies. *Bite*: 420 ms wind-up (the lowest in the family, its jaw drawn, pink), 120 ms active, 520 ms recovery; 10 damage. Perfect dodge: voided. Different from a Peeling: it is drawn to the floor, so picking up what drops (and dropping nothing) is part of the fight.
 
+![Concept picture (script-drawn, not a shippable sheet): the Hungerling beside the Kindled, waiting and with its jaw drawn pink for the Bite, and the 14 px eat ring round dropped glass (not pink); Bite has no ground shape in the spec.](media/dream-spawn-hungerling.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Hungerling beside the Kindled, waiting and with its jaw drawn pink for the Bite, and the 14 px eat ring round dropped glass (not pink); Bite has no ground shape in the spec.*
+
+
 **Felled Gardener.** A tall wrong-scaled figure with a pruning hook, from the dream of the garden destroyed. *Prune*: a wide cleave, 180° and 36 px, 650 ms wind-up, 120 ms active, 650 ms recovery; 18 damage; locks 300 ms before it lands. *Sow*: every 5 s it plants a **bed** (a 20 px ring) at its feet or near you, up to three; after a 3 s grow (the ring dithers in) it **blooms** into thorns for 200 ms, 10 damage; any hit on a bed before then (one strike) wilts it. The beds make the Gardener a place-the-fight enemy: move it, cut beds, step past.
+
+![Concept picture (script-drawn, not a shippable sheet): the Felled Gardener beside the Kindled, large, and the Prune half disc (180 degrees, 36 px, pink) with a bed growing, in its last second and in bloom (20 px).](media/dream-spawn-felled-gardener.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Felled Gardener beside the Kindled, large, and the Prune half disc (180 degrees, 36 px, pink) with a bed growing, in its last second and in bloom (20 px).*
+
 
 **Tablet-Wraith.** A pale thing holding a dripping tablet, ignoring other bodies. Keeps 110 px away and backs off at 70. *Cast*: three tablets in a 24° fan, 110 px/s, 150 px, 8 each, 600 ms wind-up (locks 300 ms before it fires), 700 ms recovery, every 2.2 s. **Every cast costs it 20% of its core**: the names wash off and it dissolves after the fifth, dropping nothing, and what it drops when killed is scaled by the core left. So you may dodge and wait, or rush in for the full drop. Perfect dodge on a fan: one reward.
 
+![Concept picture (script-drawn, not a shippable sheet): the Tablet-Wraith beside the Kindled, its five steps of washing away, and the Cast's fan of three tablets (24 degrees, 150 px) with the 110 px and 70 px distances; the height is the concept's.](media/dream-spawn-tablet-wraith.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Tablet-Wraith beside the Kindled, its five steps of washing away, and the Cast's fan of three tablets (24 degrees, 150 px) with the 110 px and 70 px distances; the height is the concept's.*
+
+
 **Mahaway.** The winged giant who carried the dreams between Sleepers; the mini-boss of a Sleeper's upper floors. *Dive*: a 120 px line, 800 ms wind-up (follows 400 ms), a 250 ms dive at 300 px/s, 900 ms recovery, 20 damage. *Tablet rain*: five tablets land in a loose line over 1,200 ms, each a 14 px circle marked 900 ms ahead, no two overlapping, 12 damage each. His second layer, a tablet (24 poise), is **refilled** at one of three tablet stacks in the room: he lands there for 1,500 ms to do it, vulnerable and interruptible by a stagger. Medium weight; flies (walls never stop him; the Sling and the Haul reach him, nothing else does).
 
+![Concept picture (script-drawn, not a shippable sheet): the Mahaway beside the Kindled, with and without his tablet layer, and the Dive line (120 px), the five Tablet rain circles (14 px) and the three tablet stacks; the height and the wings' look are the concept's.](media/dream-spawn-mahaway.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Mahaway beside the Kindled, with and without his tablet layer, and the Dive line (120 px), the five Tablet rain circles (14 px) and the three tablet stacks; the height and the wings' look are the concept's.*
+
+
 **Dream-lord.** The Sleeper's own dream, at the bottom of its dungeon (one for Ohya, one for Hahya, and the lesser giant's; their names and looks are LORE's). One template here: *Reach* (a giant hand: a 36 px circle marked 1,000 ms, three in a row 700 ms apart, 20 damage), *Yawn* (a 90° cone, 100 px, 1,200 ms wind-up, follows 500 ms, 22 damage, pushes you), and three Hungerlings called now and again. At 66% and 33% core the arena **re-dreams** (shifts to another template, with a chant-like beat), and the room's mutation pool applies to what it summons. **Where it stands:** this template is the whole boss until the **Pillar dungeon pass** (the dream-cave floors of §Encounters & dungeons) is written; that pass gives each Sleeper's Dream-lord its own pair of attacks in place of Reach and Yawn (with the lore-writer's names and looks), and nothing else changes: the summons, the 66% and 33% re-dreams, the speed, the shell and the shared rules stay as here. Every pattern keeps the rules above (a boss-tier hit up to 26, at least 640 ms between hits (the floor of rule 3; this template spaces its Reach hits 700 apart), a lock 170 ms ahead). Nothing in it depends on a status, so it does not wait on the Frayed ruling. The first Dream-lord to be built is the one the dungeon pass reaches first.
+
+![Concept picture (script-drawn, not a shippable sheet): the Dream-lord template, shown as the Unnamed Child (Lore 6.6.4), beside the Kindled, at rest and yawning, and the Yawn cone (90 degrees, 100 px), the three Reach circles (36 px) and its three Hungerlings; the height is the concept's.](media/dream-spawn-dream-lord.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Dream-lord template, shown as the Unnamed Child (Lore 6.6.4), beside the Kindled, at rest and yawning, and the Yawn cone (90 degrees, 100 px), the three Reach circles (36 px) and its three Hungerlings; the height is the concept's.*
+
 
 **What is different about the family.** The fight does not hold still: waiting is paid for by mutations, and the floor and the foe change. Where the Choirs reward patience and the Unwritten punish it with theft, the Dream-Spawn punish it with the clock. Their drops are dream materials (loot data).
 

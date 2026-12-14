@@ -355,6 +355,28 @@ Nightmares of sleeping giants: wrong-scale things.
 Also a "re-dream" variant of each: same silhouette, mutated (extra limb, swapped scale, inverted colors).
 ```
 
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/dream_spawn.py`). Every figure casts two dream-night shadows that fall different ways; the engine draws them, a sheet bakes none. The Hungerling's 26×24 and the Gardener's 44 px are the targets already set; the spec gives the Tablet-Wraith, the Mahaway and the Dream-lord a weight and a radius only, so their heights (30, 44 and 87 px) are the concept's, and so are the Mahaway's night-blue wings. No letters are drawn (streaks and scratches on the tablets), and the re-dream variants are not drawn (the four mutations are engine tints and a scale, EN-04b). The Dream-lord is the template, shown as the Unnamed Child, whose fight the template is (Lore 6.6.4); the Last Gardener and the Washed Scribe wait for the Pillar dungeon pass.
+
+![Concept picture (script-drawn, not a shippable sheet): the Hungerling beside the Kindled, waiting and with its jaw drawn pink for the Bite, and the 14 px eat ring round dropped glass (not pink); Bite has no ground shape in the spec.](media/dream-spawn-hungerling.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Hungerling beside the Kindled, waiting and with its jaw drawn pink for the Bite, and the 14 px eat ring round dropped glass (not pink); Bite has no ground shape in the spec.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Felled Gardener beside the Kindled, large, and the Prune half disc (180 degrees, 36 px, pink) with a bed growing, in its last second and in bloom (20 px).](media/dream-spawn-felled-gardener.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Felled Gardener beside the Kindled, large, and the Prune half disc (180 degrees, 36 px, pink) with a bed growing, in its last second and in bloom (20 px).*
+
+![Concept picture (script-drawn, not a shippable sheet): the Tablet-Wraith beside the Kindled, its five steps of washing away, and the Cast's fan of three tablets (24 degrees, 150 px) with the 110 px and 70 px distances; the height is the concept's.](media/dream-spawn-tablet-wraith.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Tablet-Wraith beside the Kindled, its five steps of washing away, and the Cast's fan of three tablets (24 degrees, 150 px) with the 110 px and 70 px distances; the height is the concept's.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Mahaway beside the Kindled, with and without his tablet layer, and the Dive line (120 px), the five Tablet rain circles (14 px) and the three tablet stacks; the height and the wings' look are the concept's.](media/dream-spawn-mahaway.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Mahaway beside the Kindled, with and without his tablet layer, and the Dive line (120 px), the five Tablet rain circles (14 px) and the three tablet stacks; the height and the wings' look are the concept's.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Dream-lord template, shown as the Unnamed Child (Lore 6.6.4), beside the Kindled, at rest and yawning, and the Yawn cone (90 degrees, 100 px), the three Reach circles (36 px) and its three Hungerlings; the height is the concept's.](media/dream-spawn-dream-lord.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Dream-lord template, shown as the Unnamed Child (Lore 6.6.4), beside the Kindled, at rest and yawning, and the Yawn cone (90 degrees, 100 px), the three Reach circles (36 px) and its three Hungerlings; the height is the concept's.*
+
 ## World bosses: the Three Withheld
 
 ### BS-01 The Coil Beneath
