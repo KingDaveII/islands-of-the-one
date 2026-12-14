@@ -10,6 +10,7 @@ import {
 } from '../shared/types';
 import { api } from './api';
 import type { Shared } from './app';
+import { ChatPanel } from './chat';
 import { ModelSelect, PinMark } from './parts';
 import { setSaid } from './steer';
 import { Lamp, toast, type LampKind } from './ui';
@@ -158,6 +159,8 @@ function CardDetail({
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState('');
+  const [chat, setChat] = useState(false);
+  const [word, setWord] = useState('');
 
   async function run<T>(action: () => Promise<T>, said: string | ((r: T) => string)) {
     setBusy(true);
@@ -175,164 +178,232 @@ function CardDetail({
 
   const d: IssueDetail | null = issue.data;
   return (
-    <article class="tablet rim in stack detail" aria-label={`Issue #${number}`}>
-      <div class="detail-head">
-        <h2>
-          #{number} {d?.title ?? ''}
-        </h2>
-        <a class="key" href="#/board">
-          Close
-        </a>
-      </div>
-      <Status loaded={issue} />
-      {d !== null && (
-        <>
-          <div class="meta">
-            <a href={d.url} target="_blank" rel="noopener noreferrer">
-              on GitHub
-            </a>
-            <span class="state">{d.open ? 'Open' : 'Closed'}</span>
-            {d.column !== null && <span class="kind">{COLUMN_NAMES[d.column]}</span>}
-            {d.kind !== 'task' && <span class="state">{d.kind}</span>}
-            {d.labels.map((l) => (
-              <span key={l} class="chip">
-                {l}
-              </span>
-            ))}
-          </div>
-          {d.kind === 'task' && d.open && (
-            <div class="actions">
-              {d.column === 'to-verify' ? null : d.labels.includes('agent:ready') ? (
+    <div class={chat ? 'needs-wrap with-chat' : 'needs-wrap'}>
+      <article class="tablet rim in stack detail" aria-label={`Issue #${number}`}>
+        <div class="detail-head">
+          <h2>
+            #{number} {d?.title ?? ''}
+          </h2>
+          <a class="key" href="#/board">
+            Close
+          </a>
+        </div>
+        <Status loaded={issue} />
+        {d !== null && (
+          <>
+            <div class="meta">
+              <a href={d.url} target="_blank" rel="noopener noreferrer">
+                on GitHub
+              </a>
+              <span class="state">{d.open ? 'Open' : 'Closed'}</span>
+              {d.column !== null && <span class="kind">{COLUMN_NAMES[d.column]}</span>}
+              {d.kind !== 'task' && <span class="state">{d.kind}</span>}
+              {d.labels.map((l) => (
+                <span key={l} class="chip">
+                  {l}
+                </span>
+              ))}
+            </div>
+            {d.column === 'needs-you' && d.open && (
+              <div class="ack waits" data-waits>
+                {d.ticket !== null ? (
+                  <>
+                    <p class="ack-head">It waits on your answer to #{d.ticket.number}</p>
+                    <Html class="ask" html={d.ticket.askHtml} />
+                    <div class="actions">
+                      <a class="key go" href={`#/needs/${d.ticket.number}`}>
+                        Go to the ticket
+                      </a>
+                    </div>
+                  </>
+                ) : (
+                  <form
+                    class="answer-form"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (word.trim() !== '') {
+                        void run(() => api.say(number, word), 'Kept. The next session reads it.');
+                      }
+                    }}
+                  >
+                    <p class="ack-head">No ticket yet; the next session files one.</p>
+                    <textarea
+                      name="say"
+                      rows={2}
+                      value={word}
+                      maxLength={10000}
+                      placeholder="Say something about it now, if you like"
+                      aria-label={`Say something on #${number}`}
+                      onInput={(e) => {
+                        setWord(e.currentTarget.value);
+                      }}
+                    />
+                    <div class="actions">
+                      <button type="submit" class="key" disabled={busy || word.trim() === ''}>
+                        Say something
+                      </button>
+                    </div>
+                  </form>
+                )}
+              </div>
+            )}
+            {d.kind !== 'remark' && d.open && shared.chat !== null && !chat && (
+              <div class="actions">
                 <button
                   type="button"
                   class="key"
-                  disabled={busy}
-                  onClick={() => void run(() => api.takeBack(number), 'Taken back.')}
-                >
-                  Take back
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  class="key go"
-                  disabled={busy}
-                  onClick={() => void run(() => api.approve(number), 'Approved for the nights.')}
-                >
-                  Approve for the nights
-                </button>
-              )}
-              {pin !== undefined && (
-                <button
-                  type="button"
-                  class="key"
-                  disabled={busy}
+                  data-start-chat
                   onClick={() => {
-                    const pinned = pin === 'pinned' || pin === 'pinning';
-                    void run(
-                      () => api.set([{ kind: pinned ? 'unpin' : 'pin', issue: number }]),
-                      (r) =>
-                        r.outcome === 'withdrawn'
-                          ? setSaid(r)
-                          : `${pinned ? 'Unpin' : 'Pin'}: ${setSaid(r)}`,
-                    );
+                    setChat(true);
                   }}
                 >
-                  {pin === 'pinned' || pin === 'pinning' ? 'Unpin' : 'Pin'}
+                  Start chat
                 </button>
-              )}
-              {pin != null && pin !== 'pinned' && <span class="muted">{PIN_WORDS[pin]}</span>}
-              <label class="field card-model">
-                <span class="label">Model</span>
-                <ModelSelect
-                  name="model"
-                  label="Model for this task"
-                  value={d.model ?? DEFAULT_MODEL}
-                  choices={d.modelChoices}
-                  disabled={busy}
-                  onPick={(model) =>
-                    void run(
-                      () => api.setModel(number, model),
-                      model === DEFAULT_MODEL
-                        ? 'Its model is as usual again.'
-                        : `This task runs on ${model}.`,
-                    )
-                  }
-                />
-              </label>
-              {d.column === 'to-verify' && (
-                <>
+              </div>
+            )}
+            {d.kind === 'task' && d.open && (
+              <div class="actions">
+                {d.column === 'to-verify' ? null : d.labels.includes('agent:ready') ? (
+                  <button
+                    type="button"
+                    class="key"
+                    disabled={busy}
+                    onClick={() => void run(() => api.takeBack(number), 'Taken back.')}
+                  >
+                    Take back
+                  </button>
+                ) : (
                   <button
                     type="button"
                     class="key go"
                     disabled={busy}
-                    onClick={() => void run(() => api.verified(number), 'Verified and closed.')}
+                    onClick={() => void run(() => api.approve(number), 'Approved for the nights.')}
                   >
-                    Verified
+                    Approve for the nights
                   </button>
+                )}
+                {pin !== undefined && (
                   <button
                     type="button"
                     class="key"
                     disabled={busy}
                     onClick={() => {
-                      setAsking(true);
+                      const pinned = pin === 'pinned' || pin === 'pinning';
+                      void run(
+                        () => api.set([{ kind: pinned ? 'unpin' : 'pin', issue: number }]),
+                        (r) =>
+                          r.outcome === 'withdrawn'
+                            ? setSaid(r)
+                            : `${pinned ? 'Unpin' : 'Pin'}: ${setSaid(r)}`,
+                      );
                     }}
                   >
-                    Not fixed
+                    {pin === 'pinned' || pin === 'pinning' ? 'Unpin' : 'Pin'}
                   </button>
-                </>
-              )}
-            </div>
-          )}
-          {asking && (
-            <form
-              class="actions not-fixed"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (note.trim() !== '') {
-                  void run(
-                    () => api.notFixed(number, note, shared.build?.short ?? null),
-                    'Sent back to the nights.',
-                  );
-                }
-              }}
-            >
-              <input
-                name="note"
-                value={note}
-                maxLength={500}
-                placeholder="What is still wrong, in one line"
-                aria-label="What is still wrong"
-                onInput={(e) => {
-                  setNote(e.currentTarget.value);
+                )}
+                {pin != null && pin !== 'pinned' && <span class="muted">{PIN_WORDS[pin]}</span>}
+                <label class="field card-model">
+                  <span class="label">Model</span>
+                  <ModelSelect
+                    name="model"
+                    label="Model for this task"
+                    value={d.model ?? DEFAULT_MODEL}
+                    choices={d.modelChoices}
+                    disabled={busy}
+                    onPick={(model) =>
+                      void run(
+                        () => api.setModel(number, model),
+                        model === DEFAULT_MODEL
+                          ? 'Its model is as usual again.'
+                          : `This task runs on ${model}.`,
+                      )
+                    }
+                  />
+                </label>
+                {d.column === 'to-verify' && (
+                  <>
+                    <button
+                      type="button"
+                      class="key go"
+                      disabled={busy}
+                      onClick={() => void run(() => api.verified(number), 'Verified and closed.')}
+                    >
+                      Verified
+                    </button>
+                    <button
+                      type="button"
+                      class="key"
+                      disabled={busy}
+                      onClick={() => {
+                        setAsking(true);
+                      }}
+                    >
+                      Not fixed
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            {asking && (
+              <form
+                class="actions not-fixed"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (note.trim() !== '') {
+                    void run(
+                      () => api.notFixed(number, note, shared.build?.short ?? null),
+                      'Sent back to the nights.',
+                    );
+                  }
                 }}
-              />
-              <button type="submit" class="key" disabled={busy || note.trim() === ''}>
-                Send back
-              </button>
-            </form>
-          )}
-          {error !== null && (
-            <p class="error" role="alert">
-              {error}
-            </p>
-          )}
-          <Html html={d.bodyHtml} />
-          {d.comments.map((c) => (
-            <div key={c.createdAt} class={c.by === 'producer' ? 'ack' : 'answer'}>
-              <p class="ack-head">
-                {c.by === 'producer' ? 'The producer' : 'You'}, {when(c.createdAt)}
+              >
+                <input
+                  name="note"
+                  value={note}
+                  maxLength={500}
+                  placeholder="What is still wrong, in one line"
+                  aria-label="What is still wrong"
+                  onInput={(e) => {
+                    setNote(e.currentTarget.value);
+                  }}
+                />
+                <button type="submit" class="key" disabled={busy || note.trim() === ''}>
+                  Send back
+                </button>
+              </form>
+            )}
+            {error !== null && (
+              <p class="error" role="alert">
+                {error}
               </p>
-              <Html html={c.html} />
-            </div>
-          ))}
-          {d.hiddenComments > 0 && (
-            <p class="muted">
-              {d.hiddenComments} comment{d.hiddenComments === 1 ? '' : 's'} by other accounts not
-              shown (not trusted input); see GitHub.
-            </p>
-          )}
-        </>
+            )}
+            <Html html={d.bodyHtml} />
+            {d.comments.map((c) => (
+              <div key={c.createdAt} class={c.by === 'producer' ? 'ack' : 'answer'}>
+                <p class="ack-head">
+                  {c.by === 'producer' ? 'The producer' : 'You'}, {when(c.createdAt)}
+                </p>
+                <Html html={c.html} />
+              </div>
+            ))}
+            {d.hiddenComments > 0 && (
+              <p class="muted">
+                {d.hiddenComments} comment{d.hiddenComments === 1 ? '' : 's'} by other accounts not
+                shown (not trusted input); see GitHub.
+              </p>
+            )}
+          </>
+        )}
+      </article>
+      {chat && (
+        <ChatPanel
+          issue={number}
+          shared={shared}
+          onClose={() => {
+            setChat(false);
+          }}
+        />
       )}
-    </article>
+    </div>
   );
 }

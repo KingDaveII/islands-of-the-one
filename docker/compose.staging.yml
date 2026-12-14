@@ -73,6 +73,11 @@ services:
       STEERING_PIXELLAB_TOKEN: ${STEERING_PIXELLAB_TOKEN:-}
       STEERING_FIRE_URL: ${STEERING_FIRE_URL:-}
       STEERING_FIRE_TOKEN: ${STEERING_FIRE_TOKEN:-}
+      # Optional: the chat beside a ticket (empty key: no "Start chat"). The key is a Claude
+      # API key, billed apart from the Claude subscription (docs/DEPLOY.md → The chat).
+      STEERING_ANTHROPIC_KEY: ${STEERING_ANTHROPIC_KEY:-}
+      STEERING_CHAT_MODELS: ${STEERING_CHAT_MODELS:-}
+      STEERING_CHAT_MONTHLY_TOKENS: ${STEERING_CHAT_MONTHLY_TOKENS:-}
       # Optional: one further scheduled task per producer model (docs/DEPLOY.md → A session on
       # another model). Compose passes only the names listed here.
       STEERING_FIRE_URL_FABLE: ${STEERING_FIRE_URL_FABLE:-}

@@ -174,6 +174,9 @@ these optional lines in `/opt/islands/.env`:
 | `STEERING_FIRE_TOKEN=…`        | That task's fire token. With both fire lines the app starts the sessions (below).        |
 | `STEERING_FIRE_URL_FABLE=…`    | A second scheduled task's fire URL, the one set to Fable (see "A session on another model"). |
 | `STEERING_FIRE_TOKEN_FABLE=…`  | That task's fire token. The same pair exists for `_OPUS`, `_SONNET` and `_HAIKU`.        |
+| `STEERING_ANTHROPIC_KEY=…`     | A Claude API key: the chat beside a ticket (see "The chat"). Without it, no chat.        |
+| `STEERING_CHAT_MODELS=…`       | Optional: the chat's models, the first the default (`claude-sonnet-5-5,claude-opus-5-5`). |
+| `STEERING_CHAT_MONTHLY_TOKENS=…` | Optional: the chat's token budget for a month (default 20000000; a restart resets the count). |
 
 **The game never goes down because of it.** Every line defaults to empty (never `:?`), Caddy does not
 depend on the service, and it is capped at 256 MB and half a CPU. Without the password hash it serves
@@ -316,6 +319,35 @@ To check it: `bash /opt/islands/deploy.sh --status` (the `steering` row),
 `bash /opt/islands/deploy.sh --steering-health` (its health, asked inside the container) and
 `bash /opt/islands/deploy.sh --logs` (its log says "not configured" with the reason, or "login
 required"; Caddy's says whether the `steer.` certificate was obtained). To take it offline without touching the game: remove the hash line and restart it.
+
+### The chat
+
+The steering app can open a chat beside a ticket (its README → The chat). The chat calls the
+Claude API with a key of its own. **The API is billed apart from the Claude subscription**: it has
+its own account (the Claude Console), and what the chat uses is paid there, per token.
+
+1. Sign in at the Claude Console (console.anthropic.com). Under Billing, add a payment method or
+   buy credits.
+2. Under Limits, set a **monthly spend limit** (on the organization, or on a workspace made for
+   the app). The app counts its own tokens against `STEERING_CHAT_MONTHLY_TOKENS`, but only in
+   memory: a restart (every deploy is one) resets the count, so the limit in the Console is the
+   one that holds.
+3. Under API keys, create a key named for the app. It is shown once.
+4. On the VPS, add the line to `/opt/islands/.env` and restart the service:
+
+   ```text
+   STEERING_ANTHROPIC_KEY=sk-ant-…
+   ```
+
+   ```bash
+   bash /opt/islands/deploy.sh --restart-steering
+   ```
+
+5. Open the app: a ticket on Needs you now has **Start chat**. The service's log says "the chat:
+   on" at start, and never the key.
+
+To take the chat away, remove the line and restart the service. A deploy or a restart ends every
+open chat (they live in memory only); a record that was posted stays on its ticket.
 
 ## Backups
 
