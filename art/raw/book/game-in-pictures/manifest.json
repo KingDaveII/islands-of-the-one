@@ -187,6 +187,20 @@
    "issue": 441,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
+  },
+  {
+   "round": 2,
+   "file": "party-room-pixen-384x216-d-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "384x216 side, highly detailed",
+   "seed": 4486,
+   "prompt": "scene inside a low cold cave room whose pale walls curve in long smooth ridges like a ribcage. Four adult statues made of cool grey unfired clay stand in a row on the dark floor, bare round heads, the whole skin of faces, necks, hands, forearms and feet matte dry cool blue-grey clay with fine hairline cracks like a dry pot, calm dark eyes, a few faint amber points of light on the cheeks, dark slate-grey tunics; one swings a curved blade, one whirls a leather sling, one lifts a heavy maul, one stands back; facing a pale curled flake of shell. Dim cool lavender light. No text, no letters.",
+   "generations_charged": 1,
+   "verdict": "Grey skin met on all four (blue-green tint), blade, cord, maul, one standing back with back turned. Short stocky proportions; the sling reads as a whip; the shell flake is gone.",
+   "placement": "check before use: blue-green tint, no shell flake",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   }
  ],
  "retakes_443": [

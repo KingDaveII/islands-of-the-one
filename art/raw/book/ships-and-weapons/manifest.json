@@ -309,6 +309,34 @@
    "issue": 441,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
+  },
+  {
+   "round": 2,
+   "file": "sling-in-hands-pixen-192x192-d-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "192x192 transparent, low top-down, south, single color outline",
+   "seed": 4485,
+   "prompt": "full figure seen whole, standing with the right arm raised, whirling a leather sling above the head: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes lit evenly, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; two thin leather cords run from the hand to a small round leather pouch swinging in a circle at their ends; a few round clay pellets at the belt.",
+   "generations_charged": 1,
+   "verdict": "Grey clay adult, arm raised, cord loop overhead; reads as a lasso or whip, no pouch seen; cropped at the waist.",
+   "placement": "check before use: reads as a whip",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "round": 2,
+   "file": "sling-in-hands-pixen-192x192-e-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "192x192 transparent, low top-down, south, single color outline",
+   "seed": 4489,
+   "prompt": "full figure seen whole, standing with the right arm hanging at the side: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes lit evenly, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; the right hand holds the ends of two leather cords, and from them a broad rounded leather pouch hangs down to the knee, swinging, with a round clay pellet resting in it.",
+   "generations_charged": 1,
+   "verdict": "Grey clay adult, cord in hand, but the pouch reads as a flask on a strap; not a sling in use.",
+   "placement": "check before use: pouch reads as a flask",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   }
  ],
  "retakes_442": {

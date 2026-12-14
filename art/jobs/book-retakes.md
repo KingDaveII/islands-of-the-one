@@ -123,7 +123,7 @@ Shot list (written before generating):
 | 15 | A visit to a holding | game-in-pictures | pixen 384x216 | two figures nearer, "statue made of grey unfired clay", bare round heads (no hoods) | 3 |
 | 16 | A party of clay figures | game-in-pictures | pixen 384x216 | b picks had faces slightly green; add "grey, not green" via wording; bare heads | 2 |
 
-Results (23 pictures, 23 pixen calls, 23 generations charged of 110; balance 586 at the start). Board: `art/raw/book/retakes/contact-441.png`. Every picture was opened and looked at. Files end in `-r441`, in the folder of the job they retake (manifest key `retakes_441`; prompts marked `prompt_abridged` are shortened there, the wording is in the table).
+Results (23 pictures, 23 pixen calls, 23 generations charged of 110; balance 586 at the start). Board: `art/raw/book/retakes/contact-441.png`. Every picture was opened and looked at. Files end in `-r441`, in the folder of the job they retake (manifest key `retakes_441`; every entry holds the exact prompt sent).
 
 | Item | Outcome | File (verdict) |
 |---|---|---|
@@ -152,6 +152,28 @@ What these retakes taught (#441):
 - Single figures at 128 transparent keep clay skin when the face is named lit ("lit evenly"); Kesh's "river-brown" read tan, "dark grey" read greyer; at figure size the old man stays half clay.
 - Bare round heads and "plain undyed wool tunics" kept the visit and party figures clay-like and not hooded; faces go blank or ochre.
 - Raft Pen still draws European masted skiffs whatever sail is named; needs pro or a look from #426 for the Kindled patch-skiff.
+
+### #441 round 2 (27 generations: 2 `create_image_pro` at 10, 7 `create_image_pixen` at 1; running total 50 of 110)
+
+Files end in `-r441`, entries in `retakes_441` are marked `round 2`. Board `art/raw/book/retakes/contact-441.png` now holds all 32 pictures.
+
+| Item | Round 2 outcome | File (verdict) |
+|---|---|---|
+| Raft Pen | Retaken with `create_image_pro` 344x192 + palette, meets: flat plank-raft patch-skiffs with one mast and a small cloth sail (no European hull), plate piles, walled quay. First try (`-d`) had tiny Kindled that read tan; the second (`-e`) named two Kindled "large in the frame, bare round heads, cool grey unfired clay" and they came out as cracked grey clay faces (blue-grey, lights not seen) | `daily-life-malkhut/raft-pen-pro-344x192-e-r441.png` ok; `-d` check before use |
+| Taking a Name | Retaken, meets: the tile lies on the black pillar and a thumb with an amber glow presses it, tiny round black rock, boat, mist; "tiny round bare black rock the size of a room, with no trees" removed the wooded island | `kindled/taking-a-name-pixen-384x216-c-r441.png` ok (reads a young woman) |
+| Waking at the post | Retaken, fair: haze not sea (a mist floor with rings round the rock), black pillar, boat, hand on chest; still reads youthful, sky cloudy | `kindled/death-waking-at-post-pixen-384x216-c-r441.png` check before use |
+| Kesh at figure size | Retaken, best so far: all skin dark grey clay, old, beard, pole, basket (wording of the Wing figure: "adult statue", "lit evenly", "dark boots"); face very dark, lights not seen | `script-1/kesh-figure-pixen-128-c-r441.png` check before use |
+| Sling | Still failing, two wordings: `-d` "whirling above the head" drew a lasso loop with no pouch; `-e` "broad rounded pouch hangs to the knee" drew a flask on a strap. The round-1 `-c` (cord and pouch in hand) stays the best | `ships-and-weapons/sling-in-hands-pixen-192x192-d-r441.png`, `-e` check before use |
+| Party with grey skin | Retaken: "cool blue-grey clay ... faces, necks, hands, forearms and feet" gave grey skin on all four, with blade, cord, maul and one standing back; blue-green tint, stocky, shell flake lost | `game-in-pictures/party-room-pixen-384x216-d-r441.png` check before use |
+| Tally in a truly wide view | Retaken, meets the view: `view=high top-down`, "very long quay ... tiny in the frame" gave a high view with the girl small, bandaged skiff, egg-head pillar. Her clay detail does not read at that size | `script-3/tally-untying-skiff-pixen-384x216-e-r441.png` ok (wide) |
+
+What round 2 taught:
+
+- `create_image_pro` with the palette draws the Raft Pen's skiffs right where pixen drew European hulls three times; naming the Kindled "large in the frame, bare round heads, cool grey" made them clay (without it they were tiny and tan).
+- "Tiny round bare black rock the size of a room, with no trees" and "a mist floor stretches flat to a far straight horizon" fixed the wooded island and the sea.
+- A wide view is `view=high top-down` with "tiny in the frame"; side view kept a mid shot.
+- A sling cannot be drawn by pixen from the cords-and-pouch words: it becomes a lasso or a flask. Next to try: a sling lying across two open clay hands, or a pro picture.
+- "Cool blue-grey clay" on "faces, necks, hands, forearms and feet" gives grey skin at four figures, with a blue-green cast.
 
 ## #442: Book art retakes 2: ships, weapons and objects (session 2026-12-14-2000)
 

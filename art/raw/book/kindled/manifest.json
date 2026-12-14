@@ -573,6 +573,34 @@
    "issue": 441,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
+  },
+  {
+   "round": 2,
+   "file": "taking-a-name-pixen-384x216-c-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "384x216 side, highly detailed",
+   "seed": 4482,
+   "prompt": "scene on a tiny round bare black rock island the size of a room, with no trees, in pale cream and lavender mist: at its centre a short chest-high black stone pillar with a flat smooth front, and on top of the pillar lies a flat grey clay tile with a plain smooth surface; one grown adult statue made of grey unfired clay, broad shoulders, matte dry grey clay face and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks, in a plain pale wrap, kneels beside the pillar pressing one thumb into the tile, a faint warm amber glow under the thumb; a small boat pulled up on the rock; flat lavender haze overhead. No text, no letters.",
+   "generations_charged": 1,
+   "verdict": "Meets: tile seen on the black pillar, thumb with amber glow, tiny round black rock, small boat, mist and haze, clay skin with lights. Reads a young woman.",
+   "placement": "ok",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "round": 2,
+   "file": "death-waking-at-post-pixen-384x216-c-r441.png",
+   "tool": "create_image_pixen",
+   "size_and_options": "384x216 side, highly detailed",
+   "seed": 4483,
+   "prompt": "scene on a tiny round bare black rock in pale cream and lavender mist: one grown adult statue made of grey unfired clay, broad shoulders, matte dry grey clay face and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks, in a plain pale wrap, sitting up on the black rock beside a short chest-high black stone pillar with a flat smooth front, one hand on the chest, as if just waking; a small boat pulled up on the rock; the mist floor stretches flat to a far straight horizon under flat lavender haze. No text, no letters.",
+   "generations_charged": 1,
+   "verdict": "Meets the haze (a mist floor with rings round the rock, no sea), black pillar, boat, hand on chest, clay skin. Reads youthful, not clearly adult; cloudy sky.",
+   "placement": "check before use: reads young",
+   "issue": 441,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   }
  ]
 }
