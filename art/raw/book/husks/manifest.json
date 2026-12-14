@@ -520,7 +520,7 @@
    "size_and_options": "256x256 transparent",
    "prompt": "one tall hollow shell only, a flame of thin cracked bone-grey shell narrowing to a tip that curls inward",
    "verdict": "Fails: a sea-snail conch again (\"shell\" wins over the shape).",
-   "placement": "failed, do not place",
+   "placement": "do not place (failed: a sea-snail conch again)",
    "issue": 428,
    "date": "2026-12-14",
    "session": "2026-12-14-1415",
