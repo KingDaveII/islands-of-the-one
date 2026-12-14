@@ -18,3 +18,7 @@ Wording rules: no "giant", "angel", "wings" for a Malakh, "cloud", "sea", sun, s
 | tablet-wraith-alone | | pale washing-away figure holding dripping blank slab | pixen 256 x2 | 2 | |
 | tablet-wraith-place | | casting beside a Kindled | pixen 384x216 x1 | 1 | |
 | last-gardener / washed-scribe | 6.6.4 | alone, if budget remains | pixen 256 | 2 | |
+
+## Result (session 2026-12-14-1145)
+
+28 generations (18 pixen x1, 1 pro x10), 19 pictures in `art/raw/book/dream-spawn/`, `contact.png`, `manifest.json` (per-picture verdicts). Not made: the Washed Scribe and Last Gardener lord pictures, a second pro scene, more candidates. Do not place: `dream-lord-alone-pixen-256-a` (face on the belly), `sleeper-land-pixen-640x360-d` (a log, sea edge), `tablet-wraith-alone-pixen-256-b` (slab carries a face; as a tablet it is not blank). Best land: `sleeper-land-pixen-640x360-e` and `-384x216-c`. No writing in any picture.
