@@ -1,0 +1,20 @@
+{
+ "job":"book-shards","issue":404,"date":"2026-12-14","session":"2026-12-14-1145",
+ "purpose":"what a Shard grows and what it is (lore 4.6); raw 1x outputs, nothing cleaned",
+ "downloaded_as":"get_image results copied byte for byte",
+ "generations_total":29,"task_limit":40,
+ "pro_palette":"dusk clay and brass, 28 colours",
+ "files":{
+  "quarry-layers-pro-344x192-a.png":{"tool":"create_image_pro 344x192 palette","seed":404,"job":"29fd4637-3c25-4f65-b336-4e159c161ecf","gens":10,"placement":"do not place","why":"four layers right (surface, slate, bone-white veins, amber marrow) but a night sky with stars"},
+  "named-shard-pixen-384x216-a.png":{"tool":"create_image_pixen","seed":404,"job":"298739cf-3689-4519-9e10-8c2d7b820efb","gens":1,"placement":"ok","why":"one island, living trees, cut stumps with shoots; the pick"},
+  "named-shard-pixen-384x216-b.png":{"tool":"create_image_pixen","seed":405,"job":"d649d048-2f68-40bf-b134-ffe21d64ddcc","gens":1,"placement":"ok","why":"one island, mossy rock, dark sky band at top"},
+  "wild-shard-pixen-384x216-a.png":{"tool":"create_image_pixen","seed":404,"job":"62326930-14f1-47c0-8035-548193ce5f3e","gens":1,"placement":"ok","why":"bare rock, dead stumps, haze round the edge; cumulus-like mist"},
+  "wild-shard-pixen-384x216-b.png":{"tool":"create_image_pixen","seed":405,"job":"8c812d34-51b1-4776-b2c7-3df8dd3a0101","gens":1,"placement":"ok","why":"bare rock, dead roots, violet haze; black sky"},
+  "bud-pixen-256-a.png":{"tool":"create_image_pixen 256 transparent","seed":404,"job":"af5a238f-295f-4161-8bb6-9254826dd2eb","gens":1,"placement":"ok","why":"stump with shoot from the cut"},
+  "bud-pixen-256-b.png":{"tool":"create_image_pixen 256 transparent","seed":405,"job":"1c343172-9a50-453f-8204-7a26c3a74cc7","gens":1,"placement":"ok","why":"same, second seed"},
+  "quarry-pixen-384x216-a.png":{"tool":"create_image_pixen","seed":404,"job":"dd6b496c-e8d4-4551-ae47-33e4b9b62002","gens":1,"placement":"ok","why":"stepped stone pit with ladder and warm glow, built as a stone box, dark background"},
+  "quarry-pixen-384x216-b.png":{"tool":"create_image_pixen","seed":405,"job":"9ca5cacc-0201-4caf-a5eb-72b26f9163cc","gens":1,"placement":"ok","why":"round stone-walled pit, lavender mist; reads as a well, not a hole in a Shard"},
+  "wild-vs-named-pro-344x192-a.png":{"tool":"create_image_pro 344x192 palette","seed":405,"job":"448d9874-8db7-4af5-b610-a6ae60d38b80","gens":10,"placement":"ok","why":"left whole and green, right bare and fraying into haze; purple banding at top"},
+  "woodcutter-pixen-384x216-a.png":{"tool":"create_image_pixen","seed":404,"job":"8571eb7d-0618-4f85-807e-43d1b0bf4e2d","gens":1,"placement":"ok","why":"grey-ochre clay person with axe at an amber tree, chips flying; bald elderly look"}
+ }
+}

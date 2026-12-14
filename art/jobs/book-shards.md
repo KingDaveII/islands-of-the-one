@@ -15,3 +15,10 @@ Common wording: the Hollow is a smooth level floor of softly glowing pale cream 
 | 7 | woodcutter: clay statue person cutting a branch | 4.6 | pixen 384x216 x2 | 2 |
 
 Results: see end of file once filled in.
+
+## Results (29 of 40 generations)
+Made 6 of 7 shots (11 pictures); woodcutter 1 candidate, others 2-3 fewer than planned, to stay inside time. Contact sheet `art/raw/book/shards/contact.png`; verdicts in `manifest.json`.
+- Best: named-shard a, wild-vs-named pro, bud a/b.
+- do not place: quarry-layers (right layers, but a starry night sky).
+- No marks resembling writing seen. Not tried: a retake of quarry-layers with the haze floor and no sky (10).
+- Text did not say: what the four layers look like to the eye, how a Shard looks whole, what trees grow on it, whether a quarry is a hole in the top or a cut in the side.
