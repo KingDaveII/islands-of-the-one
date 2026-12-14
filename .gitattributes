@@ -1,0 +1,11 @@
+# The decision log is one table that every session and every side PR adds rows to at the top, so
+# two branches that both logged a decision conflict there and nowhere else. "union" keeps both
+# sides' lines instead of stopping (ours first, then theirs).
+#
+# Only git on a machine reads this (the producer's `git merge origin/main`, a merge by hand).
+# GitHub's own merge check ignores it: a PR can still show a conflict in this file until its
+# branch has merged main once.
+#
+# It applies to the whole file: if two branches change the same line elsewhere in it, both
+# versions are kept, one after the other, with no marker. Read the merge's diff of this file.
+docs/design-book/workstreams.md merge=union
