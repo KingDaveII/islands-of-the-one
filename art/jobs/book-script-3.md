@@ -16,7 +16,7 @@ Issue #409, session 2026-12-14-1415, ART DIRECTION. Raw PixelLab results, nothin
 
 ## Results
 
-9 shots planned, 9 made, 11 pictures, 11 paid calls, 28 generations (8 of 36 left: the slots, shared, were the limit). Board: `art/raw/book/script-3/contact.png`.
+9 shots planned, 9 made, 11 pictures, 11 paid calls, 29 generations (7 of 36 left: the slots, shared, were the limit). Board: `art/raw/book/script-3/contact.png`.
 Best: `hearth-lighting-painting-pro` (the Fountain of Bowls painting right), `registry-iltani`, `lamp-stair-wheel-b`, `wet-house-tabita`.
 One **do not place**: `hearth-lighting-painting-pixen-384x216-b` (the painting is a woman's face with a mouth, and the prompt wrongly said "night"). Not shot: the Herald unfolding its arm as a close view, Tally with a stone, the Recital crowd answering up close.
 Text did not say enough: how big the hearth-speaker is against the hall; Tabita's, Iltani's and the clerks' dress; the Beacon footing's exact size (the picture's ring is large); the Herald's pose.

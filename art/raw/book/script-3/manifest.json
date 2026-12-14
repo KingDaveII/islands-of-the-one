@@ -1,4 +1,4 @@
-{"task":"409 book-art script 3 Malkhut","palette_name_pro":"dusk clay and brass, 28 colours","generations_total":28,
+{"task":"409 book-art script 3 Malkhut","palette_name_pro":"dusk clay and brass, 28 colours","generations_total":29,
 "shots":[
 {"file":"hearth-lighting-painting-pro-344x192-a.png","tool":"create_image_pro","size":"344x192 palette","seed":409,"job_id":"d38890c5-b359-45ed-86ea-347629b8acfd","generations_charged":10,"placement":"14.9 The Concord hearth","verdict":"Best. Painting: figure of eyes, stack of basins, cupped hands, gold cracks; crowd; speaker small at the fire."},
 {"file":"beacon-footing-herald-pro-344x192-a.png","tool":"create_image_pro","size":"344x192 palette","seed":409,"job_id":"bb2a1e4b-2ebc-45a3-bac9-d2f11ec9981c","generations_charged":10,"placement":"14.12 The Beacon's footing","verdict":"Good. Ring of black stone, masons, clerk, bell tower, blank white-headed figure pointing. Ships have masts (not ziggurat sterns); ring is large not knee-high."},
