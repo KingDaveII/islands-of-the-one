@@ -73,8 +73,8 @@
    "size": "384x216",
    "job_id": "1730a73e-a92e-46c9-830e-47f34ab70c4d",
    "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Carved cylinder (bulls, winged beasts) on the quay, black ship, black-clad sailors, clerk. Cylinder is far shorter than a mast; ship has rigging and a sail-ship look; not stepped stern."
+   "placement": "do not place",
+   "verdict": "Carved cylinder (bulls, winged beasts) on the quay, black ship, black-clad sailors, clerk. Cylinder is far shorter than a mast; ship has rigging and a sail-ship look; not stepped stern. DO NOT PLACE: columns of glyph-like strokes on the cylinder bands and an L-shaped mark on the lamp."
   },
   {
    "file": "ekalamma-hearth-square-pixen-384x216-a.png",
@@ -91,8 +91,8 @@
    "size": "384x216",
    "job_id": "a682ab57-0b8a-4e4e-bd4e-c0d7f0c6864f",
    "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Merchant with strings of banded beads, awning, customer with grey clay skin, thread and slabs. Map on the counter shows faint lines: check at 4x before use."
+   "placement": "do not place",
+   "verdict": "Merchant with strings of banded beads, awning, customer with grey clay skin, thread and slabs. Map on the counter shows faint lines: check at 4x before use. DO NOT PLACE: the sheet on the counter is covered with rows of small marks and reads as a written document."
   }
  ]
 }

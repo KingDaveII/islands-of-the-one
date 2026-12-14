@@ -34,7 +34,7 @@
   "seraph-place": "b or a",
   "cherub-place": "b",
   "ophan-place": "b (a drew spoked cartwheels)",
-  "lineup": "a",
+  "lineup": "a (check before use: its Cherub is a one-faced winged figure, not four-faced)",
   "ophan-formation": "a (rings tilted, few eyes)"
  },
  "do_not_place": [
@@ -43,5 +43,92 @@
  "not_made": [
   "ophan-alone b (queue full, time)"
  ],
- "letters_check": "no writing, lettering or Old Letters shapes seen in any picture"
+ "letters_check": "no writing, lettering or Old Letters shapes seen in any picture",
+ "pictures": [
+  {
+   "file": "lineup-pro-palette-344x192-a.png",
+   "placement": "check before use",
+   "verdict": "Five in a row on the palette; the Cherub is a one-faced winged figure, not four-faced. Not a best pick without this note."
+  },
+  {
+   "file": "ophan-formation-pro-palette-344x192-a.png",
+   "placement": "ok",
+   "verdict": "Tilted plain rings with few eyes in a square."
+  },
+  {
+   "file": "malakh-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "Not the pick (b is: full length, staff, folded paper)."
+  },
+  {
+   "file": "malakh-alone-pixen-256-b.png",
+   "placement": "ok",
+   "verdict": "Pick: full length, staff, folded paper."
+  },
+  {
+   "file": "ophan-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "Pick: wheel within a wheel."
+  },
+  {
+   "file": "seraph-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "Pick: face veiled by two wings; body bare pale skin with flame bands, not linen."
+  },
+  {
+   "file": "seraph-alone-pixen-256-b.png",
+   "placement": "ok",
+   "verdict": "Second candidate, same reading as a."
+  },
+  {
+   "file": "cherub-alone-pixen-256-a.png",
+   "placement": "check before use",
+   "verdict": "Lion-faced with other faces beside; the human face is not the front one."
+  },
+  {
+   "file": "cherub-alone-pixen-256-b.png",
+   "placement": "ok",
+   "verdict": "Pick: human face front."
+  },
+  {
+   "file": "malakh-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "Pillared hall, not the Hollow floor; b is the pick."
+  },
+  {
+   "file": "malakh-place-pixen-384x216-b.png",
+   "placement": "ok",
+   "verdict": "Pick; pillared hall, Kindled with olive or tan skin."
+  },
+  {
+   "file": "seraph-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "Fair (a or b); bare-skinned Seraph, olive or tan Kindled."
+  },
+  {
+   "file": "seraph-place-pixen-384x216-b.png",
+   "placement": "ok",
+   "verdict": "Fair (a or b)."
+  },
+  {
+   "file": "cherub-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "Not the pick (b is)."
+  },
+  {
+   "file": "cherub-place-pixen-384x216-b.png",
+   "placement": "ok",
+   "verdict": "Pick."
+  },
+  {
+   "file": "ophan-place-pixen-384x216-a.png",
+   "placement": "do not place",
+   "verdict": "Spoked cartwheels with one eye, not a wheel within a wheel."
+  },
+  {
+   "file": "ophan-place-pixen-384x216-b.png",
+   "placement": "ok",
+   "verdict": "Pick: rings with no spokes."
+  }
+ ]
 }

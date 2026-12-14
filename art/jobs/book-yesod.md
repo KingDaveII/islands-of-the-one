@@ -20,7 +20,7 @@ Results are appended below after generation.
 
 ## Results
 
-Planned 10 shots, made 10 (15 pictures; the 640x360 dive never came back). Generations charged 38 (hut pro 10, rim-restored pro 10, Gugal pro flash 6, 12 pixen at 1). Details per picture in `art/raw/book/yesod/manifest.json`; contact sheet `art/raw/book/yesod/contact.png`.
+Planned 10 shots, made 10 (15 pictures; the 640x360 dive never came back, but job `dive-haze a` was charged: no picture). Generations charged 39 (hut pro 10, rim-restored pro 10, Gugal pro flash 6, 13 pixen at 1, one of them the stuck 640x360 job: charged, no picture). Details per picture in `art/raw/book/yesod/manifest.json`; contact sheet `art/raw/book/yesod/contact.png`.
 Best: `wardens-hut-pixen-384x216-a`, `carved-eyes-pixen-384x216-a`, `rim-restored-pro-palette-344x192-a`; also the two Gugal portraits, the Herald, the sack.
 Do not place: `road-to-yesod-pixen-640x360-a` (two rings, European boats, dark floor). Weak: both rim-eyes (eye drawn open, lid not shut), the wheel-tooth (reads as a ring).
 No script-like marks on any picture; the stele face is blank.

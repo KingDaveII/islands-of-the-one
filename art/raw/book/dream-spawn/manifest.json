@@ -44,5 +44,102 @@
   "two more candidates of the scenes"
  ],
  "contact_sheet": "contact.png (resized to fit for viewing; originals are 1x)",
- "balance_note": "queue shared with other agents, many submits refused (no charge)"
+ "balance_note": "queue shared with other agents, many submits refused (no charge)",
+ "pictures": [
+  {
+   "file": "sleeper-land-pixen-640x360-e.png",
+   "placement": "ok",
+   "verdict": "best land: side view, ribbed hill, shoulder-blade hills; mist floor (not quite): pick"
+  },
+  {
+   "file": "sleeper-land-pixen-384x216-c.png",
+   "placement": "ok",
+   "verdict": "ribbed hump on mist, good second"
+  },
+  {
+   "file": "sleeper-land-pixen-640x360-a.png",
+   "placement": "check before use",
+   "verdict": "terraced hills, not ribs; weak"
+  },
+  {
+   "file": "sleeper-land-pixen-640x360-b.png",
+   "placement": "check before use",
+   "verdict": "conical hills, not ribs; weak"
+  },
+  {
+   "file": "sleeper-land-pixen-640x360-d.png",
+   "placement": "do not place",
+   "verdict": "a barrel-like log island with sea edge, wrong; weak"
+  },
+  {
+   "file": "dream-lord-place-pro-344x192-a.png",
+   "placement": "ok",
+   "verdict": "pick: huge blank-faced infant, big and small hand, tiny cloaked traveller; palette-bound; one shadow only"
+  },
+  {
+   "file": "dream-lord-alone-pixen-256-a.png",
+   "placement": "do not place",
+   "verdict": "do not place: face on the belly, eyes closed (wrong)"
+  },
+  {
+   "file": "dream-lord-alone-pixen-256-b.png",
+   "placement": "ok",
+   "verdict": "pick: blank face, huge hand, tiny other hand; reads as a plain baby, scale unreadable alone"
+  },
+  {
+   "file": "mahaway-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "ok: night-blue feathered wings, slab; slab shows a face (mark)"
+  },
+  {
+   "file": "mahaway-alone-pixen-256-b.png",
+   "placement": "ok",
+   "verdict": "pick: same, face on slab"
+  },
+  {
+   "file": "mahaway-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "pick: cave, three slab stacks, small Kindled with amber face lights"
+  },
+  {
+   "file": "hungerling-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "pick: barrel-sized mouth creature; reads as a barrel because of 'the size of a barrel' wording"
+  },
+  {
+   "file": "hungerling-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "pick: three Hungerlings and shards; Kindled drawn as a knight with sword, hood"
+  },
+  {
+   "file": "felled-gardener-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "ok: leaf robe, one side burnt; hook-hands drawn as scythes held"
+  },
+  {
+   "file": "felled-gardener-alone-pixen-256-b.png",
+   "placement": "ok",
+   "verdict": "best of set: drowned left, burnt right, hedge crown, two shadows"
+  },
+  {
+   "file": "felled-gardener-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "ok: beds of sprouts; robe all green, no burnt side; a door in the wall"
+  },
+  {
+   "file": "tablet-wraith-alone-pixen-256-a.png",
+   "placement": "ok",
+   "verdict": "ok: dripping robe, plain blank slab"
+  },
+  {
+   "file": "tablet-wraith-alone-pixen-256-b.png",
+   "placement": "do not place",
+   "verdict": "do not place as 'blank': the slab carries a face with running water (no letters)"
+  },
+  {
+   "file": "tablet-wraith-place-pixen-384x216-a.png",
+   "placement": "ok",
+   "verdict": "pick: blank slab, light ring, puddles"
+  }
+ ]
 }

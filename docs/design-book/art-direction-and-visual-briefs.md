@@ -282,7 +282,7 @@ For each: idle frame, telegraph frame in #E0457B, hit frame with pixels chipping
 
 Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/husks.py`). The Peeling and the Nutshell are the game's own sheets, shown as they ship. The Storm-Husk, the Cloud-Husk and the Fire-Husk (EN-01b) and the Glowing Shell are drawn from the Lore and the spec, not from the brief above; their heights (Storm 40 px, Fire 44 px shrinking to 30, the Cloud-Husk's core 22 px, the Glowing Shell 24 px) are decided, David approved ART's guesses on 2026-12-14 (#424); the Rind-Eel and the Mourning Husk have no spec and are not drawn.
 
-![Concept picture (script-drawn, not a shippable sheet): the Peeling as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, lunging and broken, and the dotted line of its Lunge (44 px).](media/husks-peeling.png)
+![Concept picture (script-drawn, not a shippable sheet): the Peeling as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, lunging and broken, and the solid line of its Lunge (44 px).](media/husks-peeling.png)
 
 ![Concept picture (script-drawn, not a shippable sheet): the Nutshell as it ships (the game's own sheet) beside the Kindled, idle, winding up in pink, with its outer shell broken and with both broken, and its Slam circle (40 px, pink).](media/husks-nutshell.png)
 

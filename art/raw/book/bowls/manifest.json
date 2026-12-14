@@ -22,8 +22,8 @@
    "seed": 4011,
    "job_id": "b6951ea8-4f7e-4cd4-90d5-e13a4ae45387",
    "generations": 10,
-   "placement": "ok",
-   "verdict": "Figure with a face at top, three columns of four basins (12, not 10), gold threads, row of clay-skinned people with cupped hands below; framed like a painting. Count wrong, read right."
+   "placement": "do not place",
+   "verdict": "Figure with a face at top, three columns of four basins (12, not 10), gold threads, row of clay-skinned people with cupped hands below; framed like a painting. Count wrong, read right. DO NOT PLACE: twelve basins, not ten."
   },
   {
    "file": "whole-fountain-pixen-384x216-b.png",
@@ -40,8 +40,8 @@
    "seed": 4021,
    "job_id": "03684f5b-ba14-4f46-96b6-b88aaef7a649",
    "generations": 1,
-   "placement": "ok",
-   "verdict": "Thin line of light from above onto a bald head with glowing eyes, two streams down. Face has nose and mouth (not featureless)."
+   "placement": "do not place",
+   "verdict": "Thin line of light from above onto a bald head with glowing eyes, two streams down. Face has nose and mouth (not featureless). DO NOT PLACE: the Form as a scowling man with a spiked collar, in no text."
   },
   {
    "file": "thread-pixen-384x216-b.png",
@@ -49,8 +49,8 @@
    "seed": 4022,
    "job_id": "dae1615e-cda4-47fe-b6eb-3c92f0aad086",
    "generations": 1,
-   "placement": "ok",
-   "verdict": "Calm figure, eyes closed, thread above, a cone of light, a basin below. Light comes from the body, not the eyes."
+   "placement": "check before use",
+   "verdict": "Calm figure, eyes closed, thread above, a cone of light, a basin below. Light comes from the body, not the eyes. Fairest of the three for \"thread\", but eyes closed and light from the body, not streaming from the eyes."
   },
   {
    "file": "thread-pixen-384x216-c.png",
@@ -130,8 +130,8 @@
    "seed": 4012,
    "job_id": "fb8b4590-4967-4248-99b5-e72933badf83",
    "generations": 10,
-   "placement": "ok",
-   "verdict": "Ten basins (count right) in a diamond, not three columns; gold threads between them; ornamental border and cream plaster. Layout does not match the three columns."
+   "placement": "do not place",
+   "verdict": "Ten basins (count right) in a diamond, not three columns; gold threads between them; ornamental border and cream plaster. Layout does not match the three columns. DO NOT PLACE: ten basins but in a diamond, not three columns."
   },
   {
    "file": "hearth-painting-pixen-384x216-a.png",
@@ -148,13 +148,13 @@
    "seed": 4052,
    "job_id": "0c9d6cf3-6b14-4af9-82d2-88f56e425c02",
    "generations": 1,
-   "placement": "ok",
-   "verdict": "Hearth with fire, painting of a gold robed figure above a few bowls, people in silhouette with cupped hands. Basins are a short stack, not ten."
+   "placement": "do not place",
+   "verdict": "Hearth with fire, painting of a gold robed figure above a few bowls, people in silhouette with cupped hands. Basins are a short stack, not ten. DO NOT PLACE: a robed arms-spread gold figure that reads as a devotional image, not the Form with streaming eyes; basins a short stack."
   }
  ],
  "picks": {
   "whole fountain": "whole-fountain-pixen-384x216-b.png",
-  "thread": "thread-pixen-384x216-a.png",
+  "thread": "thread-pixen-384x216-b.png (check before use: calm figure, thread above, light from the body; no thread picture is fully right, a and c are not placeable or doubtful)",
   "highest bowl": "highest-bowl-pixen-384x216-b.png",
   "channels": "channels-pixen-384x216-b.png",
   "lowest bowl": "lowest-bowl-pixen-384x216-b.png",

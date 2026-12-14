@@ -25,11 +25,11 @@ Prompts, job ids, seeds and verdicts: `art/raw/book/malkhut-places/manifest.json
 
 ## Results
 
-10 shots planned, 10 made, 10 pictures, 10 paid calls, **19 generations** (one `create_image_pro` at 10, nine `create_image_pixen` at 1). 21 of the 40 left unspent: the queue (8 slots shared) and time were the limit. Nothing cleaned or remapped. Board: `art/raw/book/malkhut-places/contact.png`; verdicts per picture in `manifest.json`. All placement "ok"; none carries script-like marks, none reads as an Old Letter.
+10 shots planned, 10 made, 10 pictures, 10 paid calls, **19 generations** (one `create_image_pro` at 10, nine `create_image_pixen` at 1). 21 of the 40 left unspent: the queue (8 slots shared) and time were the limit. Nothing cleaned or remapped. Board: `art/raw/book/malkhut-places/contact.png`; verdicts per picture in `manifest.json`. Two pictures are **do not place** because they carry script-like marks: `puzur-amurri-stall-pixen-384x216-a` (the sheet on the counter is covered with rows of small marks and reads as a written document) and `seal-quay-pixen-384x216-a` (columns of glyph-like strokes on the cylinder's bands, an L-shaped mark on the lamp). All others "ok"; none of those reads as an Old Letter.
 
-Best: `wet-house-inside`, `reading-boat`, `breakwater-tide-bell` (pro), `puzur-amurri-stall`, `thread-lofts`, `raft-pen`.
-Fair: `seal-quay` (cylinder far shorter than the mast, a rigged sailing ship), `ekalamma-hearth-square` (one ring not two, loose basins not a mosaic), `harbour-board-clerk` (a narrow tile wall), `tithe-bowl-registry` (fire does not lean).
-Check at 4x before placing: dark woven bands on the shrouds (`thread-lofts`), faint lines on the map (`puzur-amurri-stall`), bell and reflection (`breakwater-tide-bell`).
+Best: `wet-house-inside`, `reading-boat`, `breakwater-tide-bell` (pro), `thread-lofts`, `raft-pen`.
+Fair: `ekalamma-hearth-square` (one ring not two, loose basins not a mosaic), `harbour-board-clerk` (a narrow tile wall), `tithe-bowl-registry` (fire does not lean).
+Check at 4x before placing: dark woven bands on the shrouds (`thread-lofts`), bell and reflection (`breakwater-tide-bell`).
 
 Not shot (no budget of time): Hearth Square mosaic from above, the Board of Works with a crier (done earlier), kilns, the Governor's audience hall, the stele at the harbour mouth, the Wheel's ornament.
 

@@ -33,3 +33,5 @@ Order of the story: whole-fountain, thread, highest-bowl, channels, three-column
 - Lettering: no picture shows script-like marks; rims and channels are plain. No mark could be read as Old Letters.
 
 Text did not say enough: how the Form looks (a person? size, face), the basins' size and material, which column carries which Bowl and the order of the ten in the columns, what the people below look like, what daylight on the Adamah looks like.
+
+Placement corrections (after a second look): do not place `whole-fountain-pro-palette-344x192-a` (twelve basins, not ten), `three-columns-pro-palette-344x192-a` (a diamond, not three columns), `thread-pixen-384x216-a` (the Form as a scowling man with a spiked collar, in no text) and `hearth-painting-pixen-384x216-b` (a robed arms-spread gold figure that reads as a devotional image, not the Form with streaming eyes). For "thread" the fairest is `thread-pixen-384x216-b` (check before use: eyes closed, light from the body, not streaming from the eyes); `-c` is check before use; none is fully right. The earlier "ok" marks and picks above are superseded by these.

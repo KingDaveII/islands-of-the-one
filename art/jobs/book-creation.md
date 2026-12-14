@@ -33,3 +33,5 @@ Do not place: nothing-but-the-one-a (two suns), breath-drawn-in a/b/c (stone tun
 What the tools did: pixen cannot draw an empty abstract field ("the One everywhere", "the breath drawn in") and fills it with stone, wells or doubles; the word "floor" gives paving. Pro handles diagrams (Fountain). Slots were full all session (other tasks), most submits retried several times.
 
 What the text did not say enough (for LORE): how the One may be shown (not stated; no figure drawn for it); how the Firstborn Form looks (body, clothing, size, whether made of light); how the Bowls look (clay, metal, size, shape); the colour of the Thread; whether the Bowls break one by one or at once.
+
+Also do not place: `shards-fall-pixen-640x360-b` (the light pours down; the text says it fled upward); the Best pick for the Breaking stays `-a`.

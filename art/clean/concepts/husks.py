@@ -17,7 +17,7 @@ No shadows are drawn: a Husk's is the engine's (readability 2).
 Sizes. Settled: the two sheets, and "medium Husks, 36-44 px" for the elites (EN-01b); the heights picked inside
 that band (Storm 40, Fire 44 shrinking to 30), the Cloud-Husk's core (22 px) and the Glowing Shell's 24 px are
 David's (#424, 2026-12-14: "ART is more or less right with the guesses, I approve"), no longer guesses. The Glowing
-Shell has no size in the spec: 24 px is read off read off "the size you carry in both arms" (CV2-I01).
+Shell has no size in the spec: 24 px is read off "the size you carry in both arms" (CV2-I01).
 Not drawn, because the text does not settle it: the Glowing Shell's attack (it has no spec: no weight, radius,
 attack or telegraph); the Fire-Husk's 14 s clock ring (the spec says a ring fills slowly, readability 2b gives it
 no look yet); the Rind-Eel and the Mourning Husk (Lore 6.1 names them, the spec has no entry for either).
