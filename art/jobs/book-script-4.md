@@ -22,3 +22,10 @@ Kindled wording (every figure): "a clay statue person whose whole skin of face, 
 
 Not drawn: the chart (CV2-P02 exists), the harvest (covered by home-again).
 
+## Results
+
+11 shots planned, 11 made; 13 pictures, 13 paid calls, **31 generations** (2 `create_image_pro` x 10, 11 `create_image_pixen`... listed exactly in `art/raw/book/script-4/manifest.json`). Balance 1079 before, 962 after (other tasks spent meanwhile). Board: `art/raw/book/script-4/contact.png`. Not made: the chart; a second field of the harvest.
+
+Good: `painted-hand-pro-palette` (the hand, the shell, one small figure, ridged walls: the picture of 14.17 Room 3), `home-again-pro-palette-b`, `second-cave-mouth` (ridges like a rib cage), `light-surge` (bands of light, bowl rims; the skiff is a wooden boat on reflecting water), `weighing-balance`, `surfacing-shard`, `shell-hollows`. Fair: `wet-house-shell-trough` (right, but the hanging tablets are drawn as face masks: check before use), `nutshell-room`, `shared-rock` (water-like mist). Weak: `home-again-pixen-a` (grey water, post a candle), `rim-band` a (a shrine, do not place) and b (a well with a gold disc).
+
+Text did not say enough: the colour of Tabita's hair and dress; the Weigh-House's size and the balance's look; the shape of the second cave's Room 1 ridges beyond "a keel"; what the rim-band looks like when pressed on (the clay's colour).
