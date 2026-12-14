@@ -323,3 +323,14 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book breaking: pillared-city a (#402) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book breaking: kindled-arrive a (#402) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book breaking: kindled-arrive b (#402) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book shards: quarry-layers pro-palette a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pro | 10 | book shards: wild-vs-named pro-palette a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: named-shard a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: named-shard b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: wild-shard a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: wild-shard b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: bud a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: bud b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: quarry a (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: quarry b (#404) | #433 |
+| 2026-12-14-1145 | create_image_pixen | 1 | book shards: woodcutter a (#404) | #433 |
