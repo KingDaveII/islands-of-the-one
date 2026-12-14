@@ -70,13 +70,22 @@
         "docs/design-book/media/unwritten-veil-cutter.png": "fc94642f9611815fff082ff522c2bf53bafc8aaad8cfb9c1fdd4d51478f0ae4a"
       }
     },
+    "art/clean/controller-glyphs/dpad.py": {
+      "reads": {
+        "art/clean/controller-glyphs/dpad.py": "307eecfcd44fa1afdce146172ff63b7e164b5195de6c53a513a34f62810b3898",
+        "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
+      },
+      "writes": {
+        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
+      }
+    },
     "art/clean/controller-glyphs/key_r.py": {
       "reads": {
         "art/clean/controller-glyphs/key_r.py": "c72688e513168dd44223471ecaba365da157693528731e71e0d1e8e74e4bbdf6",
         "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
       },
       "writes": {
-        "packages/shared/assets/controller-glyphs-12px.png": "4adfe94ab1d03e00c5dd17721c920fe71eec514c4f69cfc204f4290ee0529000"
+        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
       }
     },
     "art/clean/controller-glyphs/touchpad.py": {
@@ -85,7 +94,7 @@
         "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
       },
       "writes": {
-        "packages/shared/assets/controller-glyphs-12px.png": "4adfe94ab1d03e00c5dd17721c920fe71eec514c4f69cfc204f4290ee0529000"
+        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
       }
     },
     "art/clean/field-ground/ground.py": {
