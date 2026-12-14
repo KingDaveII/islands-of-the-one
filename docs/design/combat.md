@@ -314,8 +314,13 @@ flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KI
   awake and hostile (`isAwakeHostile`), counting toward the room's clear and the kills, and dropping its
   Sparkglass.
 - **What a family brings:** its state machine and its attacks (`updateEnemy` hands each enemy to its
-  family's). The families are `husk`, `unwritten`, `choir` and `dreamSpawn`; only the Husks have
-  kinds and a state machine yet (the order of the rest is `docs/tasks/enemy-families-plan.md`).
+  family's). The families are `husk`, `unwritten`, `choir` and `dreamSpawn`; the Husks and, from the
+  Scratcher on (UN-1, #266), the Unwritten have kinds and a state machine (the order of the rest is
+  `docs/tasks/enemy-families-plan.md`). An enemy of a family with neither yet stands as a still body.
+- **A row needs its family's block.** The Husks' rows are always in the table; another family's are
+  there when the tuning has that family's block. A tuning from before a block (the frozen Husk
+  fixture, older records) has none of its kinds: `enemyParams` refuses the kind, and a wave of such a
+  tuning that counts one is refused when it is compiled, never dropped.
 - **State only one kind needs** is an optional field, absent on every other kind, so adding a kind
   never changes the hash of a run without it.
 - **Aggro from carried Sparkglass is the Husks' alone** (`enemyAggro` is 1000 for any other
@@ -326,7 +331,8 @@ flinch, its drop, and its `family`. A new kind is a row in that table (`ENEMY_KI
   hashes (`runResults` and a checksum of positions, HP and core) tell the two apart.
 
 **Spawns, exits and non-hostiles** (EF-5, `packages/sim/src/enemies.ts`). Generic plumbing for the
-family tasks; no shipped kind uses it yet, so nothing in today's game changes. Each adds an optional field
+family tasks; the Scratcher is the first kind to use it (it leaves the room with what it carries); no
+shipped kind spawns others or turns non-hostile yet. Each adds an optional field
 that is absent on an enemy that does not use it, so a run without them hashes as before.
 
 - **An enemy may spawn others** (a summon, a rally, a hatch, a fling): `spawnEnemy(ctx, by, kind, x, y, limit)`.
@@ -345,7 +351,8 @@ that is absent on an enemy that does not use it, so a run without them hashes as
   the list before the tick ends, with an `enemyLeft` event saying what it `carried`. It is not a kill and
   drops nothing; what it carried goes with it. **`carried`** is the Sparkglass an enemy holds: on its death
   it drops after its own drop, as pickups of 1 (`dropCarried`, which a family also calls for a drop
-  without a death, such as a stagger).
+  without a death, such as a stagger). What leaves with an enemy is counted in `stats.stolen` (absent
+  until the first, so a run nothing was stolen from hashes as before).
 - **An enemy may be not hostile** (surrendered, a delivering Malakh, later an unstruck Glowing Shell):
   `setHostile(e, false)` sets `hostile: false`; `setHostile(e, true)` removes the field, so an enemy turned
   back hashes like one that never turned. A non-hostile enemy is not awake for the input context
@@ -384,11 +391,13 @@ the shortest cooldown at full aggro, the wind-up again) and cut short by a flinc
 hit (`flinchMs`, a third of the cooldown, the wind-up). The sim does not read `enemyRules` yet; the
 rules are checked from the data.
 
-**Where each family's numbers live.** The Husks' are the `husks` block. The Unwritten, the Choirs
-and the Dream-Spawn each get a top-level block of their own (`unwritten`, `choirs`, `dreamSpawn`),
+**Where each family's numbers live.** The Husks' are the `husks` block, the Unwritten's the
+`unwritten` block (from UN-1; both are in `ENEMY_FAMILY_BLOCKS`, so the rule test reads them). The
+Choirs and the Dream-Spawn each get a top-level block of their own (`choirs`, `dreamSpawn`),
 which lands with that family's first sim task and not before, so no number sits in the data with
 nothing reading it; the block is added to `ENEMY_FAMILY_BLOCKS` so the rule test covers it from the
-first day. They share `husks.weightClasses`, `husks.knockbackMs` and `husks.shellBreakCoreFactor`.
+first day. A family's block grows the same way: a key lands with the task that reads it (the
+`unwritten` block has no surrender or Frayed keys yet). They share `husks.weightClasses`, `husks.knockbackMs` and `husks.shellBreakCoreFactor`.
 
 ### The Husks
 
@@ -406,6 +415,52 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   pulls the player to it instead.
   - Heavy slam: a long telegraph (`attack.startupMs`), then a circle of `slamRadiusPx` just ahead
     of it for `attack.activeMs`.
+
+### The Unwritten
+
+Raiders who come for what the Kindled carries (`packages/sim/src/unwritten.ts`; numbers in the
+`unwritten` block: the family's shared keys, then a row per kind in the Peeling's keys). They are not
+drawn to carried Sparkglass as the Husks are (no aggro: their pace and cooldowns are the data's).
+One kind so far.
+
+- **Scratcher** (light class; UN-1, #266): a fast grunt and a thief, with a thin one-layer shell.
+  - It goes for the carrier of the most wild glass. Solo that is the Kindled; with more players the
+    rule needs its co-op task. It circles at the edge of its range while its attack cools down, as
+    the Peeling does.
+  - **The Snatch** is the Peeling's lunge pattern with its own numbers: `attack.startupMs` of
+    wind-up (tracking for `trackMs`), a dash at `lungeSpeed` for `attack.activeMs`, connecting within
+    the two radii plus `hitPadPx`, then `attack.recoveryMs`. It hurts for `damage`.
+  - **The steal.** A Snatch that hits takes up to `unwritten.stealGlassMax` of the run's Sparkglass
+    (`RunState.sparkglass`, what the HUD counts): the count drops at once, the Scratcher holds it as
+    `carried`, its one steal is spent (`stole`), and a `steal` event says how much. With nothing to
+    take the Snatch only hurts and the steal stays unspent, so it tries again. **One steal each.**
+  - **The flight.** With glass in hand it finishes the lunge's active ticks and runs, with no
+    recovery, straight for the nearest spawn point (`S`; the first in the room's reading order on a
+    tie) at `unwritten.fleeSpeed`, faster than the Kindled walks, and waits there. It does not path
+    round walls; it slides along them. `unwritten.fleeMs` after the steal it is gone from the room
+    (EF-5's leave clock: an `enemyLeft` event, not a kill, no drop) with what it carries.
+  - **Escaped glass is gone** (the proposal on ticket #217, built as proposed): it is counted in
+    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was), and is in neither
+    the found nor the kept number. If David makes it recoverable, the server's settlement reads that
+    count; the sim does not change. (Sparkglass from a run settles nowhere on the server yet, #231.)
+  - **The drop.** A stagger (the Haul, a shell break, a hold that broke the shell) drops everything
+    it carries where it stands, as pickups of 1, and ends the flight: the leave clock stops and it
+    fights on, its Snatch only hurting now. The drop is checked at the start of its update, before
+    the leave clock and through hitstop, so a stagger that lands on the flight's last tick still
+    saves the glass. A flinch or a hold that broke nothing drops nothing, and the clock runs through
+    both. A kill drops its own Sparkglass and then what it carries (`dropCarried`).
+  - **The rider.** A perfect-dodged Snatch is voided as any attack is, and the Scratcher overreaches:
+    it stands staggered for `unwritten.perfectDodgeOverreachMs`.
+  - **Not built yet:** the surrender (UN-2, waits on ticket #218).
+  - **Drawn** by the engine's stand-in until ART's sheet exists
+    (`apps/client/src/render/placeholderEnemy.ts`, palette tokens and whole world px): pink through
+    the wind-up with an arm out (blinking while it tracks, solid once locked, as a sheet's telegraph
+    frames), the lunge's path decal on the floor, white on the hit flash, its pouch lit while it
+    carries Sparkglass. A kind with a sheet is drawn from it; the stand-in is only for a kind
+    without one.
+- **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and three replay runs on the family's
+  frozen fixture `test/fixtures/unwritten-tuning.json`: a steal, an escape, a Haul that drops the
+  glass) and the Unwritten arena in `families.test.ts`.
 
 ## 9. Run structure
 
@@ -427,7 +482,10 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
   - **`cave`** is the run as it was before encounters, to the hash: three rooms, no templates named.
   - **`nutshells`** is the test bed for the existing kinds in another mix: Core Ring (a Nutshell and
     two Peelings, then two Nutshells), then Spill (two Nutshells, three Peelings). A new enemy gets an
-    encounter here the night it lands (`unwritten-test`, `boarding` in the plan).
+    encounter here the night it lands (`boarding` in the plan).
+  - **`unwritten-test`** is the Scratcher's test bed (UN-1): Core Ring (four Peelings, whose glass is
+    what there is to steal, then three Scratchers), then Spill (two Scratchers with three Peelings,
+    then four Scratchers).
   - **Picking one** is a development and testing tool (David, 2026-12-11, #330): in the game an
     encounter belongs to a place and the player does not choose it. The picker is the start screen's
     ENCOUNTER row (NEXT steps through the names in the data's order, wrapping round; on the pad the
@@ -489,7 +547,7 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
 - **Waves:** each room has its waves in `run.encounters[name].rooms[i].waves`. A wave is a map from enemy kind to
   count (`{ "peeling": 4, "nutshell": 1 }`); a kind it leaves out is none, and a key that is no
   enemy kind is refused when the tuning is compiled. Its enemies spawn in the table's order
-  (`ENEMY_KINDS`: Nutshells, then Peelings; a new kind is appended). The door opens when the last
+  (`ENEMY_KINDS`: Nutshells, then Peelings, then Scratchers; a new kind is appended). The door opens when the last
   wave is dead, and walking into it loads the next room. In `cave`, room 3 is the tough one, with Nutshells.
 - **Chests:** every room has one (`C`). A chest is solid (§2). It opens when the Kindled touches
   it, its edge within `run.chestOpenReachPx` of the chest's edge, at any time; it spills its items
@@ -502,7 +560,8 @@ pursuit speed and attack cadence scale by `aggroPerSparkglass` per Sparkglass ca
 - **End of a run:** death, or clearing the encounter's last room (room 3 in `cave`).
   - Sparkglass kept: 100% on a clear, `run.sparkglassKeptOnDeath` (50%) on death.
   - The results screen shows time, rooms (cleared of the encounter's), kills, perfect dodges and
-    Sparkglass found/kept.
+    Sparkglass found/kept, with a SPARKGLASS STOLEN row between the two when a thief got away with
+    some (found is what the Kindled carried at the end, so the stolen glass is not in it).
 
 ## 10. Consumables
 
