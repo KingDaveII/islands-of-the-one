@@ -325,6 +325,24 @@ The Choirs: ancient angelic constructs still guarding the way, holy and terrifyi
 Only "holy, holy, holy" from Isaiah 6:3, never the rest of the verse. Never write the Tetragrammaton or the title read in its place.
 ```
 
+Concept pictures (script-drawn for understanding, not shippable sheets; `art/clean/concepts/choirs.py`). The spec gives a weight, not a pixel size, so the heights are the concept's. No letters are drawn (the Choir hand waits on DS-01) and no door or seal (#220 is open).
+
+![Concept picture (script-drawn, not a shippable sheet): the Malakh beside the Kindled, large, and its 48 px wake ring (not pink).](media/choirs-malakh.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Malakh beside the Kindled, large, and its 48 px wake ring (not pink).*
+
+![Concept picture (script-drawn, not a shippable sheet): an Ophan beside the Kindled, its eye states, and a formation's beams.](media/choirs-ophan.png)
+
+*Concept picture (script-drawn, not a shippable sheet): an Ophan beside the Kindled, its eye states, and a formation's beams.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Seraph in its three phases, and the chant ring, Ring of fire and Dive line.](media/choirs-seraph.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Seraph in its three phases, and the chant ring, Ring of fire and Dive line.*
+
+![Concept picture (script-drawn, not a shippable sheet): the Cherub's four faces, and the sword's sweep, the Lion's line, the Eagle's thrown sword and the Ox ring.](media/choirs-cherub.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Cherub's four faces, and the sword's sweep, the Lion's line, the Eagle's thrown sword and the Ox ring.*
+
 ### EN-04 Dream-Spawn
 
 ```

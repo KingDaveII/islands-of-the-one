@@ -45,6 +45,18 @@
         "docs/screenshots/app-icon/icons.png": "e5e8f2e6e5e731a1e7d931cd970a7efcaafe8177df017ca513029a99cfeb08fa"
       }
     },
+    "art/clean/concepts/choirs.py": {
+      "reads": {
+        "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/concepts/choirs.py": "d53759af22960abe4b07ae347410cd9faa0ffd6c23a506ed05abff60e4ce70f3"
+      },
+      "writes": {
+        "docs/design-book/media/choirs-cherub.png": "1e0f584722f3a6a59df762554790b5dbdf53254ecf77be81188e16983fd6a7dc",
+        "docs/design-book/media/choirs-malakh.png": "d6f6fb0e94a499b50bf7700b9451c3e7a41fd4ea37b35f8197b140627cc23c39",
+        "docs/design-book/media/choirs-ophan.png": "42814d2a138e95315b854decb86af166a6d8fb9da154f75ad6b75261b3a4f7af",
+        "docs/design-book/media/choirs-seraph.png": "6d2a32df75a30bb7a2b7b4a427a78929470b1e5c705f2a37c15c54818c00a956"
+      }
+    },
     "art/clean/concepts/unwritten.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",

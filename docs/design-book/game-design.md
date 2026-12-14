@@ -626,7 +626,15 @@ Constructs of the Throne-Chariot, still carrying out their last orders (Lore §6
 
 **Malakh.** Walks the ruin with its staff and does nothing until you are within 48 px, or until it is struck. Whether it delivers or fights is decided at room generation (60% deliver, seeded): a delivering Malakh stops, the Herald line is drawn (Combat is not entered, it is not hostile), and it offers the Choirs' word once. A fighting Malakh is a light melee enemy: *Strike*, 600 ms wind-up (it raises the staff, pink, and its warning glyphs flare), 100 ms active, 600 ms recovery; 10 damage. A struck delivering Malakh fights from then on and the encounter's offered word is lost. Perfect dodge is the usual. It is the one Choir that can be killed in a few hits; killing it drops lore, not parts.
 
+![Concept picture (script-drawn, not a shippable sheet): the Malakh beside the Kindled, large, and its 48 px wake ring (not pink); Strike has no ground shape in the spec.](media/choirs-malakh.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Malakh beside the Kindled, large, and its 48 px wake ring (not pink); Strike has no ground shape in the spec.*
+
 **Ophan.** A wheel of two rings; four of them come as one formation, a 2 × 2 square about 80 px apart, and they **never turn**: the formation slides along the four compass lines only, switching direction every 4 beats. Each wheel has four eyes at north, east, south and west. Each wheel opens one eye every 4 beats (2,400 ms), in turn north, east, south, west, and the formation staggers the wheels so one eye somewhere opens each beat; 700 ms after it opens it fires a beam along that compass line: 10 px wide, 160 px long, 150 ms active, 16 damage. The open eye glows telegraph pink as it widens and the beam's line is drawn dithered on the ground at once. A hit on the wheel from the side an open eye faces lands on that eye (poise 10: one light hit shuts it, and it stays shut for 9 s, longer than the 7.2 s it takes the four eyes to come round, so a wheel can be blinded within one round); any other hit chips the 24-point plating, which staggers the wheel 700 ms when it breaks. **All four eyes shut: blind**, staggered 2,500 ms with the core exposed (each eye must be hit in its own 700 ms window, which is the skill). The beams make a grid on the floor; the cells between them are safe; closing an eye means standing in its line while it winds up, so the risk is the player's choice. Perfect dodge on a beam: the line's first tick within the margin; one reward per beam.
+
+![Concept picture (script-drawn, not a shippable sheet): an Ophan beside the Kindled (one eye opening, one open, one closed, one shut) and a formation's beams with the safe square between them.](media/choirs-ophan.png)
+
+*Concept picture (script-drawn, not a shippable sheet): an Ophan beside the Kindled (one eye opening, one open, one closed, one shut) and a formation's beams with the safe square between them.*
 
 **Seraph.** An elite alone in its room, never in a crowd. Its three phases are announced by the **chant**: three beats (0, 600, 1,200 ms) of "Holy, holy, holy" (ΑΓΙΟΣ) and a pulse of fire at 1,800 ms, a ring growing to 72 px from the 1,200 ms mark (the telegraph), 18 damage. It cannot be hurt during a chant.
 - **Phase 1, the face veiled.** Core invulnerable; only the 40-point face plating takes damage. It casts *Ring of fire*: a decal fills at its feet for 700 ms, then a ring expands at 80 px/s, 10 px thick, up to 120 px (about 125 ms to cross a place), 14 damage, every 2.6 s. Ends when the plating breaks (and it staggers 700 ms) or after 14 s, whichever first, so the phase cannot be waited out.
@@ -634,12 +642,20 @@ Constructs of the Throne-Chariot, still carrying out their last orders (Lore §6
 - **Phase 3, winged.** It hovers around the room and cannot be targeted. *Dive*: a pink line 140 px long on the ground, 800 ms wind-up (it follows 400 ms), a dive of 200 ms at 320 px/s, a landing blast of 28 px (20 damage), then it stands grounded and vulnerable for 2,000 ms; dives are 3.5 s apart.
 - **Perfect dodge on the chant's pulse** staggers it 1,500 ms at the start of the next phase (the "opening").
 
+![Concept picture (script-drawn, not a shippable sheet): the Seraph in its three phases beside the Kindled, and the chant ring (72 px), Ring of fire (to 120 px) and Dive line (140 px).](media/choirs-seraph.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Seraph in its three phases beside the Kindled, and the chant ring (72 px), Ring of fire (to 120 px) and Dive line (140 px).*
+
 **Cherub.** The door-guard: it stands before an exit seal and the way opens when it falls. It has an orbiting sword, always turning (a blade 8 px wide on a 40–76 px reach, one turn in 5,000 ms, so it crosses any given place once every 5 s, 18 damage), and **four faces**, one toward you at a time, taken in order (human, lion, ox, eagle), each with its own pattern, each lasting one pattern and 1,400 ms of rest in between. Hits that reach it land on the **plate of the face showing** (24 poise each); the core takes nothing until all four are broken. A broken plate staggers it 700 ms and **that face's pattern is gone for the fight**, and the sword turns 15% faster for each face lost; with all four gone the sword is 60% faster and it is the only danger left, with the core exposed.
 - **Human:** the sword's direction reverses every 2 beats for 4 beats (the dodge the player expects fails once).
 - **Lion:** 900 ms wind-up (it paws, pink line 140 px, locks after 400 ms), a lunge at 220 px/s, 26 damage, then 1,000 ms recovery. Hitting a wall staggers it 1,500 ms.
 - **Ox:** 900 ms wind-up, then a shockwave ring expanding at 90 px/s to 130 px, 12 px thick, 18 damage; 900 ms recovery.
 - **Eagle:** the sword is thrown out along a pink line, 800 ms wind-up (it follows 400 ms), 700 ms out to 112 px, 700 ms back, 20 damage each pass; the orbit pauses while it is away.
 - Perfect dodge works against the blade, the lunge, the ring and the thrown sword; the face's **opening** is 1,200 ms of stagger after the third perfect dodge of that face's pattern in one pass (the rider here is *per face*).
+
+![Concept picture (script-drawn, not a shippable sheet): the Cherub's four faces beside the Kindled, and the sword's sweep, the Lion's line, the Eagle's thrown sword and the Ox ring; no door or seal (#220).](media/choirs-cherub.png)
+
+*Concept picture (script-drawn, not a shippable sheet): the Cherub's four faces beside the Kindled, and the sword's sweep, the Lion's line, the Eagle's thrown sword and the Ox ring; no door or seal (#220).*
 
 **What is different about the family.** No chase and no thieves: the room is a puzzle with a rhythm, and a mistake costs one hit rather than a swarm. Plating is the Choir's poise, it never regrows, and the heavy class means a Haul brings you to them. The Keelmaul and the Hook-thrust break plate; lights are for the core once it shows.
 
