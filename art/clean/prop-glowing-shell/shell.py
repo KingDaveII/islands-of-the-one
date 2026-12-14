@@ -13,7 +13,8 @@ is husk-core under a husk-shell rim in the Husks' 1 px hollow-deep ring.
   bottom and right edge in hollow-light, and two flakes of pearl beside it. Flat on the floor: no outline and no
   husk-core (the light went with the Shell).
 
-Also writes the review board art/review/glowing-shell.png: the icon (art/clean/item-icons/icons.py), the six
+Also writes the review board art/review/glowing-shell.png (and the same picture as
+docs/design-book/media/glowing-shell-pickup.png, for the Art file): the icon (art/clean/item-icons/icons.py), the six
 frames and the bare cell at 1x, 2x and 6x on the cave floor (hollow-lavender) and on its shaded floor
 (hollow-dusk), beside the Kindled, with the engine's prop shadow as readability.md 2 rules it.
 
@@ -156,8 +157,9 @@ def board(frames, bare_frame):
                 img.paste(t.resize((16 * scale, 16 * scale), Image.NEAREST), (x, y + pad))
                 x += 16 * scale + pad
         y += H6
-    out = ROOT / "art/review/glowing-shell.png"
-    img.convert("RGB").save(out)
+    img = img.convert("RGB")
+    img.save(ROOT / "art/review/glowing-shell.png")
+    img.save(ROOT / "docs/design-book/media/glowing-shell-pickup.png")          # the same board, for the Art file
 
 
 def main():

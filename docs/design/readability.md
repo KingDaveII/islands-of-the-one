@@ -245,6 +245,24 @@ Until a kind has its sheet the engine draws a **stand-in** (`apps/client/src/ren
 
 **Dev issue for `lead-dev`:** the spawn ring's core dot only for the Husk kinds, and `raiderFace` to `T.hollowBelow` (see the issue). No contract change.
 
+## 2f. A pickup standing in a room (ART's answer to #359, 2026-12-14)
+
+A **Pickup** (`interactables.json`, type `pickup`: the Glowing Shell first) is a thing that stands in a cell until the Kindled chooses to Take it (`game-design.md` → Places and interactables). It is not loot: Sparkglass flies out, is drawn to the player and is taken on contact; a pickup stands still and waits for a press. The floor is pale and so are most things worth taking, so a pickup reads by five things, in this order, and by nothing else.
+
+1. **A closed dark outline.** Its sheet has a 1 px `hollow-deep` outline all round with no gaps (`sprites.md` §4, the pipeline reports gaps: 0 for a pickup's sheet). A pale body on the pale floor is about 1.3:1 (`husk-core` on `hollow-lavender`); the ring is 10:1 (5.9:1 on the shaded floor), and the ring is the silhouette. A light that shows (the Glowing Shell's `husk-core` body) is therefore always inside a ring, as a Husk's core is (section 2, Husk cores).
+2. **The prop shadow.** The engine's grounding shadow by the prop rule (section 2), computed from the frame: under the Glowing Shell it comes out 18 × 6. The shadow is what says "this stands on the floor and can be lifted"; a mark that is part of the floor has none (point 6).
+3. **One slow motion of its own, on the client clock.** A pickup's `idle` loops at 2 to 4 fps and moves only inside its silhouette (the Shell's staves turn at 3 fps; its edge, its highlight and its foot hold still). It never bobs, hops, spins as a whole or pulses in size: a bobbing thing reads as loot that will come to you, and a thing changing size reads as a wind-up.
+4. **Its own colours, no pickup colour.** A pickup is drawn in the materials of what it is. There is no "takeable" tint, no rim light, no sparkle over it, no arrow and no ring on the floor. `spark-amber` stays what it is in the world, Sparkglass, so a pickup that is not Sparkglass carries none of it; the reserved signal colours are forbidden as everywhere. An unstruck Glowing Shell that is the enemy (later) wears the stand-down mark (section 2d); the pickup is not an enemy and wears no mark.
+5. **The prompt is what says "Take".** Within reach in Calm the interact prompt shows over it (UI grid, section 2a point 5) with the tooltip; out of reach, or in Combat, the thing looks exactly the same. The look never changes with reach: no highlight on approach, no outline swap.
+6. **The bare cell.** After a Take the thing is gone in one frame (no fade, no shrink, no puff) and its bare sheet stands in the same cell, same origin: for the Shell, `prop-glowing-shell-bare`, a shallow hollow of 16 × 6 px in the floor's own ramp (`hollow-dusk`, a `hollow-below` lip top left, a `hollow-light` edge bottom right) with two flakes of pearl. It is part of the floor: **no outline, no shadow, no motion, no prompt, no tooltip**, never `husk-core` (the light left with the Shell), and it draws under every body (it is not y-sorted with them; a Kindled walks over it). It must read as "something stood here" on a second look and never as something to take.
+7. **The float.** A successful Take shows `+1 <ITEM NAME>` (`+1 GLOWING SHELL`) in the pickup float's form (section 4): `spark-amber` ink (`Palette.spark`) with the 1 px `dream-night` drop shadow (`shadowed`), rising from the cell, leaving by `blinkOut`. One colour for every pickup float, whatever the thing: the float says "into your pack", not what it is made of. A refused Take (`pack-full`) shows no float and no flash on the thing; the hint line is the UI's.
+
+**Where it may stand** (for whoever places one): on plain floor, its foot at least one tile from a wall face, so the shadow and the whole ring lie on floor; on the wall-foot dither (`hollow-dusk`) the ring still carries it (checked on the board), but a wall top hides its foot. Nothing here decides which room or cell (ticket #360).
+
+Review: `art/review/glowing-shell.png` (the Shell's six frames and the bare cell at 1×, 2× and 6× on the floor and on the shaded floor, beside the Kindled, with the shadow; the item icon on a lit and a sunken slot).
+
+**Engine proposal for `lead-dev`** (#377): draw a placed pickup from its optional prop sheet with the prop shadow, y-sorted like the chest; draw the bare sheet for a definition in the Kindled's `gone` list, under the bodies and without a shadow. No contract change: both sheets are props with `idle` alone.
+
 ## 3. HUD
 
 HUD elements sit in the **four corners of the world view** (its rectangle in UI px, rounded
