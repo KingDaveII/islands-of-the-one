@@ -9,7 +9,7 @@ Owned by OPERATIONS. The server as it stands: hosting, access, network, backups,
 | Staging | Live since 2026-10-08 (M0), on an sslip.io hostname |
 | Deploys | Automatic on every push to main after CI; a manual run with a commit SHA rolls back. Since 2026-10-17 (#65) the upload and the start retry a dropped SSH connection up to 3 times, and only one deploy runs on the VPS at a time. The start screen shows the deployed build (`build <sha> · <date>`, plus the server's build when it differs) |
 | Backups | Nightly on-host dumps, 7 days kept. Off-site pull to the home server decided 2026-12-11 (#163) and designed (see Backups): prepared, not installed; needs a Compose proposal merged first. Restore never tested |
-| Monitoring | None beyond the deploy job's `/health` check. An uptime check for the home server is designed (see Monitoring, #164, decided 2026-12-11): scripts in the repo and tested; not installed, alert channel not chosen |
+| Monitoring | None beyond the deploy job's `/health` check (which now also covers the database: `/health` is ok only while Postgres answers a query, #362). An uptime check for the home server is designed (see Monitoring, #164, decided 2026-12-11): scripts in the repo and tested; not installed, alert channel not chosen |
 | Domain | sslip.io until the friends alpha, then an own domain |
 | Production | Not set up |
 | Art generation | PixelLab (Apprentice subscription, David's account, renews on the 15th of each month), run from ART's art jobs in Claude Code. The token exists only as PIXELLAB\_API\_TOKEN in the Claude Code environment; the repo's .mcp.json only references it. Nothing runs on the VPS or the home server for art |
@@ -188,7 +188,7 @@ docker rm -fv islands-restore-test                  # the scratch database is go
 
 David's decision (2026-12-11, ticket #184): no hosted uptime service; a small check runs on the home server. It asks staging's `/health` once a minute, and alerts David's phone when staging is down. It also warns when a disk fills up. The script is `tools/islands-uptime/islands-uptime.sh` with a systemd service and timer beside it, tested in `pnpm check`. Nothing in the repo names the staging host: it lives only in an env file on the home server.
 
-**What "down" means.** One check is down when `/health` gives no answer within 10 s (connect, TLS, DNS or timeout), answers anything but HTTP 200 (redirects are not followed), or the body lacks `"status":"ok"`. Staging counts as down after 3 checks in a row (about 3 minutes) and as up again after 2 good ones in a row. A deploy restarts the server and may trip this; if deploys cause alerts, raise `FAIL_AFTER` to 5.
+**What "down" means.** One check is down when `/health` gives no answer within 10 s (connect, TLS, DNS or timeout), answers anything but HTTP 200 (redirects are not followed), or the body lacks `"status":"ok"`. `/health` itself is ok only while the database answers one query within 2 s (`docs/design/accounts.md` → `GET /health`), so a dead or hung Postgres reads as `HTTP 503` while the server is up, and a dead server or Caddy reads as `HTTP 502` or no answer. Staging counts as down after 3 checks in a row (about 3 minutes) and as up again after 2 good ones in a row. A deploy restarts the server and may trip this; if deploys cause alerts, raise `FAIL_AFTER` to 5.
 
 **No alert storms.** One message per change of state, never one per failed check:
 
@@ -264,7 +264,7 @@ for i in 1 2; do sudo -u islands-uptime env STATE_DIR="$T" /usr/local/bin/island
 - Free space for its state (a few small files), a correct clock (`timedatectl`), and bash 4.4+, `curl`, `flock`, `timeout` (coreutils) and `df` (all in a stock Ubuntu 24.04).
 - The script is not a deploy artifact: after a change in the repo David copies it again (step 2).
 
-**When an alert arrives.** Open staging's `/health` in the phone's browser. A deploy running in Actions explains a short outage. Otherwise follow Runbooks: Check the stack, then rollback. A disk warning on the VPS: `docker system df` and the backup volume first; on the home server, the ComfyUI checkpoints go first (Home server).
+**When an alert arrives.** Open staging's `/health` in the phone's browser. A deploy running in Actions explains a short outage (during start-up, while migrations run, `/health` gives no answer at all). `HTTP 503` means the server is up and Postgres is not answering: look at the postgres container first (`deploy.sh --status`, then `--logs`). The server recovers by itself once Postgres is back, with no restart; this is written from the code and has not been tried against a really stopped Postgres on staging. Other API calls can still hang meanwhile, since the pool has no connect timeout. `HTTP 502` or no answer means the server container or Caddy is down. Otherwise follow Runbooks: Check the stack, then rollback. A disk warning on the VPS: `docker system df` and the backup volume first; on the home server, the ComfyUI checkpoints go first (Home server).
 
 ## Runbooks
 
