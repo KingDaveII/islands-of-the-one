@@ -12,7 +12,8 @@
  * do), the start screen, a click on HOLDING, the holding, Esc back to the
  * start screen, the holding again and a mouse click on the menu gear beside the
  * purse back to the start screen (#244, the hand cursor over it first, #283), the holding a third time and a fake
- * pad's Options back to the start screen (#294), a click on START RUN, then `__iot.startRun(SEED)` with the
+ * pad's Options back to the start screen (#294), a second Options inside the start screen's guard that starts no run
+ * (#310), a click on START RUN, then `__iot.startRun(SEED)` with the
  * sim's autopilot until the run ends (or MAX_TICKS), and the determinism
  * check: `replayHash(record())` must equal `hash()`, and the server's replay of
  * the run's log (`runSettle()`) must give the same hash, with the Rations it
@@ -34,7 +35,7 @@
  * CHROME_PATH picks the browser; else the usual install paths. Nothing is downloaded.
  */
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -42,6 +43,11 @@ import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { chromePath } from './lib/chrome-path.mjs';
 import { labelAt } from './lib/iot-page.mjs';
+
+/** The start screen's guard on START RUN by press, ms (controls.json `ui.startGuardMs`, #310). */
+const START_GUARD_MS = JSON.parse(
+  readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../packages/shared/data/controls.json'), 'utf8'),
+).ui.startGuardMs;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/e2e-smoke'));
@@ -152,7 +158,8 @@ async function main() {
   // No DATABASE_URL or PGLITE_DIR (PGlite in memory), no NODE_ENV (plain-HTTP cookies), migrations applied.
   const { DATABASE_URL, PGLITE_DIR, NODE_ENV, SKIP_MIGRATIONS, ...inherited } = process.env;
   void [DATABASE_URL, PGLITE_DIR, NODE_ENV, SKIP_MIGRATIONS];
-  const env = { ...inherited, PORT: String(serverPort), HOST: '127.0.0.1' };
+  // The encounter picker is a development and testing tool (#330): on for the smoke's server, whose encounter leg uses it.
+  const env = { ...inherited, PORT: String(serverPort), HOST: '127.0.0.1', ENCOUNTER_PICKER: '1' };
   server = spawn(process.execPath, ['dist/main.js'], {
     cwd: join(ROOT, 'apps/server'),
     env,
@@ -376,13 +383,53 @@ async function main() {
   if ((await page.evaluate(() => window.__iot.game.scene.isActive('holding'))) !== true)
     throw new Error("the pad's Options that closed the panel also left the holding");
   check("the pad's Options closed the panel and stayed");
-  await page.evaluate(() => {
-    Object.assign(window.__smokePad.pad.buttons[9], { pressed: true, touched: true, value: 1 });
-  });
-  await sceneActive('start');
-  await page.evaluate(() => {
-    Object.assign(window.__smokePad.pad.buttons[9], { pressed: false, touched: false, value: 0 });
-  });
+  // Options leaves; then the double-tap's second press, right after arriving: the start screen's guard drops it
+  // (#310), so no run starts. The whole tap runs inside the page, frame by frame, so it lands well inside the guard;
+  // on a machine too slow for that the check is skipped and says so, rather than failing on timing.
+  const doubleTap = await page.evaluate(async (guardMs) => {
+    const iot = window.__iot;
+    const button = window.__smokePad.pad.buttons[9];
+    const set = (down) => Object.assign(button, { pressed: down, touched: down, value: down ? 1 : 0 });
+    const frames = (n) =>
+      new Promise((done) => {
+        const from = iot.game.loop.frame;
+        const tick = () => (iot.game.loop.frame >= from + n ? done() : requestAnimationFrame(tick));
+        tick();
+      });
+    set(true);
+    const t0 = performance.now();
+    while (!iot.game.scene.isActive('start')) {
+      if (performance.now() - t0 > 10_000) return { arrived: false };
+      await frames(1);
+    }
+    const arrived = performance.now();
+    set(false);
+    await frames(2);
+    set(true);
+    await frames(2);
+    const pressedWithin = performance.now() - arrived;
+    set(false);
+    await frames(3);
+    // A start is with the server first: give a dropped press's absence time to show, still inside the guard or not.
+    await new Promise((r) => setTimeout(r, Math.max(0, guardMs - (performance.now() - arrived)) + 300));
+    return {
+      arrived: true,
+      pressedWithin,
+      onStart: iot.game.scene.isActive('start'),
+      run: iot.scene() !== null,
+    };
+  }, START_GUARD_MS);
+  if (!doubleTap.arrived) throw new Error("the pad's Options did not lead back to the start screen");
+  if (doubleTap.pressedWithin < START_GUARD_MS - 100) {
+    if (!doubleTap.onStart || doubleTap.run)
+      throw new Error(
+        `a second Options ${Math.round(doubleTap.pressedWithin)} ms after arriving on the start screen started a run (the guard is ${START_GUARD_MS} ms)`,
+      );
+    log(`a second Options ${Math.round(doubleTap.pressedWithin)} ms after arriving started no run`);
+  } else {
+    log(`the start guard check was skipped (the second press came ${Math.round(doubleTap.pressedWithin)} ms after arriving)`);
+    if (doubleTap.run) throw new Error('the skipped guard check left a run started; rerun the smoke test');
+  }
   await frames(2);
   await page.evaluate(() => {
     navigator.getGamepads = window.__smokePad.real;

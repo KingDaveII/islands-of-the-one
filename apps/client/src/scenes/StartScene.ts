@@ -7,9 +7,10 @@ import { controlsStore } from '../game/controlsStore.js';
 import { buttonsFor, glyphsFor, MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
+import { StartGuard } from '../game/startGuard.js';
 import { isRackRefusal, serverRuns } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
-import { choose, currentEncounter, encounterField, encounterLabel, nextEncounter } from '../game/encounter.js';
+import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, nextEncounter, startTuning } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
@@ -45,7 +46,12 @@ const HINT_PANEL_PAD = 6;
  * weapon that can fight, and the line says nothing. Keep or type a seed. The
  * signed-in Kindled shows top right, with the log-out button (Esc, Circle).
  * The ENCOUNTER row (EF-6, the picker) names the encounter START RUN plays
- * (tuning.json `run.encounters`, `cave` first); NEXT steps through them.
+ * (tuning.json `run.encounters`, `cave` first); NEXT steps through them. It
+ * is a development and testing tool (#330): drawn only once the server has
+ * said its picker is on, signed in or not; otherwise START RUN plays the
+ * default encounter. START RUN by press (Shift+Enter, the pad's Start /
+ * Options) does nothing for `ui.startGuardMs` after the screen opens
+ * (`StartGuard`, #310); the button itself is never guarded.
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
@@ -58,9 +64,12 @@ export class StartScene extends Phaser.Scene {
   private caret!: Phaser.GameObjects.Rectangle;
   private weaponName!: Text;
   private weaponNote!: Text;
-  private encounterName!: Text;
+  /** The ENCOUNTER row's name; null while the row isn't drawn (the server's picker is off, or hasn't answered). */
+  private encounterName: Text | null = null;
   private alive = false;
   private pad = { prev: [] as boolean[] };
+  /** START RUN by press waits out a guard after arriving (#310): a double-tap of Options never starts a run. */
+  private readonly guard = new StartGuard();
   /** The two hint lines (the active device's bindings, then the menu keys) and the pad family they are drawn in. */
   private hintRows: HintRow[] = [];
   /** The plain panel behind the hint lines (the ink needs ui-panel under it, not the pale floor). */
@@ -85,6 +94,7 @@ export class StartScene extends Phaser.Scene {
     menuCamera(this);
     this.seedText = String(randomSeed());
     this.pad = padEdgeState();
+    this.guard.arrive(performance.now());
     this.loggingOut = false;
     this.alive = true;
     const t: Tuning = tuningStore.get();
@@ -154,12 +164,17 @@ export class StartScene extends Phaser.Scene {
     controls.container.setX(Math.round(cx - controls.width / 2));
 
     // The encounter picker (EF-6): what START RUN plays, laid out as the seed row. The choice is the tuning's.
+    // Drawn only when the server says its picker is on (#330): the row is not made at all until then.
+    this.encounterName = null;
     const encounterY = seedY + 66;
-    place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
-    this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
-    button(this, cx + 50, encounterY, 'NEXT', false, () => {
-      const t = tuningStore.get();
-      tuningStore.set(choose(t, nextEncounter(t)));
+    void encounterPicker.ask().then(() => {
+      if (!this.alive || this.encounterName || !encounterPicker.on()) return;
+      place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
+      this.encounterName = label(this, cx - 79, encounterY + 4, '', Palette.uiInk);
+      button(this, cx + 50, encounterY, 'NEXT', false, () => {
+        const t = tuningStore.get();
+        tuningStore.set(choose(t, nextEncounter(t)));
+      });
     });
 
     // The build, bottom right, in the band between the buttons and the hint panel.
@@ -195,7 +210,7 @@ export class StartScene extends Phaser.Scene {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key === 'Enter') {
-        if (e.shiftKey) this.startRun();
+        if (e.shiftKey) this.pressStartRun();
         else this.startHolding();
       }
       else if (e.key === 'Escape') this.logOut();
@@ -345,16 +360,30 @@ export class StartScene extends Phaser.Scene {
     this.scene.start('holding');
   }
 
+  /**
+   * START RUN from a key or the pad (Shift+Enter, Start / Options): dropped while the arrival guard runs, never
+   * queued (#310). The button's click or tap calls `startRun` itself, unguarded.
+   */
+  private pressStartRun(): void {
+    if (this.guard.allows(performance.now())) this.startRun();
+  }
+
   startRun(): void {
     if (this.starting) return;
     this.starting = true;
     const seed = parseSeed(this.seedText || '0');
     const weapon = this.weapon;
     // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
-    // not sent: the server plays it for an absent one, and an older server's guard still takes that start.
-    const encounter = encounterField(tuningStore.get());
-    // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
-    void serverRuns.begin({ seed, weapon, ...encounter }).then((serverRun) => {
+    // not sent: the server plays it for an absent one, and an older server's guard still takes that start. With the
+    // server's picker off (#330) the run plays the default, whatever the tuning held, and nothing is sent.
+    const begin = encounterPicker.ask().then(() => {
+      const picker = encounterPicker.on();
+      const tuning = startTuning(tuningStore.get(), picker);
+      if (tuning !== tuningStore.get()) tuningStore.set(tuning);
+      // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
+      return serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker) });
+    });
+    void begin.then((serverRun) => {
       if (!this.scene.isActive()) return;
       if (isRackRefusal(serverRun)) {
         this.refuseStart(serverRun.refused);
@@ -386,11 +415,11 @@ export class StartScene extends Phaser.Scene {
       this.syncHints();
     }
     this.field.setText(this.seedText);
-    this.encounterName.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
+    this.encounterName?.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
     this.caret.setX(Math.round(this.field.x + this.field.width + 1));
     const edges = padEdges(this.pad);
     if (edges.includes(MENU_BUTTONS.confirm[0])) this.startHolding();
-    else if (MENU_BUTTONS.confirm.slice(1).some((b) => edges.includes(b))) this.startRun();
+    else if (MENU_BUTTONS.confirm.slice(1).some((b) => edges.includes(b))) this.pressStartRun();
     else if (edges.includes(MENU_BUTTONS.controls)) this.scene.start('controls');
     else if (
       edges.includes(MENU_BUTTONS.inventory) ||

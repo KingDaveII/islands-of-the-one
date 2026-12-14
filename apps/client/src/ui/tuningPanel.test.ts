@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sliderSpec } from './tuningPanel.js';
+import { isEncounterLeaf, sliderSpec } from './tuningPanel.js';
 
 describe('tuning sliders', () => {
   it('covers 0..3x with sensible steps', () => {
@@ -13,5 +13,11 @@ describe('tuning sliders', () => {
     expect(sliderSpec(0, 'armorEndMs')).toEqual({ min: 0, max: 1000, step: 10 });
     expect(sliderSpec(1, 'light')).toEqual({ min: 0, max: 1, step: 0.05 });
     expect(sliderSpec(0, 'heavy')).toEqual({ min: 0, max: 1, step: 0.05 });
+  });
+
+  it('knows the run\'s encounter select, the one row the server\'s encounter picker hides (#330)', () => {
+    expect(isEncounterLeaf(['run', 'encounter'])).toBe(true);
+    expect(isEncounterLeaf(['run', 'encounters', 'cave', 'rooms', 0, 'template'])).toBe(false);
+    expect(isEncounterLeaf(['enemies', 'nutshell', 'weightClass'])).toBe(false);
   });
 });

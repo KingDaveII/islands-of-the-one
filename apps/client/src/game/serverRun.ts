@@ -32,8 +32,8 @@ const settles = new Map<string, RunEndResponse>();
 /**
  * The results screen's Rations line (GAME DESIGN, The Ration, "What the results screen says"):
  * `USED 2  FOUND 1  TO STORE 1`, each part left out when 0, null when nothing moved. FOUND is what the
- * settle credited (a left run's finds from cleared rooms, under the per-tide cap); TO STORE the finds
- * that went to the store.
+ * settle credited (a left run's finds from cleared rooms, under the per-tide cap; none on a death, so
+ * a death never shows FOUND); TO STORE the finds that went to the store.
  */
 export function rationLine(items: readonly RunSettledItem[]): string | null {
   const r = items.find((i) => i.itemId === 'ration');

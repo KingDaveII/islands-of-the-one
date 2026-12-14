@@ -80,6 +80,8 @@ export interface ApiOptions {
   rateLimit: { register: RateWindow; login: RateWindow; runStart?: RateWindow; runEnd?: RateWindow };
   /** Playtests (outside production): runs may name rooms and skip the pace check (runs/runs.ts). */
   playtestRuns?: boolean;
+  /** The encounter picker (#330): a run start may name an encounter other than the default (runs/runs.ts). */
+  encounterPicker?: boolean;
   /** The per-username login throttle (beside the per-IP limits). */
   loginThrottle: LoginThrottleOptions;
 }
@@ -135,7 +137,7 @@ export async function apiRoutes(app: FastifyInstance, opts: ApiOptions): Promise
   const { db, now } = opts;
   const inventory = createInventory(db);
   const holding = createHolding(db, inventory);
-  const runs = createRuns(db, inventory, { playtest: opts.playtestRuns ?? false });
+  const runs = createRuns(db, inventory, { playtest: opts.playtestRuns ?? false, encounterPicker: opts.encounterPicker ?? false });
   const throttle = new LoginThrottle(opts.loginThrottle);
 
   await app.register(rateLimit, {

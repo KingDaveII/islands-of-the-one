@@ -1,6 +1,7 @@
 import sigilJson from '../data/sigil.json' with { type: 'json' };
 import { letterPosition, OLD_LETTERS } from './letters.js';
 import type { WordElement } from './words.js';
+import { shippedFailed } from './shipped.js';
 
 /**
  * Sigils (docs/design/letters.md "Sigils", LORE §4.5 "Drawing a sigil"): a
@@ -53,7 +54,7 @@ export function validateSigilData(data: unknown): { ok: true; data: SigilData } 
 
 function loadSigilData(): SigilData {
   const result = validateSigilData(sigilJson);
-  if (!result.ok) throw new Error(`data/sigil.json:\n${result.problems.join('\n')}`);
+  if (!result.ok) return shippedFailed('sigil.json', result.problems, { square: [] });
   return result.data;
 }
 

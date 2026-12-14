@@ -48,7 +48,7 @@ import { assignFound, capFinds, netChange, placeChanges, tallyRun, usedOf, type 
  * "Runs"): the slot choice and its API, the slots filled from the pack at a
  * run's start, the replay at its end settling the Rations in one
  * inventory.apply (used off the pack, found onto it, overflow to the store),
- * death keeping them, the same answer for a second end, and the refusals.
+ * death losing the found ones, the same answer for a second end, and the refusals.
  * The inputs are played here with the sim, as the client would.
  */
 const T0 = Date.parse('2026-12-09T05:00:00Z');
@@ -145,6 +145,14 @@ function play(started: RunStartResponse, steps: { policy: Policy; until: (run: R
   return run;
 }
 const firstChestOpen = (run: Run): boolean => run.state.chestsOpened > 0;
+/** True once `n` more ticks have passed since the step began (a gap between two presses). */
+const tickPast = (n: number): ((run: Run) => boolean) => {
+  let from = -1;
+  return (run) => {
+    if (from < 0) from = run.state.tick;
+    return run.state.tick >= from + n;
+  };
+};
 /** Clear the first room with the autopilot (it stays Calm: the door is never taken), then open its chest. */
 const clearThenChest = [
   { policy: ((r) => autopilot(r.state, r.params, {})) as Policy, until: (r: Run) => r.state.room.phase === 'cleared' },
@@ -156,9 +164,9 @@ beforeAll(async () => {
   handle = await createDb();
   await handle.migrate();
   inv = createInventory(handle.db);
-  // Playtest runs (as outside production): the runs below are played in no time on a still clock.
+  // Playtest runs and the encounter picker (as outside production): the runs below are played in no time on a still clock.
   const open = { max: 1000, timeWindowMs: 60_000 };
-  app = await createApp({ db: handle, now: () => new Date(clock.t), playtestRuns: true, rateLimit: { login: open, register: open } });
+  app = await createApp({ db: handle, now: () => new Date(clock.t), playtestRuns: true, encounterPicker: true, rateLimit: { login: open, register: open } });
 });
 afterAll(async () => {
   await app.close();
@@ -245,26 +253,54 @@ describe('a run', () => {
     expect(countIn(settled.inventory.store, 'ration')).toBe(firstChestHolds);
   });
 
-  it('death takes no Rations: the found ones are kept and only the used one goes', async () => {
+  it('death costs the Rations found in the run (#209): none is credited, the pack and the slots stay as they were', async () => {
+    const { cookie, kindledId } = await player();
+    const started = await start(cookie);
+    // Walk to the chest, then stand still until the Husks bring the Kindled down.
+    const run = play(started, [
+      { policy: toChest, until: firstChestOpen },
+      { policy: still, until: () => false },
+    ]);
+    expect(run.state.status).toBe('dead');
+    expect(run.state.player.items[0]).toEqual({ id: 'ration', count: firstChestHolds });
+    const settled = await end(cookie, started.runId, run.record.inputs);
+    expect(settled.status).toBe('dead');
+    expect(settled.hash).toBe(hashRunState(run.state));
+    expect(settled.items).toEqual([{ itemId: 'ration', used: 0, found: 0, pack: 0, store: 0 }]);
+    expect(countIn(settled.inventory.pack, 'ration')).toBe(0);
+    expect(countIn(settled.inventory.store, 'ration')).toBe(0);
+    // A lost find assigns no slot and writes no ledger row.
+    expect(settled.inventory.slots).toEqual([null, null]);
+    expect((await inv.ledger(kindledId)).filter((r) => r.ref === runRef(started.runId))).toEqual([]);
+  }, 60_000);
+
+  it('a death takes only the Rations brought and eaten: the ones eaten count against the lost finds first, the rest carried in stay', async () => {
     const { cookie } = await player();
     const first = await start(cookie);
     await end(cookie, first.runId, play(first, clearThenChest).record.inputs);
     const second = await start(cookie);
-    // Use one, walk to the chest, then stand still until the Husks bring the Kindled down.
+    const brought = firstChestHolds;
+    expect(second.slots[0]).toEqual({ itemId: 'ration', count: brought });
+    // Eat every Ration brought, open the chest, eat one of its Rations, then stand still until death.
+    const eat = (n: number) => ({ policy: still, until: (r: Run) => r.state.player.items[0]?.count === n || r.state.tick > 6000, press: true });
+    const steps = [];
+    for (let left = brought - 1; left >= 0; left--) steps.push(eat(left), { policy: still, until: tickPast(10) });
     const run = play(second, [
-      { policy: toChest, until: firstChestOpen, press: true },
-      { policy: still, until: () => false },
+      ...steps,
+      { policy: toChest, until: firstChestOpen },
+      { policy: still, until: tickPast(10) },
+      { policy: still, until: () => false, press: true },
     ]);
     expect(run.state.status).toBe('dead');
+    expect(run.state.player.items[0]?.count).toBe(firstChestHolds - 1);
     const settled = await end(cookie, second.runId, run.record.inputs);
     expect(settled.status).toBe('dead');
-    expect(settled.hash).toBe(hashRunState(run.state));
-    const [item] = settled.items;
-    expect(item).toMatchObject({ itemId: 'ration', found: firstChestHolds });
-    const used = item?.used ?? 0;
-    expect(used).toBeGreaterThanOrEqual(1);
-    expect(item?.pack).toBe(firstChestHolds - used);
-    expect(countIn(settled.inventory.pack, 'ration')).toBe(2 * firstChestHolds - used);
+    // Used: the ones brought and one found. Taken: used less the uncredited finds (all of them on a death).
+    const used = brought + 1;
+    const taken = Math.max(0, used - firstChestHolds);
+    expect(settled.items).toEqual([{ itemId: 'ration', used, found: 0, pack: -taken || 0, store: 0 }]);
+    expect(countIn(settled.inventory.pack, 'ration')).toBe(brought - taken);
+    expect(countIn(settled.inventory.store, 'ration')).toBe(0);
   }, 60_000);
 
   it('a new run abandons one never ended: it settles nothing, and its end is no-run', async () => {
@@ -513,11 +549,42 @@ describe('a run in production (no playtest runs)', () => {
     expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds);
   });
 
-  it('takes an encounter from the client (staging runs as production, and the picker is how a new enemy is played)', async () => {
-    const { cookie } = await player();
-    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter: 'nutshells' }, on: prod });
+  it('refuses a picked encounter while the picker is off (#330), known or not, records no run, and still takes the default one', async () => {
+    const { cookie, kindledId } = await player();
+    const count = async () => (await handle.db.select({ id: runs.id }).from(runs).where(eq(runs.kindledId, kindledId))).length;
+    for (const encounter of ['nutshells', 'nowhere']) {
+      const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter }, on: prod });
+      expect(res.statusCode, encounter).toBe(400);
+      expect(res.json()).toEqual({ error: 'bad-request', message: 'Picking an encounter is for development and testing.' });
+    }
+    expect(await count()).toBe(0);
+    // The default is no pick, named (here) or not (the other starts of this block; three starts a minute on this app).
+    const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter: 'cave' }, on: prod });
     expect(res.statusCode).toBe(200);
     expect(isRunStartResponse(res.json())).toBe(true);
+    expect(await count()).toBe(1);
+    expect((await prod.http.inject({ method: 'GET', url: '/health' })).json()).toMatchObject({ encounterPicker: false });
+  });
+
+  it('takes a picked encounter in production once the picker is on (ENCOUNTER_PICKER on staging), and still no rooms', async () => {
+    const picker = await createApp({ db: handle, now: () => new Date(pclock.t), encounterPicker: true });
+    try {
+      const { cookie } = await player();
+      const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', encounter: 'nutshells' }, on: picker });
+      expect(res.statusCode).toBe(200);
+      const started: unknown = res.json();
+      if (!isRunStartResponse(started)) throw new Error(res.body);
+      const [row] = await handle.db.select({ encounter: runs.encounter }).from(runs).where(eq(runs.id, started.runId));
+      expect(row?.encounter).toBe('nutshells');
+      expect((await picker.http.inject({ method: 'GET', url: '/health' })).json()).toMatchObject({ encounterPicker: true });
+      const rooms = await call(ApiRoute.RunStart, cookie, { body: { seed: 1, weapon: 'hookblade', rooms: [roomTemplates[0]?.name ?? ''] }, on: picker });
+      expect(rooms.json()).toMatchObject({ error: 'bad-request' });
+      // A run started on a picked encounter still ends after the picker goes off: the end replays what the start recorded.
+      const off = await call(ApiRoute.RunEnd, cookie, { body: { runId: started.runId, inputs: [] }, on: prod });
+      expect(off.statusCode).toBe(200);
+    } finally {
+      await picker.http.close();
+    }
   });
 
   it('refuses room templates from the client', async () => {
@@ -587,7 +654,15 @@ describe('the settle arithmetic', () => {
       { item: 'ration', count: 1, found: 1, roomCleared: true },
     ];
     expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'left')).toEqual([{ itemId: 'ration', start: 0, end: 3, found: 1, foundAll: 3, taken: 3 }]);
-    expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'dead')[0]?.found).toBe(3);
+    expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'cleared')[0]?.found).toBe(3);
+  });
+
+  it('a death counts no finds, whatever the room (#209); taken still counts every chest', () => {
+    const chests = [
+      { item: 'ration', count: 2, found: 2, roomCleared: false },
+      { item: 'ration', count: 1, found: 1, roomCleared: true },
+    ];
+    expect(tallyRun([], [{ id: 'ration', count: 3 }], chests, 'dead')).toEqual([{ itemId: 'ration', start: 0, end: 3, found: 0, foundAll: 3, taken: 3 }]);
   });
 
   it('caps finds at what is left of the tide\'s allowance; an item without a cap keeps all', () => {
@@ -601,20 +676,32 @@ describe('the settle arithmetic', () => {
 
   it('the pack loses only the Rations used beyond the uncredited finds, max(0, used - U), and gains the credited ones', () => {
     // Found in a fight on a left run (2, uncredited), one eaten: the pack is unchanged.
-    expect(netChange(tally({ start: 0, end: 1, found: 0, foundAll: 2, taken: 2 }), false)).toBe(0);
+    expect(netChange(tally({ start: 0, end: 1, found: 0, foundAll: 2, taken: 2 }))).toBe(0);
     // Used more than U: the difference is taken (1 uncredited find, 3 used).
-    expect(netChange(tally({ start: 3, end: 0, found: 0, foundAll: 1, taken: 0 }), false)).toBe(-2);
+    expect(netChange(tally({ start: 3, end: 0, found: 0, foundAll: 1, taken: 0 }))).toBe(-2);
     // Over the cap on a finished run: 1 credited of 2 found, the uncredited one eaten: +1, nothing taken.
-    expect(netChange(tally({ start: 0, end: 1, found: 1, foundAll: 2, taken: 2 }), false)).toBe(1);
+    expect(netChange(tally({ start: 0, end: 1, found: 1, foundAll: 2, taken: 2 }))).toBe(1);
     // Nothing uncredited: found less used, as before.
-    expect(netChange(tally({ start: 2, end: 0, found: 1, taken: 1 }), false)).toBe(1 - 3);
+    expect(netChange(tally({ start: 2, end: 0, found: 1, taken: 1 }))).toBe(1 - 3);
   });
 
-  it('death keeps everything unless DEATH_TAKES_CONSUMABLES is turned on', () => {
-    const t = tally({ start: 4, end: 2, found: 3, taken: 1 });
-    expect(netChange(t, false)).toBe(3 - 3);
-    expect(netChange(t, true)).toBe(0);
-    expect(netChange(t, true, true)).toBe(-4);
+  it('on a death the finds are all uncredited: nothing is gained, and only the Rations brought and eaten are taken', () => {
+    const dead = (start: readonly { itemId: string; count: number }[], end: number, chests: { count: number; found: number }[]) => {
+      const [t] = tallyRun(start, [{ id: 'ration', count: end }], chests.map((c) => ({ item: 'ration', roomCleared: true, ...c })), 'dead');
+      if (!t) throw new Error('no tally');
+      return netChange(t);
+    };
+    // Found 3 (1 into the slots), none eaten: nothing gained; the 4 carried in stay.
+    expect(dead([{ itemId: 'ration', count: 4 }], 5, [{ count: 1, found: 3 }])).toBe(0);
+    // Brought 4, found 3, ate 2: the eaten count against the lost finds, the pack keeps its 4.
+    expect(dead([{ itemId: 'ration', count: 4 }], 3, [{ count: 1, found: 3 }])).toBe(0);
+    // Brought 5, found 1 (waiting in the loot), ate 4: 3 of the pack's are taken.
+    expect(dead([{ itemId: 'ration', count: 5 }], 1, [{ count: 0, found: 1 }])).toBe(-3);
+    // Brought 2 and ate both, found nothing: both are taken, as in any outcome.
+    expect(dead([{ itemId: 'ration', count: 2 }], 0, [])).toBe(-2);
+    // The same run cleared instead credits the finds.
+    const [cleared] = tallyRun([{ itemId: 'ration', count: 4 }], [{ id: 'ration', count: 3 }], [{ item: 'ration', count: 1, found: 3, roomCleared: true }], 'cleared');
+    expect(cleared && netChange(cleared)).toBe(3 - 2);
   });
 
   it('a gain fills the pack while it has room and sends the rest to the store; a loss the pack lacks comes off the store', () => {
@@ -623,12 +710,12 @@ describe('the settle arithmetic', () => {
       { itemId: 'black-stone', quantity: 19 * 50 },
       { itemId: 'ration', quantity: 3 },
     ];
-    expect(placeChanges([tally({ found: 6 })], false, pack, [])).toEqual([{ itemId: 'ration', used: 0, found: 6, pack: 2, store: 4 }]);
-    expect(placeChanges([tally({ start: 5, end: 0 })], false, [{ itemId: 'ration', quantity: 2 }], [{ itemId: 'ration', quantity: 9 }])).toEqual([
+    expect(placeChanges([tally({ found: 6 })], pack, [])).toEqual([{ itemId: 'ration', used: 0, found: 6, pack: 2, store: 4 }]);
+    expect(placeChanges([tally({ start: 5, end: 0 })], [{ itemId: 'ration', quantity: 2 }], [{ itemId: 'ration', quantity: 9 }])).toEqual([
       { itemId: 'ration', used: 5, found: 0, pack: -2, store: -3 },
     ]);
     // Never below zero: what neither place has is not taken.
-    expect(placeChanges([tally({ start: 5, end: 0 })], false, [], [{ itemId: 'ration', quantity: 1 }])).toEqual([
+    expect(placeChanges([tally({ start: 5, end: 0 })], [], [{ itemId: 'ration', quantity: 1 }])).toEqual([
       { itemId: 'ration', used: 5, found: 0, pack: 0, store: -1 },
     ]);
   });

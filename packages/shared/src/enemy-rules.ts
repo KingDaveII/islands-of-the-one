@@ -17,6 +17,7 @@
  * lands: add its key to `ENEMY_FAMILY_BLOCKS`. Nothing here reads a file; the
  * test (`test/enemy-rules.test.ts`) runs it over the shipped data.
  */
+import { isObject } from './content-checks.js';
 
 /** The top-level blocks of tuning.json that hold enemies. Each family's first sim task adds its block here. */
 export const ENEMY_FAMILY_BLOCKS: readonly string[] = ['husks'];
@@ -36,12 +37,6 @@ export interface EnemyAttackRow {
    * ms; null when the data gives the enemy no cooldown to work it out from.
    */
   repeatMs: number | null;
-}
-
-type Obj = Record<string, unknown>;
-
-function isObj(v: unknown): v is Obj {
-  return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
 function num(v: unknown): number | null {
@@ -64,15 +59,15 @@ function num(v: unknown): number | null {
  */
 export function enemyAttacks(tuning: unknown): EnemyAttackRow[] {
   const rows: EnemyAttackRow[] = [];
-  if (!isObj(tuning)) return rows;
+  if (!isObject(tuning)) return rows;
   for (const blockKey of ENEMY_FAMILY_BLOCKS) {
     const block = tuning[blockKey];
-    if (!isObj(block)) continue;
+    if (!isObject(block)) continue;
     const aggro = 1 + Math.max(0, num(block.aggroMax) ?? 0);
     for (const [enemyKey, enemy] of Object.entries(block)) {
-      if (!isObj(enemy) || typeof enemy.weightClass !== 'string') continue;
+      if (!isObject(enemy) || typeof enemy.weightClass !== 'string') continue;
       for (const [attackKey, attack] of Object.entries(enemy)) {
-        if (!isObj(attack)) continue;
+        if (!isObject(attack)) continue;
         const startupMs = num(attack.startupMs);
         if (startupMs === null) continue;
         const damage = num(attack.damage) ?? num(enemy.damage) ?? 0;
@@ -109,8 +104,8 @@ const CEILING_ORDER = ['light', 'medium', 'heavy', 'bossTier'] as const;
  */
 export function enemyRuleProblems(tuning: unknown): string[] {
   const problems: string[] = [];
-  const rules = isObj(tuning) ? tuning.enemyRules : undefined;
-  if (!isObj(rules)) return ['tuning.json enemyRules: the block is missing; add it (docs/design/combat.md §8)'];
+  const rules = isObject(tuning) ? tuning.enemyRules : undefined;
+  if (!isObject(rules)) return ['tuning.json enemyRules: the block is missing; add it (docs/design/combat.md §8)'];
 
   const rule: Record<(typeof RULE_KEYS)[number], number> = { telegraphFloorMs: 0, lockLeadMs: 0, dodgeCadenceMs: 0 };
   for (const key of RULE_KEYS) {
@@ -118,7 +113,7 @@ export function enemyRuleProblems(tuning: unknown): string[] {
     if (v === null || v <= 0) problems.push(`tuning.json enemyRules.${key}: must be a number above 0; set it`);
     else rule[key] = v;
   }
-  const ceilings = isObj(rules.damageCeiling) ? rules.damageCeiling : {};
+  const ceilings = isObject(rules.damageCeiling) ? rules.damageCeiling : {};
   let below = 0;
   for (const key of CEILING_ORDER) {
     const v = num(ceilings[key]);
@@ -128,7 +123,7 @@ export function enemyRuleProblems(tuning: unknown): string[] {
   }
 
   // The cadence is the dodge's start-to-start time: a rule shorter than the dodge itself asks for a dodge nobody has.
-  const dodge = isObj(tuning) && isObj(tuning.dodge) ? tuning.dodge : {};
+  const dodge = isObject(tuning) && isObject(tuning.dodge) ? tuning.dodge : {};
   const dodgeMs = (num(dodge.startupMs) ?? 0) + (num(dodge.activeMs) ?? 0) + (num(dodge.recoveryMs) ?? 0) + (num(dodge.cooldownMs) ?? 0);
   if (rule.dodgeCadenceMs > 0 && rule.dodgeCadenceMs < dodgeMs) {
     problems.push(

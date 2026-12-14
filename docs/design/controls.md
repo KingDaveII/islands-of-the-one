@@ -312,6 +312,16 @@ the outcrop's panel, then Options twice: the first closes the panel, the second 
 is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
 starts a run.
 
+**The start screen's guard** (GAME DESIGN, Controls → Menu, decided 2026-12-11; #299, #310). Letting go is not
+enough: a double-tap of Options on the holding would leave and then start a run. So for `ui.startGuardMs` (600,
+`controls.json`; a client number, not part of a run's tuning) after the start screen opens, START RUN by press does
+nothing: Shift+Enter, and the pad's Start / Options (one button, standard-mapping 9). A press inside the guard is
+dropped, not queued: nothing starts when the guard ends, and the next press after it starts the run. A click or a
+tap on the START RUN button is never guarded (it is aimed), and neither is anything else on the screen (HOLDING,
+Enter, Cross, the other buttons). The guard runs from every arrival, whichever screen it came from. The rule above
+stays beside it: a button held on arrival counts only after its release, guard or no guard (`StartGuard` in
+`game/startGuard.ts`, tested with a fake clock in `game/startGuard.test.ts`).
+
 **The page** (`apps/client/index.html`): no browser gestures over the game (`touch-action: none`,
 `overscroll-behavior: none`, no long-press callout or text selection, no tap flash), the form inputs opting back
 in so typing, selecting and pasting work. **Landscape only:** on a touch screen held upright the game waits under

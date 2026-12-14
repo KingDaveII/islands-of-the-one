@@ -1,3 +1,4 @@
+import { isHealthResponse } from '@iot/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../src/app.js';
 import { createDb, type DbHandle } from '../src/db/client.js';
@@ -20,7 +21,9 @@ describe('GET /health', () => {
   it('reports ok with the database kind', async () => {
     const res = await app.http.inject({ method: 'GET', url: '/health' });
     expect(res.statusCode).toBe(200);
-    expect(res.json()).toMatchObject({ status: 'ok', db: 'pglite', version: 'abc123' });
+    // The encounter picker is off unless the app is told otherwise (#330); the client reads it from here.
+    expect(res.json()).toMatchObject({ status: 'ok', db: 'pglite', version: 'abc123', encounterPicker: false });
+    expect(isHealthResponse(res.json())).toBe(true);
   });
 });
 

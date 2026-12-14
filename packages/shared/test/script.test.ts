@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import awayJson from '../data/script/away.json' with { type: 'json' };
 import keshJson from '../data/kesh.json' with { type: 'json' };
+import safeLettersJson from '../data/safe-letters.json' with { type: 'json' };
 import {
   AWAY_SCRIPT_LINES,
   chargeWords,
@@ -12,6 +13,7 @@ import {
   itemCount,
   ITEMS,
   keshData,
+  lettersFromPositions,
   MET,
   parseScriptLine,
   PLOT_KINDS,
@@ -66,6 +68,45 @@ describe('fillLine', () => {
     expect(fillLine(line('- the one who was the {label}', { label: { kind: 'label' } }), { label: 'Field 2' })).toBe('- the one who was the Field 2');
     // With other refs, a plot kind nothing knows is drawn as its id.
     expect(fillLine(line('a {ground}', { ground: { kind: 'ground' } }), { ground: 'Orchard' }, { items: ITEMS, words: WORDS, plotKinds: [] })).toBe('a orchard');
+  });
+
+  it('runs a tiles value through the safe-letters filter: a run it refuses throws and is never written, in any slot of that kind', () => {
+    // The banned runs are read from the filter's own data, as alphabet positions: they are never spelled here.
+    const reading = line('Your Writ reads {reading}.', { reading: { kind: 'tiles' } });
+    const reversed = (s: string): string => Array.from(s).reverse().join('');
+    const runs = safeLettersJson.hebrew.runs.map(lettersFromPositions);
+    expect(runs.length).toBeGreaterThan(0);
+    for (const run of runs) {
+      const padded = `${lettersFromPositions([0])}${run}${lettersFromPositions([12])}`;
+      for (const value of [run, reversed(run), padded, Array.from(run).join(' ')]) {
+        let thrown: unknown = null;
+        try {
+          fillLine(reading, { reading: value });
+        } catch (error) {
+          thrown = error;
+        }
+        expect(thrown).toBeInstanceOf(Error);
+        const message = thrown instanceof Error ? thrown.message : '';
+        expect(message).toBe('fillLine: a tiles value fails the safe-letters filter (name-hebrew)');
+        // The refusal does not quote the letters.
+        expect(/[\u0590-\u05FF\uFB1D-\uFB4F]/.test(message)).toBe(false);
+      }
+    }
+    // The Latin forms of the same are refused too: a tiles slot takes no way round the filter.
+    const latin = safeLettersJson.latin.runs.map((run) => run.map((at) => String.fromCharCode(97 + at)).join(''));
+    expect(latin.length).toBeGreaterThan(0);
+    for (const value of latin) expect(() => fillLine(reading, { reading: value })).toThrow('fillLine: a tiles value fails the safe-letters filter (name-latin)');
+    // The same kind under another slot name, and beside other slots.
+    const signature = line('- the one who was the {label}, of {name}', { label: { kind: 'label' }, name: { kind: 'tiles' } });
+    for (const run of runs) expect(() => fillLine(signature, { label: 'Old field', name: run })).toThrow('safe-letters filter');
+    // Safe letters are written as given. The strict pairs are a Name's rule, kept by whoever takes the Name, not by the fill.
+    expect(fillLine(reading, { reading: MET })).toBe(`Your Writ reads ${MET}.`);
+    expect(fillLine(signature, { label: 'Old field', name: lettersFromPositions([0, 12, 21]) })).toBe(`- the one who was the Old field, of ${lettersFromPositions([0, 12, 21])}`);
+    for (const pair of safeLettersJson.hebrew.strictPairs.map(lettersFromPositions)) expect(fillLine(reading, { reading: pair })).toBe(`Your Writ reads ${pair}.`);
+    // Only a tiles slot is filtered by the fill: a value of another kind is the caller's text.
+    expect(fillLine(line('{label}', { label: { kind: 'label' } }), { label: 'Field 2' })).toBe('Field 2');
+    // A value that is no text writes nothing, as for every kind.
+    expect(fillLine(reading, { reading: { itemId: 'twisted-log', quantity: 1 } })).toBe('Your Writ reads .');
   });
 
   it('draws an id nothing knows as itself, the way itemCount does, and never refuses it', () => {
@@ -246,7 +287,7 @@ describe('data/script/away.json', () => {
   it('every line is drawable as written, carries no Old Letters and no banned name', () => {
     for (const [id, l] of Object.entries(script.lines)) {
       expect(isDrawable(l.text.replace(/\{[^{}]*\}/g, '')), id).toBe(true);
-      expect(/[֐-׿]/.test(l.text), id).toBe(false);
+      expect(/[\u0590-\u05FF]/.test(l.text), id).toBe(false);
       expect(BANNED.test(l.text), id).toBe(false);
     }
   });

@@ -2,7 +2,8 @@ import awayJson from '../data/script/away.json' with { type: 'json' };
 import type { AwayCard, PlotView, WritView } from './api.js';
 import type { ContentResult } from './content-checks.js';
 import { type HoldingLayout, plotKindDef, stationDef } from './holding.js';
-import { SKILL_NAMES } from './items.js';
+import type { ItemSkill } from './items.js';
+import { shippedFailed } from './shipped.js';
 import { baseLabelOf, fillLine, validateScriptData, type ScriptData, type ScriptLine, type ScriptRefs, type SlotValue } from './script.js';
 import { SKILLS, type Skill } from './skills.js';
 import { wordDef } from './words.js';
@@ -75,12 +76,17 @@ export function validateAwayScript(data: unknown, refs?: ScriptRefs): ContentRes
 
 function loadAwayScript(): Readonly<Record<AwayScriptLine, ScriptLine>> {
   const result = validateAwayScript(awayJson);
-  if (!result.ok) throw new Error(`data/script/away.json:\n${result.problems.join('\n')}`);
+  const ids = Object.keys(AWAY_SCRIPT_LINES) as AwayScriptLine[];
+  const missing = result.ok ? ids.filter((id) => result.data.lines[id] === undefined).map((id) => `lines.${id}: missing`) : result.problems;
   const lines = {} as Record<AwayScriptLine, ScriptLine>;
-  for (const id of Object.keys(AWAY_SCRIPT_LINES) as AwayScriptLine[]) {
+  // A file with problems: every line empty and without slots (only while pnpm content:check collects; otherwise this throws).
+  if (!result.ok || missing.length > 0) {
+    for (const id of ids) lines[id] = { who: 'ui', text: '' };
+    return shippedFailed('script/away.json', missing, lines);
+  }
+  for (const id of ids) {
     const line = result.data.lines[id];
-    if (line === undefined) throw new Error(`data/script/away.json:\nlines.${id}: missing`);
-    lines[id] = line;
+    if (line !== undefined) lines[id] = line;
   }
   return lines;
 }
@@ -110,8 +116,8 @@ export const AWAY_TEXT = {
   /** One line per station kind, summed (GAME DESIGN's format): "Fields: 56 pale grains, in the baskets". */
   made: (label: string, itemId: string, quantity: number, baskets: number): string =>
     say('made', { label, made: { itemId, quantity }, where: baskets > 1 ? AWAY_TEXT.BASKETS : AWAY_TEXT.BASKET }),
-  /** One skill's levels (GAME DESIGN): "Woodcutting 7 → 9"; the skills join with " · " on one line. */
-  levels: (skill: string, from: number, to: number): string => say('levels', { skill, from, to }),
+  /** One skill's levels, by the skill's id (GAME DESIGN): "Woodcutting 7 → 9"; the skills join with " · " on one line. */
+  levels: (skill: ItemSkill, from: number, to: number): string => say('levels', { skill, from, to }),
   /** The Writ lit or flickering (GAME DESIGN): the HUD chip's words. */
   writ: (words: string): string => say('writ', { charge: words }),
   /** The Writ dark, in the grace (LORE). */
@@ -224,7 +230,7 @@ export function awayLines(card: AwayCard, layout: HoldingLayout, plots: readonly
   }
   const skills = SKILLS.filter((s) => (card.levels[s]?.to ?? 0) > (card.levels[s]?.from ?? 0)).map((s) => {
     const level = card.levels[s];
-    return AWAY_TEXT.levels(SKILL_NAMES[s], level?.from ?? 1, level?.to ?? 1);
+    return AWAY_TEXT.levels(s, level?.from ?? 1, level?.to ?? 1);
   });
   if (skills.length > 0) lines.push(skills.join(SKILL_JOIN));
   if (writ.name !== null) {

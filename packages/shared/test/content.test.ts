@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { contentFileName, listDataFiles, loadFailureLines, readDataFiles, runContentCheck } from '../cli/content-run.js';
+import { contentFileName, listDataFiles, readDataFiles, runContentCheck } from '../cli/content-run.js';
 import {
   checkContent,
   CONTENT_FILES,
@@ -140,14 +140,6 @@ describe('pnpm content:check (runContentCheck)', () => {
       'tide.json: not in the content registry; MAIN registers it with a validator in packages/shared/src/content.ts (lead-dev)',
     ]);
     expect(result.summary).toBe('content:check: 4 problems in 4 files (1 checked, 1 out of scope)');
-  });
-
-  it("turns a data module's load error into the same lines (a shipped file with a problem throws at import)", () => {
-    expect(loadFailureLines(new Error('data/items.json:\nitems[2] (ration): duplicate id\nitems[3]: id must be kebab-case'))).toEqual([
-      'items.json items[2] (ration): duplicate id',
-      'items.json items[3]: id must be kebab-case',
-    ]);
-    expect(loadFailureLines(new Error('boom'))).toEqual(['content:check: the shipped data would not load: boom']);
   });
 
   it('is wired as the root script content:check, through tsx with the source condition', () => {

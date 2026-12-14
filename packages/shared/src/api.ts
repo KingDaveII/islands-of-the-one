@@ -53,6 +53,12 @@ export const HEALTH_ROUTE = '/health';
 export interface HealthResponse {
   status: 'ok';
   version: string;
+  /**
+   * Whether this server takes a picked encounter (#330: the encounter picker is a development and testing tool, the
+   * server's `ENCOUNTER_PICKER`). The client shows its ENCOUNTER row and its F2 encounter select only when this is
+   * true, and never decides it itself; absent (an older server) reads as off.
+   */
+  encounterPicker?: boolean;
 }
 
 /** The httpOnly session cookie; the client never reads it, the server and room auth do. */
@@ -230,9 +236,10 @@ export function runPaceOk(ticks: number, elapsedMs: number): boolean {
 /**
  * POST /api/run/start: the run's seed (the start screen's), weapon, the
  * encounter by name (one of tuning.json's `run.encounters`; default
- * `run.encounter`, the `cave`) and, for playtests, the room templates by name
- * (default: every one; refused in production). The server fills the slots
- * from the pack and remembers all of it.
+ * `run.encounter`, the `cave`; another one is taken only while the server's
+ * encounter picker is on, `HealthResponse.encounterPicker`, #330) and, for
+ * playtests, the room templates by name (default: every one; refused in
+ * production). The server fills the slots from the pack and remembers all of it.
  */
 export interface RunStartRequest {
   seed: number;
@@ -1062,7 +1069,12 @@ export function isPlotNameRequest(value: unknown): value is PlotNameRequest {
 const ERROR_CODES = new Set<string>(Object.values(ApiErrorCode));
 
 export function isHealthResponse(value: unknown): value is HealthResponse {
-  return isObject(value) && value.status === 'ok' && typeof value.version === 'string';
+  return (
+    isObject(value) &&
+    value.status === 'ok' &&
+    typeof value.version === 'string' &&
+    (value.encounterPicker === undefined || typeof value.encounterPicker === 'boolean')
+  );
 }
 
 export function isApiErrorBody(value: unknown): value is ApiErrorBody {

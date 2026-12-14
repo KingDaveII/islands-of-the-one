@@ -29,6 +29,13 @@ export interface Config {
    * skips the pace check, so the smoke and the screenshot tools work at `setSpeed`. Everywhere but production.
    */
   playtestRuns: boolean;
+  /**
+   * The encounter picker (#330, docs/design/combat.md §9), a development and testing tool: a run start may name an
+   * encounter other than the default, and /health tells the client to show its ENCOUNTER row and F2 select.
+   * `ENCOUNTER_PICKER` sets it ("1"/"true" on, "0"/"false" off); unset or anything else, it is off in production
+   * and on elsewhere (local dev, the tests' and the smoke's servers).
+   */
+  encounterPicker: boolean;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -47,7 +54,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     secureCookies: production,
     trustProxy: parseTrustProxy(env.TRUST_PROXY, production),
     playtestRuns: !production,
+    encounterPicker: parseSwitch(env.ENCOUNTER_PICKER, !production),
   };
+}
+
+/** An on/off variable: "1" or "true" is on, "0" or "false" off; unset or anything else, `fallback`. */
+function parseSwitch(value: string | undefined, fallback: boolean): boolean {
+  const v = value?.trim().toLowerCase();
+  if (v === '1' || v === 'true') return true;
+  if (v === '0' || v === 'false') return false;
+  return fallback;
 }
 
 function parseTrustProxy(value: string | undefined, production: boolean): boolean | string {

@@ -9,15 +9,6 @@ import type { ItemSlot } from '@iot/sim';
  * lands: the pack first, the store for what no longer fits.
  */
 
-/**
- * Death takes no consumables: they are processed goods, like gear, and the
- * run's own (the slots' and the run's loot) are kept (GAME DESIGN, The
- * Ration). David is asked to confirm this on ticket #209; if death should
- * take them, set this to true: a death then takes off the pack what the
- * slots started with and keeps nothing found.
- */
-export const DEATH_TAKES_CONSUMABLES = false;
-
 /** One consumable's count through a run. */
 export interface Tally {
   itemId: string;
@@ -26,8 +17,8 @@ export interface Tally {
   /** In the slots at the end. */
   end: number;
   /**
-   * The finds credited: what the run's chests held that the outcome keeps (a left run: only chests opened in a
-   * cleared room), then cut to the per-tide cap by `capFinds`.
+   * The finds credited: what the run's chests held that the outcome keeps (a death: none; a left run: only chests
+   * opened in a cleared room), then cut to the per-tide cap by `capFinds`.
    */
   found: number;
   /** Everything the run's chests held of it, credited or not; `foundAll − found` is the uncredited finds (U). */
@@ -49,10 +40,12 @@ export interface ChestOpen {
 
 /**
  * Whether a run's outcome keeps a chest's finds (GAME DESIGN, The Ration, "Into a run and out of it"): a cleared
- * run and a death keep all of them; a left run only those of chests opened while their room was already Calm,
- * fully cleared. (An abandoned run is never replayed: it settles nothing.)
+ * run keeps all of them; a death none (David, 2026-12-11, #209: death costs the Rations found in the run, eaten or
+ * still in its loot); a left run only those of chests opened while their room was already Calm, fully cleared. (An
+ * abandoned run is never replayed: it settles nothing.)
  */
 export function keepsFinds(outcome: Outcome, chest: Pick<ChestOpen, 'roomCleared'>): boolean {
+  if (outcome === 'dead') return false;
   return outcome !== 'left' || chest.roomCleared;
 }
 
@@ -110,12 +103,11 @@ export function usedOf(t: Tally): number {
 /**
  * The pack's net change the run asks for (GAME DESIGN, The Ration, "Into a run and out of it"): the credited finds
  * are added, and the pack loses only the Rations used beyond the uncredited finds, max(0, used − U), U being every
- * find not credited (chests opened while their room fought on a left run, finds over the per-tide cap on any run):
- * a Ration found and eaten in the run costs the pack nothing, credited or not. On a death with
- * DEATH_TAKES_CONSUMABLES, everything the slots started with instead.
+ * find not credited (all of them on a death, chests opened while their room fought on a left run, finds over the
+ * per-tide cap on any run): a Ration found and eaten in the run costs the pack nothing, credited or not, so only
+ * Rations brought and eaten are taken. The outcome is already in the tally (`tallyRun`'s `found`).
  */
-export function netChange(t: Tally, died: boolean, deathTakes: boolean = DEATH_TAKES_CONSUMABLES): number {
-  if (died && deathTakes) return -t.start;
+export function netChange(t: Tally): number {
   const uncredited = Math.max(0, t.foundAll - t.found);
   return t.found - Math.max(0, usedOf(t) - uncredited);
 }
@@ -130,10 +122,8 @@ export function netChange(t: Tally, died: boolean, deathTakes: boolean = DEATH_T
  */
 export function placeChanges(
   tallies: readonly Tally[],
-  died: boolean,
   pack: readonly InventoryEntry[],
   store: readonly InventoryEntry[],
-  deathTakes: boolean = DEATH_TAKES_CONSUMABLES,
   packSlots: number = PACK_SLOTS,
 ): RunSettledItem[] {
   const packNow = new Map(pack.map((e) => [e.itemId, e.quantity]));
@@ -141,7 +131,7 @@ export function placeChanges(
   const stacks = (): InventoryEntry[] => [...packNow].map(([itemId, quantity]) => ({ itemId, quantity }));
   const out: RunSettledItem[] = [];
   for (const t of tallies) {
-    const net = netChange(t, died, deathTakes);
+    const net = netChange(t);
     const inPack = packNow.get(t.itemId) ?? 0;
     let toPack = 0;
     let toStore = 0;
