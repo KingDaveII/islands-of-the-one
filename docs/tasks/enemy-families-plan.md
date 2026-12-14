@@ -25,6 +25,14 @@ on a death), and `setHostile` (`hostile: false`: not in `isAwakeHostile`, not in
 the door opens with it standing there) in `packages/sim/src/enemies.ts`; replay tests in `packages/sim/test/spawns.test.ts`
 driven by test-only limits. No shipped kind uses them; no golden hash moved. combat.md §8 describes them.
 
+**Status, 2026-12-14 (#266): UN-1 is built.** The `unwritten` block (the book's shared keys the Scratcher reads, and
+`scratcher`, with `hitPadPx` added), `packages/sim/src/unwritten.ts` (the Snatch, the steal, the flight, the drop, the
+rider), `stats.stolen` and the results row, the encounter `unwritten-test`, the engine's stand-in for an enemy without a
+sheet, and the replay tests on `packages/sim/test/fixtures/unwritten-tuning.json`. No golden hash moved. Phase A is done.
+Decided while building, for GAME DESIGN to confirm (combat.md §8 "The Unwritten"): a Snatch with nothing to take leaves the
+steal unspent; a thief runs with no recovery after a steal; a thief that dropped its glass fights on; it runs straight at
+the spawn point without pathing.
+
 Sources: `docs/design-book/game-design.md` → Enemy mechanics per family (the specs, with tonight's two
 changes: the Figurehead's slam has a 400 ms startup with the rail cell marked first, and the Chorister's
 chant is not pink), `docs/design/readability.md` §2b/§2c (ART's telegraph shapes and the rail),

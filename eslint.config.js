@@ -11,6 +11,8 @@ export default tseslint.config(
       'apps/server/drizzle/**',
       // An imported copy of the design system (docs/design-system/IMPORT.md), kept as exported.
       'docs/design-system/**',
+      // The sessions' state (git-ignored): the agents' scratch files are not the repo's code.
+      '.claude/state/**',
     ],
   },
   js.configs.recommended,

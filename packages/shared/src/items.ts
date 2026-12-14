@@ -244,6 +244,8 @@ export const InventoryReason = {
   Kit: 'kit',
   /** A run settled (docs/design/inventory.md "Runs"): the consumables it used off the pack, the ones it found onto it (what doesn't fit, into the store). */
   Run: 'run',
+  /** A Pickup taken (docs/design/inventory.md "Pickups"): what the definition gives, into the pack, with its claim in the same transaction. */
+  Pickup: 'pickup',
 } as const;
 export type InventoryReason = (typeof InventoryReason)[keyof typeof InventoryReason];
 

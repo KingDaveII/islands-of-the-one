@@ -26,9 +26,11 @@ export interface Hit {
   shove: number;
 }
 
-/** A kind's row of the enemy table. */
+/** A kind's row of the enemy table; a kind the tuning has no numbers for (its family's block is absent) is refused. */
 export function enemyParams(P: Params, kind: EnemyKind): EnemyParams {
-  return P.enemies[kind];
+  const row = P.enemies[kind];
+  if (!row) throw new Error(`the tuning has no numbers for enemy kind "${kind}"`);
+  return row;
 }
 
 /**
@@ -356,9 +358,21 @@ export function hookSnags(s: RunState, x: number, y: number): boolean {
  * dodged), so each attack connects at most once.
  */
 export function enemyAttackPlayer(ctx: Ctx, h: EnemyState, dist: number, reach: number): boolean {
+  return enemyAttackOutcome(ctx, h, dist, reach) !== 'miss';
+}
+
+/** How an enemy's attack ended this tick: it `hit`, it was perfectly dodged (`perfect`), or it has not connected (`miss`). */
+export type AttackOutcome = 'miss' | 'hit' | 'perfect';
+
+/**
+ * `enemyAttackPlayer` for a family whose attack does something more on a hit
+ * or on a perfect dodge (a rider): the same test and the same effects, with
+ * the outcome named.
+ */
+export function enemyAttackOutcome(ctx: Ctx, h: EnemyState, dist: number, reach: number): AttackOutcome {
   const { s, P } = ctx;
   const p = s.player;
-  if (p.action === 'dead') return false;
+  if (p.action === 'dead') return 'miss';
   if (p.iframes > 0) {
     // Generous near-miss check for the perfect dodge; the attack itself whiffs.
     if (dist <= reach + P.perfect.margin && !p.perfectUsed && p.dodgeAge <= P.perfect.window) {
@@ -369,11 +383,11 @@ export function enemyAttackPlayer(ctx: Ctx, h: EnemyState, dist: number, reach: 
       // The flare also takes time off every ability cooldown.
       for (let i = 0; i < p.cooldowns.length; i++) p.cooldowns[i] = Math.max(0, (p.cooldowns[i] ?? 0) - P.perfect.cooldownRefund);
       ctx.events.push({ type: 'perfectDodge', x: p.x, y: p.y, bonus: P.perfect.bonus });
-      return true;
+      return 'perfect';
     }
-    return false;
+    return 'miss';
   }
-  if (dist > reach || p.hurtInvuln > 0) return false;
+  if (dist > reach || p.hurtInvuln > 0) return 'miss';
 
   const hp = enemyParams(P, h.kind);
   const dir = atan2(p.y - h.y, p.x - h.x);
@@ -406,5 +420,5 @@ export function enemyAttackPlayer(ctx: Ctx, h: EnemyState, dist: number, reach: 
     p.comboTimer = 0;
     p.hook = null;
   }
-  return true;
+  return 'hit';
 }

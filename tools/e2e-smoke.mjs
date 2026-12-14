@@ -460,6 +460,11 @@ async function main() {
   const firstEncounter = await rowEncounter();
   await padTap(15);
   const steppedEncounter = await rowEncounter();
+  // With the pad as the device the D-pad's glyphs flank NEXT (#350): the left one on its left, clear of the name.
+  const flank = await page.evaluate(() => window.__iot.game.scene.getScene('start').encounterRow);
+  if (!flank?.left || !flank.right) throw new Error("the ENCOUNTER row shows no D-pad glyphs with the pad as the device");
+  if (!(flank.name.x + flank.name.width < flank.left.x && flank.left.x + flank.left.width < flank.next.x && flank.next.x + flank.next.width < flank.right.x))
+    throw new Error(`the ENCOUNTER row does not read name, left glyph, NEXT, right glyph: ${JSON.stringify(flank)}`);
   if (steppedEncounter === firstEncounter) throw new Error(`the pad's D-pad right left the encounter on ${firstEncounter}`);
   await padTap(14);
   if ((await rowEncounter()) !== firstEncounter)
@@ -467,7 +472,7 @@ async function main() {
   if ((await page.evaluate(() => window.__iot.game.scene.isActive('start') && window.__iot.scene() === null)) !== true)
     throw new Error("the pad's D-pad on the start screen left it or started a run");
   log(`the pad's D-pad stepped the encounter ${firstEncounter} > ${steppedEncounter} > ${firstEncounter}`);
-  check("the pad's D-pad stepped the ENCOUNTER row");
+  check("the pad's D-pad stepped the ENCOUNTER row, its glyphs flanking NEXT");
   await frames(2);
   await page.evaluate(() => {
     navigator.getGamepads = window.__smokePad.real;
@@ -494,6 +499,20 @@ async function main() {
   if (quick !== 3) throw new Error(`three key presses within one frame reached the start screen's listener ${quick} times`);
   log('three key presses within one frame were heard three times');
   check('the quick key presses');
+
+  // The arrows step the ENCOUNTER row too (#351; this server's picker is on): the Right arrow is NEXT, the Left arrow
+  // goes back, and the key hint line's presses start nothing.
+  await page.keyboard.press('ArrowRight');
+  await frames(2);
+  const arrowed = await rowEncounter();
+  if (arrowed === firstEncounter) throw new Error(`the Right arrow left the encounter on ${firstEncounter}`);
+  await page.keyboard.press('ArrowLeft');
+  await frames(2);
+  if ((await rowEncounter()) !== firstEncounter) throw new Error(`the Left arrow did not step back from ${arrowed} to ${firstEncounter}`);
+  if ((await page.evaluate(() => window.__iot.game.scene.isActive('start') && window.__iot.scene() === null)) !== true)
+    throw new Error('the arrows on the start screen left it or started a run');
+  log(`the arrows stepped the encounter ${firstEncounter} > ${arrowed} > ${firstEncounter}`);
+  check('the arrows stepped the ENCOUNTER row');
 
   // Into a run by its button, then the fixed seed. Its autopilot, speed and hold go in with the start (`startRun`'s
   // `playtest`), on the session as it is made: the autopilot plays from tick 0 and the run stops on tick MAX_TICKS at

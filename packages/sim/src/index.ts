@@ -9,6 +9,8 @@ export { collideChests } from './body.js';
 export {
   displace,
   dropCarried,
+  enemyAttackOutcome,
+  enemyAttackPlayer,
   hookSnags,
   enemyParams,
   isHittable,
@@ -19,6 +21,7 @@ export {
   strikeCircle,
   strikeRect,
   sweepHook,
+  type AttackOutcome,
   type Hit,
 } from './combat.js';
 export {
@@ -33,6 +36,7 @@ export {
   type SpawnLimit,
 } from './enemies.js';
 export { huskAggro, slamCenter } from './husks.js';
+export { isFleeing } from './unwritten.js';
 export * from './moves.js';
 export { backpedalFactor, canStart, heavyHit, type Intent } from './player.js';
 export * from './hash.js';

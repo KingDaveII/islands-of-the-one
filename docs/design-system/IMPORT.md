@@ -16,9 +16,13 @@ were spelled in prose or comments. Those 8 lines use the glossary's wording inst
 - `components/index.d.ts`: line 41 (a doc comment)
 - `components/Inscription/README.md`: line 5
 
-The previews were written to run inside the design-system page, which loads `tokens.css`, the
-fonts and the bundle for them; opened straight from this folder they are unstyled. The page
-generated `tokens.css` from `tokens.json`, so that file is not part of the copy.
+The previews were written to run inside the design-system page, which loaded `tokens.css`, the
+fonts and the bundle for them. Since 2026-12-14 each `components/<Name>/preview.html` links
+`../../tokens.css`, `../bundle.css` and `../bundle.js` itself, so it opens straight from a checkout
+(double-click it, or `file://` in any browser). `tokens.css` (the `@font-face` rules and one custom
+property per token, aliases as `var(--x)`) is generated from `tokens.json` and committed; after
+changing `tokens.json`, run `node docs/design-system/make-tokens-css.mjs` and commit both. No
+dependencies. Inside the old design-system page the links only load the same files twice.
 
 This folder is not linted or formatted (`eslint.config.js`, `.prettierignore`), and the game does
 not import from it: the client's own tokens are in `apps/client/src/palette.ts`.

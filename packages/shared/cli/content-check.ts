@@ -25,9 +25,12 @@ function standInForBrokenJson(): void {
   const broken = new Set(
     readDataFiles(SHIPPED_DIR, listDataFiles(SHIPPED_DIR)).problems.map((line) => pathToFileURL(join(SHIPPED_DIR, ...line.slice(0, line.indexOf(':')).split('/'))).href),
   );
-  // registerHooks came with Node 22.15, which is why the root package.json's `engines` asks for it.
   if (broken.size === 0) return;
-  nodeModule.registerHooks({
+  // registerHooks came with Node 22.15; the root package.json's `engines` allows 22.13 (#361). On an older Node the
+  // import below fails on the broken file, and main() reports it as not valid JSON without the other files' problems.
+  const registerHooks: typeof nodeModule.registerHooks | undefined = nodeModule.registerHooks;
+  if (typeof registerHooks !== 'function') return;
+  registerHooks({
     load: (url, context, nextLoad) => (broken.has(url) ? { format: 'json', source: '{}', shortCircuit: true } : nextLoad(url, context)),
   });
 }

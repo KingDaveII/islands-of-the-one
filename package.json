@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.34.6",
   "engines": {
-    "node": ">=22.15"
+    "node": ">=22.13"
   },
   "scripts": {
     "check": "pnpm lint && pnpm typecheck && pnpm test && pnpm art:check",
@@ -16,9 +16,9 @@
     "dev": "pnpm -r --parallel dev",
     "format": "prettier --write .",
     "content:check": "pnpm -C packages/shared exec tsx --conditions=source cli/content-check.ts",
-    "art:build": "pnpm --filter @iot/art-pipeline exec tsx --conditions=source src/cli.ts build",
-    "art:check": "pnpm --filter @iot/art-pipeline exec tsx --conditions=source src/cli.ts check",
-    "art:pin": "pnpm --filter @iot/art-pipeline exec tsx --conditions=source src/cli.ts pin"
+    "art:build": "pnpm -C packages/art-pipeline exec tsx --conditions=source src/cli.ts build",
+    "art:check": "pnpm -C packages/art-pipeline exec tsx --conditions=source src/cli.ts check",
+    "art:pin": "pnpm -C packages/art-pipeline exec tsx --conditions=source src/cli.ts pin"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

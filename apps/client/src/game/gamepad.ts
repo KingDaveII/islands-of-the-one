@@ -92,6 +92,8 @@ export const MENU_BUTTONS = {
   options: GLYPH_BUTTON.Start ?? 9,
   back: GLYPH_BUTTON.Circle ?? 1,
   controls: GLYPH_BUTTON.Triangle ?? 3,
+  /** SLEEP on the Name screen (#351): Triangle, which opens nothing on the holding. Circle never sleeps. */
+  sleep: GLYPH_BUTTON.Triangle ?? 3,
   inventory: GLYPH_BUTTON.Square ?? 2,
   one: GLYPH_BUTTON.Square ?? 2,
   tabPrev: GLYPH_BUTTON.L1 ?? 4,
@@ -132,8 +134,8 @@ export type HoldingPadPress = 'back' | 'confirm' | 'use' | null;
  * has one effect. Circle and Options are the holding's `back()`, as Esc and the gear: close what is open, else leave for
  * the start screen. Cross is the confirm while something is open over the holding (`open`: a panel, the Name screen,
  * the talk box, build mode, the sleep or the seal), so it presses a panel's focus and places in build mode; with nothing
- * open it is Use when the preset binds it to interact (all three do). (The Name screen counts as open but reads no pad
- * yet, so there Cross does nothing.) Another button bound to interact is Use whatever
+ * open it is Use when the preset binds it to interact (all three do). (The Name screen reads the pad through
+ * `namePadPress` instead, #351.) Another button bound to interact is Use whatever
  * is open, as E is. Options is never a confirm here. `edges` are `padEdges`' presses (a button held since the scene
  * started waits for its release, a held one never repeats); `interact` is `buttonsFor(preset, 'interact', 'calm')`.
  */
@@ -144,14 +146,52 @@ export function holdingPadPress(edges: readonly number[], interact: readonly num
   return null;
 }
 
-/** What one frame's pad presses do on the start screen. */
+/** What one frame's pad presses do on the Name screen: close it, CONFIRM, SLEEP, or nothing. */
+export type NamePadPress = 'back' | 'confirm' | 'sleep' | null;
+
+/**
+ * The Name screen's pad (GAME DESIGN, Controls → Menu screens; #316, #351), one action per frame: Circle or Options
+ * closes the screen as Esc does, Cross is CONFIRM, Triangle is SLEEP. Circle never sleeps: back wins over the rest, and
+ * CONFIRM over SLEEP. Menu buttons, not bindings: a preset that binds Triangle to something else still sleeps here
+ * (nothing else on this screen reads the pad; the Name is typed). `edges` are `padEdges`' presses.
+ */
+export function namePadPress(edges: readonly number[]): NamePadPress {
+  if (edges.includes(MENU_BUTTONS.back) || edges.includes(MENU_BUTTONS.options)) return 'back';
+  if (edges.includes(MENU_BUTTONS.select)) return 'confirm';
+  if (edges.includes(MENU_BUTTONS.sleep)) return 'sleep';
+  return null;
+}
+
+/** What one press does on the start screen, from the pad or a key. */
 export type StartPadPress = 'holding' | 'run' | 'controls' | 'inventory' | 'logout' | 'encounter-next' | 'encounter-prev' | null;
+
+/**
+ * The start screen's ENCOUNTER step, the one source for what is read and what the hint lines say (#351): the D-pad's
+ * right or the Right arrow is the row's NEXT, the D-pad's left or the Left arrow goes back, and both hint lines call
+ * it `word`. Read only while the row is drawn (`startStep`).
+ */
+export const START_STEP = {
+  word: 'encounter',
+  pad: { prev: MENU_BUTTONS.left, next: MENU_BUTTONS.right },
+  /** `KeyboardEvent.key` values. */
+  keys: { prev: 'ArrowLeft', next: 'ArrowRight' },
+  /**
+   * How the key hint line names the two arrows: the glyph sheet has no arrow-key cells, and "Left/Right" would push
+   * the line off the screen (the start screen keeps its hint panel clear of the Kindled on the shore).
+   */
+  keyNames: '< >',
+} as const;
+
+/** The ENCOUNTER step while the row is drawn (`picker`: the server's encounter picker is on, #330), else null. */
+export function startStep(picker: boolean): typeof START_STEP | null {
+  return picker ? START_STEP : null;
+}
 
 /**
  * The start screen's pad: Cross is HOLDING, Start / Options is START RUN (the scene's arrival guard decides whether
  * it counts, #310), Triangle the controls screen, Square or the preset's `inventory` binding the inventory, Circle
  * logs out (guarded on arrival like START RUN, #343: `guardStartPress` in `startGuard.ts`). While the ENCOUNTER row is drawn (`picker`: the server's encounter picker is on, #330) the D-pad steps
- * through the encounters, right as the row's NEXT and left back (#316): the menus' "D-pad steps through choices",
+ * through the encounters, right as the row's NEXT and left back (#316; `startStep`): the menus' "D-pad steps through choices",
  * which nothing else on this screen reads. With the row not drawn the D-pad does nothing. One press, one action;
  * `edges` are the buttons that went down this frame (`padEdges`), `inventory` is
  * `buttonsFor(preset, 'inventory', 'calm')`.
@@ -162,9 +202,44 @@ export function startPadPress(edges: readonly number[], inventory: readonly numb
   if (edges.includes(MENU_BUTTONS.controls)) return 'controls';
   if (edges.includes(MENU_BUTTONS.inventory) || inventory.some((b) => edges.includes(b))) return 'inventory';
   if (edges.includes(MENU_BUTTONS.back)) return 'logout';
-  if (picker && edges.includes(MENU_BUTTONS.right)) return 'encounter-next';
-  if (picker && edges.includes(MENU_BUTTONS.left)) return 'encounter-prev';
+  const step = startStep(picker);
+  if (step && edges.includes(step.pad.next)) return 'encounter-next';
+  if (step && edges.includes(step.pad.prev)) return 'encounter-prev';
   return null;
+}
+
+/**
+ * The start screen's arrow keys (#351): with the ENCOUNTER row drawn the Right arrow is its NEXT and the Left arrow
+ * goes back, as the D-pad; with it not drawn they do nothing. `key` is a `KeyboardEvent.key`; any other key is null
+ * here (the scene reads Enter, Esc and the seed's letters itself).
+ */
+export function startKeyPress(key: string, picker: boolean): StartPadPress {
+  const step = startStep(picker);
+  if (step && key === step.keys.next) return 'encounter-next';
+  if (step && key === step.keys.prev) return 'encounter-prev';
+  return null;
+}
+
+/** The glyph name of a pad button (standard-mapping index → PlayStation-style name), '' for none. */
+export function glyphOf(index: number): string {
+  return Object.entries(GLYPH_BUTTON).find(([, i]) => i === index)?.[0] ?? '';
+}
+
+/**
+ * What the start screen's first pad hint line says about Left/Right (#351): with the ENCOUNTER row drawn, the two
+ * D-pad buttons the screen reads and "encounter"; with it not drawn the screen reads no D-pad, and the line keeps the
+ * run's `item1` / `item2` bindings and "items". Glyph names, left to right.
+ */
+export function startPadStepHint(preset: ControlPreset, picker: boolean): { glyphs: string[]; word: string } {
+  const step = startStep(picker);
+  if (step) return { glyphs: [glyphOf(step.pad.prev), glyphOf(step.pad.next)], word: step.word };
+  return { glyphs: [...glyphsFor(preset, 'item1'), ...glyphsFor(preset, 'item2')], word: 'items' };
+}
+
+/** The key hint line's part for the arrows (#351): "< > encounter" with the ENCOUNTER row drawn, else nothing. */
+export function startKeyStepHint(picker: boolean): string | null {
+  const step = startStep(picker);
+  return step ? `${step.keyNames} ${step.word}` : null;
 }
 
 /** Which glyph family a hint is drawn in: keyboard caps and mouse buttons, DualSense (ps) or Xbox (xb). */

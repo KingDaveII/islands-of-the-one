@@ -8,7 +8,7 @@ import {
   type SpriteSheet,
   type SpriteSheetName,
 } from '@iot/shared';
-import { SUB, type EnemyKind, type EnemyState, type Params, type Run } from '@iot/sim';
+import { enemyParams, SUB, type EnemyKind, type EnemyState, type Params, type Run } from '@iot/sim';
 import type { Session } from '../game/session.js';
 import { Palette } from '../palette.js';
 import {
@@ -28,6 +28,7 @@ import { DEPTH } from './depth.js';
 import { sheetLifts } from './enemyMarks.js';
 import { bodyDepth, huskFeet, PLAYER_FEET } from './feet.js';
 import type { Fx } from './fx.js';
+import { hasPlaceholder, placeholderLift, placeholderRects } from './placeholderEnemy.js';
 import { snapToArt } from './scale.js';
 import { optionalSheet, texturePixels, toneTextureKey } from './spriteSheets.js';
 import { StrideMeter } from './stride.js';
@@ -65,7 +66,11 @@ export function sheathedSheetFor(
   return own !== PLAYER_SHEATHED_SHEET && loaded(own) ? own : PLAYER_SHEATHED_SHEET;
 }
 
-const HUSK_SHEET: Record<EnemyKind, SpriteSheetName> = {
+/**
+ * Each kind's sheet. A kind without one yet (the Scratcher, until ART's
+ * sheet) is drawn by the engine's stand-in (placeholderEnemy.ts) instead.
+ */
+const HUSK_SHEET: Partial<Record<EnemyKind, SpriteSheetName>> = {
   peeling: 'husk-peeling',
   nutshell: 'husk-nutshell',
 };
@@ -84,6 +89,12 @@ const RIM: [number, number][] = [
 
 interface HuskSprite {
   sprite: Sprite;
+  flip: boolean;
+}
+
+/** An enemy with no sheet: its stand-in, redrawn every frame on a Graphics of its own so it y-sorts with the bodies. */
+interface Standin {
+  g: Phaser.GameObjects.Graphics;
   flip: boolean;
 }
 
@@ -116,6 +127,7 @@ interface Ghost {
 export class CharacterSprites {
   private readonly player: Sprite;
   private readonly husks = new Map<number, HuskSprite>();
+  private readonly standins = new Map<number, Standin>();
   private corpses: Corpse[] = [];
   private ghosts: Ghost[] = [];
   private readonly ghostPool: Ghost[] = [];
@@ -194,10 +206,13 @@ export class CharacterSprites {
   /** The sim removed a Husk: keep its sprite for the death animation at its last position. */
   huskDied(id: number, kind: EnemyKind, x: number, y: number): void {
     const prev = this.husks.get(id);
-    const sheet = spriteSheets[HUSK_SHEET[kind]];
+    const name = HUSK_SHEET[kind];
+    // A kind with no sheet has no death animation: its stand-in goes with the state (the core flare is the engine's).
+    if (!name) return;
+    const sheet = spriteSheets[name];
     const death = sheet.anims.death;
     if (!death) return;
-    const sprite = prev ? prev.sprite : this.sprite(HUSK_SHEET[kind]);
+    const sprite = prev ? prev.sprite : this.sprite(name);
     this.husks.delete(id);
     const feet = this.params ? huskFeet(this.params, kind) : 0;
     sprite
@@ -213,15 +228,16 @@ export class CharacterSprites {
    * its chipped frame), for the mark that floats over it; null where the sheet's pixels cannot be read.
    */
   huskLift(h: EnemyState): number | null {
+    const name = HUSK_SHEET[h.kind];
+    if (!name) return hasPlaceholder(h.kind) ? placeholderLift(h.kind) : null;
     let lifts = this.lifts.get(h.kind);
     if (lifts === undefined) {
-      const name = HUSK_SHEET[h.kind];
       const img = texturePixels(this.scene, name);
       lifts = img ? sheetLifts(spriteSheets[name], img) : null;
       this.lifts.set(h.kind, lifts);
     }
     if (!lifts) return null;
-    return lifts.get(huskRestAnim(h, spriteSheets[HUSK_SHEET[h.kind]])) ?? lifts.get('idle') ?? null;
+    return lifts.get(huskRestAnim(h, spriteSheets[name])) ?? lifts.get('idle') ?? null;
   }
 
   /** Start the afterimage trail (call on a perfect dodge). */
@@ -335,17 +351,23 @@ export class CharacterSprites {
     this.huskPoses = [];
     for (const h of s.enemies) {
       seen.add(h.id);
+      const name = HUSK_SHEET[h.kind];
+      if (!name) {
+        this.drawStandin(P, h, huskPos.get(h.id) ?? { x: h.x / SUB, y: h.y / SUB }, fx.isFlashing(`h${h.id}`), blink);
+        this.huskPoses.push({ anim: 'placeholder', frame: 0 });
+        continue;
+      }
       let entry = this.husks.get(h.id);
       if (!entry) {
-        entry = { sprite: this.sprite(HUSK_SHEET[h.kind]), flip: false };
+        entry = { sprite: this.sprite(name), flip: false };
         this.husks.set(h.id, entry);
       }
       const sprite = entry.sprite;
       const pos = huskPos.get(h.id) ?? { x: h.x / SUB, y: h.y / SUB };
-      const sheet = spriteSheets[HUSK_SHEET[h.kind]];
+      const sheet = spriteSheets[name];
       const hp = huskPose(s, P, h, sheet, this.clocks(`h${h.id}`, h.id), blink);
       this.huskPoses.push(hp);
-      this.show(sprite, HUSK_SHEET[h.kind], sheet, hp);
+      this.show(sprite, name, sheet, hp);
       entry.flip = huskFlip(h, entry.flip);
       let { x, y } = pos;
       if (h.action === 'flinch' || h.hitstop > 0) {
@@ -367,9 +389,47 @@ export class CharacterSprites {
       this.husks.delete(id);
       this.regrowAt.delete(id);
     }
+    for (const [id, entry] of this.standins) {
+      if (seen.has(id)) continue;
+      entry.g.destroy();
+      this.standins.delete(id);
+    }
 
     this.updateCorpses(dtWorldMs);
     this.updateTrail(player, pose, dtWorldMs);
+  }
+
+  /**
+   * An enemy with no sheet (placeholderEnemy.ts): its stand-in at the body's feet, on whole world px, y-sorted like a
+   * sprite. Hidden while it materializes (the engine's spawn ring is its spawn-in); pink through the wind-up as a
+   * sheet's telegraph frames are (blinking while the attack still tracks, solid once it has locked), never for a
+   * non-hostile one; white for the hit flash; its pouch lit while it carries Sparkglass.
+   */
+  private drawStandin(P: Params, h: EnemyState, pos: { x: number; y: number }, flash: boolean, blink: boolean): void {
+    let entry = this.standins.get(h.id);
+    if (!entry) {
+      const g = this.scene.add.graphics();
+      this.layer.add(g);
+      entry = { g, flip: false };
+      this.standins.set(h.id, entry);
+    }
+    entry.flip = huskFlip(h, entry.flip);
+    const g = entry.g;
+    g.clear();
+    if (h.action === 'spawn') return;
+    let { x, y } = pos;
+    if (h.action === 'flinch' || h.hitstop > 0) {
+      x += Math.round((Math.random() - 0.5) * 2);
+      y += Math.round((Math.random() - 0.5) * 2);
+    }
+    const winding = h.action === 'windup' && h.hostile !== false;
+    const telegraph = winding && (h.t > enemyParams(P, h.kind).track || blink);
+    const ox = snapToArt(x);
+    const oy = snapToArt(y + huskFeet(P, h.kind));
+    for (const r of placeholderRects(h.kind, { flip: entry.flip, telegraph, flash, carrying: (h.carried ?? 0) > 0 })) {
+      g.fillStyle(r.color, 1).fillRect(ox + r.x, oy + r.y, r.w, r.h);
+    }
+    g.setDepth(bodyDepth({ kind: 'husk', husk: h.kind, P }, y));
   }
 
   /** The white hit flash: a fill tint in the signal colour (the only pure white). */

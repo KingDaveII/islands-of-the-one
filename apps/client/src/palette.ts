@@ -75,6 +75,13 @@ export const Palette = {
   shellCrack: T.hollowBelow,
   core: T.huskCore,
   coreRing: T.hollowDeep,
+  // The Unwritten's stand-in (placeholderEnemy.ts), until ART's sheets: sail and tar, as the family's tokens are named.
+  raiderOutline: T.hollowDeep,
+  raiderBody: T.unwrittenSail,
+  raiderShade: T.unwrittenTar,
+  raiderFace: T.dreamNight,
+  raiderEye: T.hollowLight,
+  raiderBelt: T.sleeperOchre,
   // Sparkglass
   spark: T.sparkAmber,
   sparkDeep: T.sparkEmber,

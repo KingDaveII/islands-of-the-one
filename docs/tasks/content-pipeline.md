@@ -2,7 +2,7 @@
 
 Roadmap, M1 tasks: "Content pipeline: data formats and validation for items, scenes and interactables, script text and room templates, so design output becomes data instead of prompts" (issue #151). More content is on its way: LORE's guestbook pools and the Youth's twelve entries (Lore §14.30, §15.10; #253), the Ration (#204), the first interactable (the Glowing Shell pickup, `apps/client/src/game/interact.ts`), and the rest of LORE's thirty words. Today every one of them arrives as prose in the book and a lead-dev session copies it into JSON or into a TypeScript constant by hand. This task gives each kind of content one data format, one validator and one command that says what is wrong in words a design role can act on, so the design roles' output becomes data without hand edits and a bad edit fails `pnpm check` with a clear line rather than at run time.
 
-This file is the brief for the whole pipeline. The work is split into four tasks (CP1 to CP4 below), each one session or less, each with its own branch and PR. A session takes one of them, re-reads this file before it declares the task done, and leaves the others alone.
+This file is the brief for the whole pipeline. The work is split into four tasks (CP1 to CP4 below; CP5, the first Pickup's server path, came after and is written up under them), each one session or less, each with its own branch and PR. A session takes one of them, re-reads this file before it declares the task done, and leaves the others alone.
 
 Read these first, for every CP task:
 
@@ -101,7 +101,7 @@ Done in session 2026-12-10-1545 (#258); what was built is described in `docs/des
 
 ### CP3. Interactables as data (size M)
 
-Done in session 2026-12-13-0207 (#259); what was built is described in `docs/design/content.md` ("Interactables"). Decided there, beyond this plan: the type ids in the data are lowercase (`inspect`, `talk`, `use`, `station`, `board`, `sign`, `pickup`); `clearTiles` is a field of `interactables.json` and ships as 2, the chests' own clearance, until GAME DESIGN sets it; a cell holds one placement, and one definition may stand in several cells; the tooltip carries no slots. Shipped with no definition and no placement: the Glowing Shell has no item in `items.json`, no room and no cell yet. The run scene carries a thing's tooltip but does not draw it, and draws nothing for the thing itself: both come with the first placed thing.
+Done in session 2026-12-13-0207 (#259); what was built is described in `docs/design/content.md` ("Interactables"). Decided there, beyond this plan: the type ids in the data are lowercase (`inspect`, `talk`, `use`, `station`, `board`, `sign`, `pickup`); `clearTiles` is a field of `interactables.json` and ships as 2, the chests' own clearance, until GAME DESIGN sets it; a cell holds one placement, and one definition may stand in several cells; the tooltip carries no slots; §5's "`promptTarget` is unchanged" no longer holds in one respect: its `targets` argument lost its default (the M1 fixture list) and is now required, so every caller passes the room's own list (`apps/client/src/game/interact.ts`); its rule (nearest in range, Calm only, alive) is unchanged. Shipped with no definition and no placement: the Glowing Shell has no item in `items.json`, no room and no cell yet. The run scene carries a thing's tooltip but does not draw it, and draws nothing for the thing itself: both come with the first placed thing.
 
 - `interactables.json` with §5's format, its validator in `packages/shared`, `interactables(template)` in the client reading it, the prompt drawn from the type's verb: the seven types and verbs Look, Talk, Use, Work, Board, Sign and Take.
 - The Pickup's fields and their checks: `itemId` known to `items.json`, `quantity` a positive integer, `claim` one of `one-per-player`, `first-come`, `shared-pool`, `pool` a positive integer exactly when `claim` is `shared-pool`, and none of these fields on another type. Bad fixtures for each.
@@ -115,6 +115,40 @@ Done in session 2026-12-13-0207 (#259); what was built is described in `docs/des
 - Its validator: every line drawable and free of Old Letters (the Name in a neighbour's signature is a slot of kind "Name as tiles", filled by the client, never typed out); a test builds every combination (each opening with every epithet and Ground of `words.json` and no Virtue, times every keeping and waiting line, times both thanks lines, times both signature forms) and every Youth entry with its signature, and fails any above 360 characters before the signature. The 8-line cap is checked once the guestbook panel's width exists (M5); until then the test notes it.
 - No server pick, shuffle or UI: those come with guestbooks in M5. This is #253's data part.
 - Depends on: CP2. Waits for #253's approval (guestbooks are M5).
+
+### CP5. The first Pickup's server path (size M)
+
+Done in session 2026-12-14-0207 (#262), but for the Shell's own rows; what was built is described in
+`docs/design/inventory.md` ("Pickups"). This task does what "Don't" below forbade CP1 to CP4: two tables and two API
+routes. Decided there, beyond this plan:
+
+- **A Take is an API request at the press**, `POST /api/pickups/take` `{ pickupId }`, not a part of the run's replay:
+  the answer must come at once (the thing leaves the world, or the hint shows), and the sim knows nothing of pickups.
+  The server checks that the Kindled has an open run playing a room the definition is placed in; it does not check the
+  cell or Calm (it has no position until the run's end).
+- **Claims**: `pickup_claims` (one row per Kindled and definition, `one-per-player`) and `pickup_pools` (one counter
+  per definition and world, `first-come` and `shared-pool`), migration 0014, written in the grant's transaction. The
+  world of a counted pickup is the Telling until shared spaces have worlds of their own.
+- **The reason** is `pickup`. **A lore item** has no store rule of its own.
+- **The full-pack line** is `packFull` in `interactables.json` (LORE's "Your pack is full.", a `hint` line), required
+  once the file defines a pickup; the server's refusal carries it.
+- `GET /api/pickups` answers the pickups gone from the Kindled's world, for the client to leave out of a room.
+- No wire message changed and `PROTOCOL_VERSION` stays: two new routes and two new error codes (`no-pickup`,
+  `already-taken`) that only the new routes answer.
+
+Left open:
+
+- **The Shell's item and definition are not in the shipped data.** `items.json` takes no item without its 16 px cell in
+  ART's `item-icons` sheet (`itemIconProblems`, `sheets.test.ts`: an icon is reported, never stood in for), and the
+  Shell has none until #359. Its rows are written, LORE's words and GAME DESIGN's fields pinned, and checked by the
+  shipped validators in `packages/shared/test/fixtures/glowing-shell.json` (`interactables.test.ts`). Once the cell
+  `glowing-shell` is in the sheet: `item` goes into `items.json`, `definition` into `interactables.json`, the item
+  tests' pinned lists (`items.test.ts`: the From lines, the plurals) gain it, and the fixture and its test block go.
+- **The placement** waits on David's ticket #360 (the stand-in cell, Shell Gallery (16, 6), is in the fixture). A
+  definition without a placement can't be taken.
+- **The client**: the press, the float, the hint, the bare cell, reading `GET /api/pickups`; and the Shell's looks.
+- **Carrying**: the slow-down, the halved i-frames and the Shell sinking when its carrier dies are not built; a Take
+  grants into the pack at once.
 
 ## Don't
 

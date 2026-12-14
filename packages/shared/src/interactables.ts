@@ -16,7 +16,8 @@ import { shippedFailed } from './shipped.js';
  * The data decides nothing of value. The client reads the placements to draw
  * the prompt; what a press does is the server's. A Take is a grant the server
  * makes through `inventory.apply`, checking the definition's item and claim
- * itself (`pickupDef`): that path is its own task, and nothing here grants.
+ * itself (`pickupDef`; apps/server/src/pickups, docs/design/inventory.md
+ * "Pickups"): nothing here grants.
  *
  * The holding's things (stations, plots, the store, the rack, the post,
  * Kesh's rock) stay in holding.json.
@@ -93,6 +94,13 @@ export interface InteractablePlacement {
 
 /** interactables.json once checked. */
 export interface InteractablesData {
+  /**
+   * The one line a refused Take shows when the pack is full, for any pickup
+   * (LORE's words, a line in the `hint` voice with no slots): the server's
+   * answer carries it. Null in a file that has none, which is a file that
+   * defines no pickup.
+   */
+  packFull: ScriptLine<'hint'> | null;
   /** No player start, spawn point or chest within this many tiles of a placement (the square round its cell). */
   clearTiles: number;
   definitions: readonly InteractableDef[];
@@ -105,7 +113,10 @@ export interface InteractableRefs {
   rooms: readonly RoomTemplate[];
 }
 
-const FILE_KEYS = ['$comment', 'clearTiles', 'definitions', 'placements'];
+/** The longest id a definition may have: the server stores it with a claim, and a Take names it in its body. */
+export const MAX_INTERACTABLE_ID_LENGTH = 64;
+
+const FILE_KEYS = ['$comment', 'clearTiles', 'packFull', 'definitions', 'placements'];
 const DEFINITION_KEYS = ['id', 'type', 'tooltip'];
 const PICKUP_KEYS = ['itemId', 'quantity', 'claim', 'pool'];
 const PLACEMENT_KEYS = ['template', 'id', 'col', 'row'];
@@ -121,7 +132,8 @@ const KEEP_CLEAR: Readonly<Record<string, string>> = { P: 'the player start', S:
 /**
  * Check interactables.json-shaped data; every problem is listed, not just the
  * first, each as `<path> (<id>): <what is wrong>; <who does what>`
- * (docs/design/content.md). The file: `clearTiles`. Each definition: a
+ * (docs/design/content.md). The file: `clearTiles`; `packFull`, a line in the
+ * `hint` voice with no slots, there whenever a definition is a pickup. Each definition: a
  * kebab-case id, unique; a type of `INTERACTABLE_TYPES`; its tooltip, a line
  * in the `tooltip` voice with no slots; for a Pickup, `itemId` an item of
  * `refs.items`, `quantity` a positive whole number when given, `claim` one of
@@ -143,6 +155,11 @@ export function validateInteractablesData(
   const { clearTiles } = data;
   const clearOk = isCellNumber(clearTiles);
   if (!clearOk) problems.push(problem('clearTiles', null, 'must be a whole number of tiles, 0 or more', design('sets it')));
+  // The full-pack line: one for every pickup, so it is the file's, not a definition's.
+  let packFull: ScriptLine<'hint'> | null = null;
+  const packFullBefore = problems.length;
+  if (data.packFull !== undefined) packFull = parseScriptLine(data.packFull, 'packFull', problems, { speakers: ['hint'] })?.line ?? null;
+  const packFullOk = problems.length === packFullBefore;
 
   // The definitions.
   const isItem = itemIdIn(refs.items);
@@ -164,6 +181,7 @@ export function validateInteractablesData(
     const before = problems.length;
     const add = (what: string, fix: string): void => void problems.push(problem(path, id, what, fix));
     if (isDuplicate(seen, id)) add('another definition already has this id', design('renames the new one (a shipped id is never renamed)'));
+    if (id.length > MAX_INTERACTABLE_ID_LENGTH) add(`id is ${id.length} characters; at most ${MAX_INTERACTABLE_ID_LENGTH}`, design('shortens it before it ships'));
     const unknown = unknownFields(entry, [...DEFINITION_KEYS, ...PICKUP_KEYS]);
     if (unknown) add(unknown, NEW_FIELD);
     const knownType = typeof type === 'string' && types.includes(type);
@@ -235,10 +253,11 @@ export function validateInteractablesData(
         if (reached && !reached(col, row)) add(`${where} in ${room.name} can't be reached from the player start over floor`, design('moves it, or opens a way to it'));
         if (clearOk) {
           const near: string[] = [];
-          for (let dr = -clearTiles; dr <= clearTiles; dr++)
-            for (let dc = -clearTiles; dc <= clearTiles; dc++) {
-              const what = KEEP_CLEAR[at(col + dc, row + dr)];
-              if (what !== undefined) near.push(`${what} at (${col + dc}, ${row + dr})`);
+          // Only the part of the square that is inside the room: clearTiles has no upper bound, and a typo in it must not hang the check (#361).
+          for (let r = Math.max(0, row - clearTiles); r <= Math.min(rows - 1, row + clearTiles); r++)
+            for (let c = Math.max(0, col - clearTiles); c <= Math.min(cols - 1, col + clearTiles); c++) {
+              const what = KEEP_CLEAR[at(c, r)];
+              if (what !== undefined) near.push(`${what} at (${c}, ${r})`);
             }
           if (near.length > 0)
             add(`${where} in ${room.name} is within ${clearTiles} tile${clearTiles === 1 ? '' : 's'} (clearTiles) of ${near.join(', ')}`, design('moves it clear'));
@@ -249,13 +268,19 @@ export function validateInteractablesData(
     if (problems.length === before) placements.push({ template: template as string, id: id as string, col: col as number, row: row as number });
   });
 
+  // A refused Take needs its line: a file that defines a pickup and has none would leave the server without words.
+  if (data.packFull === undefined && packFullOk && data.definitions.some((entry: unknown) => isObject(entry) && entry.type === 'pickup'))
+    problems.push(
+      problem('packFull', null, 'is missing, and the file defines a pickup: the line a refused Take shows when the pack is full, { "who": "hint", "text": "..." }', 'LORE writes the text (lore-writer)'),
+    );
+
   if (problems.length > 0) return { ok: false, problems };
-  return { ok: true, data: { clearTiles: clearTiles as number, definitions, placements } };
+  return { ok: true, data: { clearTiles: clearTiles as number, packFull, definitions, placements } };
 }
 
 function loadInteractables(): InteractablesData {
   const result = validateInteractablesData(interactablesJson);
-  if (!result.ok) return shippedFailed('interactables.json', result.problems, { clearTiles: 0, definitions: [], placements: [] });
+  if (!result.ok) return shippedFailed('interactables.json', result.problems, { clearTiles: 0, packFull: null, definitions: [], placements: [] });
   return result.data;
 }
 
@@ -275,6 +300,11 @@ export function interactableDef(id: string, data: InteractablesData = INTERACTAB
 export function pickupDef(id: string, data: InteractablesData = INTERACTABLES): PickupDef | undefined {
   const def = interactableDef(id, data);
   return def?.type === 'pickup' ? def : undefined;
+}
+
+/** The line a refused Take answers with when the pack is full: the file's `packFull`, LORE's words. */
+export function pickupPackFullText(data: InteractablesData = INTERACTABLES): string | null {
+  return data.packFull?.text ?? null;
 }
 
 /** The placements in the room template of this name, in file order. */

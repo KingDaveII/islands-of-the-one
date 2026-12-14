@@ -38,13 +38,14 @@ const hits = (events: SimEvent[]) => events.filter((e): e is Extract<SimEvent, {
 const ctxOf = (run: Run): Ctx => ({ s: run.state, P: run.params, events: [] });
 
 /**
- * Re-tag a kind's row as another family. No kind of the other families exists
- * yet, so this is how a test stands one in the room: the row keeps its
- * numbers, and the enemy is no Husk to anything that asks. A retune compiles
+ * Re-tag a kind's row as another family. The tests here re-tag a Peeling as a
+ * Choir, a family with no kind and no state machine yet, so this is how a
+ * test stands such a body in the room: the row keeps its numbers, and the
+ * enemy is no Husk to anything that asks. A retune compiles
  * the table again, so call it after the last one.
  */
 function asFamily(run: Run, kind: EnemyKind, family: EnemyFamily): void {
-  run.params.enemies[kind].family = family;
+  enemyParams(run.params, kind).family = family;
 }
 
 function still(run: Run): void {
@@ -90,10 +91,10 @@ describe('waves are a kind-to-count map', () => {
 
   it("M1's { peeling, nutshell } waves still compile, the frozen fixture's too", () => {
     const first = encounterOf(tuning).rooms[0]?.waves[0];
-    expect(waveOf(tuning)).toEqual({ nutshell: first?.nutshell, peeling: first?.peeling });
+    expect(waveOf(tuning)).toEqual({ nutshell: first?.nutshell, peeling: first?.peeling, scratcher: 0 });
     const frozen: Tuning = golden;
     expect(compileTuning(frozen, WEAPON).run.rooms.map((r) => r.waves)).toEqual(
-      (frozen.run.rooms ?? []).map((r) => r.waves.map((w) => ({ nutshell: w.nutshell ?? 0, peeling: w.peeling ?? 0 }))),
+      (frozen.run.rooms ?? []).map((r) => r.waves.map((w) => ({ nutshell: w.nutshell ?? 0, peeling: w.peeling ?? 0, scratcher: 0 }))),
     );
   });
 
@@ -101,9 +102,9 @@ describe('waves are a kind-to-count map', () => {
     const t = cloneTuning();
     setRooms(t, [{ waves: [{ peeling: 2 }, { nutshell: 1 }, {}] }]);
     expect(compileTuning(t, WEAPON).run.rooms[0]?.waves).toEqual([
-      { nutshell: 0, peeling: 2 },
-      { nutshell: 1, peeling: 0 },
-      { nutshell: 0, peeling: 0 },
+      { nutshell: 0, peeling: 2, scratcher: 0 },
+      { nutshell: 1, peeling: 0, scratcher: 0 },
+      { nutshell: 0, peeling: 0, scratcher: 0 },
     ]);
     const bad = cloneTuning();
     setRooms(bad, [{ waves: [{ peeling: 1, wisp: 3 } as Record<string, number>] }]);
@@ -124,7 +125,7 @@ describe('aggro from carried Sparkglass is the Husks alone', () => {
     const run = arena();
     const husk = addEnemy(run, 'nutshell', 60);
     const other = addEnemy(run, 'peeling', 80);
-    asFamily(run, 'peeling', 'unwritten');
+    asFamily(run, 'peeling', 'choir');
     const ctx = ctxOf(run);
     expect([enemyAggro(ctx, husk), enemyAggro(ctx, other)]).toEqual([1000, 1000]);
     run.state.sparkglass = 10;
@@ -139,9 +140,9 @@ describe('the Haul and every strike take any hittable enemy, not only Husks', ()
   function withOther(distPx: number, patch = {}) {
     const run = arena();
     still(run);
-    asFamily(run, 'peeling', 'unwritten');
+    asFamily(run, 'peeling', 'choir');
     const e = addEnemy(run, 'peeling', distPx, { shell: [0], core: 1000, ...patch });
-    expect(enemyParams(run.params, e.kind).family).toBe('unwritten');
+    expect(enemyParams(run.params, e.kind).family).toBe('choir');
     return { run, e };
   }
 
@@ -185,7 +186,7 @@ describe('the Haul and every strike take any hittable enemy, not only Husks', ()
   it('nearest wins between a Husk and an enemy that is none, whichever it is', () => {
     const run = arena();
     still(run);
-    asFamily(run, 'peeling', 'unwritten');
+    asFamily(run, 'peeling', 'choir');
     const p = run.state.player;
     const haul = run.params.weapon.abilities[0]?.haul;
     if (!haul) throw new Error('slot 1 is not a Haul');

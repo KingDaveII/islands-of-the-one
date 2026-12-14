@@ -457,14 +457,16 @@ export class WorldRenderer {
     if (tw) g.fillStyle(Palette.floorFleck, 1).fillRect(x, y - 2, 1, 1);
   }
 
-  /** Telegraph ground decals (world px): Peeling lunge path, Nutshell slam area. Never under a non-hostile enemy (readability.md §2d). */
+  /** Telegraph ground decals (world px): the lunge path (Peeling, Scratcher), Nutshell slam area. Never under a non-hostile enemy (readability.md §2d). */
   private drawTelegraphDecal(g: G, run: Run, h: EnemyState, pos: Point): void {
     if (h.action !== 'windup' || standsDown(h)) return;
     const P = run.params;
     const hp = enemyParams(P, h.kind);
     const f = Math.min(1, h.t / hp.startup);
-    if (h.kind === 'peeling') {
-      const len = worldPx((P.husks.peeling.lungeSpeed * P.husks.peeling.active) / SUB);
+    // The lunges (the Peeling's, and the Scratcher's Snatch, the same pattern with its own numbers) share the path decal.
+    const lunge = h.kind === 'peeling' ? P.husks.peeling : h.kind === 'scratcher' ? P.unwritten?.scratcher : undefined;
+    if (lunge) {
+      const len = worldPx((lunge.lungeSpeed * lunge.active) / SUB);
       const a = rad(h.attackDir);
       const shown = len * (0.35 + 0.65 * f);
       pixelLine(
@@ -480,7 +482,7 @@ export class WorldRenderer {
       const ey = Math.round(pos.y + Math.sin(a) * len);
       g.fillStyle(Palette.telegraphDark, 1).fillRect(ex - 1, ey - 1, 3, 3);
       if (f >= 1) g.fillStyle(Palette.telegraph, 1).fillRect(ex, ey, 1, 1);
-    } else {
+    } else if (h.kind === 'nutshell') {
       const c = slamCenter({ s: run.state, P, events: [] }, h);
       const r = Math.round(worldPx(P.husks.nutshell.slamRadius / SUB));
       const cx = Math.round(worldPx((c.x - h.x) / SUB) + pos.x);
@@ -527,7 +529,7 @@ export class WorldRenderer {
     const layer = h.shell.findIndex((v) => v > 0);
     const frac = layer >= 0 ? (h.shell[layer] ?? 0) / Math.max(1, hp.shell[layer] ?? 1) : 0;
 
-    if (h.kind === 'peeling') {
+    if (h.kind !== 'nutshell') {
       if (layer >= 0) {
         disc(g, x, y, r + 1, ink.outline);
         disc(g, x, y, r, ink.fill);

@@ -29,7 +29,7 @@ import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
 import { choose, encounterField, encounterPicker, startTuning } from './game/encounter.js';
-import { isRackRefusal, isUncounted, serverRuns } from './game/serverRun.js';
+import { isRefusal, isUncounted, serverRuns } from './game/serverRun.js';
 import type { PlaytestStart } from './game/session.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
@@ -187,9 +187,9 @@ function startGame(): void {
       if (tuning !== tuningStore.get()) tuningStore.set(tuning);
       // The default encounter is not sent (the server plays it for an absent one, and an older server's guard takes that).
       const begun = await serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker), ...(rooms ? { rooms } : {}) });
-      // The rack refused the weapon (#272): no run plays, and the playtest fails loudly.
-      if (isRackRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
-      // Refused for another reason: the run plays on its own and its results screen says why (#333).
+      // The server refused the start (#272, #351): no run plays, and the playtest fails loudly.
+      if (isRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
+      // The server did not answer: the run plays on its own and its results screen says why (#333).
       const data: GameData = {
         seed,
         weapon,

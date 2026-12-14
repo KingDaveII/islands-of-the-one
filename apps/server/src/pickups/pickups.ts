@@ -1,0 +1,192 @@
+import {
+  CURRENT_TELLING,
+  INTERACTABLES,
+  InventoryReason,
+  itemDef,
+  pickupDef,
+  pickupPackFullText,
+  roomTemplates,
+  type InteractablesData,
+  type PickupDef,
+  type PickupsResponse,
+  type PickupTakeResponse,
+  type Place,
+} from '@iot/shared';
+import { and, eq, isNull, sql } from 'drizzle-orm';
+import type { Database, Transaction } from '../db/client.js';
+import { kindled, pickupClaims, pickupPools, runs } from '../db/schema.js';
+import type { ApplyError, Inventory } from '../inventory/index.js';
+
+/**
+ * Pickups (docs/design/inventory.md "Pickups"; Game design -> Interactables,
+ * "Why Take is its own type" and "Claims and what the player sees"). A Take
+ * is one press: the client names a definition of interactables.json and
+ * nothing else. The server looks the definition up itself (its item, its
+ * quantity, who may take it), checks the thing stands where the Kindled is,
+ * spends the claim and grants the item through `inventory.apply` (reason
+ * `pickup`), all in one transaction: a refused grant (a full pack) rolls the
+ * claim back with it, so a claim is written only when the grant succeeds.
+ *
+ * - `one-per-player`: one row of `pickup_claims` per Kindled and definition,
+ *   spent once, never given back.
+ * - `first-come`, `shared-pool`: one counter of `pickup_pools` per definition
+ *   and world, stopping at 1 or at the definition's `pool`.
+ *
+ * **Where the Kindled is.** The only place a pickup can stand today is a
+ * room template, and the only time a Kindled is in one is a run. So a Take
+ * needs an open run of the Kindled whose rooms include a room the definition
+ * is placed in; a definition placed nowhere can't be taken. The server does
+ * not know where in the room the player stands when the press comes (a run
+ * is replayed only at its end), so the cell and Calm are the client's to
+ * hold to; what a false press can gain is bounded by the claim.
+ */
+
+export type PickupError =
+  /** No such Kindled. */
+  | 'unknown-kindled'
+  /** No pickup of that id, or none where this Kindled is. */
+  | 'no-pickup'
+  /** The claim is spent: this Kindled took it, or it is gone from the world. */
+  | 'already-taken'
+  /** What `inventory.apply` refused the grant with: a full pack, mostly. */
+  | ApplyError;
+
+export type PickupResult<T> = { ok: true; value: T } | { ok: false; error: PickupError; message: string };
+
+export interface Pickups {
+  /** The press of Take on the pickup `pickupId`, by this Kindled. */
+  take(kindledId: string, pickupId: string, now: Date): Promise<PickupResult<PickupTakeResponse>>;
+  /** The pickups no longer in this Kindled's world, in the file's order. */
+  gone(kindledId: string): Promise<PickupsResponse>;
+}
+
+export interface PickupsOptions {
+  /** The definitions and placements (default: the shipped interactables.json; tests feed fixtures). */
+  data?: InteractablesData;
+  /**
+   * The world a `first-come` or `shared-pool` counter belongs to. Every
+   * Kindled shares one world today, so it is the Telling's id; a shared
+   * space with worlds of its own (a party's Shard) passes its own key.
+   */
+  world?: string;
+}
+
+/** A one-per-player Take's ref in the ledger: the grant applies once per Kindled and definition, whatever the claim table says. */
+export const pickupRef = (pickupId: string, kindledId: string): string => `pickup:${pickupId}:${kindledId}`;
+/** A counted Take's ref: the n-th take of the definition in its world. */
+export const pickupPoolRef = (pickupId: string, world: string, n: number): string => `pickup:${pickupId}:${world}:${n}`;
+
+/** How many takes a counted pickup gives in one world: 1 for `first-come`, `pool` for `shared-pool`; null for `one-per-player`. */
+export function poolLimit(def: PickupDef): number | null {
+  if (def.claim === 'first-come') return 1;
+  if (def.claim === 'shared-pool') return def.pool ?? 0;
+  return null;
+}
+
+/** Where a pickup's item lands: the pack, or the purse for currency (which lives nowhere else). */
+function placeOf(itemId: string): Place {
+  return itemDef(itemId)?.kind === 'currency' ? 'purse' : 'pack';
+}
+
+/** Whether `def` stands in a room of a run that plays `rooms` (null: every template of rooms.json). */
+export function placedIn(def: PickupDef, rooms: readonly string[] | null, data: InteractablesData): boolean {
+  const played = rooms ?? roomTemplates.map((t) => t.name);
+  return data.placements.some((p) => p.id === def.id && played.includes(p.template));
+}
+
+/** Rolls the Take's transaction back from inside it, carrying the answer. */
+class Refused extends Error {
+  constructor(readonly result: { ok: false; error: PickupError; message: string }) {
+    super(result.message);
+  }
+}
+
+export function createPickups(db: Database, inventory: Inventory, { data = INTERACTABLES, world = CURRENT_TELLING }: PickupsOptions = {}): Pickups {
+  const noPickup = { ok: false, error: 'no-pickup', message: 'There is nothing to take here.' } as const;
+  const taken = { ok: false, error: 'already-taken', message: 'It is already taken.' } as const;
+
+  const take = async (tx: Transaction, kindledId: string, def: PickupDef, now: Date): Promise<PickupResult<PickupTakeResponse>> => {
+    // The Kindled's lock: two presses by one Kindled are judged one after the other.
+    const [k] = await tx.select({ id: kindled.id }).from(kindled).where(eq(kindled.id, kindledId)).for('no key update');
+    if (!k) return { ok: false, error: 'unknown-kindled', message: 'No such Kindled.' };
+    const [run] = await tx
+      .select({ rooms: runs.rooms })
+      .from(runs)
+      .where(and(eq(runs.kindledId, k.id), isNull(runs.endedAt)))
+      .limit(1);
+    if (!run || !placedIn(def, run.rooms, data)) return noPickup;
+
+    // The claim. A counted pickup's counter is raised here and rolled back with the transaction if the grant is refused.
+    const limit = poolLimit(def);
+    let ref: string;
+    let gone = true;
+    if (limit === null) {
+      const [claimed] = await tx
+        .select({ pickupId: pickupClaims.pickupId })
+        .from(pickupClaims)
+        .where(and(eq(pickupClaims.kindledId, k.id), eq(pickupClaims.pickupId, def.id)));
+      if (claimed) return taken;
+      ref = pickupRef(def.id, k.id);
+    } else {
+      // One statement: the row's lock makes racing presses count one at a time, and the WHERE stops at the limit.
+      const [counter] = await tx
+        .insert(pickupPools)
+        .values({ pickupId: def.id, world, taken: 1, updatedAt: now })
+        .onConflictDoUpdate({
+          target: [pickupPools.pickupId, pickupPools.world],
+          set: { taken: sql`${pickupPools.taken} + 1`, updatedAt: now },
+          setWhere: sql`${pickupPools.taken} < ${limit}`,
+        })
+        .returning({ taken: pickupPools.taken });
+      if (!counter || counter.taken > limit) throw new Refused(taken);
+      ref = pickupPoolRef(def.id, world, counter.taken);
+      gone = counter.taken >= limit;
+    }
+
+    const granted = await inventory.apply([{ kindledId: k.id, itemId: def.itemId, place: placeOf(def.itemId), delta: def.quantity }], InventoryReason.Pickup, { ref, tx });
+    if (!granted.ok) {
+      const message = granted.error === 'pack-full' ? (pickupPackFullText(data) ?? granted.message) : granted.message;
+      throw new Refused({ ok: false, error: granted.error, message });
+    }
+    // The ref was in the ledger already: this grant was made before (a claim row lost, never a second item).
+    if (granted.duplicate) throw new Refused(taken);
+    if (limit === null) await tx.insert(pickupClaims).values({ kindledId: k.id, pickupId: def.id, tellingId: CURRENT_TELLING, takenAt: now });
+    return {
+      ok: true,
+      value: { pickupId: def.id, itemId: def.itemId, quantity: def.quantity, gone, inventory: await inventory.view(k.id, tx) },
+    };
+  };
+
+  return {
+    async take(kindledId, pickupId, now) {
+      // The definition is the server's own: the item, the quantity and the claim never come from the request.
+      const def = pickupDef(pickupId, data);
+      if (!def) return noPickup;
+      try {
+        return await db.transaction(async (tx) => {
+          const result = await take(tx, kindledId, def, now);
+          // Nothing is kept of a refused Take.
+          if (!result.ok) throw new Refused(result);
+          return result;
+        });
+      } catch (err) {
+        if (err instanceof Refused) return err.result;
+        throw err;
+      }
+    },
+
+    async gone(kindledId) {
+      const claims = await db.select({ pickupId: pickupClaims.pickupId }).from(pickupClaims).where(eq(pickupClaims.kindledId, kindledId));
+      const pools = await db.select({ pickupId: pickupPools.pickupId, taken: pickupPools.taken }).from(pickupPools).where(eq(pickupPools.world, world));
+      const claimed = new Set(claims.map((c) => c.pickupId));
+      const counted = new Map(pools.map((p) => [p.pickupId, p.taken]));
+      const gone: string[] = [];
+      for (const def of data.definitions) {
+        if (def.type !== 'pickup') continue;
+        const limit = poolLimit(def);
+        if (limit === null ? claimed.has(def.id) : (counted.get(def.id) ?? 0) >= limit) gone.push(def.id);
+      }
+      return { gone };
+    },
+  };
+}

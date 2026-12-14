@@ -83,7 +83,8 @@ const POISE = [Palette.poiseFill, Palette.poiseTrack, Palette.uiOutline];
 
 function draw(h: EnemyState, timeMs = 0): { rec: Recorder; drew: ReturnType<typeof drawEnemyMark> } {
   const rec = new Recorder();
-  const drew = drawEnemyMark(rec.g, defaultTuning.husks[h.kind], h, POS, RADIUS, AT, timeMs);
+  // The enemies here are Husks (`husk()`): their mark numbers are their kind's row of the `husks` block.
+  const drew = drawEnemyMark(rec.g, defaultTuning.husks[h.kind === 'nutshell' ? 'nutshell' : 'peeling'], h, POS, RADIUS, AT, timeMs);
   return { rec, drew };
 }
 

@@ -92,7 +92,7 @@ the item tables.
   may span several Kindleds (a trade); each (Kindled, item, place) appears at most once in it (merge
   the deltas; the same item in two places is two changes).
 - **reason**: one of `InventoryReason` in shared code: `grant`, `gather`, `harvest`, `feed-writ`,
-  `craft`, `trade`, `admin`, `move`, `gift`, `name-plot`, `sow`, `build`, `kit`, `run`. `gather` is a station's yield credited into its basket when the
+  `craft`, `trade`, `admin`, `move`, `gift`, `name-plot`, `sow`, `build`, `kit`, `run`, `pickup`. `gather` is a station's yield credited into its basket when the
   holding settles ([holding.md](holding.md) §3): one row per settle, in the settle's transaction, with
   the ref `act:<kindled>:<started_at>:<credited>-<new total>` so a stretch's cycles are paid once.
   `gift` is what an NPC gives: Kesh's first sliver and the tide's, one `wild-sliver` into the pack
@@ -107,7 +107,9 @@ the item tables.
   holding request of a Kindled who owns no weapon, under the ref `kit:<kindledId>:<weaponId>` so racing requests and
   repeats give it once; behind `m2Scaffold`, since M3's wreck replaces it ([holding.md](holding.md) §14). `run` is a
   run's settle ("Runs" below): the consumables it used off the pack, the ones it found onto the pack and, for what no
-  longer fits, the store, one set per run under the ref `run:<runId>`.
+  longer fits, the store, one set per run under the ref `run:<runId>`. `pickup` is a Pickup taken ("Pickups"
+  below): what its definition gives, into the pack, in the Take's transaction with its claim, under the ref
+  `pickup:<pickupId>:<kindledId>` (one per player) or `pickup:<pickupId>:<world>:<n>` (the n-th take of a counted one).
 - **overfillStore** (optional): lets the store's stacks go past their limits for this set, the purse and
   the pack keeping theirs. Only for a refund that must land whatever the store holds: every piece of a
   plot taken down by a Ground-changing rename or the `plots:pieces --clear` CLI (nothing is ever
@@ -202,6 +204,8 @@ In [`packages/shared/src/api.ts`](../../packages/shared/src/api.ts), like the ro
 | `POST /api/inventory/slot` | `{ slot, itemId }` (`itemId` null clears) | `200` the new inventory · `400` bad-request (a slot past the count, an item that isn't a consumable the run knows) · `401` · `404` |
 | `POST /api/run/start`      | `{ seed, weapon, encounter?, rooms? }` | `200` `{ runId, slots: [{ itemId, count }] }` · `400` bad-request (a weapon that can't fight; an encounter the tuning has not, or one whose room `rooms` leaves out; any encounter but the default while the server's encounter picker is off; `rooms` in production, or an unknown one) · `409` not-owned / not-taken (the weapon isn't the one taken from the rack, [holding.md](holding.md) §14) · `429` rate-limited (10 a minute per session) · `401` · `404` no-kindled |
 | `POST /api/run/end`        | `{ runId, inputs }`              | `200` `{ status, ticks, hash, items: [{ itemId, used, found, pack, store, lost? }], inventory }` · `400` bad-request · `404` no-run · `409` run-too-fast · `429` rate-limited (20 a minute per session) · `401` |
+| `GET /api/pickups`         |                                  | `200` `{ gone: [pickupId] }` · `401` · `404` no-kindled ("Pickups" below) |
+| `POST /api/pickups/take`   | `{ pickupId }`                   | `200` `{ pickupId, itemId, quantity, gone, inventory }` · `400` bad-request · `404` no-pickup / no-kindled · `409` already-taken / pack-full ("Your pack is full.") / stack-limit · `429` rate-limited (30 a minute per session) · `401` |
 
 `purse`, `pack` and `store` are lists of `{ itemId, quantity }` (quantity > 0, items.json order);
 `baskets` is keyed by station id; `slots` is the consumable slots' choice, one entry per slot, an item id or null
@@ -247,11 +251,14 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   (`runs`: seed, weapon, rooms, the slots as filled, `started_at`; migration 0011; the encounter, null for the
   default, migration 0013). The end's replay plays the server's tuning with that encounter (`tuningFor`). The answer's `slots` become the
   run config's `items` (`runItems`), on the client and in the server's replay alike. Nothing moves: the Rations stay
-  in the pack. A start the rack refuses keeps the player on the start screen with the server's line; a start refused
-  for any other reason (the encounter picker turned off under an open page, the rate limit, the server away) still
-  plays, on its own with empty slots, settles nothing, and its results screen says "Not counted: …" with the
-  server's reason (#333; `beginOutcome`, `notCountedLine` in `apps/client/src/game/serverRun.ts`), never only in the
-  console. A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
+  in the pack. A start the server refuses, whatever the reason (the rack, the encounter picker turned off under an
+  open page, the rate limit, a session that ended), keeps the player on the start screen with the server's line, and
+  no run plays (GAME DESIGN, Controls → Menu screens; #351). Only a start the server never answered (`unreachable`)
+  still plays, on its own with empty slots, settles nothing, and its results screen says "Not counted: …" with the
+  reason (#333; `beginOutcome`, `notCountedLine` in `apps/client/src/game/serverRun.ts`), never only in the
+  console. Signed out there is no start to ask for: the run plays on its own and its results screen says nothing
+  about counting (playtests and screenshots only; the game's own screens send a signed-out player to the account
+  screen). A run of the Kindled still open (never ended: a closed tab) is closed as `abandoned` and settles
   nothing; its end answers `no-run`.
 - **End** (`POST /api/run/end`). The client sends the whole input log (at most `RUN_MAX_TICKS`, 20 minutes; the body
   limit fits it) when the run ends or when the player leaves it (the gear, a new run). A run that reaches the cap
@@ -327,6 +334,66 @@ grants anything), for the consumables first. The sim never reads the inventory, 
 - Signed out (screenshots, the M1 run) there is no server run: the run plays with empty slots and settles nothing.
 - Not yet: Sparkglass and other loot still settle nowhere. (The weapon is checked: a start takes only the weapon
   taken from the rack, #272, the Start bullet above.)
+
+## Pickups
+
+The server path of a Pickup's Take (#262, `docs/tasks/content-pipeline.md` CP5; Game design → Interactables, "Why
+Take is its own type" and "Claims and what the player sees"). The definitions and placements are data
+([content.md](content.md) "Interactables"); the data decides nothing of value, and neither does the client
+(`apps/server/src/pickups/pickups.ts`).
+
+- **The press** is `POST /api/pickups/take` with `{ pickupId }`: a definition's id of `interactables.json` and nothing
+  else (`isPickupTakeRequest`: exactly that field, kebab-case, at most `MAX_INTERACTABLE_ID_LENGTH`, 64). The item, the
+  quantity and who may take it are looked up by the server (`pickupDef`), never read from the request; the Kindled comes
+  from the session cookie. A malformed body is `bad-request`; an id that names no pickup (unknown, or a thing of
+  another type) is `no-pickup`. Neither writes anything.
+- **Where the Kindled is.** A pickup stands in a room template, and a Kindled is in one only during a run. So a Take
+  needs an open run of the Kindled (started, not ended or abandoned) whose rooms include a room the definition is
+  placed in (`placedIn`; a run plays every template unless a playtest named some). No open run, a run without that
+  room, or a definition placed nowhere: `no-pickup`. **Not checked:** where in the room the player stands and whether
+  the room is Calm when the press comes. The run is client-simulated and replayed only at its end, so at the press the
+  server has no position; the prompt's reach and Calm are the client's to hold to. What a false press can gain is
+  bounded by the claim (the first Pickup: one item, once per Kindled, ever).
+- **The claim**, per definition id, never per placement (one definition may stand in several cells and rooms; taking
+  it in one spends it everywhere):
+  - `one-per-player`: one row of `pickup_claims` per Kindled and definition (`kindled_id`, `pickup_id`, `telling_id`,
+    `taken_at`). Spent once, ever, and never given back: no code deletes a row, and a new Telling does not reopen it.
+    It leaves only the taker's world; another Kindled takes their own.
+  - `first-come` and `shared-pool`: one counter of `pickup_pools` per definition and **world** (`pickup_id`, `world`,
+    `taken`), stopping at 1 or at the definition's `pool` (`poolLimit`). It is raised in one statement (`INSERT … ON
+    CONFLICT DO UPDATE … WHERE taken < limit`), so racing presses count one at a time. Every Kindled shares one world
+    today, so the world is the Telling's id (`PickupsOptions.world`): a `first-come` thing is taken once per Telling
+    by whoever is first. A shared space with worlds of its own (a party's Shard) passes its own key. No shipped
+    definition uses these two claims yet.
+- **One transaction.** Under the Kindled's lock: the run and the placement, the claim (read for one-per-player, raised
+  for a counted one), then `inventory.apply` with reason `pickup` inside the same transaction (`tx`), `quantity` of
+  the item into the pack (currency into the purse), then the `pickup_claims` row. A refused grant throws the whole
+  transaction away, so **the claim is written only when the grant succeeds** and a counted take is given back. The
+  ledger ref (`pickupRef`, `pickupPoolRef`) makes the grant itself once-only: a one-per-player ref already in the
+  ledger answers `already-taken` and grants nothing, whatever the claim table says.
+- **A full pack** refuses the Take: `pack-full`, 409, with LORE's line "Your pack is full." (`interactables.json`
+  `packFull`, a `hint` line; Lore §16.3). Nothing is written, the thing stands, and the same press takes it once a
+  slot is free. A pickup never overflows into the store: it is taken where the player stands, not on the holding.
+- **The answer** is `{ pickupId, itemId, quantity, gone, inventory }`: `gone` says the thing has left this Kindled's
+  world (always for `one-per-player` and `first-come`; for a `shared-pool`, once the pool is empty), so the client
+  takes it out of the room on the answer, with no animation to wait for. `GET /api/pickups` answers `{ gone }`, the
+  pickups no longer in this Kindled's world (its spent one-per-player claims, and the counted ones run out), in the
+  file's order: the client draws no thing and no prompt for them when it enters a room.
+- **Limits.** 30 Takes a minute per session (`DEFAULT_RATE_LIMITS.pickupTake`).
+- **A lore item** (the Glowing Shell's kind) has no rule of its own: in the pack it takes one slot each (`slotSize`
+  lore 1); the store keeps one stack up to the item's `stackLimit` (no `storeLimit` for the kind), and it moves
+  between the pack and the store like a material. The pack does not read `stackLimit` (see "Places"), so "one carried
+  at a time" holds for the Shell because its only way in is a one-per-player claim, not because the pack refuses a
+  second.
+- **Shipped state.** `interactables.json` defines and places nothing, so no Take can succeed in the game yet. The
+  Glowing Shell's item and definition are written and checked
+  (`packages/shared/test/fixtures/glowing-shell.json`, LORE's and GAME DESIGN's values, validated by the shipped
+  validators in `interactables.test.ts`) and wait on ART's 16 px icon cell (#359): `items.json` takes no item without
+  one. Its placement waits on David's ticket #360.
+- **Not yet:** the client's Take (the press, the `+1 <ITEM NAME>` float, the hint, the bare cell); the carrier's
+  slow-down and halved i-frames, and the Shell sinking into the haze-bank when the carrier dies (Game design,
+  "Carrying a Glowing Shell out whole"): a Take grants into the pack at once, so today a death after it costs
+  nothing.
 
 ## Granting items for playtests
 
@@ -443,7 +510,11 @@ the paused or stopped scene's under it, so a new binding has to be placed; every
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
 run, a second end changing nothing, a full pack sending the found ones to the store, death losing the found ones and taking only those brought and eaten, an abandoned
 run, the refusals, and the settle arithmetic on its own; `packages/sim/test/slots.test.ts` is the replay test for the
-slots in the run config. The rack's rules
+slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fixture definitions placed in the shipped rooms: the grant and its
+ledger row and claim, the second Take refused (in a later run too), another Kindled taking their own, the full pack
+(LORE's line, no claim, no row, then taken once a slot is free), a malformed body, an unknown, non-pickup or unplaced
+id, a Kindled with no run or a run without the room, `first-come`, a `shared-pool` (its take given back on a refusal,
+empty after `pool` takes), worlds apart, and the ref holding with the claim row gone. The rack's rules
 (`wrong-place` off it and on it, `stack-limit` for a second weapon, the view without weapons) run in
 `apps/server/test/rack.test.ts` ([holding.md](holding.md) §14).
 `tools/screenshots-m2-3a.mjs` is the end-to-end run (`docs/screenshots/m2-3a`).

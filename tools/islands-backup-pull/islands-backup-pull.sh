@@ -6,11 +6,17 @@
 #
 # Settings and secrets come from the env file (default /etc/islands-backup/env, mode 600, owned by
 # the user that runs this). Nothing secret is in the repo or on a command line of curl.
+# Env file only (a variable of that name in the environment is ignored, also when the file leaves
+# it unset): SRC, NOTIFY_CHANNEL, NTFY_URL, TELEGRAM_TOKEN, TELEGRAM_CHAT_ID, WEBHOOK_URL. The
+# plain settings (SETTINGS below) may also be given in the environment for one run.
 #
 # Options: (none)         pull, verify, check, prune, alert
 #          --dry-run      list what would be fetched; change nothing, send nothing
-#          --status       check what is stored; print "ok" or "problem"; change nothing, send nothing
+#          --status       check what is stored (each recorded copy exists, the damaged list);
+#                         print "ok" or "problem"; change nothing, send nothing
 #          --test-notify  send one test message and stop
+#          --recheck      hash every stored copy now, not only at the first run of the UTC day;
+#                         alone (a real run) or with --dry-run (shows the result, writes nothing)
 # Exit:    0 fine (a run that reported its problems to the phone is fine too); 1 a message was not
 #          delivered, or --status found a problem; 2 the settings are wrong.
 set -u -o pipefail
@@ -21,22 +27,31 @@ die() { echo "islands-backup-pull: $*" >&2; exit 2; }
 log() { echo "$*"; }
 
 ENV_FILE=${IOT_BACKUP_ENV:-/etc/islands-backup/env}
-mode=run
-case ${1:-} in
-  --dry-run) mode=dry ;;
-  --status) mode=status ;;
-  --test-notify) mode=notify ;;
-  "") ;;
-  *) echo "usage: islands-backup-pull [--dry-run|--status|--test-notify]" >&2; exit 2 ;;
-esac
-[ "$#" -le 1 ] || { echo "usage: islands-backup-pull [--dry-run|--status|--test-notify]" >&2; exit 2; }
+usage() {
+  echo "usage: islands-backup-pull [--recheck] | --dry-run [--recheck] | --status | --test-notify" >&2
+  exit 2
+}
+mode=""
+RECHECK=0
+for a in "$@"; do
+  case $a in
+    --dry-run) [ -z "$mode" ] || usage; mode=dry ;;
+    --status) [ -z "$mode" ] || usage; mode=status ;;
+    --test-notify) [ -z "$mode" ] || usage; mode=notify ;;
+    --recheck) RECHECK=1 ;;
+    *) usage ;;
+  esac
+done
+: "${mode:=run}"
+if [ "$RECHECK" = 1 ] && [ "$mode" != run ] && [ "$mode" != dry ]; then usage; fi
 DRY=0
 if [ "$mode" = dry ]; then DRY=1; fi
 
 # ---- settings ----
-# A setting given in the environment wins over the env file, so a test can say
-# `env MAX_AGE_HOURS=0 islands-backup-pull --status`. SRC and the channel's keys come from the
-# file only.
+# A plain setting given in the environment wins over the env file, so a test can say
+# `env MAX_AGE_HOURS=0 islands-backup-pull --status`. The names in FILE_ONLY come from the file
+# only: they are unset before the file is read.
+FILE_ONLY="SRC NOTIFY_CHANNEL NTFY_URL TELEGRAM_TOKEN TELEGRAM_CHAT_ID WEBHOOK_URL"
 SETTINGS="SSH_PORT DEST STATE_DIR KEY KNOWN_HOSTS KEEP_RECENT KEEP_MONTHS MAX_AGE_HOURS MIN_BYTES
   REMIND_SECS HEARTBEAT_HOUR"
 declare -A OVERRIDE=()
@@ -51,6 +66,8 @@ case $(stat -L -c %a "$ENV_FILE") in
 esac
 [ "$(stat -L -c %u "$ENV_FILE")" = "$(id -u)" ] ||
   die "the env file must belong to the user that runs this (use: sudo -u islands-backup ...)"
+# shellcheck disable=SC2086 # a list of names, split on purpose
+unset -v $FILE_ONLY
 # shellcheck disable=SC1090
 . "$ENV_FILE"
 for k in "${!OVERRIDE[@]}"; do printf -v "$k" '%s' "${OVERRIDE[$k]}"; done
@@ -71,6 +88,8 @@ need_int() {
 }
 need_int SSH_PORT KEEP_RECENT KEEP_MONTHS MAX_AGE_HOURS MIN_BYTES REMIND_SECS
 [ "$KEEP_RECENT" -ge 1 ] || die "KEEP_RECENT must be at least 1"
+# Under a minute (0 above all) a reminder would go out on every run while a problem lasts.
+[ "$REMIND_SECS" -ge 60 ] || die "REMIND_SECS must be at least 60"
 if [ "$HEARTBEAT_HOUR" != off ]; then
   need_int HEARTBEAT_HOUR
   [ "$HEARTBEAT_HOUR" -le 23 ] || die "HEARTBEAT_HOUR must be 0 to 23, or off"
@@ -91,6 +110,7 @@ NOW=${IOT_TEST_NOW:-}
 printf -v HOUR '%(%H)T' "$NOW"   # local time (the machine's time zone, or TZ)
 printf -v WEEK '%(%G-%V)T' "$NOW"
 HOUR=$((10#$HOUR))
+UTC_DAY=$(date -u -d "@$NOW" +%F) || die "cannot read the date"
 
 # >>> notify: the same text in islands-uptime.sh and islands-backup-pull.sh (a test compares them)
 # The channel is the only place that knows how the phone is reached.
@@ -235,6 +255,7 @@ verify_file() {
 }
 
 REJECTED=()
+declare -A FRESH=() # stored by this run: hashed a moment ago, not hashed again by the check
 pull() {
   local rsh listing rc name t floor="" newest_stored="" n names=()
   for n in rsync ssh pg_restore; do
@@ -295,7 +316,9 @@ pull() {
       fi
       log "stored $name"
       if [[ $name > $newest_stored ]]; then newest_stored=$name; fi
-      if ! { SUM[$name]=$(sha_of "$DEST/$name") && write_sums; }; then
+      if { SUM[$name]=$(sha_of "$DEST/$name") && write_sums; }; then
+        FRESH[$name]=1
+      else
         unset "SUM[$name]"
         add_problem setup "could not record the checksum of $name (is the home disk full?)"
       fi
@@ -307,27 +330,86 @@ pull() {
   done
 }
 
-# Every stored copy against its recorded checksum, so silent damage on the home disk shows up.
+# The stored copies against their recorded checksums, so silent damage on the home disk shows up.
+#
+# Every run: each recorded copy must still exist (cheap), and a copy is hashed if it is on the
+# damaged list or has no checksum line yet. Once per UTC day, at the first run that gets through
+# it, and on --recheck: every copy is hashed. The day is written to STATE_DIR/last-recheck only
+# after that pass completed, so an interrupted one is repeated by the next run.
+#
+# STATE_DIR/damaged (one name per line) holds the copies found damaged or gone. A name on it is a
+# problem on every run, and blocks pruning, until its hash matches its line again or David has
+# removed its line from SHA256SUMS: with the file gone too that is the end of it; with the file
+# still there, the copy gets a new line only if pg_restore can read all of it. A damaged copy
+# whose file disappears is reported as gone, never forgotten: its line has to go by hand.
 INTEGRITY_OK=1
+HASHED=0
+declare -A DAMAGED=()
+load_damaged() {
+  local n
+  DAMAGED=()
+  [ -r "$STATE_DIR/damaged" ] || return 0
+  while read -r n; do
+    if [[ $n =~ $NAME_RE ]]; then DAMAGED[$n]=1; fi
+  done <"$STATE_DIR/damaged"
+}
+write_damaged() {
+  local n
+  if [ "${#DAMAGED[@]}" -eq 0 ]; then
+    rm -f "$STATE_DIR/damaged"
+    [ ! -e "$STATE_DIR/damaged" ]
+    return
+  fi
+  for n in "${!DAMAGED[@]}"; do printf '%s\n' "$n"; done | sort >"$STATE_DIR/damaged.tmp" &&
+    mv "$STATE_DIR/damaged.tmp" "$STATE_DIR/damaged"
+}
 check_stored() {
-  local n h changed=0
+  local n h full=0 last="" changed=0 before
+  declare -A now_bad=()
   load_stored
+  load_damaged
+  before=$(printf '%s\n' "${!DAMAGED[@]}" | sort)
+  if [ "$mode" != status ]; then
+    if [ -r "$STATE_DIR/last-recheck" ]; then read -r last <"$STATE_DIR/last-recheck" || true; fi
+    if [ "$RECHECK" = 1 ] || [ "$last" != "$UTC_DAY" ]; then full=1; fi
+  fi
   for n in "${!SUM[@]}"; do
     if [ ! -e "$DEST/$n" ]; then
-      INTEGRITY_OK=0
+      now_bad[$n]=1
       add_problem missing "the stored copy $n is gone"
-    elif [ "$(sha_of "$DEST/$n")" != "${SUM[$n]}" ]; then
-      INTEGRITY_OK=0
-      add_problem damaged "the stored copy $n no longer matches its checksum"
+    elif [ -n "${DAMAGED[$n]:-}" ] || { [ "$full" = 1 ] && [ -z "${FRESH[$n]:-}" ]; }; then
+      HASHED=$((HASHED + 1))
+      if [ "$(sha_of "$DEST/$n")" != "${SUM[$n]}" ]; then
+        now_bad[$n]=1
+        add_problem damaged "the stored copy $n no longer matches its checksum"
+      fi
     fi
   done
   # A copy without a checksum (the checksum file was lost, or a dump was put here by hand).
   for n in "${STORED[@]}"; do
     [ -n "${SUM[$n]:-}" ] && continue
+    if [ -n "${DAMAGED[$n]:-}" ] && { [ "$mode" != run ] || ! verify_file "$DEST/$n"; }; then
+      # It was damaged and its line was removed: no new line unless pg_restore can read it.
+      now_bad[$n]=1
+      add_problem damaged "the stored copy $n was damaged and has no checksum on record"
+      continue
+    fi
     if [ "$mode" != run ]; then log "note: $n has no checksum on record yet"; continue; fi
     if h=$(sha_of "$DEST/$n"); then SUM[$n]=$h; changed=1; log "recorded the missing checksum of $n"; fi
   done
+  if [ "${#now_bad[@]}" -gt 0 ]; then INTEGRITY_OK=0; fi
+  if [ "$mode" != run ]; then return 0; fi
   if [ "$changed" = 1 ]; then write_sums || add_problem setup "could not write SHA256SUMS"; fi
+  DAMAGED=()
+  for n in "${!now_bad[@]}"; do DAMAGED[$n]=1; done
+  if [ "$(printf '%s\n' "${!DAMAGED[@]}" | sort)" != "$before" ] && ! write_damaged; then
+    # Without the list the next hourly run would not look at these copies: hash all of them again.
+    add_problem setup "could not write the damaged list"
+    return 0
+  fi
+  if [ "$full" = 1 ] && [ "$last" != "$UTC_DAY" ]; then
+    echo "$UTC_DAY" >"$STATE_DIR/last-recheck" || add_problem setup "could not record the day of the recheck"
+  fi
 }
 
 # Retention: the newest KEEP_RECENT copies, plus the first copy of each of the last KEEP_MONTHS
@@ -366,7 +448,14 @@ prune_rejected() {
 # ---- the run ----
 load_sums
 if [ "$mode" != status ]; then pull; fi
-if [ "$mode" = dry ]; then exit 0; fi
+if [ "$mode" = dry ]; then
+  if [ "$RECHECK" = 1 ]; then
+    check_stored
+    log "recheck: hashed $HASHED of ${#STORED[@]} copies; problems: ${#problems[@]}"
+    for p in ${problems[@]+"${problems[@]}"}; do log "problem: $p"; done
+  fi
+  exit 0
+fi
 
 check_stored
 

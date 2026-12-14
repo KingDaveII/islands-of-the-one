@@ -30,6 +30,8 @@ Fastify owns the HTTP server and passes `/matchmake/*` to Colyseus (0.18), so bo
 - **Shared deterministic sim.** Combat and generation live in a shared package: fixed timestep, seeded RNG, quantized inputs, own trig tables. Client and server run identical code.
 - **Run verification.** Solo runs upload seed + input log. The server replays the run before granting loot.
 - **Intent-based movement** on the map: `from, to, startTime, speed`, one message per course change.
+- **The protocol header** (from 2026-12-13, #342). The client names the protocol it speaks on every `/api` call (`x-iot-protocol`), so a page left open across a deploy still gets an answer in the shape it knows: a field added to an answer is optional and sent only to a client at or past the protocol that added it. The rule is in `docs/design/accounts.md` → The protocol header.
+- **Pickups** (from 2026-12-14, #262). A Take is an intent: `POST /api/pickups/take` grants through `inventory.apply` and keeps the claim (`pickup_claims`, `pickup_pools`) in the same transaction; `GET /api/pickups` says which are gone from this Kindled's world. The design is in `docs/design/inventory.md` → Pickups.
 
 ### Data model sketch
 
@@ -86,6 +88,7 @@ One pnpm monorepo on GitHub ([KingDaveII/islands-of-the-one](https://github.com/
 | release.yml | GitHub release published | retag already-deployed images with version (`v*`) + `latest`; no prod deploy yet |
 
 - **Staging** runs on the shared VPS behind Caddy, client and server on one origin (CORS only outside production). Server facts, access, backups and runbooks: Operations; commands: `docs/DEPLOY.md`.
+- **`/health`** is ok (HTTP 200, `status: "ok"`, the build's SHA in `version`) only while the database answers one cheap query within 2 s; otherwise it answers 503 with `status: "error"` and nothing about the cause (#362). The deploy job, the server image's healthcheck, the smoke test and the home server's uptime check all read it. The rules: `docs/design/accounts.md` → `GET /health`.
 - **Rollback:** run Deploy staging manually on `main` with `sha` set to an earlier deployed commit; it redeploys those images without rebuilding.
 - **Release tags are created in GitHub's web UI**, because cloud sessions can't push tags. Only commits already deployed to staging can be released.
 - The client image is static files served by nginx; the server image runs migrations on startup (`SKIP_MIGRATIONS` turns that off). Images are amd64 only.

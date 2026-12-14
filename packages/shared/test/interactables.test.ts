@@ -5,6 +5,14 @@ import {
   INTERACTABLE_TYPES,
   INTERACTABLE_VERBS,
   INTERACTABLES,
+  isPickupsResponse,
+  isPickupTakeRequest,
+  isPickupTakeResponse,
+  ITEMS,
+  MAX_INTERACTABLE_ID_LENGTH,
+  pickupPackFullText,
+  roomTemplates,
+  validateItemsData,
   interactableDef,
   interactableVerb,
   PICKUP_CLAIMS,
@@ -52,6 +60,7 @@ const line = (text: string): { who: string; text: string } => ({ who: 'tooltip',
 /** One of each of the seven types, each placed on row 3, with the pickup at (10, 3). */
 const SEVEN = {
   clearTiles: 1,
+  packFull: { who: 'hint', text: 'No room for it.' },
   definitions: [
     { id: 'old-trace', type: 'inspect', tooltip: line('A trace, half washed out.') },
     { id: 'the-ferryman', type: 'talk', tooltip: line('He is looking at the water.') },
@@ -71,7 +80,7 @@ const SEVEN = {
     { template: 'Fixture Hall', id: 'the-shell', col: 10, row: 3 },
   ],
 };
-type Fixture = { clearTiles: unknown; definitions: Record<string, unknown>[]; placements: Record<string, unknown>[] };
+type Fixture = { clearTiles: unknown; packFull: unknown; definitions: Record<string, unknown>[]; placements: Record<string, unknown>[] };
 const copy = (): Fixture => JSON.parse(JSON.stringify(SEVEN)) as Fixture;
 const problemsOf = (data: unknown, refs: InteractableRefs = REFS): string[] => {
   const result = validateInteractablesData(data, refs);
@@ -147,6 +156,40 @@ describe('interactables.json (validateInteractablesData)', () => {
     const pool = parsed(withPickup({ itemId: 'fixture-grain', quantity: 3, claim: 'shared-pool', pool: 12 }));
     expect(pickupDef('the-shell', pool)).toMatchObject({ itemId: 'fixture-grain', quantity: 3, claim: 'shared-pool', pool: 12 });
     expect(parsed(withPickup({ claim: 'first-come' })).definitions[6]).not.toHaveProperty('pool');
+  });
+
+  it("has the full-pack line: a hint with no slots, LORE's words in the shipped file, needed as soon as a pickup is defined", () => {
+    // Lore §16.3 (#358), word for word: one line for a refused Take, any pickup.
+    expect(INTERACTABLES.packFull).toEqual({ who: 'hint', text: 'Your pack is full.' });
+    expect(pickupPackFullText()).toBe('Your pack is full.');
+    expect(parsed(SEVEN).packFull).toEqual({ who: 'hint', text: 'No room for it.' });
+    expect(pickupPackFullText(parsed(SEVEN))).toBe('No room for it.');
+    // A file with no pickup may leave it out.
+    const plain = copy();
+    plain.definitions.pop();
+    plain.placements.pop();
+    const without = { clearTiles: plain.clearTiles, definitions: plain.definitions, placements: plain.placements };
+    expect(parsed(without).packFull).toBeNull();
+    expect(pickupPackFullText(parsed(without))).toBeNull();
+    // A file with one may not.
+    const whole = copy();
+    expect(problemsOf({ clearTiles: whole.clearTiles, definitions: whole.definitions, placements: whole.placements })).toEqual([
+      'packFull: is missing, and the file defines a pickup: the line a refused Take shows when the pack is full, { "who": "hint", "text": "..." }; LORE writes the text (lore-writer)',
+    ]);
+    // It is a script line like any other: the hint voice, drawable, no slots.
+    expect(problemsOf({ ...copy(), packFull: { who: 'tooltip', text: 'No room.' } })).toEqual(['packFull: who must be one of hint']);
+    expect(problemsOf({ ...copy(), packFull: { who: 'hint', text: '' } })).toEqual(['packFull: text must be a non-empty string']);
+    expect(problemsOf({ ...copy(), packFull: 'Your pack is full.' })).toEqual(['packFull: not an object']);
+    expect(problemsOf({ ...copy(), packFull: { who: 'hint', text: 'No room for {items}.' } })[0]).toContain("packFull: {items} is a slot this file doesn't declare");
+  });
+
+  it('caps a definition id at what a Take can name', () => {
+    const long = `a${'-a'.repeat(32)}`;
+    expect(long.length).toBe(MAX_INTERACTABLE_ID_LENGTH + 1);
+    const data = copy();
+    (data.definitions[0] as Record<string, unknown>).id = long;
+    (data.placements[0] as Record<string, unknown>).id = long;
+    expect(problemsOf(data)).toEqual([`definitions[0] (${long}): id is 65 characters; at most 64; GAME DESIGN shortens it before it ships (game-designer)`]);
   });
 
   it('refuses a file of the wrong shape, an unknown field and a bad clearTiles', () => {
@@ -274,6 +317,12 @@ describe('interactables.json (validateInteractablesData)', () => {
       `${at}(6, 5) in Fixture Hall is within 2 tiles (clearTiles) of a spawn point at (8, 5); GAME DESIGN moves it clear (game-designer)`,
     );
     expect(problemsOf({ ...withPlacement({ col: 3, row: 1 }), clearTiles: 0 })).toEqual([]);
+    // No upper bound on the number, so the square is cut to the room: a typo is seven lines at once, never a loop over the square (#361).
+    for (const clearTiles of [200000, Number.MAX_SAFE_INTEGER]) {
+      const all = problemsOf({ ...copy(), clearTiles });
+      expect(all).toHaveLength(SEVEN.placements.length);
+      for (const one of all) expect(one).toContain(`in Fixture Hall is within ${clearTiles} tiles (clearTiles) of the player start at (2, 2), `);
+    }
     expect(problemsOf(withPlacement({ col: 9, row: 3 }))).toEqual([`${at}(9, 3) in Fixture Hall already holds another placement; GAME DESIGN moves one (game-designer)`]);
     // One definition may stand in several cells.
     const twice = copy();
@@ -303,5 +352,92 @@ describe('interactables.json in the registry', () => {
     expect(alone).toHaveLength(8);
     // The shipped file, alone in a set, is checked against the shipped items and rooms.
     expect(own(new Map<string, unknown>([['interactables.json', shippedJson]]))).toEqual([]);
+  });
+});
+
+describe('the Take over the API (docs/design/inventory.md "Pickups")', () => {
+  it('takes exactly { pickupId }, a kebab-case id no longer than a definition may have', () => {
+    expect(isPickupTakeRequest({ pickupId: 'glowing-shell' })).toBe(true);
+    expect(isPickupTakeRequest({ pickupId: 'a'.repeat(MAX_INTERACTABLE_ID_LENGTH) })).toBe(true);
+    for (const body of [
+      null,
+      'glowing-shell',
+      [],
+      {},
+      { pickupId: 7 },
+      { pickupId: '' },
+      { pickupId: 'Glowing Shell' },
+      { pickupId: 'glowing_shell' },
+      { pickupId: '-shell' },
+      { pickupId: 'a'.repeat(MAX_INTERACTABLE_ID_LENGTH + 1) },
+      { pickupId: 'glowing-shell', itemId: 'sealed-gin' },
+      { pickupId: 'glowing-shell', quantity: 2 },
+      { id: 'glowing-shell' },
+    ])
+      expect(isPickupTakeRequest(body), JSON.stringify(body)).toBe(false);
+  });
+
+  it('guards the answers', () => {
+    const inventory = { purse: [], pack: [{ itemId: 'ration', quantity: 1 }], store: [], baskets: {}, slots: [null, null] };
+    const answer = { pickupId: 'found-ration', itemId: 'ration', quantity: 1, gone: true, inventory };
+    expect(isPickupTakeResponse(answer)).toBe(true);
+    expect(isPickupTakeResponse({ ...answer, quantity: 0 })).toBe(false);
+    expect(isPickupTakeResponse({ ...answer, gone: 'yes' })).toBe(false);
+    expect(isPickupTakeResponse({ ...answer, inventory: {} })).toBe(false);
+    expect(isPickupTakeResponse({ ...answer, extra: 1 })).toBe(false);
+    expect(isPickupsResponse({ gone: [] })).toBe(true);
+    expect(isPickupsResponse({ gone: ['glowing-shell'] })).toBe(true);
+    expect(isPickupsResponse({ gone: [3] })).toBe(false);
+    expect(isPickupsResponse({ gone: [], taken: [] })).toBe(false);
+    expect(isPickupsResponse({})).toBe(false);
+  });
+});
+
+describe("the Glowing Shell's rows, ready to ship (#262; fixtures/glowing-shell.json)", () => {
+  const ready = JSON.parse(readFileSync(new URL('./fixtures/glowing-shell.json', import.meta.url), 'utf8')) as {
+    item: Record<string, unknown>;
+    definition: Record<string, unknown>;
+    placement: Record<string, unknown>;
+  };
+
+  it("carries LORE's words word for word (#358) and GAME DESIGN's fields (#357)", () => {
+    expect(ready.item).toEqual({
+      id: 'glowing-shell',
+      name: 'Glowing Shell',
+      plural: 'glowing shells',
+      kind: 'lore',
+      stackLimit: 1,
+      from: 'the second cave; Husks, whole',
+      description: "Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole.",
+    });
+    expect(ready.definition).toEqual({
+      id: 'glowing-shell',
+      type: 'pickup',
+      tooltip: { who: 'tooltip', text: 'Glowing Shell: A shell that is all light and no hunger. Slow to anger. The Wet House pays double for one unbroken.' },
+      itemId: 'glowing-shell',
+      quantity: 1,
+      claim: 'one-per-player',
+    });
+    expect(ready.placement).toEqual({ template: 'Shell Gallery', id: 'glowing-shell', col: 16, row: 6 });
+  });
+
+  it('passes the item check and the interactables check against the shipped items and rooms', () => {
+    const items = validateItemsData({ items: [...(JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8')) as { items: unknown[] }).items, ready.item] });
+    expect(items.ok ? [] : items.problems).toEqual([]);
+    if (!items.ok) return;
+    expect(items.items.at(-1)).toMatchObject({ id: 'glowing-shell', kind: 'lore', stackLimit: 1, skill: null, kit: null });
+    const refs = { items: items.items, rooms: roomTemplates };
+    const file = { clearTiles: INTERACTABLES.clearTiles, packFull: INTERACTABLES.packFull, definitions: [ready.definition], placements: [ready.placement] };
+    expect(problemsOf(file, refs)).toEqual([]);
+    const checked = validateInteractablesData(file, refs);
+    expect(checked.ok && pickupDef('glowing-shell', checked.data)).toMatchObject({ itemId: 'glowing-shell', quantity: 1, claim: 'one-per-player' });
+    // Defined and not placed is a file that passes too: the definition can ship before ticket #360 is answered.
+    expect(problemsOf({ ...file, placements: [] }, refs)).toEqual([]);
+  });
+
+  it('is not shipped yet: the item waits for its icon, the definition for the item', () => {
+    // When this fails because the Shell shipped, the fixture has done its work: delete it and this block.
+    expect(ITEMS.some((item) => item.id === 'glowing-shell')).toBe(false);
+    expect(pickupDef('glowing-shell')).toBeUndefined();
   });
 });
