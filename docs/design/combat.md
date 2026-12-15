@@ -276,7 +276,7 @@ is because only Husks exist so far.
     Husk was last hit, unless it was broken (0 stays 0). The outer layer never regrows. Both
     layers show as their own poise bar.
 - **Fair telegraphs.** Every Husk attack has a wind-up (its `attack.startupMs`) shown in the
-  telegraph color, with a ground decal: the Peeling's dotted lunge line, the Nutshell's slam
+  telegraph color, with a ground decal: the Peeling's solid lunge line, the Nutshell's slam
   circle filling in. Attacks only track the player for the first `trackMs` of the wind-up, then
   lock (the flash turns solid). If you see it, you can dodge it.
 - **Player hit:**
