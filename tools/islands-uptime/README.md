@@ -3,13 +3,18 @@
 The staging uptime check that runs on David's home server (decision of 2026-12-11, ticket #184: no
 hosted uptime service). Once a minute it asks staging's `/health`; every 10th minute it reads the
 disks. It messages the phone on a change of state (down, still down, recovered, disk warning, disk
-unreadable) and once a day as a heartbeat, never once per failed check.
+unreadable, disk no longer watched) and once a day as a heartbeat, never once per failed check.
 
 A disk that cannot be read (a `DISK_PATHS` entry `df` does not answer for, or a `VPS_DISK_CMD` that
 fails, times out or prints anything but one number 0 to 100) is a state of its own per disk: the
 read is logged, `Disk unreadable` goes out after 3 failed reads in a row, `Disk still unreadable`
 every `DISK_REMIND_SECS`, `Disk readable again` at the first good read. A failed read is not an
 exit 1 (an undelivered message is), and the disk's full-disk state is left as it was.
+
+A disk that is no longer watched (its path was taken out of `DISK_PATHS`, or `VPS_DISK_CMD` was
+unset) loses its state files at the next disk read. If a warning was open on it, the phone gets
+`Disk no longer watched` once, naming the state file (`disk-home-_var`, `disk-unreadable-vps`),
+and the file goes only once that message was delivered.
 
 **The runbook is `docs/design-book/operations.md` → Monitoring**: what "down" means, the messages,
 the env file's keys, how to install and how to test it on the machine. This folder only holds the

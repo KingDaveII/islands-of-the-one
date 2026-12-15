@@ -311,10 +311,35 @@ unreadable_track() { # NAME LABEL BAD(0|1)
     "Disk unreadable" "Disk still unreadable" "Disk readable again" \
     "$2: cannot read the disk use" "$2: readable again (was unreadable for @DUR@)"
 }
+# A disk that is no longer watched (its path left DISK_PATHS, or VPS_DISK_CMD was unset) would keep
+# its state file for ever, and a warning that was open would never be closed. Its files are removed
+# here; if one of them says "down", the phone is told once that the warning is closed without a
+# reading, and the file goes only once that message was delivered (else the next disk read tries
+# again). The message names the state file, never a path: the file's name is all that is left of it.
+drop_unwatched() {
+  local f name
+  [ "$DRY" = 1 ] && return 0
+  for f in "$STATE_DIR"/disk-*; do
+    [ -f "$f" ] || continue
+    name=${f##*/}
+    case $name in *.tmp) continue ;; esac
+    [ -n "${watched[$name]:-}" ] && continue
+    get "$name"
+    if [ "$S_status" = down ] &&
+      ! notify "Disk no longer watched" "$name: its warning is closed without a new reading (it was open for $(dur $((NOW > S_since ? NOW - S_since : 0))))"; then
+      RC=1
+      continue
+    fi
+    rm -f -- "$f" || RC=1
+  done
+}
 if [ "$FORCE_DISKS" = 1 ] || [ $((MINUTE % 10)) -eq 0 ]; then
+  declare -A watched=()
   read -r -a disk_paths <<<"$DISK_PATHS"
   for p in "${disk_paths[@]}"; do
     key=${p//[^a-zA-Z0-9]/_}
+    watched[disk-home-$key]=1
+    watched[disk-unreadable-home-$key]=1
     pct=$(timeout 10 df --output=pcent -- "$p" 2>/dev/null 9>&- | tail -n 1 | read_pct)
     if [ -n "$pct" ]; then
       unreadable_track "disk-unreadable-home-$key" "home server $p" 0
@@ -327,6 +352,8 @@ if [ "$FORCE_DISKS" = 1 ] || [ $((MINUTE % 10)) -eq 0 ]; then
     fi
   done
   if [ -n "${VPS_DISK_CMD:-}" ]; then
+    watched[disk-vps]=1
+    watched[disk-unreadable-vps]=1
     # The command is David's (the env file); it gets a time limit so it can never hold the lock.
     pct=$(timeout "$VPS_DISK_TIMEOUT" bash -c "$VPS_DISK_CMD" 2>/dev/null 9>&- </dev/null | read_pct)
     if [ -n "$pct" ]; then
@@ -337,6 +364,7 @@ if [ "$FORCE_DISKS" = 1 ] || [ $((MINUTE % 10)) -eq 0 ]; then
       unreadable_track disk-unreadable-vps "VPS" 1
     fi
   fi
+  drop_unwatched
 fi
 
 # ---- daily heartbeat: if the check itself dies, the missing message is the sign ----
