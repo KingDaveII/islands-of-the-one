@@ -9,6 +9,9 @@
  *   second line names "< > encounter" only with the picker on; on the pad the first line reads Left/Right as
  *   "encounter" with the picker on and as "items" with it off. The script reads the lines' words and fails unless
  *   they say so.
+ * - **The widest panel** (`start-pad-left-stick-picker-<on|off>.png`, #375): the pad's "Left-stick aim" preset has
+ *   the longest first line. Every start shot fails unless the panel keeps 4 UI px of floor from the blade of the
+ *   Kindled on the shore (docs/design/readability.md section 5).
  * - **The arrows** (picker on): the Right arrow steps the ENCOUNTER row, the Left arrow steps it back, and no run
  *   starts. With the picker off they change nothing.
  * - **A refused start** (picker on; `start-refused.png`): the start names an encounter the server's tuning has not,
@@ -79,11 +82,24 @@ const start = () =>
       panel: [Math.min(...s.hintRows.map((r) => r.container.x)) - 6, Math.max(...s.hintRows.map((r) => r.container.x + r.width)) + 6],
     };
   });
-/** The hint panel stays on the screen and clear of the Kindled on the shore (16 px wide, centred on x 60). */
+/**
+ * The hint panel stays on the screen and keeps ART's 4 UI px of floor from the blade of the Kindled on the shore
+ * (#375, docs/design/readability.md section 5). Where the Kindled stands and how far its blade reaches are the
+ * client's own numbers, read from its source.
+ */
+const startHints = readFileSync(join(ROOT, 'apps/client/src/render/startHints.ts'), 'utf8');
+const constant = (name) => {
+  const m = new RegExp(`export const ${name} = (\\d+);`).exec(startHints);
+  if (!m) throw new Error(`no ${name} in apps/client/src/render/startHints.ts`);
+  return Number(m[1]);
+};
+const BLADE_END = constant('START_KINDLED_X') + constant('KINDLED_BLADE_REACH_EAST');
+const CLEARANCE = constant('START_BLADE_CLEARANCE');
 const fits = (s) => {
   const [left, right] = s.panel;
-  if (left < 70 || right > 480) throw new Error(`the hint panel spans x ${left}..${right} of 480: it leaves the screen or covers the Kindled (x 52..68)`);
-  console.log(`  the hint panel spans x ${left}..${right} of 480`);
+  if (right > 478) throw new Error(`the hint panel spans x ${left}..${right} of 480: it leaves the screen`);
+  if (left - BLADE_END < CLEARANCE) throw new Error(`the hint panel starts at x ${left}, ${left - BLADE_END} px from the Kindled's blade (it ends before x ${BLADE_END}); the rule is ${CLEARANCE}`);
+  console.log(`  the hint panel spans x ${left}..${right} of 480, ${left - BLADE_END} px from the blade`);
 };
 
 const PAD = () => {
@@ -148,6 +164,7 @@ async function walkTo(x, y) {
   });
   await sleep(200);
 }
+const controls = JSON.parse(readFileSync(join(ROOT, 'packages/shared/data/controls.json'), 'utf8'));
 const layout = JSON.parse(readFileSync(join(ROOT, 'packages/shared/data/holding.json'), 'utf8')).layouts[0];
 const use = layout.stations.find((s) => s.id === 'writ-post').parts[0].interact;
 const postUse = { x: (use.col + 0.5) * 16, y: (use.row + 0.5) * 16 };
@@ -218,6 +235,32 @@ try {
   fits(s);
   await shot(`start-pad-picker-${tag}`);
   await padOff();
+
+  // The widest panel the screen has (#375): the pad's "Left-stick aim" preset, chosen as the controls screen
+  // remembers it. The Kindled's place is set by this one.
+  const PRESET_KEY = 'iot.controls.preset';
+  const reopen = async () => {
+    await page.reload();
+    await waitFor(() => window.__iot?.game.scene.isActive('start'), 'the start screen');
+    await page.evaluate(() => window.__iot.encounterPicker());
+    await waitFor((on) => (window.__iot.game.scene.getScene('start').encounter !== null) === on, 'the ENCOUNTER row as the picker says', picker);
+  };
+  await page.evaluate((key) => localStorage.setItem(key, 'left-stick'), PRESET_KEY);
+  await reopen();
+  await page.evaluate(PAD);
+  await frames();
+  await padTap(12);
+  s = await start();
+  if (s.device !== 'gamepad') throw new Error(`the device is ${s.device}, expected the pad`);
+  if (!s.lines[0].startsWith('Left-stick aim:')) throw new Error(`the pad's first hint line is not the Left-stick aim preset's: ${s.lines[0]}`);
+  console.log(`  pad, Left-stick aim: ${s.lines[0]}`);
+  fits(s);
+  await shot(`start-pad-left-stick-picker-${tag}`);
+  await padOff();
+  await page.evaluate((key) => localStorage.removeItem(key), PRESET_KEY);
+  await reopen();
+  // START RUN by press is guarded for `ui.startGuardMs` after the screen opens (#310): wait it out.
+  await sleep(controls.ui.startGuardMs + 200);
   await page.keyboard.press('Shift');
   await frames();
 
