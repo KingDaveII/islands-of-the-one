@@ -76,7 +76,8 @@
         "max_tasks": 30,
         "pixellab_cap": 586,
         "roles": ["art-director"]
-      }
+      },
+      { "date": "2026-12-15", "at": "05:00", "preset": "normal", "models": { "producer": "fable" } }
     ],
     "changed": [],
     "max_unreviewed": 7
