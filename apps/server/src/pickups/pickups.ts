@@ -12,10 +12,12 @@ import {
   type PickupTakeResponse,
   type Place,
 } from '@iot/shared';
+import { encounterOf } from '@iot/sim';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../db/client.js';
 import { kindled, pickupClaims, pickupPools, runs } from '../db/schema.js';
 import type { ApplyError, Inventory } from '../inventory/index.js';
+import { knownEncounter, tuningFor } from '../runs/runs.js';
 
 /**
  * Pickups (docs/design/inventory.md "Pickups"; Game design -> Interactables,
@@ -34,8 +36,8 @@ import type { ApplyError, Inventory } from '../inventory/index.js';
  *
  * **Where the Kindled is.** The only place a pickup can stand today is a
  * room template, and the only time a Kindled is in one is a run. So a Take
- * needs an open run of the Kindled whose rooms include a room the definition
- * is placed in; a definition placed nowhere can't be taken. The server does
+ * needs an open run of the Kindled whose rooms (`roomsPlayed`) include a room
+ * the definition is placed in; a definition placed nowhere can't be taken. The server does
  * not know where in the room the player stands when the press comes (a run
  * is replayed only at its end), so the cell and Calm are the client's to
  * hold to; what a false press can gain is bounded by the claim.
@@ -88,9 +90,21 @@ function placeOf(itemId: string): Place {
   return itemDef(itemId)?.kind === 'currency' ? 'purse' : 'pack';
 }
 
-/** Whether `def` stands in a room of a run that plays `rooms` (null: every template of rooms.json). */
-export function placedIn(def: PickupDef, rooms: readonly string[] | null, data: InteractablesData): boolean {
-  const played = rooms ?? roomTemplates.map((t) => t.name);
+/**
+ * The room templates a run can be in, by name. An encounter that names a template for every one of its rooms plays
+ * those and no other (`createRun`), whatever `rooms` says; one with a room that names none draws that room from the
+ * run's templates (`rooms`; null: every template of rooms.json), so any of them may come. An encounter the server no
+ * longer has plays nothing.
+ */
+export function roomsPlayed(run: { rooms: readonly string[] | null; encounter: string | null }): string[] {
+  if (!knownEncounter(run.encounter)) return [];
+  const named = encounterOf(tuningFor(run.encounter)).rooms.map((r) => r.template);
+  if (named.every((name) => name !== undefined)) return [...new Set(named)];
+  return run.rooms ? [...run.rooms] : roomTemplates.map((t) => t.name);
+}
+
+/** Whether `def` stands in a room of a run that plays the templates `played` (`roomsPlayed`). */
+export function placedIn(def: PickupDef, played: readonly string[], data: InteractablesData): boolean {
   return data.placements.some((p) => p.id === def.id && played.includes(p.template));
 }
 
@@ -110,11 +124,11 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
     const [k] = await tx.select({ id: kindled.id }).from(kindled).where(eq(kindled.id, kindledId)).for('no key update');
     if (!k) return { ok: false, error: 'unknown-kindled', message: 'No such Kindled.' };
     const [run] = await tx
-      .select({ rooms: runs.rooms })
+      .select({ rooms: runs.rooms, encounter: runs.encounter })
       .from(runs)
       .where(and(eq(runs.kindledId, k.id), isNull(runs.endedAt)))
       .limit(1);
-    if (!run || !placedIn(def, run.rooms, data)) return noPickup;
+    if (!run || !placedIn(def, roomsPlayed(run), data)) return noPickup;
 
     // The claim. A counted pickup's counter is raised here and rolled back with the transaction if the grant is refused.
     const limit = poolLimit(def);
