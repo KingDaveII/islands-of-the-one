@@ -87,9 +87,10 @@ and is ok only while that answers (#362):
   server's uptime check (10 s). A database that hangs reads as a 503 to each, not as their timeout.
 - **One query at a time.** While a health query has not settled, later requests wait on that same
   query (each for its own 2 s) and start no other, however often the route is asked.
-- **A query that never settles is abandoned.** The pool has no connect or query timeout yet (#382),
-  so a `select 1` stuck on a half-open connection neither answers nor fails for minutes. Once a
-  health query is three timeouts old (`HEALTH_DB_ABANDON_TIMEOUTS`, 6 s) the next request stops
+- **A query that never settles is abandoned.** The pool's timeouts (below) end a health query that
+  cannot get a connection (5 s) and one the database is slow to answer (15 s), but not one stuck on
+  a half-open connection, which can stay unsettled until the socket's own error. So once a health
+  query is three timeouts old (`HEALTH_DB_ABANDON_TIMEOUTS`, 6 s) the next request stops
   waiting on it and starts a fresh one. An abandoned query cannot be cancelled and keeps its
   connection until it settles, so at most three are unsettled at once (`HEALTH_DB_MAX_PINGS`: the
   one waited on and two abandoned). The worst case: a database that hangs costs the route three
@@ -108,6 +109,43 @@ and is ok only while that answers (#362):
   gets through; no restart of the server is needed. Where a health query was left stuck when the
   database came back, that first query is the one started after it is abandoned: up to 6 s of 503
   after the stuck query began, then 200 on the next request.
+
+## While the database is away
+
+What a request does when Postgres does not answer (#382). The numbers are constants in
+`apps/server/src/db/client.ts`; PGlite (dev, the tests, the smoke) is in the process and has none.
+
+| The database…                                         | A request's query…                                          | After                                  |
+| ----------------------------------------------------- | ----------------------------------------------------------- | -------------------------------------- |
+| refuses connections (stopped)                         | fails at once                                               | milliseconds                           |
+| accepts no connection (hung, starting, unreachable)   | fails with the pool's connect timeout                       | 5 s (`DB_CONNECT_TIMEOUT_MS`)          |
+| has every pooled connection busy (10)                 | waits for a free one, then fails the same way               | 5 s                                    |
+| runs a statement too long, or leaves it on a lock     | is cancelled by Postgres (`statement_timeout`, SQLSTATE 57014) | 15 s (`DB_STATEMENT_TIMEOUT_MS`)    |
+| is gone without closing (a half-open connection)      | fails with the socket's error once TCP keepalive finds out  | about 20 s (`DB_KEEPALIVE_IDLE_MS` 10 s, then 10 probes a second apart) |
+
+- **What the client gets.** Every one of these is an ordinary thrown error: the API answers `500`
+  `internal`, "Something went wrong." (the error handler in `apps/server/src/api/routes.ts`), which
+  the client already shows like any other refusal. The body never carries the error's text, a
+  host or an address; the error goes to the server's log. `/health` answers its 503 as above.
+  Nothing is retried by the server; the player's next press is the retry.
+- **Nothing is half done.** A statement that fails or is cancelled inside a transaction rolls the
+  whole transaction back, as after any error, so `inventory.apply` either wrote everything or
+  nothing.
+- **Why `statement_timeout` and not pg's `query_timeout`.** The client-side `query_timeout` rejects
+  the query but leaves it running on its connection; under Drizzle's `transaction` the `rollback`
+  that follows times out the same way and is never sent, and the connection goes back to the pool
+  inside the open transaction, where the next request's `commit` would also commit the half that
+  was reported as failed. `statement_timeout` is the database's own: the statement really ends and
+  the rollback goes through (both held by `apps/server/test/db-timeouts.postgres.test.ts`).
+- **What is left.** A query whose bytes were never acknowledged at all (the network dropped under
+  it) is not covered by keepalive; it ends with the system's TCP retransmission limit, minutes
+  later. Its connection is lost to the pool until then, and other requests get the connect timeout
+  if all ten go that way.
+- **Migrations** run on a connection of their own with the connect timeout and no statement timeout
+  (`migrate()`), so a long migration is not cancelled, and a server started against a database
+  that accepts no connections exits with an error after 5 s instead of waiting.
+- **Rooms.** No room reads the database today (the test room has no account); one that does will
+  fail the same way and with the same timeouts.
 
 ## The session cookie
 

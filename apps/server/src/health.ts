@@ -38,8 +38,9 @@ export interface DbProbeOptions {
  * One ping at a time: while one has not settled, later probes wait on that same ping (each for
  * its own `timeoutMs`) instead of starting another, so asking often costs nothing more.
  *
- * A ping that never settles (a query stuck on a half-open connection; the pool has no timeouts of
- * its own, #382) is abandoned once it is `abandonAfterMs` old: the next probe starts a fresh ping,
+ * A ping that never settles in time (a query stuck on a half-open connection, which the pool's own
+ * timeouts in `db/client.ts` end only once TCP keepalive finds out, #382) is abandoned once it is
+ * `abandonAfterMs` old: the next probe starts a fresh ping,
  * which a database that is back answers at once. The abandoned ping cannot be cancelled and keeps
  * its connection until it settles, so at most `maxPings` are ever unsettled: a database that hangs
  * holds that many pooled connections for the health route, one more per `abandonAfterMs` at the
