@@ -17,8 +17,8 @@ import { PipelineError } from './errors.js';
  * ART's hand-drawn sheets: the Python scripts under art/clean/ that draw a sheet, frames or a review
  * image themselves (field-ground's ground.py, the icon sheets' icons.py, …). CI has no Pillow, so
  * `pnpm art:check` cannot rerun them; instead `pnpm art:pin` reruns them where Python is (traced by
- * py/trace.py) and pins, per script, the hash of every repo file it read (itself and its imports
- * included) and wrote. The check compares those hashes with the files: a script changed without
+ * py/trace.py) and pins, per script, the hash of every repo file it read (itself and every module it
+ * imported, taken from Python's loaded modules, so a cached .pyc cannot hide one; #430) and wrote. The check compares those hashes with the files: a script changed without
  * rerunning it, an input changed under it, or a drawn file edited by hand all fail `pnpm check`.
  *
  * A JSON input the scripts use only part of (items.json for its ids, palette.json for its tokens) is
@@ -129,8 +129,11 @@ export function pinnedHash(path: string, bytes: Buffer, lock: HandDrawnLock): st
   }
 }
 
-/** Folders a walk never enters: caches, installed packages, build output, git's own files. */
-const NOT_WALKED = new Set(['__pycache__', 'node_modules', 'dist', '.git']);
+/** Caches and installed packages (npm's, and Python's in a virtualenv inside the repo): never a script's input. */
+const NOT_PINNED = ['__pycache__', 'node_modules', 'site-packages', '.venv', 'venv'];
+
+/** Folders a walk never enters: those, build output, git's own files. */
+const NOT_WALKED = new Set([...NOT_PINNED, 'dist', '.git']);
 
 /**
  * Every .py under art/clean/ and under `roots` (a folder, or one .py file), repo-relative, sorted, each
@@ -368,8 +371,9 @@ export function runOrder(scripts: string[], traces: Record<string, PinnedScript>
 }
 
 /**
- * `scripts` plus the pinned scripts that read what they write or write a file they also write,
- * transitively. Two scripts that patch the same file in place (the controller glyphs' `key_r.py` and
+ * `scripts` plus the pinned scripts that read what they write, import one of them (a pinned script can
+ * be another's helper: the concept sheets import each other, the Glowing Shell's board imports
+ * icons.py; #430) or write a file they also write, transitively. Two scripts that patch the same file in place (the controller glyphs' `key_r.py` and
  * `touchpad.py`) pin its final hash, and a script's trace drops a file it both reads and writes, so
  * without the second rule re-pinning one would leave the other's pin stale.
  */
@@ -380,7 +384,7 @@ export function withDependents(scripts: string[], lock: HandDrawnLock): string[]
     grew = false;
     const written = new Set([...out].flatMap((s) => Object.keys(lock.scripts[s]?.writes ?? {})));
     const touches = (pin: PinnedScript) =>
-      Object.keys(pin.reads).some((r) => written.has(r)) ||
+      Object.keys(pin.reads).some((r) => written.has(r) || out.has(r)) ||
       Object.keys(pin.writes).some((w) => written.has(w));
     for (const [s, pin] of Object.entries(lock.scripts)) {
       if (!out.has(s) && touches(pin)) {
@@ -480,7 +484,11 @@ function trace(
   }
 }
 
-/** Keeps the repo files of a trace (no stdlib, no site-packages, no caches) as repo-relative paths. */
+/**
+ * Keeps the repo files of a trace as repo-relative paths: no stdlib, and nothing under a cache or an installed
+ * package's folder (the tracer reports every loaded module's source, so a virtualenv inside the repo would
+ * otherwise get all of Pillow pinned).
+ */
 function inRepo(root: string, paths: string[]): string[] {
   return paths
     .map((p) => toPosix(relative(root, p)))
@@ -488,8 +496,10 @@ function inRepo(root: string, paths: string[]): string[] {
       (p) =>
         !p.startsWith('..') &&
         !p.startsWith('/') &&
-        !p.includes('__pycache__') &&
-        !p.includes('node_modules/'),
+        !p
+          .split('/')
+          .slice(0, -1)
+          .some((part) => NOT_PINNED.includes(part)),
     )
     .filter(
       (p) => p !== HAND_DRAWN_LOCK && existsSync(join(root, p)) && statSync(join(root, p)).isFile(),

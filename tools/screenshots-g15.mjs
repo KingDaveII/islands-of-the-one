@@ -329,10 +329,11 @@ async function fight(page, seed = 7) {
     [FIGHT_SHOT, null],
     [FIGHT_ON, 'a Husk hurt and the Kindled solid'],
   ]) {
-    await page.evaluate((seed) => window.__iot.startRun(seed), seed);
+    // The autopilot goes in with the start (`startRun`'s `playtest`, #346), so it plays from tick 0 and the run is
+    // the same every time; turned on after the start it took over a few ticks in, a different few each time (#384).
+    await page.evaluate((seed) => window.__iot.startRun(seed, undefined, undefined, undefined, { autopilot: {} }), seed);
     await waitScene(page, 'game');
     await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, { timeout: 10000 });
-    await page.evaluate(() => window.__iot.setAutopilot({}));
     if (await freezeWhen(page, moment, 60000)) {
       if (what) console.log(`  the fight shot's own moment never showed in a frame: frozen at ${what} instead`);
       return true;

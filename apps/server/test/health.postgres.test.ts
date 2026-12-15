@@ -55,6 +55,10 @@ describe.runIf(url)('GET /health on Postgres', () => {
     expect((await get()).statusCode).toBe(200);
     // Another session ends every other backend on this database that is idle: the pool's connections, not the
     // advisory lock's (it is named, and spared), as a restart of Postgres would.
+    // The lost connections are noted where the handle is told to (the server's logger; here a list), with the
+    // error's code and nothing else (#384).
+    const noted: string[] = [];
+    db.handle.logTo((message) => noted.push(message));
     const admin = new pg.Client({ connectionString: url });
     await admin.connect();
     try {
@@ -68,6 +72,8 @@ describe.runIf(url)('GET /health on Postgres', () => {
     }
     // Let the dropped sockets reach the pool: without a listener for its 'error' event this would end the test run.
     await new Promise((r) => setTimeout(r, 200));
+    expect(noted.length).toBeGreaterThan(0);
+    for (const line of noted) expect(line).toMatch(/^db: an idle connection was lost \([A-Za-z0-9]+\)$/);
     const res = await get();
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ status: 'ok', db: 'postgres' });

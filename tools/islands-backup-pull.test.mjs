@@ -680,6 +680,59 @@ describe.skipIf(CAN !== 'run')('islands-backup-pull', { timeout: 60_000 }, () =>
     expectSumsConsistent();
   });
 
+  it('a SHA256SUMS that cannot be written is a problem, said once; nothing is pruned without it (#363)', async () => {
+    // Its temporary file's name is taken by a folder: the write fails for any user, root too.
+    const names = [9, 10, 11, 12, 13].map((d) => dumpName(2026, 12, d));
+    seed(names);
+    mkdirSync(join(dest, 'SHA256SUMS.tmp'));
+    const first = await run(NOW);
+    expect(first.stdout).toContain('problem: could not write SHA256SUMS');
+    expect(messages()).toEqual(['Backup problem: could not write SHA256SUMS']);
+    expect(existsSync(join(dest, 'SHA256SUMS'))).toBe(false);
+    // The next hour it is still so, and still one message.
+    await run(NOW + HOUR);
+    expect(messages()).toHaveLength(1);
+
+    // Writable again: the checksums are recorded and the problem ends.
+    rmSync(join(dest, 'SHA256SUMS.tmp'), { recursive: true });
+    expect((await run(NOW + 2 * HOUR)).code).toBe(0);
+    expectSumsConsistent();
+    expect(messages()).toHaveLength(2);
+    expect(messages()[1]).not.toContain('could not write');
+
+    // Pruning rewrites the file before it deletes a copy: when that write fails no copy is deleted.
+    mkdirSync(join(dest, 'SHA256SUMS.tmp'));
+    env({ KEEP_RECENT: 1, KEEP_MONTHS: 0 });
+    const pruning = await run(NOW + 3 * HOUR);
+    expect(pruning.stdout).toContain('problem: could not write SHA256SUMS');
+    expect(stored()).toEqual(names);
+    expectSumsConsistent();
+    rmSync(join(dest, 'SHA256SUMS.tmp'), { recursive: true });
+    await run(NOW + 4 * HOUR);
+    expect(stored()).toEqual([names[4]]);
+    expectSumsConsistent();
+  });
+
+  it('a damaged list that cannot be written is a problem beside the damage, and the damage is still found each run (#363)', async () => {
+    seed(NAMES);
+    await run(DAY0, [], AGELESS);
+    expectSumsConsistent();
+    writeFileSync(join(dest, NAMES[1]), goodDump('changed on disk'));
+    mkdirSync(join(state, 'damaged.tmp'));
+    const r = await run(DAY0 + HOUR, ['--recheck'], AGELESS);
+    expect(r.stdout).toContain('problem: could not write the damaged list');
+    expect(messages()).toEqual([
+      `Backup problem: the stored copy ${NAMES[1]} no longer matches its checksum; could not write the damaged list`,
+    ]);
+    expect(existsSync(join(state, 'damaged'))).toBe(false);
+
+    // Writable again: the list is kept, and only the damage is left to say.
+    rmSync(join(state, 'damaged.tmp'), { recursive: true });
+    const next = await run(DAY0 + 2 * HOUR, ['--recheck'], AGELESS);
+    expect(next.stdout).not.toContain('could not write');
+    expect(readFileSync(join(state, 'damaged'), 'utf8')).toBe(`${NAMES[1]}\n`);
+  });
+
   it('skips a dump dated in the future or with an impossible date', async () => {
     offer(D13);
     offer(dumpName(2027, 6, 1));

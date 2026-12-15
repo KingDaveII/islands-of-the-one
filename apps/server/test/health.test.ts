@@ -42,6 +42,8 @@ describe('GET /health when the database does not answer', () => {
   /** What the next pings do; the real PGlite ping unless a test says otherwise. */
   let ping: () => Promise<void>;
   let pings = 0;
+  /** Where the app told the database to put its notes. */
+  let logsTo: ((message: string) => void) | null = null;
 
   beforeAll(async () => {
     db = await createDb();
@@ -49,6 +51,9 @@ describe('GET /health when the database does not answer', () => {
     ping = () => db.ping();
     const watched: DbHandle = {
       ...db,
+      logTo: (to) => {
+        logsTo = to;
+      },
       ping: () => {
         pings += 1;
         return ping();
@@ -63,6 +68,12 @@ describe('GET /health when the database does not answer', () => {
   });
 
   const get = () => app.http.inject({ method: 'GET', url: '/health' });
+
+  it("points the database's notes at the server's log (#384)", () => {
+    // A lost pooled connection is logged by the app's logger, not by console.error; saying one throws nothing.
+    expect(logsTo).toBeTypeOf('function');
+    expect(() => logsTo?.('db: an idle connection was lost (57P01)')).not.toThrow();
+  });
 
   it('asks the database on every request', async () => {
     const before = pings;

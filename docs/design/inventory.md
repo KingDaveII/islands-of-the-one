@@ -351,7 +351,9 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   another type) is `no-pickup`. Neither writes anything.
 - **Where the Kindled is.** A pickup stands in a room template, and a Kindled is in one only during a run. So a Take
   needs an open run of the Kindled (started, not ended or abandoned) whose rooms include a room the definition is
-  placed in (`placedIn`; a run plays every template unless a playtest named some). No open run, a run without that
+  placed in (`roomsPlayed`, `placedIn`: an encounter that names a template for every one of its rooms plays those and
+  no other; any other encounter may draw any template of the run's, which is every template unless a playtest named
+  some). No open run, a run without that
   room, or a definition placed nowhere: `no-pickup`. **Not checked:** where in the room the player stands and whether
   the room is Calm when the press comes. The run is client-simulated and replayed only at its end, so at the press the
   server has no position; the prompt's reach and Calm are the client's to hold to. What a false press can gain is
@@ -363,7 +365,8 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
     It leaves only the taker's world; another Kindled takes their own.
   - `first-come` and `shared-pool`: one counter of `pickup_pools` per definition and **world** (`pickup_id`, `world`,
     `taken`), stopping at 1 or at the definition's `pool` (`poolLimit`). It is raised in one statement (`INSERT … ON
-    CONFLICT DO UPDATE … WHERE taken < limit`), so racing presses count one at a time. Every Kindled shares one world
+    CONFLICT DO UPDATE … WHERE taken < limit`), so racing presses count one at a time (held on a real Postgres by
+    `pickups.postgres.test.ts`; PGlite has one connection and nothing races on it). Every Kindled shares one world
     today, so the world is the Telling's id (`PickupsOptions.world`): a `first-come` thing is taken once per Telling
     by whoever is first. A shared space with worlds of its own (a party's Shard) passes its own key. No shipped
     definition uses these two claims yet.

@@ -23,7 +23,7 @@ import { createApp, type App } from '../src/app.js';
 import { createDb, type DbHandle } from '../src/db/client.js';
 import { accounts, kindled, pickupClaims, pickupPools } from '../src/db/schema.js';
 import { createInventory, type Inventory, type LedgerEntry } from '../src/inventory/index.js';
-import { createPickups, pickupPoolRef, pickupRef, placedIn, poolLimit } from '../src/pickups/pickups.js';
+import { createPickups, pickupPoolRef, pickupRef, placedIn, poolLimit, roomsPlayed } from '../src/pickups/pickups.js';
 
 /**
  * The first Pickup's server path on in-memory PGlite (docs/design/inventory.md
@@ -112,8 +112,8 @@ async function player(run: boolean | string[] = true): Promise<{ cookie: string;
   return { cookie, kindledId: row.id };
 }
 
-async function startRun(cookie: string, rooms?: string[]): Promise<string> {
-  const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 3, weapon: 'hookblade', ...(rooms ? { rooms } : {}) } });
+async function startRun(cookie: string, rooms?: string[], encounter?: string): Promise<string> {
+  const res = await call(ApiRoute.RunStart, cookie, { body: { seed: 3, weapon: 'hookblade', ...(rooms ? { rooms } : {}), ...(encounter ? { encounter } : {}) } });
   const json: unknown = res.json();
   if (res.statusCode !== 200 || !isRunStartResponse(json)) throw new Error(`run start: ${res.statusCode} ${res.body}`);
   return json.runId;
@@ -158,6 +158,7 @@ beforeAll(async () => {
     db: handle,
     now: () => NOW,
     playtestRuns: true,
+    encounterPicker: true,
     rateLimit: { login: open, register: open, runStart: open, pickupTake: open },
     interactables: DATA,
   });
@@ -283,6 +284,20 @@ describe('a Take', () => {
     expect(await taken(all.cookie, 'hollow-find')).toMatchObject({ itemId: 'ration' });
   });
 
+  it('an encounter that names all its rooms plays only those, though the run lists none (#384)', async () => {
+    // unwritten-test is fought in the Core Ring and the Spill: nothing of the Shell Gallery or the Narrow Hollow is in it.
+    const { cookie, kindledId } = await player(false);
+    await startRun(cookie, undefined, 'unwritten-test');
+    for (const pickupId of ['found-ration', 'hollow-find', 'lone-sliver']) {
+      const res = await take(cookie, pickupId);
+      expect(res.statusCode, pickupId).toBe(404);
+      expect(res.json()).toMatchObject({ error: 'no-pickup' });
+    }
+    expect(await pickupRows(kindledId)).toEqual([]);
+    expect(await claimsOf(kindledId)).toEqual([]);
+    expect(await poolOf('lone-sliver')).toBe(0);
+  });
+
   it('needs a session and a Kindled', async () => {
     expect((await take('', 'found-ration')).statusCode).toBe(401);
     expect((await call(ApiRoute.Pickups, '', { method: 'GET' })).statusCode).toBe(401);
@@ -369,10 +384,18 @@ describe('the pickups module', () => {
     expect(poolLimit(def('found-ration'))).toBeNull();
     expect(poolLimit(def('lone-sliver'))).toBe(1);
     expect(poolLimit(def('stone-heap'))).toBe(2);
-    expect(placedIn(def('hollow-find'), null, DATA)).toBe(true);
+    const every = roomTemplates.map((t) => t.name);
+    // The default encounter names no room: any template of the run's may come (null: every one of rooms.json).
+    expect(roomsPlayed({ rooms: null, encounter: null })).toEqual(every);
+    expect(roomsPlayed({ rooms: ['Narrow Hollow'], encounter: null })).toEqual(['Narrow Hollow']);
+    // One that names them all plays those alone, with or without a playtest's list; one the server has not plays none.
+    expect(roomsPlayed({ rooms: null, encounter: 'unwritten-test' })).toEqual(['Core Ring', 'Spill']);
+    expect(roomsPlayed({ rooms: every, encounter: 'unwritten-test' })).toEqual(['Core Ring', 'Spill']);
+    expect(roomsPlayed({ rooms: null, encounter: 'no-such-encounter' })).toEqual([]);
+    expect(placedIn(def('hollow-find'), every, DATA)).toBe(true);
     expect(placedIn(def('hollow-find'), ['Narrow Hollow'], DATA)).toBe(true);
     expect(placedIn(def('hollow-find'), ['Shell Gallery'], DATA)).toBe(false);
-    expect(placedIn(def('unplaced-find'), null, DATA)).toBe(false);
+    expect(placedIn(def('unplaced-find'), every, DATA)).toBe(false);
   });
 
   it('the shipped interactables.json: the Glowing Shell is taken once per Kindled, in a run that has the Shell Gallery (#376)', async () => {

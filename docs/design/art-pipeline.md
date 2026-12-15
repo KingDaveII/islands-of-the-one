@@ -34,14 +34,34 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
   an audit hook that records every file it opens (`packages/art-pipeline/py/trace.py`), then writes, in
   `packages/art-pipeline/hand-drawn.lock.json`, the sha256 of every repo file it read (the script itself, the
   modules it imports, raw frames, built sheets; for `palette.json` and `items.json` the part named in
-  `jsonFields`, below) and of every committed file it wrote. It also reruns the pinned scripts that read what it wrote (`seal-kit/kit.py` reads the field ground),
-  in dependency order. It prints the files that now differ from git: review them and commit them with the
+  `jsonFields`, below) and of every committed file it wrote. It also reruns the pinned scripts that read what it
+  wrote (`seal-kit/kit.py` reads the field ground) or that import it (below), in dependency order. It prints the files that now differ from git: review them and commit them with the
   lock. `--all` reruns every script.
 - `pnpm art:check` (and so `pnpm check`) compares those hashes with the files, without Python. It fails when a
   script changed and was not rerun, when a file a script read changed under it (a palette colour, a new item id
   in `items.json`, a rebuilt sheet it draws on), when a drawn file was edited by hand or is missing, and when a
   script under `art/clean/` or one of the lock's `roots` is neither pinned, imported by a pinned one, nor in the
   lock's `skip` list.
+- Imports are inputs (#430). A script's `reads` hold every repo `.py` it imported, directly or through another
+  module, wherever `sys.path` found it: the tracer takes them from Python's loaded modules when the script ends,
+  and the run reads and writes no bytecode cache (`__pycache__`). Before #430 only opened files counted, and
+  Python does not open a module's source when a cached `.pyc` looks fresh, so a pin made on a machine that had
+  run the script before could miss a helper (the Glowing Shell's board was pinned without `husk_lib.py` and
+  `icons.py`). A test in `handDrawn.test.ts` reads every pinned script's `import` lines and fails when a
+  script the lock covers is imported and not in the importer's `reads`; it needs no Python, so CI runs it.
+  - A helper that draws nothing itself (`husks/husk_lib.py`, `_shared/sheathed.py`, `_shared/pose_frames.py`) is
+    a library: not pinned on its own, and `pnpm art:pin <library>` reruns the scripts that import it.
+  - A pinned script can also be another's helper. `concepts/choirs.py`, `dream_spawn.py` and `husks.py` import
+    `concepts/unwritten.py` (the board's frame, fonts and colours), and the last two import `choirs.py`;
+    `prop-glowing-shell/shell.py` imports `item-icons/icons.py` and draws its board's icon from that script's
+    `ICONS["glowing-shell"]` rows. Changing the imported script fails the check for each importer
+    ("`<file>`, read by `<script>`, changed…"), and `pnpm art:pin` on the imported script reruns its importers
+    with it. So a change to any icon's rows in `icons.py` asks for `shell.py`'s re-pin too, although its
+    pictures change only when the Glowing Shell's rows do: a script is pinned whole, not by the names used.
+  - `concepts/husks.py` reads the two shipped Husk sheets (`packages/shared/assets/sprites/husk-peeling.png`
+    and `husk-nutshell.png`: its Peeling and Nutshell are the game's frames, not sketches), so a rebuilt Husk
+    sheet fails the check for it until `pnpm art:pin art/clean/concepts/husks.py` is rerun and the book
+    pictures it writes (`docs/design-book/media/husks-*.png`) are committed with the lock.
 - `roots` (edited by hand, kept by `art:pin`) lists where else Python generators with committed outputs live
   (#289): repo-relative folders (every `.py` under them counts, as under `art/clean/`) or single `.py` files,
   without a trailing slash. `art/clean/` is always walked and is not listed.
@@ -61,8 +81,9 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
     kindled-ash's first points into its recipe, where ART corrects them by hand), `tools/screenshot-strips.py` (takes a folder as its argument) and
     `docs/tasks/steering-ground/scene.py` (takes its output paths as arguments; the `scene.svg` beside it was
     reformatted after it was drawn).
-  - A walk never enters `node_modules`, `dist`, `__pycache__` or `.git`. A root that no longer exists fails the
-    check.
+  - A walk never enters `node_modules`, `site-packages`, `.venv`, `venv`, `dist`, `__pycache__` or `.git`,
+    and a pin never records a file under the first three or `__pycache__` or `node_modules` (an installed package a
+    script imports is not an input). A root that no longer exists fails the check.
   - Outside every root, and so not checked: `packages/art-pipeline/py/trace.py` (the tracer),
     `docs/design/reference/old-letters-transliteration.py` (a reference that writes no file) and
     `apps/steering/tools/scene.py` (the steering app's, a protected path). A test in
@@ -140,11 +161,19 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
 - **`art/review/item-icons.png`** (no recipe; `packages/art-pipeline/src/icons.ts`): every cell of
   `packages/shared/assets/item-icons-16px.png`, laid out by `item-icons.json`, at 6×, one column per icon, on a
   lit slot (hollow-below, top) and a sunken one (hollow-deep, bottom). The icon sheet itself is drawn by
-  `python3 art/clean/item-icons/icons.py` (its `ORDER` lists the cells; it must hold every item of `items.json`
-  but the weapons, which `packages/shared/test/sheets.test.ts` also checks). After a change to the icons or to
-  `ORDER` (a new item, such as the Ration's 10th cell in #204): run `pnpm art:pin item-icons` (it reruns `icons.py`),
-  then `pnpm art:build item-icons`, and commit the sheet, its JSON, the board and the lock together. `pnpm art:check` rebuilds the board in memory and fails
-  when the committed one is stale or missing, like any other output.
+  `python3 art/clean/item-icons/icons.py`. Its cells are `ORDER`, left to right, then every id of `PENDING` that
+  `items.json` holds, in `PENDING`'s order; the script stops unless those are exactly the ids of `items.json`,
+  the rack's weapons included (`packages/shared/test/sheets.test.ts` checks the sheet against the items too).
+  - `PENDING` (#359) is for an icon ART draws before its item ships: its rows are in `ICONS`, its id in `PENDING`,
+    and it has no cell while `items.json` lacks the id, so the sheet and the lock do not change. When MAIN adds the
+    item, `pnpm art:check` fails (`items.json`'s ids are the pinned part, "Hand-drawn sheets" above) and the rerun
+    below adds the cell after `ORDER`'s; nobody edits `icons.py` for it. The Glowing Shell came in this way (drawn
+    in #359, its item in #376) and its id is still the one entry of `PENDING`. An id may stay there: once its item
+    exists it is a cell like any other, after `ORDER`'s.
+  - After a change to the icons, to `ORDER` or `PENDING`, or a new item id (such as the Ration's 10th cell in
+    #204): run `pnpm art:pin item-icons` (it reruns `icons.py` and the scripts that import it), then
+    `pnpm art:build item-icons`, and commit the sheet, its JSON, the board and the lock together. `pnpm art:check` rebuilds the board in
+    memory and fails when the committed one is stale or missing, like any other output.
 - **`art/review/station-icons.png`** (same code, `icons.ts`): the same board for
   `packages/shared/assets/station-icons-16px.png` + `station-icons.json` (#243), drawn by
   `python3 art/clean/station-icons/icons.py` (its `ORDER`: `field`, `trees`, `outcrop`, `forge`, named by

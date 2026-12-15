@@ -79,7 +79,8 @@ export const Palette = {
   raiderOutline: T.hollowDeep,
   raiderBody: T.unwrittenSail,
   raiderShade: T.unwrittenTar,
-  raiderFace: T.dreamNight,
+  // The face in the hood is hollow-below: dream-night is the Kindled's alone in the world (readability.md §2e rule 1).
+  raiderFace: T.hollowBelow,
   raiderEye: T.hollowLight,
   raiderBelt: T.sleeperOchre,
   // Sparkglass

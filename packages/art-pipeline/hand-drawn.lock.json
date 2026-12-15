@@ -956,6 +956,9 @@
     "art/clean/kindled-clay-sheathed/_scripts/sit_lie.py": {
       "reads": {
         "art/clean/_shared/pose_frames.py": "9b56853f718dd3779a6bb9645557b040806ca1052d8948a580865431cfb27c66",
+        "art/clean/_shared/sheathed.py": "b93ebb55abfba769b5390ba6bd990f50533720cc602ee81fdefe2c244853bc8c",
+        "art/clean/kindled-ash/_scripts/run_transitions.py": "c769e55df5ecb668e012b093c43d725f582f5eb3246069c5a20b19afaf8fe2bb",
+        "art/clean/kindled-clay-sheathed/_scripts/clean.py": "a2142bd26910c1c5103086fb9b8b350d1fceda20da30d3a37b41a6dfea08f5b0",
         "art/clean/kindled-clay-sheathed/_scripts/sit_lie.py": "2614b356a7bb54d0eeda9d61b482f9e35cfd7ce3f3634d5ea33fa8d3ccb66dd2",
         "art/raw/sit-lie-down-kindled-clay/lean/south.png": "2b1b1beada5e4f5a800295e4ef5b383292cb3a9b2e6c80b21f6c292e0371d663",
         "art/raw/sit-lie-down-kindled-clay/lean/west.png": "07bd802a67534ea38eb6db90828e94d58459ef05c6d03c9cf97df2e534711f62",
@@ -1276,6 +1279,9 @@
     "art/clean/kindled-tide-sheathed/_scripts/sit_lie.py": {
       "reads": {
         "art/clean/_shared/pose_frames.py": "9b56853f718dd3779a6bb9645557b040806ca1052d8948a580865431cfb27c66",
+        "art/clean/_shared/sheathed.py": "b93ebb55abfba769b5390ba6bd990f50533720cc602ee81fdefe2c244853bc8c",
+        "art/clean/kindled-ash/_scripts/run_transitions.py": "c769e55df5ecb668e012b093c43d725f582f5eb3246069c5a20b19afaf8fe2bb",
+        "art/clean/kindled-tide-sheathed/_scripts/clean.py": "f8592c5c07cd557b7d335daf8b12a4a26f2b87d548d0bdae545ef7c6872fe6a4",
         "art/clean/kindled-tide-sheathed/_scripts/sit_lie.py": "e481e5d6d20b3b98f930d80dce7bdcf12bf134db4e8cf93cf80ed8b9d636fc3a",
         "art/raw/sit-lie-down-kindled-tide/lean/south.png": "b735813b36e1de9fe95e626be41a476b1d81b96d26a73a1a31445584cabdc37c",
         "art/raw/sit-lie-down-kindled-tide/lean/west.png": "b209f41553d8bab45e2350ee8ecc77b2d1095e0101e612f11ae655d9719981d1",
@@ -1596,6 +1602,9 @@
     "art/clean/kindled-wing-sheathed/_scripts/sit_lie.py": {
       "reads": {
         "art/clean/_shared/pose_frames.py": "9b56853f718dd3779a6bb9645557b040806ca1052d8948a580865431cfb27c66",
+        "art/clean/_shared/sheathed.py": "b93ebb55abfba769b5390ba6bd990f50533720cc602ee81fdefe2c244853bc8c",
+        "art/clean/kindled-ash/_scripts/run_transitions.py": "c769e55df5ecb668e012b093c43d725f582f5eb3246069c5a20b19afaf8fe2bb",
+        "art/clean/kindled-wing-sheathed/_scripts/clean.py": "465ed4e99fbb1c0d33c0c20d326089654c57363562c13591ceedb264e2bb9369",
         "art/clean/kindled-wing-sheathed/_scripts/sit_lie.py": "b36b9fb2010bb1d64f85a5ed104160fc948173673152af3a69b1e2267fd87562",
         "art/raw/sit-lie-down-kindled-wing/lean/south.png": "b067cdf9a7a2697faa0dbfc905d3477edec2652c6379a5bfb164807c51b6a1f9",
         "art/raw/sit-lie-down-kindled-wing/lean/west.png": "d15aa177fe12750280e34533165e1f7892b95a8cb83517dcdaf35226806be3ac",
@@ -1675,6 +1684,8 @@
     "art/clean/prop-glowing-shell/shell.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
+        "art/clean/husks/husk_lib.py": "58d0383ec4743d1617ef03e4e7660ea780d53dce94be2cfc5266ea51a2413ae9",
+        "art/clean/item-icons/icons.py": "15a999d35f658f84f090e1d18581b6658584eff08f0f02c45483ac6efc61ef8f",
         "art/clean/prop-glowing-shell/shell.py": "0c0a275204df7441cec3139c5ca578159f6b3c162f1cfda1c99de41bb3996b2b",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },

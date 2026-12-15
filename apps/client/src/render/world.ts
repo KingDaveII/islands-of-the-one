@@ -25,7 +25,7 @@ import { PickupSprites } from './pickupSprites.js';
 import { PlacedPickupSprites } from './placedPickups.js';
 import type { PlacedPickup } from '../game/pickupView.js';
 import { DEPTH } from './depth.js';
-import { drawEnemyMark, standDownMarkAt, standsDown } from './enemyMarks.js';
+import { drawEnemyMark, drawSpawnIn, standDownMarkAt, standsDown } from './enemyMarks.js';
 import { huskFeet, PLAYER_FEET } from './feet.js';
 import { facingIndex, facingStep } from './facing.js';
 import { HookbladeAnchors, type PlayerFrame } from './hookbladePoints.js';
@@ -298,7 +298,7 @@ export class WorldRenderer {
   }
 
   /**
-   * Husk effects that are not in the sheet (world px): the spawn-in ring and the stagger marks. A non-hostile Husk
+   * Enemy effects that are not in the sheet (world px): the spawn-in ring and the stagger marks. A non-hostile Husk
    * shows no stagger marks (readability.md §2d: they are spark-amber, and the opening they mark is not its fight).
    */
   private drawHuskEffects(g: G, run: Run, h: EnemyState, pos: Point, timeMs: number): void {
@@ -306,9 +306,8 @@ export class WorldRenderer {
     const r = Math.round(worldPx(hp.radius / SUB));
     const { x, y } = pos;
     if (h.action === 'spawn') {
-      const f = h.t / Math.max(1, hp.spawn);
-      plot(g, circlePixels(Math.max(1, Math.round(r + (1 - f) * worldPx(8)))), x, y, Palette.floorEdge);
-      if (f > 0.5) disc(g, x, y, 1, Palette.core);
+      // The ring is every enemy's; the core dot in it is the Husks' alone (readability.md §2e rule 5).
+      drawSpawnIn(g, hp.family, h.t / Math.max(1, hp.spawn), pos, r, worldPx(8));
       return;
     }
     if (h.action === 'stagger' && !standsDown(h)) {

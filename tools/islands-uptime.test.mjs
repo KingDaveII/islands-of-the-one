@@ -242,6 +242,48 @@ describe.skipIf(CAN !== 'run')('islands-uptime', { timeout: 60_000 }, () => {
     ]);
   });
 
+  it('a disk that is no longer watched: its state files go, and an open warning is closed with one message (#363)', async () => {
+    const diskFiles = () => readdirSync(state).filter((n) => n.startsWith('disk-')).sort();
+    // Two paths over the line, and a VPS disk that cannot be read (3 reads in a row).
+    env({ DISK_PATHS: '/ /var', VPS_DISK_CMD: 'exit 3' });
+    setDisk(90);
+    for (let i = 0; i < 3; i++) await run(T0 + i * MIN, ['--disks']);
+    expect(titles()).toEqual(['Disk warning', 'Disk warning', 'Disk unreadable']);
+    expect(diskFiles()).toEqual([
+      'disk-home-_',
+      'disk-home-_var',
+      'disk-unreadable-home-_',
+      'disk-unreadable-home-_var',
+      'disk-unreadable-vps',
+    ]);
+
+    // /var leaves DISK_PATHS and VPS_DISK_CMD is unset. The phone is down first: nothing is removed that was not told.
+    env({ DISK_PATHS: '/' });
+    listener.state.notifyStatus = 500;
+    expect((await run(T0 + 60 * MIN, ['--disks'])).code).toBe(1);
+    // The state that was "up" (no warning open) goes in silence; the two open warnings stay until they are told.
+    expect(diskFiles()).toEqual(['disk-home-_', 'disk-home-_var', 'disk-unreadable-home-_', 'disk-unreadable-vps']);
+    listener.state.notifyStatus = 200;
+    listener.state.posts.length = 0;
+    expect((await run(T0 + 61 * MIN, ['--disks'])).code).toBe(0);
+    expect(listener.state.posts.map((p) => `${p.title}: ${p.message}`).sort()).toEqual([
+      'Disk no longer watched: disk-home-_var: its warning is closed without a new reading (it was open for 1 h 1 min)',
+      'Disk no longer watched: disk-unreadable-vps: its warning is closed without a new reading (it was open for 1 h 1 min)',
+    ]);
+    // What is still watched is untouched: / is still over the line, with no new message.
+    expect(diskFiles()).toEqual(['disk-home-_', 'disk-unreadable-home-_']);
+    expect(readFileSync(join(state, 'disk-home-_'), 'utf8')).toContain('S_status=down\n');
+    listener.state.posts.length = 0;
+    expect((await run(T0 + 62 * MIN, ['--disks'])).code).toBe(0);
+    expect(listener.state.posts).toEqual([]);
+
+    // Only a disk read cleans up, and a dry run removes nothing.
+    env({ DISK_PATHS: '/var' });
+    await run(T0 + 63 * MIN);
+    await run(T0 + 63 * MIN, ['--dry-run']);
+    expect(diskFiles()).toEqual(['disk-home-_', 'disk-unreadable-home-_']);
+  });
+
   it('VPS_DISK_CMD: a number is tracked; anything else, or a hang, is logged as unreadable and not an error', async () => {
     env({ VPS_DISK_CMD: 'echo " 91%"' });
     expect((await run(T0, ['--disks'])).code).toBe(0);

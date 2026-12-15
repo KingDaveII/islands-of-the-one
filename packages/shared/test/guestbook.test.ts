@@ -80,6 +80,45 @@ describe('data/script/guestbook.json', () => {
     expect(problemsOf(guestbookJson, refs)).toEqual([]);
   });
 
+  it("the article follows the word after it: the epithet where there is one, else the Ground's name (Lore §4.5, §14.30; #364)", () => {
+    // LORE's ruling: with an epithet the article goes by the epithet, so only "old" takes "an"; without one it goes
+    // by the plot kind's name; and {ground} is that name in lower case. Fixture words and kinds, so each case is there.
+    const refs: ScriptRefs = {
+      items: ITEMS,
+      words: [{ id: 'yashan', epithet: 'Old' }, { id: 'shaqet', epithet: 'Quiet' }, { id: 'bare', epithet: null }],
+      plotKinds: [{ id: 'field', name: 'Field' }, { id: 'pier', name: 'Pier' }, { id: 'orchard', name: 'Orchard' }, { id: 'ice-house', name: 'Ice House' }],
+    };
+    const opening = (kind: string, virtue: string | null): string => {
+      const { body } = fadedPlotEntry({ kind, virtue, keeping: 0, waiting: 0, book: 'own', label: 'Field' }, GUESTBOOK, refs);
+      return body.slice(0, body.indexOf('.') + 1);
+    };
+    // With an epithet: "an" before "old" whatever the Ground, "a" before any other, also before a Ground that starts with a vowel.
+    expect(opening('field', 'yashan')).toBe('I was an old field.');
+    expect(opening('pier', 'yashan')).toBe('I was an old pier.');
+    expect(opening('orchard', 'yashan')).toBe('I was an old orchard.');
+    expect(opening('pier', 'shaqet')).toBe('I was a quiet pier.');
+    expect(opening('field', 'shaqet')).toBe('I was a quiet field.');
+    expect(opening('orchard', 'shaqet')).toBe('I was a quiet orchard.');
+    // Without one: by the Ground's name, in lower case, every word of it.
+    expect(opening('field', null)).toBe('I was a field.');
+    expect(opening('pier', null)).toBe('I was a pier.');
+    expect(opening('orchard', null)).toBe('I was an orchard.');
+    expect(opening('ice-house', null)).toBe('I was an ice house.');
+    expect(opening('ice-house', 'shaqet')).toBe('I was a quiet ice house.');
+    // Every entry the fixture can build opens one of those two ways, and the article always agrees with the next letter.
+    for (const { entry } of fadedCombinations(GUESTBOOK, refs)) {
+      const [, article, next] = /^I was (an?) (\w)/.exec(entry.body) ?? [];
+      expect(article, entry.body).toBe('aeiou'.includes(next ?? '') ? 'an' : 'a');
+    }
+    // The shipped words and kinds: the same rule, read off the data.
+    for (const { choice, entry } of fadedCombinations(GUESTBOOK)) {
+      const epithet = WORDS.find((w) => w.id === choice.virtue)?.epithet ?? null;
+      const ground = (PLOT_KINDS.find((k) => k.id === choice.kind)?.name ?? '').toLowerCase();
+      const after = epithet === null ? ground : `${epithet.toLowerCase()} ${ground}`;
+      expect(entry.body.startsWith(`I was ${/^[aeiou]/.test(after) ? 'an' : 'a'} ${after}. `), JSON.stringify(choice)).toBe(true);
+    }
+  });
+
   it('builds every combination, and none runs over 360 characters before the signature', () => {
     const all = fadedCombinations(GUESTBOOK);
     const epithets = WORDS.filter((w) => w.epithet !== null).length;

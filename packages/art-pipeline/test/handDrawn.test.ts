@@ -420,7 +420,110 @@ FIELD = "id"
   });
 });
 
+/**
+ * Imports (#430). Python does not open a module's source when a fresh .pyc is cached beside it, so the
+ * tracer's open() hook alone missed an imported helper on a machine that had run the script before: the
+ * Glowing Shell's board was pinned without husk_lib.py and icons.py. The tracer now also reports the
+ * source of every loaded module.
+ */
+describe.runIf(hasPython)('art:pin and imported helper scripts (runs python3)', () => {
+  const LIB = 'art/clean/_lib/helper.py';
+  const OTHER = 'art/clean/other/other.py';
+  const DRAWING = 'art/clean/board/board.py';
+  const OUT = 'art/review/board.txt';
+  const VENV = '.venv/lib/python3/site-packages/vendored.py';
+  function scripts() {
+    rmSync(join(root, 'art/clean'), { recursive: true });
+    cpSync(join(REPO_ROOT, 'packages/art-pipeline/py'), join(root, 'packages/art-pipeline/py'), {
+      recursive: true,
+    });
+    put(LIB, 'WORD = "shell"\n');
+    // a pinned script that another imports, as shell.py imports icons.py
+    put(
+      OTHER,
+      `from pathlib import Path
+ROOT = Path(__file__).resolve().parents[3]
+ICON = "lit"
+if __name__ == "__main__":
+    (ROOT / "art/review/other.txt").write_text(ICON)
+`,
+    );
+    put(
+      DRAWING,
+      `import sys
+from pathlib import Path
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path.insert(0, str(HERE.parent / "_lib"))
+sys.path.insert(0, str(HERE.parent / "other"))
+sys.path.insert(0, str(ROOT / "${VENV}").rsplit("/", 1)[0])
+import helper
+import other
+import vendored
+(ROOT / "${OUT}").write_text(helper.WORD + " " + other.ICON + vendored.NOTHING)
+`,
+    );
+    // an installed package in a virtualenv inside the repo, as Pillow would be: loaded, never pinned
+    put(VENV, 'NOTHING = ""\n');
+    put(OUT, '');
+    put('art/review/other.txt', '');
+    put(HAND_DRAWN_LOCK, formatLock({ roots: [], skip: {}, jsonFields: {}, scripts: {} }));
+  }
+  /** Leaves a fresh .pyc beside each helper, as a plain `python3 board.py` run does. */
+  function cacheBytecode() {
+    for (const path of [LIB, OTHER]) {
+      const r = spawnSync(python, ['-m', 'py_compile', join(root, path)]);
+      expect(r.status).toBe(0);
+      const cache = join(root, dirname(path), '__pycache__');
+      expect(readdirSync(cache).some((name) => name.endsWith('.pyc'))).toBe(true);
+    }
+  }
+
+  it('pins the helpers a script imports, with or without their bytecode cached', () => {
+    scripts();
+    const reads = () => Object.keys(readLock(root).scripts[DRAWING]?.reads ?? {}).sort();
+    pin(root, [DRAWING, OTHER], python);
+    expect(reads()).toEqual([LIB, DRAWING, OTHER].sort());
+    cacheBytecode();
+    pin(root, [DRAWING, OTHER], python);
+    expect(reads()).toEqual([LIB, DRAWING, OTHER].sort());
+    // the tracer is not an input of the script, and no cache file or installed package is
+    expect(readFileSync(join(root, OUT), 'utf8')).toBe('shell lit');
+    expect(checkHandDrawn(root)).toEqual([]);
+  });
+
+  it('fails the check when an imported helper changes, and re-pinning the helper reruns its importers', () => {
+    scripts();
+    cacheBytecode();
+    pin(root, [DRAWING, OTHER], python);
+    put(LIB, 'WORD = "husk"\n');
+    expect(checkHandDrawn(root)).toEqual([
+      `${LIB}, read by ${DRAWING}, changed since the script was pinned: run pnpm art:pin ${DRAWING} and commit what it writes`,
+    ]);
+    put(OTHER, readFileSync(join(root, OTHER), 'utf8').replace('"lit"', '"dim"'));
+    // a pinned script that is imported: pinning it alone reruns the script that imports it
+    expect(pin(root, [OTHER], python).pinned).toEqual([DRAWING, OTHER]);
+    expect(readFileSync(join(root, OUT), 'utf8')).toBe('husk dim');
+    expect(checkHandDrawn(root)).toEqual([]);
+  });
+});
+
 describe('art:pin planning', () => {
+  it('reruns the pinned scripts that import a re-pinned script (#430)', () => {
+    const lock = pinAll();
+    const kit = lock.scripts['art/clean/seal/kit.py'];
+    if (!kit) throw new Error('fixture: kit.py is pinned');
+    kit.reads['art/clean/other/other.py'] = 'x';
+    lock.scripts['art/clean/other/other.py'] = {
+      reads: { 'art/clean/other/other.py': 'x' },
+      writes: { 'art/review/other.png': 'y' },
+    };
+    expect(withDependents(['art/clean/other/other.py'], lock)).toEqual([
+      'art/clean/other/other.py',
+      'art/clean/seal/kit.py',
+    ]);
+  });
+
   it('runs a script after the one whose output it reads, and reruns readers downstream', () => {
     const lock = pinAll();
     expect(runOrder(['art/clean/seal/kit.py', 'art/clean/ground/ground.py'], lock.scripts)).toEqual(
@@ -491,6 +594,8 @@ describe("scripts outside art/clean/ (the lock's roots, #289)", () => {
   beforeEach(() => {
     put('tools/fonts.py', 'print("fonts")\n');
     put('tools/node_modules/pkg/setup.py', '');
+    put('tools/.venv/lib/python3/site-packages/PIL/Image.py', '');
+    put('tools/vendor/site-packages/pkg/mod.py', '');
     put('tools/dist/built.py', '');
     put('art/raw/job1/reduce.py', 'print("reduce")\n');
     put('art/raw/job1/pick.png', 'pick bytes');
@@ -692,6 +797,37 @@ describe('the committed lock', () => {
     const covered = new Set(scriptPaths(REPO_ROOT, readLock(REPO_ROOT).roots));
     const loose = scriptPaths(REPO_ROOT, tops).filter((p) => !covered.has(p));
     expect(loose).toEqual(Object.keys(outside).sort());
+  });
+
+  it('pins, for every script, the scripts it imports by name (#430)', () => {
+    // Needs no Python, so CI runs it: an `import x` or `from x import` at the start of a line whose
+    // x.py is a script the lock covers must be in the importer's reads. A lock entry written by a
+    // tracer that missed an import (the Glowing Shell's board, before #430) fails here.
+    const lock = readLock(REPO_ROOT);
+    const byName = new Map<string, string[]>();
+    for (const path of scriptPaths(REPO_ROOT, lock.roots)) {
+      const name = path.slice(path.lastIndexOf('/') + 1, -'.py'.length);
+      byName.set(name, [...(byName.get(name) ?? []), path]);
+    }
+    const missing: string[] = [];
+    let imports = 0;
+    for (const [script, entry] of Object.entries(lock.scripts)) {
+      const text = readFileSync(join(REPO_ROOT, script), 'utf8');
+      for (const m of text.matchAll(/^(?:import|from)[ \t]+([A-Za-z_]\w*)\b/gm)) {
+        const candidates = (byName.get(m[1] ?? '') ?? []).filter((p) => p !== script);
+        if (!candidates.length) continue;
+        imports++;
+        if (!candidates.some((p) => p in entry.reads)) missing.push(`${script} imports ${m[1]}`);
+      }
+    }
+    expect(missing).toEqual([]);
+    expect(imports).toBeGreaterThan(10);
+    expect(lock.scripts['art/clean/prop-glowing-shell/shell.py']?.reads).toHaveProperty([
+      'art/clean/item-icons/icons.py',
+    ]);
+    expect(lock.scripts['art/clean/concepts/husks.py']?.reads).toHaveProperty([
+      'art/clean/concepts/unwritten.py',
+    ]);
   });
 
   it('is written in the format art:pin writes', () => {
