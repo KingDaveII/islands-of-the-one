@@ -313,7 +313,8 @@ label's One or Many and "basket" or "baskets" by how many stations of a kind mad
 Writ's line by its state). `packages/shared/test/away-pin.test.ts` compares what they say, for
 every station kind, one and several baskets, each Writ state, every skill and every item, with a
 golden written while the lines were still code (`test/golden/away-text.json`): the move changed
-no byte, and the golden changes only when a line's words do. The joiner between the skills on the
+no byte, and the golden changes only when a line's words do, or when an item ships and gains its own
+lines there (the Glowing Shell, #376: lines added, none changed). The joiner between the skills on the
 card's skills line (`SKILL_JOIN`, " · ") is no line and stays in code.
 
 ### Kesh
@@ -405,9 +406,10 @@ stays geometry.
 }
 ```
 
-(The example is the shape only. The shipped file has no definition and no placement yet: the
-Glowing Shell's item waits for its icon, #359, and its placement for ticket #360. Its rows are
-ready in `packages/shared/test/fixtures/glowing-shell.json`.)
+(The example is the shape only. The shipped file has one definition and one placement (#376): the
+Glowing Shell, a `one-per-player` pickup of the item `glowing-shell`, in the Shell Gallery at
+(16, 6). That cell is a stand-in (David, ticket #360) and moves when the second cave's third room
+is drawn; the definition's id stays.)
 
 **The data decides nothing of value.** The client reads the placements to draw the prompt. What a
 press does is the server's: a Take is a grant the server makes through `inventory.apply` (a reason
@@ -448,7 +450,8 @@ and the thing leaving the world are in [inventory.md](inventory.md) "Pickups"
   `promptTarget` picks the nearest within `juice.promptRangePx`, in Calm only (`controls.md`): a
   Pickup prompts only in Calm, and inside an encounter loot is still taken on contact with no
   prompt. The run scene looks the room up by its template's name. The tooltip is carried with the
-  target; the run scene does not draw it yet (it comes with the first placed thing).
+  target; the run scene does not draw it yet, nor the thing itself (#377): the Glowing Shell's cell
+  shows the `TAKE` prompt over bare floor, and the press does nothing.
 - The holding's things (stations, plots, the store, the rack, the post, Kesh's rock) stay in
   `holding.json`.
 
@@ -457,9 +460,9 @@ interactables.json definitions[3] (the-forge): itemId: only a pickup has this fi
 interactables.json placements[0] (old-trace): (3, 15) in Shell Gallery is within 2 tiles (clearTiles) of a chest at (4, 15); GAME DESIGN moves it clear (game-designer)
 ```
 
-Not here, and waiting on the first Pickup's task: the Take itself (the route or message, the grant,
-the claim's storage), a thing leaving the world once taken, and drawing a placed thing and its
-tooltip.
+Not here: the Take itself (the route, the grant, the claim's storage) is the server's, in
+[inventory.md](inventory.md) "Pickups". Not built yet (#377): the client sending the Take, a thing
+leaving the world once taken, and drawing a placed thing and its tooltip.
 
 ## Room templates
 

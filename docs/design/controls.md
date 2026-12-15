@@ -106,8 +106,9 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   `juice.promptRangePx`) shows only in Calm, over things that need an interact press. Those are
   data: the placements of `interactables.json` for the room being played, and the word is the verb
   of the thing's type, in capitals (LOOK, TALK, USE, WORK, BOARD, SIGN, TAKE;
-  `apps/client/src/game/interact.ts`, `content.md` → Interactables). None is placed yet; the first
-  is the Glowing Shell pickup in hour two.
+  `apps/client/src/game/interact.ts`, `content.md` → Interactables). One is placed (#376): the
+  Glowing Shell pickup, on a stand-in cell in the Shell Gallery. Its prompt shows; the press does nothing until the
+  client's Take is built (#377).
 
 ## 3. Aim and the soft lock
 

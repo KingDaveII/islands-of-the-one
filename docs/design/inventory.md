@@ -37,7 +37,9 @@ Sparkglass are unlimited; materials stop at 9,999. **The Ration** (`ration`, #20
 `game-design.md` → Combat → The Ration) is the first consumable: plural `rations`, kind line "Consumable · Cooking",
 LORE's card (Lore §16.3) word for word, stack limit 9,999; its effect numbers stay in `tuning.json`'s
 `consumables.ration` (`healFraction`, `durationMs`, and `stackMax` 5, the cap of one consumable slot, not of the item),
-which no longer carries a name. There are no lore items yet. **The weapons**
+which no longer carries a name. **The Glowing Shell** (`glowing-shell`, #376) is the first lore item: plural
+`glowing shells`, stack limit 1, LORE's card and From line (Lore §16.1, §16.3) word for word, given only by the Pickup of
+the same id ("Pickups" below); it is listed after the weapons, the order it shipped in. **The weapons**
 (M2 Task 8, [holding.md](holding.md) §14): **Hookblade** (`hookblade`), **Sling** (`sling`) and **Keelmaul**
 (`keelmaul`), LORE's cards word for word, plurals `hookblades`, `slings`, `keelmauls`, stack limit 1, no skill. A
 weapon's id must be a key of `tuning.json`'s `weapons` or an entry of its `weaponRoster` (`WEAPON_IDS`,
@@ -385,15 +387,18 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   between the pack and the store like a material. The pack does not read `stackLimit` (see "Places"), so "one carried
   at a time" holds for the Shell because its only way in is a one-per-player claim, not because the pack refuses a
   second.
-- **Shipped state.** `interactables.json` defines and places nothing, so no Take can succeed in the game yet. The
-  Glowing Shell's item and definition are written and checked
-  (`packages/shared/test/fixtures/glowing-shell.json`, LORE's and GAME DESIGN's values, validated by the shipped
-  validators in `interactables.test.ts`) and wait on ART's 16 px icon cell (#359): `items.json` takes no item without
-  one. Its placement waits on David's ticket #360.
-- **Not yet:** the client's Take (the press, the `+1 <ITEM NAME>` float, the hint, the bare cell); the carrier's
+- **Shipped state** (#376). `interactables.json` has one thing: the Glowing Shell (`glowing-shell`, a pickup of the
+  item `glowing-shell`, quantity 1, `one-per-player`; LORE's tooltip, #358, GAME DESIGN's fields, #357), placed in the
+  Shell Gallery at (16, 6). The cell is a stand-in (David, ticket #360): the row moves when the second cave's third
+  room is drawn. The server grants it on a Take in any open run that has the Shell Gallery, once per Kindled
+  (`pickups.test.ts` takes the shipped one). Nothing in the game sends that Take yet (next point), so no player gets
+  a Shell by playing.
+- **Not yet:** the client's Take (#377: the press, the `+1 <ITEM NAME>` float, the hint, the Shell's sprite and the
+  bare cell; today the room shows only the `TAKE` prompt over the cell, and the press does nothing); the carrier's
   slow-down and halved i-frames, and the Shell sinking into the haze-bank when the carrier dies (Game design,
   "Carrying a Glowing Shell out whole"): a Take grants into the pack at once, so today a death after it costs
-  nothing.
+  nothing. GAME DESIGN ruled (#378) that the scripted first Shell is exempt from those three; they ship with the
+  Husk lifted whole.
 
 ## Granting items for playtests
 
@@ -510,7 +515,7 @@ the paused or stopped scene's under it, so a new binding has to be placed; every
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
 run, a second end changing nothing, a full pack sending the found ones to the store, death losing the found ones and taking only those brought and eaten, an abandoned
 run, the refusals, and the settle arithmetic on its own; `packages/sim/test/slots.test.ts` is the replay test for the
-slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fixture definitions placed in the shipped rooms: the grant and its
+slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fixture definitions placed in the shipped rooms (and, last, on the shipped Glowing Shell): the grant and its
 ledger row and claim, the second Take refused (in a later run too), another Kindled taking their own, the full pack
 (LORE's line, no claim, no row, then taken once a slot is free), a malformed body, an unknown, non-pickup or unplaced
 id, a Kindled with no run or a run without the room, `first-come`, a `shared-pool` (its take given back on a refusal,
