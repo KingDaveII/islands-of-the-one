@@ -1,160 +1,234 @@
 {
- "task": "405 book-art Malkhut places",
- "seed": 405,
- "palette_name_pro": "dusk clay and brass, 28 colours",
- "generations_total": 19,
- "shots": [
-  {
-   "file": "breakwater-tide-bell-pro-344x192-a.png",
-   "tool": "create_image_pro",
-   "size": "344x192, 28-colour palette",
-   "job_id": "968cbe14-9648-4cff-9fb9-9fc8e3e8ea88",
-   "generations_charged": 10,
-   "placement": "ok",
-   "verdict": "Tide Bell in open brick tower, bronze-hopper ring of black stone with masons and clerk, black ships, stepped glazed ziggurat. Bell and its reflection are small bracket shapes, not letters."
-  },
-  {
-   "file": "thread-lofts-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "00a3b620-335b-4d4f-95a1-1f9dd68df062",
-   "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Open-sided hall, hanging shroud strips with dark woven bands (plain bands, not script), weavers at looms. Check bands at 4x before use."
-  },
-  {
-   "file": "wet-house-inside-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "18164e6c-346e-4a5c-b75d-227f3267dbdc",
-   "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Whitewashed dripping room, flooded floor, racks of blank slabs, archivist at a ring-shaped band. Best of the set."
-  },
-  {
-   "file": "raft-pen-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "979f276a-8e0b-4aa4-94ce-8aa71085be09",
-   "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Five bandage-wrapped skiffs, pen-folk, dockhand, stacked shell plates. Pen-folk wear helmets, not bare clay heads; skin is grey."
-  },
-  {
-   "file": "harbour-board-clerk-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "d2316d6a-89b4-40b9-83fa-24ab83418050",
-   "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Clerk on a ladder pressing a tile into a blank brick-framed tile wall, newcomers below, black ships. Blank; a carved frieze band is plain pattern. Wall is narrower than the lore's 'tall wall'."
-  },
-  {
-   "file": "tithe-bowl-registry-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "ee528d52-7d4a-4438-a69d-516703fe2e40",
-   "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Fire, bronze bowl with a shard dropped in, registrar at table with stacked slabs, a bald grey newcomer. Fire does not lean; hall reads as brick hearth."
-  },
-  {
-   "file": "reading-boat-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "a9557806-4fe5-46ea-9467-31bc81a4c90f",
-   "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Covered boat with reed roof, racks of blank slabs, lector, customer on steps, lamp at bow."
-  },
-  {
-   "file": "seal-quay-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "1730a73e-a92e-46c9-830e-47f34ab70c4d",
-   "generations_charged": 1,
-   "placement": "do not place",
-   "verdict": "Carved cylinder (bulls, winged beasts) on the quay, black ship, black-clad sailors, clerk. Cylinder is far shorter than a mast; ship has rigging and a sail-ship look; not stepped stern. DO NOT PLACE: columns of glyph-like strokes on the cylinder bands and an L-shaped mark on the lamp."
-  },
-  {
-   "file": "ekalamma-hearth-square-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "dfad5e5e-b8a5-4adb-8618-6a04ad9eb468",
-   "generations_charged": 1,
-   "placement": "ok",
-   "verdict": "Stepped ziggurat in black/red/blue/ochre/gilt, one tilted ring (not ring-in-ring) at the summit, square with loose brass basins (not a mosaic), fire hall at left."
-  },
-  {
-   "file": "puzur-amurri-stall-pixen-384x216-a.png",
-   "tool": "create_image_pixen",
-   "size": "384x216",
-   "job_id": "a682ab57-0b8a-4e4e-bd4e-c0d7f0c6864f",
-   "generations_charged": 1,
-   "placement": "do not place",
-   "verdict": "Merchant with strings of banded beads, awning, customer with grey clay skin, thread and slabs. Map on the counter shows faint lines: check at 4x before use. DO NOT PLACE: the sheet on the counter is covered with rows of small marks and reads as a written document."
+  "task": "405 book-art Malkhut places",
+  "seed": 405,
+  "palette_name_pro": "dusk clay and brass, 28 colours",
+  "generations_total": 19,
+  "shots": [
+    {
+      "file": "breakwater-tide-bell-pro-344x192-a.png",
+      "tool": "create_image_pro",
+      "size": "344x192, 28-colour palette",
+      "job_id": "968cbe14-9648-4cff-9fb9-9fc8e3e8ea88",
+      "generations_charged": 10,
+      "placement": "ok",
+      "verdict": "Tide Bell in open brick tower, bronze-hopper ring of black stone with masons and clerk, black ships, stepped glazed ziggurat. Bell and its reflection are small bracket shapes, not letters."
+    },
+    {
+      "file": "thread-lofts-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "00a3b620-335b-4d4f-95a1-1f9dd68df062",
+      "generations_charged": 1,
+      "placement": "ok",
+      "verdict": "Open-sided hall, hanging shroud strips with dark woven bands (plain bands, not script), weavers at looms. Check bands at 4x before use."
+    },
+    {
+      "file": "wet-house-inside-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "18164e6c-346e-4a5c-b75d-227f3267dbdc",
+      "generations_charged": 1,
+      "placement": "ok",
+      "verdict": "Whitewashed dripping room, flooded floor, racks of blank slabs, archivist at a ring-shaped band. Best of the set."
+    },
+    {
+      "file": "raft-pen-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "979f276a-8e0b-4aa4-94ce-8aa71085be09",
+      "generations_charged": 1,
+      "placement": "ok",
+      "verdict": "Five bandage-wrapped skiffs, pen-folk, dockhand, stacked shell plates. Pen-folk wear helmets, not bare clay heads; skin is grey."
+    },
+    {
+      "file": "harbour-board-clerk-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "d2316d6a-89b4-40b9-83fa-24ab83418050",
+      "generations_charged": 1,
+      "placement": "ok",
+      "verdict": "Clerk on a ladder pressing a tile into a blank brick-framed tile wall, newcomers below, black ships. Blank; a carved frieze band is plain pattern. Wall is narrower than the lore's 'tall wall'."
+    },
+    {
+      "file": "tithe-bowl-registry-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "ee528d52-7d4a-4438-a69d-516703fe2e40",
+      "generations_charged": 1,
+      "placement": "ok",
+      "verdict": "Fire, bronze bowl with a shard dropped in, registrar at table with stacked slabs, a bald grey newcomer. Fire does not lean; hall reads as brick hearth."
+    },
+    {
+      "file": "reading-boat-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "a9557806-4fe5-46ea-9467-31bc81a4c90f",
+      "generations_charged": 1,
+      "placement": "ok",
+      "verdict": "Covered boat with reed roof, racks of blank slabs, lector, customer on steps, lamp at bow."
+    },
+    {
+      "file": "seal-quay-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "1730a73e-a92e-46c9-830e-47f34ab70c4d",
+      "generations_charged": 1,
+      "placement": "do not place",
+      "verdict": "Carved cylinder (bulls, winged beasts) on the quay, black ship, black-clad sailors, clerk. Cylinder is far shorter than a mast; ship has rigging and a sail-ship look; not stepped stern. DO NOT PLACE: columns of glyph-like strokes on the cylinder bands and an L-shaped mark on the lamp."
+    },
+    {
+      "file": "ekalamma-hearth-square-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "dfad5e5e-b8a5-4adb-8618-6a04ad9eb468",
+      "generations_charged": 1,
+      "placement": "ok",
+      "verdict": "Stepped ziggurat in black/red/blue/ochre/gilt, one tilted ring (not ring-in-ring) at the summit, square with loose brass basins (not a mosaic), fire hall at left."
+    },
+    {
+      "file": "puzur-amurri-stall-pixen-384x216-a.png",
+      "tool": "create_image_pixen",
+      "size": "384x216",
+      "job_id": "a682ab57-0b8a-4e4e-bd4e-c0d7f0c6864f",
+      "generations_charged": 1,
+      "placement": "do not place",
+      "verdict": "Merchant with strings of banded beads, awning, customer with grey clay skin, thread and slabs. Map on the counter shows faint lines: check at 4x before use. DO NOT PLACE: the sheet on the counter is covered with rows of small marks and reads as a written document."
+    }
+  ],
+  "retakes_428": [
+    {
+      "file": "kilns-pixen-384x216-a-retake.png",
+      "tool": "create_image_pixen",
+      "job_id": "6c995395-50ef-47e5-8362-0a6e12fc75fa",
+      "seed": 4288,
+      "generations_charged": 1,
+      "size_and_options": "384x216 side",
+      "prompt": "low brick hall of domed kilns glowing orange, potters in leather aprons with paddles sliding racks of fresh grey clay slabs, rows of cooling slabs, bronze grille",
+      "verdict": "Good: domed brick kilns with glowing mouths, potters with paddles, grey slabs cooling on racks, orange light. Slabs are blank. Potters have ordinary skin.",
+      "placement": "kilns (good)",
+      "issue": 428,
+      "date": "2026-12-14",
+      "session": "2026-12-14-1415 (round 2)",
+      "palette": null
+    },
+    {
+      "file": "governor-hall-pixen-384x216-a-retake.png",
+      "tool": "create_image_pixen",
+      "job_id": "95b1ffea-7a2a-48ca-aef9-228be3a56c2e",
+      "seed": 4289,
+      "generations_charged": 1,
+      "size_and_options": "384x216 side",
+      "prompt": "wide audience hall of dark glazed brick: a calm governor in fringed robe on a raised platform with a high chair, officials in two rows, bronze lamp stands, woven carpet, narrow high windows",
+      "verdict": "Good: one seated governor, officials in fringed robes in two rows, lamp stands, patterned carpet, dark brick. The windows are plain; the hall is stern, not rich. No marks.",
+      "placement": "Governor's hall (good)",
+      "issue": 428,
+      "date": "2026-12-14",
+      "session": "2026-12-14-1415 (round 2)",
+      "palette": null
+    },
+    {
+      "file": "hearth-mosaic-above-pixen-256-a-retake.png",
+      "tool": "create_image_pixen",
+      "job_id": "b25d817e-f4b8-49f4-a210-f90385e08968",
+      "seed": 4290,
+      "generations_charged": 1,
+      "size_and_options": "256x256 high top-down",
+      "prompt": "flat round mural seen from above, many small gold basins in tiers pouring into the next in a descending spiral, a gold thread through all, dark brick border",
+      "verdict": "Fair: seen straight from above, gold basins with spouts in rings round a centre, dark brick border. It is radial like a flower and the basins have spouts, not a descending spiral; no gold thread seen. No marks.",
+      "placement": "do not place (radial basins with spouts, not a descending spiral)",
+      "issue": 428,
+      "date": "2026-12-14",
+      "session": "2026-12-14-1415 (round 2)",
+      "palette": null
+    },
+    {
+      "file": "tav-stele-pixen-384x216-a-retake.png",
+      "tool": "create_image_pixen",
+      "job_id": "3d8c82c0-fa12-4afe-a285-8fd83fcccd5e",
+      "seed": 4291,
+      "generations_charged": 1,
+      "size_and_options": "384x216 side",
+      "prompt": "one tall narrow plain standing stone at a harbour mouth, face flat smooth and blank, thin gold line round its top; dark brick stepped city behind",
+      "verdict": "Half right: one tall stone, a gold line at the top, a brick city behind. Fails: the face is cracked like a paving mosaic, there is a small carved mark at its foot that may read as a glyph, and the water is blue, not glowing haze.",
+      "placement": "do not place (a carved mark at the foot that may read as a glyph; blue water)",
+      "issue": 428,
+      "date": "2026-12-14",
+      "session": "2026-12-14-1415 (round 2)",
+      "palette": null
+    }
+  ],
+  "retakes_444": [
+    {
+      "file": "hearth-mosaic-spiral-pixen-256-b-r444.png",
+      "item": "Hearth mosaic",
+      "tool": "create_image_pixen",
+      "job_id": "17611ec0-3165-4547-8dc7-4752b40ae9ed",
+      "seed": 44413,
+      "generations_charged": 1,
+      "size_and_options": "256x256 high top-down, highly detailed",
+      "prompt": "seen straight from above: a flat round floor mosaic of small gold tiles on dark brown brick, one single spiral band winding inward from the outer edge down to the centre in many turns, a thin gold line running along the middle of the spiral, a plain dark brick border; flat thin paint like a floor painting. No text, no letters.",
+      "verdict": "Fair, the nearest so far: a round mosaic of small gold and brown tiles, a thin gold line that winds inward and curls at the centre, brick border; no basins, no marks. Flaw: outer rings are concentric, only the gold line and centre spiral; tiles are not gold enough.",
+      "placement": "check before use (rings more than a spiral)",
+      "issue": 444,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000"
+    },
+    {
+      "file": "hearth-mosaic-spiral-pro-256-c-r444.png",
+      "item": "Hearth mosaic (round 2)",
+      "round": 2,
+      "tool": "create_image_pro",
+      "job_id": "545f0490-1342-47f6-9f0d-b39cc5148dcc",
+      "seed": 44425,
+      "generations_charged": 10,
+      "size_and_options": "256x256, palette 28, no_background=false",
+      "prompt": "flat round floor mosaic seen straight from above: one single continuous spiral band of small gold tiles winding inward from the outer edge to the centre in four turns on dark brown brick, a thin gold line along the middle of the band, a plain dark brick border; flat thin paint like a floor painting. No text, no letters.",
+      "verdict": "Round 2, pro: three concentric gold rings with a small spiral only at the centre, dark brick, navy corners. Not a descending spiral: pro kept the rings concentric as pixen did. No marks.",
+      "placement": "do not place (concentric rings, not a spiral); the pixen b stays the nearest",
+      "issue": 444,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000"
+    }
+  ],
+  "retakes_442": {
+    "issue": 442,
+    "session": "2026-12-14-2000",
+    "note": "files end in -r442; each prompt exact; placement field says where it may go",
+    "pictures": [
+      {
+        "file": "tav-stele-pixen-384x216-b-r442.png",
+        "job_id": "535fd31e-f7f8-40a2-9797-b57230da1d0e",
+        "tool": "create_image_pixen",
+        "size": "384x216",
+        "seed": 4436,
+        "generations_charged": 1,
+        "prompt": "one tall narrow standing stone at the end of a dry stone quay: a plain pillar of pale grey stone with a flat smooth front, a thin gold band round the top, stepped dark mud-brick houses behind it, flat lavender haze over a level floor of pale cream mist. No text, no letters.",
+        "parameters": {
+          "view": "side",
+          "detail": "highly detailed",
+          "no_background": false
+        },
+        "earlier_failure": "'tav-stele-pixen-384x216-a-retake' (mark at the foot, blue water). Change: 'dry stone quay'. The houses still came out European",
+        "verdict": "The stone is right (blank smooth face, gold band, no mark) but the town behind is European gabled houses with chimneys under a dull sky, not stepped mud-brick.",
+        "placement": "do not place"
+      },
+      {
+        "file": "tav-stele-pixen-384x216-c-r442.png",
+        "job_id": "8c22f91c-1099-4c08-b6fc-35c0e28b40ef",
+        "tool": "create_image_pixen",
+        "size": "384x216",
+        "seed": 4441,
+        "generations_charged": 1,
+        "prompt": "one tall narrow standing stone at the edge of a bare dry stone quay: a plain pillar of pale grey stone with a flat smooth front and a thin gold band round the top; behind it only a level floor of softly glowing pale cream and lavender mist under an empty flat lavender haze; nothing else in the picture. No text, no letters.",
+        "parameters": {
+          "view": "side",
+          "detail": "highly detailed",
+          "no_background": false
+        },
+        "earlier_failure": "same; change: the city dropped, 'nothing else in the picture'",
+        "verdict": "MEETS: one tall plain pillar with a flat smooth front, a thin gold band round the top, no mark on it, on a dry stone quay edge, pale mist floor, lavender haze. No water, no town (the text's city is left out on purpose).",
+        "placement": "ok"
+      }
+    ]
   }
- ],
- "retakes_428": [
-  {
-   "file": "kilns-pixen-384x216-a-retake.png",
-   "tool": "create_image_pixen",
-   "job_id": "6c995395-50ef-47e5-8362-0a6e12fc75fa",
-   "seed": 4288,
-   "generations_charged": 1,
-   "size_and_options": "384x216 side",
-   "prompt": "low brick hall of domed kilns glowing orange, potters in leather aprons with paddles sliding racks of fresh grey clay slabs, rows of cooling slabs, bronze grille",
-   "verdict": "Good: domed brick kilns with glowing mouths, potters with paddles, grey slabs cooling on racks, orange light. Slabs are blank. Potters have ordinary skin.",
-   "placement": "kilns (good)",
-   "issue": 428,
-   "date": "2026-12-14",
-   "session": "2026-12-14-1415 (round 2)",
-   "palette": null
-  },
-  {
-   "file": "governor-hall-pixen-384x216-a-retake.png",
-   "tool": "create_image_pixen",
-   "job_id": "95b1ffea-7a2a-48ca-aef9-228be3a56c2e",
-   "seed": 4289,
-   "generations_charged": 1,
-   "size_and_options": "384x216 side",
-   "prompt": "wide audience hall of dark glazed brick: a calm governor in fringed robe on a raised platform with a high chair, officials in two rows, bronze lamp stands, woven carpet, narrow high windows",
-   "verdict": "Good: one seated governor, officials in fringed robes in two rows, lamp stands, patterned carpet, dark brick. The windows are plain; the hall is stern, not rich. No marks.",
-   "placement": "Governor's hall (good)",
-   "issue": 428,
-   "date": "2026-12-14",
-   "session": "2026-12-14-1415 (round 2)",
-   "palette": null
-  },
-  {
-   "file": "hearth-mosaic-above-pixen-256-a-retake.png",
-   "tool": "create_image_pixen",
-   "job_id": "b25d817e-f4b8-49f4-a210-f90385e08968",
-   "seed": 4290,
-   "generations_charged": 1,
-   "size_and_options": "256x256 high top-down",
-   "prompt": "flat round mural seen from above, many small gold basins in tiers pouring into the next in a descending spiral, a gold thread through all, dark brick border",
-   "verdict": "Fair: seen straight from above, gold basins with spouts in rings round a centre, dark brick border. It is radial like a flower and the basins have spouts, not a descending spiral; no gold thread seen. No marks.",
-   "placement": "do not place (radial basins with spouts, not a descending spiral)",
-   "issue": 428,
-   "date": "2026-12-14",
-   "session": "2026-12-14-1415 (round 2)",
-   "palette": null
-  },
-  {
-   "file": "tav-stele-pixen-384x216-a-retake.png",
-   "tool": "create_image_pixen",
-   "job_id": "3d8c82c0-fa12-4afe-a285-8fd83fcccd5e",
-   "seed": 4291,
-   "generations_charged": 1,
-   "size_and_options": "384x216 side",
-   "prompt": "one tall narrow plain standing stone at a harbour mouth, face flat smooth and blank, thin gold line round its top; dark brick stepped city behind",
-   "verdict": "Half right: one tall stone, a gold line at the top, a brick city behind. Fails: the face is cracked like a paving mosaic, there is a small carved mark at its foot that may read as a glyph, and the water is blue, not glowing haze.",
-   "placement": "do not place (a carved mark at the foot that may read as a glyph; blue water)",
-   "issue": 428,
-   "date": "2026-12-14",
-   "session": "2026-12-14-1415 (round 2)",
-   "palette": null
-  }
- ]
 }

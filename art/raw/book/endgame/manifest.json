@@ -122,5 +122,124 @@
    "pick": "pick: two halves, warm left raw orange right, threads across a street; no gap of mist",
    "placement": "13.2 step 4 Seam cities"
   }
+ ],
+ "retakes_443": [
+  {
+   "file": "seam-city-pro-palette-344x192-c-r443.png",
+   "tool": "create_image_pro",
+   "parameters": {
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette_name": "dusk clay and brass, 28 colours (palette as in art/jobs/book-art-costs.md)"
+   },
+   "seed": 44303,
+   "job_id": "fe7e68e3-4aa2-4be9-bdba-2519abba31b7",
+   "charged_generations": 10,
+   "prompt": "view over a level floor of pale cream and lavender mist torn by one straight narrow dark crack running from the top to the bottom of the picture; one flat-roofed stepped mud-brick city stands on both sides of the crack, its terraces and houses cut in two down the middle with the gap between; the left half calm, tidy, brass-gold glass and warm lamps, the right half raw, jagged, bright orange glass; a stone quay on each side of the gap and a few thin golden threads stretched across it; a few small clay statue people on each quay. Flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "retakes": "seam-city-a (do not place: a street, a citadel) and -b (a street across a gap). Changed: pro with the palette, \"torn by one straight narrow dark crack\", the city \"cut in two down the middle\".",
+   "verdict": "A flat-roofed mud-brick city in two halves, left calm brass-gold, right raw orange, a dark narrow gap between with gold threads across and tiny people on both sides. The gap reads as a deep dark canyon or canal street between terraces, the mist floor is not seen, the quays are hard to find.",
+   "placement": "check before use: the two halves and threads right; the tear reads as a canyon street"
+  },
+  {
+   "file": "omen-pixen-384x216-c-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44322,
+   "job_id": "fc5a7b53-ade8-44c7-856d-af7e70f1a9fb",
+   "charged_generations": 1,
+   "prompt": "one level floor of softly glowing pale cream and lavender mist with, high above it, one vast dark rounded shape with a thin bright ring of light around its edge filling the upper half of the picture; below on the mist one small flat-roofed stepped city of dark brick with warm lamps and a few tiny clay statue people on a quay looking up. Flat lavender haze, bright pale colours around the dark shape. No text, no letters.",
+   "retakes": "omen-a (do not place: a planet with a sun and clouds) and -b (heavy brown clouds). Changed: the shape given first, \"thin bright ring of light around its edge\", the city small below.",
+   "verdict": "A vast black disc with a thin ring of light, big and clear; heavy lavender clouds around, and an East-Asian wooden pagoda-like house with lit windows instead of a stepped brick city; a few small figures on rocks.",
+   "placement": "check before use: the Eclipse right; the building is a pagoda-like hall, the sky is cloud"
+  },
+  {
+   "file": "omen-pixen-384x216-d-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44330,
+   "job_id": "5eb85031-e7d1-4e84-a0e7-7c211d8e61f7",
+   "charged_generations": 1,
+   "prompt": "one flat-roofed stepped city of dark mud-brick terraces with warm lamps on a pale mist floor at the bottom of the picture, a few tiny clay statue people on its quay; above it one vast dark rounded shape with a thin bright ring of light round its edge filling most of the sky; thin pale lavender haze, calm light, bright pale cream and lavender colours around the dark shape. No text, no letters.",
+   "retakes": "omen-c (a pagoda and clouds). Changed: the city first as \"flat-roofed stepped city of dark mud-brick terraces\", no cloud words.",
+   "verdict": "A stepped dark-brick hall city with torches and tiny people on its quay, under one vast dark round shape ringed with thin light. The dark shape is full of small stars like a night sky (it reads as a dome of night), the floor is dark, not the pale Hollow. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: the stepped dark-brick city and the thin ring of light are right; the dark shape is full of small stars, the floor is dark water, and a small dark shrine with a round dial stands at the far left edge. Details missed, nothing contradicts the text, so check before use, not ok.",
+   "placement": "check before use (stars fill the dark shape so it reads as a dome of night; the floor is dark; a clock-like shrine stands at far left)"
+  },
+  {
+   "file": "keeping-apart-pixen-384x216-c-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44324,
+   "job_id": "b04da561-a8ea-47e9-9712-4ae3423fe49e",
+   "charged_generations": 1,
+   "prompt": "scene on a broad level pale floor of glowing cream and lavender mist: in a wide row stand eight tall faceless white figures in plain long white robes, each head a completely blank flat white egg with no eyes, no nose and no mouth, each holding a pale stake upright; in front of them three ragged raiders in grey-ochre and tar sailcloth, bare-headed, drive stakes into the floor along one straight line with mallets, small flames on the stakes. Flat lavender haze overhead. No text, no letters.",
+   "retakes": "keeping-apart-a (do not place: the pale figures had faces) and -b (faceless figures held, raiders ordinary). Changed: the faceless figures standing in a row, \"completely blank flat white eggs\".",
+   "verdict": "Seven or eight standing white robed figures, every head a blank white egg, holding spears; three identical bald raiders in black rags with fire-tipped axes. Faceless right. Raiders are cloned, tan-skinned, with axes, not stakes and mallets. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use against the finding: the raiders are Unwritten, and the book (lore-and-setting.md, the Unwritten row 'Scattered and Kindled who struck the aleph' and the Enemy section 'Reavers who struck the aleph') says they are ordinary Scattered or Kindled people, so tan skin on a raider is not a contradiction. Faults: one raider cloned three times, mallets with real flames, not seen from a distance.",
+   "placement": "check before use (the three raiders are one figure copied three times, with burning mallets; the faceless figures are right)"
+  },
+  {
+   "file": "keeping-apart-pixen-384x216-d-r443.png",
+   "tool": "create_image_pixen",
+   "parameters": {
+    "width": 384,
+    "height": 216,
+    "no_background": false,
+    "view": "side",
+    "detail": "highly detailed"
+   },
+   "seed": 44332,
+   "job_id": "6c3b0810-ae2c-4732-94fd-2e9172b18bce",
+   "charged_generations": 1,
+   "prompt": "scene on a broad level pale floor of glowing cream and lavender mist, seen from far away so every figure is small: in a wide row stand eight tall faceless white figures in plain long white robes, each head a completely blank flat white egg with no eyes, no nose and no mouth, each holding a pale stake upright; in front of them three bare-headed ragged raiders, each a statue of grey-ochre unfired clay with matte cracked skin, in tar-black sailcloth, drive stakes into the floor along one straight line with mallets. Flat lavender haze overhead. No text, no letters.",
+   "retakes": "keeping-apart-c. Changed: raiders named as clay statues, \"seen from far away\".",
+   "verdict": "Again eight faceless blank-headed white figures with spears, three identical bald dark-skinned raiders swinging mauls, close and large, not far. The clay words did not change the raiders. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use for the same reason as -c (raiders are Unwritten, ordinary people in the text): the raiders are one dark-brown figure cloned three times with a black hammer; the eight blank-egg figures are right.",
+   "placement": "check before use (the three raiders are one figure copied three times, brown-skinned and barefoot; the faceless figures are right)"
+  }
+ ],
+ "retakes_448": [
+  {
+   "file": "seam-city-mist-gap-pro-palette-344x192-d-r448.png",
+   "item": "Seam city with a mist floor in the tear",
+   "tool": "create_image_pro",
+   "job_id": "b684a493-c7fd-4d3f-8a12-e26c93294d30",
+   "seed": 4482,
+   "generations_charged": 10,
+   "size_and_options": "344x192, no_background false, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
+   "prompt": "view over a level floor of glowing pale cream and lavender mist, and one straight narrow gap running from the top to the bottom of the picture; inside the gap the same glowing mist lies deep down, paler and lower, with a faint light rising out of it; a few flat-roofed stepped mud-brick houses stand only on the two rims, the left rim calm and tidy with brass-gold glass and warm lamps, the right rim raw and jagged with bright orange glass; a stone quay on each rim and a few thin golden threads stretched across the gap; a few small clay statue people on each quay. Flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "verdict": "Meets: a straight gap with pale lit mist deep in it (no street, no canal), mist floor all round, mud-brick houses only on the two rims (left gold, right orange), threads across, a few tiny people. Houses are cube-like.",
+   "placement": "ok",
+   "issue": 448
+  },
+  {
+   "file": "keeping-apart-clay-raiders-pixen-384x216-e-r448.png",
+   "item": "Keeping-Apart with clay-skinned raiders",
+   "tool": "create_image_pixen",
+   "job_id": "d9f18fb9-5d0d-4859-b25e-78db9ef4c867",
+   "seed": 4485,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, no_background false, detail highly detailed",
+   "prompt": "scene on a broad level pale floor of glowing cream and lavender mist: in a wide row stand eight tall faceless white figures in plain long white robes, each head a completely blank flat white egg with no eyes, no nose and no mouth; in front of them two ragged raiders large in the frame, each an adult statue made of grey unfired clay, bare round head, the whole skin of face, neck, hands and forearms matte dry grey clay with fine hairline cracks, calm dark eyes, in torn grey sailcloth soaked with black tar, driving a pale stake into the floor with a mallet, a small flame on the stake. Flat lavender haze overhead. No text, no letters.",
+   "verdict": "Meets, first time: two bare-headed raiders with grey cracked clay-like skin in torn tarred grey sailcloth, mallets, a stake with a flame, beside a row of faceless blank-egg white figures. The raiders read as stone statues and are cropped at the knees; only two raiders and about eight figures.",
+   "placement": "ok",
+   "issue": 448
+  }
  ]
 }

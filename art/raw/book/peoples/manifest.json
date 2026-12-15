@@ -366,5 +366,84 @@
    "session": "2026-12-14-1415",
    "palette": null
   }
+ ],
+ "retakes_444": [
+  {
+   "file": "figure-unwritten-raider-e-tar-tablet-pixen-128-r444.png",
+   "item": "Unwritten raider",
+   "tool": "create_image_pixen",
+   "job_id": "5fe3e7a9-62b7-4aae-a3be-a1a72ffb4340",
+   "seed": 44412,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent, low top-down, south, single color outline, highly detailed",
+   "prompt": "one ragged bare-headed boarding raider standing, whole body, torn dull grey-ochre sailcloth shirt and trousers smeared with thick black tar patches, a flat clay slab hanging on a cord at the chest scratched across with crossed lines, an iron boarding hook in one hand, one forearm fading into pale lavender haze and dusk violet, face a pale blurred smudge.",
+   "verdict": "Fair, whole figure: bald, grey-ochre rags with black tar patches (first time), boarding hook, one forearm pale lavender-violet, a round slab at the chest on a cord. Wrong: ordinary tan face (no smudge), the slab is a round orange disc, not grey. No lettering seen. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use against the finding: an Unwritten is a Scattered or Kindled person who struck the aleph (lore-and-setting.md, the Unwritten section), so a tan face is not a contradiction. Tar patches and a hook in hand are right; the slab is round orange with a spoked weave and reads as a pattern, not a letter.",
+   "placement": "check before use (round orange slab with a spoked pattern; a cyan glint on the brow; no haze fade; face tan, which is right for a Scattered raider)",
+   "issue": 444,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "figure-unwritten-raider-f-tar-tablet-pixen-128-r444.png",
+   "item": "Unwritten raider",
+   "tool": "create_image_pixen",
+   "job_id": "0d01225f-ed97-4a8a-8997-a3f64483f197",
+   "seed": 44417,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent, low top-down, south, single color outline, highly detailed",
+   "prompt": "one ragged bare-headed boarding raider standing, whole body: the whole skin of head, neck and hands dull grey-ochre dry clay with the face a pale lavender blur, torn grey-ochre sailcloth shirt and trousers thickly smeared with black tar, a flat grey clay slab on a cord hanging at the chest scratched across with a few crossed lines, an iron boarding hook in one hand, one forearm fading into pale lavender haze and dusk violet.",
+   "verdict": "Best raider so far: lavender-blue face (haze colour, not a smudge but a plain face), grey-ochre sailcloth thick with black tar, a grey slab scored with crossed lines on a cord at the chest, an iron hook, a bandaged forearm. Wrong: cropped to half length, the hook is cut at the top; the face is not blurred; the forearm is bandaged not fading. No lettering at 3x. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: at 14x the grey slab is a lattice of crossed lines, several X shapes in a row, which reads as the letter X; the face is blue-violet.",
+   "placement": "do not place (the slab carries a lattice of crossed lines that reads as rows of X marks; blue-violet face; half length, the hook cut off)",
+   "issue": 444,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "figure-unwritten-raider-g-whole-pixen-192-r444.png",
+   "item": "Unwritten raider (round 2)",
+   "round": 2,
+   "tool": "create_image_pixen",
+   "job_id": "5c47b47a-da06-4656-a5f9-c66cb826e6ce",
+   "seed": 44423,
+   "generations_charged": 1,
+   "size_and_options": "192x192 transparent, low top-down, south, single color outline, highly detailed",
+   "prompt": "seen from a distance, whole body from hooked tool to boots with space round it: one ragged bare-headed boarding raider standing, head and hands dull grey clay, torn grey-ochre sailcloth shirt and trousers smeared with black tar, a flat grey clay slab on a cord at the chest scored with a few crossed lines, an iron boarding hook held low in one hand, the other forearm fading into pale lavender haze and dusk violet.",
+   "verdict": "Round 2: whole figure to the boots, grey bald head and hands, grey-ochre sailcloth, lavender forearm, round grey slab with an X. Wrong: little tar, the hook is a ring on a handle, face is a plain face. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: the round slab at the chest carries one large X, a Latin letter shape; also white eyes, a ring for a hook and little tar.",
+   "placement": "do not place (a large X on the round slab reads as a letter)",
+   "issue": 444,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "figure-unwritten-raider-h-whole-tar-hook-pixen-192-r444.png",
+   "item": "Unwritten raider (round 2)",
+   "round": 2,
+   "tool": "create_image_pixen",
+   "job_id": "a8886cb2-8864-451e-ae06-dc5311aeff20",
+   "seed": 44426,
+   "generations_charged": 1,
+   "size_and_options": "192x192 transparent, low top-down, south, single color outline, highly detailed",
+   "prompt": "seen from a distance, whole body from boots to head with space round it: one ragged bare-headed boarding raider standing, head and hands dull grey clay, torn grey-ochre sailcloth shirt and trousers soaked black with tar in large dark patches down the chest and legs, a flat grey clay slab on a cord at the chest scored with a few crossed lines, a long wooden pole with a sharp curved iron hook at its end held in one hand, the other forearm fading into pale lavender haze and dusk violet.",
+   "verdict": "Round 2, best whole figure: boots to head in frame, large black tar patches on ochre sailcloth, a hooked pole fully in frame, lavender forearm, grey slab at the chest. Wrong: the face and cap read as tan, the cloth as yellow-ochre; no clay-grey head. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: kept as check before use against the finding: tan skin is not a contradiction for an Unwritten (lore-and-setting.md). The rectangular slab carries faint wavy scratches at 14x, only dashes forming no shape. Large tar patches, a lavender sleeve and the hooked pole are right; the cloth is yellow.",
+   "placement": "check before use (the slab carries faint scribbles that form no letter; yellow cloth; tan face is right for a Scattered raider)",
+   "issue": 444,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  }
+ ],
+ "retakes_448": [
+  {
+   "file": "figure-unwritten-raider-i-bluegrey-pixen-192-r448.png",
+   "item": "Unwritten raider (grey face, whole figure, tar, tablet, hook)",
+   "tool": "create_image_pixen",
+   "job_id": "0395cc66-2ca8-4f8a-9556-f3cebe17fd86",
+   "seed": 4493,
+   "generations_charged": 1,
+   "size_and_options": "192x192, view low top-down, direction south, no_background true, outline single color outline",
+   "prompt": "seen from a distance, whole body from boots to head with space round it: one ragged bare-headed boarding raider standing, face, head and hands dull blue-grey like a grey clay pot, torn dark grey sailcloth shirt and trousers soaked black with tar in large dark patches, a flat grey clay slab on a cord at the chest scored with a few crossed lines, a long wooden pole with a sharp curved iron hook at its end held in one hand, the other forearm fading into pale lavender haze and dusk violet.",
+   "verdict": "Best raider so far: whole figure, bald blue-grey clay face and hands, tar patches, round grey slab at the chest with a crossed-line mark, hooked pole in frame; the forearm only faintly lavender, the hook reads as a ring, he is stocky. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: at 14x the slab at the chest has a vertical stroke crossed by two diagonals, which reads as a sign; the blue-grey face and the tar are otherwise the best of the raiders.",
+   "placement": "do not place (the round slab carries a vertical stroke crossed by two diagonals, an asterisk or Y-like sign)",
+   "issue": 448
+  }
  ]
 }
