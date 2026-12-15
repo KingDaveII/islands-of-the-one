@@ -1,19 +1,15 @@
 import Phaser from 'phaser';
-import type { ControlAction } from '@iot/shared';
 import type { Tuning } from '@iot/sim';
 import { accountStore, api } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
 import {
   buttonsFor,
-  glyphsFor,
   MENU_BUTTONS,
   padEdges,
   padEdgeState,
   startKeyPress,
-  startKeyStepHint,
   startPadPress,
-  startPadStepHint,
   type PadFamily,
   type StartPadPress,
 } from '../game/gamepad.js';
@@ -28,7 +24,8 @@ import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
 import { GLYPH_SIZE } from '../render/glyphCells.js';
-import { glyphs, HintRow, word, type HintItem } from '../render/hint.js';
+import { glyphs, HintRow, type HintItem } from '../render/hint.js';
+import { HINT_PANEL_CX, HINT_PANEL_PAD, hintPanelLeft, hintPanelWidth, START_KINDLED_X, startHintLines } from '../render/startHints.js';
 import { button } from '../render/button.js';
 import { menuCursor, menuGlyph, padFamilyNow } from '../render/menus.js';
 import { groundShadow } from '../render/pixels.js';
@@ -45,10 +42,8 @@ const MAX_SEED_LEN = 16;
 /** The run's weapon, where the picker stood (M2 Task 8: the rack decides): the name, and LORE's line under it. */
 const WEAPON_Y = 62;
 const WEAPON_H = 40;
-/** The hint panel over the shore strip: centered right of the Kindled, two 12 px rows on a 14 px pitch. */
-const HINT_PANEL_CX = 282;
+/** The hint panel over the shore strip: centered right of the Kindled (startHints.ts), two 12 px rows on a 14 px pitch. */
 const HINT_PANEL_Y = UI_H - 40;
-const HINT_PANEL_PAD = 6;
 
 /**
  * Start screen: the holding (the main action), or a run (START RUN, the
@@ -227,10 +222,10 @@ export class StartScene extends Phaser.Scene {
     // The build, bottom right, in the band between the buttons and the hint panel.
     buildLabel(this, HINT_PANEL_Y - 2);
 
-    // Mood: the Kindled facing a Husk at the shore.
+    // Mood: the Kindled on the shore, facing the hint panel and 4 px of floor clear of it at its widest (#375).
     const mood = this.add.graphics();
-    groundShadow(mood, 60, UI_H - 22, 5, 2);
-    drawKindled(mood, 60, UI_H - 27, 2);
+    groundShadow(mood, START_KINDLED_X, UI_H - 22, 5, 2);
+    drawKindled(mood, START_KINDLED_X, UI_H - 27, 2);
 
     // Key hints as controller glyphs, for the active device (keyboard+mouse or the pad preset in
     // the connected pad's family); they switch live with the device.
@@ -284,85 +279,10 @@ export class StartScene extends Phaser.Scene {
     });
   }
 
-  /** The hint lines for the active device: its bindings, then the menu keys. */
+  /** The hint lines for the active device: its bindings, then the menu keys (`startHintLines`). */
   private hintLines(): HintItem[][] {
-    // On touch the key and pad lines hide: every action here is a button (M2 Task 10).
-    if (deviceStore.get() === 'touch') return [[], []];
-    // What Left/Right do here follows the ENCOUNTER row, as the presses do (`startPadPress`, `startKeyPress`).
-    const picker = this.encounterName !== null;
-    if (deviceStore.get() === 'gamepad') {
-      const pad = controlsStore.get();
-      const padKey = (action: ControlAction): HintItem[] =>
-        glyphs(glyphsFor(pad, action), this.padFamily);
-      const menu = (index: number): HintItem[] => glyphs([menuGlyph(index)], this.padFamily);
-      const step = startPadStepHint(pad, picker);
-      return [
-        [
-          word(`${pad.name}:`),
-          ...padKey('light'),
-          word('light  ·  hold'),
-          ...padKey('heavy'),
-          word('Hook-thrust  ·'),
-          ...padKey('dodge'),
-          word('dodge  ·'),
-          ...padKey('ability1'),
-          word('Haul  ·'),
-          // Left/Right: the ENCOUNTER row while it is drawn, else the run's items (#351).
-          ...glyphs(step.glyphs, this.padFamily),
-          word(`${step.word}  ·`),
-          word(pad.aim === 'left-stick' ? 'aim follows movement' : 'right stick aims'),
-        ],
-        [
-          ...menu(MENU_BUTTONS.confirm[0]),
-          word('holding  ·'),
-          ...MENU_BUTTONS.confirm.slice(1).flatMap((b) => menu(b)),
-          word('run  ·'),
-          ...menu(MENU_BUTTONS.controls),
-          word('controls  ·'),
-          ...menu(MENU_BUTTONS.inventory),
-          ...padKey('inventory'),
-          word('inventory  ·'),
-          ...menu(MENU_BUTTONS.back),
-          word('log out'),
-        ],
-      ];
-    }
-    const key = (action: ControlAction): HintItem[] =>
-      glyphs([keyboardBinding(action)], 'keyboard');
-    const arrows = startKeyStepHint(picker);
-    return [
-      [
-        ...glyphs(['W', 'A', 'S', 'D'], 'keyboard'),
-        word('move  ·'),
-        ...glyphs(['Mouse'], 'keyboard'),
-        word('aim  ·'),
-        ...key('light'),
-        word('light  ·  hold'),
-        ...key('heavy'),
-        word('Hook-thrust  ·'),
-        ...key('dodge'),
-        word('dodge  ·'),
-        ...key('ability1'),
-        word('Haul  ·'),
-        ...key('item1'),
-        ...key('item2'),
-        word('items'),
-      ],
-      [
-        ...glyphs(['Enter'], 'keyboard'),
-        word(`holding  ·  Shift+Enter run  ·${arrows === null ? '' : `  ${arrows}  ·`}`),
-        ...key('controls'),
-        word('controls  ·'),
-        ...key('inventory'),
-        word('inventory  ·'),
-        ...key('tuning'),
-        word('tuning  ·'),
-        ...key('debug'),
-        word('debug  ·'),
-        ...glyphs(['Esc'], 'keyboard'),
-        word('log out'),
-      ],
-    ];
+    // What Left/Right do here follows the ENCOUNTER row.
+    return startHintLines(deviceStore.get(), this.encounterName !== null, controlsStore.get(), this.padFamily);
   }
 
   /**
@@ -374,19 +294,19 @@ export class StartScene extends Phaser.Scene {
     const lines = this.hintLines();
     lines.forEach((items, i) => this.hintRows[i]?.setItems(items));
     // Centred right of the Kindled, and never off the screen's right edge (#351).
-    const cx = hintPanelCentre(HINT_PANEL_CX, Math.max(...this.hintRows.map((r) => r.width)) + 2 * HINT_PANEL_PAD, UI_W);
+    const w = hintPanelWidth(Math.max(...this.hintRows.map((r) => r.width)));
+    const cx = hintPanelCentre(HINT_PANEL_CX, w, UI_W);
     this.hintRows.forEach((row, i) => row.place(cx, HINT_PANEL_Y + HINT_PANEL_PAD + i * 14, 0.5));
     const dpad = (index: number): HintItem[] =>
       deviceStore.get() === 'gamepad' ? glyphs([menuGlyph(index)], this.padFamily) : [];
     this.encounterHint?.left.setItems(dpad(MENU_BUTTONS.left));
     this.encounterHint?.right.setItems(dpad(MENU_BUTTONS.right));
-    const w = Math.max(...this.hintRows.map((r) => r.width)) + 2 * HINT_PANEL_PAD;
     this.hintPanel.clear();
     if (w <= 2 * HINT_PANEL_PAD) {
       menuCursor(this);
       return;
     }
-    panel(this.hintPanel, Math.round(cx - w / 2), HINT_PANEL_Y, w, 2 * HINT_PANEL_PAD + 26, {
+    panel(this.hintPanel, hintPanelLeft(w, UI_W), HINT_PANEL_Y, w, 2 * HINT_PANEL_PAD + 26, {
       plain: true,
     });
     menuCursor(this);

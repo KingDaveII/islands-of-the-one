@@ -193,6 +193,13 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
     Kindled on the shore), and leaves it out otherwise. The hint panel never leaves the screen: it is centred on
     x 282 and moves left just enough to keep 2 px from the right edge (`hintPanelCentre` in `encounterRow.ts`; with
     this line, 6 px).
+  - **The Kindled on the shore** (ART, `readability.md` §5; #375). The panel keeps at least 4 UI px of floor from the
+    blade of the Kindled standing left of it, at its widest; the Kindled moves, a hint is never cut. The widest panel
+    is the pad's, not the keys': "Left-stick aim" with the row drawn is 409 px and starts at x 69 (the key lines with
+    the arrows: 403 px, x 75), so the Kindled stands at x 51 (`START_KINDLED_X` in `render/startHints.ts`; its blade
+    ends 14 px right of its centre). `startHints.test.ts` builds the lines for the keyboard, every pad preset in both
+    glyph families and touch (no lines, no panel), the row drawn and not, and fails a hint that comes closer; the
+    fix is then a smaller `START_KINDLED_X`.
   - **Pad:** the first pad line reads Left/Right as "encounter" while the row is drawn (the two D-pad glyphs the
     screen reads), and as "items" (the preset's `item1` / `item2` bindings, the run's) while it is not
     (`startPadStepHint`). Both lines follow the row live: they are rebuilt when it appears and when it goes.
