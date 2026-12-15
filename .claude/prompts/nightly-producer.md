@@ -109,16 +109,41 @@ gh api "repos/KingDaveII/islands-of-the-one/pulls?state=open&per_page=100" \
   --jq ".[] | select(.head.sha == \"$(cat .claude/state/session-base)\") | {number, title, head: .head.ref}"
 ```
 
+If that finds nothing, the earlier session has pushed since your branch was cut: the PR you build
+on is then the newest open "Session" PR whose id is older than yours.
+
 Then your PR's body, from the draft on, starts with the line "Builds on #N (session <its id>),
 not yet taken in." (for an older nightly PR: "Builds on #N (Nightly <night>), not yet taken in."),
 and the report says the same under its title. The PR still targets `main` and lists only this
 session's tasks.
 
-**If it no longer merges into `main`.** When it builds on earlier work, the first thing to do is:
+**Catch up: `main` and the sessions under you.** Your branch was cut from the newest open
+session's branch at the moment the app claimed your session. That session may have pushed more
+since (its review fixes, its report, its decision-log rows), and `main` may have moved. Whatever
+you lack of either shows up as a conflict on your PR the day David takes the earlier one in. So
+the first thing to do in every session, and again in step 11, is:
 
 ```bash
+git fetch -q origin main '+refs/heads/claude/session-*:refs/remotes/origin/claude/session-*'
 git merge --no-edit origin/main
+gh api "repos/KingDaveII/islands-of-the-one/pulls?state=open&per_page=100" \
+  --jq '.[] | select(.head.ref | startswith("claude/session-")) | .head.ref' | sort |
+  while read -r ref; do
+    [[ "$ref" < "claude/session-<id>" ]] && git merge --no-edit "origin/$ref"
+  done
 ```
+
+That merges `main`, then every **open** session branch older than yours, oldest first (they are
+what you build on; one David turned away is closed and is not merged). Never merge a session
+newer than yours. Merging them does not make their work yours. At the start of the session (not
+in step 11), once the merges are done and before any task, move the base to where you now stand,
+so that "this session's work" stays your own:
+
+```bash
+git rev-parse HEAD > .claude/state/session-base
+```
+
+A merge in step 11 comes after the review and the report, so it changes neither.
 
 Clean (or "Already up to date"): carry on. The decision log in `workstreams.md` merges by itself
 (`.gitattributes`: both sides' rows are kept); look at that file's diff once and put a row back in
@@ -509,11 +534,9 @@ Commit and push the report.
 
 ## 11. Finish
 
-First make sure the PR can still be taken in: `main` may have moved while you worked.
-
-```bash
-git fetch origin main && git merge --no-edit origin/main
-```
+First make sure the PR can still be taken in: `main` and the sessions under you may have moved
+while you worked. Run step 2's catch-up block again (fetch, merge `main`, merge every open
+session branch older than yours).
 
 "Already up to date" or clean: push if it made a merge commit. A conflict: as in step 2 (fix it
 in files your agents own, else `git merge --abort` and a ticket that names the files).
