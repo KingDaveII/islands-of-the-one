@@ -265,15 +265,22 @@ only Build and Remark are sure to be filled in. For each remark, oldest first:
 1. **Split it into points.** A point is one thing David wants: one bug, one feel note, one idea,
    one decision, one rule. Restate each in one line, in your words. Do not merge two wishes into
    one point, and do not invent a point he did not make.
+   After a line `From the book:` the Remark holds notes from the steering app's Book tab
+   (`steering/README.md` → Notes from the Book): each note is one point, with its quote and its
+   source, `[[path → heading:lines]] at <commit>`. **Read a point with a source at that source
+   first** (`git show <commit>:<path>`, those lines), before anything else about it. A note that
+   opens with `Pick this picture.` is an instruction to place that picture in the book, not a
+   question; `Not this picture.` and `None of these pictures is right.` turn candidates down.
 2. Find what changed in that build: `git cat-file -e <build>^{commit}` (a build that is not in the
    history is said so in the acknowledgement), `git log --first-parent --oneline -n 15 <build>`
    for the merges up to it, and the report of the session whose PR that build merged.
 3. **Give each point its area, kind, severity and scope.**
    - Area, in this order: what the text says about that point ("About the art, …", "lore: …",
-     "for design"); else the remark's `Areas` if it names exactly one; else the owner of the
-     thing the point is about, from `CLAUDE.md`'s table. The areas map to the agents: `dev` →
-     `lead-dev`, `art` → `art-director`, `design` → `game-designer`, `lore` → `lore-writer`,
-     `ops` → `ops`.
+     "for design"); else, for a note with a source, the owner of that file (`CLAUDE.md`'s
+     table; a picture is art's); else the remark's `Areas` if it names exactly one; else the
+     owner of the thing the point is about, from `CLAUDE.md`'s table. The areas map to the
+     agents: `dev` → `lead-dev`, `art` → `art-director`, `design` → `game-designer`, `lore` →
+     `lore-writer`, `ops` → `ops`.
    - Kind, How bad and Scope: the remark's value when it is not `auto`; else from the words.
      "Always", "never", "from now on", "in general" make it standing; a wish about this build
      makes it one-off. Without a sign of how bad it is, `p2`.
