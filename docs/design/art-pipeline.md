@@ -81,8 +81,9 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
     kindled-ash's first points into its recipe, where ART corrects them by hand), `tools/screenshot-strips.py` (takes a folder as its argument) and
     `docs/tasks/steering-ground/scene.py` (takes its output paths as arguments; the `scene.svg` beside it was
     reformatted after it was drawn).
-  - A walk never enters `node_modules`, `dist`, `__pycache__` or `.git`. A root that no longer exists fails the
-    check.
+  - A walk never enters `node_modules`, `site-packages`, `.venv`, `venv`, `dist`, `__pycache__` or `.git`,
+    and a pin never records a file under the first three or `__pycache__` or `node_modules` (an installed package a
+    script imports is not an input). A root that no longer exists fails the check.
   - Outside every root, and so not checked: `packages/art-pipeline/py/trace.py` (the tracer),
     `docs/design/reference/old-letters-transliteration.py` (a reference that writes no file) and
     `apps/steering/tools/scene.py` (the steering app's, a protected path). A test in

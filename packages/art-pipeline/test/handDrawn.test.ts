@@ -431,6 +431,7 @@ describe.runIf(hasPython)('art:pin and imported helper scripts (runs python3)', 
   const OTHER = 'art/clean/other/other.py';
   const DRAWING = 'art/clean/board/board.py';
   const OUT = 'art/review/board.txt';
+  const VENV = '.venv/lib/python3/site-packages/vendored.py';
   function scripts() {
     rmSync(join(root, 'art/clean'), { recursive: true });
     cpSync(join(REPO_ROOT, 'packages/art-pipeline/py'), join(root, 'packages/art-pipeline/py'), {
@@ -455,11 +456,15 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 sys.path.insert(0, str(HERE.parent / "_lib"))
 sys.path.insert(0, str(HERE.parent / "other"))
+sys.path.insert(0, str(ROOT / "${VENV}").rsplit("/", 1)[0])
 import helper
 import other
-(ROOT / "${OUT}").write_text(helper.WORD + " " + other.ICON)
+import vendored
+(ROOT / "${OUT}").write_text(helper.WORD + " " + other.ICON + vendored.NOTHING)
 `,
     );
+    // an installed package in a virtualenv inside the repo, as Pillow would be: loaded, never pinned
+    put(VENV, 'NOTHING = ""\n');
     put(OUT, '');
     put('art/review/other.txt', '');
     put(HAND_DRAWN_LOCK, formatLock({ roots: [], skip: {}, jsonFields: {}, scripts: {} }));
@@ -482,7 +487,7 @@ import other
     cacheBytecode();
     pin(root, [DRAWING, OTHER], python);
     expect(reads()).toEqual([LIB, DRAWING, OTHER].sort());
-    // the tracer is not an input of the script, and no cache file is
+    // the tracer is not an input of the script, and no cache file or installed package is
     expect(readFileSync(join(root, OUT), 'utf8')).toBe('shell lit');
     expect(checkHandDrawn(root)).toEqual([]);
   });
@@ -589,6 +594,8 @@ describe("scripts outside art/clean/ (the lock's roots, #289)", () => {
   beforeEach(() => {
     put('tools/fonts.py', 'print("fonts")\n');
     put('tools/node_modules/pkg/setup.py', '');
+    put('tools/.venv/lib/python3/site-packages/PIL/Image.py', '');
+    put('tools/vendor/site-packages/pkg/mod.py', '');
     put('tools/dist/built.py', '');
     put('art/raw/job1/reduce.py', 'print("reduce")\n');
     put('art/raw/job1/pick.png', 'pick bytes');

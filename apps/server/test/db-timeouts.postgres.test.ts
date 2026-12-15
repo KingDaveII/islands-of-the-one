@@ -17,8 +17,13 @@ const url = process.env.TEST_DATABASE_URL;
 if (process.env.CI && !url) throw new Error('CI must set TEST_DATABASE_URL (a Postgres service)');
 
 describe.runIf(url)('the pool timeouts on Postgres', () => {
-  const CONNECT_TIMEOUT_MS = 300;
-  const STATEMENT_TIMEOUT_MS = 1500;
+  /**
+   * Short, but not tight: the connect timeout also bounds every honest connection below (the pool's ten opened at
+   * once, the one `migrate()` opens), on a runner whose other test workers load the CPU. The first test needs the
+   * connect timeout well under the statement timeout, since it tells the two apart by time.
+   */
+  const CONNECT_TIMEOUT_MS = 1000;
+  const STATEMENT_TIMEOUT_MS = 3000;
   /** pg's default pool size. */
   const POOL_SIZE = 10;
   const HOST = 'game.test';
@@ -73,7 +78,8 @@ describe.runIf(url)('the pool timeouts on Postgres', () => {
       () => undefined,
       (e: unknown) => e,
     );
-    expect(Date.now() - started).toBeLessThan(5000);
+    // Cancelled by the database, far short of the 30 s the statement asked for.
+    expect(Date.now() - started).toBeLessThan(STATEMENT_TIMEOUT_MS + 3500);
     expect(pgError(err)?.code).toBe('57014');
   });
 

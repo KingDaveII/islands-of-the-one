@@ -139,6 +139,10 @@ What a request does when Postgres does not answer (#382). The numbers are consta
   inside the open transaction, where the next request's `commit` would also commit the half that
   was reported as failed. `statement_timeout` is the database's own: the statement really ends and
   the rollback goes through (both held by `apps/server/test/db-timeouts.postgres.test.ts`).
+  It is sent as a start-up parameter of each connection: fine for the compose Postgres, which the
+  server reaches directly, but a transaction-pooling proxy such as PgBouncer refuses a start-up
+  parameter it does not know, so putting one in front means setting the timeout there or on the
+  database role instead.
 - **What is left.** A query whose bytes were never acknowledged at all (the network dropped under
   it) is not covered by keepalive; it ends with the system's TCP retransmission limit, minutes
   later. Its connection is lost to the pool until then, and other requests get the connect timeout

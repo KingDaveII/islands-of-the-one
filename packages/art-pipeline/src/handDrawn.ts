@@ -129,8 +129,11 @@ export function pinnedHash(path: string, bytes: Buffer, lock: HandDrawnLock): st
   }
 }
 
-/** Folders a walk never enters: caches, installed packages, build output, git's own files. */
-const NOT_WALKED = new Set(['__pycache__', 'node_modules', 'dist', '.git']);
+/** Caches and installed packages (npm's, and Python's in a virtualenv inside the repo): never a script's input. */
+const NOT_PINNED = ['__pycache__', 'node_modules', 'site-packages', '.venv', 'venv'];
+
+/** Folders a walk never enters: those, build output, git's own files. */
+const NOT_WALKED = new Set([...NOT_PINNED, 'dist', '.git']);
 
 /**
  * Every .py under art/clean/ and under `roots` (a folder, or one .py file), repo-relative, sorted, each
@@ -481,7 +484,11 @@ function trace(
   }
 }
 
-/** Keeps the repo files of a trace (no stdlib, no site-packages, no caches) as repo-relative paths. */
+/**
+ * Keeps the repo files of a trace as repo-relative paths: no stdlib, and nothing under a cache or an installed
+ * package's folder (the tracer reports every loaded module's source, so a virtualenv inside the repo would
+ * otherwise get all of Pillow pinned).
+ */
 function inRepo(root: string, paths: string[]): string[] {
   return paths
     .map((p) => toPosix(relative(root, p)))
@@ -489,8 +496,10 @@ function inRepo(root: string, paths: string[]): string[] {
       (p) =>
         !p.startsWith('..') &&
         !p.startsWith('/') &&
-        !p.includes('__pycache__') &&
-        !p.includes('node_modules/'),
+        !p
+          .split('/')
+          .slice(0, -1)
+          .some((part) => NOT_PINNED.includes(part)),
     )
     .filter(
       (p) => p !== HAND_DRAWN_LOCK && existsSync(join(root, p)) && statSync(join(root, p)).isFile(),
