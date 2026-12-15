@@ -228,6 +228,11 @@ function startGame(): void {
       const w = activeGame()?.world;
       return w ? { renderer: w.pickups.renderer, frames: w.pickups.frames() } : null;
     },
+    /** The placed Pickups as drawn this frame (the Shell or its bare cell, the shadow), the prompt's word and the tip over the thing (#377); null outside a run. */
+    placed() {
+      const g = activeGame();
+      return g ? { things: g.world.placed.frames(), prompt: g.promptShown(), tip: g.tipShown() } : null;
+    },
     setAutopilot(opts: AutopilotOptions | null): void {
       const s = activeGame();
       if (s) s.session.autopilot = opts;

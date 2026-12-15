@@ -8,6 +8,8 @@ export const DEPTH = {
   room: 0,
   /** The tile room's doors (roomTiles.ts), over its texture and under the floor decals. */
   roomDoors: 0.5,
+  /** A taken pickup's bare cell (placedPickups.ts, readability.md §2f): part of the floor, under the decals, the shadows and every body. */
+  bareCell: 0.75,
   floor: 1,
   /** The Sparkglass pickups from their prop sheet (pickupSprites.ts): over the floor decals and shadows, under the chain. */
   pickups: 1.5,

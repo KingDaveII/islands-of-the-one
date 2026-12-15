@@ -7,6 +7,8 @@ import {
   isInventoryResponse,
   isKindledResponse,
   isMeResponse,
+  isPickupsResponse,
+  isPickupTakeResponse,
   isRunEndResponse,
   isRunStartResponse,
   PROTOCOL_HEADER,
@@ -34,6 +36,9 @@ import {
   type RunStartResponse,
   type WritFeedRequest,
   type WritNameRequest,
+  type PickupsResponse,
+  type PickupTakeRequest,
+  type PickupTakeResponse,
 } from '@iot/shared';
 
 /**
@@ -132,6 +137,10 @@ export interface Api {
   runStart(body: RunStartRequest): Promise<ApiResult<RunStartResponse>>;
   /** End a run with its input log: the server replays it and settles the consumables. `no-run`, `bad-request`. */
   runEnd(body: RunEndRequest): Promise<ApiResult<RunEndResponse>>;
+  /** The pickups no longer in this Kindled's world (docs/design/inventory.md "Pickups"): drawn as their bare cells, never prompted. */
+  pickups(): Promise<ApiResult<PickupsResponse>>;
+  /** The Take of a placed pickup, in an open run: what went into the pack. `no-pickup`, `already-taken`, `pack-full`, `stack-limit`, `rate-limited`. */
+  pickupTake(body: PickupTakeRequest): Promise<ApiResult<PickupTakeResponse>>;
 }
 
 export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)): Api {
@@ -166,6 +175,8 @@ export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)):
     inventorySlot: (body) => request(fetchFn, ApiRoute.InventorySlot, 'POST', body, isInventoryResponse),
     runStart: (body) => request(fetchFn, ApiRoute.RunStart, 'POST', body, isRunStartResponse),
     runEnd: (body) => request(fetchFn, ApiRoute.RunEnd, 'POST', body, isRunEndResponse),
+    pickups: () => request(fetchFn, ApiRoute.Pickups, 'GET', undefined, isPickupsResponse),
+    pickupTake: (body) => request(fetchFn, ApiRoute.PickupTake, 'POST', body, isPickupTakeResponse),
   };
 }
 

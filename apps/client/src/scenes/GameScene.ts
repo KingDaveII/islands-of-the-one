@@ -3,6 +3,8 @@ import { roomTemplates, RUN_MAX_TICKS, runItems, type RunStartResponse } from '@
 import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
 import { interactables, promptTarget, type Interactable } from '../game/interact.js';
+import { AnswerLine, PickupWorld, placedPickups, promptable, tipNow } from '../game/pickupView.js';
+import { api } from '../api.js';
 import { serverRuns } from '../game/serverRun.js';
 import { Session, type PlaytestStart } from '../game/session.js';
 import { tuningStore } from '../game/tuningStore.js';
@@ -18,7 +20,8 @@ import { simPx, worldPx } from '../render/scale.js';
 import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { preloadTileSheet } from '../render/roomTiles.js';
 import { preloadSpriteSheets, registerSpriteSheets } from '../render/spriteSheets.js';
-import { blinkOut, place, preloadFonts, registerFonts, worldWord, type Text } from '../render/text.js';
+import { blinkOut, body, place, preloadFonts, registerFonts, worldWord, type Text } from '../render/text.js';
+import { panel } from '../render/ui.js';
 import { drawReticle, rad, WorldRenderer } from '../render/world.js';
 import { TouchControls, type TouchButtonState } from '../ui/touchControls.js';
 import { ABILITY_CONTROLS, type TouchControlId } from '../game/touchLayout.js';
@@ -32,6 +35,15 @@ const END_DELAY_MS = 1900;
 const BANNER_Y = 84;
 /** The banner blinks out over its last 300 ms (no alpha fade: readability.md §4). */
 const BANNER_BLINK_MS = 300;
+/** The prompt's foot, sim px above the thing's point (the centre of its cell). */
+const PROMPT_RISE = 12;
+/** The tip over a thing (its tooltip, a refused Take's answer), UI px: the widest line of its text, its padding, its gap over the prompt. */
+const TIP_WRAP = 168;
+const TIP_PAD = 4;
+const TIP_GAP = 2;
+/** The float of a Take, like a chest's: sim px over the thing's point, and its life. */
+const TAKE_FLOAT_RISE = 14;
+const TAKE_FLOAT_MS = 900;
 
 export interface ResultsData {
   seed: number;
@@ -83,8 +95,15 @@ export class GameScene extends Phaser.Scene {
   private tint!: Phaser.GameObjects.Rectangle;
   /** The mouse reticle: the cursor in a run, on the UI grid at the pointer. */
   private cursor!: Phaser.GameObjects.Graphics;
-  /** The interact prompt (Calm only) over the nearest interactable in reach; none are listed yet (game/interact.ts). */
+  /** The interact prompt (Calm only) over the nearest interactable in reach (game/interact.ts). */
   private prompt!: HintRow;
+  /** The tip over a thing (UI grid): the prompted thing's tooltip, or a refused Take's answer line in its place. */
+  private tipG!: Phaser.GameObjects.Graphics;
+  private tip!: Text;
+  /** The placed pickups of this Kindled's world: what is gone, the Takes on their way (game/pickupView.ts, #377). */
+  private pickupWorld = new PickupWorld();
+  /** The answer to a refused Take ("Your pack is full."): one line, replaced by the next. */
+  private readonly answerLine = new AnswerLine();
   private seed = 0;
   private weapon = 'hookblade';
   private rooms: string[] | undefined;
@@ -155,6 +174,18 @@ export class GameScene extends Phaser.Scene {
     this.prompt = new HintRow(this, { backdrop: true }).setVisible(false);
     this.prompt.container.setDepth(DEPTH.prompt);
     this.hudLayer.add(this.prompt.container);
+    this.tipG = this.add.graphics().setDepth(DEPTH.prompt).setVisible(false);
+    this.tip = body(this, 0, 0, '', Palette.uiInk, TIP_WRAP).setDepth(DEPTH.prompt).setVisible(false);
+    this.hudLayer.add([this.tipG, this.tip]);
+    // The placed pickups: with a server run, ask what has left this Kindled's world; until it answers, and without
+    // one (signed out, a run not counted: no Kindled, no open run for a Take), nothing of a pickup shows.
+    const pickupWorld = new PickupWorld();
+    this.pickupWorld = pickupWorld;
+    this.answerLine.clear();
+    if (this.serverRun)
+      void api.pickups().then((res) => {
+        if (res.ok) pickupWorld.setGone(res.value.gone);
+      });
     // Slow-mo tint over the world view, under the HUD.
     this.tint = this.add.rectangle(0, 0, 1, 1, Palette.hollow, 0).setOrigin(0, 0);
     this.hudLayer.add(this.tint);
@@ -393,6 +424,10 @@ export class GameScene extends Phaser.Scene {
           this.fx.ring(e.x / SUB, e.y / SUB, 2, 14, 400, Palette.floorEdge, 1);
           if (e.carried > 0) this.fx.float(e.x / SUB, e.y / SUB - 16, `${e.carried} STOLEN`, 900, Palette.spark);
           break;
+        case 'interact':
+          // The sim took the press (Calm only): the client sends the intent for the thing the prompt is for.
+          this.interact();
+          break;
         case 'pickup':
           this.fx.burst(e.x / SUB, e.y / SUB, 4, Palette.spark, 50, { life: 220 });
           break;
@@ -447,36 +482,94 @@ export class GameScene extends Phaser.Scene {
     if (Math.hypot(at.x - x, at.y - y) <= reach) this.touch.input.pressInteract();
   }
 
+  /** The interactables placed in the room being played (interactables.json, by the room template's name). */
+  private roomThings(): readonly Interactable[] {
+    const template = this.session.run.templates[this.session.state.room.template];
+    return template ? interactables(template.name) : [];
+  }
+
   /**
-   * The thing the prompt is for right now, or null: the nearest interactable placed in the room being played
-   * (interactables.json, by the room template's name) within the prompt's range, in Calm only. The range is a sim
-   * distance (sim units); only the drawing is in world and UI px.
+   * The thing the prompt is for right now, or null: the nearest interactable placed in the room being played within
+   * the prompt's range, in Calm only. A pickup counts only while it stands in this Kindled's world (not gone, and the
+   * server has said so) and the server's run is still open (a Take needs one). The range is a sim distance (sim
+   * units); only the drawing is in world and UI px.
    */
   private promptNow(): Interactable | null {
-    const s = this.session.state;
-    const template = this.session.run.templates[s.room.template];
-    if (!template) return null;
-    return promptTarget(s, tuningStore.get().juice.promptRangePx * SUB, interactables(template.name));
+    if (this.settled) return null;
+    const things = promptable(this.roomThings(), this.pickupWorld);
+    return promptTarget(this.session.state, tuningStore.get().juice.promptRangePx * SUB, things);
+  }
+
+  /**
+   * An interact press the sim accepted: for a pickup in reach, the Take (docs/design/inventory.md "Pickups"). The
+   * client sends only the definition's id; the server decides. On its answer: granted, the thing leaves in that frame
+   * (its bare cell shows) under the float `+1 <ITEM NAME>` (readability.md §2f: the pickup float, spark-amber with
+   * its drop shadow, leaving by blinkOut); a full pack, LORE's line over the thing, on every refused press, no float
+   * and no flash; a spent claim or a thing that is not here, out quietly.
+   */
+  private interact(): void {
+    const target = this.promptNow();
+    if (!target || target.type !== 'pickup') return;
+    const world = this.pickupWorld;
+    if (!world.begin(target.id)) return;
+    void api.pickupTake({ pickupId: target.id }).then((res) => {
+      const outcome = world.answer(target.id, res);
+      // The scene moved on to another run (or stopped) before the answer: the next run reads `gone` afresh.
+      if (world !== this.pickupWorld || !this.scene.isActive()) return;
+      if (outcome.kind === 'taken') {
+        this.answerLine.clear();
+        this.fx.float(target.x / SUB, target.y / SUB - TAKE_FLOAT_RISE, outcome.float, TAKE_FLOAT_MS, Palette.spark);
+      } else if (outcome.kind === 'full') this.answerLine.show(outcome.line, target.x, target.y);
+    });
   }
 
   /**
    * The interact prompt: the interact glyph and the target's word over the
    * nearest interactable within reach, in Calm only (docs/design/controls.md).
    * Chests, loot and traces open on contact and never prompt. The word is the
-   * verb of the target's type (TAKE for a Pickup). No placement is shipped
-   * yet, so today this always hides the prompt.
+   * verb of the target's type (TAKE for a Pickup). Over the prompt, the tip:
+   * the thing's tooltip (LORE's line), or the answer to a refused Take in its
+   * place while that holds.
    */
-  private updatePrompt(): void {
+  private updatePrompt(delta: number): void {
     const target = this.promptNow();
-    if (!target) {
-      this.prompt.setVisible(false);
-      return;
+    let top: number | null = null;
+    if (!target) this.prompt.setVisible(false);
+    else {
+      const at = this.toUi(target.x / SUB, target.y / SUB - PROMPT_RISE);
+      this.prompt
+        .setItems([...(this.controls.touchMode ? [] : hintItems(this.controls.hint('interact'))), { text: target.label }])
+        .place(at.x, at.y, 0.5, 1)
+        .setVisible(true);
+      top = Math.round(at.y) - this.prompt.height;
     }
-    const at = this.toUi(target.x / SUB, target.y / SUB - 12);
-    this.prompt
-      .setItems([...(this.controls.touchMode ? [] : hintItems(this.controls.hint('interact'))), { text: target.label }])
-      .place(at.x, at.y, 0.5, 1)
-      .setVisible(true);
+    this.answerLine.update(delta);
+    const tip = tipNow(target, this.answerLine);
+    this.tipG.setVisible(tip !== null);
+    this.tip.setVisible(tip !== null);
+    if (!tip) return;
+    if (this.tip.text !== tip.text) this.tip.setText(tip.text);
+    this.tip.setTint(tip.kind === 'answer' ? Palette.talkHint : Palette.uiInk);
+    // A plain panel over the prompt (or where the prompt would be), centred on the thing, kept inside the view.
+    const at = this.toUi(tip.x / SUB, tip.y / SUB - PROMPT_RISE);
+    const w = Math.round(this.tip.width) + 2 * TIP_PAD;
+    const h = Math.round(this.tip.height) + 2 * TIP_PAD;
+    const bottom = (target && top !== null && target.x === tip.x && target.y === tip.y ? top : Math.round(at.y)) - TIP_GAP;
+    const x = Math.round(Math.max(this.frame.x + 2, Math.min(this.frame.x + this.frame.w - w - 2, at.x - w / 2)));
+    const y = Math.max(this.frame.y + 2, bottom - h);
+    this.tipG.clear();
+    panel(this.tipG, x, y, w, h, { plain: true });
+    place(this.tip, x + TIP_PAD, y + TIP_PAD);
+  }
+
+  /** What the tip over a thing shows now (playtests): the tooltip or the answer line, null when none. */
+  tipShown(): { text: string; visible: boolean } | null {
+    return this.tip.visible ? { text: this.tip.text, visible: this.tipG.visible } : null;
+  }
+
+  /** Whether the interact prompt shows, and its word (playtests). */
+  promptShown(): string | null {
+    return this.prompt.container.visible ? (this.promptNow()?.label ?? null) : null;
   }
 
   /**
@@ -594,9 +687,10 @@ export class GameScene extends Phaser.Scene {
     // World time slows with the perfect-dodge slow-mo and with the playtest pacing (`setSpeed`), so the
     // effects, corpses and trail keep step with the sim when a screenshot slows or freezes it.
     const dtWorld = delta * scale * this.session.speed;
+    this.world.placedThings = placedPickups(this.roomThings(), this.pickupWorld);
     this.world.draw(this.session, this.fx, this.time.now, dtWorld, delta, this.controls.reticle());
     this.fx.update(dtWorld, delta);
-    this.updatePrompt();
+    this.updatePrompt(delta);
     this.drawCursor();
     // The gear's tap-again line, on every device; on touch it covers the room counter's row, so the counter hides exactly while it shows
     // (ART on #136). `touch.update` below reads the same device this frame, so the two never disagree.

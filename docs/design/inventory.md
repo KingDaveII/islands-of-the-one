@@ -391,10 +391,35 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   item `glowing-shell`, quantity 1, `one-per-player`; LORE's tooltip, #358, GAME DESIGN's fields, #357), placed in the
   Shell Gallery at (16, 6). The cell is a stand-in (David, ticket #360): the row moves when the second cave's third
   room is drawn. The server grants it on a Take in any open run that has the Shell Gallery, once per Kindled
-  (`pickups.test.ts` takes the shipped one). Nothing in the game sends that Take yet (next point), so no player gets
-  a Shell by playing.
-- **Not yet:** the client's Take (#377: the press, the `+1 <ITEM NAME>` float, the hint, the Shell's sprite and the
-  bare cell; today the room shows only the `TAKE` prompt over the cell, and the press does nothing); the carrier's
+  (`pickups.test.ts` takes the shipped one), and the client sends that Take (next point).
+- **The client's Take** (#377; `apps/client/src/game/pickupView.ts`, `render/placedPickups.ts`, `GameScene`). The
+  client decides nothing: it reads what is gone, sends the intent and shows the answer.
+  - **Only in a server run.** When a run's scene starts with a server run it asks `GET /api/pickups`. Until that
+    answers, and for the whole run without a server run (signed out, or a run the server did not count: no Kindled
+    whose world the thing stands in, no open run for a Take), nothing of a pickup shows: no thing, no bare cell, no
+    prompt. So no prompt is ever shown that the server would not answer.
+  - **Standing** (not in `gone`): the sheet `prop-<definition id>` (`pickupSheetName`), its origin on the centre of
+    the placement's cell, `idle` on the client clock, y-sorted with the bodies like a chest, with the prop rule's
+    shadow (readability.md §2f). Within the prompt's reach in Calm, while the server's run is open (not after its log
+    was sent), the `TAKE` prompt shows over it and LORE's tooltip over the prompt, in a plain panel (body font,
+    wrapped at 168 UI px, kept inside the view). The thing has no collision: the sim does not know it.
+  - **The press** is the sim's `interact` event (Calm only, part of the input log like any press; the sim does
+    nothing with it): the client sends `POST /api/pickups/take` for the prompted pickup. One Take of a definition is
+    on its way at a time.
+  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; `Palette.spark`
+    with the drop shadow, leaving by `blinkOut`, like a chest's) rises from the cell; when the answer says `gone`,
+    the thing is its bare cell from that frame.
+  - **Bare** (in `gone`, from `GET /api/pickups` or a Take's answer): `prop-<definition id>-bare` on the same point,
+    in the floor (`DEPTH.bareCell`: under the decals, the shadows and every body), no shadow, no prompt, no tooltip.
+  - **`pack-full`:** the answer's line ("Your pack is full.", LORE's `packFull`) shows in the tooltip's place over the
+    thing, in the hint colour, for the toasts' hold (`toastMs`), then goes in one frame; on every refused press, one
+    line at a time (a new one replaces it and starts its hold afresh). The thing stands, the prompt stays, no float
+    and no flash. A `stack-limit` refusal shows the same line (Game design, "The first Pickup").
+  - **`already-taken`:** the bare cell, quietly. **`no-pickup`:** the thing leaves the room with no bare cell,
+    quietly. Anything else (the rate limit, no answer, a session that ended): it stands and can be pressed again.
+  - `window.__iot.placed()` says what is drawn (the look, the sheet, the frame, the shadow), the prompt's word and
+    the tip's text; `tools/screenshots-377.mjs` plays it in the shipped room (`docs/screenshots/377/`).
+- **Not yet:** the carrier's
   slow-down and halved i-frames, and the Shell sinking into the haze-bank when the carrier dies (Game design,
   "Carrying a Glowing Shell out whole"): a Take grants into the pack at once, so today a death after it costs
   nothing. GAME DESIGN ruled (#378) that the scripted first Shell is exempt from those three; they ship with the

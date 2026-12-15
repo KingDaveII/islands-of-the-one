@@ -107,8 +107,8 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   data: the placements of `interactables.json` for the room being played, and the word is the verb
   of the thing's type, in capitals (LOOK, TALK, USE, WORK, BOARD, SIGN, TAKE;
   `apps/client/src/game/interact.ts`, `content.md` → Interactables). One is placed (#376): the
-  Glowing Shell pickup, on a stand-in cell in the Shell Gallery. Its prompt shows; the press does nothing until the
-  client's Take is built (#377).
+  Glowing Shell pickup, on a stand-in cell in the Shell Gallery. Its prompt shows with the thing's tooltip over it, in a server
+  run while the Shell stands in this Kindled's world, and the press is the Take (#377; `inventory.md` → Pickups).
 
 ## 3. Aim and the soft lock
 

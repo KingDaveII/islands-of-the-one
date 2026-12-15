@@ -450,8 +450,9 @@ and the thing leaving the world are in [inventory.md](inventory.md) "Pickups"
   `promptTarget` picks the nearest within `juice.promptRangePx`, in Calm only (`controls.md`): a
   Pickup prompts only in Calm, and inside an encounter loot is still taken on contact with no
   prompt. The run scene looks the room up by its template's name. The tooltip is carried with the
-  target; the run scene does not draw it yet, nor the thing itself (#377): the Glowing Shell's cell
-  shows the `TAKE` prompt over bare floor, and the press does nothing.
+  target and drawn over the prompt. A pickup is drawn, prompted and taken only while it stands in
+  this Kindled's world, in a server run ([inventory.md](inventory.md) "Pickups", the client's Take,
+  #377); another type of thing has a prompt and a tooltip and no press yet (none is shipped).
 - The holding's things (stations, plots, the store, the rack, the post, Kesh's rock) stay in
   `holding.json`.
 
