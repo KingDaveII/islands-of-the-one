@@ -294,6 +294,8 @@ describe('the Sparkglass pickup fixture sheet (test/fixtures/prop-sparkglass)', 
       ...Object.values(PIECE_SHEETS),
       RACK_SHEET,
       ...REMEMBRANCE_SHEATHED_SHEETS,
+      'prop-glowing-shell',
+      'prop-glowing-shell-bare',
     ]);
     expect(SPRITE_SHEET_NAMES).not.toContain(SPARKGLASS_SHEET);
     expect(spriteSheetSpec(SPARKGLASS_SHEET).anims).toBeNull();
