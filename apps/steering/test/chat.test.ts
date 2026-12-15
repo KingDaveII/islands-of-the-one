@@ -178,7 +178,10 @@ describe('the library', () => {
     expect(readSection(lib, GAME, 'No such heading')).toBeNull();
     expect(readSection(lib, 'apps/steering/package.json', 'x')).toBeNull();
     expect(listDir(lib, 'docs/design')).toEqual(['combat.md', 'glossary.md']);
-    expect(findPictures(lib, 'husk').map((p) => p.path)).toEqual([DEMO_PICTURE_PATH]);
+    // The placed picture (it has a caption) first, then the candidates under art/raw/book/.
+    const husks = findPictures(lib, 'husk').map((p) => p.path);
+    expect(husks[0]).toBe(DEMO_PICTURE_PATH);
+    expect(husks.slice(1).every((p) => p.startsWith('art/raw/book/husks/'))).toBe(true);
   });
 });
 

@@ -1,23 +1,35 @@
 /**
  * The library: a searchable copy of the project's text at one commit, held in memory, for the
- * chat beside a ticket (docs/tasks/steering-chat.md). The text files are read from GitHub once
+ * Book tab (docs/tasks/steering-book.md) and the chat beside a ticket
+ * (docs/tasks/steering-chat.md). The text files are read from GitHub once
  * per commit (the tree, then each blob; a blob already held from an earlier commit is not read
  * again); pictures are listed by path only and read when one is looked at or shown. Markdown is
  * indexed by heading, so a hit says which section it is in. Free of I/O but for `buildLibrary`
  * and `pictureBytes`.
  */
+import { fold, parseQuery } from '../shared/book.js';
 import type { GitHub, TreeEntry } from './github.js';
 
 /** Where the library's text lives: a folder (every `.md` or `.json` under it) or one file. */
 const TEXT_SOURCES: readonly { prefix: string; ext: string; deep: boolean }[] = [
   { prefix: 'docs/design-book/', ext: '.md', deep: true },
+  { prefix: 'docs/design-system/', ext: '.md', deep: true },
   { prefix: 'docs/design/', ext: '.md', deep: true },
   { prefix: 'docs/reports/', ext: '.md', deep: true },
   { prefix: 'docs/tasks/', ext: '.md', deep: true },
   { prefix: 'packages/shared/data/', ext: '.json', deep: false },
   { prefix: 'art/jobs/', ext: '.md', deep: false },
 ];
-const TEXT_FILES: readonly string[] = ['steering/README.md', 'CLAUDE.md', 'art/ledger.md'];
+const TEXT_FILES: readonly string[] = [
+  'steering/README.md',
+  'CLAUDE.md',
+  'art/ledger.md',
+  'docs/design-system/tokens.json',
+];
+/** A batch of candidate pictures says what became of each in its manifest. */
+const MANIFEST_RE = /^art\/raw\/book\/[A-Za-z0-9._-]+\/manifest\.json$/;
+/** The candidate pictures for the book: this folder of `art/raw/` and no other. */
+export const CANDIDATES_ROOT = 'art/raw/book/';
 
 /** The only folders a picture is ever listed in, looked at in or served from. */
 export const PICTURE_ROOTS: readonly string[] = [
@@ -26,6 +38,7 @@ export const PICTURE_ROOTS: readonly string[] = [
   'art/sheets/',
   'docs/screenshots/',
   'docs/design-system/assets/',
+  CANDIDATES_ROOT,
 ];
 export const PICTURE_TYPES: Readonly<Record<string, string>> = {
   png: 'image/png',
@@ -61,7 +74,7 @@ export interface Doc {
   sha: string;
   text: string;
   lines: string[];
-  /** Lower-cased lines, for the search. */
+  /** The lines without case or accents, for the search. */
   lower: string[];
   /** Markdown only; [] for JSON. */
   headings: Heading[];
@@ -86,7 +99,7 @@ export interface Library {
 }
 
 export function isTextPath(path: string): boolean {
-  if (TEXT_FILES.includes(path)) return true;
+  if (TEXT_FILES.includes(path) || MANIFEST_RE.test(path)) return true;
   return TEXT_SOURCES.some(
     (s) =>
       path.startsWith(s.prefix) &&
@@ -159,7 +172,7 @@ export function makeDoc(path: string, sha: string, text: string): Doc {
     sha,
     text,
     lines,
-    lower: lines.map((l) => l.toLowerCase()),
+    lower: lines.map(fold),
     headings: path.endsWith('.md') ? indexHeadings(lines) : [],
   };
 }
@@ -177,7 +190,7 @@ export function headingAt(doc: Doc, line: number): Heading | null {
 const IMAGE_RE = /!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
 
 /** `media/x.png` in `docs/design-book/a.md` is `docs/design-book/media/x.png`. */
-function resolvePath(from: string, target: string): string | null {
+export function resolvePath(from: string, target: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('#')) return null;
   const parts = target.startsWith('/') ? [] : from.split('/').slice(0, -1);
   for (const seg of target.split(/[?#]/)[0]?.split('/') ?? []) {
@@ -270,6 +283,7 @@ export interface Hit {
   path: string;
   /** The section's trail, or null (JSON, or text before a file's first heading). */
   heading: string[] | null;
+  /** The line of the section that holds most of the words (the heading itself when it does). */
   line: number;
   /** The line before, the line and the line after. */
   context: string[];
@@ -277,48 +291,80 @@ export interface Hit {
 
 export interface SearchResult {
   hits: Hit[];
-  /** How many lines matched in all (hits are the first MAX_HITS). */
+  /** How many sections matched in all (hits are the first `limit`). */
   total: number;
-  /** `phrase`: the words as written, in a row; `words`: lines that hold every word. */
-  mode: 'phrase' | 'words';
+  /** The query's words and phrases, without case or accents. */
+  terms: string[];
+}
+
+export interface SearchOptions {
+  /** Only files under this folder (or this file). */
+  prefix?: string;
+  /** Only these files. */
+  only?: (path: string) => boolean;
+  /** At most this many hits (MAX_HITS). */
+  limit?: number;
 }
 
 const clip = (line: string): string => (line.length > 400 ? `${line.slice(0, 400)}…` : line);
 
 /**
- * Case-insensitive search for a phrase; when the phrase is nowhere, for lines that hold all of
- * its words. Headings that match come first, then the rest in path order.
+ * The sections that hold every word of the query, in any order; `"…"` is an exact phrase; case
+ * and accents are ignored. A section is a heading with its own text, up to the next heading of
+ * any level, and the headings above it count as its words too (so `Enemies Husk` finds the Husk
+ * under Enemies). Sections whose own title holds every word come first, then the rest in path
+ * order. The Book's search box and the chat's `search` tool are both this function.
  */
-export function search(lib: Library, query: string, prefix = ''): SearchResult {
-  const phrase = query.trim().replace(/\s+/g, ' ').toLowerCase();
-  if (phrase === '') return { hits: [], total: 0, mode: 'phrase' };
-  const words = phrase.split(' ');
-  const scan = (test: (line: string) => boolean): { doc: Doc; i: number; title: boolean }[] => {
-    const found: { doc: Doc; i: number; title: boolean }[] = [];
-    for (const doc of lib.docs.values()) {
-      if (!doc.path.startsWith(prefix)) continue;
-      const titles = new Set(doc.headings.map((h) => h.line - 1));
-      doc.lower.forEach((line, i) => {
-        if (test(line)) found.push({ doc, i, title: titles.has(i) });
+export function search(
+  lib: Library,
+  query: string,
+  options: string | SearchOptions = {},
+): SearchResult {
+  const opts = typeof options === 'string' ? { prefix: options } : options;
+  const terms = parseQuery(query);
+  if (terms.length === 0) return { hits: [], total: 0, terms };
+  const prefix = opts.prefix ?? '';
+  const found: { doc: Doc; line: number; heading: Heading | null; title: boolean }[] = [];
+  for (const doc of lib.docs.values()) {
+    if (!doc.path.startsWith(prefix) || opts.only?.(doc.path) === false) continue;
+    // The blocks: the text before the first heading, then each heading's own text.
+    const starts = [0, ...doc.headings.map((h) => h.line - 1)];
+    starts.forEach((start, b) => {
+      const heading = b === 0 ? null : (doc.headings[b - 1] ?? null);
+      const end = starts[b + 1] ?? doc.lines.length;
+      if (b === 0 && end === 0) return;
+      const above = heading === null ? '' : fold(heading.trail.slice(0, -1).join('\n'));
+      const own = doc.lower.slice(start, end);
+      const all = `${above}\n${own.join('\n')}`;
+      if (!terms.every((t) => all.includes(t))) return;
+      let best = start;
+      let most = -1;
+      for (let i = start; i < end; i++) {
+        const lineText = doc.lower[i] ?? '';
+        const n = terms.filter((t) => lineText.includes(t)).length;
+        if (n > most) {
+          most = n;
+          best = i;
+        }
+      }
+      const titleText = heading === null ? '' : (doc.lower[start] ?? '');
+      found.push({
+        doc,
+        line: best + 1,
+        heading,
+        title: heading !== null && terms.every((t) => titleText.includes(t)),
       });
-    }
-    return found;
-  };
-  let mode: SearchResult['mode'] = 'phrase';
-  let found = scan((l) => l.includes(phrase));
-  if (found.length === 0 && words.length > 1) {
-    mode = 'words';
-    found = scan((l) => words.every((w) => l.includes(w)));
+    });
   }
   const ordered = [...found.filter((f) => f.title), ...found.filter((f) => !f.title)];
   return {
     total: found.length,
-    mode,
-    hits: ordered.slice(0, MAX_HITS).map(({ doc, i }) => ({
+    terms,
+    hits: ordered.slice(0, opts.limit ?? MAX_HITS).map(({ doc, line, heading }) => ({
       path: doc.path,
-      heading: headingAt(doc, i + 1)?.trail ?? null,
-      line: i + 1,
-      context: [doc.lines[i - 1], doc.lines[i], doc.lines[i + 1]]
+      heading: heading?.trail ?? null,
+      line,
+      context: [doc.lines[line - 2], doc.lines[line - 1], doc.lines[line]]
         .filter((l): l is string => l !== undefined)
         .map(clip),
     })),
@@ -417,13 +463,10 @@ export function listDir(lib: Library, path: string): string[] {
 
 /** Pictures whose path or caption holds every word, those with a caption first. */
 export function findPictures(lib: Library, words: string, limit = 40): Picture[] {
-  const wanted = words
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((w) => w !== '');
+  const wanted = parseQuery(words);
   if (wanted.length === 0) return [];
   const found = [...lib.pictures.values()].filter((p) => {
-    const hay = `${p.path} ${p.caption}`.toLowerCase();
+    const hay = fold(`${p.path} ${p.caption}`);
     return wanted.every((w) => hay.includes(w));
   });
   return [...found.filter((p) => p.caption !== ''), ...found.filter((p) => p.caption === '')].slice(

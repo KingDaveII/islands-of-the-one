@@ -137,3 +137,39 @@ describe('the markdown sanitizer', () => {
     expect(safeHref('relative/path')).toBeNull();
   });
 });
+
+describe('references into the Book', () => {
+  const LORE = 'docs/design-book/lore-and-setting.md';
+
+  it('links a source marker to its page, at its line', () => {
+    const html = renderComment(`See [[${LORE} → The Unwritten → Husk:11-12]] for it.`);
+    expect(html).toContain(`<a href="#book/${LORE}/husk?l=11">`);
+    expect(html).not.toContain('target="_blank"');
+  });
+
+  it('links a written path → Heading, with or without code marks; a book file by its name alone', () => {
+    expect(renderComment(`Read ${LORE} → 2.1 The Fountain of Bowls.`)).toContain(
+      `<a href="#book/${LORE}/2-1-the-fountain-of-bowls">`,
+    );
+    expect(renderComment('Read `game-design.md` → Combat, then come back.')).toContain(
+      '<a href="#book/docs/design-book/game-design.md/combat">',
+    );
+    expect(renderComment('docs/design/combat.md → Rooms')).toContain(
+      '<a href="#book/docs/design/combat.md/rooms">',
+    );
+  });
+
+  it('builds the address itself: nothing of the text reaches the href but a path it knows and a slug', () => {
+    const html = renderComment(`[[${LORE} → "><script>alert(1)</script>:3]]`);
+    expect(html).not.toMatch(/<script/i);
+    expect(/href="([^"]*)"/.exec(html)?.[1] ?? '').toMatch(/^#book\/[a-z0-9./-]+(\?l=\d+)?$/);
+    // A path the Book does not show is no reference.
+    expect(renderComment('apps/server/src/app.ts → main')).not.toContain('#book');
+    expect(renderComment('[[../../.env → x]]')).not.toContain('#book');
+  });
+
+  it('leaves a reference alone inside code and inside a link', () => {
+    expect(renderComment(`\`\`\`\n${LORE} → Husk\n\`\`\``)).not.toContain('#book');
+    expect(renderComment(`[the ${LORE} → Husk part](https://ok.example/)`)).not.toContain('#book');
+  });
+});

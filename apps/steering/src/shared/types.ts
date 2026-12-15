@@ -81,7 +81,10 @@ export interface RemarksResponse {
 }
 
 export interface NewRemark {
+  /** May be empty when `notes` is not. */
   text: string;
+  /** Notes from the Book tab's basket (src/shared/book.ts `BookNote`), sent with the word. */
+  notes?: unknown[];
   build: string;
   areas?: Area[];
   where?: string;

@@ -55,12 +55,11 @@ import {
   type ChatView,
   type DraftResponse,
   type Problem,
-  type SourceSheet,
 } from '../shared/chat.js';
 import { buildRemarkBody, hasSignature, isBuild, remarkTitle } from './bodies.js';
 import { ChatRefused, createChats, type ChatHandle, type ChatOptions, type Chats } from './chat.js';
-import { headingAt, readFile, readSection } from './library.js';
-import { renderFile } from './markdown.js';
+import { checkNotes, registerBook } from './book-api.js';
+import { createLibraries } from './shelf.js';
 import { problemsLine, publicProblems } from './record.js';
 import { withCache, type CachedGitHub } from './cache.js';
 import type { Fire } from './fire.js';
@@ -359,7 +358,11 @@ function guardedFastify(options: BaseOptions): FastifyInstance & { routes: Route
   });
 
   app.addHook('onSend', async (_req, reply, payload) => {
-    for (const [k, v] of Object.entries(SECURITY_HEADERS)) reply.header(k, v);
+    for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
+      // One answer says how long it may be kept itself: a picture at a commit never changes.
+      if (k === 'cache-control' && reply.hasHeader(k)) continue;
+      reply.header(k, v);
+    }
     return payload;
   });
 
@@ -584,17 +587,33 @@ export function buildApp(options: AppOptions): SteeringApp {
 
   // --- the chat beside a ticket: only with a key --------------------------------------------
 
+  /** The libraries, read once per commit: the Book's and the chat's. */
+  const libraries = createLibraries(gh);
+  const publicRules = { hosts: options.allowedHosts ?? [] };
+
   const chats: Chats | null =
     options.chat == null
       ? null
       : createChats({
           github: gh,
+          libraries,
           options: options.chat,
           now,
           log: (line) => {
             app.log.warn(line);
           },
         });
+
+  /** How the Book's routes refuse: thrown, so the error handler words the answer. */
+  const bookRefusals = {
+    publicRules,
+    fail: (code: string, message: string, status = 400): never => {
+      throw new BadRequest(code, message, status);
+    },
+    notPublic: (problems: Problem[]): never => {
+      throw new NotPublic(problems);
+    },
+  };
 
   /** The issue as GitHub has it now (not cached), checked before any write to it. */
   async function target(
@@ -731,7 +750,9 @@ export function buildApp(options: AppOptions): SteeringApp {
     const b = body(req);
     const build = text(b, 'build', 40, { required: true }).toLowerCase();
     if (!isBuild(build)) throw new BadRequest('bad_body', 'build is not a commit hash.');
-    const remark = text(b, 'text', LIMITS.text, { required: true });
+    // Notes from the Book travel with the word; a word may consist of them alone.
+    const notes = b.notes === undefined ? [] : checkNotes(b.notes, bookRefusals);
+    const remark = text(b, 'text', LIMITS.text, { required: notes.length === 0 });
     const rawAreas = b.areas ?? [];
     if (
       !Array.isArray(rawAreas) ||
@@ -740,12 +761,17 @@ export function buildApp(options: AppOptions): SteeringApp {
       throw new BadRequest('bad_body', `areas must be a list of ${AREAS.join(', ')}.`);
     }
     const where = text(b, 'where', LIMITS.where, { oneLine: true });
+    const noted = notes.map((n) => n.role).filter((role): role is Area => role !== 'producer');
     const issue = await gh.createIssue({
-      title: remarkTitle(remark),
+      title: remarkTitle(
+        remark !== '' ? remark : (notes.find((n) => n.text !== '')?.text ?? 'Notes from the book'),
+      ),
       body: buildRemarkBody({
-        build,
+        // With notes, the build is the commit they were made on.
+        build: notes[0]?.source.sha.slice(0, 7) ?? build,
         remark,
-        areas: rawAreas as Area[],
+        notes,
+        areas: [...(rawAreas as Area[]), ...noted],
         kind: oneOf<Kind>(b, 'kind', KINDS, 'auto'),
         howBad: oneOf<HowBad>(b, 'howBad', HOW_BAD, 'auto'),
         scope: oneOf<Scope>(b, 'scope', SCOPES, 'auto'),
@@ -857,11 +883,21 @@ export function buildApp(options: AppOptions): SteeringApp {
     return ok();
   });
 
+  // --- the Book: the library as shelves and pages, its search, notes and pictures -------------
+
+  registerBook({
+    app,
+    r,
+    github: gh,
+    libraries,
+    repoUrl: `https://github.com/${gh.repo}`,
+    body,
+    ...bookRefusals,
+  });
+
   // --- the chat ---------------------------------------------------------------------------------
 
   if (chats !== null) {
-    const publicRules = { hosts: options.allowedHosts ?? [] };
-
     /** The open ticket or task a chat is about, as GitHub has it now. */
     async function subject(n: number): Promise<{ issue: Issue; kind: 'ticket' | 'task' }> {
       let issue: Issue;
@@ -1011,64 +1047,6 @@ export function buildApp(options: AppOptions): SteeringApp {
       await gh.createComment(n, record);
       chat.recorded();
       return ok();
-    });
-
-    const shaOf = (q: Record<string, unknown>): string => {
-      const ref = q.ref;
-      if (typeof ref !== 'string' || !/^[0-9a-f]{40}$/.test(ref)) {
-        throw new BadRequest('bad_ref', 'ref must be a commit.');
-      }
-      return ref;
-    };
-    const pathOfQuery = (q: Record<string, unknown>): string => {
-      const path = q.path;
-      if (typeof path !== 'string' || path.length > 300 || path.includes('..')) {
-        throw new BadRequest('bad_path', 'path must be a file of the library.');
-      }
-      return path;
-    };
-
-    /** A picture the chat shows: only the library's picture folders and types, by content. */
-    app.get(r('api/chat/picture'), async (req, reply) => {
-      const q = req.query as Record<string, unknown>;
-      const picture = await chats.picture(shaOf(q), pathOfQuery(q));
-      if (picture === null) throw new BadRequest('not_found', 'No such picture.', 404);
-      return reply
-        .type(picture.type)
-        .header('content-disposition', 'inline')
-        .send(Buffer.from(picture.bytes));
-    });
-
-    /** A source chip's section, rendered: the original, without leaving the chat. */
-    app.get(r('api/chat/source'), async (req): Promise<SourceSheet> => {
-      const q = req.query as Record<string, unknown>;
-      const path = pathOfQuery(q);
-      const lib = await chats.library(shaOf(q));
-      const doc = lib?.docs.get(path);
-      if (lib === null || doc === undefined) {
-        throw new BadRequest('not_found', 'The library does not hold that file now.', 404);
-      }
-      const heading = typeof q.heading === 'string' ? q.heading.slice(0, 400) : '';
-      const line = typeof q.line === 'string' && /^\d{1,7}$/.test(q.line) ? Number(q.line) : null;
-      const at = line === null ? null : headingAt(doc, line);
-      const passage =
-        (heading === '' ? null : readSection(lib, path, heading)) ??
-        (at === null ? null : readSection(lib, path, at.trail.join(' → '))) ??
-        (line === null || doc.headings.length > 0
-          ? readFile(lib, path)
-          : readFile(lib, path, Math.max(1, line - 20), line + 40));
-      if (passage === null) throw new BadRequest('not_found', 'No such section.', 404);
-      const code = !path.endsWith('.md');
-      return {
-        path,
-        heading: passage.heading ?? [],
-        from: passage.from,
-        to: passage.to,
-        html: renderFile(code ? `\`\`\`\`json\n${passage.text}\n\`\`\`\`` : passage.text, {
-          issueLinks: false,
-        }),
-        cut: passage.cut,
-      };
     });
   }
 

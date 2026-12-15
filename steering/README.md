@@ -221,6 +221,93 @@ The areas map to the agents and the `role:` labels: `dev` → `lead-dev` (`role:
 `art-director` (`role:art`), `design` → `game-designer` (`role:design`), `lore` → `lore-writer`
 (`role:lore`), `ops` → `ops` (`role:ops`).
 
+## Notes from the Book: in a remark
+
+The steering app's Book tab lets David comment on what he reads: a selection, a heading or a
+picture. Notes sent "with my word" stand at the end of the remark's `### Remark` section, after
+the line `From the book:` (his free text, if any, comes before it). Each note is three parts with
+a blank line between them: his text, the quote as a `> ` line (300 characters at most), and the
+source: the chat's marker with the commit the note was made on.
+
+```markdown
+### Build
+
+a1b2c3d
+
+### Remark
+
+The basket jumps.
+
+From the book:
+
+Too kind. A Husk should not get a sentence of pity.
+
+> A Husk is a shell that kept walking.
+
+[[docs/design-book/lore-and-setting.md → The Unwritten → Husk:11]] at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678
+
+Pick this picture. Place it under Husk.
+
+> art/raw/book/husks/husk-walking-pixen-64-b.png
+
+[[art/raw/book/husks/husk-walking-pixen-64-b.png]] at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678
+
+### Areas
+
+art, lore
+
+### Kind
+
+auto (the producer decides)
+
+### How bad
+
+auto (the producer decides)
+
+### Scope
+
+auto (the producer decides)
+
+### Where
+
+_No response_
+```
+
+Parsing rules: in the Remark section, everything after a line that is exactly `From the book:` is
+notes. A note ends at its source line, `[[<path> → <heading> → <sub-heading>:<from>-<to>]] at
+<commit>` (headings and lines are optional: a picture has neither); the `> ` lines right above it
+are the quote; what is above those is his text. A note on a picture quotes the picture's path. The
+keys of the Pictures shelf write fixed first words, and his own words may follow them:
+
+| First words                        | Meaning                                                      |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `Pick this picture.`               | an instruction to place that candidate in the book           |
+| `Not this picture.`                | that candidate is turned down                                |
+| `None of these pictures is right.` | the shot has no usable candidate (the source is one of them) |
+
+Each note is one point. A point with a source is read **at that source first** (the file at that
+commit, those lines), and its area is the owner of that file (`CLAUDE.md`'s table) unless the note
+itself says otherwise.
+
+## Tasks made from the Book tab: the issue body
+
+"Make a task" in the Book tab opens one issue as David, labelled with the role that owns the file
+and `agent:ready` (he made it himself, so it is approved; it has no `size:` label). Its body is
+the notes in the shape above, then the line `Made from the Book tab`:
+
+```markdown
+The telegraph is 30 ticks here and 24 in combat.md. Which one?
+
+> Its telegraph lasts 30 ticks.
+
+[[docs/design-book/game-design.md → Combat → Enemies → Husk:22-23]] at a1b2c3d4e5f60718293a4b5c6d7e8f9012345678
+
+Made from the Book tab
+```
+
+A task made from several picks ("Make a task from my picks") holds one note per pick and is
+titled `Book pictures: my picks from <batch>`.
+
 ## Tickets for David: the issue body
 
 Everything that waits on David is a ticket: an issue labelled `ask:david`, opened by the producer.

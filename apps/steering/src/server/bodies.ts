@@ -5,6 +5,15 @@
  * here too: the app never posts it.
  */
 import {
+  BOOK_NOTES_LINE,
+  BOOK_TASK_LINE,
+  cutQuote,
+  KIND_WORDS,
+  sourceMarker,
+  type NoteKind,
+  type NoteSource,
+} from '../shared/book.js';
+import {
   AREAS,
   HOW_BAD,
   KINDS,
@@ -82,6 +91,118 @@ function pick<T extends string>(values: readonly T[], text: string | undefined, 
 }
 
 // ---------------------------------------------------------------------------------------------
+// A note from the Book tab: its text, the quote, the source
+
+/** One note as it stands in a remark or a task. */
+export interface NoteBody {
+  kind: NoteKind;
+  /** David's words; '' for a bare pick. */
+  text: string;
+  quote: string;
+  source: NoteSource;
+}
+
+const SOURCE_LINE_RE = /^\[\[(.+)\]\] at ([0-9a-f]{7,40})$/;
+
+/** What a note opens with: a pick says so in fixed words, then David's own. */
+function noteText(n: NoteBody): string {
+  const own = freeText(n.text)
+    .split('\n')
+    // A line of his that reads as a source line would end the note early: set it in.
+    .map((line) => (SOURCE_LINE_RE.test(line) ? ` ${line}` : line))
+    .join('\n');
+  if (n.kind === 'note') return own;
+  return own === '' ? KIND_WORDS[n.kind] : `${KIND_WORDS[n.kind]} ${own}`;
+}
+
+/** A note's three parts: the text, `> ` the quote, the source with its commit. */
+export function buildNote(n: NoteBody): string {
+  const text = noteText(n);
+  if (text === '') throw new Error('A note is empty');
+  return `${text}\n\n> ${cutQuote(n.quote)}\n\n${sourceMarker(n.source)}`;
+}
+
+function parseSource(inner: string, sha: string): NoteSource {
+  const parts = inner.split(/\s*→\s*/);
+  const last = parts.length - 1;
+  let from: number | null = null;
+  let to: number | null = null;
+  const m = /^(.*?):(\d{1,7})(?:-(\d{1,7}))?$/.exec(parts[last] ?? '');
+  if (m?.[1] !== undefined && m[2] !== undefined) {
+    parts[last] = m[1];
+    from = Number(m[2]);
+    to = m[3] === undefined ? from : Number(m[3]);
+  }
+  return { sha, path: parts[0] ?? '', heading: parts.slice(1), from, to };
+}
+
+/** The notes in a stretch of text: each ends at its source line. Text after the last is dropped. */
+export function parseNotes(text: string): NoteBody[] {
+  const notes: NoteBody[] = [];
+  let lines: string[] = [];
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/\r$/, '');
+    const m = SOURCE_LINE_RE.exec(line);
+    if (m?.[1] === undefined || m[2] === undefined) {
+      lines.push(line);
+      continue;
+    }
+    while (lines.length > 0 && (lines[lines.length - 1] ?? '').trim() === '') lines.pop();
+    const quote: string[] = [];
+    while (lines.length > 0 && (lines[lines.length - 1] ?? '').startsWith('>')) {
+      quote.unshift((lines.pop() ?? '').replace(/^>\s?/, ''));
+    }
+    let own = lines.join('\n').trim();
+    let kind: NoteKind = 'note';
+    for (const [k, words] of Object.entries(KIND_WORDS) as [Exclude<NoteKind, 'note'>, string][]) {
+      if (own.startsWith(words)) {
+        kind = k;
+        own = own.slice(words.length).trim();
+      }
+    }
+    notes.push({ kind, text: own, quote: quote.join(' ').trim(), source: parseSource(m[1], m[2]) });
+    lines = [];
+  }
+  return notes;
+}
+
+/** A task made from the Book tab: its notes, then the line that says where it came from. */
+export function buildTaskBody(notes: readonly NoteBody[]): string {
+  if (notes.length === 0) throw new Error('A task needs a note');
+  return `${notes.map(buildNote).join('\n\n')}\n\n${BOOK_TASK_LINE}\n`;
+}
+
+/** The notes of a task made from the Book tab, or null when the body is not one. */
+export function parseTaskBody(body: string): NoteBody[] | null {
+  const lines = body.replace(/\r\n?/g, '\n').trimEnd().split('\n');
+  if (lines.pop() !== BOOK_TASK_LINE) return null;
+  return parseNotes(lines.join('\n'));
+}
+
+/** The first few words of a text, on one line. */
+export function firstWords(text: string, words = 8, max = 72): string {
+  const all = text.replace(/\s+/g, ' ').trim().split(' ');
+  let title = all.slice(0, words).join(' ');
+  if (title.length > max) title = title.slice(0, max).trimEnd();
+  const cut = title.length < all.join(' ').length;
+  return `${title}${cut ? '…' : ''}`;
+}
+
+/** A task's title: its note's first words; for a bare pick, what to do with which picture. */
+export function taskTitle(notes: readonly NoteBody[], batch: string | null): string {
+  if (notes.length > 1 || (batch !== null && notes[0]?.kind !== 'note')) {
+    return `Book pictures: my picks${batch === null ? '' : ` from ${batch}`}`;
+  }
+  const n = notes[0];
+  if (n === undefined) return 'A note from the Book';
+  if (n.text.trim() !== '') return firstWords(n.text);
+  const name = n.source.path.split('/').pop() ?? n.source.path;
+  return n.kind === 'pick'
+    ? `Place ${name} in the book`
+    : `${KIND_WORDS[n.kind === 'note' ? 'none' : n.kind]} ${name}`;
+}
+
+// ---------------------------------------------------------------------------------------------
 // The remark
 
 export interface Remark {
@@ -93,6 +214,8 @@ export interface Remark {
   scope: Scope;
   /** null when left empty. */
   where: string | null;
+  /** Notes from the Book tab, after the free text under the line `From the book:`. */
+  notes?: NoteBody[];
 }
 
 const BUILD_RE = /^[0-9a-f]{7,40}$/;
@@ -122,11 +245,35 @@ const SCOPE_TEXT: Record<Scope, string> = {
   standing: 'standing (a rule from now on)',
 };
 
+/** A remark's text and its notes from the Book, as the Remark section holds them. */
+function remarkText(r: Remark): string {
+  const free = freeText(r.remark)
+    .split('\n')
+    // His own line `From the book:` would read as the start of the notes: set it in.
+    .map((line) => (line === BOOK_NOTES_LINE ? ` ${line}` : line))
+    .join('\n');
+  const notes = r.notes ?? [];
+  if (notes.length === 0) return free;
+  const block = `${BOOK_NOTES_LINE}\n\n${notes.map(buildNote).join('\n\n')}`;
+  return free === '' ? block : `${free}\n\n${block}`;
+}
+
+/** A Remark section's two halves: David's free text, and his notes from the Book. */
+export function splitRemark(section: string): { remark: string; notes: NoteBody[] } {
+  const lines = section.split('\n');
+  const at = lines.findIndex((l) => l.replace(/\r$/, '') === BOOK_NOTES_LINE);
+  if (at === -1) return { remark: section, notes: [] };
+  return {
+    remark: lines.slice(0, at).join('\n').trim(),
+    notes: parseNotes(lines.slice(at + 1).join('\n')),
+  };
+}
+
 /** The remark's issue body. Throws if Build or Remark is missing or Build is not a short hash. */
 export function buildRemarkBody(r: Remark): string {
   const build = r.build.trim().toLowerCase();
   if (!isBuild(build)) throw new Error('Build is not a commit hash');
-  const remark = freeText(r.remark);
+  const remark = remarkText(r);
   if (remark === '') throw new Error('Remark is empty');
   const areas = AREAS.filter((a) => r.areas.includes(a));
   const sections: [string, string][] = [
@@ -155,9 +302,11 @@ export function parseRemark(body: string): Remark {
             .includes(a),
         );
   const where = s.get('Where');
+  const said = splitRemark(s.get('Remark') ?? '');
   return {
     build: firstWord(s.get('Build')),
-    remark: s.get('Remark') ?? '',
+    remark: said.remark,
+    ...(said.notes.length > 0 ? { notes: said.notes } : {}),
     areas,
     kind: pick(KINDS, s.get('Kind'), 'auto'),
     howBad: pick(HOW_BAD, s.get('How bad'), 'auto'),
@@ -168,11 +317,7 @@ export function parseRemark(body: string): Remark {
 
 /** "Remark: " and the first few words of the text, on one line. */
 export function remarkTitle(text: string, words = 8, max = 72): string {
-  const all = text.replace(/\s+/g, ' ').trim().split(' ');
-  let title = all.slice(0, words).join(' ');
-  if (title.length > max) title = title.slice(0, max).trimEnd();
-  const cut = title.length < all.join(' ').length;
-  return `Remark: ${title}${cut ? '…' : ''}`;
+  return `Remark: ${firstWords(text, words, max)}`;
 }
 
 // ---------------------------------------------------------------------------------------------

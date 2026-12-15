@@ -23,10 +23,10 @@ import { CHAT_SYSTEM_PROMPT, DRAFT_REQUEST } from './chat-prompt.js';
 import { renderReply, stripSources } from './chat-render.js';
 import { CHAT_TOOLS, runTool, type ToolContext } from './chat-tools.js';
 import type { Comment, GitHub, Issue } from './github.js';
-import { buildLibrary, pictureBytes, type Library } from './library.js';
+import type { Library } from './library.js';
+import { createLibraries, NoMain, type Libraries, type Reading } from './shelf.js';
 import { renderComment } from './markdown.js';
 import { TRUSTED_AUTHOR } from './rules.js';
-import { pileOf, sessionIdOf } from './sessions.js';
 
 type Message = Anthropic.Beta.BetaMessageParam;
 
@@ -64,14 +64,6 @@ const MAX_TOKENS = 32_000;
 const MAX_TURNS = 40;
 /** Declined requests are retried on the model's server-side default fallback, where it has one. */
 const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
-/** Libraries held at once: main's, a session's, and one being replaced. */
-const HELD = 3;
-
-interface Reading {
-  key: 'main' | 'session';
-  sha: string;
-  label: string;
-}
 
 interface Chat {
   issue: number;
@@ -108,10 +100,6 @@ export interface Chats {
   get(issue: number): ChatHandle | null;
   /** Starts the chat on an issue; refused when one is there or a limit is reached. */
   start(subject: Subject, model: string | null): Promise<ChatHandle>;
-  /** A picture at a commit this server has read, or null. */
-  picture(sha: string, path: string): Promise<{ type: string; bytes: Uint8Array } | null>;
-  /** The library at a commit this server has read, or null. */
-  library(sha: string): Promise<Library | null>;
   /** Tokens used this month, of the budget. */
   budget(): { used: number; of: number };
 }
@@ -152,6 +140,8 @@ export function createChats(deps: {
   options: ChatOptions;
   now: () => Date;
   log?: (line: string) => void;
+  /** The app's libraries (the Book reads the same ones); omitted, the chats hold their own. */
+  libraries?: Libraries;
 }): Chats {
   const { github: gh, options, now } = deps;
   const models = options.models.filter((m) => CHAT_MODELS[m] !== undefined);
@@ -166,9 +156,8 @@ export function createChats(deps: {
   /** When each chat of the last 24 hours was started. */
   let started: number[] = [];
   let month = { key: '', used: 0 };
-  const libraries = new Map<string, Promise<Library>>();
-  let newest: Library | null = null;
-  const known = new Set<string>();
+  /** The libraries, read once per commit: the Book's own when the app gives them. */
+  const shelves = deps.libraries ?? createLibraries(gh);
 
   const monthKey = (): string => now().toISOString().slice(0, 7);
   const budget = (): { used: number; of: number } => {
@@ -204,48 +193,16 @@ export function createChats(deps: {
     return new ChatRefused('claude', message.replaceAll(options.apiKey, '[key]'), 502);
   }
 
-  async function libraryAt(sha: string): Promise<Library> {
-    const held = libraries.get(sha);
-    if (held !== undefined) {
-      // The most recently used last.
-      libraries.delete(sha);
-      libraries.set(sha, held);
-      return held;
-    }
-    const building = buildLibrary(gh, sha, newest).then((lib) => {
-      newest = lib;
-      return lib;
-    });
-    libraries.set(sha, building);
-    building.catch(() => {
-      if (libraries.get(sha) === building) libraries.delete(sha);
-    });
-    while (libraries.size > HELD) {
-      const oldest = libraries.keys().next().value;
-      if (oldest === undefined) break;
-      libraries.delete(oldest);
-    }
-    known.add(sha);
-    return building;
-  }
+  const libraryAt = (sha: string): Promise<Library> => shelves.at(sha);
 
   /** What can be read now: main, and the newest open session's branch when one waits. */
   async function readings(): Promise<{ main: Reading; session: Reading | null }> {
-    const [mainSha, open] = await Promise.all([gh.branchSha('main'), gh.listPulls('open')]);
-    if (mainSha === null) throw new ChatRefused('no_main', 'GitHub shows no main branch.', 502);
-    const top = pileOf(open).pop();
-    const id = top === undefined ? null : sessionIdOf(top.head);
-    return {
-      main: { key: 'main', sha: mainSha, label: 'main' },
-      session:
-        top === undefined
-          ? null
-          : {
-              key: 'session',
-              sha: top.headSha,
-              label: `${id === null ? `#${String(top.number)}` : `session ${id}`}, not yet taken in`,
-            },
-    };
+    try {
+      return await shelves.readings();
+    } catch (err) {
+      if (err instanceof NoMain) throw new ChatRefused('no_main', err.message, 502);
+      throw err;
+    }
   }
 
   async function readingFor(chat: Chat): Promise<{ reading: Reading; refs: ChatRefView[] }> {
@@ -617,13 +574,6 @@ export function createChats(deps: {
       };
       chats.set(n, chat);
       return Promise.resolve(handle(chat));
-    },
-    async library(sha) {
-      return known.has(sha) ? libraryAt(sha) : null;
-    },
-    async picture(sha, path) {
-      if (!known.has(sha)) return null;
-      return pictureBytes(gh, await libraryAt(sha), path);
     },
   };
 }
