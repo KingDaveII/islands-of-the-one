@@ -21,10 +21,11 @@
  * settled in the pack. Then the encounter picker (EF-6): a run of the
  * `nutshells` encounter on the same seed, its first room played by the
  * autopilot and left; it must differ from the first run's opening, replay to
- * its own hash, and the server's replay of the left run must match it. Both
+ * its own hash, and the server's replay of the left run must match it; then
+ * the same for `unwritten-test`, the Scratcher's test bed (#266). All three
  * runs start with the autopilot and a hold already on their session
  * (`startRun`'s `playtest`), so the autopilot plays every tick from 0 and
- * each run stops on a tick, not on a frame: the two printed hashes are the
+ * each run stops on a tick, not on a frame: the three printed hashes are the
  * same on every machine and every run of the smoke (#333, #346).
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
@@ -75,8 +76,11 @@ const SEED = 1298;
 const MAX_TICKS = 60 * 60 * 2;
 /** The mid-run screenshot: the first frame from this tick on with a Husk awake. */
 const MID_TICK = 60 * 15;
-/** The encounter leg (EF-6): the second encounter, played until its first room is cleared or this many ticks. */
-const ENCOUNTER = 'nutshells';
+/**
+ * The encounter legs (EF-6): each of these encounters, played until its first room is cleared or this many ticks.
+ * `unwritten-test` is the Scratcher's test bed (#266, #384): its first room, the Core Ring, brings the Scratchers.
+ */
+const ENCOUNTERS = ['nutshells', 'unwritten-test'];
 const ENCOUNTER_TICKS = 60 * 40;
 /** Real-time pacing of the run (presentation only, never part of the record): the session still steps at most 5 ticks a frame. */
 const SPEED = 5;
@@ -505,6 +509,12 @@ async function main() {
   await page.keyboard.press('ArrowRight');
   await frames(2);
   const arrowed = await rowEncounter();
+  // The keyboard is the device now, and the D-pad's glyphs are gone from the row (#350): NEXT stands alone.
+  const onKeys = await page.evaluate(() => ({ device: window.__iot.device(), row: window.__iot.game.scene.getScene('start').encounterRow }));
+  if (onKeys.device !== 'keyboard') throw new Error(`after an arrow key the device is ${onKeys.device}, not the keyboard`);
+  if (!onKeys.row) throw new Error('the ENCOUNTER row is gone with the keyboard as the device');
+  if (onKeys.row.left || onKeys.row.right)
+    throw new Error(`the ENCOUNTER row still shows a D-pad glyph with the keyboard as the device: ${JSON.stringify(onKeys.row)}`);
   if (arrowed === firstEncounter) throw new Error(`the Right arrow left the encounter on ${firstEncounter}`);
   await page.keyboard.press('ArrowLeft');
   await frames(2);
@@ -512,7 +522,7 @@ async function main() {
   if ((await page.evaluate(() => window.__iot.game.scene.isActive('start') && window.__iot.scene() === null)) !== true)
     throw new Error('the arrows on the start screen left it or started a run');
   log(`the arrows stepped the encounter ${firstEncounter} > ${arrowed} > ${firstEncounter}`);
-  check('the arrows stepped the ENCOUNTER row');
+  check('the arrows stepped the ENCOUNTER row, with no D-pad glyph on it');
 
   // Into a run by its button, then the fixed seed. Its autopilot, speed and hold go in with the start (`startRun`'s
   // `playtest`), on the session as it is made: the autopilot plays from tick 0 and the run stops on tick MAX_TICKS at
@@ -599,71 +609,79 @@ async function main() {
   check('the end');
 
   // The encounter picker (EF-6): the same seed in another encounter plays other rooms, replays, and the server
-  // (told the encounter at the start) replays the same run when it is left.
-  const settledBefore = await page.evaluate(() => window.__iot.runSettle()?.hash ?? null);
-  // The hash is sampled on a tick, not on the wall clock (#333): the autopilot and the hold are on the run's session
-  // as it is made (`startRun`'s `playtest`, #346), so the autopilot plays from tick 0 whenever the scene starts, and
-  // the session holds itself (asked before every step) on the first tick the room is cleared, or on tick
-  // ENCOUNTER_TICKS. So the hash printed below is the same on every machine and every run of the smoke.
-  await page.evaluate(
-    ({ seed, encounter, max, speed }) => {
-      window.__smokeHeldFrom = null;
-      return window.__iot.startRun(seed, 'hookblade', undefined, encounter, {
-        autopilot: {},
-        speed,
-        hold: (st) => {
-          window.__smokeHeldFrom ??= st.tick;
-          return st.status !== 'playing' || st.room.phase === 'cleared' || st.tick >= max;
-        },
-      });
-    },
-    { seed: SEED, encounter: ENCOUNTER, max: ENCOUNTER_TICKS, speed: SPEED },
-  );
-  await until(
-    'the encounter run',
-    ({ seed, encounter }) => {
-      const s = window.__iot.scene();
-      return s !== null && s.session.seed === seed && s.session.run.params.run.encounter === encounter;
-    },
-    { seed: SEED, encounter: ENCOUNTER },
-  );
-  const other = await until(
-    `the encounter's first room cleared (or tick ${ENCOUNTER_TICKS})`,
-    (max) => {
-      const s = window.__iot.scene();
-      if (!s) return false;
-      const st = s.session.state;
-      if (st.status === 'playing' && st.room.phase !== 'cleared' && st.tick < max) return false;
-      // Held by its hold on this very tick; the speed goes to 0 as well, as everywhere else in the smoke.
-      window.__iot.setSpeed(0);
-      window.__smokeOther = { record: window.__iot.record(), hash: window.__iot.hash() };
-      return { tick: st.tick, phase: st.room.phase, rooms: s.session.run.params.run.rooms.length, hash: window.__smokeOther.hash };
-    },
-    ENCOUNTER_TICKS,
-  );
-  log(`encounter ${ENCOUNTER}: ${other.rooms} rooms, room 1 ${other.phase} after ${other.tick} ticks`);
-  // A run that had already stepped before the autopilot took over would play, and hash, differently each time.
-  const otherHeldFrom = await page.evaluate(() => window.__smokeHeldFrom);
-  if (otherHeldFrom !== 0)
-    throw new Error(`the encounter run's hold was first asked on tick ${otherHeldFrom}, not 0; its hash would not be stable`);
-  const otherReplayed = await page.evaluate(() => window.__iot.replayHash(window.__smokeOther.record));
-  if (other.hash === null || otherReplayed !== other.hash)
-    throw new Error(`the encounter run's replay hash ${otherReplayed} differs from its ${other.hash}`);
-  if (other.hash === end.hash) throw new Error('the encounter run has the first run\'s hash');
-  // Leave it: stopping the run's scene sends its log, and the server's replay of the left run gives the same hash.
-  await page.evaluate(() => window.__iot.game.scene.stop('game'));
-  const otherSettle = await until(
-    'the server to settle the encounter run',
-    (before) => {
-      const s = window.__iot.runSettle();
-      return s && s.hash !== before ? s : false;
-    },
-    settledBefore,
-  );
-  if (otherSettle.hash !== other.hash)
-    throw new Error(`the server's replay of the encounter run gave ${otherSettle.hash}, the client ${other.hash}`);
-  log(`encounter ${ENCOUNTER}: replay and server replay match (hash ${other.hash >>> 0} at tick ${other.tick})`);
-  check('the encounter run');
+  // (told the encounter at the start) replays the same run when it is left. Once per encounter of ENCOUNTERS.
+  const encounterLeg = async (encounter) => {
+    const settledBefore = await page.evaluate(() => window.__iot.runSettle()?.hash ?? null);
+    // The hash is sampled on a tick, not on the wall clock (#333): the autopilot and the hold are on the run's session
+    // as it is made (`startRun`'s `playtest`, #346), so the autopilot plays from tick 0 whenever the scene starts, and
+    // the session holds itself (asked before every step) on the first tick the room is cleared, or on tick
+    // ENCOUNTER_TICKS. So the hash printed below is the same on every machine and every run of the smoke.
+    await page.evaluate(
+      ({ seed, encounter, max, speed }) => {
+        window.__smokeHeldFrom = null;
+        return window.__iot.startRun(seed, 'hookblade', undefined, encounter, {
+          autopilot: {},
+          speed,
+          hold: (st) => {
+            window.__smokeHeldFrom ??= st.tick;
+            return st.status !== 'playing' || st.room.phase === 'cleared' || st.tick >= max;
+          },
+        });
+      },
+      { seed: SEED, encounter, max: ENCOUNTER_TICKS, speed: SPEED },
+    );
+    await until(
+      `the ${encounter} run`,
+      ({ seed, encounter }) => {
+        const s = window.__iot.scene();
+        return s !== null && s.session.seed === seed && s.session.run.params.run.encounter === encounter;
+      },
+      { seed: SEED, encounter },
+    );
+    const other = await until(
+      `the encounter's first room cleared (or tick ${ENCOUNTER_TICKS})`,
+      (max) => {
+        const s = window.__iot.scene();
+        if (!s) return false;
+        const st = s.session.state;
+        if (st.status === 'playing' && st.room.phase !== 'cleared' && st.tick < max) return false;
+        // Held by its hold on this very tick; the speed goes to 0 as well, as everywhere else in the smoke.
+        window.__iot.setSpeed(0);
+        window.__smokeOther = { record: window.__iot.record(), hash: window.__iot.hash() };
+        return { tick: st.tick, phase: st.room.phase, rooms: s.session.run.params.run.rooms.length, hash: window.__smokeOther.hash };
+      },
+      ENCOUNTER_TICKS,
+    );
+    log(`encounter ${encounter}: ${other.rooms} rooms, room 1 ${other.phase} after ${other.tick} ticks`);
+    // A run that had already stepped before the autopilot took over would play, and hash, differently each time.
+    const otherHeldFrom = await page.evaluate(() => window.__smokeHeldFrom);
+    if (otherHeldFrom !== 0)
+      throw new Error(`the ${encounter} run's hold was first asked on tick ${otherHeldFrom}, not 0; its hash would not be stable`);
+    const otherReplayed = await page.evaluate(() => window.__iot.replayHash(window.__smokeOther.record));
+    if (other.hash === null || otherReplayed !== other.hash)
+      throw new Error(`the ${encounter} run's replay hash ${otherReplayed} differs from its ${other.hash}`);
+    // Leave it: stopping the run's scene sends its log, and the server's replay of the left run gives the same hash.
+    await page.evaluate(() => window.__iot.game.scene.stop('game'));
+    const otherSettle = await until(
+      `the server to settle the ${encounter} run`,
+      (before) => {
+        const s = window.__iot.runSettle();
+        return s && s.hash !== before ? s : false;
+      },
+      settledBefore,
+    );
+    if (otherSettle.hash !== other.hash)
+      throw new Error(`the server's replay of the ${encounter} run gave ${otherSettle.hash}, the client ${other.hash}`);
+    log(`encounter ${encounter}: replay and server replay match (hash ${other.hash >>> 0} at tick ${other.tick})`);
+    check(`the ${encounter} run`);
+    return other.hash;
+  };
+  const seen = [end.hash];
+  for (const encounter of ENCOUNTERS) {
+    const hash = await encounterLeg(encounter);
+    if (seen.includes(hash)) throw new Error(`the ${encounter} run has the hash of a run before it`);
+    seen.push(hash);
+  }
 }
 
 let failed = false;
