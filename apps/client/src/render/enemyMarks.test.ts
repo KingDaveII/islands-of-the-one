@@ -3,7 +3,7 @@ import { defaultTuning, spriteSheets, type SpriteSheet } from '@iot/shared';
 import { setHostile, type EnemyState } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import { decodePng } from '../../../../packages/shared/test/png.js';
-import { Palette } from '../palette.js';
+import { Palette, Tokens } from '../palette.js';
 import {
   drawEnemyMark,
   drawStandDownMark,
@@ -89,21 +89,26 @@ function draw(h: EnemyState, timeMs = 0): { rec: Recorder; drew: ReturnType<type
 }
 
 describe('the stand-down mark over a non-hostile enemy (readability.md §2d)', () => {
-  it('is the 5 px chevron in hollow-below over its hollow-deep outline, whole pixels, no alpha', () => {
+  it('is the 5 px chevron in hollow-deep over its hollow-dusk outline, the notch open, whole pixels, no alpha', () => {
     const rec = new Recorder();
     drawStandDownMark(rec.g, AT);
-    expect(Palette.standDown).toBe(Palette.wall); // hollow-below
-    expect(Palette.standDownOutline).toBe(Palette.huskOutline); // hollow-deep
+    expect(Palette.standDown).toBe(Tokens.hollowDeep);
+    expect(Palette.standDownOutline).toBe(Tokens.hollowDusk);
+    // Not the party's colour and no signal (§2d, Forbidden).
+    for (const c of [Tokens.hollowLight, ...FORBIDDEN]) expect([Palette.standDown, Palette.standDownOutline]).not.toContain(c);
     expect(rec.rects.every((r) => r.w === 1 && r.h === 1 && r.alpha === 1)).toBe(true);
     expect(rec.pixels(Palette.standDown)).toEqual(['100,49', '101,48', '102,47', '98,47', '99,48']);
-    expect(rec.pixels(Palette.standDownOutline)).toHaveLength(23);
+    expect(rec.pixels(Palette.standDownOutline)).toHaveLength(17);
+    // Nothing is drawn in the notch: the backing shows through.
+    for (const p of ['99,46', '100,46', '101,46', '99,47', '100,47', '101,47', '100,48'])
+      expect(rec.rects.map((r) => `${r.x},${r.y}`)).not.toContain(p);
     // 7 × 5 in all, its bottom row on the point's row and centred on its column.
     expect(Math.min(...rec.rects.map((r) => r.x))).toBe(97);
     expect(Math.max(...rec.rects.map((r) => r.x))).toBe(103);
     expect(Math.min(...rec.rects.map((r) => r.y))).toBe(46);
     expect(Math.max(...rec.rects.map((r) => r.y))).toBe(50);
     // The chevron is drawn after its outline (and they share no pixel).
-    expect(rec.rects.findIndex((r) => r.color === Palette.standDown)).toBe(23);
+    expect(rec.rects.findIndex((r) => r.color === Palette.standDown)).toBe(17);
   });
 
   it('sits on the centre line with its bottom row 3 px above the top opaque row', () => {

@@ -156,13 +156,17 @@ export function chevronDownPixels(width = 5): Px[] {
 
 /**
  * The stand-down mark over a non-hostile enemy (readability.md §2d): the
- * 5 × 3 downward chevron (`fill`) inside its 1 px outline (`outline`, the
- * pixels round it: 7 × 5 together). Centred on x = 0 with the outline's
- * bottom row on y = 0, so the mark is placed by the row it rests on.
+ * 5 × 3 downward chevron (`fill`) and its 1 px outline (`outline`: 7 × 5
+ * together). The outline is on the outside of the V only (#353, #369): the
+ * notch stays open, so nothing at x = -1..1 on the V's top row or the row
+ * above it, nor at x = 0 on its middle row, and the floor shows through.
+ * Centred on x = 0 with the outline's bottom row on y = 0, so the mark is
+ * placed by the row it rests on.
  */
 export function standDownMark(): { fill: Px[]; outline: Px[] } {
   const fill = chevronDownPixels(5).map(([x, y]): Px => [x, y - 3]);
-  return { fill, outline: outlinePixels(fill, 1) };
+  const inNotch = ([x, y]: Px): boolean => (Math.abs(x) <= 1 && y <= -3) || (x === 0 && y === -2);
+  return { fill, outline: outlinePixels(fill, 1).filter((p) => !inNotch(p)) };
 }
 
 /** The 4 × 4 Bayer matrix: an ordered dither's thresholds, 0..15. */

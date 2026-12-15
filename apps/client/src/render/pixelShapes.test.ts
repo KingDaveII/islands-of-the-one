@@ -236,10 +236,16 @@ describe('the stand-down mark (readability.md §2d)', () => {
     expect(v.every(([x, y]) => Number.isInteger(x) && Number.isInteger(y))).toBe(true);
   });
 
-  it('the mark is the chevron inside a 1 px outline, 7 × 5 together, its bottom row on y = 0', () => {
+  it('the mark is the chevron with a 1 px outline on its outside only, 7 × 5 together, its bottom row on y = 0', () => {
     const { fill, outline } = standDownMark();
     expect(rows(fill, -4, 0)).toEqual(['.......', '.#...#.', '..#.#..', '...#...', '.......']);
-    expect(rows(outline, -4, 0)).toEqual(['###.###', '#.###.#', '##.#.##', '.##.##.', '..###..']);
+    // The notch is open (#369): no outline at x = -1..1 on the V's top row or the row above, nor at x = 0 on its middle row.
+    expect(rows(outline, -4, 0)).toEqual(['##...##', '#.....#', '##...##', '.##.##.', '..###..']);
+    expect(outline).toHaveLength(17);
+    for (const [x, y] of [[-1, -4], [0, -4], [1, -4], [-1, -3], [0, -3], [1, -3], [0, -2]] as const)
+      expect(keys(outline), `${x},${y}`).not.toContain(key([x, y]));
+    // Every outline pixel still touches the V.
+    expect(outline.every(([x, y]) => fill.some(([fx, fy]) => Math.abs(fx - x) <= 1 && Math.abs(fy - y) <= 1))).toBe(true);
     // Nothing outside the 7 × 5 box, and no pixel in both sets.
     const all = [...fill, ...outline];
     expect(unique(all)).toBe(true);

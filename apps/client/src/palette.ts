@@ -118,9 +118,12 @@ export const Palette = {
   healthLow: T.choirFlameDeep,
   poiseFill: T.hollowLavender,
   poiseTrack: T.hollowBelow,
-  /** The stand-down mark over a non-hostile enemy (readability.md §2d): its chevron and its 1 px outline. No signal. */
-  standDown: T.hollowBelow,
-  standDownOutline: T.hollowDeep,
+  /**
+   * The stand-down mark over a non-hostile enemy (readability.md §2d; ART, #353): its chevron, the darkest thing on
+   * it, and its 1 px outline, the light halo that carries it over a dark backing. No signal.
+   */
+  standDown: T.hollowDeep,
+  standDownOutline: T.hollowDusk,
   hurt: T.sparkEmber,
   /** Damage numbers over the world: choir-flame reads 5.6:1 against the text outline, where spark-ember is 4.4:1. */
   hurtInk: T.choirFlame,
