@@ -1,16 +1,31 @@
 /**
  * The source sheet: one section of a document, rendered by the server (sanitized), in a sheet
  * beside what David is reading. The chat opens it from a source chip; it takes only a source
- * (a commit, a path, a heading), so the Book tab can use it as it is.
+ * (a commit, a path, a heading). "Open in Book" opens the same section as a page of the Book.
  */
 import { useEffect } from 'preact/hooks';
+import { bookHash, slugOf } from '../shared/book';
 import type { SourceView } from '../shared/chat';
 import { api } from './api';
 import { Html, Status, useLoad } from './util';
 
 /** A picture's URL on this server: only the library's picture folders are served. */
 export const pictureUrl = (ref: string, path: string): string =>
-  `api/chat/picture?ref=${ref}&path=${encodeURIComponent(path)}`;
+  `api/book/picture?ref=${ref}&path=${encodeURIComponent(path)}`;
+
+/** Where a source opens in the Book: its page, at its line; a picture on the Pictures shelf. */
+export function sourceInBook(s: Pick<SourceView, 'path' | 'heading' | 'line' | 'picture'>): string {
+  if (s.picture) {
+    const batch = /^art\/raw\/book\/([^/]+)\//.exec(s.path)?.[1];
+    return bookHash({ pictures: batch ?? '' });
+  }
+  const last = s.heading[s.heading.length - 1];
+  return bookHash({
+    path: s.path,
+    slug: last === undefined ? null : slugOf(last),
+    line: s.line,
+  });
+}
 
 export function SourceSheet({ source, onClose }: { source: SourceView; onClose: () => void }) {
   const sheet = useLoad(() => api.source(source), `${source.ref}:${source.path}:${source.label}`);
@@ -30,6 +45,9 @@ export function SourceSheet({ source, onClose }: { source: SourceView; onClose: 
         <h2>
           {d === null ? source.label : [source.path.split('/').pop(), ...d.heading].join(' → ')}
         </h2>
+        <a class="key" href={sourceInBook(source)} data-open-in-book>
+          Open in Book
+        </a>
         <button type="button" class="key" onClick={onClose}>
           Close
         </button>

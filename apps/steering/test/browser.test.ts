@@ -161,6 +161,7 @@ describe('the steering page in a browser (demo mode)', () => {
       'Board',
       'Calendar',
       'Work',
+      'Book',
     ]);
 
     await page.click('a.tab[href="#/calendar"]');
@@ -1505,6 +1506,197 @@ describe('the chat beside a ticket (demo mode, a fake of Claude’s API)', () =>
     await waits.getByRole('button', { name: 'Say something' }).click();
     await page.getByText('Kept. The next session reads it.').waitFor(SLOW);
     expect(s.fake.state.comments[171]?.at(-1)?.body).toBe('Lighter, like the old tree.');
+    expect(problems).toEqual([]);
+    await page.close();
+    await s.close();
+  });
+});
+
+describe('the Book tab (demo mode, a fake for each test)', () => {
+  const LORE = 'docs/design-book/lore-and-setting.md';
+
+  it('a selection becomes a note, waits in the basket on the Word tab, and goes with the word', async () => {
+    const s = await serve();
+    const problems: string[] = [];
+    const page = await open(`#book/${LORE}/the-unwritten`, problems, s.at);
+    const text = page.locator('[data-page="the-unwritten"]');
+    await text.getByText('A Husk is a shell that kept walking.', { exact: false }).waitFor(SLOW);
+    // What is ahead of main is marked, on the page and on the shelf.
+    await page.locator('[data-changed-page]').waitFor();
+    await shot(page, 'book-page-desktop', true);
+    // Select the sentence, as a drag would.
+    await page.evaluate(`(() => {
+      const p = [...document.querySelectorAll('[data-page] p')].find((el) =>
+        el.textContent.includes('kept walking'));
+      const range = document.createRange();
+      range.selectNodeContents(p);
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    })()`);
+    await page.locator('[data-select-key]').click();
+    const box = page.locator('[data-note-box]');
+    await box
+      .locator('blockquote')
+      .getByText('A Husk is a shell that kept walking.', { exact: false })
+      .waitFor();
+    await box.getByText(`${LORE} → The Unwritten → Husk, line`, { exact: false }).waitFor();
+    await box.locator('textarea').fill('Too kind. No pity for a Husk.');
+    await shot(page, 'book-note-desktop', true);
+    await box.getByRole('button', { name: 'Add to my word' }).click();
+    await page.getByText('Added to your word.', { exact: false }).waitFor(SLOW);
+    await box.waitFor({ state: 'detached' });
+
+    await page.click('a.tab[href="#/comments"]');
+    const basket = page.locator('[data-basket="1"]');
+    await basket.getByRole('heading', { name: 'From the book (1)' }).waitFor(SLOW);
+    await basket.getByText('Too kind. No pity for a Husk.').waitFor();
+    await shot(page, 'book-basket-desktop', true);
+    // The notes alone are a word.
+    await page.locator('.remark-form button[type="submit"]').click();
+    await page.getByText(/Sent as #\d+/).waitFor(SLOW);
+    await page.locator('[data-basket]').waitFor({ state: 'detached' });
+    const sent = s.fake.state.issues.find((i) => i.body.includes('From the book:'));
+    expect(sent?.labels).toEqual(expect.arrayContaining(['steer:remark', 'triage:new']));
+    expect(sent?.body).toContain(
+      'Too kind. No pity for a Husk.\n\n> A Husk is a shell that kept walking.',
+    );
+    expect(sent?.body).toMatch(
+      new RegExp(
+        `\\[\\[${LORE} → Lore and setting → The Unwritten → Husk:\\d+\\]\\] at [0-9a-f]{40}`,
+      ),
+    );
+    expect(sent?.body).toContain('### Areas\n\nlore\n');
+    // Back in the Book, the open note is listed beside its page.
+    await page.click('a.tab[href="#book"]');
+    await page.goto(`${s.at}#book/${LORE}/the-unwritten`);
+    await page.locator('[data-open-notes="1"]').waitFor(SLOW);
+    expect(problems).toEqual([]);
+    await page.close();
+    await s.close();
+  });
+
+  it('a search hit opens its page at the line, the words marked until a key is pressed', async () => {
+    const s = await serve();
+    const problems: string[] = [];
+    const page = await open('#book', problems, s.at);
+    await page.locator('[data-shelf="book"]').getByText('Lore and setting').waitFor(SLOW);
+    // "/" puts the cursor in the search field.
+    await page.keyboard.press('/');
+    expect(await page.evaluate<string>('document.activeElement.id')).toBe('book-search');
+    await page.keyboard.type('HAZE-bank "has come back"');
+    const results = page.locator('[data-results]');
+    const hit = results.locator('[data-hit]');
+    await hit.first().waitFor(SLOW);
+    expect(await hit.count()).toBe(1);
+    expect(await hit.locator('mark').count()).toBeGreaterThan(0);
+    await shot(page, 'book-search-desktop', true);
+    // A chip narrows the search: the rules do not hold these words.
+    await page.locator('[data-chip="book"]').click();
+    await results.getByText('Nothing holds every word').waitFor(SLOW);
+    await page.locator('[data-chip="book"]').click();
+    await hit.first().waitFor(SLOW);
+    await hit.first().click();
+    const text = page.locator('[data-page="the-unwritten"]');
+    await text.locator('mark.hit').first().waitFor(SLOW);
+    expect(page.url()).toMatch(
+      /#book\/docs\/design-book\/lore-and-setting\.md\/the-unwritten\?l=\d+&q=/,
+    );
+    expect((await text.locator('mark.hit').allTextContents()).map((t) => t.toLowerCase())).toEqual(
+      expect.arrayContaining(['haze-bank', 'has come back']),
+    );
+    // The block the hit stands in is the one scrolled to.
+    expect(await text.locator('[data-at]').textContent()).toContain('haze-bank');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(() => text.locator('mark.hit').count(), SLOW).toBe(0);
+    // Esc in the field clears the search.
+    await page.keyboard.press('/');
+    await page.keyboard.type('husk');
+    await results.waitFor(SLOW);
+    await page.keyboard.press('Escape');
+    await results.waitFor({ state: 'detached' });
+    expect(await page.locator('#book-search').inputValue()).toBe('');
+    expect(problems).toEqual([]);
+    await page.close();
+    await s.close();
+  });
+
+  it('a pick on the Pictures shelf becomes a task for the art director', async () => {
+    const s = await serve();
+    const problems: string[] = [];
+    const page = await open('#book/pictures/husks', problems, s.at);
+    const batch = page.locator('[data-batch="husks"]');
+    await batch.locator('[data-shot="husk-walking"]').waitFor(SLOW);
+    // The one the book shows already says so; the row that did not parse is counted.
+    expect(
+      await batch
+        .locator('[data-candidate$="husk-walking-pixen-64-a.png"]')
+        .getAttribute('data-state'),
+    ).toBe('placed');
+    await batch.getByText('1 row of it could not be read', { exact: false }).waitFor();
+    const picture = batch.locator('[data-candidate$="husk-walking-pixen-64-b.png"] img');
+    await expect
+      .poll(
+        () => picture.evaluate((el) => (el as unknown as { naturalWidth: number }).naturalWidth),
+        SLOW,
+      )
+      .toBe(16);
+    // Pixel art at a whole-number scale.
+    const size = await picture.evaluate((el) => {
+      const img = el as unknown as { width: number; naturalWidth: number };
+      return img.width / img.naturalWidth;
+    });
+    expect(Number.isInteger(size) && size >= 1).toBe(true);
+    await shot(page, 'book-batch-desktop', true);
+    const before = s.fake.state.issues.length;
+    await batch.locator('[data-pick$="husk-walking-pixen-64-b.png"]').click();
+    expect(
+      await batch
+        .locator('[data-pick$="husk-walking-pixen-64-b.png"]')
+        .getAttribute('aria-pressed'),
+    ).toBe('true');
+    await batch.locator('[data-task-from-picks]').click();
+    await page.getByText(/Task #\d+ is on the Board/).waitFor(SLOW);
+    expect(s.fake.state.issues.length).toBe(before + 1);
+    const task = s.fake.state.issues.find((i) => i.title === 'Book pictures: my picks from husks');
+    expect(task?.labels).toEqual(['role:art', 'agent:ready']);
+    expect(task?.body).toMatch(
+      /^Pick this picture\. For husk-walking \([^\n]+\)\.\n\n> art\/raw\/book\/husks\/husk-walking-pixen-64-b\.png\n\n\[\[art\/raw\/book\/husks\/husk-walking-pixen-64-b\.png\]\] at [0-9a-f]{40}\n\nMade from the Book tab\n$/,
+    );
+    await expect
+      .poll(
+        () =>
+          batch
+            .locator('[data-candidate$="husk-walking-pixen-64-b.png"]')
+            .getAttribute('data-state'),
+        SLOW,
+      )
+      .toBe('picked');
+    expect(problems).toEqual([]);
+    await page.close();
+    await s.close();
+  });
+
+  it('works on a phone: the shelf and the margin are sheets, nothing scrolls sideways', async () => {
+    const s = await serve();
+    const problems: string[] = [];
+    const page = await open('#book/docs/design-book/game-design.md/combat', problems, s.at);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page
+      .locator('[data-page="combat"]')
+      .getByText('Rooms are fought one at a time.')
+      .waitFor(SLOW);
+    expect(
+      await page.evaluate<boolean>('document.documentElement.scrollWidth <= window.innerWidth'),
+    ).toBe(true);
+    const picture = page.locator('[data-page="combat"] img.pixel');
+    await expect
+      .poll(
+        () => picture.evaluate((el) => (el as unknown as { naturalWidth: number }).naturalWidth),
+        SLOW,
+      )
+      .toBeGreaterThan(0);
+    await shot(page, 'book-phone');
     expect(problems).toEqual([]);
     await page.close();
     await s.close();

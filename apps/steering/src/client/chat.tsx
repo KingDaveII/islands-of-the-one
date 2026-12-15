@@ -15,7 +15,7 @@ import type {
 } from '../shared/chat';
 import { api, ApiFailure } from './api';
 import type { Shared } from './app';
-import { pictureUrl, SourceSheet, wholeScale } from './source';
+import { pictureUrl, sourceInBook, SourceSheet, wholeScale } from './source';
 import { Lamp, toast } from './ui';
 import { Html, message } from './util';
 
@@ -531,6 +531,13 @@ export function ChatPanel({
         <div class="tablet rim sheet large stack" data-large>
           <div class="detail-head">
             <h2>{large.path.split('/').pop()}</h2>
+            <a
+              class="key"
+              href={sourceInBook({ path: large.path, heading: [], line: null, picture: true })}
+              data-open-in-book
+            >
+              Open in Book
+            </a>
             <button
               type="button"
               class="key"
