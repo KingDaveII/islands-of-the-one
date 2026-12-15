@@ -18,6 +18,12 @@ export interface DbHandle {
   kind: 'postgres' | 'pglite';
   migrate(): Promise<void>;
   ping(): Promise<void>;
+  /**
+   * Where the database's own notes go: today one, a pooled idle connection that was lost (Postgres only; never an
+   * address or the error's text, only its code). `createApp` points it at the server's logger, so the line has the
+   * log's shape and level; until then, and in the CLIs, it is `console.error` (#362, #384).
+   */
+  logTo(log: (message: string) => void): void;
   close(): Promise<void>;
 }
 
@@ -81,8 +87,11 @@ export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
     // listener Node would end the process. The pool has already discarded that connection and opens a new one on the
     // next query, so the server stays up and /health says not-ok until the database is back (#362). Only the error's
     // code goes to the log.
+    let log: (message: string) => void = (message) => {
+      console.error(message);
+    };
     pool.on('error', (err: Error & { code?: string }) => {
-      console.error(`db: an idle connection was lost (${err.code ?? err.name})`);
+      log(`db: an idle connection was lost (${err.code ?? err.name})`);
     });
     const db = drizzleNodePg(pool, { schema });
     return {
@@ -104,6 +113,9 @@ export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
       ping: async () => {
         await db.execute(sql`select 1`);
       },
+      logTo: (to) => {
+        log = to;
+      },
       close: () => pool.end(),
     };
   }
@@ -118,6 +130,8 @@ export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
     ping: async () => {
       await db.execute(sql`select 1`);
     },
+    // PGlite is in the process: it has no pool and nothing to note.
+    logTo: () => {},
     close: () => client.close(),
   };
 }

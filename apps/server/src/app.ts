@@ -88,6 +88,11 @@ export async function createApp({
       }),
   });
 
+  // A pooled connection the database dropped is the server's to log, in the log's own shape (#362, #384).
+  db.logTo((message) => {
+    http.log.error(message);
+  });
+
   // Ok only while the database answers one cheap query in time (#362). The deploy job, the image's
   // HEALTHCHECK, the smoke test and the home server's uptime check all read "200 and status ok";
   // anything else is a 503 whose body says nothing about why (the reason goes to the log).

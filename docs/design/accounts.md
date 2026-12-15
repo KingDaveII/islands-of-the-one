@@ -106,7 +106,9 @@ and is ok only while that answers (#362):
 - **A dropped connection does not end the server.** The pool (`apps/server/src/db/client.ts`)
   listens for its `error` event, so when Postgres restarts and drops the idle connections the
   process stays up, `/health` answers 503 while Postgres is away and 200 on the first query that
-  gets through; no restart of the server is needed. Where a health query was left stuck when the
+  gets through; no restart of the server is needed. Each lost connection is one line of the
+  server's log at level error (`db: an idle connection was lost (<code>)`: the error's code, never
+  its text or an address; `DbHandle.logTo`, which `createApp` points at its logger). Where a health query was left stuck when the
   database came back, that first query is the one started after it is abandoned: up to 6 s of 503
   after the stuck query began, then 200 on the next request.
 
