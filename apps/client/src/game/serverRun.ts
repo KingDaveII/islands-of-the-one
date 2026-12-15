@@ -49,6 +49,20 @@ export function rationLine(items: readonly RunSettledItem[]): string | null {
   return parts.length > 0 ? parts.join('  ') : null;
 }
 
+/** The widest Rations line that stays on the row of its `RATIONS` label, in UI px: the 228 px row less the 39 px label and 12 px of air. */
+export const RATION_LINE_ONE_ROW_MAX = 177;
+/** How far below its usual row a wider Rations line is drawn, in UI px. */
+export const RATION_LINE_DROP = 12;
+
+/**
+ * How far below the `RATIONS` label's row the Rations line goes (docs/design/readability.md §4, #372): 0 while its
+ * drawn width leaves the label its air, else its own row below, still whole, the same size and right-aligned. The
+ * test is the drawn width, never a count of parts.
+ */
+export function rationLineDrop(width: number): number {
+  return width > RATION_LINE_ONE_ROW_MAX ? RATION_LINE_DROP : 0;
+}
+
 /**
  * The log a run sends: all of it up to RUN_MAX_TICKS (20 minutes), which the
  * server refuses past. A run that reaches the cap sends it then, and settles

@@ -1,6 +1,18 @@
-import { ApiErrorCode, DRAWABLE_CHARS, RACK_TEXT, RUN_MAX_TICKS } from '@iot/shared';
+import { ApiErrorCode, DRAWABLE_CHARS, LABEL_LINE_PITCH, RACK_TEXT, RUN_MAX_TICKS, measureText, silkscreenFont } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { beginOutcome, isRefusal, isUncounted, logToSend, notCountedLine, pickerStale, rationLine } from './serverRun.js';
+import {
+  RATION_LINE_DROP,
+  RATION_LINE_ONE_ROW_MAX,
+  beginOutcome,
+  isRefusal,
+  isUncounted,
+  logToSend,
+  notCountedLine,
+  pickerStale,
+  rationLine,
+  rationLineDrop,
+} from './serverRun.js';
+import { UI_H, UI_W } from './view.js';
 
 /** The server's line for a start naming an encounter while its picker is off (docs/design/combat.md §9). */
 const PICKER_OFF = 'Picking an encounter is for development and testing.';
@@ -94,6 +106,34 @@ describe("the results screen's Rations line", () => {
     expect(rationLine(lost(2, 1, 0, 1))).toBe('USED 2  FOUND 1  TO STORE 1');
     expect(rationLine(lost(2, 1, undefined, 1))).toBe('USED 2  FOUND 1  TO STORE 1');
     expect(rationLine(lost(0, 0, 0, 0))).toBeNull();
+  });
+
+  it('stays on the RATIONS row up to 177 px drawn, and past that goes whole to its own row 12 px below (#372)', () => {
+    const lost = (used: number, found: number, n: number, store: number) => [{ itemId: 'ration', used, found, pack: 0, store, lost: n }];
+    const drawn = (items: Parameters<typeof rationLine>[0]): number => measureText(silkscreenFont, rationLine(items) ?? '');
+    // The row: the panel's 228 px between cx-114 and cx+114, the label at its left, the line right-aligned.
+    const cx = UI_W / 2;
+    const labelRight = cx - 114 + measureText(silkscreenFont, 'RATIONS');
+    expect(RATION_LINE_ONE_ROW_MAX).toBe(228 - measureText(silkscreenFont, 'RATIONS') - 12);
+    expect(rationLineDrop(RATION_LINE_ONE_ROW_MAX)).toBe(0);
+    expect(rationLineDrop(RATION_LINE_ONE_ROW_MAX + 1)).toBe(RATION_LINE_DROP);
+    expect(RATION_LINE_DROP).toBe(12);
+    // Today's lines keep their row, four parts or not: the test is the width.
+    for (const items of [lost(1, 0, 2, 0), lost(2, 1, 0, 1), lost(0, 4, 0, 0), lost(4, 0, 4, 0), lost(1, 0, 0, 0)]) {
+      const w = drawn(items);
+      expect(rationLineDrop(w), rationLine(items) ?? '').toBe(0);
+      expect(cx + 114 - w - labelRight, rationLine(items) ?? '').toBeGreaterThanOrEqual(12);
+    }
+    // The widest line, with two digits a part: two rows, the line inside the panel's width and above the continue hint.
+    const widest = lost(12, 12, 12, 12);
+    expect(rationLine(widest)).toBe('USED 12  FOUND 12  LOST 12  TO STORE 12');
+    const w = drawn(widest);
+    expect(rationLineDrop(w)).toBe(12);
+    expect(cx + 114 - w).toBeGreaterThanOrEqual(cx - 128);
+    // The lowest it gets: seven rows in the panel (SPARKGLASS STOLEN shown); the label is 8 px tall, the line pitch 10.
+    const belowY = 78 + 7 * 14 + 14;
+    expect(belowY + rationLineDrop(w)).toBeGreaterThanOrEqual(belowY + LABEL_LINE_PITCH);
+    expect(belowY + rationLineDrop(w) + 8).toBeLessThanOrEqual(UI_H - 36);
   });
 
   it('a death shows no FOUND part: its finds are not credited (#209)', () => {
