@@ -1,0 +1,286 @@
+{
+ "job": "book-ships-and-weapons",
+ "issue": 415,
+ "session": "2026-12-14-1415",
+ "date": "2026-12-14",
+ "purpose": "book pictures of ships, gear, weapons, upgrade pieces; raw 1x outputs, nothing cleaned",
+ "shot_table": "art/jobs/book-ships-and-weapons.md",
+ "parameters": {
+  "ships": "pixen 384x216 view side, detail highly detailed, no_background false",
+  "pro": "344x192, no_background false, the 28-colour palette, palette_name 'dusk clay and brass, 28 colours'",
+  "items": "pixen 128x128 transparent, outline single color outline",
+  "hands": "pixen 192x192 transparent, view low top-down, direction south",
+  "pieces": "pixen 384x216 view low top-down, highly detailed"
+ },
+ "note": "prompts: gists in the shot table, wording as in each call (ships 'one ... only', pale cloth strips like bandages with tiny stitches, no letters). Files are the MCP client's saved 1x PNGs copied byte for byte. Retakes of in-hands used seed 416 and 'statue made of grey unfired clay'.",
+ "generations_charged_total": 40,
+ "calls": [
+  {
+   "file": "patch-skiff-pro-palette-344x192.png",
+   "tool": "create_image_pro",
+   "generations_charged": 10,
+   "job_id": "ee7eb0a4-59ae-4675-937d-f721d1ce4d15",
+   "seed": 415,
+   "shot": "patch-skiff",
+   "verdict": "keep: narrow boat, plates as floor, logs lashed, single-log mast, cloak-sized sail, grey strips at bow and stern; plain flat lavender backdrop",
+   "placement": "16.4 Patch-skiff; 3.1 tier 1"
+  },
+  {
+   "file": "name-barque-pro-palette-344x192.png",
+   "tool": "create_image_pro",
+   "generations_charged": 10,
+   "job_id": "056984a7-d5ee-47b6-9119-c9a8532bc44b",
+   "seed": 415,
+   "shot": "name-barque",
+   "verdict": "do not place: three masts, stern cabin, strips, lanterns right, but cropped at the right edge and reads as a European galleon",
+   "placement": "3.1 tier 4 Name-barque; do not place: a European galleon, cropped"
+  },
+  {
+   "file": "shell-raft-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "3e8ecac2-355f-4968-ab02-af0f59c6c7f8",
+   "seed": 415,
+   "shot": "shell-raft",
+   "verdict": "keep: low raft of curved pale plates lashed with rope, no mast or sail; reads a little like a canoe",
+   "placement": "16.4 Shell-raft; 3.1 tier 0"
+  },
+  {
+   "file": "lettered-sloop-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "3fa6d6e0-a2cd-4cf0-9f4f-5e10aa862719",
+   "seed": 415,
+   "shot": "lettered-sloop",
+   "verdict": "check before use: one mast, one sail, strips in neat rows, small carved figurehead, amber seams; sail is a European triangle",
+   "placement": "3.1 tier 2; check before use: a European triangular sail"
+  },
+  {
+   "file": "scribe-ketch-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "2a4234c6-7885-4ac4-8085-ef3b5d244496",
+   "seed": 415,
+   "shot": "scribe-ketch",
+   "verdict": "keep: two masts and sails, wide strips, nets, a salvage hook; figurehead reads as an animal head, painted eyes not seen",
+   "placement": "3.1 tier 3"
+  },
+  {
+   "file": "tevah-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "f1aa9831-786f-48b9-b91c-7be682f78a1c",
+   "seed": 415,
+   "shot": "tevah",
+   "verdict": "do not place: long hull, one long band, three masts, roofed deck, but reads as a European galleon, not clearly an ark",
+   "placement": "3.1 tier 5 Tevah; do not place: a European galleon, not an ark; see the #428 retake tevah-pro-344x192-b-retake"
+  },
+  {
+   "file": "seal-ship-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "3168a303-29d0-4f24-980f-307a415c2991",
+   "seed": 415,
+   "shot": "seal-ship",
+   "verdict": "do not place: black hull, bow ram, banded winged seal cylinder; the stepped stern is a huge black pyramid amidships and a chimney stands beside it",
+   "placement": "3.1 Other fleets; do not place: stepped stern drawn as a black pyramid amidships, a chimney beside it"
+  },
+  {
+   "file": "unwritten-hull-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "f4b1a254-c660-43ce-93e9-3aa811b78a8c",
+   "seed": 415,
+   "shot": "unwritten-hull",
+   "verdict": "do not place: bare grey patched hull, ragged sail, chains, dark carved figure chained on deck; has a funnel and wheelhouse like a steam tug",
+   "placement": "3.1 Other fleets; do not place: a funnel and a wheelhouse like a steam tug"
+  },
+  {
+   "file": "figurehead-pixen-128x128-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "b2dee2fe-7a62-4ed7-88ed-e0e397e6b08a",
+   "seed": 415,
+   "shot": "figurehead",
+   "verdict": "do not place: dark carved wood bust with grain but reads as a living woman's face; no prow beam; eyes not clearly painted",
+   "placement": "3.1 figurehead; do not place: a living woman's face"
+  },
+  {
+   "file": "veil-strip-pixen-128x128-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "78cddf84-509d-4661-87a8-baac34b672c1",
+   "seed": 415,
+   "shot": "veil-strip",
+   "verdict": "keep: pale strip, scorched end, plain stitch rows, no script",
+   "placement": "16.4 First Veil strip"
+  },
+  {
+   "file": "hookblade-pixen-128x128-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "6c14042b-fae4-41f6-a368-f614edbf3459",
+   "seed": 415,
+   "shot": "hookblade",
+   "verdict": "check before use: curved blade, wrapped grip, ring and cord; the hook is only a notch, reads as a cutlass, not the concept drawing's back hook",
+   "placement": "16.5 Hookblade; check before use: hook only a notch"
+  },
+  {
+   "file": "sling-pixen-128x128-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "ba873dcd-d5c3-4b21-8da5-72936986e4b0",
+   "seed": 415,
+   "shot": "sling",
+   "verdict": "check before use: pouch of pellets good, the sling is a round cradle on a cord loop",
+   "placement": "16.5 Sling; check before use: cradle on a cord loop"
+  },
+  {
+   "file": "keelmaul-pixen-128x128-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "9678da52-d206-45e6-bf58-e3beeb83b001",
+   "seed": 415,
+   "shot": "keelmaul",
+   "verdict": "keep: long haft, square dark timber head with iron bands; head reads as a plank box more than a keel",
+   "placement": "16.5 Keelmaul"
+  },
+  {
+   "file": "hookblade-in-hands-pixen-192x192-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "e87b07cc-cb7d-4af5-a3eb-8ee1a1482094",
+   "seed": 415,
+   "shot": "hookblade in hands",
+   "verdict": "keep: bust only, hooded, cracked grey clay skin, curved blade held; no hook visible",
+   "placement": "16.5"
+  },
+  {
+   "file": "sling-in-hands-pixen-192x192-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "988550f4-7476-4f8e-86f5-31769056bc1d",
+   "seed": 415,
+   "shot": "sling in hands",
+   "verdict": "fails: ordinary old man with tan skin, not clay",
+   "placement": "do not place: ordinary tan-skinned people, not clay"
+  },
+  {
+   "file": "sling-in-hands-pixen-192x192-b.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "79ca795b-6214-4bd3-adfb-0ae94ade7a9b",
+   "seed": 416,
+   "shot": "sling in hands (retake: 'statue made of grey unfired clay')",
+   "verdict": "check before use: clay-grey look, pouches on belt, but no sling is held",
+   "placement": "16.5 Sling; check before use: no sling held"
+  },
+  {
+   "file": "keelmaul-in-hands-pixen-192x192-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "058ba712-833e-4f80-93bb-33f95307b95b",
+   "seed": 415,
+   "shot": "keelmaul in hands",
+   "verdict": "fails: ordinary man, not clay",
+   "placement": "do not place: ordinary tan-skinned people, not clay"
+  },
+  {
+   "file": "keelmaul-in-hands-pixen-192x192-b.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "88c1bfcb-895d-4e37-8c67-75bd33093e08",
+   "seed": 416,
+   "shot": "keelmaul in hands (retake)",
+   "verdict": "keep: full figure, tan clay-like skin, apron, two hands on the maul",
+   "placement": "16.5 Keelmaul"
+  },
+  {
+   "file": "pieces-field-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "69ea40f2-d927-4b52-90da-a888e7f842fa",
+   "seed": 415,
+   "shot": "pieces-field",
+   "verdict": "check before use: troughs, jars on a plank, threshing floor; each jar lid has a small thumbprint-like swirl (close to a glyph) and the floor a spiral; ten troughs",
+   "placement": "16.8 Field; check before use: swirl marks on jar lids and floor"
+  },
+  {
+   "file": "pieces-lumber-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "065e2335-6b5c-4ed4-84f4-1d9ce5681195",
+   "seed": 415,
+   "shot": "pieces-lumber",
+   "verdict": "keep: stump with axe, crossed logs warm at the ends, plank with plain notches; trestle has 4 legs not an X",
+   "placement": "16.8 Lumber camp"
+  },
+  {
+   "file": "pieces-quarry-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "a0bb950d-c337-4456-8437-9a7f6c5bf9d7",
+   "seed": 415,
+   "shot": "pieces-quarry",
+   "verdict": "keep: counterweighted pole and basket, sieve with a pale pebble, sledge with a black block; walled yard",
+   "placement": "16.8 Quarry"
+  },
+  {
+   "file": "pieces-forge-pixen-384x216-a.png",
+   "tool": "create_image_pixen",
+   "generations_charged": 1,
+   "job_id": "3e47783f-76a3-4d05-a547-7e29b6c4dc3f",
+   "seed": 415,
+   "shot": "pieces-forge",
+   "verdict": "do not place: steaming trough and two clay pots piped to a hearth, but the pots are cauldrons with no leather tops or ropes and the anvil is missing (a brick furnace instead)",
+   "placement": "16.8 Forge; do not place: cauldrons for pots, no anvil"
+  }
+ ],
+ "retakes_428": [
+  {
+   "file": "tevah-pro-344x192-b-retake.png",
+   "tool": "create_image_pro",
+   "job_id": "17518c0e-403b-45f6-8688-f998f0c9b3fb",
+   "seed": 428,
+   "generations_charged": 10,
+   "size_and_options": "344x192 palette",
+   "prompt": "one huge long ship only, side view: very long deep dark hull like a floating barn, a steep peaked barn-roof over the whole deck, the entire hull wound bow to stern in one pale cloth strip, three tall masts, plain pale sails, amber lanterns; in a level floor of pale cream and lavender mist",
+   "verdict": "Good: one ship, long dark hull with a barn-roof deck, the hull wound in one long pale strip, three masts, amber lights, pale mist floor. Still a three-masted square-rigger rig and cropped at the top of the masts.",
+   "placement": "check before use (square rig, cropped masts)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  },
+  {
+   "file": "seal-ship-pro-344x192-b-retake.png",
+   "tool": "create_image_pro",
+   "job_id": "e618b172-20c3-4d1e-8bb4-6b879e44c9d3",
+   "seed": 4281,
+   "generations_charged": 10,
+   "size_and_options": "344x192 palette",
+   "prompt": "one broad black ship only, small in the frame; bitumen-black hull, high stern stepped like a ziggurat, bronze ram, one mast, one pale sail, a tall bronze-banded stone cylinder as tall as the mast at the bow; level mist floor",
+   "verdict": "Good: one broad black ship, whole in the frame, a bronze ram, a bronze-banded stone cylinder upright at the bow, one pale sail, terraced stern rails, mist floor. The stern is galleon-like rails more than a ziggurat; one mast with square-ish sail.",
+   "placement": "check before use (stern rails more galleon than ziggurat)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  },
+  {
+   "file": "name-barque-pro-344x192-b-retake.png",
+   "tool": "create_image_pro",
+   "job_id": "be6c3740-27c6-4b72-99b9-e4170f82fcac",
+   "seed": 4282,
+   "generations_charged": 10,
+   "size_and_options": "344x192 palette",
+   "prompt": "one large deep dark ship, small in the frame so all three masts fit; hull wound in hundreds of pale strips, three masts, stern cabin with amber lanterns, carved dark prow figure with rope legs",
+   "verdict": "Masts and sails all inside the frame, mist floor, amber lanterns at the stern. Fails: a European three-masted galleon with a bowsprit; the hull strips are not visible; the figure is a red smear.",
+   "placement": "do not place (a European galleon)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  }
+ ]
+}

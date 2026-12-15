@@ -54,3 +54,20 @@ What the tools did with the text:
 - The Wheel (a ring inside a tilted ring) is right in both pro pictures that ask for it, and wrong in pixen, as the pilot said.
 
 Nothing in any picture reads as an Old Letter. `board-queue-a` (glyph rows) and `counter-quarrel-a` (scribbled lines on the clerk's tablet) carry marks that read as writing; both are kept raw and marked as failed. `board-queue-a`: **do not place**.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/book/daily-life-malkhut/`, entries under `retakes_428` in its manifest; the board of all retakes is `art/raw/book/retakes/contact.png`.
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `harbour-board-clerk-pixen-384x216-a-retake.png` | create_image_pixen, 1 | scene on a stone quay: one tall wall of plain blank fired-clay tiles in even rows under carved wave marks; a clerk in a fringed wool wrap presses one more tile into the wall; a clay-skinned Kindled woman beside him | Half right: the wall of blank clay tiles with wave scrolls, a clerk pressing a tile with both thumbs, a lamp. Too close: no quay, no Hollow; the woman has ordinary skin. Tiles carry wave scrolls, no letters; look at 3x before use. | do not place (ordinary skin on a Kindled woman; close-up, no quay) |
+| `raft-pen-pixen-384x216-a-retake.png` | create_image_pixen, 1 | scene on a stone quay: a walled corner of the harbour with patched skiffs tied side by side, tall piles of curved pale shell plates for sale against the wall, dockhands haggling, two clay statue people | Fair: the walled quay, two patched skiffs, piles of curved pale plates, dockhands. Wrong: European sailing skiffs with lateen sails, the Kindled read as ordinary people (one in orange, one grey), plain stone quay water. | do not place (European lateen skiffs; Kindled drawn as ordinary people) |
+| `tithe-bowl-pixen-128-a-retake.png` | create_image_pixen, 1 | one wide shallow bronze basin on a short stone stand, hammered rim green with age, holding a small heap of glowing pale lavender glass shards | Good: a bronze basin on a stone stand with a heap of glowing pale shards. The inside is warm brown wood-like rather than bronze. | tithe-bowl item (good) |
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `thread-lofts-pixen-384x216-a-retake.png` | create_image_pixen, 1 | steep stone stair between tall brick buildings, open lofts with long pale thread shrouds hanging and swaying, bundles of thread, weavers at looms, a basket of pale rind strips | Good: shrouds hanging in rows over a stair, thread hanks, a loom, weavers in wool wraps, a basket of rind, lamp. Stone buildings look European; weavers have ordinary skin (right: they are Scattered). | Thread Lofts (good) |

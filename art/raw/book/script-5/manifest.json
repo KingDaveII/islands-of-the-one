@@ -1,0 +1,111 @@
+{
+ "job": "book-script-5",
+ "issue": 411,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1415",
+ "generations_total": 28,
+ "task_limit": 36,
+ "parameters": "pro: create_image_pro 344x192 no_background=false, palette = the 28 colours of book-art-costs.md, palette_name 'dusk clay and brass, 28 colours'; pixen: create_image_pixen no_background=false view=side detail='highly detailed'; each picture's exact prompt, size and seed are in its entry",
+ "pictures": {
+  "beacon-lit-pro-344x192-a.png": {
+   "job": "1d967f45-d1dd-4cdb-a319-fbda3aaf4f72",
+   "gen": 10,
+   "seed": 411,
+   "placement": "14.24 The Beacon lit (best)",
+   "note": "best: black lintel doorway with a still gold curtain, long shadow, crowd on a breakwater; no lamps/second shadow beyond one; the mist reads as pale floor",
+   "prompt": "scene: one tall doorway of black stone standing far out on a calm softly glowing pale lavender mist, two thick upright black stone legs with a heavy black stone lintel across the top, and across the whole opening hangs a still curtain of warm gold light that does not flicker; in the foreground a low stone breakwater with a few small warm lamps and a crowd of tiny figures looking out, a second long dark shadow of everything on the ground; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pro",
+   "size": "344x192"
+  },
+  "haze-inside-pro-344x192-a.png": {
+   "job": "ead93289-0bd1-443a-8538-f605aac50b9b",
+   "gen": 10,
+   "seed": 412,
+   "placement": "14.23 Inside the haze-bank",
+   "note": "circle of amber light, flagged post, sack, chair, bell, grey figure fading at the edge with its back turned: all the finds. Figure is grey stone-like not clay; tiny bell high up",
+   "prompt": "scene inside a thick pale warm cream fog: a small circle of dim amber light on the ground is the whole world, no horizon; at the edge of the light a grey clay statue person stands with its back turned, half fading into pale lavender haze; near the centre a short post with a small cloth flag, a cloth sack lying on soft pale sand, a chair with soft melting legs, a little bell hanging in the fog at the edge; everything beyond the circle dissolves into pale cream and lavender. No text, no letters.",
+   "tool": "create_image_pro",
+   "size": "344x192"
+  },
+  "breakwater-five-to-full-pixen-384x216-a.png": {
+   "job": "8956d407-2475-4fc5-aa35-0a7126fef70b",
+   "gen": 1,
+   "seed": 413,
+   "placement": "14.20 The breakwater at five to the full (clerk is a boy, brick European)",
+   "note": "Tide Bell tower, lamp-lit stepped ziggurat, clerk with a blank gold tablet, mason, black course of blocks; clerk is a smiling ordinary boy not clay; stone is brick-like European; tablet blank",
+   "prompt": "one scene only: a long low stone breakwater jutting into a softly glowing pale lavender mist, a round stone bell tower at its side with a large bronze bell, tiers of small warm lamps lit from the bottom up on a ziggurat behind, in the foreground a clay statue person clerk (matte dry grey-ochre unfired clay skin, calm dark eyes) in a plain wrap holds a blank clay tablet, masons in sailcloth pack their tools beside a rising course of black stone blocks; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "384x216"
+  },
+  "lighting-hearth-square-pixen-640x360-a.png": {
+   "job": "389d4ffd-0841-4219-8b82-f4e2c1838163",
+   "gen": 1,
+   "seed": 414,
+   "placement": "do not place: 14.21 The lighting in the hearth square; the picture contradicts the text (battlemented castle, candle flames on the heads instead of freckles of light, a mural of a woman with a face)",
+   "note": "packed square, roaring hearth, bead bowl, speaker on a step under a mural; lights drawn as candle flames on heads; mural shows a faced painted group (it is a painting); medieval stone town look; grey crowd",
+   "prompt": "scene in a packed stone square at the full of the tide: a great hearth fire roaring in the middle leaning its flames to one side, a crowd of clay statue people (matte grey-ochre unfired clay skin) and sailcloth-clad townsfolk with small amber points of light over their heads, a speaker in a wrap standing on a stone step under a large painted mural on a ziggurat wall, a stone bowl at the front where people drop small beads; warm firelight against pale lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "640x360"
+  },
+  "kesh-skiff-haze-pixen-384x216-a.png": {
+   "job": "9afd3f01-bf95-4c01-8f54-8ff9e38c9301",
+   "gen": 1,
+   "seed": 415,
+   "placement": "14.22 Kesh at the haze (haze plain cloud)",
+   "note": "Kesh in the bow with a pole, clay rower, slack sail; the haze patch is plain grey cloud and the shapes in it are missing",
+   "prompt": "one small narrow patched wooden skiff only, nosing toward a grey patch of thick haze in a softly glowing pale lavender mist; in the bow sits one old bearded hermit in a worn sailcloth coat with calm dark eyes and a long fishing pole across his knees, looking at the haze; a young clay statue person (matte dry grey-ochre unfired clay skin, a few small amber points of light on the cheeks) rows at the oars; slow dim shapes turn inside the haze like furniture under a dust sheet; the sail hangs slack; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "384x216"
+  },
+  "surfacing-pixen-384x216-a.png": {
+   "job": "c7bac923-7477-4c74-bcef-5edf3ab5a475",
+   "gen": 1,
+   "seed": 416,
+   "placement": "14.23 Surfacing (fair; rower an old man, no diver)",
+   "note": "skiff breaking out of a grey disc into pale light, bell in the boat; the rower is an old man, so the diver is missing (see b)",
+   "prompt": "one small narrow patched wooden skiff only, breaking out of a round grey disc of haze behind it into open softly glowing pale lavender light; in the bow sits an old bearded hermit in a worn sailcloth coat; a clay statue person (matte dry grey-ochre unfired clay skin, a few small amber points of light on the cheeks) at the oars with arms full of a cloth strip and a small dull bell; a calm bright pale cream and lavender floor of mist all around; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "384x216"
+  },
+  "surfacing-diver-pixen-384x216-b.png": {
+   "job": "1b06f0ca-387d-4fa9-8e7b-5ff872eb9433",
+   "gen": 1,
+   "seed": 419,
+   "placement": "14.23 Surfacing, the single diver (fair; tan skin, no lights)",
+   "note": "retake: one single figure holding a bronze bell and a cloth strip in a skiff before a grey haze disc; skin tan not grey, no lights, bearded old face; flat lavender ground; the first clean single diver",
+   "prompt": "one small narrow patched wooden skiff only, in the open bright pale lavender light, a round grey disc of haze behind it; no old man; one clay statue person only, standing in the skiff: the whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks, in a salt-stiff sailcloth tunic with a rope belt, arms full holding a small dull bronze bell and a strip of pale cloth; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "384x216"
+  },
+  "ebb-sleeper-pixen-384x216-a.png": {
+   "job": "a55bc361-2dfb-493a-a0ee-1e4ef885b636",
+   "gen": 1,
+   "seed": 418,
+   "placement": "do not place: 14.22 The ebb; the picture contradicts the text (European square-riggers and grey water instead of hulls resting on glass)",
+   "note": "sleeper beside a glowing post on black stone is right; European square-rigged ships, grey water and a Gothic-ish pyramid; violet sky",
+   "prompt": "one scene only: the harbour quay at the ebb, the water drawn back off the quay stones so that the hulls of broad dark ships lie on a smooth floor of glass-like pale violet mist; the light sits low and violet, a ziggurat of dark brick with dim lamps in the distance, a clay statue person (matte dry grey-ochre unfired clay skin) lying asleep wrapped in a sailcloth blanket beside a short stone post with a faintly glowing clay tablet in its top on a small island of black rock; an empty flat violet haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "384x216"
+  },
+  "road-to-yesod-pixen-640x360-a.png": {
+   "job": "6c774290-875e-42e2-a532-1f3a3417de5e",
+   "gen": 1,
+   "seed": 417,
+   "placement": "do not place: 14.25 road to Yesod; the picture contradicts the text (European galleons, upright ring; use script-6 road-to-yesod-pro)",
+   "note": "lit road to a brass ring is right; two European galleons, a dark grey floor, the ring upright and not tilted, the road is two lanes",
+   "prompt": "wide view of a straight road of pale gold light laid across a smooth level floor of softly glowing pale cream and lavender mist, lit from end to end like a laid cable, running away to the far horizon; small broad dark ships with one patched sail each travel along it in a line, one tiny warm lantern at each bow; low grey haze banks on both sides; very far ahead a huge tilted ring of brass rising out of the mist; in bright pale colours; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "640x360"
+  },
+  "yesod-arrival-pixen-640x360-a.png": {
+   "job": "e4f218ed-118a-4744-8a92-323d0fd992a3",
+   "gen": 1,
+   "seed": 420,
+   "placement": "do not place: 14.26 Yesod; the picture contradicts the text (European tile-roofed town on water; use script-6 yesod-harbour-pro)",
+   "note": "brass ring with a carved eye, scaffold, stele in water, green-wrapped figures: right; the city is a European tile-roofed harbour town on water: wrong",
+   "prompt": "wide view of a harbour city clinging to a huge cracked tilted ring of brass as wide as a harbour, rising out of a smooth floor of softly glowing pale cream and lavender mist, its lower half sunk and showing as a dark ring under the light; terraces of brass scaffold on the inner spokes, brass rails and steps carved everywhere with eyes, boats tied to spokes at a half-sunk lower quay, people in verdigris-green wraps on tilted quays, at the harbour mouth one tall dark stone stele with a faceless pale figure; an empty flat lavender haze overhead with even shadowless light. No text, no letters.",
+   "tool": "create_image_pixen",
+   "size": "640x360"
+  }
+ }
+}

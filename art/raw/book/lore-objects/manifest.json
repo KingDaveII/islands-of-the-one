@@ -1,0 +1,339 @@
+{
+ "job": "book-lore-objects",
+ "tool": "create_image_pixen",
+ "generations_charged_each": 1,
+ "total": 40,
+ "common": {
+  "size": "128x128; the shelf and the hands 256x256 (no_background=false, view=side, detail=highly detailed)",
+  "no_background": true,
+  "view": "low top-down",
+  "direction": "south",
+  "outline": "single color outline (plot seal: lineless, high top-down)",
+  "prompt_end": "No text, no letters."
+ },
+ "pictures": [
+  {
+   "file": "writ-tablet-pixen-128-a.png",
+   "seed": 4101,
+   "job_id": "76ef7121-396b-4335-8e1f-73aed92ba2d1",
+   "charged_generations": 1,
+   "placement": "place: Writ (16.1). Rounded blank tablet, hole top right instead of a gap; blank. Fair.",
+   "prompt": "fired clay tablet, palm-sized, matte warm ochre-grey clay, flat smooth blank face with a faint raised plain border, one small empty square gap in the top right corner of the border, a soft warm glow at the rim. No text, no letters."
+  },
+  {
+   "file": "writ-back-seal-band-pixen-128-a.png",
+   "seed": 4102,
+   "job_id": "4f63fa38-34a8-4ea6-8518-388ec9fba744",
+   "charged_generations": 1,
+   "placement": "check before use: best seal-band picture: stepped tower, band of lens-shaped bowls in two rows with a pillar-like post mid-band, a round boss below; under the band two mirrored curled ornaments with small hooked figures (cupped-hand-like, unclear shapes, not letters); no letters seen at 4x; the band does not follow the order tower, bowls, hands, circle exactly",
+   "prompt": "back of a fired clay tablet seen flat: ochre clay with one narrow band across it of tiny pressed pictures repeating: a small stepped tower of square tiers, a column of ten tiny round bowls, two small cupped hands, a small plain circle. No text, no letters."
+  },
+  {
+   "file": "writ-post-pixen-128-a.png",
+   "seed": 4103,
+   "job_id": "998b7cd6-7439-4569-a21b-50c3687588ff",
+   "charged_generations": 1,
+   "placement": "check before use: place as the Writ post; a ring-and-dot symbol sits on the top face (not lettering, not in the text); ember window, warm crack to the ground",
+   "prompt": "short dark stone post as high as a person's chest, rough black stone, a smooth blank clay tablet set into its face with a warm ember glow, a hairline crack glowing warm along the ground from its foot, on pale sandy ground. No text, no letters."
+  },
+  {
+   "file": "cylinder-seal-pixen-128-a.png",
+   "seed": 4104,
+   "job_id": "909526ea-cfdd-41ce-a839-c614072b7471",
+   "charged_generations": 1,
+   "placement": "do not place: the carving and the clay strip read as script-like marks (rows of glyph shapes) beside bulls and wings",
+   "prompt": "a cylinder seal of dark polished stone, the size of a thumb, cut all round with tiny carved figures of bulls and wings, lying beside a strip of rolled ochre clay showing the same tiny bulls and wings pressed in a row. No text, no letters."
+  },
+  {
+   "file": "word-tile-pixen-128-a.png",
+   "seed": 4105,
+   "job_id": "2ea24397-d9a9-420c-bc25-4d74944b8e00",
+   "charged_generations": 1,
+   "placement": "place: Word tile (blank, a plain dip for the word to be set in by hand)",
+   "prompt": "a small square fired clay tile, matte ochre clay, the face smooth and blank with only a plain shallow rectangular dip in the middle, resting on a flat surface. No text, no letters."
+  },
+  {
+   "file": "tablet-scrap-pixen-128-a.png",
+   "seed": 4106,
+   "job_id": "bdfddb52-ec29-406b-9ea9-5526e57691a8",
+   "charged_generations": 1,
+   "placement": "check before use: faint rows of washed marks at the lower right edge; no shape reads as a letter",
+   "prompt": "a broken corner of a fired clay tablet, ochre-grey clay with fine cracks, one flat face washed almost completely smooth, a rough snapped edge, lying on pale sand. No text, no letters."
+  },
+  {
+   "file": "unpicked-veil-strip-pixen-128-a.png",
+   "seed": 4107,
+   "job_id": "dafc8579-51cf-41db-9db1-9f520aed4326",
+   "charged_generations": 1,
+   "placement": "do not place: two rounded glyph-like marks mid-strip (seen at 4x) read as invented script; the half-stitched, half-loose idea is otherwise right",
+   "prompt": "a strip of pale grey sailcloth laid flat, ragged at both ends, a row of small stitches of dark thread along one half of it and the other half with loose unpicked threads hanging out, stitch holes left behind. No text, no letters."
+  },
+  {
+   "file": "odd-catch-bell-pixen-128-a.png",
+   "seed": 4108,
+   "job_id": "59ce3172-a301-4b0a-8fc8-d79bb84c4323",
+   "charged_generations": 1,
+   "placement": "check before use: tarnished bronze bell; small five-pointed stars on the body (not lettering, not in the text); tongue not visible",
+   "prompt": "a small old bronze hand bell with nothing hanging inside it, green-brown with tarnish, a short plain handle, dull and worn, wet from the sea. No text, no letters."
+  },
+  {
+   "file": "glowing-shell-pixen-128-a.png",
+   "seed": 4109,
+   "job_id": "3af28abc-c4cb-4c38-8f51-0dc34a1dbe0d",
+   "charged_generations": 1,
+   "placement": "place with note: a snail-like shell lit amber between ridges; not a Husk shell, no turning",
+   "prompt": "a lamp-sized round shell, heavy and thick, pale ridged plates like a snail shell, lit warmly from inside so amber light glows through the cracks between its plates, resting on pale ground. No text, no letters."
+  },
+  {
+   "file": "shamur-cloak-pixen-128-a.png",
+   "seed": 4110,
+   "job_id": "aebf5269-549b-4174-8a6b-a0d14bf3cb65",
+   "charged_generations": 1,
+   "placement": "place: Shamur. Grey patched cloak with hem rows of stitching; hood lined violet",
+   "prompt": "a long hooded cloak of old grey patched cloth strips, worn with handling, hung flat and open, with three rows of plain small dark stitches along the hem, no marks otherwise. No text, no letters."
+  },
+  {
+   "file": "rim-band-pixen-128-a.png",
+   "seed": 4112,
+   "job_id": "4726b28a-2745-4f98-9c6c-e8cff94e36d8",
+   "charged_generations": 1,
+   "placement": "do not place: contradicts the text (a clay tray and a stylus, no band round a tablet); use b",
+   "prompt": "a thin band of damp grey clay fitted snugly round the edge of a blank ochre clay tablet, the band smooth with a single hairline scratch at one end, held by a clay-stained reed pen lying beside it. No text, no letters."
+  },
+  {
+   "file": "counting-bead-pixen-128-a.png",
+   "seed": 4111,
+   "job_id": "4e56a9c0-113b-4fcd-982d-0f4205885664",
+   "charged_generations": 1,
+   "placement": "check before use: a ring bead with rivets on a cord; hint of tiny ticks on the face; no letters",
+   "prompt": "a small round fired clay bead, ochre, threaded on a short brown cord, rolled round its middle with a thin band of tiny pressed pictures, the flat end smooth and blank apart from a few plain short straight notches like tally strokes. No text, no letters."
+  },
+  {
+   "file": "kallistos-chart-pixen-128-a.png",
+   "seed": 4113,
+   "job_id": "773d6a47-d603-4041-9c17-914b3db72eb7",
+   "charged_generations": 1,
+   "placement": "place: Kallistos's chart. Oiled paper, one dot with rings at its middle, all else blank",
+   "prompt": "a sheet of oiled yellowed paper laid flat, with one small round island drawn as a simple dot with a tiny ring around it exactly at its center and the rest of the sheet completely blank and empty, curled corners. No text, no letters."
+  },
+  {
+   "file": "humming-glass-pixen-128-a.png",
+   "seed": 4114,
+   "job_id": "76504aa0-71f2-4dd6-8f3a-e878e0ddea55",
+   "charged_generations": 1,
+   "placement": "place: Humming glass (clear gold crystal; no sound lines)",
+   "prompt": "a thumb-sized piece of clear glass-like crystal, bright pale gold-white, faceted, with a soft glow and a few faint curved lines of light around it like sound, resting on dark cloth. No text, no letters."
+  },
+  {
+   "file": "deep-glass-pixen-128-a.png",
+   "seed": 4115,
+   "job_id": "12024fbf-c74e-42fc-b143-7582d6f463e3",
+   "charged_generations": 1,
+   "placement": "do not place: reads as a clenched fist (my wording 'fist-sized'); use b",
+   "prompt": "a heavy fist-sized lump of glass, dark violet-black at its edges and bright glowing warm white at its heart, rough surface, resting on a flat surface. No text, no letters."
+  },
+  {
+   "file": "mana-cord-pixen-128-a.png",
+   "seed": 4116,
+   "job_id": "679cc083-d156-4074-b0a3-5e8ad5c52c82",
+   "charged_generations": 1,
+   "placement": "place with note: a ring of gold beads (not a cord of sixty)",
+   "prompt": "a short cord of waxed brown string threaded with many small round smooth glass beads of pale gold, tightly packed in a loose coil, each bead with a thin band round its middle. No text, no letters."
+  },
+  {
+   "file": "hookblade-pixen-128-a.png",
+   "seed": 4117,
+   "job_id": "cefe7f25-bd60-4fea-ae48-b61f28dd6163",
+   "charged_generations": 1,
+   "placement": "do not place: contradicts the text (a straight knife with no hook); use b",
+   "prompt": "a short curved steel blade with a hook on its back edge, a wooden grip and a coil of cord wound at the pommel, plain worn metal, lying flat. No text, no letters."
+  },
+  {
+   "file": "sling-pixen-128-a.png",
+   "seed": 4118,
+   "job_id": "bcfaa9ae-6bb7-42cd-ba19-ef203561d263",
+   "charged_generations": 1,
+   "placement": "place: Sling (pouch, belts, one red pellet; not a heap)",
+   "prompt": "a leather sling with two cords and a small pouch, beside a small heap of round clay pellets each pressed with one small plain dot, on a flat surface. No text, no letters."
+  },
+  {
+   "file": "keelmaul-pixen-128-a.png",
+   "seed": 4119,
+   "job_id": "6df0c705-fdbe-4886-8d30-6f3117084764",
+   "charged_generations": 1,
+   "placement": "do not place: a double-clawed hammer, claws not in the text (heavy wooden head and iron bands otherwise right)",
+   "prompt": "a heavy maul: the head is a thick curved piece of old ship's keel timber banded with iron straps, on a long thick wooden haft, plain and heavy, lying flat. No text, no letters."
+  },
+  {
+   "file": "talent-strongbox-pixen-128-a.png",
+   "seed": 4120,
+   "job_id": "212357b1-08af-4f5a-95d8-7e9f482cc8a5",
+   "charged_generations": 1,
+   "placement": "place: Talent. Iron-bound box sealed with a lump of ochre clay and rope",
+   "prompt": "a small strongbox of dark iron-bound wood sealed shut with a lump of ochre clay pressed with a band of tiny round bowls, a rope handle on each end, closed lid. No text, no letters."
+  },
+  {
+   "file": "sealed-gin-pixen-128-a.png",
+   "seed": 4121,
+   "job_id": "3a4ea5b4-d9c0-4c86-ae02-ae7e99f8d0f0",
+   "charged_generations": 1,
+   "placement": "check before use: gold bead right, but its band is a tiny photograph-like strip of scenes, not the seal's pictures; dithered noise below. Not the seal band",
+   "prompt": "a smooth round bead of pale gold glass the size of a marble with a thin band of tiny pressed pictures running round its middle, a few more such beads beside it, resting on dark cloth. No text, no letters."
+  },
+  {
+   "file": "raft-trace-plank-pixen-128-a.png",
+   "seed": 4122,
+   "job_id": "eff46af5-f410-43bb-8cde-c4ead2d259aa",
+   "charged_generations": 1,
+   "placement": "do not place: contradicts the text (a grey stone slab, no planks, no notches); use planks b",
+   "prompt": "a plank of weathered pale grey driftwood from a raft, worn and bleached, with a few short plain scratches cut across it as a row of tiny straight notches like tally strokes, nothing else on it. No text, no letters."
+  },
+  {
+   "file": "cipher-leaf-pixen-128-a.png",
+   "seed": 4123,
+   "job_id": "5a7a1eb9-f50a-4d0f-85a5-4253d05a3826",
+   "charged_generations": 1,
+   "placement": "do not place: drew a tree leaf (banned word 'leaf')",
+   "prompt": "a single leaf of thin pale parchment, blank, with a plain border and a column of small empty square boxes down its left side and a few small plain dots, edges worn, lying flat. No text, no letters."
+  },
+  {
+   "file": "plot-seal-pixen-128-a.png",
+   "seed": 4124,
+   "job_id": "f5c75651-7898-4e09-8588-9df7e0bccea2",
+   "charged_generations": 1,
+   "placement": "do not place: the band carries script-like marks and a six-pointed star",
+   "prompt": "a ring of glowing ochre-gold light lying on bare ground, a thin circular band of light around a patch of earth with one small plain star-shaped sigil of light at its center, soft glow. No text, no letters."
+  },
+  {
+   "file": "codex-shelf-tablets-pixen-256-a.png",
+   "seed": 4125,
+   "job_id": "5511c5e2-c15b-422f-9431-fe6efbf8b1aa",
+   "charged_generations": 1,
+   "placement": "place: codex shelf, blank clay tablets in a lamp glow; they read as oval stones or loaves, no marks",
+   "prompt": "a wooden shelf holding a row of many small blank clay tablets standing on their edges, each tablet a little different in size and shade of ochre and grey, the faces plain and smooth, a warm lamp glow on the shelf, dark stone wall behind. No text, no letters."
+  },
+  {
+   "file": "writ-tablet-in-clay-hands-pixen-256-a.png",
+   "seed": 4126,
+   "job_id": "060b6b70-f6eb-41d7-876e-cf2d0fe56595",
+   "charged_generations": 1,
+   "placement": "place: best picture. Cracked grey clay hands, amber freckle lights, blank tablet with rim glow (16.1 Writ / the tablet scene)",
+   "prompt": "close view of two grey-ochre unfired clay hands with fine hairline cracks holding up a palm-sized blank fired clay tablet with a smooth face, a faint warm glow around its rim, a few small faint amber points of light on the wrists, plain dark background. No text, no letters."
+  },
+  {
+   "file": "odd-catch-shoe-pixen-128-a.png",
+   "seed": 4127,
+   "job_id": "c03827ac-4ad9-488e-ab25-31a9b25f4c6a",
+   "charged_generations": 1,
+   "placement": "place: the lost shoe / odd catch (shoe is dry and neat, not sea-soaked)",
+   "prompt": "one small worn leather shoe, sea-soaked, dark brown, a loose lace, lying alone on its side. No text, no letters."
+  },
+  {
+   "file": "wild-sliver-pixen-128-a.png",
+   "seed": 4128,
+   "job_id": "a20c6e0b-4bbb-451c-8e9f-78eb702bbca7",
+   "charged_generations": 1,
+   "placement": "place with note: orange amber shard, more copper than amber-white",
+   "prompt": "a rough slender sliver of hardened light-glass, irregular, brittle, pale amber-white, with a slow warm glow moving inside it, lying on a flat surface. No text, no letters."
+  },
+  {
+   "file": "twisted-log-pixen-128-a.png",
+   "seed": 4129,
+   "job_id": "aeab746f-116e-4863-a49a-f71157806501",
+   "charged_generations": 1,
+   "placement": "place: Twisted log (glowing whorled rings; grain not twisted)",
+   "prompt": "a short log of dry hard pale wood with a twisted spiral grain, tight whorled rings on the cut end like the lines on a thumbprint, a warm amber glow in the middle of the cut end, lying flat. No text, no letters."
+  },
+  {
+   "file": "streaked-stone-pixen-128-a.png",
+   "seed": 4130,
+   "job_id": "28a280cc-02ab-4cf6-a7c8-212113d3ea94",
+   "charged_generations": 1,
+   "placement": "place: Streaked stone (black stone, gold-tan vein; vein regular, not porous)",
+   "prompt": "a heavy dense chunk of black stone, faceted, with one broad pale porous streak running through it like the inside of a bird's wing bone, lying on a flat surface. No text, no letters."
+  },
+  {
+   "file": "ration-pixen-128-a.png",
+   "seed": 4131,
+   "job_id": "4fd2660c-7498-48d2-9ee5-cecabd532d3b",
+   "charged_generations": 1,
+   "placement": "place: Ration (a bread loaf tied with sailcloth)",
+   "prompt": "a loaf-shaped hard flat bread wrapped round with a strip of pale sailcloth tied with string, a sailor's ration, plain and dry, on a flat surface. No text, no letters."
+  },
+  {
+   "file": "hookblade-pixen-128-b.png",
+   "seed": 4132,
+   "job_id": "fecc5752-ca8c-47ff-a414-2aa62f74a09d",
+   "charged_generations": 1,
+   "placement": "place: Hookblade (curved sickle blade with hook, cord loop; better than a)",
+   "prompt": "a short heavy-backed curved blade like a sickle knife, with a pronounced hook sticking out from the back edge near the tip, a wooden grip and a coil of cord at the pommel, lying flat. No text, no letters."
+  },
+  {
+   "file": "deep-glass-pixen-128-b.png",
+   "seed": 4133,
+   "job_id": "680c07f8-58aa-4dfa-b22d-151af2c7e24e",
+   "charged_generations": 1,
+   "placement": "place: Deep glass (dark edges, bright heart); a stray square base shows under it",
+   "prompt": "a lump of heavy dark glass, black-violet along its edges, with a bright glowing warm white core showing through the middle, rough and irregular like a piece of coal, resting on a flat surface. No text, no letters."
+  },
+  {
+   "file": "plot-seal-pixen-128-b.png",
+   "seed": 4134,
+   "job_id": "b3038e46-5af8-48b3-9f7e-962299d74951",
+   "charged_generations": 1,
+   "placement": "check before use: plain ochre ring, earth patch, small hexagon sigil at the centre (a pattern of lines, not lettering; the card says only 'sigil'); rocks at the corners",
+   "prompt": "a ring of plain glowing ochre-gold light lying on bare ground, a thin smooth circular band of light with no marks on it around a patch of earth, one small simple star-shaped sigil of light at the center, soft glow. No text, no letters."
+  },
+  {
+   "file": "cipher-page-pixen-128-b.png",
+   "seed": 4135,
+   "job_id": "e3df7b55-421a-4f38-8dc1-a8591fb1435a",
+   "charged_generations": 1,
+   "placement": "place: blank page stack with a double border, as the Cipher leaf (letters set in by hand)",
+   "prompt": "a thin page of pale parchment, plain and blank, a stack of it with a corner turned up, a plain double border line, worn edges, lying flat. No text, no letters."
+  },
+  {
+   "file": "grey-seeds-pixen-128-a.png",
+   "seed": 4136,
+   "job_id": "fa0fbc43-a986-4457-ba5e-9ccc67bc4f90",
+   "charged_generations": 1,
+   "placement": "place with note: dark black-grey seeds in a cloth tray, darker than 'grey'",
+   "prompt": "a small heap of small hard grey seeds in a cupped brown cloth, dull grey, plain and dry. No text, no letters."
+  },
+  {
+   "file": "rim-band-pixen-128-b.png",
+   "seed": 4137,
+   "job_id": "a33f1cfb-95d0-4603-8682-da5859af0345",
+   "charged_generations": 1,
+   "placement": "place: Rim-band (grey clay band on a blank ochre disc with a reed pen); no marks",
+   "prompt": "a ring-shaped band of damp grey clay as wide as two fingers, lying flat and smooth, fitting round a round blank ochre clay disc, one hairline scratch at one end of the band, a reed pen beside it. No text, no letters."
+  },
+  {
+   "file": "raft-trace-planks-pixen-128-b.png",
+   "seed": 4138,
+   "job_id": "90cd51bf-eb25-486b-a426-d4488493a362",
+   "charged_generations": 1,
+   "placement": "place with note: lashed planks, no scratches visible (the trace is set in by hand)",
+   "prompt": "a short stack of rough pale grey-brown driftwood planks lashed together with rope, bleached and worn, on one plank a row of five short straight scratched strokes, like tally marks, cut in a line. No text, no letters."
+  },
+  {
+   "file": "pale-grain-pixen-128-a.png",
+   "seed": 4139,
+   "job_id": "5391f908-a547-454b-a146-70d25dd5b56b",
+   "charged_generations": 1,
+   "placement": "place: Pale grain (tied ears of wheat-like stalks)",
+   "prompt": "a small bundle of pale grain ears the color of old paper, tied with a string, plain dry stalks, lying flat. No text, no letters."
+  },
+  {
+   "file": "rubbing-pixen-128-a.png",
+   "seed": 4140,
+   "job_id": "272ba714-9362-4fea-9441-28b72eee3a75",
+   "charged_generations": 1,
+   "placement": "do not place: a grey box of layered slabs, not a rubbing",
+   "prompt": "a sheet of grey paper laid flat over a standing road-stone and rubbed with charcoal so the paper is dark grey all over, except one smooth plain blank white patch in the middle left unrubbed, torn corner. No text, no letters."
+  }
+ ],
+ "prompt_note": "Every prompt is exact, copied from the call as sent; 'prompt_end' is already included in each.",
+ "do_not_place_count": 10,
+ "check_before_use_count": 7
+}

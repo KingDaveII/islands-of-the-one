@@ -60,3 +60,13 @@ What the tools did with the text:
 - **pixen cannot hold a list of six different figures**; `create_image_pro` with the palette did it in one try.
 
 Nothing in any picture reads as an Old Letter or any other lettering, except two. `group-concord-sealing-a`: **do not place** (a glyph on the seal's end that reads as lettering; not an Old Letter; kept raw, marked as failed). `group-scriptorium-wet-house-a`: **do not place** (looked at 3x after the reviewer's read: its tablets carry rows of V-shaped wedge marks, clearest on the tablet lifted from the water and the one held at the left; no Old Letter among them, but they read as a script, the same kind as the crier's tablets in the core-cast job; kept raw).
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/book/peoples/`, entries under `retakes_428` in its manifest; the board of all retakes is `art/raw/book/retakes/contact.png`.
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `figure-unwritten-raider-c-retake-pixen-128.png` | create_image_pixen, 1 | one ragged bare-headed boarding raider only: torn grey-ochre sailcloth with patches of black tar, face a pale blurred smudge, one forearm fading into pale lavender haze and dusk violet, boarding hook, clay tablet on a cord | Half right: bare-headed man, grey sailcloth, hook, a hand glowing violet. Skin is tan and the face is plain, no tar patches; reads as a mage. | do not place (tan skin, plain face, reads as a mage) |
+| `figure-unwritten-raider-d-retake-pixen-128.png` | create_image_pixen, 1 | same prompt, second seed | Fair, the closest single raider so far: bald, pale-lavender blurred face, ragged grey and ochre rags, boarding hook, a wisp of haze fading from one shoulder. Rags carry orange, little tar; the tablet is not seen. | best single raider; check before use (orange trim) |

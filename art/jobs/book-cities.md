@@ -58,3 +58,12 @@ Only Malkhut (17.1) and Yesod (17.2) have a location entry. For the other eight 
 - Keter: nothing but "the Empty Seat", "held only by the Sutures", the rim and Ring V's shell-reefs. Is there a seat to see, is there a city at all, and what does a Suture look like from a boat? Drawn as one empty stone seat with gold threads stitched through the rock.
 - Rings: how much darker the Hollow is in Rings IV and V than round Malkhut.
 - Yesod: the text has boats tied to spokes and scaffold on the inner spokes, and calls the Pillar a ring. How many spokes, and does it have a hub? The pro picture drew three spokes and a hub.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/book/cities/`, entries under `retakes_428` in its manifest; the board of all retakes is `art/raw/book/retakes/contact.png`.
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `chokhmah-the-washed-tablets-c-retake-pro-344x192.png` | create_image_pro, 10 | one broad quiet island only in dim violet and lavender mist: curved ridges like the bars of a rib cage, a small mud-brick town with a few lamps in a hollow, long rows of tall blank clay slabs in shallow pools, a dark cave mouth, hooded figures in pale linen | MEETS the text: one island, ridges like ribs (land, no person), the town, a cave mouth, rows of blank slabs standing in pools with tiny hooded figures. Slabs are blank, no marks. Mist is pale lavender, not the dim violet of Ring IV. | best of the set; the Chokhmah picture |

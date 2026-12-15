@@ -34,3 +34,17 @@ Check at 4x before placing: dark woven bands on the shrouds (`thread-lofts`), be
 Not shot (no budget of time): Hearth Square mosaic from above, the Board of Works with a crier (done earlier), kilns, the Governor's audience hall, the stele at the harbour mouth, the Wheel's ornament.
 
 What the text did not say enough to draw (for LORE): how big the harbour board is and how its tide-marks look; what the tithe-bowl stands on; what Concord weavers wear; what the Beacon's footing looks like beyond "knee-high ring"; what the registry table and the kilns look like; what Puzur-Amurri looks like.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed. Raw files in `art/raw/book/malkhut-places/`, entries under `retakes_428` in its manifest; board `art/raw/book/retakes/contact.png`.
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `kilns-pixen-384x216-a-retake.png` | create_image_pixen, 1 | low brick hall of domed kilns glowing orange, potters in leather aprons with paddles sliding racks of fresh grey clay slabs, rows of cooling slabs, bronze grille | Good: domed brick kilns with glowing mouths, potters with paddles, grey slabs cooling on racks, orange light. Slabs are blank. Potters have ordinary skin. | kilns (good) |
+| `governor-hall-pixen-384x216-a-retake.png` | create_image_pixen, 1 | wide audience hall of dark glazed brick: a calm governor in fringed robe on a raised platform with a high chair, officials in two rows, bronze lamp stands, woven carpet, narrow high windows | Good: one seated governor, officials in fringed robes in two rows, lamp stands, patterned carpet, dark brick. The windows are plain; the hall is stern, not rich. No marks. | Governor's hall (good) |
+| `hearth-mosaic-above-pixen-256-a-retake.png` | create_image_pixen, 1 | flat round mural seen from above, many small gold basins in tiers pouring into the next in a descending spiral, a gold thread through all, dark brick border | Fair: seen straight from above, gold basins with spouts in rings round a centre, dark brick border. It is radial like a flower and the basins have spouts, not a descending spiral; no gold thread seen. No marks. | do not place (radial basins with spouts, not a descending spiral) |
+| `tav-stele-pixen-384x216-a-retake.png` | create_image_pixen, 1 | one tall narrow plain standing stone at a harbour mouth, face flat smooth and blank, thin gold line round its top; dark brick stepped city behind | Half right: one tall stone, a gold line at the top, a brick city behind. Fails: the face is cracked like a paving mosaic, there is a small carved mark at its foot that may read as a glyph, and the water is blue, not glowing haze. | do not place (a carved mark at the foot that may read as a glyph; blue water) |

@@ -1,0 +1,250 @@
+{
+ "job": "book-script-2",
+ "issue": 408,
+ "date": "2026-12-14",
+ "session": "2026-12-14-1415",
+ "purpose": "storyboard of lore 14.4-14.8; raw 1x results, nothing cleaned; contact.png at 1x",
+ "generations_total": 29,
+ "task_limit": 36,
+ "common": {
+  "pixen": "create_image_pixen 384x216 view=side (sailing map: high top-down) detail=highly detailed no_background=false",
+  "pro": "create_image_pro 344x192 no_background=false, 28-colour dusk clay and brass palette"
+ },
+ "pictures": {
+  "malkhut-arrival-pro-344x192-a.png": {
+   "shot": "14.8 Malkhut from the water",
+   "seed": 408,
+   "job": "ee0c80b1-ee82-46f0-bcc5-d7e76a72b1c2",
+   "gen": 10,
+   "placement": "check before use: the rings carry no carved eyes and no stone quay is shown (missing details); terraces, lamps, two angled rings, black ships with rams are right. Best",
+   "prompt": "wide view from the water of a harbour city: one big round island built up in stepped terraces climbing from every side toward the middle, each tier edged in dark brown brick and lined with small warm lamps; out of the centre rises one vast brass ring set inside a second brass ring at an angle, both turning, their rims dotted with small carved eyes; in front calm clear pale water and stone quays with broad black ships with high stepped sterns and bronze rams at the prow; pale cream and lavender haze overhead, brightest in an even band along the far horizon. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pro",
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette": [
+     "#F4EFE6",
+     "#D9D2E9",
+     "#A99FC4",
+     "#5B5478",
+     "#2A2540",
+     "#F2B65A",
+     "#C9733A",
+     "#4A4E57",
+     "#7D8794",
+     "#3E5C7A",
+     "#A8743A",
+     "#C79A3E",
+     "#8A6420",
+     "#E9E4D4",
+     "#2F7F7A",
+     "#C98F78",
+     "#9C5B4A",
+     "#E3C29E",
+     "#24305A",
+     "#E8E2D6",
+     "#FFF4C7",
+     "#8C7F6E",
+     "#5E5448",
+     "#FBF8F0",
+     "#D8B24A",
+     "#F07A3A",
+     "#B5402E",
+     "#1C2147"
+    ],
+    "palette_name": "dusk clay and brass, 28 colours"
+   }
+  },
+  "waymark-herald-pro-344x192-a.png": {
+   "shot": "14.7 waymark and Herald",
+   "seed": 409,
+   "job": "670978ae-7ebf-4d40-b936-2d8fcb3ecafc",
+   "gen": 10,
+   "placement": "check before use: only one ring, no gold cord seen, stone bare (letter set by hand); stone, blank white faceless Herald with halo, two boats right",
+   "prompt": "one tall plain grey standing stone with a flat smooth face, rooted in an open field of pale glowing light with nothing around it; on top of the stone stands one tall thin paper-white figure with a smooth blank white egg-shaped head with no eyes, no nose and no mouth, a plain thin flat disc behind the head, arms folded against its body, a thin gold cord at its waist; far behind it stepped terraces of a city and a brass ring turning over it; two small boats with pale sails in the foreground; pale cream and lavender haze overhead. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pro",
+    "width": 344,
+    "height": 192,
+    "no_background": false,
+    "palette": [
+     "#F4EFE6",
+     "#D9D2E9",
+     "#A99FC4",
+     "#5B5478",
+     "#2A2540",
+     "#F2B65A",
+     "#C9733A",
+     "#4A4E57",
+     "#7D8794",
+     "#3E5C7A",
+     "#A8743A",
+     "#C79A3E",
+     "#8A6420",
+     "#E9E4D4",
+     "#2F7F7A",
+     "#C98F78",
+     "#9C5B4A",
+     "#E3C29E",
+     "#24305A",
+     "#E8E2D6",
+     "#FFF4C7",
+     "#8C7F6E",
+     "#5E5448",
+     "#FBF8F0",
+     "#D8B24A",
+     "#F07A3A",
+     "#B5402E",
+     "#1C2147"
+    ],
+    "palette_name": "dusk clay and brass, 28 colours"
+   }
+  },
+  "skiff-built-pixen-384x216-a.png": {
+   "shot": "14.4 finished skiff",
+   "seed": 410,
+   "job": "2785a288-0e26-4520-ab42-eabbcb630057",
+   "gen": 1,
+   "placement": "do not place: the person is orange-skinned and bald, contradicting the text's clay-skinned Kindled in their Remembrance clothing",
+   "prompt": "scene on a pale sand shore: one small narrow wooden boat of split logs lashed along both sides, a pale cloth strip wound round and round the bow like a bandage, one straight log for a mast and a pale cloth sail no bigger than a cloak, bellied out full toward the sea, the boat tugging against the sand; a clay statue person with matte grey-ochre skin stands holding the boat; pale cream and lavender haze overhead. One boat only. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "wreck-pixen-384x216-a.png": {
+   "shot": "14.5 wreck",
+   "seed": 411,
+   "job": "591b931a-7f6c-4b43-a36a-16e42e1a3997",
+   "gen": 1,
+   "placement": "do not place: wheelhouse and portholes read as a modern trawler; no empty prow",
+   "prompt": "scene on open water: one wrecked ship, two or three times the length of a small boat, lying on its side across a small black rock, its one mast snapped, grey slack cloth strips hanging from it, its planks soft and grey at the edges; at the bow a pale empty outline where a figurehead was torn off, with four rusted bolts; pale cream and lavender haze overhead, even light. One wreck only. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "wreck-pixen-384x216-b.png": {
+   "shot": "14.5 wreck",
+   "seed": 421,
+   "job": "23e75910-ff83-4f82-860c-d272f8ffbdfc",
+   "gen": 1,
+   "placement": "check before use: wooden hull on its side over black rock, snapped mast, grey strips are right; the empty prow and four bolts are unclear (missing detail)",
+   "prompt": "scene on open water: one old wooden sailing boat with a plain open deck and no cabin, lying tilted on its side across a small black rock, its single mast snapped off, grey slack cloth strips hanging from the mast stump, planks soft and grey at the edges; at the pointed bow a pale empty outline where a carved figure was torn off, with four rusted bolts around it; pale cream and lavender haze overhead, even light. One wreck only. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "tally-cave-mouth-pixen-384x216-a.png": {
+   "shot": "14.6 Tally at the cave",
+   "seed": 412,
+   "job": "b29a1f16-ad31-413a-813f-1c2233d901fb",
+   "gen": 1,
+   "placement": "do not place: three pale scratched marks on the near skiff's gunwale left of Tally's hand (about x 190-225, y 180-200) read as letter shapes (lettering rule); also brown skin, not red clay",
+   "prompt": "scene on a rock shore: one small patch-skiff with a pale salt-stiff cloth sail nosed up beside another small boat; on its rail sits a young clay statue woman with matte dry red-ochre unfired clay skin and many small bright amber points of light like freckles on her cheeks, in a pale salt-stiff cloth tunic with a rope belt, half of the tunic torn away; two short scratches on the rail; behind her a low dark arch in black rock, the mouth of a cave; pale cream and lavender haze overhead. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "tally-skiffs-pixen-384x216-b.png": {
+   "shot": "14.6 Tally",
+   "seed": 422,
+   "job": "392b0b97-3133-4a6e-ba24-5357c3e0ac69",
+   "gen": 1,
+   "placement": "ok, best Tally: red-clay skin, rope belt, torn tunic, two skiffs; freckles faint",
+   "prompt": "scene on a rock shore: two small patch-skiffs side by side, the near one with a pale salt-stiff cloth sail; a young clay statue woman with matte dry red-ochre unfired clay skin sits on its rail, grinning, with many small bright amber points of light like freckles on her cheeks, in a pale cloth tunic with a rope belt, half torn away; two short scratches on the rail; a second clay statue person with grey-ochre skin stands in the other boat; pale cream and lavender haze overhead. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "cave-room-1-pixen-384x216-a.png": {
+   "shot": "14.5 room 1",
+   "seed": 413,
+   "job": "90a965f6-e9e2-47e2-bd21-7ae5bd7ba09c",
+   "gen": 1,
+   "placement": "check before use: ribbed walls and shell flakes right; tunnel shape, point-lights faint (missing details)",
+   "prompt": "scene inside a low cold cave chamber: the walls curve up and over in long regular pale ridges like the inside of a rib cage; on the floor several small curled flakes of grey broken shell, each the size of a hand, each with one tiny bright point of light inside; one clay statue person with matte grey-ochre skin stands at the entrance holding a hooked blade on a cord; cool pale lavender light. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "quay-harbour-board-pixen-384x216-a.png": {
+   "shot": "14.8 quay and board",
+   "seed": 414,
+   "job": "a27ef4bc-09fd-47dd-9c4f-c4fb2dd6fde5",
+   "gen": 1,
+   "placement": "check before use: carved bands on the tile wall are rows of scroll shapes that may read as script; tiles blank; black ship with ram right",
+   "prompt": "scene on a stone quay of a terraced harbour city: a tall wall of blank fired-clay tiles in rows, grouped under carved bands, a clerk pressing one more tile into it; two clay statue people with grey-ochre skin and bright amber freckles of light stand beside it; around them dock people of every skin shade in layered wrapped cloth with small carved cylinders on cords at the neck; behind them a broad black ship with a high stepped stern and a bronze ram at the prow; pale cream and lavender haze overhead. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "sailing-map-pixen-384x216-a.png": {
+   "shot": "14.4 sailing map",
+   "seed": 415,
+   "job": "76df1638-38e3-4587-b50e-3f983810a294",
+   "gen": 1,
+   "placement": "do not place: cliffs ring the mist floor and the glow is a brown cliff band, not a brass glow on the horizon; both contradict the text",
+   "prompt": "top-down view of open pale glowing mist-floor: a small round island with one tiny gold point of light on it at the lower left behind, a few faint curved arcs of light sliding across the floor, and along a far straight horizon at the top a steady bright brass-gold glow; one tiny boat with a pale sail in the middle. Bright pale cream and lavender colours, flat lavender haze. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "high top-down",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  },
+  "unclaimed-rock-pixen-384x216-a.png": {
+   "shot": "14.4 unclaimed rock",
+   "seed": 416,
+   "job": "2f6d8a66-92da-44f2-9eff-5b22fedef758",
+   "gen": 1,
+   "placement": "check before use: the edge is sharp, not smudged into haze (missing detail); grey, hazy, stumps right",
+   "prompt": "scene: one small rock island whose outer edge blurs away into grey haze like a smudged chalk drawing, cold pale sand, a few grey dull trees with cut stumps, a small boat with a pale sail pulled up on it; one clay statue person with matte grey-ochre skin cutting a branch; pale cream and lavender haze overhead. One island only. No text, no letters.",
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   }
+  }
+ },
+ "prompts_exact": true
+}

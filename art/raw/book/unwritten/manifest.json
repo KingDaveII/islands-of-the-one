@@ -110,5 +110,37 @@
    "placement": "ok",
    "verdict": "Ring of lavender dashes on the planks, two raiders."
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "figurehead-alone-pixen-128-d-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "bbcf32a2-c3c4-4d6f-8666-1136aaf3d64f",
+   "seed": 4285,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent",
+   "prompt": "one carved wooden figure, whole body dark weathered carved wood with grain, robed saint shape with faded blue and ochre paint, rope legs, one rope arm, ship prow ornament",
+   "verdict": "Fails: a living girl standing on a block, holding a pole; only the clothes are wood-coloured.",
+   "placement": "failed, do not place",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  },
+  {
+   "file": "figurehead-alone-pixen-128-e-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "4fa69fe9-5a66-4c15-9c7d-7063223024ef",
+   "seed": 4297,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent",
+   "prompt": "one stiff carved wooden ship prow ornament, roughly hewn dark log carved into a robed shape, wooden knob head with a painted line mouth, rope legs",
+   "verdict": "Fails: a living child sits on a log wrapped in rope. A figure word draws a person; say \"a ship's prow\" with no human shape.",
+   "placement": "failed, do not place",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  }
  ]
 }

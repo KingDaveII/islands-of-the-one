@@ -19,3 +19,16 @@ Book art (#407, session 2026-12-14-1145). Raw PixelLab results in `art/raw/book/
 | 16 | crack toward Malkhut | 14.3 | pixen 640x360 | 1 | crack-to-malkhut-pixen-640x360-a | do not place (castle) |
 
 Not made (budget and time): feeding the Writ glass, gathering wood and stone, goodbye to Kesh. No letters or script-like marks found at 3x on any picture. Text gaps for LORE: Kesh's clay look at figure size, the Writ post top (slab on a post: height and shape), Malkhut's look from afar.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed. Raw files in `art/raw/book/script-1/`, entries under `retakes_428` in its manifest; board `art/raw/book/retakes/contact.png`.
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `writ-fed-with-glass-pixen-384x216-a-retake.png` | create_image_pixen, 1 | young person of grey unfired clay kneels at a short stone post pressing glowing pale lavender glass shards onto a blank clay slab, haze around | Fair: a clay-skinned bare figure kneels at a stone post with a glowing orb of pale light, dark rock, lavender light. Wrong: an orb or crystal ball instead of a slab, brown-grey cloud sky, a naked bald child-like body. | do not place (an orb, not a slab; a naked child-like body) |
+| `crack-to-malkhut-pixen-384x216-b-retake.png` | create_image_pixen, 1 | level floor of glowing cream and lavender mist with one long thin crack of light toward a far terraced Mesopotamian city of dark flat-roofed mud-brick houses stepped like a ziggurat, a huge brass ring above it, a small patched skiff | Good: a crack of bright light runs to a stepped mud-brick city with a ziggurat top; no castle; the patched skiff with a pale strip sail. Two brass rings, not one; the floor and sky are brown, not lavender; the crack forks. | crack toward Malkhut (good, brown tone) |
+| `kesh-clay-pixen-384x216-b-retake.png` | create_image_pixen, 1 | old hermit, a statue man of dark river-brown unfired clay, cracked matte skin, deep-set eyes down, faint amber points, patched grey sailcloth, sits on a rock mending a line, basket, pale haze | Half right: gruff old man, patched grey sailcloth, pole and line, basket, deep-set eyes down. Skin reads as ordinary weathered tan, with two faint gold marks on the cheek; the sky is dark grey-brown, not lavender. | do not place (no clay skin) |

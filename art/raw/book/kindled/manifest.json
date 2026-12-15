@@ -1,0 +1,433 @@
+{
+ "task": "#416 book-kindled",
+ "total_generations": 39,
+ "prompts": "all prompts are exact, copied from the calls made",
+ "items": [
+  {
+   "files": [
+    "portrait-ash-proflash-128-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pro_flash",
+    "width": 128,
+    "height": 128,
+    "no_background": false,
+    "palette": [
+     "#F4EFE6",
+     "#D9D2E9",
+     "#A99FC4",
+     "#5B5478",
+     "#2A2540",
+     "#F2B65A",
+     "#C9733A",
+     "#4A4E57",
+     "#7D8794",
+     "#3E5C7A",
+     "#A8743A",
+     "#C79A3E",
+     "#8A6420",
+     "#E9E4D4",
+     "#2F7F7A",
+     "#C98F78",
+     "#9C5B4A",
+     "#E3C29E",
+     "#24305A",
+     "#E8E2D6",
+     "#FFF4C7",
+     "#8C7F6E",
+     "#5E5448",
+     "#FBF8F0",
+     "#D8B24A",
+     "#F07A3A",
+     "#B5402E",
+     "#1C2147"
+    ],
+    "palette_name": "dusk clay and brass, 28 colours"
+   },
+   "prompt": "bust portrait of an adult clay statue person: the whole skin of face, neck and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair, hood of a soot-black cloak pushed back onto the shoulders, the cloak hem singed and ragged, a few soot smudges; head and shoulders, three-quarter view, light from the top left, plain dark background. No text, no letters.",
+   "seed": 4161,
+   "job_id": "86fb23d9-c593-4642-b872-bd41f36ce4fc",
+   "generations_charged": 6,
+   "placement": "do not place: Kindled Ash portrait",
+   "verdict": "ordinary tan person, not clay; lights weak"
+  },
+  {
+   "files": [
+    "portrait-clay-proflash-128-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pro_flash",
+    "width": 128,
+    "height": 128,
+    "no_background": false,
+    "palette": [
+     "#F4EFE6",
+     "#D9D2E9",
+     "#A99FC4",
+     "#5B5478",
+     "#2A2540",
+     "#F2B65A",
+     "#C9733A",
+     "#4A4E57",
+     "#7D8794",
+     "#3E5C7A",
+     "#A8743A",
+     "#C79A3E",
+     "#8A6420",
+     "#E9E4D4",
+     "#2F7F7A",
+     "#C98F78",
+     "#9C5B4A",
+     "#E3C29E",
+     "#24305A",
+     "#E8E2D6",
+     "#FFF4C7",
+     "#8C7F6E",
+     "#5E5448",
+     "#FBF8F0",
+     "#D8B24A",
+     "#F07A3A",
+     "#B5402E",
+     "#1C2147"
+    ],
+    "palette_name": "dusk clay and brass, 28 colours"
+   },
+   "prompt": "bust portrait of an adult clay statue person: the whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair tied in a cloth wrap, a stiff pale clay-spattered apron over a potter's wrap, sleeves rolled to the elbow, wet clay on the forearms; head and shoulders, three-quarter view, light from the top left, plain dark background. No text, no letters.",
+   "seed": 4162,
+   "job_id": "720893ee-46d4-4dd3-8900-e81298512253",
+   "generations_charged": 6,
+   "placement": "do not place: Kindled Clay portrait",
+   "verdict": "ordinary tan person, not clay; no lights"
+  },
+  {
+   "files": [
+    "portrait-tide-proflash-128-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pro_flash",
+    "width": 128,
+    "height": 128,
+    "no_background": false,
+    "palette": [
+     "#F4EFE6",
+     "#D9D2E9",
+     "#A99FC4",
+     "#5B5478",
+     "#2A2540",
+     "#F2B65A",
+     "#C9733A",
+     "#4A4E57",
+     "#7D8794",
+     "#3E5C7A",
+     "#A8743A",
+     "#C79A3E",
+     "#8A6420",
+     "#E9E4D4",
+     "#2F7F7A",
+     "#C98F78",
+     "#9C5B4A",
+     "#E3C29E",
+     "#24305A",
+     "#E8E2D6",
+     "#FFF4C7",
+     "#8C7F6E",
+     "#5E5448",
+     "#FBF8F0",
+     "#D8B24A",
+     "#F07A3A",
+     "#B5402E",
+     "#1C2147"
+    ],
+    "palette_name": "dusk clay and brass, 28 colours"
+   },
+   "prompt": "bust portrait of an adult clay statue person: the whole skin of face, neck and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair, a salt-stiff pale sailcloth tunic crusted white with dried salt, a rope belt; head and shoulders, three-quarter view, light from the top left, plain dark background. No text, no letters.",
+   "seed": 4163,
+   "job_id": "bcea5d48-4819-4848-b708-f949bbba576c",
+   "generations_charged": 6,
+   "placement": "do not place: Kindled Tide portrait",
+   "verdict": "ordinary tan person, not clay; lights weak"
+  },
+  {
+   "files": [
+    "portrait-wing-proflash-128-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pro_flash",
+    "width": 128,
+    "height": 128,
+    "no_background": false,
+    "palette": [
+     "#F4EFE6",
+     "#D9D2E9",
+     "#A99FC4",
+     "#5B5478",
+     "#2A2540",
+     "#F2B65A",
+     "#C9733A",
+     "#4A4E57",
+     "#7D8794",
+     "#3E5C7A",
+     "#A8743A",
+     "#C79A3E",
+     "#8A6420",
+     "#E9E4D4",
+     "#2F7F7A",
+     "#C98F78",
+     "#9C5B4A",
+     "#E3C29E",
+     "#24305A",
+     "#E8E2D6",
+     "#FFF4C7",
+     "#8C7F6E",
+     "#5E5448",
+     "#FBF8F0",
+     "#D8B24A",
+     "#F07A3A",
+     "#B5402E",
+     "#1C2147"
+    ],
+    "palette_name": "dusk clay and brass, 28 colours"
+   },
+   "prompt": "bust portrait of an adult clay statue person: the whole skin of face, neck and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair ruffled by wind, a thick pale down-lined mantle with a soft fluffy collar over a torn leather harness with a bronze hook-shaped buckle; head and shoulders, three-quarter view, light from the top left, plain dark background. No text, no letters.",
+   "seed": 4164,
+   "job_id": "641d1747-11c2-4615-b80d-7b5db8b1e992",
+   "generations_charged": 6,
+   "placement": "do not place: Kindled Wing portrait",
+   "verdict": "ordinary pale tan person with a fur collar, not clay"
+  },
+  {
+   "files": [
+    "figure-ash-v3-64-south.png",
+    "figure-ash-v3-64-east.png",
+    "figure-ash-v3-64-north.png",
+    "figure-ash-v3-64-west.png",
+    "figure-ash-v3-64-south-east.png",
+    "figure-ash-v3-64-north-east.png",
+    "figure-ash-v3-64-north-west.png",
+    "figure-ash-v3-64-south-west.png"
+   ],
+   "parameters": {
+    "tool": "create_character",
+    "mode": "v3",
+    "size": 64,
+    "view": "low top-down",
+    "name": "Kindled Ash"
+   },
+   "prompt": "an adult clay statue person standing: the whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair, hood pushed back, a soot-black hooded cloak with a singed ragged hem, plain dark trousers and boots",
+   "seed": null,
+   "job_id": "88f747e9-caa0-4170-9fab-1fbf4133041d",
+   "generations_charged": 2,
+   "placement": "Kindled Ash full figure",
+   "verdict": "grey-brown clay skin, hood back; stocky; face a little orange"
+  },
+  {
+   "files": [
+    "figure-clay-v3-64-south.png",
+    "figure-clay-v3-64-east.png",
+    "figure-clay-v3-64-north.png",
+    "figure-clay-v3-64-west.png",
+    "figure-clay-v3-64-south-east.png",
+    "figure-clay-v3-64-north-east.png",
+    "figure-clay-v3-64-north-west.png",
+    "figure-clay-v3-64-south-west.png"
+   ],
+   "parameters": {
+    "tool": "create_character",
+    "mode": "v3",
+    "size": 64,
+    "view": "low top-down",
+    "name": "Kindled Clay"
+   },
+   "prompt": "an adult clay statue person standing: the whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair in a cloth wrap, a potter's wrap and a stiff pale clay-spattered apron, sleeves rolled to the elbow, brown trousers and sandals",
+   "seed": null,
+   "job_id": "574979db-0a92-44f8-ba57-4da2fdce88c9",
+   "generations_charged": 2,
+   "placement": "Kindled Clay full figure",
+   "verdict": "best figure: clay grey, apron, wrap"
+  },
+  {
+   "files": [
+    "figure-tide-v3-64-south.png",
+    "figure-tide-v3-64-east.png",
+    "figure-tide-v3-64-north.png",
+    "figure-tide-v3-64-west.png",
+    "figure-tide-v3-64-south-east.png",
+    "figure-tide-v3-64-north-east.png",
+    "figure-tide-v3-64-north-west.png",
+    "figure-tide-v3-64-south-west.png"
+   ],
+   "parameters": {
+    "tool": "create_character",
+    "mode": "v3",
+    "size": 64,
+    "view": "low top-down",
+    "name": "Kindled Tide"
+   },
+   "prompt": "an adult clay statue person standing: the whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair, a salt-stiff pale sailcloth tunic crusted white with dried salt, a rope belt, bare forearms, plain trousers and bare feet",
+   "seed": null,
+   "job_id": "a0534009-43aa-4298-aeca-edd64a3b392a",
+   "generations_charged": 2,
+   "placement": "Kindled Tide full figure",
+   "verdict": "grey clay skin, salt tunic, rope belt"
+  },
+  {
+   "files": [
+    "figure-wing-v3-64-south.png",
+    "figure-wing-v3-64-east.png",
+    "figure-wing-v3-64-north.png",
+    "figure-wing-v3-64-west.png",
+    "figure-wing-v3-64-south-east.png",
+    "figure-wing-v3-64-north-east.png",
+    "figure-wing-v3-64-north-west.png",
+    "figure-wing-v3-64-south-west.png"
+   ],
+   "parameters": {
+    "tool": "create_character",
+    "mode": "v3",
+    "size": 64,
+    "view": "low top-down",
+    "name": "Kindled Wing"
+   },
+   "prompt": "an adult clay statue person standing: the whole skin of face, neck, arms and hands is matte dry grey-ochre unfired clay with fine hairline cracks, calm dark eyes, a few small faint amber points of light like freckles on the cheeks; short dark hair, a thick pale down-lined mantle with a fluffy collar over a torn leather harness with a bronze buckle, dark trousers and boots",
+   "seed": null,
+   "job_id": "38ec08fe-cc3d-47d0-a57c-15d1017df783",
+   "generations_charged": 2,
+   "placement": "do not place: Kindled Wing full figure",
+   "verdict": "face dark and shadowed, reads as a hooded dark face; mantle a fur-collared coat"
+  },
+  {
+   "files": [
+    "ash-stair-pixen-384x216-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   },
+   "prompt": "scene inside a warm stone tower wall: one adult clay statue person with matte grey-ochre unfired clay skin and a few faint amber points of light like freckles, calm dark eyes, in a soot-black cloak with the hood pushed back, climbing a narrow stone stair with no landings, upward; the steps and walls glow warm orange from below as if the stair is warm, soot on the stone; no windows. No text, no letters.",
+   "seed": 4171,
+   "job_id": "13566920-a704-4246-b89c-f09a6d3f41bf",
+   "generations_charged": 1,
+   "placement": "Ash Remembrance step 1, warm stair",
+   "verdict": "warm glowing stair, clay face, soot cloak; reads small/child-like (check the age before use)"
+  },
+  {
+   "files": [
+    "clay-brick-pixen-384x216-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   },
+   "prompt": "scene on a muddy riverbank in warm light: one adult clay statue person with matte dry grey-ochre unfired clay skin and a few faint amber points of light like freckles on the cheeks, calm dark eyes, wearing a stiff pale clay-spattered apron and a potter's wrap, sleeves rolled, wet clay to the elbows, pressing a square mud brick into a wooden mould; a row of drying bricks beside, a distant tall stack of bricks rising behind; river reeds. No text, no letters.",
+   "seed": 4172,
+   "job_id": "e87a36ba-90cf-481a-b9d0-dc213ad21c56",
+   "generations_charged": 1,
+   "placement": "Clay Remembrance step 1, pressing a brick",
+   "verdict": "best: clay skin, freckle lights, brick, tall stack"
+  },
+  {
+   "files": [
+    "tide-light-poured-pixen-384x216-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   },
+   "prompt": "scene under water: one adult clay statue person with matte dry grey-ochre unfired clay skin and a few faint amber points of light like freckles, calm dark eyes, in a pale salt-stiff sailcloth tunic with a rope belt, floating and looking upward; above them a slow stream of pale gold light is tipped from a great glowing bowl rim at the surface and pours down through the deep blue-green water in soft bands. No text, no letters.",
+   "seed": 4173,
+   "job_id": "5b1eb9f2-6fde-4e84-a42f-e1a31ae8d67e",
+   "generations_charged": 1,
+   "placement": "Tide Remembrance step 1, light poured",
+   "verdict": "freckle lights, light from a bowl rim; child-like; nobody tipping the bowl"
+  },
+  {
+   "files": [
+    "wing-falling-pixen-384x216-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   },
+   "prompt": "scene high in the air: one adult clay statue person with matte dry grey-ochre unfired clay skin and a few faint amber points of light like freckles, calm dark eyes, in a pale down-lined mantle over a torn harness, falling backward with arms out and wind in the hair; far below, a pale land breaks into floating pieces drifting apart like torn bread; pale lavender and cream sky. No text, no letters.",
+   "seed": 4174,
+   "job_id": "c0809e9a-0f3c-4791-bf12-1bc7efa47708",
+   "generations_charged": 1,
+   "placement": "do not place: Wing Remembrance step 1, falling",
+   "verdict": "literal slices of bread; person bare-chested and tan, not clay",
+   "note": "The first submit of this shot was refused (slots full, free); the call made is the one recorded."
+  },
+  {
+   "files": [
+    "raft-waking-pixen-384x216-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   },
+   "prompt": "scene on a raft of pale pearly shell-matter floating on a level floor of softly glowing pale cream and lavender mist: one adult clay statue person with matte dry grey-ochre unfired clay skin and a few faint amber points of light like freckles, calm dark eyes, lying on the raft and just waking, in a plain pale wrap, one hand holding a blank grey-ochre clay slab with a smooth face; the great pale rims of glowing bowls far off on the horizon; flat lavender haze overhead. No text, no letters. (first try, seed 4175, had 'bare-chested'; the call that was kept is this one)",
+   "seed": 4175,
+   "job_id": "57151a9c-9559-4936-91b1-d558a2034649",
+   "generations_charged": 1,
+   "placement": "do not place: waking on the raft",
+   "verdict": "slab drawn as a face mask; the person is a child (the raft, shell and bowl rim are right)"
+  },
+  {
+   "files": [
+    "taking-a-name-pixen-384x216-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   },
+   "prompt": "scene on a small wooden jetty at a tiny island: one adult clay statue person with matte dry grey-ochre unfired clay skin and a few faint amber points of light like freckles, calm dark eyes, in a plain pale wrap, kneeling and pressing one thumb into a blank grey-ochre clay slab with a smooth face that stands on a short post; a faint warm amber glow rises from under the thumb; a small boat tied beside, pale hazy light. No text, no letters.",
+   "seed": 4176,
+   "job_id": "60621d82-b34e-4b40-8cf3-a2226c92f76a",
+   "generations_charged": 1,
+   "placement": "do not place: taking a Name",
+   "verdict": "slab drawn as a round smiling head; skin tan"
+  },
+  {
+   "files": [
+    "death-waking-at-post-pixen-384x216-a.png"
+   ],
+   "parameters": {
+    "tool": "create_image_pixen",
+    "width": 384,
+    "height": 216,
+    "view": "side",
+    "detail": "highly detailed",
+    "no_background": false
+   },
+   "prompt": "scene at a tiny island: one adult clay statue person with matte dry grey-ochre unfired clay skin and a few faint amber points of light like freckles, calm dark eyes, in a plain pale wrap, sitting up on the ground beside a short post holding a blank grey-ochre clay slab, one hand pressed to the chest and a pained face, as if just waking; a small wooden boat anchored at the shore; soft pale lavender and cream mist light. No text, no letters.",
+   "seed": 4177,
+   "job_id": "c3635d0f-dc77-46ce-932f-1252903e1864",
+   "generations_charged": 1,
+   "placement": "do not place: death and waking at the post",
+   "verdict": "a child holding a wooden signboard, olive-green skin"
+  }
+ ]
+}

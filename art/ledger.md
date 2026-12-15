@@ -392,3 +392,233 @@ Generations are the balance before the call minus the balance before the next on
 | 2026-12-14-1145 | create_image_pixen | 1 | book script-1: scratched-line b (#407) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book script-1: tablet-closeup a (#407) | #433 |
 | 2026-12-14-1145 | create_image_pixen | 1 | book yesod: dive-haze a, 640×360 (the job stuck at 95% and was never collected; charged, no picture) (#406) | #433 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-3: hearth-lighting-painting a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-3: beacon-footing-herald a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: wet-house-tabita a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: registry-iltani a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: reading-boat-kallistos a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: board-of-works-crier a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: tally-untying-skiff a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: lamp-stair-wheel a (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: tally-untying-skiff b (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: lamp-stair-wheel b (#409) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-3: hearth-lighting-painting b (#409) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-5: beacon-lit a (#411) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-5: haze-inside a (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: breakwater-five-to-full a (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: kesh-skiff-haze a (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: lighting-hearth-square a, 640×360 (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: surfacing a (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: road-to-yesod a, 640×360 (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: ebb-sleeper a (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: surfacing-diver b (#411) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-5: yesod-arrival a, 640×360 (#411) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-2: malkhut-arrival a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-2: waymark-herald a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: skiff-built a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: wreck a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: tally-cave-mouth a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: cave-room-1 a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: quay-harbour-board a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: sailing-map a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: unclaimed-rock a (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: wreck b (#408) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-2: tally-skiffs b (#408) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-4: painted-hand a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: home-again a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: second-cave-mouth a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: wet-house-shell-trough a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: weighing-balance a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: surfacing-shard a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: nutshell-room a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: shared-rock a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: shell-hollows a (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: rim-band a, 128×128 (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: light-surge a, 640×360 (#410) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-4: home-again b (#410) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-4: rim-band b, 128×128 (#410) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-6: road-to-yesod a (#412) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-6: yesod-harbour a (#412) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book script-6: faded-holding a (#412) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-6: dive-fog a (#412) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-6: rim-eye-set a (#412) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-6: waking-at-post a (#412) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-6: writ-refed a (#412) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book script-6: waking-kneel b (#412) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book ships-and-weapons: patch-skiff (#415) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book ships-and-weapons: name-barque (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: shell-raft (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: lettered-sloop (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: scribe-ketch (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: tevah (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: seal-ship (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: unwritten-hull (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: hookblade (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: sling (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: keelmaul (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: figurehead (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: veil-strip (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: hookblade-in-hands a (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: sling-in-hands a (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: keelmaul-in-hands a (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: pieces-field (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: pieces-lumber (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: pieces-quarry (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: pieces-forge (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: sling-in-hands b (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book ships-and-weapons: keelmaul-in-hands b (#415) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: wild-sliver a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: humming-glass a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: deep-glass a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: sealed-gin a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: humming-glass b (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: talent a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: mana a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: twisted-log a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: black-stone a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: streaked-stone a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: grey-seeds a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: pale-grain a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: ration a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: pale-shoots a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: use-harvest a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: use-store a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: use-trade a (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: streaked-stone b (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: humming-glass c (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: use-harvest b (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: use-store b (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: use-trade b (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: wild-sliver b (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: deep-glass b (#414) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book materials-and-glass: deep-glass c (#414) | #438 |
+| 2026-12-14-1415 | create_image_pro_flash | 6 | book kindled: portrait-clay a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pro_flash | 6 | book kindled: portrait-tide a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pro_flash | 6 | book kindled: portrait-ash a (#416) | #438 |
+| 2026-12-14-1415 | create_character | 2 | book kindled: figure-ash, 8 rotations (#416) | #438 |
+| 2026-12-14-1415 | create_image_pro_flash | 6 | book kindled: portrait-wing a (#416) | #438 |
+| 2026-12-14-1415 | create_character | 2 | book kindled: figure-clay, 8 rotations (#416) | #438 |
+| 2026-12-14-1415 | create_character | 2 | book kindled: figure-tide, 8 rotations (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book kindled: ash-stair a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book kindled: clay-brick a (#416) | #438 |
+| 2026-12-14-1415 | create_character | 2 | book kindled: figure-wing, 8 rotations (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book kindled: wing-falling a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book kindled: tide-light-poured a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book kindled: raft-waking a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book kindled: taking-a-name a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book kindled: death-waking-at-post a (#416) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: writ-tablet a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: writ-back-seal-band a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: writ-post a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: cylinder-seal a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: word-tile a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: tablet-scrap a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: unpicked-veil-strip a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: odd-catch-bell a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: glowing-shell a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: shamur-cloak a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: rim-band a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: counting-bead a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: kallistos-chart a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: humming-glass a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: deep-glass a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: mana-cord a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: hookblade a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: sling a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: keelmaul a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: talent-strongbox a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: sealed-gin a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: raft-trace-plank a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: cipher-leaf a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: plot-seal a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: codex-shelf-tablets a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: writ-tablet-in-clay-hands a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: odd-catch-shoe a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: wild-sliver a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: twisted-log a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: streaked-stone a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: ration a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: hookblade b (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: deep-glass b (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: plot-seal b (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: cipher-page b (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: grey-seeds a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: rim-band b (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: raft-trace-planks b (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: pale-grain a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book lore-objects: rubbing a (#413) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book endgame: last-suture a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book endgame: tear a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book endgame: new-telling a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: omen a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: hush a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: mending a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: keeping-apart a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: seam-city a (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: keeping-apart b (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: omen b (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: seam-city b (#418) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book endgame: mending b (#418) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book secrets: l4-fading-plot a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book secrets: l5-sutures-map a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l1-coast-body a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l3-pillar-chained a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l2-thread-lens a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l7-washed-tablets a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l6-shard-rising a, 640×360 (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l8-lights-into-one a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l9-mirror a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-narrator a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-liars a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-youth a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-first-fled a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-trace a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: l1-bone-ore a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-item-tiers a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-choir-hand a (#417) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book secrets: dev-liars b (#417) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book game-in-pictures: loop-holding-voyage-cave a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book game-in-pictures: sailing-map a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: hookblade-fight a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: sling-fight a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: keelmaul-fight a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: telegraph-dodge a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: party-room a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: visit-holding a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: city-board a (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: telegraph-dodge b (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: hookblade-fight b (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: party-room b (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: telegraph-dodge c (#419) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book game-in-pictures: telegraph-dodge d (#419) | #438 |
+| 2026-12-14-1415 | create_image_pro_flash | 6 | book retakes: core-cast tally-portrait d (#428) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book retakes: husks fire-husk-alone d (#428) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book retakes: cities chokhmah c (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: peoples unwritten-raider c (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: peoples unwritten-raider d (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: daily-life-holding-and-sea haze-diving c (#428) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book retakes: ships-and-weapons tevah b (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: core-cast tally-portrait e, red (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: core-cast tally-portrait f, grey (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: daily-life-malkhut harbour-board-clerk a (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: daily-life-malkhut raft-pen a (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: husks fire-husk-alone e (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: husks fire-husk-alone f (#428) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: daily-life-malkhut tithe-bowl a (#428) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book retakes: ships-and-weapons seal-ship b (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book retakes: ships-and-weapons name-barque b (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pro | 10 | book retakes: shards quarry-layers b (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: daily-life-malkhut thread-lofts a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: unwritten figurehead-alone d (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: dream-spawn washed-scribe a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: dream-spawn last-gardener a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: malkhut-places kilns a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: malkhut-places governor-hall a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: malkhut-places hearth-mosaic-above a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: malkhut-places tav-stele a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: yesod rim-eye c (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: script-1 writ-fed-with-glass a (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: script-1 crack-to-malkhut b (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: script-1 kesh-clay b (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: daily-life-holding-and-sea haze-diving d (#428, round 2) | #438 |
+| 2026-12-14-1415 | create_image_pixen | 1 | book retakes: unwritten figurehead-alone e (#428, round 2) | #438 |

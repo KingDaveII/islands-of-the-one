@@ -22,3 +22,15 @@ Wording rules: no "giant", "angel", "wings" for a Malakh, "cloud", "sea", sun, s
 ## Result (session 2026-12-14-1145)
 
 28 generations (18 pixen x1, 1 pro x10), 19 pictures in `art/raw/book/dream-spawn/`, `contact.png`, `manifest.json` (per-picture verdicts). Not made: the Washed Scribe and Last Gardener lord pictures, a second pro scene, more candidates. Do not place: `dream-lord-alone-pixen-256-a` (face on the belly), `sleeper-land-pixen-640x360-d` (a log, sea edge), `tablet-wraith-alone-pixen-256-b` (slab carries a face; as a tablet it is not blank). Best land: `sleeper-land-pixen-640x360-e` and `-384x216-c`. No writing in any picture.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed. Raw files in `art/raw/book/dream-spawn/`, entries under `retakes_428` in its manifest; board `art/raw/book/retakes/contact.png`.
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `washed-scribe-pixen-384x216-a-retake.png` | create_image_pixen, 1 | one huge kneeling figure of grey unfired clay bent over a flat slab, torso a flat clay slab with streaks of running water, face a smooth wet patch with no eyes, nose or mouth, shadow a small puddle, shallow water in a quiet pale stone courtyard | MEETS the text: a huge grey clay figure kneeling over a slab, water running down its face and chest, a puddle for a shadow, pale courtyard. The face has a brow and open mouth (water pouring), not quite blank; the slab carries faint scratches at the edge (look at 3x). | Washed Scribe (check the slab at 3x) |
+| `last-gardener-pixen-384x216-a-retake.png` | create_image_pixen, 1 | one huge standing gardener of hedge and wood: robe of leaves kelp-green and dripping on one side, black charred and glowing orange on the other, a ring of clipped hedge for a crown, pruning hooks for hands, blank leafy face; terraced garden | MEETS the text: the robe half green and dripping, half charred with glowing embers, hedge crown, pruning shears for hands, leafy blank face, terraced garden under pale haze. Hands are shears rather than hooks. | Last Gardener (best) |

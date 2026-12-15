@@ -143,5 +143,22 @@
    "placement": "ok",
    "verdict": "Good: one tilted cracked wheel, rim of eyes, teal stains, catwalk, small people; eyes face outward, not turned north"
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "rim-eye-pixen-128-c-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "b24e3e0c-56ec-496a-8f49-4a1fe948b708",
+   "seed": 4292,
+   "generations_charged": 1,
+   "size_and_options": "128x128 transparent high top-down",
+   "prompt": "one brass eye the size of a dinner plate in a worn stone rim, heavy brass eyelid pulled completely closed over it, no pupil visible",
+   "verdict": "Fails the text: the lid is a half-open brass cap over a wide green open eye with a pupil. A shut lid is not drawn when the eye is named.",
+   "placement": "failed, do not place",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  }
  ]
 }

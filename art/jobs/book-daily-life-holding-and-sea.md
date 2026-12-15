@@ -71,3 +71,18 @@ Reworded prompts (candidates b and c) are in `manifest.json` under each file.
 - What a Kindled wears and breathes in a haze-dive, and how a diver gets from the boat into the fog.
 - Whether a ship at rest shows any light at the ebb besides its seams and the Kindled's own lights.
 - What a fading plot looks like part-way (the text gives lit and faded, "frozen as they were").
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/book/daily-life-holding-and-sea/`, entries under `retakes_428` in its manifest; the board of all retakes is `art/raw/book/retakes/contact.png`.
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `haze-diving-pixen-384x216-c-retake.png` | create_image_pixen, 1 | one diver only in thick white-lavender fog: statue person of grey unfired clay, hooded slate-grey tunic, wading with a knotted sack; a bronze bell and a cloth strip drift; dim skiff behind | One diver, the fog, the sack, the bell, the cloth strip and the skiff are right. Wrong: a modern diving mask and helmet on a tan face (no clay, no lights); the fog is dark grey-violet, not glowing white-lavender. | do not place (a modern diving mask on a tan face) |
+
+### Round 2 (#428)
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `haze-diving-pixen-384x216-d-retake.png` | create_image_pixen, 1 | one person wading waist-deep in thick glowing white-lavender fog: statue person of grey unfired clay with a bare round head, no hat or hood, matte grey-ochre cracked skin, amber freckle lights, plain grey sailcloth wrap tied at the waist, lumpy sack on one shoulder tied with a knotted cloth strip | MEETS the text: one person, bare clay-grey head with two amber freckle lights, plain wrap, the sack tied with a knotted strip, waist-deep in glowing lavender fog with ripples. The sky is a flat grey bar, no skiff or bell. Skin reads as light bronze-grey more than cracked clay. | single haze-diver (best) |

@@ -121,3 +121,14 @@ What the tools did with the text:
 - The Kindled's clay skin held in most scenes at this figure size as a dark face in a hood; it is pale in `glowing-shell-place-…-a` and `rind-eel-place-…-b`.
 
 Nothing in any of the 30 pictures reads as an Old Letter or any other lettering.
+
+
+## Retakes (#428, session 2026-12-14-1415)
+
+Wording changed, not the seed (see `book-retakes.md`). Raw 1x files in `art/raw/book/husks/`, entries under `retakes_428` in its manifest; the board of all retakes is `art/raw/book/retakes/contact.png`.
+
+| File | Tool, generations | Prompt (changed part) | Verdict | Placement |
+|---|---|---|---|---|
+| `fire-husk-alone-pro-344x192-d-retake.png` | create_image_pro, 10 | one creature only on a dark ruin floor: a hollow thin cracked pale pearl-grey eggshell flame, tongues bending inward like a closing bud, embers, round dark hollow with one cream square of light, shed flakes | Half right: a cracked egg with ember cracks and the cream square in a dark hollow (an eye), one horn; the flame folding inward is lost. Ruin and flakes right. Size not shown. | do not place (an egg, not a flame) |
+| `fire-husk-alone-pixen-256-e-retake.png` | create_image_pixen, 1 | one tall hollow shell only, a flame of thin cracked bone-grey shell narrowing to a tip that curls inward | Fails: a sea-snail conch again ("shell" wins over the shape). | do not place (failed) |
+| `fire-husk-alone-pixen-256-f-retake.png` | create_image_pixen, 1 | one tall flame-shaped sculpture only made of thin cracked pale bone-grey plates, wide at the base, narrowing to a pointed tip that bends over and curls inward like the tip of a fern frond; embers on the cracked edges; a round dark hollow holding one bright cream square of light | MEETS the text: a flame silhouette of pale cracked plates, the tip curling inward like a fern, embers at the cracks, a dark round hollow with one cream square. Nearest to the concept. Plates read as a stone mosaic; no scale beside a person. | best Fire-Husk; the word "shell" was the cause of the conch (leave it out) |

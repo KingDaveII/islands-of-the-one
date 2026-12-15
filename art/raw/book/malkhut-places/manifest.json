@@ -94,5 +94,67 @@
    "placement": "do not place",
    "verdict": "Merchant with strings of banded beads, awning, customer with grey clay skin, thread and slabs. Map on the counter shows faint lines: check at 4x before use. DO NOT PLACE: the sheet on the counter is covered with rows of small marks and reads as a written document."
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "kilns-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "6c995395-50ef-47e5-8362-0a6e12fc75fa",
+   "seed": 4288,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "low brick hall of domed kilns glowing orange, potters in leather aprons with paddles sliding racks of fresh grey clay slabs, rows of cooling slabs, bronze grille",
+   "verdict": "Good: domed brick kilns with glowing mouths, potters with paddles, grey slabs cooling on racks, orange light. Slabs are blank. Potters have ordinary skin.",
+   "placement": "kilns (good)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  },
+  {
+   "file": "governor-hall-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "95b1ffea-7a2a-48ca-aef9-228be3a56c2e",
+   "seed": 4289,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "wide audience hall of dark glazed brick: a calm governor in fringed robe on a raised platform with a high chair, officials in two rows, bronze lamp stands, woven carpet, narrow high windows",
+   "verdict": "Good: one seated governor, officials in fringed robes in two rows, lamp stands, patterned carpet, dark brick. The windows are plain; the hall is stern, not rich. No marks.",
+   "placement": "Governor's hall (good)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  },
+  {
+   "file": "hearth-mosaic-above-pixen-256-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "b25d817e-f4b8-49f4-a210-f90385e08968",
+   "seed": 4290,
+   "generations_charged": 1,
+   "size_and_options": "256x256 high top-down",
+   "prompt": "flat round mural seen from above, many small gold basins in tiers pouring into the next in a descending spiral, a gold thread through all, dark brick border",
+   "verdict": "Fair: seen straight from above, gold basins with spouts in rings round a centre, dark brick border. It is radial like a flower and the basins have spouts, not a descending spiral; no gold thread seen. No marks.",
+   "placement": "do not place (radial basins with spouts, not a descending spiral)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  },
+  {
+   "file": "tav-stele-pixen-384x216-a-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "3d8c82c0-fa12-4afe-a285-8fd83fcccd5e",
+   "seed": 4291,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "one tall narrow plain standing stone at a harbour mouth, face flat smooth and blank, thin gold line round its top; dark brick stepped city behind",
+   "verdict": "Half right: one tall stone, a gold line at the top, a brick city behind. Fails: the face is cracked like a paving mosaic, there is a small carved mark at its foot that may read as a glyph, and the water is blue, not glowing haze.",
+   "placement": "do not place (a carved mark at the foot that may read as a glyph; blue water)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  }
  ]
 }

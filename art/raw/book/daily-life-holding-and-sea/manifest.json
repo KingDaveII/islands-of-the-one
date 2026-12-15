@@ -493,5 +493,37 @@
    "verdict": "good",
    "notes": "One boat with shell plates and a bandage strip, the hooded Kindled hauling a cloak-sized sail, sack, rope, stones, a band of light at the horizon and the arc of a broken bowl rim. On the 28 colours. The skin is ordinary; a little water under the hull."
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "haze-diving-pixen-384x216-c-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "3f8e8a5a-6a17-47ba-a818-8f4b58582125",
+   "seed": 4283,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side, highly detailed",
+   "prompt": "one diver only in thick white-lavender fog: statue person of grey unfired clay, hooded slate-grey tunic, wading with a knotted sack; a bronze bell and a cloth strip drift; dim skiff behind",
+   "verdict": "One diver, the fog, the sack, the bell, the cloth strip and the skiff are right. Wrong: a modern diving mask and helmet on a tan face (no clay, no lights); the fog is dark grey-violet, not glowing white-lavender.",
+   "placement": "do not place (a modern diving mask on a tan face)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  },
+  {
+   "file": "haze-diving-pixen-384x216-d-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "6c83d976-7707-415c-86f8-75b9675b17d9",
+   "seed": 4296,
+   "generations_charged": 1,
+   "size_and_options": "384x216 side",
+   "prompt": "one person wading waist-deep in thick glowing white-lavender fog: statue person of grey unfired clay with a bare round head, no hat or hood, matte grey-ochre cracked skin, amber freckle lights, plain grey sailcloth wrap tied at the waist, lumpy sack on one shoulder tied with a knotted cloth strip",
+   "verdict": "MEETS the text: one person, bare clay-grey head with two amber freckle lights, plain wrap, the sack tied with a knotted strip, waist-deep in glowing lavender fog with ripples. The sky is a flat grey bar, no skiff or bell. Skin reads as light bronze-grey more than cracked clay.",
+   "placement": "single haze-diver (best)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415 (round 2)",
+   "palette": null
+  }
  ]
 }

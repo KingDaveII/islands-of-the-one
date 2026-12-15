@@ -494,5 +494,52 @@
     256
    ]
   }
+ ],
+ "retakes_428": [
+  {
+   "file": "fire-husk-alone-pro-344x192-d-retake.png",
+   "tool": "create_image_pro",
+   "job_id": "c505aa26-dee4-47e5-b347-d6abbb72b3bf",
+   "seed": 428,
+   "generations_charged": 10,
+   "size_and_options": "344x192 palette",
+   "prompt": "one creature only on a dark ruin floor: a hollow thin cracked pale pearl-grey eggshell flame, tongues bending inward like a closing bud, embers, round dark hollow with one cream square of light, shed flakes",
+   "verdict": "Half right: a cracked egg with ember cracks and the cream square in a dark hollow (an eye), one horn; the flame folding inward is lost. Ruin and flakes right. Size not shown.",
+   "placement": "do not place (an egg, not a flame)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": "dusk clay and brass, 28 colours (art/jobs/book-art-costs.md)"
+  },
+  {
+   "file": "fire-husk-alone-pixen-256-e-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "a140cb3f-206d-4160-82f8-20cfa644fcc1",
+   "seed": 4288,
+   "generations_charged": 1,
+   "size_and_options": "256x256 transparent",
+   "prompt": "one tall hollow shell only, a flame of thin cracked bone-grey shell narrowing to a tip that curls inward",
+   "verdict": "Fails: a sea-snail conch again (\"shell\" wins over the shape).",
+   "placement": "do not place (failed: a sea-snail conch again)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  },
+  {
+   "file": "fire-husk-alone-pixen-256-f-retake.png",
+   "tool": "create_image_pixen",
+   "job_id": "731f85a2-fdb1-4226-a8e1-993caa67ad37",
+   "seed": 4289,
+   "generations_charged": 1,
+   "size_and_options": "256x256 transparent",
+   "prompt": "one tall flame-shaped sculpture only made of thin cracked pale bone-grey plates, wide at the base, narrowing to a pointed tip that bends over and curls inward like the tip of a fern frond; embers on the cracked edges; a round dark hollow holding one bright cream square of light",
+   "verdict": "MEETS the text: a flame silhouette of pale cracked plates, the tip curling inward like a fern, embers at the cracks, a dark round hollow with one cream square. Nearest to the concept. Plates read as a stone mosaic; no scale beside a person.",
+   "placement": "best Fire-Husk; the word \"shell\" was the cause of the conch (leave it out)",
+   "issue": 428,
+   "date": "2026-12-14",
+   "session": "2026-12-14-1415",
+   "palette": null
+  }
  ]
 }
