@@ -397,6 +397,27 @@ Starting lexicon of 30 tiles (effects are suggestions for GAME DESIGN & COMBAT; 
 | רחב | raḥav | wide | Virtue | air | More storage |
 | חלום | ḥalom | dream | Virtue | air | Rare dream-finds |
 
+**Which plot kind each Ground builds (decided 2026-12-15, #385).** The guestbook's `{ground}` slot (§14.30) is not the Ground word's meaning but the **plot kind's name in lower case**: the kind is what the plot *is*, the tile only says what it remembers being. The data keeps the link: `builds` on a Ground in `words.json` names a kind of `plotKinds` in `stations.json` (only `field` exists today, built by אדמה; the rest arrive with their stations, one change each, as the order of arrival in game-design.md says). This is a plan: the kind names are LORE's proposed names, GAME DESIGN to confirm (game-design.md names only field, lumber camp, quarry, pier and forge, plus kitchen, lab and loom in its order of arrival; herb garden, smelter, writing desk, workshop, orchard and stream are named nowhere else yet). They are what the guestbook, the away card and the tooltips would say:
+
+| Ground tile | Meaning | Builds (kind name) | Differs from the meaning? |
+| --- | --- | --- | --- |
+| אדמה adamah | tilled ground | field | yes: the soil is the tile, the field is the plot |
+| יער ya'ar | forest | lumber camp | yes |
+| סלע sela | rock | quarry | yes |
+| מים mayim | waters | pier | yes |
+| גן gan | garden | herb garden | yes: "garden" alone would read as a place to sit; the plot grows herbs for the lab |
+| מרקחת mirkaḥat | apothecary | lab | yes |
+| כבשן kivshan | kiln | forge | yes: one tile, one kind. kivshan builds `forge` and there is no second kind for the kiln. Whether a kiln becomes a Piece on the forge is GAME DESIGN's to rule (their list is anvil, quench trough, bellows) |
+| כור kur | furnace | smelter | yes: the smelter turns ore into metal, the forge shapes it |
+| מטבח mitbaḥ | kitchen | kitchen | no |
+| נול nol | loom | loom | no |
+| ספר sefer | book | writing desk | yes |
+| סדנה sadna | workshop | workshop | no |
+| כרם kerem | orchard | orchard | no |
+| נחל naḥal | stream | stream | no (it waters the plots beside it and produces nothing itself) |
+
+**Reading after an epithet.** The sentence is "I was {a|an} {epithet in lower case} {kind}." (§14.30), and the epithets are those of §14.22. Checked: every kind is a plain noun, a Virtue's epithet is never a noun, so "a quiet pier", "a blazing kitchen", "a deep quarry", "a swift forge", "a dreaming writing desk", "an old orchard" and "a brimming herb garden" all read, and a kind name of two words ("lumber camp", "herb garden", "writing desk") needs no hyphen. The article follows the first word after it (the epithet, or the kind when there is no Virtue): only Old starts with a vowel among the epithets, so "an old" is the one place the article changes, and a Ground-only opening takes "an" only before "orchard" ("I was an orchard."). Odd but allowed: an element can clash with its kind ("a smouldering stream", "a kept loom"); the Virtue is the player's pick and the guestbook is allowed to be a little strange. Not to be used as kind names: any word that begins with a vowel and an apostrophe, or a name that would need a plural.
+
 A plot named **סלע עמוק** (*sela amok*, "deep rock") is a quarry that strikes Marrow Veins more often. One named **מים זכור** ("waters, remember") is a pier that holds its name longest when the Writ runs dark.
 
 Lexicon rules: every tile is chosen by hand and checked by the strict safe-letters filter on its own, and by the ordinary filter beside every other tile in both orders; no tile contains the letter pair yod-he; the lexicon holds no divine names.
@@ -2123,7 +2144,7 @@ Tally (companion, on step 1): "Yours came back at the Wheel too? Mine did. Diffe
 - Codex, Fading (a new line): A faded plot isn't gone. It waits in the haze, and sometimes it writes.
 - Narrator: silent here, on purpose.
 
-**The entry pools** (the template is GAME DESIGN's, game-design.md, Holding & village → Visits: opening + keeping line + waiting line + thanks line + signature). The opening is "I was {a|an} {epithet in lower case} {ground}." (epithets: §14.22; "I was a smouldering field.", "I was an old field."), or "I was {a|an} {ground}." for a plot with no Virtue (both openings take the article slot, so a Ground whose name starts with a vowel, such as a later "orchard" or "anvil yard", reads right without a new line; today's Grounds, field, lumber camp, quarry, forge and Kitchen, all take "a"). Every line is plain Latin, drawn by the game's fonts, and carries no Old Letters. The first line of each pool is the one in the Old field entry above, so that entry is combination 1-1 of an Old field.
+**The entry pools** (the template is GAME DESIGN's, game-design.md, Holding & village → Visits: opening + keeping line + waiting line + thanks line + signature). The opening is "I was {a|an} {epithet in lower case} {ground}." (epithets: §14.22; "I was a smouldering field.", "I was an old field."), or "I was {a|an} {ground}." for a plot with no Virtue (both openings take the article slot, so a Ground whose name starts with a vowel, such as a later "orchard" or "anvil yard", reads right without a new line; the kind names are in §4.5, "Which plot kind each Ground builds"; with an epithet the article follows the epithet, so only Old takes "an": "an old field", "a blazing kitchen"). Every line is plain Latin, drawn by the game's fonts, and carries no Old Letters. The first line of each pool is the one in the Old field entry above, so that entry is combination 1-1 of an Old field.
 
 - Keeping lines (pick one):
   1. "I kept my name warm by saying it. It helped, a little."
@@ -2356,7 +2377,7 @@ Glowing Shell (unbroken)
 
 - Spec: a nogah Husk (§6.1) lifted whole instead of broken: a lamp-sized shell lit from inside, warm, heavy, turning slowly; it takes one pack slot (stack limit 1, kind lore). Tabita buys them unbroken and won't say why (§11.2).
 - Card: Glowing Shell: Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole.
-- Data words, item `glowing-shell` (for `items.json`, final; ASCII, within the §16.3 rules): `name` Glowing Shell; `plural` glowing shells; `description` Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole.; `from` the second cave; Husks, whole (29 characters; the first is the scripted Shell of §14.17, the rest are Husks lifted whole, which the book has and the game does not yet).
+- Data words, item `glowing-shell` (for `items.json`, final; ASCII, within the §16.3 rules): `name` Glowing Shell; `plural` glowing shells; `description` Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole.; `from` the second cave; Husks, whole (29 characters; the first is the scripted Shell of §14.17, the rest are Husks lifted whole, which the book has and the game does not yet; shipped in #376 exactly as written here, and "Husks, whole" is kept: see the From-lines table, §16.3).
 - Pickup `glowing-shell`, tooltip (one `tooltip` line, no slots; the same words as §14.17 Room 3): Glowing Shell: A shell that is all light and no hunger. Slow to anger. The Wet House pays double for one unbroken.
 - Refused Take, full pack (one `hint` line, no slots, for any pickup): Your pack is full.
 
@@ -2430,7 +2451,7 @@ Card text grows more personal the deeper the glass comes from (§8).
 | grey-seeds | Kesh's gift; fields | game (Kesh's four seeds; a field's sow item) |
 | pale-grain | grown in fields | game (the field plot's yield) |
 | ration | cooked from pale grain; chests | game (already in data) |
-| glowing-shell | the second cave; Husks, whole | game for the scripted Shell (the Pickup `glowing-shell`, room not drawn yet); book for Husks lifted whole (§6.1, §14.17) |
+| glowing-shell | the second cave; Husks, whole | game for the scripted Shell (shipped in #376: the one-per-player Pickup `glowing-shell`, placed in the Shell Gallery, which stands for the second cave until that cave is drawn); book for "Husks, whole" (§6.1, §14.17): GAME DESIGN ruled that the carry rules come later with the Husk lifted whole. Kept as written (decided 2026-12-15, #385): the line is already right when that source ships; until then it names a source the game does not have, as the other "book" rows do. Nothing to change in `items.json` |
 | hookblade | the first wreck's rack | book (§14.5, §16.5; the game gives all three weapons on the rack today) |
 | sling | the first wreck's rack | book (same) |
 | keelmaul | the first wreck's rack | book (same) |
