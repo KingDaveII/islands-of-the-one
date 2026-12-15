@@ -458,8 +458,11 @@ One kind so far.
     (`apps/client/src/render/placeholderEnemy.ts`, palette tokens and whole world px): pink through
     the wind-up with an arm out (blinking while it tracks, solid once locked, as a sheet's telegraph
     frames), the lunge's path decal on the floor, white on the hit flash, its pouch lit while it
-    carries Sparkglass. A kind with a sheet is drawn from it; the stand-in is only for a kind
-    without one.
+    carries Sparkglass. Its face in the hood is `hollow-below`. Its spawn-in is the engine's shrinking
+    ring alone, without the core dot at the centre: the dot is the Husks' only, and the stand-in
+    stays hidden until the spawn ends (`docs/design/readability.md` §2e, ART's rules for a stand-in
+    and for this one; `spawnShowsCore` in `apps/client/src/render/enemyMarks.ts`). A kind with a
+    sheet is drawn from it; the stand-in is only for a kind without one.
 - **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and three replay runs on the family's
   frozen fixture `test/fixtures/unwritten-tuning.json`: a steal, an escape, a Haul that drops the
   glass) and the Unwritten arena in `families.test.ts`.

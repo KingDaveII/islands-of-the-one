@@ -58,6 +58,18 @@ describe('the stand-in for an enemy without a sheet', () => {
     expect([...colors({ ...REST, flash: true, telegraph: true, carrying: true })]).toEqual([Palette.hit]);
   });
 
+  it('has a hollow-below face in normal ink, and no dream-night anywhere (readability.md §2e rule 1)', () => {
+    // The face is the 6 x 4 rect in the hood; the same rect in every ink.
+    const face = (look: PlaceholderLook) => placeholderRects('scratcher', look).find((r) => r.x === -1 && r.y === -23 && r.w === 6 && r.h === 4);
+    expect(face(REST)?.color).toBe(Tokens.hollowBelow);
+    expect(face({ ...REST, carrying: true })?.color).toBe(Tokens.hollowBelow);
+    expect(face({ ...REST, telegraph: true })?.color).toBe(Palette.telegraphDark);
+    expect(face({ ...REST, flash: true })?.color).toBe(Palette.hit);
+    for (const look of [REST, { ...REST, carrying: true }, { ...REST, telegraph: true }, { ...REST, flash: true }]) {
+      expect(colors(look).has(Tokens.dreamNight)).toBe(false);
+    }
+  });
+
   it('mirrors about its feet when it faces west', () => {
     const east = placeholderRects('scratcher', { ...REST, telegraph: true });
     const west = placeholderRects('scratcher', { ...REST, telegraph: true, flip: true });

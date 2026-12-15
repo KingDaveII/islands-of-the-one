@@ -1,9 +1,9 @@
 import type Phaser from 'phaser';
 import type { AtlasRect, SpriteSheet } from '@iot/shared';
-import type { EnemyState } from '@iot/sim';
+import type { EnemyFamily, EnemyState } from '@iot/sim';
 import { Palette } from '../palette.js';
-import { standDownMark } from './pixelShapes.js';
-import { plot } from './pixels.js';
+import { circlePixels, standDownMark } from './pixelShapes.js';
+import { disc, plot } from './pixels.js';
 import type { Rgba } from './propShadow.js';
 
 /**
@@ -11,7 +11,8 @@ import type { Rgba } from './propShadow.js';
  * above the sprites, under the damage numbers): the poise bar of a hostile
  * one, the stand-down mark of a non-hostile one (docs/design/readability.md
  * §2d). Never both: `hostile` picks, every frame from the sim state, so the
- * mark comes and goes in one frame when it flips.
+ * mark comes and goes in one frame when it flips. And the spawn-in every
+ * enemy has before its body shows (§2e rule 5).
  */
 type G = Phaser.GameObjects.Graphics;
 type Point = { x: number; y: number };
@@ -25,6 +26,24 @@ export interface MarkParams {
 /** True for an enemy that is not hostile (EF-5: `hostile: false`; hostile is the field's absence). */
 export function standsDown(h: Pick<EnemyState, 'hostile'>): boolean {
   return h.hostile === false;
+}
+
+/**
+ * True for a family whose spawn-in shows the `husk-core` dot at the ring's centre: the Husks alone (it is their core
+ * showing before the shell closes). A kind of another family gets the ring and nothing in its place
+ * (docs/design/readability.md §2e rule 5); what its own spawn-in looks like is its sheet's `spawn` row.
+ */
+export function spawnShowsCore(family: EnemyFamily): boolean {
+  return family === 'husk';
+}
+
+/**
+ * An enemy's spawn-in (world px): the `hollow-dusk` ring shrinking from `grow` px outside its radius onto it as
+ * `f` goes 0 to 1, and in the second half, for a Husk, the 1 px core dot at the centre.
+ */
+export function drawSpawnIn(g: G, family: EnemyFamily, f: number, pos: Point, radius: number, grow: number): void {
+  plot(g, circlePixels(Math.max(1, Math.round(radius + (1 - f) * grow))), pos.x, pos.y, Palette.floorEdge);
+  if (f > 0.5 && spawnShowsCore(family)) disc(g, pos.x, pos.y, 1, Palette.core);
 }
 
 /** The stand-down mark's bottom row is this many world px above the sprite's top opaque row (§2d). */

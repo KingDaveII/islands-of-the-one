@@ -1,13 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { defaultTuning, spriteSheets, type SpriteSheet } from '@iot/shared';
-import { setHostile, type EnemyState } from '@iot/sim';
+import { compileTuning, ENEMY_FAMILIES, ENEMY_FAMILY, ENEMY_KINDS, enemyParams, setHostile, type EnemyState } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import { decodePng } from '../../../../packages/shared/test/png.js';
 import { Palette, Tokens } from '../palette.js';
 import {
   drawEnemyMark,
+  drawSpawnIn,
   drawStandDownMark,
   sheetLifts,
+  spawnShowsCore,
   STAND_DOWN_GAP,
   standDownMarkAt,
   standsDown,
@@ -219,5 +221,49 @@ describe("a sheet's body height over its origin, for the mark", () => {
       // A chipped body is no taller than the whole one: the mark only ever comes down with the shell.
       for (const anim of rest) expect(lifts.get(anim) ?? 0).toBeLessThanOrEqual(lifts.get('idle') ?? 0);
     }
+  });
+});
+
+describe('the spawn-in (readability.md §2e rule 5)', () => {
+  const PARAMS = compileTuning(defaultTuning, 'hookblade');
+  /** The spawn-in of a kind as world.ts asks for it: the family from the kind's row of the enemy table. */
+  const spawnIn = (kind: (typeof ENEMY_KINDS)[number], f: number): Recorder => {
+    const rec = new Recorder();
+    drawSpawnIn(rec.g, enemyParams(PARAMS, kind).family, f, { x: 40, y: 30 }, 12, 16);
+    return rec;
+  };
+  const coreAtCentre = (rec: Recorder) =>
+    rec.rects.filter((r) => r.color === Palette.core && r.x <= 40 && 40 < r.x + r.w && r.y <= 30 && 30 < r.y + r.h).length;
+
+  it('only the Husk family shows the core dot', () => {
+    expect(ENEMY_FAMILIES.filter(spawnShowsCore)).toEqual(['husk']);
+  });
+
+  it('a spawning Peeling and Nutshell show the core dot in the second half, a Scratcher never', () => {
+    for (const kind of ['peeling', 'nutshell'] as const) {
+      expect(spawnIn(kind, 0.5).colors(), kind).toEqual([Palette.floorEdge]);
+      expect(spawnIn(kind, 0.75).colors(), kind).toEqual([Palette.floorEdge, Palette.core].sort((a, b) => a - b));
+      expect(coreAtCentre(spawnIn(kind, 0.75)), kind).toBe(1);
+    }
+    for (const f of [0, 0.25, 0.5, 0.51, 0.75, 1]) {
+      expect(spawnIn('scratcher', f).colors(), `scratcher at ${f}`).toEqual([Palette.floorEdge]);
+    }
+  });
+
+  it('every kind of another family than the Husks gets the ring alone, and the same ring', () => {
+    for (const kind of ENEMY_KINDS) {
+      const rec = spawnIn(kind, 0.75);
+      expect(rec.colors().includes(Palette.core), kind).toBe(ENEMY_FAMILY[kind] === 'husk');
+      expect(rec.pixels(Palette.floorEdge), kind).toEqual(spawnIn('peeling', 0.75).pixels(Palette.floorEdge));
+    }
+  });
+
+  it('the ring shrinks onto the body as the spawn runs', () => {
+    const width = (f: number) => {
+      const xs = spawnIn('scratcher', f).rects.map((r) => r.x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(width(0)).toBe(2 * 28);
+    expect(width(1)).toBe(2 * 12);
   });
 });
