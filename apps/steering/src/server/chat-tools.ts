@@ -31,11 +31,11 @@ export const CHAT_TOOLS: Tool[] = [
   {
     name: 'search',
     description:
-      'Case-insensitive search of the library for a word or a phrase. Returns up to 40 hits, each with its path, the section it is in, the line number and three lines of context; when the phrase is nowhere, lines that hold all of its words. Use it to find where a term is defined, then read that section.',
+      'Search of the library, case and accents aside. Finds the sections that hold every word given, in any order; put an exact phrase in double quotes. Returns up to 40 sections, each with its path, its heading trail, the line that holds most of the words and three lines of context. Use it to find where a term is defined, then read that section.',
     input_schema: {
       type: 'object',
       properties: {
-        query: text('The word or phrase.'),
+        query: text('The words; an exact phrase in double quotes.'),
         in: text('Optional path prefix, e.g. "docs/design-book/" or one file.'),
       },
       required: ['query'],
@@ -239,7 +239,7 @@ export async function runTool(
           step,
         );
       }
-      const head = `${String(found.total)} line${found.total === 1 ? '' : 's'} match "${query}" (${found.mode === 'phrase' ? 'the phrase' : 'all of its words'})${found.total > found.hits.length ? `; the first ${String(found.hits.length)}` : ''}:`;
+      const head = `${String(found.total)} section${found.total === 1 ? ' holds' : 's hold'} every word of "${query}"${found.total > found.hits.length ? `; the first ${String(found.hits.length)}` : ''}:`;
       const body = found.hits.map(
         (h) =>
           `${trail(h.path, h.heading)}:${String(h.line)}\n${h.context.map((l) => `    ${l}`).join('\n')}`,

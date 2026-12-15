@@ -232,8 +232,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 ## Steering app
 
 - `apps/steering` (`@iot/steering`) is David's control panel: remarks, his tickets, the board, the
-  calendar of sessions and their work (tabs Word, Needs you, Board, Calendar, Work), with GitHub as
-  the only store (no database). It runs on his machine
+  calendar of sessions and their work, and the Book (tabs Word, Needs you, Board, Calendar, Work,
+  Book), with GitHub as the only store (no database). It runs on his machine
   (`pnpm --filter @iot/steering dev`, http://localhost:5180, no login) and on staging as the
   `steering` service on its own host name, `steer.<STAGING_DOMAIN>` (a second Caddy site, so no
   game page shares its origin), behind a login (one password; the server holds only an argon2id
@@ -285,6 +285,18 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   `STEERING_CHAT_MODELS` and `STEERING_CHAT_MONTHLY_TOKENS` (counted in memory; the hard limit is
   the key's spend limit). A record with something under "Still open" keeps its ticket open, and
   every `blocked:human` issue gets a ticket (the producer's step 4).
+- The Book tab (`docs/tasks/steering-book.md`; its README → The Book) reads the chat's library
+  (built with or without a Claude API key; `docs/design-system/` and the candidate pictures under
+  `art/raw/book/` are part of it): the book, the design system, the rules and the reports as
+  shelves and pages, one `##` section a page at `#book/<path>/<heading>`, at the newest open
+  session branch by default with what differs from `main` marked, and a search over sections.
+  David comments on a selection, a heading or a picture: a note goes with his next word or
+  becomes a task at once (`role:` of the file's owner, `agent:ready`); both shapes are in
+  `steering/README.md` and `src/server/bodies.ts`, and a note passes the record's public-repo
+  check. Candidates come from the shot tables in `art/jobs/book-<batch>.md`, parsed leniently
+  (a row it cannot read is counted, never an error). Every Book route needs a session; a path
+  with `..`, an absolute one, one outside the library or a commit the server did not read is
+  refused. It adds no variable and writes nothing to the repo.
 
 ## Environment notes
 

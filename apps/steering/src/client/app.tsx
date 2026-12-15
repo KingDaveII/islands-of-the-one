@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Build, MetaResponse } from '../shared/types';
 import { api } from './api';
+import { parseBookHash, type BookAddress } from '../shared/book';
 import { BoardTab } from './board';
+import { BookTab } from './book';
 import { CommentsTab } from './comments';
 import { CalendarTab, DAY_NAMES } from './calendar';
 import { NeedsTab } from './needs';
@@ -9,7 +11,7 @@ import { Lamp, Shard, toast, Toaster } from './ui';
 import { WorkTab } from './work';
 import { message, readStore, useLoad, when, writeStore } from './util';
 
-export type Tab = 'comments' | 'needs' | 'board' | 'calendar' | 'work';
+export type Tab = 'comments' | 'needs' | 'board' | 'calendar' | 'work' | 'book';
 
 export interface Route {
   tab: Tab;
@@ -18,12 +20,19 @@ export interface Route {
   ticket: number | null;
   /** `#/work/<session id>`: the session whose work to show. */
   session: string | null;
+  /** `#book/<path>/<heading slug>`: where the Book is open. */
+  book: BookAddress | null;
 }
 
-/** `#/comments`, `#/needs`, `#/board`, `#/board/123`, `#/calendar`, `#/work`, `#/work/<id>`. */
+/**
+ * `#/comments`, `#/needs`, `#/board`, `#/board/123`, `#/calendar`, `#/work`, `#/work/<id>`,
+ * and the Book's `#book/<path>/<heading slug>`.
+ */
 export function parseRoute(hash: string): Route {
   const [, tab = '', id = ''] = hash.replace(/^#/, '').split('/');
-  const route = { card: null, session: null, ticket: null };
+  const route = { card: null, session: null, ticket: null, book: null };
+  const book = parseBookHash(hash);
+  if (book !== null) return { ...route, tab: 'book', book };
   if (tab === 'calendar') return { ...route, tab };
   if (tab === 'needs') return { ...route, tab, ticket: /^\d+$/.test(id) ? Number(id) : null };
   // `#/nights`: the tab's name before the calendar.
@@ -115,6 +124,7 @@ export function App() {
     ['board', 'Board'],
     ['calendar', 'Calendar'],
     ['work', 'Work'],
+    ['book', 'Book'],
   ];
   const ahead = next.data?.next ?? null;
   const nextUp =
@@ -140,7 +150,7 @@ export function App() {
           {tabs.map(([id, name]) => (
             <a
               key={id}
-              href={`#/${id}`}
+              href={id === 'book' ? '#book' : `#/${id}`}
               class="key tab"
               aria-current={route.tab === id ? 'page' : undefined}
             >
@@ -211,6 +221,9 @@ export function App() {
         {route.tab === 'board' && <BoardTab shared={shared} card={route.card} />}
         {route.tab === 'calendar' && <CalendarTab shared={shared} />}
         {route.tab === 'work' && <WorkTab shared={shared} session={route.session} />}
+        {route.tab === 'book' && route.book !== null && (
+          <BookTab shared={shared} address={route.book} />
+        )}
       </main>
       <Toaster />
     </>

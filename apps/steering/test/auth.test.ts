@@ -268,6 +268,8 @@ for (const base of ['/', '/steer/']) {
         `POST ${base}api/login`,
       ]);
       expect(app.routes.length).toBeGreaterThan(20);
+      // No route of the Book is on the allow-list.
+      expect([...publicRoutes].some((route) => route.includes('api/book'))).toBe(false);
       // The routes this test knows must be in the table it walks.
       for (const known of [
         ...publicRoutes,
@@ -277,6 +279,17 @@ for (const base of ['/', '/steer/']) {
         `POST ${base}api/chat/:n/post`,
         `GET ${base}api/chat/picture`,
         `GET ${base}api/chat/source`,
+        // The Book: every one of its routes is guarded, pictures included.
+        `GET ${base}api/book/picture`,
+        `GET ${base}api/book/source`,
+        `GET ${base}api/book/shelves`,
+        `GET ${base}api/book/outline`,
+        `GET ${base}api/book/page`,
+        `GET ${base}api/book/search`,
+        `GET ${base}api/book/pictures`,
+        `GET ${base}api/book/batch`,
+        `POST ${base}api/book/check`,
+        `POST ${base}api/book/task`,
       ]) {
         expect(app.routes.map((r) => `${r.method} ${r.url}`)).toContain(known);
       }

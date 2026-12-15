@@ -11,6 +11,16 @@ import type {
   SourceView,
 } from '../shared/chat';
 import type {
+  BatchView,
+  BookNote,
+  OutlineResponse,
+  PageView,
+  PicturesResponse,
+  SearchResponse,
+  ShelvesResponse,
+} from '../shared/book';
+import type { Role } from '../shared/types';
+import type {
   ApiError,
   BoardResponse,
   BuildsResponse,
@@ -162,9 +172,32 @@ export const api = {
   chatPost: (n: number, text: string) => post<OkResponse>(`chat/${n}/post`, { text }),
   source: (s: SourceView) =>
     get<SourceSheet>(
-      `chat/source?ref=${s.ref}&path=${encodeURIComponent(s.path)}&heading=${encodeURIComponent(
+      `book/source?ref=${s.ref}&path=${encodeURIComponent(s.path)}&heading=${encodeURIComponent(
         s.heading.join(' → '),
       )}${s.line === null ? '' : `&line=${String(s.line)}`}`,
+    ),
+  bookShelves: (v: string) => get<ShelvesResponse>(`book/shelves?v=${v}`),
+  bookOutline: (v: string, path: string) =>
+    get<OutlineResponse>(`book/outline?v=${v}&path=${encodeURIComponent(path)}`),
+  bookPage: (v: string, path: string, slug: string | null) =>
+    get<PageView>(
+      `book/page?v=${v}&path=${encodeURIComponent(path)}${
+        slug === null ? '' : `&slug=${encodeURIComponent(slug)}`
+      }`,
+    ),
+  bookSearch: (v: string, q: string, shelves: readonly string[]) =>
+    get<SearchResponse>(
+      `book/search?v=${v}&q=${encodeURIComponent(q)}&shelves=${shelves.join(',')}`,
+    ),
+  bookPictures: (v: string) => get<PicturesResponse>(`book/pictures?v=${v}`),
+  bookBatch: (v: string, id: string) =>
+    get<BatchView>(`book/batch?v=${v}&id=${encodeURIComponent(id)}`),
+  /** Refused, with the reason, when a note holds what may not be public. */
+  bookCheck: (notes: BookNote[]) => post<OkResponse>('book/check', { notes }),
+  bookTask: (notes: BookNote[], role: Role, batch?: string) =>
+    post<CreatedResponse>(
+      'book/task',
+      batch === undefined ? { notes, role } : { notes, role, batch },
     ),
   refresh: () => post<OkResponse>('refresh'),
   logout: () => post<OkResponse>('logout'),

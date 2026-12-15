@@ -9,7 +9,9 @@ import {
   type Kind,
   type Scope,
 } from '../shared/types';
+import { KIND_WORDS } from '../shared/book';
 import { api } from './api';
+import { removeNotes, sourceLabel, useBasket, writeBasket } from './basket';
 import type { Shared } from './app';
 import { Lamp, toast, WritingLamps } from './ui';
 import { Html, message, readStore, Status, useLoad, when, writeStore } from './util';
@@ -73,6 +75,8 @@ export function CommentsTab({ shared }: { shared: Shared }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const remarks = useLoad(api.remarks, shared.version);
+  // Notes made in the Book tab: sent with this word, in one remark.
+  const basket = useBasket();
 
   // The draft stays in the browser until a send succeeds.
   const keep = (next: Draft) => {
@@ -90,7 +94,7 @@ export function CommentsTab({ shared }: { shared: Shared }) {
 
   async function send(e: Event) {
     e.preventDefault();
-    if (shared.build === null || draft.text.trim() === '') return;
+    if (shared.build === null || (draft.text.trim() === '' && basket.length === 0)) return;
     setSending(true);
     setError(null);
     try {
@@ -103,7 +107,9 @@ export function CommentsTab({ shared }: { shared: Shared }) {
         howBad: draft.howBad,
         scope: draft.scope,
         ...(where === '' ? {} : { where }),
+        ...(basket.length === 0 ? {} : { notes: basket }),
       });
+      writeBasket([]);
       toast(`Sent as #${res.number}. The next session reads it.`);
       keep(EMPTY);
       shared.changed();
@@ -118,6 +124,36 @@ export function CommentsTab({ shared }: { shared: Shared }) {
     <div class="split">
       <form class="tablet rim wide stack remark-form" onSubmit={(e) => void send(e)}>
         <h1>Leave word</h1>
+        {basket.length > 0 && (
+          <section class="basket stack" aria-label="From the book" data-basket={basket.length}>
+            <h2>From the book ({basket.length})</h2>
+            <ul class="list">
+              {basket.map((n) => (
+                <li key={n.id} class="basket-note" data-note={n.id}>
+                  <div class="stack">
+                    <p>
+                      {n.kind !== 'note' && <span class="state lit">{KIND_WORDS[n.kind]} </span>}
+                      {n.text}
+                    </p>
+                    <blockquote>{n.quote}</blockquote>
+                    <p class="muted">{sourceLabel(n)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    class="key"
+                    aria-label={`Remove the note on ${sourceLabel(n)}`}
+                    onClick={() => {
+                      removeNotes([n.id]);
+                    }}
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p class="muted">These go with your word, each with its quote and its source.</p>
+          </section>
+        )}
         <label for="word" class="muted">
           Write it all in one go. Start a part with “About the art,” and that part goes to art.
         </label>
@@ -219,7 +255,9 @@ export function CommentsTab({ shared }: { shared: Shared }) {
           <button
             type="submit"
             class="key go"
-            disabled={sending || shared.build === null || draft.text.trim() === ''}
+            disabled={
+              sending || shared.build === null || (draft.text.trim() === '' && basket.length === 0)
+            }
           >
             {sending ? 'Sending' : 'Send word'}
           </button>

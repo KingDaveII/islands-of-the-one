@@ -9,6 +9,7 @@ import { api } from './api';
 import type { Shared } from './app';
 import { CHECKS, Checks, useAction } from './parts';
 import { Lamp } from './ui';
+import { bookHash } from '../shared/book';
 import { Html, Status, useLoad, when } from './util';
 
 const list = (prs: { number: number }[]): string =>
@@ -245,6 +246,11 @@ function SessionCard({
       {pr.report?.html != null && (
         <details class="options report-in-pr" open={picked}>
           <summary>The report, docs/reports/{pr.report.name}</summary>
+          <p class="meta">
+            <a href={bookHash({ path: `docs/reports/${pr.report.name}` })} data-report-in-book>
+              Open in Book
+            </a>
+          </p>
           <Html html={pr.report.html} />
         </details>
       )}
@@ -276,14 +282,20 @@ function ReportCard({ r, open }: { r: ReportView; open: boolean }) {
     <article class="tablet stack report" data-session={session} data-report={r.name}>
       {r.html === null ? (
         <p class="meta">
-          <a href={r.url} target="_blank" rel="noopener noreferrer">
+          <a href={bookHash({ path: `docs/reports/${r.name}` })} data-report-in-book>
             docs/reports/{r.name}
+          </a>
+          <a href={r.url} target="_blank" rel="noopener noreferrer">
+            On GitHub
           </a>
         </p>
       ) : (
         <details class="options" open={open}>
           <summary>docs/reports/{r.name}</summary>
           <p class="meta">
+            <a href={bookHash({ path: `docs/reports/${r.name}` })} data-report-in-book>
+              Open in Book
+            </a>
             <a href={r.url} target="_blank" rel="noopener noreferrer">
               On GitHub
             </a>

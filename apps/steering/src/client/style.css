@@ -1536,3 +1536,345 @@ a.card:focus-visible {
     margin-left: 16px;
   }
 }
+
+/* --- the Book tab ------------------------------------------------------------------------- */
+
+/*
+ * Three columns on a wide window: the shelf, the page, the margin. Below 1100 px the shelf and
+ * the margin are sheets over the page, opened from the bar. Nothing fades: sheets step in.
+ */
+.book {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.book-bar {
+  flex-wrap: wrap;
+}
+.book-bar input[type='search'] {
+  flex: 1 1 240px;
+  width: auto;
+  min-width: 0;
+}
+.book-bar select {
+  flex: 0 1 280px;
+  min-width: 0;
+}
+.narrow-only {
+  display: none;
+}
+.book-cols {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr) 432px;
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+}
+.book-shelf,
+.book-margin {
+  position: sticky;
+  top: 16px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  min-width: 0;
+}
+.book-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 14px 12px 12px 14px;
+}
+.book-margin {
+  padding: 0 2px 4px 0;
+}
+.book-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.shelf h2 {
+  color: var(--spark-glow);
+}
+.files,
+.outline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.files > li {
+  margin-top: 4px;
+}
+.files a,
+.outline a {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-height: 24px;
+  color: var(--ui-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.files a:hover,
+.outline a:hover {
+  color: var(--spark-glow);
+}
+.files a[aria-current],
+.outline a[aria-current] {
+  color: var(--spark-amber);
+}
+.outline {
+  margin: 2px 0 8px;
+  border-left: 2px solid var(--ui-bevel);
+}
+.outline li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding-left: 8px;
+}
+.outline .lv3 {
+  padding-left: 20px;
+}
+.outline .lv4 {
+  padding-left: 32px;
+}
+.outline .lv5 {
+  padding-left: 44px;
+}
+.outline .lv3 a,
+.outline .lv4 a,
+.outline .lv5 a {
+  color: var(--ui-ink-muted);
+}
+.outline .lv3 a[aria-current] {
+  color: var(--spark-amber);
+}
+.outline .more {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid var(--ui-bevel);
+  border-radius: 0;
+  font: 16px/16px var(--label);
+  background: var(--ui-outline);
+  color: var(--ui-ink);
+  cursor: pointer;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.changed-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 2px solid var(--spark-ember);
+}
+/* Long text: the body face at 60 to 75 characters a line; tables and code scroll in their box. */
+.book-text {
+  position: relative;
+  min-width: 0;
+}
+.book-text .md {
+  gap: 12px;
+}
+.book-text .md > p,
+.book-text .md > ul,
+.book-text .md > ol,
+.book-text .md > blockquote,
+.book-text .md > h1,
+.book-text .md > h2,
+.book-text .md > h3,
+.book-text .md > h4,
+.book-text .md > h5,
+.book-text .md > h6 {
+  max-width: 512px;
+}
+.book-text .md h2 {
+  font: 24px/32px var(--label);
+}
+.book-text .md img {
+  display: block;
+  max-width: none;
+  margin: 4px 0;
+  border: 6px solid var(--hollow-light);
+  outline: 2px solid var(--ui-outline);
+  cursor: pointer;
+}
+.book-text .md p:has(> img) {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 2px;
+}
+.book-text .md [data-at] {
+  box-shadow:
+    -8px 0 0 var(--ui-panel),
+    -10px 0 0 var(--spark-amber);
+}
+.book-text mark,
+.results mark {
+  background: var(--spark-glow);
+  color: var(--ui-ink-on-glow);
+}
+/* The key that opens a note: beside each heading and picture, out of the text's selection. */
+.note-key {
+  margin-left: 8px;
+  padding: 0 6px;
+  border: 2px solid var(--ui-bevel);
+  border-radius: 0;
+  font: 16px/20px var(--text);
+  vertical-align: middle;
+  background: var(--ui-outline);
+  color: var(--ui-ink-muted);
+  cursor: pointer;
+  user-select: none;
+}
+.note-key:hover,
+.note-key:focus-visible {
+  color: var(--spark-glow);
+  border-color: var(--ui-rim);
+}
+.select-key {
+  position: absolute;
+  z-index: 2;
+}
+.note-box textarea {
+  height: 144px;
+}
+.note-box blockquote,
+.basket blockquote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--ui-rim);
+  color: var(--ui-ink-muted);
+  overflow-wrap: anywhere;
+}
+.basket {
+  padding: 12px;
+  border: 2px solid var(--ui-bevel);
+}
+.basket-note {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.basket-note > .stack {
+  gap: 4px;
+  min-width: 0;
+}
+.results .hit-link {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 8px;
+  border-left: 2px solid var(--ui-bevel);
+  color: var(--ui-ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.results .hit-link:hover,
+.results .hit-link:focus-visible {
+  border-color: var(--ui-rim);
+  color: var(--ui-ink);
+}
+.thumbs,
+.side-by-side {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-start;
+}
+.thumbs .frame,
+.side-by-side .frame {
+  width: auto;
+  max-width: 100%;
+}
+.thumb {
+  color: var(--ui-ink);
+  text-decoration: none;
+}
+.thumb-name {
+  max-width: 160px;
+  overflow-wrap: anywhere;
+}
+.candidate figcaption,
+.frame figcaption {
+  overflow-wrap: anywhere;
+}
+.candidate .state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+}
+.candidate .verdict {
+  display: block;
+}
+.shot {
+  padding-top: 12px;
+  border-top: 2px solid var(--ui-bevel);
+}
+.none-right {
+  align-items: flex-end;
+}
+.none-right .field {
+  flex: 1 1 240px;
+}
+.swatches {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  gap: 8px;
+}
+.swatches li {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  column-gap: 8px;
+  align-items: center;
+}
+.swatches svg {
+  grid-row: span 2;
+  width: 32px;
+  height: 32px;
+  border: 2px solid var(--ui-outline);
+}
+
+@media (max-width: 1099px) {
+  .book-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .narrow-only {
+    display: inline-flex;
+  }
+  .book-shelf,
+  .book-margin {
+    display: none;
+    position: fixed;
+    z-index: 4;
+    top: 16px;
+    bottom: 16px;
+    max-height: none;
+    width: min(440px, calc(100% - 32px));
+  }
+  .book-shelf {
+    left: 16px;
+  }
+  .book-margin {
+    right: 16px;
+    padding: 12px;
+    background: var(--ui-outline);
+  }
+  .book-shelf.open,
+  .book-margin.open {
+    display: flex;
+  }
+}

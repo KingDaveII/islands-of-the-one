@@ -29,7 +29,7 @@ import type {
   TicketView,
   WorkResponse,
 } from '../shared/types.js';
-import { parseRemark, parseTicket } from './bodies.js';
+import { parseRemark, parseSections, parseTicket } from './bodies.js';
 import { combineRuns, type Comment, type GitHub, type Issue, type Pull } from './github.js';
 import { pendingOf } from './pending.js';
 import type { PixelLab } from './pixellab.js';
@@ -150,7 +150,7 @@ export async function remarks(gh: GitHub): Promise<RemarkView[]> {
       url: issue.url,
       createdAt: issue.createdAt,
       build: r.build,
-      textHtml: renderComment(r.remark === '' ? issue.body : r.remark),
+      textHtml: renderComment(parseSections(issue.body).get('Remark') || issue.body),
       areas: r.areas,
       where: r.where,
       read,

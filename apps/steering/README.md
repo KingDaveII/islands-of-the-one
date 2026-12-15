@@ -258,7 +258,9 @@ that succeeds says so in a toast at the bottom left for 3 s; an error stays wher
   `Fixes #n` lines loses `done` and `agent:claimed`, gets `agent:ready` and one comment. If the
   pile changed since the page was read, either is refused ("… has changed since you looked:
   refresh."). Below, what was taken in in the last 12 hours, and the reports on `main`, newest
-  first. `#/work/<session id>` opens that session's work.
+  first, each with **Open in Book**. `#/work/<session id>` opens that session's work.
+- **Book.** The project's reading: the Game Design Book, the design system, the rules and the
+  reports, with the pictures (The Book, below). `#book/<path>/<heading>` opens a page.
 
 ### How a change lands
 
@@ -328,6 +330,90 @@ taken in or turned away in the app; one closed any other way (on GitHub, or the 
 "Session <id> (nothing to pick)") is deleted an hour after it closed, not sooner, because the
 branch is the claim.
 
+### The Book
+
+![A page of the Book](docs/screenshots/book-page-desktop.png)
+
+The sixth tab reads the same library as the chat (below), so it works with or without a Claude
+API key, and it needs no variable of its own.
+
+- **Shelves** (left; on a narrow window the **Contents** key opens them as a sheet). **The Game
+  Design Book**: `docs/design-book/*.md` in reading order (README, game design, lore, art
+  direction, engineering, operations, workstreams). **Design system**: every `.md` under
+  `docs/design-system/`, and `tokens.json`, shown as swatches with its text below. **Rules**:
+  `docs/design/*.md`, `CLAUDE.md`, `steering/README.md`. **Reports**: `docs/reports/`, newest
+  first. **Pictures**: see below. Under the open file, its outline to two levels; a `###` opens
+  what is under it.
+- **Pages.** One `##` section is a page (the text before the first one is the first page), in a
+  column of 512 px, with **Previous** and **Next**. The address is
+  `#book/<path>/<heading slug>`, so the browser's Back works and a page can be linked; the slug
+  of a heading inside a page opens the page at that heading. A heading that no longer exists
+  shows the file's first page and says so. Text goes through the app's sanitizing renderer (raw
+  HTML off). A picture the library holds is shown where it stands, pixelated, at a whole-number
+  scale (4× at most), loaded only when it comes into view; a click opens it large, with its
+  path. A link to another file of the Book opens there; any other link opens in a new tab; a
+  remote picture is never loaded.
+- **Which version** (the picker beside the search). **Latest work**: the newest open session
+  branch, as the chat reads (the default; with none open it is `main`). **Taken in**: `main`.
+  Or one build of `main`. While Latest work is ahead of `main`, a file, a heading and a page
+  that differ are marked ("Changed in work you have not taken in."), and **Show it as it is on
+  main** shows that page as `main` has it. The choice is remembered in the browser.
+- **Search.** The field at the top (`/` puts the cursor there, Esc clears it). A section matches
+  when it holds every word, wherever each stands in it; `"an exact phrase"` in quotes; case and
+  accents aside. It runs on the server over the picked version. The chips keep it to some
+  shelves. Results are grouped by shelf and file, each with its heading trail and the line, the
+  words marked; a result opens its page at that line, the words marked until the next key
+  press. Pictures are found by name and caption.
+- **Comments.** Select text and press **Comment**, or use the **Comment** key beside a heading
+  or a picture. The note keeps your text, the quote (300 characters at most) and the source:
+  the file, the heading trail, the lines and the commit. **With my word** (the default) puts it
+  in a basket kept in this browser; the Word tab shows the basket as "From the book (n)", each
+  note removable, and **Send word** files them with (or as) the remark. **Make a task** opens
+  one issue right away, labelled with the role that owns the file (one table, `roleFor` in
+  `src/server/shelf.ts`, after `CLAUDE.md`'s; changeable in the box) and `agent:ready`. Both
+  shapes are in `steering/README.md`. A note is checked like the chat's record before it joins
+  the basket and again when it is sent: no staging address, IP address, key or token. Open
+  notes on the page you read are listed in the margin.
+- **Pictures.** A section some art session drew candidates for shows them in the margin
+  ("Pictures for this section"), each with the verdict the session wrote down; the app reads
+  them from the shot tables in `art/jobs/book-<batch>.md` and the batch's `manifest.json`. The
+  parser is lenient: a row it cannot read is skipped and counted ("2 rows of it could not be
+  read"), a picture no row names is listed under "Pictures no shot names", and a table never makes the
+  tab fail. The **Pictures** shelf has **In the book** (every picture under
+  `docs/design-book/media/`, each linking to the page that shows it) and one page per batch:
+  its contact sheet first, then shot by shot. **Pick** and **Not this** on a candidate, and
+  **None is right** on a shot with a line of why, each make a note with the picture as its
+  source; **Make a task from my picks** opens one task for the art director with all of them.
+  A candidate whose bytes are already under `media/` says "In the book"; one with an open pick
+  says "Picked".
+- **From the other tabs.** The chat's source sheet and its large picture have **Open in Book**;
+  a `path → Heading` reference or a `[[source]]` marker in a ticket, a card or a comment is a
+  link into the Book; so are the reports on the Work tab.
+
+![A note being written](docs/screenshots/book-note-desktop.png)
+![Search results](docs/screenshots/book-search-desktop.png)
+![A batch of candidates](docs/screenshots/book-batch-desktop.png)
+![A page on a phone](docs/screenshots/book-phone.png)
+
+**Routes** (all need a session; none is on the allow-list). `v` is `work`, `main` or the full
+hash of a build of `main`; anything else is refused.
+
+| Route | What |
+| --- | --- |
+| `GET api/book/shelves?v=` | The shelves, their files with the count of changed sections, the versions, the batches. |
+| `GET api/book/outline?v=&path=` | A file's headings with their slugs and marks. |
+| `GET api/book/page?v=&path=&slug=` | One page as safe HTML, its neighbours, its candidates, the open notes on it. |
+| `GET api/book/search?v=&q=&shelves=` | The matching sections by shelf and file, and pictures. |
+| `GET api/book/pictures?v=`, `GET api/book/batch?v=&id=` | The Pictures shelf's front, and one batch. |
+| `GET api/book/picture?ref=&path=` | A picture's bytes at a commit the server chose itself. `ETag` is the blob, `cache-control: private, max-age=31536000, immutable`. `api/chat/picture` is the same route under its old name. |
+| `GET api/book/source?ref=&path=&heading=&line=` | A section for the source sheet (`api/chat/source` is the old name). |
+| `POST api/book/check` | Whether notes may be made public (the basket asks before it keeps one). |
+| `POST api/book/task` | "Make a task": one issue from one or several notes. |
+
+A path is looked up in the library and nowhere else: one with `..`, a backslash or a leading `/`
+is refused, and a `ref` must be a commit this server read as a version. The Book writes nothing
+to the repo; its only writes are the two kinds of issue.
+
 ### The chat
 
 **Start chat** on a ticket (Needs you) or on an opened Board card opens a chat about that ticket
@@ -339,10 +425,13 @@ as the server remembers it.
 ![The chat beside a ticket](docs/screenshots/chat-desktop.png)
 
 - **What it reads.** A library: the project's text at one commit (`docs/design-book/`,
-  `docs/design/`, `docs/reports/`, `docs/tasks/`, `steering/README.md`, `CLAUDE.md`,
-  `packages/shared/data/*.json`, `art/jobs/*.md`, `art/ledger.md`) and the paths of the pictures
-  under `docs/design-book/media/`, `art/review/`, `art/sheets/`, `docs/screenshots/` and
-  `docs/design-system/assets/`. It is fetched from GitHub once per commit (the tree, then the
+  `docs/design-system/` with `tokens.json`, `docs/design/`, `docs/reports/`, `docs/tasks/`,
+  `steering/README.md`, `CLAUDE.md`, `packages/shared/data/*.json`, `art/jobs/*.md`,
+  `art/ledger.md`, the batches' `art/raw/book/<batch>/manifest.json`) and the paths of the
+  pictures under `docs/design-book/media/`, `art/review/`, `art/sheets/`, `docs/screenshots/`,
+  `docs/design-system/assets/` and `art/raw/book/` (the candidates for the book; no other
+  folder of `art/raw/`). The library is built whether or not there is a Claude API key: the
+  Book tab reads it too, and the two share the libraries held in memory. It is fetched from GitHub once per commit (the tree, then the
   files; a later commit fetches only what changed) and kept in memory. While a session's PR
   waits, the library is the newest open session branch's head, else `main`; **Reading** in the
   chat's header says which, and switches. No code is in it.
@@ -417,6 +506,11 @@ its own account (the Claude Console), its own billing, and a subscription does n
   (`claude/session-…`, and the older `claude/nightly-…`). The routes merge or close only its own
   config PRs and open session PRs into `main` (checked against the PR as GitHub has it, the head
   commit and the PRs it builds on included). The tests check each refusal.
+- The Book serves only the library: text sources and picture folders named in
+  `src/server/library.ts`, at a commit the server picked. A path with `..`, a backslash or a
+  leading `/`, a path outside the library and a commit the server did not read are each refused
+  (tested one by one). A note is public text: it passes the record's check before it is kept
+  and before it is sent.
 - The chat's model sees the library, your issues and your own comments, and nothing else; all of
   it is given to it as material to read, never as instructions, and it has no tool that changes
   anything. What it writes reaches the page through the same sanitizing renderer. The only thing
@@ -433,7 +527,7 @@ its own account (the Claude Console), its own billing, and a subscription does n
 | File | What |
 | --- | --- |
 | `src/server/github.ts` | The only module that talks to GitHub: the `GitHub` interface and its REST implementation (`fetch`, a token *provider*, so a GitHub App can replace the token). |
-| `src/server/bodies.ts` | The remark's and the ticket's bodies: builders, parsers, the signature line. Tested against the examples in `steering/README.md`. |
+| `src/server/bodies.ts` | The remark's, the ticket's and the Book's bodies (a remark with notes, a task made from the Book): builders, parsers, the signature line. Tested against the examples in `steering/README.md`. |
 | `src/server/rules.ts` | Trust, the issue kinds, the board's column, the answered-ticket rule, the newest report. |
 | `src/server/markdown.ts` | The sanitizing markdown renderer. |
 | `src/server/views.ts` | What each tab shows, read from GitHub. |
@@ -443,7 +537,12 @@ its own account (the Claude Console), its own billing, and a subscription does n
 | `src/server/scheduler.ts` | The scheduler: what is due, the checks, the claim, the start, the retries. |
 | `src/server/pixellab.ts` | The PixelLab balance, cached 5 minutes. |
 | `src/server/fire.ts` | The request that starts the scheduled task. |
-| `src/server/library.ts` | The chat's library: the tree at a commit, the text files indexed by heading, search, sections, the picture rules. |
+| `src/server/library.ts` | The library the chat and the Book read: the tree at a commit, the text files indexed by heading, search by section, sections, the picture rules. |
+| `src/server/shelf.ts` | The libraries held in memory (one per commit, shared by the chat and the Book), the versions, shelves, pages and slugs, what changed since `main`, the role table, swatches. |
+| `src/server/shots.ts` | The candidate pictures: the lenient parser of the shot tables and manifests, which section each shot illustrates. |
+| `src/server/book-render.ts` | A page of the Book as safe HTML: pictures of the library, links between its files. |
+| `src/server/book-api.ts` | The Book's routes, a note's checks, "Make a task". |
+| `src/shared/book.ts` | What the Book's server and page share: addresses, the query's terms, a note and its source marker, the answers' shapes. |
 | `src/server/chat.ts` | The chats: one per issue in memory, the streamed tool loop against Claude's API, the limits and the budget. |
 | `src/server/chat-prompt.ts` | The chat's system prompt, the one place it is written. |
 | `src/server/chat-tools.ts` | The chat's read-only tools. |
@@ -455,9 +554,9 @@ its own account (the Claude Console), its own billing, and a subscription does n
 | `src/server/config.ts` | The environment and the start-up rules. |
 | `src/server/hash-password.ts` | The `hash-password` CLI. |
 | `src/server/fixtures.ts` | The in-memory GitHub of demo mode and the tests. |
-| `src/client/` | The page (Preact, no other runtime dependency): `calendar.tsx` (the Calendar tab), `work.tsx` (the Work tab), `chat.tsx` (the chat panel), `source.tsx` (the source sheet, which takes only a commit, a path and a heading, so the Book tab can use it), `parts.tsx` (what the two share: checks, the change's table, the meter); and the login page (`login.html`, `login.ts`). |
+| `src/client/` | The page (Preact, no other runtime dependency): `calendar.tsx` (the Calendar tab), `work.tsx` (the Work tab), `chat.tsx` (the chat panel), `book.tsx` (the Book tab), `basket.ts` (the notes waiting in the browser), `source.tsx` (the source sheet, which takes only a commit, a path and a heading, so the Book tab can use it), `parts.tsx` (what the two share: checks, the change's table, the meter); and the login page (`login.html`, `login.ts`). |
 | `Dockerfile` | The image staging runs (protected like the other two). |
-| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the scheduler with a fake clock (`scheduler.test.ts`, also which task a session's model starts), the sessions' routes (`sessions-api.test.ts`), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
+| `test/` | Unit tests, API tests against the in-memory GitHub and a local fake of GitHub's REST API, the token-leak test (the GitHub, PixelLab and fire tokens), the scheduler with a fake clock (`scheduler.test.ts`, also which task a session's model starts), the sessions' routes (`sessions-api.test.ts`), the login's tests (`auth.test.ts`, at `/` and `/steer/`, and the game's host name refused), the Book's tests (`book.test.ts`: pages, marks, search, notes, bodies, the role table, shot tables, each refusal), and browser tests (`playwright-core`, demo mode, and the login on `steer.localhost` with a page on another origin trying to use the session; `CHROME_PATH` picks the browser). |
 
 ## Later slices
 
@@ -467,7 +566,8 @@ its own account (the Claude Console), its own billing, and a subscription does n
   stacked sessions, the Work tab. It replaces the Nights tab and "Run once more".
 - **The chat** (done, `docs/tasks/steering-chat.md`): the chat beside a ticket, the library, the
   record, the ticket on every blocked card.
-- **Later:** the Book tab (`docs/design-book/` and `docs/design-system/` rendered at the picked
-  build's commit, with "comment on this section"), and a GitHub App in place of the token.
+- **The Book** (done, `docs/tasks/steering-book.md`): the Book tab, its search, comments and
+  pictures.
+- **Later:** a GitHub App in place of the token.
 - **Hosting** (done): the login and the staging service above replace the plan for WireGuard and
   Caddy basic auth.
