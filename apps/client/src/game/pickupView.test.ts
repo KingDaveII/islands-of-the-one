@@ -1,0 +1,156 @@
+import { ApiErrorCode, INTERACTABLES, OPTIONAL_SPRITE_SHEETS, pickupBareSheetName, pickupSheetName, type PickupTakeResponse } from '@iot/shared';
+import { describe, expect, it } from 'vitest';
+import type { ApiResult } from '../api.js';
+import type { Interactable } from './interact.js';
+import { interactables } from './interact.js';
+import { AnswerLine, PickupWorld, placedPickups, promptable, takeFloat, takeOutcome, tipNow } from './pickupView.js';
+
+const SHELL: Interactable = { id: 'glowing-shell', type: 'pickup', x: 1000, y: 2000, label: 'TAKE', tooltip: 'A shell.' };
+const TRACE: Interactable = { id: 'a-trace', type: 'inspect', x: 5000, y: 2000, label: 'LOOK', tooltip: 'A trace.' };
+
+const inventory = { pack: [], store: [], purse: [], rack: [], slots: [null, null] } as unknown as PickupTakeResponse['inventory'];
+const granted = (gone = true): ApiResult<PickupTakeResponse> => ({
+  ok: true,
+  value: { pickupId: 'glowing-shell', itemId: 'glowing-shell', quantity: 1, gone, inventory },
+});
+const refused = (error: ApiErrorCode | 'unreachable', message = '', status = 409): ApiResult<PickupTakeResponse> => ({ ok: false, status, error, message });
+
+describe('a placed Pickup in a run (#377)', () => {
+  it('shows nothing of a pickup until the server has said what is gone: no thing, no bare cell, no prompt', () => {
+    const world = new PickupWorld();
+    expect(world.known).toBe(false);
+    expect(placedPickups([SHELL, TRACE], world)).toEqual([]);
+    // Another type of thing is not a pickup: its prompt never waited for the server.
+    expect(promptable([SHELL, TRACE], world)).toEqual([TRACE]);
+    expect(world.begin('glowing-shell')).toBe(false);
+  });
+
+  it('stands with its prompt while it is in the Kindled\'s world, and is its bare cell without a prompt once gone', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    expect(placedPickups([SHELL, TRACE], world)).toEqual([{ id: 'glowing-shell', x: 1000, y: 2000, look: 'standing' }]);
+    expect(promptable([SHELL, TRACE], world)).toEqual([SHELL, TRACE]);
+
+    const second = new PickupWorld();
+    second.setGone(['glowing-shell']);
+    expect(placedPickups([SHELL], second)).toEqual([{ id: 'glowing-shell', x: 1000, y: 2000, look: 'bare' }]);
+    expect(promptable([SHELL], second)).toEqual([]);
+    expect(second.begin('glowing-shell')).toBe(false);
+  });
+
+  it('a granted Take leaves the bare cell at once and floats +1 GLOWING SHELL, the item\'s name from items.json', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    expect(world.begin('glowing-shell')).toBe(true);
+    // One Take at a time: a second press before the answer sends nothing.
+    expect(world.begin('glowing-shell')).toBe(false);
+    expect(world.answer('glowing-shell', granted())).toEqual({ kind: 'taken', float: '+1 GLOWING SHELL', gone: true });
+    expect(world.look('glowing-shell')).toBe('bare');
+    expect(takeFloat('glowing-shell', 1)).toBe('+1 GLOWING SHELL');
+    expect(takeFloat('no-such-thing', 2)).toBe('+2 NO SUCH THING');
+  });
+
+  it('a share of a pool that is not empty leaves the thing standing, and it can be pressed again', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    world.begin('glowing-shell');
+    expect(world.answer('glowing-shell', granted(false))).toMatchObject({ kind: 'taken', gone: false });
+    expect(world.look('glowing-shell')).toBe('standing');
+    expect(world.begin('glowing-shell')).toBe(true);
+  });
+
+  it('a full pack answers with the server\'s line on every refused press; the thing stands and the prompt stays', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    for (let press = 0; press < 3; press++) {
+      expect(world.begin('glowing-shell')).toBe(true);
+      expect(world.answer('glowing-shell', refused(ApiErrorCode.PackFull, 'Your pack is full.'))).toEqual({ kind: 'full', line: 'Your pack is full.' });
+      expect(world.look('glowing-shell')).toBe('standing');
+      expect(promptable([SHELL], world)).toEqual([SHELL]);
+    }
+    // The line is LORE's, from interactables.json, when the answer carries none; a stack-limit refusal shows the same one.
+    expect(INTERACTABLES.packFull?.text).toBe('Your pack is full.');
+    expect(takeOutcome(refused(ApiErrorCode.PackFull))).toEqual({ kind: 'full', line: 'Your pack is full.' });
+    expect(takeOutcome(refused(ApiErrorCode.StackLimit, 'Too many.'))).toEqual({ kind: 'full', line: 'Your pack is full.' });
+  });
+
+  it('a spent claim leaves the bare cell quietly; a thing that is not here goes without one', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    world.begin('glowing-shell');
+    expect(world.answer('glowing-shell', refused(ApiErrorCode.AlreadyTaken))).toEqual({ kind: 'gone' });
+    expect(world.look('glowing-shell')).toBe('bare');
+
+    const other = new PickupWorld();
+    other.setGone([]);
+    other.begin('glowing-shell');
+    expect(other.answer('glowing-shell', refused(ApiErrorCode.NoPickup, '', 404))).toEqual({ kind: 'absent' });
+    expect(other.look('glowing-shell')).toBeNull();
+    expect(placedPickups([SHELL], other)).toEqual([]);
+    expect(promptable([SHELL], other)).toEqual([]);
+  });
+
+  it('anything else (the rate limit, no answer, a session that ended) leaves it standing, to be pressed again', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    for (const error of [ApiErrorCode.RateLimited, 'unreachable', ApiErrorCode.NotSignedIn] as const) {
+      expect(world.begin('glowing-shell')).toBe(true);
+      expect(world.answer('glowing-shell', refused(error, 'x', 0))).toEqual({ kind: 'stands' });
+      expect(world.look('glowing-shell')).toBe('standing');
+    }
+  });
+
+  it('a Take answered before the gone list stays gone when the list arrives', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    world.begin('glowing-shell');
+    world.answer('glowing-shell', granted());
+    world.setGone([]);
+    expect(world.look('glowing-shell')).toBe('bare');
+  });
+});
+
+describe('the answer line of a refused Take', () => {
+  it('holds, then goes in one step; the same line again starts its hold afresh, and a new one replaces it (never two)', () => {
+    const line = new AnswerLine(3000);
+    expect(line.current).toBeNull();
+    line.show('Your pack is full.', 10, 20);
+    line.update(2900);
+    expect(line.current).toMatchObject({ text: 'Your pack is full.', x: 10, y: 20 });
+    line.show('Your pack is full.', 10, 20);
+    line.update(2900);
+    expect(line.current?.text).toBe('Your pack is full.');
+    line.show('Another line.', 30, 40);
+    expect(line.current).toMatchObject({ text: 'Another line.', x: 30, y: 40 });
+    line.update(3000);
+    expect(line.current).toBeNull();
+    line.show('Your pack is full.', 10, 20);
+    line.clear();
+    expect(line.current).toBeNull();
+  });
+
+  it('takes the tooltip\'s place over the thing while it holds, and shows on after the player steps out of reach', () => {
+    const line = new AnswerLine(3000);
+    expect(tipNow(null, line)).toBeNull();
+    expect(tipNow(SHELL, line)).toEqual({ kind: 'tooltip', text: 'A shell.', x: 1000, y: 2000 });
+    line.show('Your pack is full.', SHELL.x, SHELL.y);
+    expect(tipNow(SHELL, line)).toEqual({ kind: 'answer', text: 'Your pack is full.', x: 1000, y: 2000 });
+    expect(tipNow(null, line)).toEqual({ kind: 'answer', text: 'Your pack is full.', x: 1000, y: 2000 });
+    line.update(3000);
+    expect(tipNow(SHELL, line)?.kind).toBe('tooltip');
+  });
+});
+
+describe('the shipped pickups', () => {
+  it('each has its two sheets among the optional sheets the client loads (prop-<id>, prop-<id>-bare)', () => {
+    const pickups = INTERACTABLES.definitions.filter((d) => d.type === 'pickup');
+    expect(pickups.map((d) => d.id)).toContain('glowing-shell');
+    for (const def of pickups) {
+      expect(OPTIONAL_SPRITE_SHEETS, def.id).toContain(pickupSheetName(def.id));
+      expect(OPTIONAL_SPRITE_SHEETS, def.id).toContain(pickupBareSheetName(def.id));
+    }
+    expect(pickupSheetName('glowing-shell')).toBe('prop-glowing-shell');
+    expect(pickupBareSheetName('glowing-shell')).toBe('prop-glowing-shell-bare');
+    expect(interactables('Shell Gallery').map((t) => t.id)).toEqual(['glowing-shell']);
+  });
+});

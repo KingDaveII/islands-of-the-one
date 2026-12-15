@@ -32,10 +32,10 @@ import { createPickups, pickupPoolRef, pickupRef, placedIn, poolLimit } from '..
  * claim in the same transaction; a second Take, a full pack, a pickup that
  * is not where the Kindled is and a malformed or unknown id change nothing.
  *
- * The shipped interactables.json places nothing yet, so the definitions here
- * are fixtures, checked by the shipped validator against the shipped items
- * and rooms. They give items that exist today; the Glowing Shell's own rows
- * wait for its icon (packages/shared/test/fixtures/glowing-shell.json).
+ * The definitions here are fixtures, checked by the shipped validator against
+ * the shipped items and rooms, so every claim and refusal has a case. The
+ * shipped interactables.json has one thing, the Glowing Shell (#376); the
+ * last test takes it through the same path.
  */
 const HOST = 'game.test';
 const ORIGIN = `https://${HOST}`;
@@ -375,10 +375,33 @@ describe('the pickups module', () => {
     expect(placedIn(def('unplaced-find'), null, DATA)).toBe(false);
   });
 
-  it('with the shipped interactables.json nothing can be taken yet: it places nothing', async () => {
+  it('the shipped interactables.json: the Glowing Shell is taken once per Kindled, in a run that has the Shell Gallery (#376)', async () => {
     const shipped = createPickups(handle.db, inv);
-    const { kindledId } = await player();
-    expect(await shipped.take(kindledId, 'glowing-shell', NOW)).toMatchObject({ ok: false, error: 'no-pickup' });
+    // No run, or a run without the room it stands in: nothing.
+    const home = await player(false);
+    expect(await shipped.take(home.kindledId, 'glowing-shell', NOW)).toMatchObject({ ok: false, error: 'no-pickup' });
+    const away = await player(['Crossing']);
+    expect(await shipped.take(away.kindledId, 'glowing-shell', NOW)).toMatchObject({ ok: false, error: 'no-pickup' });
+    expect(await pickupRows(away.kindledId)).toEqual([]);
+
+    const { cookie, kindledId } = await player();
     expect(await shipped.gone(kindledId)).toEqual({ gone: [] });
+    const first = await shipped.take(kindledId, 'glowing-shell', NOW);
+    expect(first).toMatchObject({ ok: true, value: { pickupId: 'glowing-shell', itemId: 'glowing-shell', quantity: 1, gone: true } });
+    // One Shell, in the pack (a lore item takes one slot), through the ledger, with its claim.
+    expect((await inventoryOf(cookie)).pack).toEqual([{ itemId: 'glowing-shell', quantity: 1 }]);
+    expect(await pickupRows(kindledId)).toMatchObject([
+      { itemId: 'glowing-shell', place: 'pack', delta: 1, balanceAfter: 1, ref: pickupRef('glowing-shell', kindledId) },
+    ]);
+    expect(await claimsOf(kindledId)).toMatchObject([{ pickupId: 'glowing-shell' }]);
+    expect(await shipped.gone(kindledId)).toEqual({ gone: ['glowing-shell'] });
+    // Never a second, in this run or the next.
+    expect(await shipped.take(kindledId, 'glowing-shell', NOW)).toMatchObject({ ok: false, error: 'already-taken' });
+    await startRun(cookie);
+    expect(await shipped.take(kindledId, 'glowing-shell', NOW)).toMatchObject({ ok: false, error: 'already-taken' });
+    expect(await pickupRows(kindledId)).toHaveLength(1);
+    // Another Kindled takes their own.
+    const other = await player();
+    expect(await shipped.take(other.kindledId, 'glowing-shell', NOW)).toMatchObject({ ok: true, value: { gone: true } });
   });
 });

@@ -41,11 +41,37 @@ function fixture(): InteractablesData {
 }
 
 describe('the interact prompt', () => {
-  it('has nothing to prompt for in the shipped rooms yet: no placement is shipped, and chests open on contact and are never interactables', () => {
+  it('prompts for the one shipped thing, the Glowing Shell on its stand-in cell in the Shell Gallery (#376); chests open on contact and are never interactables', () => {
     const s = state();
     expect(s.chests.length).toBeGreaterThan(0);
-    for (const template of roomTemplates) expect(interactables(template.name), template.name).toEqual([]);
-    expect(promptTarget(s, 1000 * SUB, interactables(roomTemplates[s.room.template]?.name ?? ''))).toBeNull();
+    const cell = (n: number): number => (n * TILE_SIZE_PX + TILE_SIZE_PX / 2) * SUB;
+    for (const template of roomTemplates) {
+      const things = interactables(template.name);
+      if (template.name !== 'Shell Gallery') expect(things, template.name).toEqual([]);
+      else
+        expect(things).toEqual([
+          {
+            id: 'glowing-shell',
+            type: 'pickup',
+            x: cell(16),
+            y: cell(6),
+            label: 'TAKE',
+            tooltip: 'Glowing Shell: A shell that is all light and no hunger. Slow to anger. The Wet House pays double for one unbroken.',
+          },
+        ]);
+    }
+    // In the Shell Gallery: out of the prompt's range from the start, nine tiles south; TAKE beside it, in Calm only.
+    const gallery = roomTemplates.filter((t) => t.name === 'Shell Gallery');
+    const g = state(gallery);
+    const range = defaultTuning.juice.promptRangePx * SUB;
+    const things = interactables('Shell Gallery');
+    expect(g.context).toBe('calm');
+    expect(promptTarget(g, range, things)).toBeNull();
+    g.player.x = cell(16);
+    g.player.y = cell(7);
+    expect(promptTarget(g, range, things)?.label).toBe('TAKE');
+    g.context = 'combat';
+    expect(promptTarget(g, range, things)).toBeNull();
   });
 
   it('shows the nearest interactable in reach in Calm only', () => {

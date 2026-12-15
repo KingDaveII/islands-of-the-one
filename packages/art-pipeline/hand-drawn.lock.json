@@ -272,12 +272,12 @@
     "art/clean/item-icons/icons.py": {
       "reads": {
         "art/clean/item-icons/icons.py": "15a999d35f658f84f090e1d18581b6658584eff08f0f02c45483ac6efc61ef8f",
-        "packages/shared/data/items.json": "cf0858c9c52ae4482b467cbe5d2bb211bd5bcdfd8d51872424de7033d10de228",
+        "packages/shared/data/items.json": "be15dd4f56e0834da1a2e7349b18d8530040fc1e6ae505c5811915a536ae38d8",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },
       "writes": {
-        "packages/shared/assets/item-icons-16px.png": "a2c62666910b8816e87fa76dd4cbd9df4a06ce98b84d025adf387d13ddb7e101",
-        "packages/shared/assets/item-icons.json": "2e1a7ec8c0841858d88dfd7acd8b247d897e88934456e894ec0efb45a3020581"
+        "packages/shared/assets/item-icons-16px.png": "93dc65313b78c06f85003f5bbcd3707d82ffbf94245dc5acf036beabc43ebe92",
+        "packages/shared/assets/item-icons.json": "ff4bf0513b26cab22d3472a83152dffd5ddd40fe4ec661d1d95d8c4d7e484512"
       }
     },
     "art/clean/kindled-ash-sheathed/_scripts/lie_south.py": {

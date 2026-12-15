@@ -1,29 +1,21 @@
 import type Phaser from 'phaser';
-import type { GlyphFamily, Hint } from '../game/gamepad.js';
+import type { Hint } from '../game/gamepad.js';
 import { Palette } from '../palette.js';
-import { glyphCell, GLYPH_SIZE } from './glyphCells.js';
+import { GLYPH_SIZE } from './glyphCells.js';
+import { hintItems, HINT_ITEM_GAP, type HintItem } from './hintItems.js';
 import { GLYPH_TEXTURE } from './sheets.js';
 import { body, label, type FontSize, type Text } from './text.js';
 import { panel } from './ui.js';
+
+export { glyphs, hintItems, word, type HintItem } from './hintItems.js';
 
 /**
  * A row of key hints: controller glyph cells (tinted with the UI ink) and,
  * for a binding the sheet has no cell for, its text label; plain words can
  * sit between them. 1× beside body text (HUD, prompts), 2× on the controls
- * screen. Nothing here reads input: callers pass the hint (gamepad.ts).
+ * screen. Nothing here reads input: callers pass the hint (gamepad.ts). The
+ * items themselves, and a row's width without a canvas, are hintItems.ts.
  */
-export type HintItem =
-  | { cell: string }
-  | { text: string; font?: 'label' | 'body'; color?: number };
-
-/** Items for a hint: the glyph cell of every binding, or its label when the sheet has none. */
-export function hintItems(hint: Hint): HintItem[] {
-  return hint.labels.filter((l) => l !== '').map((l) => {
-    const cell = glyphCell(l, hint.family);
-    return cell ? { cell } : { text: l };
-  });
-}
-
 export interface HintRowOptions {
   /** Whole-pixel scale of the glyphs (1 or 2). */
   scale?: 1 | 2;
@@ -85,7 +77,7 @@ export class HintRow {
     let x = pad;
     let first = true;
     for (const item of items) {
-      if (!first) x += 2 * s;
+      if (!first) x += HINT_ITEM_GAP * s;
       first = false;
       let obj: Phaser.GameObjects.Image | Text;
       if ('cell' in item) {
@@ -125,12 +117,3 @@ export class HintRow {
     this.container.destroy(true);
   }
 }
-
-/** Glyph items for binding labels in a family (a helper for rows mixing glyphs and words). */
-export function glyphs(labels: string[], family: GlyphFamily): HintItem[] {
-  return hintItems({ labels, family });
-}
-
-/** A plain word (Tiny5) for a mixed row. */
-export const word = (text: string, color?: number): HintItem =>
-  color === undefined ? { text, font: 'body' } : { text, font: 'body', color };

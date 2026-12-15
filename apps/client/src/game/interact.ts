@@ -10,8 +10,9 @@ import { SUB, type RunState } from '@iot/sim';
  * docs/design/content.md "Interactables"): `interactables(template)` reads the
  * placements for the room being played. The client only reads them to draw
  * the prompt; it decides nothing. What a press gives (a Pickup's item) is the
- * server's to grant, and no placement is shipped yet, so today the prompt
- * never shows in a run.
+ * server's to grant. One thing is shipped, the Glowing Shell on its stand-in
+ * cell in the Shell Gallery (#376); which pickups stand for this Kindled, the
+ * Take and what its answer shows are game/pickupView.ts (#377).
  */
 export interface Interactable {
   /** The definition's id (interactables.json). */

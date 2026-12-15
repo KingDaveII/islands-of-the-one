@@ -370,7 +370,9 @@ that is absent on an enemy that does not use it, so a run without them hashes as
   keeps the flip it had (`huskPose`, `huskFlip`); the hit flash is unchanged. The mark sits 3 world px over
   the top opaque row of the animation the body rests in (`idle`, or its chipped frame), one height an
   animation, so it holds still through the idle's breath and a hit frame. `tools/screenshots-340.mjs`
-  forces the state for shots (`docs/screenshots/340/`); no family sets it yet.
+  forces the state for shots (`docs/screenshots/340/`, the first version of the mark); no family sets it yet.
+  `tools/screenshots-369.mjs` does the same for the mark as it is now (#369: `hollow-deep` V, `hollow-dusk`
+  outline on its outside only), on the floor and by a wall (`docs/screenshots/369/`).
 
 **The rules every enemy attack keeps** (`enemyRules` in tuning.json; GAME DESIGN's four rules):
 

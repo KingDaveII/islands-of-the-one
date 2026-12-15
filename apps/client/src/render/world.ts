@@ -22,6 +22,8 @@ import { chargeStage } from './charge.js';
 import { CharacterSprites } from './characters.js';
 import { ChestSprites } from './chestSprites.js';
 import { PickupSprites } from './pickupSprites.js';
+import { PlacedPickupSprites } from './placedPickups.js';
+import type { PlacedPickup } from '../game/pickupView.js';
 import { DEPTH } from './depth.js';
 import { drawEnemyMark, standDownMarkAt, standsDown } from './enemyMarks.js';
 import { huskFeet, PLAYER_FEET } from './feet.js';
@@ -134,6 +136,10 @@ export class WorldRenderer {
   readonly chests: ChestSprites;
   /** The Sparkglass pickups from prop-sparkglass when it is on disk; else `drawPickup`, the fallback. */
   readonly pickups: PickupSprites;
+  /** The placed Pickups of the room (the Glowing Shell) and their bare cells, from their optional prop sheets (placedPickups.ts, #377). */
+  readonly placed: PlacedPickupSprites;
+  /** What `placed` draws this frame: the scene sets it from the room's placements and what the server said is gone. */
+  placedThings: readonly PlacedPickup[] = [];
   private roomKey = '';
   /** The stand-down marks drawn this frame (readability.md §2d): the enemy's id and the mark's point, world px (playtests). */
   standDownMarks: { id: number; x: number; y: number }[] = [];
@@ -155,6 +161,7 @@ export class WorldRenderer {
     this.tiles = new TileRoom(scene, layer);
     this.chests = new ChestSprites(scene, layer);
     this.pickups = new PickupSprites(scene, layer);
+    this.placed = new PlacedPickupSprites(scene, layer);
   }
 
   /** Room size in sim px. */
@@ -230,6 +237,8 @@ export class WorldRenderer {
       const sh = this.chests.shadow(c.id);
       if (sh.w > 0) this.shadowAt(f, snapToArt(c.x / SUB), snapToArt(c.y / SUB), sh.w, sh.h);
     }
+    // The placed Pickups: the standing ones y-sorted with the bodies over a shadow by the prop rule; a bare cell has none.
+    for (const sh of this.placed.draw(this.placedThings, timeMs)) this.shadowAt(f, sh.x, sh.y, sh.w, sh.h);
     // The pickups: ART's sheet at their positions with a shadow by the prop rule, or the fallback drawing until it lands.
     if (this.pickups.renderer === 'sheet') {
       const shadows = this.pickups.draw(s.pickups, (k) => session.lerp(`k${k.id}`, k.x, k.y), timeMs);

@@ -53,7 +53,7 @@ describe("the start screen's ENCOUNTER row (#350)", () => {
     const cx = hintPanelCentre(282, 403, UI_W);
     expect(cx).toBe(276);
     expect(Math.round(cx - 403 / 2) + 403).toBeLessThanOrEqual(UI_W - 2);
-    // And still clear of the Kindled on the shore (16 px wide, centred on x 60).
-    expect(Math.round(cx - 403 / 2)).toBeGreaterThan(68);
+    // Its left edge; the room it keeps from the Kindled on the shore is render/startHints.test.ts (#375).
+    expect(Math.round(cx - 403 / 2)).toBe(75);
   });
 });

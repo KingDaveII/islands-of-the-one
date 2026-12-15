@@ -126,6 +126,15 @@
       "kit": [],
       "from": "the first wreck's rack",
       "description": "A maul made from a piece of ship's keel, banded in iron. Heavy. For when there's no going around."
+    },
+    {
+      "id": "glowing-shell",
+      "name": "Glowing Shell",
+      "plural": "glowing shells",
+      "kind": "lore",
+      "stackLimit": 1,
+      "from": "the second cave; Husks, whole",
+      "description": "Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole."
     }
   ]
 }

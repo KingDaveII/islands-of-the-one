@@ -12,7 +12,6 @@ import {
   MAX_INTERACTABLE_ID_LENGTH,
   pickupPackFullText,
   roomTemplates,
-  validateItemsData,
   interactableDef,
   interactableVerb,
   PICKUP_CLAIMS,
@@ -114,12 +113,28 @@ describe('the seven interactable types', () => {
 });
 
 describe('interactables.json (validateInteractablesData)', () => {
-  it('passes the shipped file, which places nothing yet', () => {
-    expect(problemsOf(shippedJson, undefined)).toEqual([]);
+  it("passes the shipped file: the Glowing Shell, LORE's words (#358) and GAME DESIGN's fields (#357), on its stand-in cell (#376)", () => {
+    // Against the shipped items and rooms, named and by default: its item and its room are theirs.
+    expect(problemsOf(shippedJson, { items: ITEMS, rooms: roomTemplates })).toEqual([]);
     expect(validateInteractablesData(shippedJson).ok).toBe(true);
-    expect(INTERACTABLES.definitions).toEqual([]);
-    expect(INTERACTABLES.placements).toEqual([]);
-    expect(placementsIn('Shell Gallery')).toEqual([]);
+    // The first Pickup. The tooltip is Lore §14.17's line, word for word; one Take gives one Shell, once per player.
+    expect(INTERACTABLES.definitions).toEqual([
+      {
+        id: 'glowing-shell',
+        type: 'pickup',
+        tooltip: { who: 'tooltip', text: 'Glowing Shell: A shell that is all light and no hunger. Slow to anger. The Wet House pays double for one unbroken.' },
+        itemId: 'glowing-shell',
+        quantity: 1,
+        claim: 'one-per-player',
+      },
+    ]);
+    expect(pickupDef('glowing-shell')).toMatchObject({ itemId: 'glowing-shell', quantity: 1, claim: 'one-per-player' });
+    // A stand-in (David, ticket #360): the row moves when the second cave's third room is drawn.
+    expect(INTERACTABLES.placements).toEqual([{ template: 'Shell Gallery', id: 'glowing-shell', col: 16, row: 6 }]);
+    expect(placementsIn('Shell Gallery')).toEqual(INTERACTABLES.placements);
+    expect(placementsIn('Crossing')).toEqual([]);
+    // What it gives is a shipped item: lore, one to a stack.
+    expect(ITEMS.find((item) => item.id === 'glowing-shell')).toMatchObject({ kind: 'lore', stackLimit: 1, skill: null, kit: null });
   });
 
   it('the fixture room is a room the room check passes', () => {
@@ -390,54 +405,5 @@ describe('the Take over the API (docs/design/inventory.md "Pickups")', () => {
     expect(isPickupsResponse({ gone: [3] })).toBe(false);
     expect(isPickupsResponse({ gone: [], taken: [] })).toBe(false);
     expect(isPickupsResponse({})).toBe(false);
-  });
-});
-
-describe("the Glowing Shell's rows, ready to ship (#262; fixtures/glowing-shell.json)", () => {
-  const ready = JSON.parse(readFileSync(new URL('./fixtures/glowing-shell.json', import.meta.url), 'utf8')) as {
-    item: Record<string, unknown>;
-    definition: Record<string, unknown>;
-    placement: Record<string, unknown>;
-  };
-
-  it("carries LORE's words word for word (#358) and GAME DESIGN's fields (#357)", () => {
-    expect(ready.item).toEqual({
-      id: 'glowing-shell',
-      name: 'Glowing Shell',
-      plural: 'glowing shells',
-      kind: 'lore',
-      stackLimit: 1,
-      from: 'the second cave; Husks, whole',
-      description: "Warm, slow, lit from inside. It doesn't struggle. The Wet House will want it whole.",
-    });
-    expect(ready.definition).toEqual({
-      id: 'glowing-shell',
-      type: 'pickup',
-      tooltip: { who: 'tooltip', text: 'Glowing Shell: A shell that is all light and no hunger. Slow to anger. The Wet House pays double for one unbroken.' },
-      itemId: 'glowing-shell',
-      quantity: 1,
-      claim: 'one-per-player',
-    });
-    expect(ready.placement).toEqual({ template: 'Shell Gallery', id: 'glowing-shell', col: 16, row: 6 });
-  });
-
-  it('passes the item check and the interactables check against the shipped items and rooms', () => {
-    const items = validateItemsData({ items: [...(JSON.parse(readFileSync(new URL('../data/items.json', import.meta.url), 'utf8')) as { items: unknown[] }).items, ready.item] });
-    expect(items.ok ? [] : items.problems).toEqual([]);
-    if (!items.ok) return;
-    expect(items.items.at(-1)).toMatchObject({ id: 'glowing-shell', kind: 'lore', stackLimit: 1, skill: null, kit: null });
-    const refs = { items: items.items, rooms: roomTemplates };
-    const file = { clearTiles: INTERACTABLES.clearTiles, packFull: INTERACTABLES.packFull, definitions: [ready.definition], placements: [ready.placement] };
-    expect(problemsOf(file, refs)).toEqual([]);
-    const checked = validateInteractablesData(file, refs);
-    expect(checked.ok && pickupDef('glowing-shell', checked.data)).toMatchObject({ itemId: 'glowing-shell', quantity: 1, claim: 'one-per-player' });
-    // Defined and not placed is a file that passes too: the definition can ship before ticket #360 is answered.
-    expect(problemsOf({ ...file, placements: [] }, refs)).toEqual([]);
-  });
-
-  it('is not shipped yet: the item waits for its icon, the definition for the item', () => {
-    // When this fails because the Shell shipped, the fixture has done its work: delete it and this block.
-    expect(ITEMS.some((item) => item.id === 'glowing-shell')).toBe(false);
-    expect(pickupDef('glowing-shell')).toBeUndefined();
   });
 });

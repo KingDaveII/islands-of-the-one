@@ -7,7 +7,7 @@ import { continueHint, menuCursor, padFamilyNow } from '../render/menus.js';
 import { HintRow } from '../render/hint.js';
 import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { body, label, place, preloadFonts, registerFonts } from '../render/text.js';
-import { notCountedLine, rationLine, serverRuns } from '../game/serverRun.js';
+import { notCountedLine, rationLine, rationLineDrop, serverRuns } from '../game/serverRun.js';
 import { panel } from '../render/ui.js';
 import type { ResultsData } from './GameScene.js';
 import { UI_H, UI_W } from '../game/view.js';
@@ -99,7 +99,9 @@ export class ResultsScene extends Phaser.Scene {
           const line = rationLine(settle.items);
           if (line) {
             place(label(this, 0, 0, 'RATIONS', Palette.uiInk), cx - 114, belowY);
-            place(label(this, 0, 0, line, Palette.spark), cx + 114, belowY, 1);
+            // A line too wide to leave the label its air goes to its own row below, whole (readability.md §4, #372).
+            const value = label(this, 0, 0, line, Palette.spark);
+            place(value, cx + 114, belowY + rationLineDrop(value.width), 1);
           }
         } else if (refusal) {
           answered = true;

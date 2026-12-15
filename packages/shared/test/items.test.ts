@@ -63,6 +63,7 @@ describe('items.json', () => {
       'hookblade',
       'sling',
       'keelmaul',
+      'glowing-shell',
     ]);
   });
 
@@ -135,6 +136,7 @@ describe('items.json', () => {
       hookblade: "the first wreck's rack",
       sling: "the first wreck's rack",
       keelmaul: "the first wreck's rack",
+      'glowing-shell': 'the second cave; Husks, whole',
     });
     // Every item has one (a new item's is LORE's to write, in that table, before it ships), in the fonts' characters.
     for (const item of ITEMS) {
@@ -158,6 +160,7 @@ describe('items.json', () => {
       hookblade: 'hookblades',
       sling: 'slings',
       keelmaul: 'keelmauls',
+      'glowing-shell': 'glowing shells',
     });
     for (const item of ITEMS) {
       expect(item.plural, item.id).toBe(item.plural.toLowerCase());

@@ -154,6 +154,9 @@
       "Field: 1 keelmaul, in the basket",
       "Field: 18 keelmauls, in the basket",
       "Fields: 1288 keelmauls, in the baskets",
+      "Field: 1 glowing shell, in the basket",
+      "Field: 18 glowing shells, in the basket",
+      "Fields: 1288 glowing shells, in the baskets",
       "Trees: 1 sealed gin, in the basket",
       "Trees: 18 sealed gin, in the basket",
       "Trees: 1288 sealed gin, in the baskets",
@@ -193,6 +196,9 @@
       "Trees: 1 keelmaul, in the basket",
       "Trees: 18 keelmauls, in the basket",
       "Trees: 1288 keelmauls, in the baskets",
+      "Trees: 1 glowing shell, in the basket",
+      "Trees: 18 glowing shells, in the basket",
+      "Trees: 1288 glowing shells, in the baskets",
       "Outcrop: 1 sealed gin, in the basket",
       "Outcrop: 18 sealed gin, in the basket",
       "Outcrop: 1288 sealed gin, in the baskets",
@@ -231,7 +237,10 @@
       "Outcrop: 1288 slings, in the baskets",
       "Outcrop: 1 keelmaul, in the basket",
       "Outcrop: 18 keelmauls, in the basket",
-      "Outcrop: 1288 keelmauls, in the baskets"
+      "Outcrop: 1288 keelmauls, in the baskets",
+      "Outcrop: 1 glowing shell, in the basket",
+      "Outcrop: 18 glowing shells, in the basket",
+      "Outcrop: 1288 glowing shells, in the baskets"
     ],
     "madeUnknown": [
       "pond: 1 salt reed, in the basket",
@@ -320,6 +329,7 @@
       "Store: hookblades full.",
       "Store: slings full.",
       "Store: keelmauls full.",
+      "Store: glowing shells full.",
       "Store: salt reed full."
     ]
   },

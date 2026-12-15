@@ -37,7 +37,9 @@ Sparkglass are unlimited; materials stop at 9,999. **The Ration** (`ration`, #20
 `game-design.md` → Combat → The Ration) is the first consumable: plural `rations`, kind line "Consumable · Cooking",
 LORE's card (Lore §16.3) word for word, stack limit 9,999; its effect numbers stay in `tuning.json`'s
 `consumables.ration` (`healFraction`, `durationMs`, and `stackMax` 5, the cap of one consumable slot, not of the item),
-which no longer carries a name. There are no lore items yet. **The weapons**
+which no longer carries a name. **The Glowing Shell** (`glowing-shell`, #376) is the first lore item: plural
+`glowing shells`, stack limit 1, LORE's card and From line (Lore §16.1, §16.3) word for word, given only by the Pickup of
+the same id ("Pickups" below); it is listed after the weapons, the order it shipped in. **The weapons**
 (M2 Task 8, [holding.md](holding.md) §14): **Hookblade** (`hookblade`), **Sling** (`sling`) and **Keelmaul**
 (`keelmaul`), LORE's cards word for word, plurals `hookblades`, `slings`, `keelmauls`, stack limit 1, no skill. A
 weapon's id must be a key of `tuning.json`'s `weapons` or an entry of its `weaponRoster` (`WEAPON_IDS`,
@@ -385,15 +387,43 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   between the pack and the store like a material. The pack does not read `stackLimit` (see "Places"), so "one carried
   at a time" holds for the Shell because its only way in is a one-per-player claim, not because the pack refuses a
   second.
-- **Shipped state.** `interactables.json` defines and places nothing, so no Take can succeed in the game yet. The
-  Glowing Shell's item and definition are written and checked
-  (`packages/shared/test/fixtures/glowing-shell.json`, LORE's and GAME DESIGN's values, validated by the shipped
-  validators in `interactables.test.ts`) and wait on ART's 16 px icon cell (#359): `items.json` takes no item without
-  one. Its placement waits on David's ticket #360.
-- **Not yet:** the client's Take (the press, the `+1 <ITEM NAME>` float, the hint, the bare cell); the carrier's
+- **Shipped state** (#376). `interactables.json` has one thing: the Glowing Shell (`glowing-shell`, a pickup of the
+  item `glowing-shell`, quantity 1, `one-per-player`; LORE's tooltip, #358, GAME DESIGN's fields, #357), placed in the
+  Shell Gallery at (16, 6). The cell is a stand-in (David, ticket #360): the row moves when the second cave's third
+  room is drawn. The server grants it on a Take in any open run that has the Shell Gallery, once per Kindled
+  (`pickups.test.ts` takes the shipped one), and the client sends that Take (next point).
+- **The client's Take** (#377; `apps/client/src/game/pickupView.ts`, `render/placedPickups.ts`, `GameScene`). The
+  client decides nothing: it reads what is gone, sends the intent and shows the answer.
+  - **Only in a server run.** When a run's scene starts with a server run it asks `GET /api/pickups`. Until that
+    answers, and for the whole run without a server run (signed out, or a run the server did not count: no Kindled
+    whose world the thing stands in, no open run for a Take), nothing of a pickup shows: no thing, no bare cell, no
+    prompt. So no prompt is ever shown that the server would not answer.
+  - **Standing** (not in `gone`): the sheet `prop-<definition id>` (`pickupSheetName`), its origin on the centre of
+    the placement's cell, `idle` on the client clock, y-sorted with the bodies like a chest, with the prop rule's
+    shadow (readability.md §2f). Within the prompt's reach in Calm, while the server's run is open (not after its log
+    was sent), the `TAKE` prompt shows over it and LORE's tooltip over the prompt, in a plain panel (body font,
+    wrapped at 168 UI px, kept inside the view). The thing has no collision: the sim does not know it.
+  - **The press** is the sim's `interact` event (Calm only, part of the input log like any press; the sim does
+    nothing with it): the client sends `POST /api/pickups/take` for the prompted pickup. One Take of a definition is
+    on its way at a time.
+  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; `Palette.spark`
+    with the drop shadow, leaving by `blinkOut`, like a chest's) rises from the cell; when the answer says `gone`,
+    the thing is its bare cell from that frame.
+  - **Bare** (in `gone`, from `GET /api/pickups` or a Take's answer): `prop-<definition id>-bare` on the same point,
+    in the floor (`DEPTH.bareCell`: under the decals, the shadows and every body), no shadow, no prompt, no tooltip.
+  - **`pack-full`:** the answer's line ("Your pack is full.", LORE's `packFull`) shows in the tooltip's place over the
+    thing, in the hint colour, for the toasts' hold (`toastMs`), then goes in one frame; on every refused press, one
+    line at a time (a new one replaces it and starts its hold afresh). The thing stands, the prompt stays, no float
+    and no flash. A `stack-limit` refusal shows the same line (Game design, "The first Pickup").
+  - **`already-taken`:** the bare cell, quietly. **`no-pickup`:** the thing leaves the room with no bare cell,
+    quietly. Anything else (the rate limit, no answer, a session that ended): it stands and can be pressed again.
+  - `window.__iot.placed()` says what is drawn (the look, the sheet, the frame, the shadow), the prompt's word and
+    the tip's text; `tools/screenshots-377.mjs` plays it in the shipped room (`docs/screenshots/377/`).
+- **Not yet:** the carrier's
   slow-down and halved i-frames, and the Shell sinking into the haze-bank when the carrier dies (Game design,
   "Carrying a Glowing Shell out whole"): a Take grants into the pack at once, so today a death after it costs
-  nothing.
+  nothing. GAME DESIGN ruled (#378) that the scripted first Shell is exempt from those three; they ship with the
+  Husk lifted whole.
 
 ## Granting items for playtests
 
@@ -510,7 +540,7 @@ the paused or stopped scene's under it, so a new binding has to be placed; every
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
 run, a second end changing nothing, a full pack sending the found ones to the store, death losing the found ones and taking only those brought and eaten, an abandoned
 run, the refusals, and the settle arithmetic on its own; `packages/sim/test/slots.test.ts` is the replay test for the
-slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fixture definitions placed in the shipped rooms: the grant and its
+slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fixture definitions placed in the shipped rooms (and, last, on the shipped Glowing Shell): the grant and its
 ledger row and claim, the second Take refused (in a later run too), another Kindled taking their own, the full pack
 (LORE's line, no claim, no row, then taken once a slot is free), a malformed body, an unknown, non-pickup or unplaced
 id, a Kindled with no run or a run without the room, `first-come`, a `shared-pool` (its take given back on a refusal,

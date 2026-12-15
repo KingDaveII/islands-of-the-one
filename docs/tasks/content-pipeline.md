@@ -138,14 +138,12 @@ routes. Decided there, beyond this plan:
 
 Left open:
 
-- **The Shell's item and definition are not in the shipped data.** `items.json` takes no item without its 16 px cell in
-  ART's `item-icons` sheet (`itemIconProblems`, `sheets.test.ts`: an icon is reported, never stood in for), and the
-  Shell has none until #359. Its rows are written, LORE's words and GAME DESIGN's fields pinned, and checked by the
-  shipped validators in `packages/shared/test/fixtures/glowing-shell.json` (`interactables.test.ts`). Once the cell
-  `glowing-shell` is in the sheet: `item` goes into `items.json`, `definition` into `interactables.json`, the item
-  tests' pinned lists (`items.test.ts`: the From lines, the plurals) gain it, and the fixture and its test block go.
-- **The placement** waits on David's ticket #360 (the stand-in cell, Shell Gallery (16, 6), is in the fixture). A
-  definition without a placement can't be taken.
+- ~~The Shell's item and definition are not in the shipped data.~~ Shipped in session 2026-12-15-0207 (#376), with
+  ART's 16 px cell `glowing-shell` (#359) in the same commit: the item is in `items.json`, the definition in
+  `interactables.json`, the pinned lists of `items.test.ts` have it, and the fixture
+  `packages/shared/test/fixtures/glowing-shell.json` and its test block are gone.
+- ~~The placement waits on David's ticket #360.~~ Answered yes: the Shell stands in the Shell Gallery at (16, 6), a
+  stand-in until the second cave's third room is drawn (#376).
 - **The client**: the press, the float, the hint, the bare cell, reading `GET /api/pickups`; and the Shell's looks.
 - **Carrying**: the slow-down, the halved i-frames and the Shell sinking when its carrier dies are not built; a Take
   grants into the pack at once.

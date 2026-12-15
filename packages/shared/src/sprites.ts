@@ -703,6 +703,23 @@ export const CHEST_SHEET: SpriteSheetName = 'prop-chest';
 export const SPARKGLASS_SHEET = 'prop-sparkglass';
 
 /**
+ * A placed Pickup's two sheets (docs/design/readability.md §2f, sprites.md §4; ART on #359, taken into the contract in
+ * #377), by its definition's id of interactables.json: `prop-<id>`, the thing standing in its cell (a prop without a
+ * table: `idle` alone, looping on the client clock), and `prop-<id>-bare`, the cell it leaves after a Take (`idle`,
+ * drawn as part of the floor: under every body, no shadow). Optional sheets: a pickup whose sheet is not on disk is
+ * not drawn.
+ */
+export function pickupSheetName(pickupId: string): string {
+  return `prop-${pickupId}`;
+}
+export function pickupBareSheetName(pickupId: string): string {
+  return `${pickupSheetName(pickupId)}-bare`;
+}
+
+/** The sheets of the shipped pickups (`PICKUP_SHEETS`): the Glowing Shell and its bare cell, the first (#359, #377). */
+export const PICKUP_SHEETS: readonly string[] = ['glowing-shell'].flatMap((id) => [pickupSheetName(id), pickupBareSheetName(id)]);
+
+/**
  * The sheathed sheets of the Remembrances other than Ash (M2 Task 9; ART's
  * job #114 draws `kindled-clay-sheathed`, `kindled-tide-sheathed` and
  * `kindled-wing-sheathed`, one at a time): `kindled-<remembrance>-sheathed`
@@ -733,6 +750,8 @@ export const OPTIONAL_SPRITE_SHEETS: readonly string[] = [
   RACK_SHEET,
   // The other Remembrances' sheathed sheets (`REMEMBRANCE_SHEATHED_SHEETS`, M2 Task 9): Ash's until each lands.
   ...REMEMBRANCE_SHEATHED_SHEETS,
+  // The placed pickups and their bare cells (`PICKUP_SHEETS`, #377): not drawn until each lands.
+  ...PICKUP_SHEETS,
 ];
 
 /**
