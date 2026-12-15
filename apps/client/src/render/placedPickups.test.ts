@@ -1,4 +1,3 @@
-import { existsSync } from 'node:fs';
 import { spriteSheetSpec } from '@iot/shared';
 import { SUB } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
@@ -7,8 +6,6 @@ import { bodyDepth } from './feet.js';
 import { pickupFrameAt } from './pickupSprites.js';
 import { placedDepth, placedHasShadow, placedSheetName } from './placedPickups.js';
 import { optionalSheet } from './spriteSheets.js';
-
-const onDisk = (name: string): boolean => existsSync(new URL(`../../../../packages/shared/assets/sprites/${name}.json`, import.meta.url));
 
 describe('a placed Pickup and its bare cell (readability.md §2f, #377)', () => {
   it('draws the standing thing from prop-<id> and the bare cell from prop-<id>-bare', () => {
@@ -35,17 +32,15 @@ describe('a placed Pickup and its bare cell (readability.md §2f, #377)', () => 
     expect(placedHasShadow('bare')).toBe(false);
   });
 
-  it.runIf(onDisk('prop-glowing-shell') && onDisk('prop-glowing-shell-bare'))(
-    "loads the Glowing Shell's sheets: idle of 6 frames at 3 fps looping on the clock, and a bare cell of one held frame",
-    () => {
-      const shell = optionalSheet('prop-glowing-shell');
-      const bare = optionalSheet('prop-glowing-shell-bare');
-      if (!shell || !bare) throw new Error('the Glowing Shell sheets are on disk but did not load');
-      expect(shell.anims.idle?.frames).toHaveLength(6);
-      expect(shell.anims.idle?.frameRate).toBe(3);
-      expect([0, 333, 334, 1999, 2000].map((t) => pickupFrameAt(shell, t))).toEqual(['idle_0', 'idle_0', 'idle_1', 'idle_5', 'idle_0']);
-      expect(bare.anims.idle?.frames).toEqual(['idle_0']);
-      expect([0, 5000].map((t) => pickupFrameAt(bare, t))).toEqual(['idle_0', 'idle_0']);
-    },
-  );
+  // The Shell is shipped data and both sheets are committed: a lost sheet fails here, it does not skip.
+  it("loads the Glowing Shell's sheets: idle of 6 frames at 3 fps looping on the clock, and a bare cell of one held frame", () => {
+    const shell = optionalSheet('prop-glowing-shell');
+    const bare = optionalSheet('prop-glowing-shell-bare');
+    if (!shell || !bare) throw new Error('the Glowing Shell sheets did not load (prop-glowing-shell, prop-glowing-shell-bare)');
+    expect(shell.anims.idle?.frames).toHaveLength(6);
+    expect(shell.anims.idle?.frameRate).toBe(3);
+    expect([0, 333, 334, 1999, 2000].map((t) => pickupFrameAt(shell, t))).toEqual(['idle_0', 'idle_0', 'idle_1', 'idle_5', 'idle_0']);
+    expect(bare.anims.idle?.frames).toEqual(['idle_0']);
+    expect([0, 5000].map((t) => pickupFrameAt(bare, t))).toEqual(['idle_0', 'idle_0']);
+  });
 });

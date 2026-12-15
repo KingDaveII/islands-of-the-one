@@ -462,8 +462,9 @@ interactables.json placements[0] (old-trace): (3, 15) in Shell Gallery is within
 ```
 
 Not here: the Take itself (the route, the grant, the claim's storage) is the server's, in
-[inventory.md](inventory.md) "Pickups". Not built yet (#377): the client sending the Take, a thing
-leaving the world once taken, and drawing a placed thing and its tooltip.
+[inventory.md](inventory.md) "Pickups". The client's half (sending the Take, a thing leaving the
+world once taken, drawing a placed thing and its tooltip; #377) is there too, under "The client's
+Take".
 
 ## Room templates
 
