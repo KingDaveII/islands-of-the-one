@@ -176,7 +176,6 @@
     {
       "file": "hearth-mosaic-spiral-pro-256-c-r444.png",
       "item": "Hearth mosaic (round 2)",
-      "round": 2,
       "tool": "create_image_pro",
       "job_id": "545f0490-1342-47f6-9f0d-b39cc5148dcc",
       "seed": 44425,
@@ -187,48 +186,42 @@
       "placement": "do not place (concentric rings, not a spiral); the pixen b stays the nearest",
       "issue": 444,
       "date": "2026-12-14",
-      "session": "2026-12-14-2000"
+      "session": "2026-12-14-2000",
+      "round": 2
     }
   ],
-  "retakes_442": {
-    "issue": 442,
-    "session": "2026-12-14-2000",
-    "note": "files end in -r442; each prompt exact; placement field says where it may go",
-    "pictures": [
-      {
-        "file": "tav-stele-pixen-384x216-b-r442.png",
-        "job_id": "535fd31e-f7f8-40a2-9797-b57230da1d0e",
-        "tool": "create_image_pixen",
-        "size": "384x216",
-        "seed": 4436,
-        "generations_charged": 1,
-        "prompt": "one tall narrow standing stone at the end of a dry stone quay: a plain pillar of pale grey stone with a flat smooth front, a thin gold band round the top, stepped dark mud-brick houses behind it, flat lavender haze over a level floor of pale cream mist. No text, no letters.",
-        "parameters": {
-          "view": "side",
-          "detail": "highly detailed",
-          "no_background": false
-        },
-        "earlier_failure": "'tav-stele-pixen-384x216-a-retake' (mark at the foot, blue water). Change: 'dry stone quay'. The houses still came out European",
-        "verdict": "The stone is right (blank smooth face, gold band, no mark) but the town behind is European gabled houses with chimneys under a dull sky, not stepped mud-brick.",
-        "placement": "do not place"
-      },
-      {
-        "file": "tav-stele-pixen-384x216-c-r442.png",
-        "job_id": "8c22f91c-1099-4c08-b6fc-35c0e28b40ef",
-        "tool": "create_image_pixen",
-        "size": "384x216",
-        "seed": 4441,
-        "generations_charged": 1,
-        "prompt": "one tall narrow standing stone at the edge of a bare dry stone quay: a plain pillar of pale grey stone with a flat smooth front and a thin gold band round the top; behind it only a level floor of softly glowing pale cream and lavender mist under an empty flat lavender haze; nothing else in the picture. No text, no letters.",
-        "parameters": {
-          "view": "side",
-          "detail": "highly detailed",
-          "no_background": false
-        },
-        "earlier_failure": "same; change: the city dropped, 'nothing else in the picture'",
-        "verdict": "MEETS: one tall plain pillar with a flat smooth front, a thin gold band round the top, no mark on it, on a dry stone quay edge, pale mist floor, lavender haze. No water, no town (the text's city is left out on purpose).",
-        "placement": "ok"
-      }
-    ]
-  }
+  "retakes_442": [
+    {
+      "file": "tav-stele-pixen-384x216-b-r442.png",
+      "tool": "create_image_pixen",
+      "job_id": "535fd31e-f7f8-40a2-9797-b57230da1d0e",
+      "seed": 4436,
+      "generations_charged": 1,
+      "size_and_options": "view side, detail highly detailed, no background False",
+      "prompt": "one tall narrow standing stone at the end of a dry stone quay: a plain pillar of pale grey stone with a flat smooth front, a thin gold band round the top, stepped dark mud-brick houses behind it, flat lavender haze over a level floor of pale cream mist. No text, no letters.",
+      "earlier_failure": "'tav-stele-pixen-384x216-a-retake' (mark at the foot, blue water). Change: 'dry stone quay'. The houses still came out European",
+      "verdict": "The stone is right (blank smooth face, gold band, no mark) but the town behind is European gabled houses with chimneys under a dull sky, not stepped mud-brick.",
+      "placement": "do not place",
+      "issue": 442,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000",
+      "size": "384x216"
+    },
+    {
+      "file": "tav-stele-pixen-384x216-c-r442.png",
+      "tool": "create_image_pixen",
+      "job_id": "8c22f91c-1099-4c08-b6fc-35c0e28b40ef",
+      "seed": 4441,
+      "generations_charged": 1,
+      "size_and_options": "view side, detail highly detailed, no background False",
+      "prompt": "one tall narrow standing stone at the edge of a bare dry stone quay: a plain pillar of pale grey stone with a flat smooth front and a thin gold band round the top; behind it only a level floor of softly glowing pale cream and lavender mist under an empty flat lavender haze; nothing else in the picture. No text, no letters.",
+      "earlier_failure": "same; change: the city dropped, 'nothing else in the picture'",
+      "verdict": "MEETS: one tall plain pillar with a flat smooth front, a thin gold band round the top, no mark on it, on a dry stone quay edge, pale mist floor, lavender haze. No water, no town (the text's city is left out on purpose). Second look 2026-12-16 (#450), every region at 4x: The front panel carries only faint branching crack lines, no rows or strokes.",
+      "placement": "ok",
+      "issue": 442,
+      "date": "2026-12-14",
+      "session": "2026-12-14-2000",
+      "size": "384x216"
+    }
+  ]
 }

@@ -141,10 +141,10 @@
   {
    "file": "tally-untying-skiff-pixen-384x216-c-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "create_image_pixen 384x216 side",
    "seed": 4431,
-   "prompt": "wide scene on a stone quay seen from a distance: one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb, moored at the quay edge; on the quay a young girl, a statue made of red unfired clay, matte red-brown clay skin with fine hairline cracks on face and hands, a few small faint amber points of light on her cheeks, in plain grey clothes, kneeling and untying the rope; behind her a tall dark stone pillar with a smooth blank white egg-shaped head at the harbour mouth; pale lavender haze overhead. No text, no letters.",
    "generations_charged": 1,
+   "size_and_options": "create_image_pixen 384x216 side",
+   "prompt": "wide scene on a stone quay seen from a distance: one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb, moored at the quay edge; on the quay a young girl, a statue made of red unfired clay, matte red-brown clay skin with fine hairline cracks on face and hands, a few small faint amber points of light on her cheeks, in plain grey clothes, kneeling and untying the rope; behind her a tall dark stone pillar with a smooth blank white egg-shaped head at the harbour mouth; pale lavender haze overhead. No text, no letters.",
    "verdict": "Meets: red clay skin, freckles, bandaged skiff, egg-head pillar. Still a mid view, not wide. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: red clay skin, freckles, bandaged skiff and egg-head pillar are right; the sea is blue, a mountain stands far off, the quay is an arched medieval stone town, and she reads as a child, not a young woman.",
    "placement": "check before use (blue sea, a far mountain and a medieval arched stone town; she reads as a child)",
    "issue": 441,
@@ -154,10 +154,10 @@
   {
    "file": "tally-untying-skiff-pixen-384x216-d-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "create_image_pixen 384x216 side",
    "seed": 4432,
-   "prompt": "wide scene on a stone quay seen from far away, the figures small in the frame: one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb, moored at the quay edge; on the quay a small young girl, a statue made of red unfired clay, red-brown clay skin on face and hands, in plain grey clothes, kneeling and untying the rope; behind her a tall dark stone pillar with a smooth blank white egg-shaped head at the harbour mouth; a long empty quay, pale lavender haze overhead. No text, no letters.",
    "generations_charged": 1,
+   "size_and_options": "create_image_pixen 384x216 side",
+   "prompt": "wide scene on a stone quay seen from far away, the figures small in the frame: one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb, moored at the quay edge; on the quay a small young girl, a statue made of red unfired clay, red-brown clay skin on face and hands, in plain grey clothes, kneeling and untying the rope; behind her a tall dark stone pillar with a smooth blank white egg-shaped head at the harbour mouth; a long empty quay, pale lavender haze overhead. No text, no letters.",
    "verdict": "Wider, bandaged skiff, egg-head pillar; skin lighter red-brown, reads less clay.",
    "placement": "check before use: skin",
    "issue": 441,
@@ -165,18 +165,18 @@
    "session": "2026-12-14-2000"
   },
   {
-   "round": 2,
    "file": "tally-untying-skiff-pixen-384x216-e-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "384x216 high top-down, highly detailed",
    "seed": 4487,
-   "prompt": "scene seen from high above at a slant: a very long stone quay running across the whole frame beside pale glowing water, with a tall dark stone pillar topped by a smooth blank white egg-shaped head at its far end; on the quay, tiny in the frame, one small girl, a statue made of red unfired clay with red-brown clay skin, in plain grey clothes, kneels at the quay edge untying the rope of one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb; pale lavender haze overhead. No text, no letters.",
    "generations_charged": 1,
-   "verdict": "Wide view met: stone quay, small red-skinned girl untying the rope, bandaged skiff (a rowboat with strips), egg-head pillar, lavender sky. The girl is too small to show clay detail; skiff dominates.",
-   "placement": "ok (wide view)",
+   "size_and_options": "384x216 high top-down, highly detailed",
+   "prompt": "scene seen from high above at a slant: a very long stone quay running across the whole frame beside pale glowing water, with a tall dark stone pillar topped by a smooth blank white egg-shaped head at its far end; on the quay, tiny in the frame, one small girl, a statue made of red unfired clay with red-brown clay skin, in plain grey clothes, kneels at the quay edge untying the rope of one small skiff wrapped round and round from bow to stern in pale strips like a bandaged limb; pale lavender haze overhead. No text, no letters.",
+   "verdict": "Wide view met: stone quay, small red-skinned girl untying the rope, bandaged skiff (a rowboat with strips), egg-head pillar, lavender sky. The girl is too small to show clay detail; skiff dominates. Second look 2026-12-16 (#450), every region at 4x: the girl is terracotta red, not the grey clay, and too small for clay detail; the skiff dominates.",
+   "placement": "check before use: the girl is terracotta red, not the grey clay, and too small for clay detail; the skiff dominates",
    "issue": 441,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000"
+   "session": "2026-12-14-2000",
+   "round": 2
   }
  ]
 }

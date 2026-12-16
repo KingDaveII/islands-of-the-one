@@ -247,65 +247,54 @@
   }
  },
  "prompts_exact": true,
- "retakes_442": {
-  "issue": 442,
-  "session": "2026-12-14-2000",
-  "note": "files end in -r442; each prompt exact; placement field says where it may go",
-  "pictures": [
-   {
-    "file": "wreck-pixen-384x216-c-r442.png",
-    "job_id": "c10afd79-b2ef-4767-a416-981dfb4d904b",
-    "tool": "create_image_pixen",
-    "size": "384x216",
-    "seed": 4429,
-    "generations_charged": 1,
-    "prompt": "a wrecked ship lying on its side across a small black rock in a level floor of pale cream and lavender mist: a bare wooden hull with open planks, one snapped stump of a mast, long slack grey cloth strips hanging down from the deck, at the bow a pale rectangle where a carving once was and four rusted bolts. No text, no letters.",
-    "parameters": {
-     "view": "side",
-     "detail": "highly detailed",
-     "no_background": false
-    },
-    "earlier_failure": "'wreck-pixen-a' (wheelhouse, portholes, a modern trawler). Change: only the text's own parts; 'bare wooden hull with open planks', 'pale rectangle ... four rusted bolts'",
-    "verdict": "MEETS: an old wooden hull tilted across a black rock, a snapped mast, long slack grey strips hanging, a pale plate with four bolts at the bow, pale mist. No wheelhouse, no portholes: not a trawler. The hull is tilted rather than fully on its side.",
-    "placement": "ok"
-   }
-  ]
- },
+ "retakes_442": [
+  {
+   "file": "wreck-pixen-384x216-c-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "c10afd79-b2ef-4767-a416-981dfb4d904b",
+   "seed": 4429,
+   "generations_charged": 1,
+   "size_and_options": "view side, detail highly detailed, no background False",
+   "prompt": "a wrecked ship lying on its side across a small black rock in a level floor of pale cream and lavender mist: a bare wooden hull with open planks, one snapped stump of a mast, long slack grey cloth strips hanging down from the deck, at the bow a pale rectangle where a carving once was and four rusted bolts. No text, no letters.",
+   "earlier_failure": "'wreck-pixen-a' (wheelhouse, portholes, a modern trawler). Change: only the text's own parts; 'bare wooden hull with open planks', 'pale rectangle ... four rusted bolts'",
+   "verdict": "MEETS: an old wooden hull tilted across a black rock, a snapped mast, long slack grey strips hanging, a pale plate with four bolts at the bow, pale mist. No wheelhouse, no portholes: not a trawler. The hull is tilted rather than fully on its side. Second look 2026-12-16 (#450), every region at 4x: the hull is tilted, not on its side; the plate has three bolts, not four.",
+   "placement": "check before use: the hull is tilted, not on its side; the plate has three bolts, not four",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000",
+   "size": "384x216"
+  }
+ ],
  "retakes_443": [
   {
    "file": "sailing-map-pixen-384x216-b-r443.png",
    "tool": "create_image_pixen",
-   "parameters": {
-    "width": 384,
-    "height": 216,
-    "no_background": false,
-    "view": "high top-down",
-    "detail": "highly detailed"
-   },
-   "seed": 44325,
    "job_id": "56f34b6f-00ac-4d77-894a-86e023715e3d",
-   "charged_generations": 1,
+   "seed": 44325,
+   "generations_charged": 1,
+   "size_and_options": "384x216, no background False, view high top-down, detail highly detailed",
    "prompt": "top-down view of open pale glowing mist-floor reaching to every edge, bright pale cream and lavender: at the lower left a small round island with one tiny gold point of light on it and a second small rock beside it, a few faint curved arcs of light sliding across the floor, and along a far straight horizon at the top a steady bright brass-gold glow lying on the mist like a thin band of molten brass; one tiny boat with a small pale sail in the middle. Flat lavender haze, level floor. No text, no letters.",
-   "retakes": "sailing-map-a (do not place: cliffs ring the floor, the glow is a brown band). Changed: \"reaching to every edge\", \"a thin band of molten brass\".",
+   "earlier_failure": "sailing-map-a (do not place: cliffs ring the floor, the glow is a brown band). Changed: \"reaching to every edge\", \"a thin band of molten brass\".",
    "verdict": "Island with a gold point and a rock at the lower left, a boat in the middle, arcs of light: right. But the mist lies in a basin with a brown brick rim at the top (no glow on a horizon).",
-   "placement": "do not place: a brick rim, not a glowing horizon"
+   "placement": "do not place: a brick rim, not a glowing horizon",
+   "issue": 443,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "sailing-map-pro-palette-344x192-c-r443.png",
    "tool": "create_image_pro",
-   "parameters": {
-    "width": 344,
-    "height": 192,
-    "no_background": false,
-    "palette_name": "dusk clay and brass, 28 colours (palette as in art/jobs/book-art-costs.md)"
-   },
-   "seed": 44327,
    "job_id": "4c42ad99-25a5-489a-b7a0-fec453f8adce",
-   "charged_generations": 10,
+   "seed": 44327,
+   "generations_charged": 10,
+   "size_and_options": "344x192, no background False, palette name dusk clay and brass, 28 colours (palette as in art/jobs/book-art-costs.md)",
    "prompt": "top-down chart picture seen from straight above: a level floor of softly glowing pale cream and lavender mist reaching to every edge; at the lower left a small round black rock island with one tiny gold point of light on it and a second tiny rock beside it; a few faint curved arcs of pale light sliding across the floor; across the whole top edge a wide steady band of bright brass-gold glow lying on the mist; one tiny dark boat with a small pale sail in the middle. Calm, simple shapes. No text, no letters.",
-   "retakes": "sailing-map-pixen-a and -b-r443. Changed: pro with the palette; the glow as \"a wide steady band of bright brass-gold glow across the whole top edge\".",
-   "verdict": "Pale mist floor to every edge, a brass-gold glow band along the top, a small black island with a gold point and a second rock at the lower left, arcs of light, one tiny boat with a pale sail. Meets the text.",
-   "placement": "ok: the sailing map with the Hollow's glow"
+   "earlier_failure": "sailing-map-pixen-a and -b-r443. Changed: pro with the palette; the glow as \"a wide steady band of bright brass-gold glow across the whole top edge\".",
+   "verdict": "Pale mist floor to every edge, a brass-gold glow band along the top, a small black island with a gold point and a second rock at the lower left, arcs of light, one tiny boat with a pale sail. Meets the text. Second look 2026-12-16 (#450), every region at 4x: The gold point on the island is a tiny plus-shaped glint, no letter.",
+   "placement": "ok",
+   "issue": 443,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   }
  ]
 }
