@@ -436,14 +436,21 @@ One kind so far.
     (`RunState.sparkglass`, what the HUD counts): the count drops at once, the Scratcher holds it as
     `carried`, its one steal is spent (`stole`), and a `steal` event says how much. With nothing to
     take the Snatch only hurts and the steal stays unspent, so it tries again. **One steal each.**
+  - **A Snatch that kills takes nothing** (GAME DESIGN's ruling, #459): a thief robs the living. The
+    damage comes first and ends the run (`status` `dead`), and `steal()` refuses once the run is no
+    longer playing: no `steal` event, nothing `carried`, the steal unspent, no flight, nothing in
+    `stats.stolen`. So the death rule (`run.sparkglassKeptOnDeath`, half, rounded down) is worked out
+    on the whole pack: with 5 carried the death keeps 2, and the results have no stolen count. A
+    Snatch that leaves the Kindled at 1 HP steals as any other. The sim has done this since the
+    first build (#266); #459 added the tests and this rule, and changed no behaviour.
   - **The flight.** With glass in hand it finishes the lunge's active ticks and runs, with no
     recovery, straight for the nearest spawn point (`S`; the first in the room's reading order on a
     tie) at `unwritten.fleeSpeed`, faster than the Kindled walks, and waits there. It does not path
     round walls; it slides along them. `unwritten.fleeMs` after the steal it is gone from the room
     (EF-5's leave clock: an `enemyLeft` event, not a kill, no drop) with what it carries.
   - **Escaped glass is gone** (the proposal on ticket #217, built as proposed): it is counted in
-    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was), and is in neither
-    the found nor the kept number. If David makes it recoverable, the server's settlement reads that
+    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was). It is in the found
+    number (`sparkglassCollected`, #460: what the Kindled picked up) and never in the kept number. If David makes it recoverable, the server's settlement reads that
     count; the sim does not change. (Sparkglass from a run settles nowhere on the server yet, #231.)
   - **The drop.** A stagger (the Haul, a shell break, a hold that broke the shell) drops everything
     it carries where it stands, as pickups of 1, and ends the flight: the leave clock stops and it
@@ -463,9 +470,9 @@ One kind so far.
     stays hidden until the spawn ends (`docs/design/readability.md` §2e, ART's rules for a stand-in
     and for this one; `spawnShowsCore` in `apps/client/src/render/enemyMarks.ts`). A kind with a
     sheet is drawn from it; the stand-in is only for a kind without one.
-- **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and three replay runs on the family's
+- **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and four replay runs on the family's
   frozen fixture `test/fixtures/unwritten-tuning.json`: a steal, an escape, a Haul that drops the
-  glass) and the Unwritten arena in `families.test.ts`.
+  glass, a Snatch that kills) and the Unwritten arena in `families.test.ts`.
 
 ## 9. Run structure
 
@@ -522,6 +529,10 @@ One kind so far.
       and testing."), and the client asks the server again (`pickerStale`, `PickerStore.forget`, #333): the
       ENCOUNTER row goes at once (and with it the D-pad's and the arrows' step and the hint lines' "encounter"), and
       the next START RUN plays the default and counts.
+    - **A name the server does not know** (picker on; a page from another release, or a playtest's tuning): the
+      start is refused (`400` `bad-request`, "No such encounter."), the player stays on the start screen with that
+      line under the weapon's name, and the row's choice goes back to the default, so the row never reads the
+      refused name back (`afterRefusedStart`, #457; [`controls.md`](controls.md) §5).
   - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
     so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
     run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
@@ -565,8 +576,18 @@ One kind so far.
 - **End of a run:** death, or clearing the encounter's last room (room 3 in `cave`).
   - Sparkglass kept: 100% on a clear, `run.sparkglassKeptOnDeath` (50%) on death.
   - The results screen shows time, rooms (cleared of the encounter's), kills, perfect dodges and
-    Sparkglass found/kept, with a SPARKGLASS STOLEN row between the two when a thief got away with
-    some (found is what the Kindled carried at the end, so the stolen glass is not in it).
+    three Sparkglass rows that add up, in the order FOUND, STOLEN, KEPT (GAME DESIGN's ruling, #460):
+    - **FOUND** (`runResults().sparkglassCollected`) is the wild glass the Kindled picked up, stolen
+      glass included: what it carried at the end (`RunState.sparkglass`) plus `sparkglassStolen`.
+      Glass a thief took and then dropped is counted once if it is picked up again; left on the
+      floor when the run ends (a death, or a run that ends first), it is in no row, the same as
+      glass still in the hand of a thief that has not left when the run ends.
+    - **STOLEN** (`sparkglassStolen`, `stats.stolen`) is what thieves got away with. The row is shown
+      only above 0.
+    - **KEPT** (`sparkglassKept`) is what comes home, worked out on what was carried at the end: all
+      of it on a clear (FOUND minus STOLEN), `run.sparkglassKeptOnDeath` of it, rounded down, on a
+      death (half of FOUND minus STOLEN). #460 changed FOUND only; KEPT is as it was.
+    - Example (`docs/screenshots/460/results.png`): FOUND 16, STOLEN 2, KEPT 14.
 
 ## 10. Consumables
 

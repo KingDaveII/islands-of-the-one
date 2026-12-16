@@ -226,6 +226,15 @@ describe.runIf(url)('inventory.apply on Postgres', () => {
     }
   });
 
+  it("lets exactly one of many racing grants put a stack-limit-1 item in the pack (#456)", async () => {
+    const k = await newKindled();
+    const results = await race(RACERS, () => inv.apply([change(k, 'glowing-shell', 'pack', 1)], 'pickup'));
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    for (const r of results) if (!r.ok) expect(r).toMatchObject({ error: 'stack-limit' });
+    expect(await balance(k, 'glowing-shell', 'pack')).toBe(1);
+    expect(await inv.ledger(k)).toHaveLength(1);
+  });
+
   it('applies the same ref once when it is sent many times at once', async () => {
     const k = await newKindled();
     await inv.apply([change(k, 'deep-glass', 'store', 1)], 'grant');

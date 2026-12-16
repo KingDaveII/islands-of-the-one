@@ -209,6 +209,16 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   (which also takes the ENCOUNTER row away, [`combat.md`](combat.md) §9), the rate limit, a session that ended.
   Only a start the server never answered (`unreachable`) plays on its own, "Not counted: …" on its results screen
   (`beginOutcome` in `serverRun.ts`, [`inventory.md`](inventory.md) → Runs).
+  - **The line reads once** (GAME DESIGN's ruling; #457): in the muted note under the weapon's name, and nowhere
+    else. The ENCOUNTER row shows the choice and never a refusal: a start refused for the encounter it named (a
+    `bad-request` to a start that named one, `StartRefusal.encounter`) with the picker still on puts the choice back
+    on the default (`afterRefusedStart` in `encounter.ts`; "No such encounter." for a name the server's tuning has
+    not, which the row would otherwise read back in bright ink), so the next START RUN is one the server takes. Any
+    other refusal leaves the choice as it was.
+  - **A session that ended under the open page** is a refusal like the rest: the server answers `401` "Not signed
+    in.", the player stays on the start screen with that line and no run plays (`runToPlay` in `serverRun.ts` is
+    the one place that says stay or play; tested through the client's API in `serverRun.test.ts` and on the server
+    in `runs.test.ts`). `tools/screenshots-457.mjs` checks both cases in a browser (`docs/screenshots/457/`).
 
 ## 6. Touch
 

@@ -280,12 +280,12 @@ ICONS["glowing-shell"] = [
 
 ORDER = ["sealed-gin", "wild-sliver", "glass-chip", "deep-glass", "twisted-log", "black-stone",
          "streaked-stone", "grey-seeds", "pale-grain", "ration",
-         "hookblade", "sling", "keelmaul"]
-# "ration" joined ORDER with the item in items.json (#204).
+         "hookblade", "sling", "keelmaul", "glowing-shell"]
+# "ration" joined ORDER with the item in items.json (#204), "glowing-shell" with its item (#376; moved from PENDING, #461).
 
 # Drawn, waiting for their item: appended to the sheet after ORDER, in this order, once items.json has the id (then
 # `pnpm art:pin item-icons` and `pnpm art:build item-icons`; art:check asks for it, items.json's ids are pinned).
-PENDING = ["glowing-shell"]
+PENDING = []
 
 
 def rgb(name):

@@ -51,6 +51,8 @@ const FIXTURE = {
     { id: 'stone-heap', type: 'pickup', tooltip: tooltip('A heap of black stone.'), itemId: 'black-stone', quantity: 3, claim: 'shared-pool', pool: 2 },
     { id: 'hollow-find', type: 'pickup', tooltip: tooltip('In the Narrow Hollow only.'), itemId: 'ration', claim: 'one-per-player' },
     { id: 'unplaced-find', type: 'pickup', tooltip: tooltip('It stands nowhere.'), itemId: 'ration', claim: 'one-per-player' },
+    // A second way to a stack-limit-1 item (the Husk lifted whole, to come): the pack holds one at a time (#456).
+    { id: 'whole-husk', type: 'pickup', tooltip: tooltip('Lifted whole.'), itemId: 'glowing-shell', claim: 'shared-pool', pool: 3 },
     { id: 'old-trace', type: 'inspect', tooltip: tooltip('A trace, half washed out.') },
   ],
   placements: [
@@ -60,6 +62,7 @@ const FIXTURE = {
     { template: 'Shell Gallery', id: 'lone-sliver', col: 12, row: 6 },
     { template: 'Shell Gallery', id: 'stone-heap', col: 20, row: 6 },
     { template: 'Narrow Hollow', id: 'hollow-find', col: 15, row: 5 },
+    { template: 'Shell Gallery', id: 'whole-husk', col: 22, row: 6 },
     { template: 'Shell Gallery', id: 'old-trace', col: 16, row: 10 },
   ],
 };
@@ -348,6 +351,29 @@ describe('the counted claims', () => {
     expect(await poolOf('stone-heap')).toBe(2);
     expect(countIn((await inventoryOf(a.cookie)).pack, 'black-stone')).toBe(3);
     expect((await pickupRows(b.kindledId))[0]).toMatchObject({ ref: pickupPoolRef('stone-heap', CURRENT_TELLING, 2) });
+  });
+
+  it("is refused while the pack holds all it may of the item (stack-limit, LORE's pack-full line), gives the take back, and goes once the first is stored (#456)", async () => {
+    const { cookie, kindledId } = await player();
+    expect(await taken(cookie, 'whole-husk')).toMatchObject({ itemId: 'glowing-shell', quantity: 1, gone: false });
+    const refused = await take(cookie, 'whole-husk');
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json()).toEqual({ error: 'stack-limit', message: 'Your pack is full.' });
+    // Nothing written: one Shell, one ledger row, and the pool's second take given back.
+    expect(countIn((await inventoryOf(cookie)).pack, 'glowing-shell')).toBe(1);
+    expect(await pickupRows(kindledId)).toHaveLength(1);
+    expect(await poolOf('whole-husk')).toBe(1);
+    expect(await goneFor(cookie)).not.toContain('whole-husk');
+
+    // The first one put in the store, the same press takes the next.
+    const stored = await call(ApiRoute.InventoryMove, cookie, { body: { itemId: 'glowing-shell', from: 'pack', to: 'store', quantity: 1 } });
+    expect(stored.statusCode).toBe(200);
+    expect(await taken(cookie, 'whole-husk')).toMatchObject({ itemId: 'glowing-shell', quantity: 1 });
+    expect(await poolOf('whole-husk')).toBe(2);
+    // And it cannot be carried back beside it: the move is refused the same way.
+    const back = await call(ApiRoute.InventoryMove, cookie, { body: { itemId: 'glowing-shell', from: 'store', to: 'pack', quantity: 1 } });
+    expect(back.statusCode).toBe(409);
+    expect(back.json()).toEqual({ error: 'stack-limit', message: 'Pack: Glowing Shell full (1).' });
   });
 
   it('counts per world: another world has the thing still', async () => {

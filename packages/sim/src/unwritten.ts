@@ -48,6 +48,11 @@ export function shakeLoose(ctx: Ctx, e: EnemyState): void {
  * Sparkglass and its flight clock starts (`fleeMs`, then it is gone with what
  * it carries). One steal each. With nothing to take the Snatch only hurts,
  * and the steal is still unspent.
+ *
+ * A Snatch that kills takes nothing (#459): `enemyAttackOutcome` ends the run
+ * (`status` 'dead') before it returns 'hit', so the status check below is that
+ * rule, and the death's kept half (`runResults`) is worked out on the whole
+ * pack. Keep the steal after the damage.
  */
 function steal(ctx: Ctx, e: EnemyState): void {
   const { s, P } = ctx;

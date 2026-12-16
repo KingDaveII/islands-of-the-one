@@ -489,12 +489,22 @@ export interface RunResults {
   ticks: number;
   kills: number;
   perfectDodges: number;
+  /**
+   * The results' FOUND (#460): the wild glass the Kindled picked up and did not get back, so what it carried at the
+   * end (`RunState.sparkglass`) plus `sparkglassStolen`. Glass a thief took and dropped again is counted once if it is picked up
+   * again; left on the floor when the run ends, or still in the hand of a thief that has not left, it is in no row.
+   */
   sparkglassCollected: number;
+  /**
+   * The results' KEPT, what comes home: all that was carried at the end on a clear, `run.sparkglassKeptOnDeath` of it
+   * (rounded down) on a death. Stolen glass is never in it, so on a clear it is `sparkglassCollected` minus
+   * `sparkglassStolen`.
+   */
   sparkglassKept: number;
   roomsCleared: number;
   /**
-   * Sparkglass gone with enemies that got away (`stats.stolen`); it is in neither number above. Absent when nothing
-   * was stolen for good.
+   * Sparkglass gone with enemies that got away (`stats.stolen`): counted in `sparkglassCollected`, never in
+   * `sparkglassKept`. Absent when nothing was stolen for good.
    */
   sparkglassStolen?: number;
 }
@@ -504,14 +514,16 @@ export function runResults(run: Run): RunResults {
   const P = run.params;
   const cleared = s.status === 'cleared';
   const roomsCleared = s.roomIndex + (s.room.phase === 'cleared' ? 1 : 0);
+  const stolen = s.stats.stolen ?? 0;
   return {
     status: s.status,
     ticks: s.endTick || s.tick,
     kills: s.stats.kills,
     perfectDodges: s.stats.perfectDodges,
-    sparkglassCollected: s.sparkglass,
+    // FOUND counts the glass a thief got away with, so the rows add up (#460); KEPT is worked out on what is carried.
+    sparkglassCollected: s.sparkglass + stolen,
     sparkglassKept: cleared ? s.sparkglass : idiv(s.sparkglass * P.run.keptOnDeath, 1000),
     roomsCleared,
-    ...(s.stats.stolen ? { sparkglassStolen: s.stats.stolen } : {}),
+    ...(stolen ? { sparkglassStolen: stolen } : {}),
   };
 }

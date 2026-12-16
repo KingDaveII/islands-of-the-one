@@ -271,7 +271,7 @@
     },
     "art/clean/item-icons/icons.py": {
       "reads": {
-        "art/clean/item-icons/icons.py": "15a999d35f658f84f090e1d18581b6658584eff08f0f02c45483ac6efc61ef8f",
+        "art/clean/item-icons/icons.py": "5687786376c09a0fbb74962c10f649d0264fa953923eda1c3ef1395cee6e9859",
         "packages/shared/data/items.json": "be15dd4f56e0834da1a2e7349b18d8530040fc1e6ae505c5811915a536ae38d8",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },
@@ -1685,7 +1685,7 @@
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
         "art/clean/husks/husk_lib.py": "58d0383ec4743d1617ef03e4e7660ea780d53dce94be2cfc5266ea51a2413ae9",
-        "art/clean/item-icons/icons.py": "15a999d35f658f84f090e1d18581b6658584eff08f0f02c45483ac6efc61ef8f",
+        "art/clean/item-icons/icons.py": "5687786376c09a0fbb74962c10f649d0264fa953923eda1c3ef1395cee6e9859",
         "art/clean/prop-glowing-shell/shell.py": "0c0a275204df7441cec3139c5ca578159f6b3c162f1cfda1c99de41bb3996b2b",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },

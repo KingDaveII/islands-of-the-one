@@ -52,7 +52,8 @@ export class ResultsScene extends Phaser.Scene {
       ['SPARKGLASS FOUND', `${r.sparkglassCollected}`, Palette.spark],
       [cleared ? 'SPARKGLASS KEPT (100%)' : 'SPARKGLASS KEPT (50%)', `${r.sparkglassKept}`, Palette.spark],
     ];
-    // Glass gone with a thief that got away (UN-1): shown only when there is some, between found and kept.
+    // Glass gone with a thief that got away (UN-1): shown only when there is some, between found and kept. FOUND
+    // counts it (#460), so the three rows add up: KEPT is FOUND minus STOLEN on a clear, half of that on a death.
     if (r.sparkglassStolen) rows.splice(5, 0, ['SPARKGLASS STOLEN', `${r.sparkglassStolen}`, Palette.healthLoss]);
     const g = this.add.graphics();
     panel(g, cx - 128, 68, 256, rows.length * 14 + 16);
