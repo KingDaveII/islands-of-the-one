@@ -436,6 +436,13 @@ One kind so far.
     (`RunState.sparkglass`, what the HUD counts): the count drops at once, the Scratcher holds it as
     `carried`, its one steal is spent (`stole`), and a `steal` event says how much. With nothing to
     take the Snatch only hurts and the steal stays unspent, so it tries again. **One steal each.**
+  - **A Snatch that kills takes nothing** (GAME DESIGN's ruling, #459): a thief robs the living. The
+    damage comes first and ends the run (`status` `dead`), and `steal()` refuses once the run is no
+    longer playing: no `steal` event, nothing `carried`, the steal unspent, no flight, nothing in
+    `stats.stolen`. So the death rule (`run.sparkglassKeptOnDeath`, half, rounded down) is worked out
+    on the whole pack: with 5 carried the death keeps 2, and the results have no stolen count. A
+    Snatch that leaves the Kindled at 1 HP steals as any other. The sim has done this since the
+    first build (#266); #459 added the tests and this rule, and changed no behaviour.
   - **The flight.** With glass in hand it finishes the lunge's active ticks and runs, with no
     recovery, straight for the nearest spawn point (`S`; the first in the room's reading order on a
     tie) at `unwritten.fleeSpeed`, faster than the Kindled walks, and waits there. It does not path
@@ -463,9 +470,9 @@ One kind so far.
     stays hidden until the spawn ends (`docs/design/readability.md` §2e, ART's rules for a stand-in
     and for this one; `spawnShowsCore` in `apps/client/src/render/enemyMarks.ts`). A kind with a
     sheet is drawn from it; the stand-in is only for a kind without one.
-- **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and three replay runs on the family's
+- **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and four replay runs on the family's
   frozen fixture `test/fixtures/unwritten-tuning.json`: a steal, an escape, a Haul that drops the
-  glass) and the Unwritten arena in `families.test.ts`.
+  glass, a Snatch that kills) and the Unwritten arena in `families.test.ts`.
 
 ## 9. Run structure
 

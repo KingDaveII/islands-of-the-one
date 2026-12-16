@@ -29,8 +29,8 @@ import { addEnemy, arena, behaviourChecksum, Button, input, setRooms, step, step
 /**
  * The Scratcher (UN-1, #266; docs/design/combat.md §8 "The Unwritten"): the
  * Snatch, the steal, the flight and the drop. The rule tests place one in an
- * arena; the three replay tests (a steal, a Haul that drops the glass, an
- * escape) are runs made by their config alone, driven by recorded inputs, on
+ * arena; the four replay tests (a steal, a Haul that drops the glass, an
+ * escape, a Snatch that kills, #459) are runs made by their config alone, driven by recorded inputs, on
  * the family's frozen tuning fixture, so `replayRun` plays them again and
  * their hashes are pinned.
  */
@@ -131,6 +131,41 @@ describe('the Snatch', () => {
     untilSteal(run);
     expect(run.state.sparkglass).toBe(0);
     expect(e.carried).toBe(1);
+  });
+
+  it('a Snatch that kills takes nothing: no steal, no flight, and the death keeps half of the whole pack', () => {
+    const { run, e } = withScratcher(5);
+    const p = run.state.player;
+    // One Snatch from death (its damage is 6).
+    p.hp = 6;
+    const events = stepUntil(run, () => run.state.status !== 'playing', 120);
+    expect(ofType(events, 'playerHurt')).toHaveLength(1);
+    expect(ofType(events, 'runEnd')).toEqual([{ type: 'runEnd', status: 'dead' }]);
+    expect(ofType(events, 'steal')).toHaveLength(0);
+    expect(p.hp).toBe(0);
+    expect(run.state.sparkglass).toBe(5);
+    expect('stole' in e || 'carried' in e || 'leaveIn' in e).toBe(false);
+    expect(isFleeing(e)).toBe(false);
+    // Nothing leaves with it afterwards either: it stands by the dead Kindled past its flight clock.
+    const after = steps(run, (run.params.unwritten?.fleeTicks ?? 0) + 60);
+    expect(ofType(after, 'steal')).toHaveLength(0);
+    expect(ofType(after, 'enemyLeft')).toHaveLength(0);
+    expect(run.state.enemies).toContain(e);
+    expect('stolen' in run.state.stats).toBe(false);
+    // Half of all five (permille 500, rounded down), not half of the three a steal would have left.
+    const results = runResults(run);
+    expect(results).toMatchObject({ status: 'dead', sparkglassCollected: 5, sparkglassKept: 2 });
+    expect('sparkglassStolen' in results).toBe(false);
+  });
+
+  it('a Snatch that leaves the Kindled at 1 HP still steals', () => {
+    const { run, e } = withScratcher(5);
+    run.state.player.hp = 7;
+    untilSteal(run);
+    expect(run.state.status).toBe('playing');
+    expect(run.state.player.hp).toBe(1);
+    expect(run.state.sparkglass).toBe(3);
+    expect(e.carried).toBe(2);
   });
 
   it('perfectly dodged, it is voided and the Scratcher stands staggered for the overreach', () => {
@@ -277,9 +312,10 @@ describe('the drop', () => {
  * Peelings; from the Scratcher's spawn the Kindled stands still, so the Snatch
  * lands. What happens after the steal is each test's `after`.
  */
-function thiefRun(seed: number): Run {
+function thiefRun(seed: number, edit?: (t: Tuning) => void): Run {
   const t = JSON.parse(JSON.stringify(FROZEN)) as Tuning;
   setRooms(t, [{ waves: [{ peeling: 2 }, { scratcher: 1 }] }]);
+  edit?.(t);
   return createRun({ seed, tuning: t, rooms: roomTemplates, weapon: WEAPON });
 }
 
@@ -291,8 +327,13 @@ interface Played {
   stolenAt: number;
 }
 
-function playThief(seed: number, after: (run: Run, thief: EnemyState | undefined) => number, maxTicks = 60 * 60): Played {
-  const run = thiefRun(seed);
+function playThief(
+  seed: number,
+  after: (run: Run, thief: EnemyState | undefined) => number,
+  maxTicks = 60 * 60,
+  edit?: (t: Tuning) => void,
+): Played {
+  const run = thiefRun(seed, edit);
   const events: SimEvent[] = [];
   let checksum = 0;
   let stolenAt = 0;
@@ -413,6 +454,61 @@ describe('replay: a Haul that drops the glass', () => {
           "sparkglassKept": 3,
           "status": "cleared",
           "ticks": 716,
+        },
+      }
+    `);
+  });
+});
+
+describe('replay: a Snatch that kills', () => {
+  /**
+   * The same run with three Peelings to drop the glass and a Snatch that hurts for the Kindled's whole HP (the tuning
+   * is part of the run's config, so the record replays): the first Snatch that lands is the death.
+   */
+  const lethal = (t: Tuning): void => {
+    setRooms(t, [{ waves: [{ peeling: 3 }, { scratcher: 1 }] }]);
+    if (!t.unwritten) throw new Error('no unwritten block');
+    t.unwritten.scratcher.damage = t.player.maxHp;
+  };
+
+  it('the Kindled dies carrying glass, nothing is stolen, the death keeps half of the whole pack, and the run replays', () => {
+    const { run, events, checksum, stolenAt } = playThief(SEED, () => input(), 60 * 60, lethal);
+    const s = run.state;
+    expect(s.status).toBe('dead');
+    expect(stolenAt).toBe(0);
+    expect(ofType(events, 'steal')).toHaveLength(0);
+    expect(ofType(events, 'enemyLeft')).toHaveLength(0);
+    // The Snatch is what killed: the last hurt is the Scratcher's damage, on the run's last tick.
+    const hurt = ofType(events, 'playerHurt');
+    expect(hurt[hurt.length - 1]?.damage).toBe(run.params.enemies.scratcher?.damage);
+    expect(events[events.length - 1]).toEqual({ type: 'runEnd', status: 'dead' });
+    const thief = s.enemies.find((e) => e.kind === 'scratcher');
+    if (!thief) throw new Error('no Scratcher');
+    expect('stole' in thief || 'carried' in thief || 'leaveIn' in thief).toBe(false);
+    expect('stolen' in s.stats).toBe(false);
+    // The pack is whole: every sliver found is still carried, and the death rule halves all of it.
+    const found = ofType(events, 'pickup').reduce((n, e) => n + e.value, 0) + ofType(events, 'perfectDodge').reduce((n, e) => n + e.bonus, 0);
+    expect(found).toBeGreaterThanOrEqual(2);
+    expect(s.sparkglass).toBe(found);
+    const results = runResults(run);
+    expect(results.sparkglassCollected).toBe(found);
+    expect(results.sparkglassKept).toBe(Math.floor(found / 2));
+    expect('sparkglassStolen' in results).toBe(false);
+    const again = replayRun(run.record);
+    expect(again.state).toEqual(s);
+    expect(hashRunState(again.state)).toBe(hashRunState(s));
+    expect(hashRunState(s)).toMatchInlineSnapshot(`1628732678`);
+    expect({ results, checksum }).toMatchInlineSnapshot(`
+      {
+        "checksum": 2357948778,
+        "results": {
+          "kills": 3,
+          "perfectDodges": 0,
+          "roomsCleared": 0,
+          "sparkglassCollected": 3,
+          "sparkglassKept": 1,
+          "status": "dead",
+          "ticks": 476,
         },
       }
     `);
