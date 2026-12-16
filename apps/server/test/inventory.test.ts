@@ -260,6 +260,47 @@ describe('inventory.apply', () => {
     expect((await inv.apply([change(k, 'deep-glass', 'store', 1)], 'gather')).ok).toBe(true);
   });
 
+  it("refuses a pack grant past the item's stack limit (stack-limit): one Glowing Shell carried at a time (#456)", async () => {
+    const k = await newKindled();
+    // Two at once is refused, like one beside the one held.
+    expect(await inv.apply([change(k, 'glowing-shell', 'pack', 2)], 'admin')).toMatchObject({ ok: false, error: 'stack-limit' });
+    expect((await inv.apply([change(k, 'glowing-shell', 'pack', 1)], 'pickup')).ok).toBe(true);
+    // The whole set is refused: the gin beside the second Shell does not land, and nothing is written.
+    const rows = (await inv.ledger(k)).length;
+    const second = await inv.apply(
+      [change(k, 'sealed-gin', 'purse', 5), change(k, 'glowing-shell', 'pack', 1)],
+      'pickup',
+      { ref: 'pickup:second-shell' },
+    );
+    expect(second).toMatchObject({
+      ok: false,
+      error: 'stack-limit',
+      message: 'Pack: Glowing Shell full (1).',
+      change: { itemId: 'glowing-shell', place: 'pack', delta: 1 },
+    });
+    expect(await balance(k, 'glowing-shell', 'pack')).toBe(1);
+    expect(await balance(k, 'sealed-gin', 'purse')).toBe(0);
+    expect(await inv.ledger(k)).toHaveLength(rows);
+    // The limit is per place: the store keeps one of its own, and it cannot join the one in the pack.
+    expect((await inv.apply([change(k, 'glowing-shell', 'store', 1)], 'admin')).ok).toBe(true);
+    expect(await moveItems(inv, { kindledId: k, itemId: 'glowing-shell', from: 'store', to: 'pack', quantity: 1 })).toMatchObject({
+      ok: false,
+      error: 'stack-limit',
+      change: { place: 'pack' },
+    });
+    expect(await balance(k, 'glowing-shell', 'store')).toBe(1);
+    // A refused set leaves its ref free; with the first one out of the pack the same grant goes.
+    expect((await inv.apply([change(k, 'glowing-shell', 'store', -1)], 'admin')).ok).toBe(true);
+    expect((await moveItems(inv, { kindledId: k, itemId: 'glowing-shell', from: 'pack', to: 'store', quantity: 1 })).ok).toBe(true);
+    expect(await inv.apply([change(k, 'glowing-shell', 'pack', 1)], 'pickup', { ref: 'pickup:second-shell' })).toMatchObject({
+      ok: true,
+      duplicate: false,
+    });
+    expect(await balance(k, 'glowing-shell', 'pack')).toBe(1);
+    // Items with a higher limit stack in the pack as before, over several slots.
+    expect((await inv.apply([change(k, 'twisted-log', 'pack', 120), change(k, 'ration', 'pack', 12)], 'grant')).ok).toBe(true);
+  });
+
   it('applies a change set with a ref once, the same item in two places included', async () => {
     const k = await newKindled();
     await inv.apply([change(k, 'deep-glass', 'store', 3)], 'grant');
