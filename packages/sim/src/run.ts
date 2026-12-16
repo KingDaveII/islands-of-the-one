@@ -491,7 +491,8 @@ export interface RunResults {
   perfectDodges: number;
   /**
    * The results' FOUND (#460): the wild glass the Kindled picked up and did not get back, so what it carried at the
-   * end (`RunState.sparkglass`) plus `sparkglassStolen`. Glass a thief took and dropped again is counted once.
+   * end (`RunState.sparkglass`) plus `sparkglassStolen`. Glass a thief took and dropped again is counted once if it is picked up
+   * again; left on the floor when the run ends, or still in the hand of a thief that has not left, it is in no row.
    */
   sparkglassCollected: number;
   /**

@@ -579,8 +579,9 @@ One kind so far.
     three Sparkglass rows that add up, in the order FOUND, STOLEN, KEPT (GAME DESIGN's ruling, #460):
     - **FOUND** (`runResults().sparkglassCollected`) is the wild glass the Kindled picked up, stolen
       glass included: what it carried at the end (`RunState.sparkglass`) plus `sparkglassStolen`.
-      Glass a thief took and then dropped is counted once, whether or not it was picked up again;
-      glass still in the hand of a thief that has not left when the run ends is in no row.
+      Glass a thief took and then dropped is counted once if it is picked up again; left on the
+      floor when the run ends (a death, or a run that ends first), it is in no row, the same as
+      glass still in the hand of a thief that has not left when the run ends.
     - **STOLEN** (`sparkglassStolen`, `stats.stolen`) is what thieves got away with. The row is shown
       only above 0.
     - **KEPT** (`sparkglassKept`) is what comes home, worked out on what was carried at the end: all
