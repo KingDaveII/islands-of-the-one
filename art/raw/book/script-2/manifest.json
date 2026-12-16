@@ -254,15 +254,14 @@
    "job_id": "c10afd79-b2ef-4767-a416-981dfb4d904b",
    "seed": 4429,
    "generations_charged": 1,
-   "size_and_options": "view side, detail highly detailed, no background False",
+   "size_and_options": "384x216, view side, detail highly detailed, no background False",
    "prompt": "a wrecked ship lying on its side across a small black rock in a level floor of pale cream and lavender mist: a bare wooden hull with open planks, one snapped stump of a mast, long slack grey cloth strips hanging down from the deck, at the bow a pale rectangle where a carving once was and four rusted bolts. No text, no letters.",
    "earlier_failure": "'wreck-pixen-a' (wheelhouse, portholes, a modern trawler). Change: only the text's own parts; 'bare wooden hull with open planks', 'pale rectangle ... four rusted bolts'",
    "verdict": "MEETS: an old wooden hull tilted across a black rock, a snapped mast, long slack grey strips hanging, a pale plate with four bolts at the bow, pale mist. No wheelhouse, no portholes: not a trawler. The hull is tilted rather than fully on its side. Second look 2026-12-16 (#450), every region at 4x: the hull is tilted, not on its side; the plate has three bolts, not four.",
    "placement": "check before use: the hull is tilted, not on its side; the plate has three bolts, not four",
    "issue": 442,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000",
-   "size": "384x216"
+   "session": "2026-12-14-2000"
   }
  ],
  "retakes_443": [
