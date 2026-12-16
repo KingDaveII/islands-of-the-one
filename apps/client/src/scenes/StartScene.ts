@@ -16,10 +16,10 @@ import {
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { guardStartPress, StartGuard } from '../game/startGuard.js';
-import { isRefusal, isUncounted, serverRuns, type StartRefusal } from '../game/serverRun.js';
+import { isRefusal, runToPlay, serverRuns, type StartRefusal } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
 import { encounterRowLayout, hintPanelCentre } from '../game/encounterRow.js';
-import { choose, currentEncounter, encounterField, encounterLabel, encounterPicker, startTuning, stepEncounter } from '../game/encounter.js';
+import { afterRefusedStart, choose, currentEncounter, encounterField, encounterLabel, encounterPicker, startTuning, stepEncounter } from '../game/encounter.js';
 import { startWeapon } from '../game/rackView.js';
 import { tuningStore } from '../game/tuningStore.js';
 import { Palette } from '../palette.js';
@@ -406,7 +406,7 @@ export class StartScene extends Phaser.Scene {
       }
       // The server never answered (unreachable): the run plays on its own, and its results screen says why it was not
       // counted (#333). Signed out there is no server run either, and nothing to say.
-      const data: GameData = isUncounted(serverRun) ? { seed, weapon, notCounted: serverRun.uncounted } : serverRun ? { seed, weapon, serverRun } : { seed, weapon };
+      const data: GameData = { seed, weapon, ...runToPlay(serverRun) };
       this.scene.start('game', data);
     });
   }
@@ -415,7 +415,9 @@ export class StartScene extends Phaser.Scene {
    * The server refused the start (#272, #351): the screen stays and shows the server's line where LORE's "Taken from
    * your weapon rack." stood until then. A rack refusal reads the rack again first, so the next START RUN takes the
    * weapon taken. The picker is asked again (a no-op unless the refusal made its answer stale, `pickerStale`): off,
-   * the ENCOUNTER row goes, and the next START RUN plays the default encounter.
+   * the ENCOUNTER row goes, and the next START RUN plays the default encounter; still on, an encounter the server
+   * refused by name goes back to the default (`afterRefusedStart`, #457), so the row shows a choice and the refusal
+   * reads once, in the note.
    */
   private refuseStart(refusal: StartRefusal): void {
     const rack = refusal.rack
@@ -426,6 +428,8 @@ export class StartScene extends Phaser.Scene {
     void Promise.all([rack, encounterPicker.ask()]).then(() => {
       if (!this.alive) return;
       if (!encounterPicker.on()) this.dropEncounterRow();
+      const tuning = afterRefusedStart(tuningStore.get(), encounterPicker.on(), refusal.encounter);
+      if (tuning !== tuningStore.get()) tuningStore.set(tuning);
       this.startRefusal = refusal.refused;
       this.weaponNote.setText(displayable(refusal.refused));
       place(this.weaponNote, UI_W / 2, WEAPON_Y + 24, 0.5);

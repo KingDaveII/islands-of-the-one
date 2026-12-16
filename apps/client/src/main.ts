@@ -29,7 +29,7 @@ import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
 import { choose, encounterField, encounterPicker, startTuning } from './game/encounter.js';
-import { isRefusal, isUncounted, serverRuns } from './game/serverRun.js';
+import { isRefusal, runToPlay, serverRuns } from './game/serverRun.js';
 import type { PlaytestStart } from './game/session.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
@@ -195,7 +195,7 @@ function startGame(): void {
         weapon,
         ...(rooms ? { rooms } : {}),
         ...(playtest ? { playtest } : {}),
-        ...(isUncounted(begun) ? { notCounted: begun.uncounted } : begun ? { serverRun: begun } : {}),
+        ...runToPlay(begun),
       };
       game.scene.start('game', data);
     },

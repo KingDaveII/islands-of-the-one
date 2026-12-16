@@ -522,6 +522,10 @@ One kind so far.
       and testing."), and the client asks the server again (`pickerStale`, `PickerStore.forget`, #333): the
       ENCOUNTER row goes at once (and with it the D-pad's and the arrows' step and the hint lines' "encounter"), and
       the next START RUN plays the default and counts.
+    - **A name the server does not know** (picker on; a page from another release, or a playtest's tuning): the
+      start is refused (`400` `bad-request`, "No such encounter."), the player stays on the start screen with that
+      line under the weapon's name, and the row's choice goes back to the default, so the row never reads the
+      refused name back (`afterRefusedStart`, #457; [`controls.md`](controls.md) §5).
   - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
     so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
     run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
