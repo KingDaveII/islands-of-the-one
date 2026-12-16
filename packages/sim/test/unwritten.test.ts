@@ -213,7 +213,21 @@ describe('the flight', () => {
     expect(run.state.sparkglass).toBe(3);
     expect(run.state.stats.kills).toBe(0);
     expect(run.state.stats.stolen).toBe(2);
-    expect(runResults(run)).toMatchObject({ sparkglassCollected: 3, sparkglassStolen: 2 });
+    // FOUND counts the two that left with it (#460); on a clear KEPT is FOUND minus STOLEN.
+    expect(runResults(run)).toMatchObject({ sparkglassCollected: 5, sparkglassStolen: 2 });
+  });
+
+  it('the results add up: FOUND is the carried glass plus the stolen, KEPT is worked out on the carried alone (#460)', () => {
+    const { run } = withScratcher(5);
+    untilSteal(run);
+    while (run.state.enemies.length > 0) step(run);
+    expect(run.state.sparkglass).toBe(3);
+    // A clear: FOUND 5, STOLEN 2, KEPT 3.
+    run.state.status = 'cleared';
+    expect(runResults(run)).toMatchObject({ sparkglassCollected: 5, sparkglassStolen: 2, sparkglassKept: 3 });
+    // A death: half of FOUND minus STOLEN, rounded down (3 carried keep 1), never half of FOUND (which would be 2).
+    run.state.status = 'dead';
+    expect(runResults(run)).toMatchObject({ sparkglassCollected: 5, sparkglassStolen: 2, sparkglassKept: 1 });
   });
 
   it('a run nothing was stolen from has no stolen count', () => {
@@ -376,7 +390,7 @@ describe('replay: a steal', () => {
           "kills": 2,
           "perfectDodges": 0,
           "roomsCleared": 1,
-          "sparkglassCollected": 0,
+          "sparkglassCollected": 2,
           "sparkglassKept": 0,
           "sparkglassStolen": 2,
           "status": "cleared",
@@ -406,7 +420,7 @@ describe('replay: an escape', () => {
           "kills": 2,
           "perfectDodges": 0,
           "roomsCleared": 1,
-          "sparkglassCollected": 0,
+          "sparkglassCollected": 2,
           "sparkglassKept": 0,
           "sparkglassStolen": 2,
           "status": "cleared",
@@ -440,6 +454,8 @@ describe('replay: a Haul that drops the glass', () => {
     // Every sliver found is kept: the two it took came back as pickups.
     const found = ofType(events, 'pickup').reduce((n, e) => n + e.value, 0) + ofType(events, 'perfectDodge').reduce((n, e) => n + e.bonus, 0);
     expect(run.state.sparkglass).toBe(found - 2);
+    // FOUND counts those two once (#460): what is carried, with nothing stolen for good to add.
+    expect(runResults(run).sparkglassCollected).toBe(found - 2);
     const again = replayRun(run.record);
     expect(again.state).toEqual(run.state);
     expect(hashRunState(run.state)).toMatchInlineSnapshot(`3978895853`);

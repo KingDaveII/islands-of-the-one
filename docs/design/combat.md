@@ -449,8 +449,8 @@ One kind so far.
     round walls; it slides along them. `unwritten.fleeMs` after the steal it is gone from the room
     (EF-5's leave clock: an `enemyLeft` event, not a kill, no drop) with what it carries.
   - **Escaped glass is gone** (the proposal on ticket #217, built as proposed): it is counted in
-    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was), and is in neither
-    the found nor the kept number. If David makes it recoverable, the server's settlement reads that
+    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was). It is in the found
+    number (`sparkglassCollected`, #460: what the Kindled picked up) and never in the kept number. If David makes it recoverable, the server's settlement reads that
     count; the sim does not change. (Sparkglass from a run settles nowhere on the server yet, #231.)
   - **The drop.** A stagger (the Haul, a shell break, a hold that broke the shell) drops everything
     it carries where it stands, as pickups of 1, and ends the flight: the leave clock stops and it
@@ -576,8 +576,17 @@ One kind so far.
 - **End of a run:** death, or clearing the encounter's last room (room 3 in `cave`).
   - Sparkglass kept: 100% on a clear, `run.sparkglassKeptOnDeath` (50%) on death.
   - The results screen shows time, rooms (cleared of the encounter's), kills, perfect dodges and
-    Sparkglass found/kept, with a SPARKGLASS STOLEN row between the two when a thief got away with
-    some (found is what the Kindled carried at the end, so the stolen glass is not in it).
+    three Sparkglass rows that add up, in the order FOUND, STOLEN, KEPT (GAME DESIGN's ruling, #460):
+    - **FOUND** (`runResults().sparkglassCollected`) is the wild glass the Kindled picked up, stolen
+      glass included: what it carried at the end (`RunState.sparkglass`) plus `sparkglassStolen`.
+      Glass a thief took and then dropped is counted once, whether or not it was picked up again;
+      glass still in the hand of a thief that has not left when the run ends is in no row.
+    - **STOLEN** (`sparkglassStolen`, `stats.stolen`) is what thieves got away with. The row is shown
+      only above 0.
+    - **KEPT** (`sparkglassKept`) is what comes home, worked out on what was carried at the end: all
+      of it on a clear (FOUND minus STOLEN), `run.sparkglassKeptOnDeath` of it, rounded down, on a
+      death (half of FOUND minus STOLEN). #460 changed FOUND only; KEPT is as it was.
+    - Example (`docs/screenshots/460/results.png`): FOUND 16, STOLEN 2, KEPT 14.
 
 ## 10. Consumables
 
