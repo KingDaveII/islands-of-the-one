@@ -1,12 +1,17 @@
-import { ApiErrorCode, INTERACTABLES, OPTIONAL_SPRITE_SHEETS, pickupBareSheetName, pickupSheetName, type PickupTakeResponse } from '@iot/shared';
+import { ApiErrorCode, INTERACTABLE_TYPES, INTERACTABLES, OPTIONAL_SPRITE_SHEETS, pickupBareSheetName, pickupSheetName, type InteractableType, type PickupsResponse, type PickupTakeResponse } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import type { ApiResult } from '../api.js';
 import type { Interactable } from './interact.js';
 import { interactables } from './interact.js';
-import { AnswerLine, PickupWorld, placedPickups, promptable, takeFloat, takeOutcome, tipNow } from './pickupView.js';
+import { AnswerLine, GoneAsk, PickupWorld, placedPickups, promptable, TAKE_FLOAT_DRAW, takeFloat, takeOutcome, tipNow } from './pickupView.js';
 
 const SHELL: Interactable = { id: 'glowing-shell', type: 'pickup', x: 1000, y: 2000, label: 'TAKE', tooltip: 'A shell.' };
 const TRACE: Interactable = { id: 'a-trace', type: 'inspect', x: 5000, y: 2000, label: 'LOOK', tooltip: 'A trace.' };
+
+/** Every type's press does something: the tests of what a pickup's state does to the prompt. */
+const all = (): boolean => true;
+/** What the run scene handles today: the Take. */
+const takeOnly = (type: InteractableType): boolean => type === 'pickup';
 
 const inventory = { pack: [], store: [], purse: [], rack: [], slots: [null, null] } as unknown as PickupTakeResponse['inventory'];
 const granted = (gone = true): ApiResult<PickupTakeResponse> => ({
@@ -20,8 +25,8 @@ describe('a placed Pickup in a run (#377)', () => {
     const world = new PickupWorld();
     expect(world.known).toBe(false);
     expect(placedPickups([SHELL, TRACE], world)).toEqual([]);
-    // Another type of thing is not a pickup: its prompt never waited for the server.
-    expect(promptable([SHELL, TRACE], world)).toEqual([TRACE]);
+    // Another type of thing is not a pickup: with a press of its own, its prompt would not wait for the server.
+    expect(promptable([SHELL, TRACE], world, all)).toEqual([TRACE]);
     expect(world.begin('glowing-shell')).toBe(false);
   });
 
@@ -29,12 +34,12 @@ describe('a placed Pickup in a run (#377)', () => {
     const world = new PickupWorld();
     world.setGone([]);
     expect(placedPickups([SHELL, TRACE], world)).toEqual([{ id: 'glowing-shell', x: 1000, y: 2000, look: 'standing' }]);
-    expect(promptable([SHELL, TRACE], world)).toEqual([SHELL, TRACE]);
+    expect(promptable([SHELL, TRACE], world, all)).toEqual([SHELL, TRACE]);
 
     const second = new PickupWorld();
     second.setGone(['glowing-shell']);
     expect(placedPickups([SHELL], second)).toEqual([{ id: 'glowing-shell', x: 1000, y: 2000, look: 'bare' }]);
-    expect(promptable([SHELL], second)).toEqual([]);
+    expect(promptable([SHELL], second, all)).toEqual([]);
     expect(second.begin('glowing-shell')).toBe(false);
   });
 
@@ -48,6 +53,13 @@ describe('a placed Pickup in a run (#377)', () => {
     expect(world.look('glowing-shell')).toBe('bare');
     expect(takeFloat('glowing-shell', 1)).toBe('+1 GLOWING SHELL');
     expect(takeFloat('no-such-thing', 2)).toBe('+2 NO SUCH THING');
+  });
+
+  it('the Take float is dark ink, not spark-amber: no colour (so no shadow), 900 ms, rising from over the thing (#475)', () => {
+    // `Fx.float` with no colour draws a `worldWord` (Palette.worldInk, nothing under it); any colour draws it shadowed.
+    // No colour at all, so not Palette.spark (the amber it was) nor any other.
+    expect(TAKE_FLOAT_DRAW.color).toBeUndefined();
+    expect(TAKE_FLOAT_DRAW).toEqual({ rise: 14, ms: 900 });
   });
 
   it('a share of a pool that is not empty leaves the thing standing, and it can be pressed again', () => {
@@ -66,7 +78,7 @@ describe('a placed Pickup in a run (#377)', () => {
       expect(world.begin('glowing-shell')).toBe(true);
       expect(world.answer('glowing-shell', refused(ApiErrorCode.PackFull, 'Your pack is full.'))).toEqual({ kind: 'full', line: 'Your pack is full.' });
       expect(world.look('glowing-shell')).toBe('standing');
-      expect(promptable([SHELL], world)).toEqual([SHELL]);
+      expect(promptable([SHELL], world, all)).toEqual([SHELL]);
     }
     // The line is LORE's, from interactables.json, when the answer carries none; a stack-limit refusal shows the same one.
     expect(INTERACTABLES.packFull?.text).toBe('Your pack is full.');
@@ -87,7 +99,7 @@ describe('a placed Pickup in a run (#377)', () => {
     expect(other.answer('glowing-shell', refused(ApiErrorCode.NoPickup, '', 404))).toEqual({ kind: 'absent' });
     expect(other.look('glowing-shell')).toBeNull();
     expect(placedPickups([SHELL], other)).toEqual([]);
-    expect(promptable([SHELL], other)).toEqual([]);
+    expect(promptable([SHELL], other, all)).toEqual([]);
   });
 
   it('anything else (the rate limit, no answer, a session that ended) leaves it standing, to be pressed again', () => {
@@ -106,6 +118,86 @@ describe('a placed Pickup in a run (#377)', () => {
     world.begin('glowing-shell');
     world.answer('glowing-shell', granted());
     world.setGone([]);
+    expect(world.look('glowing-shell')).toBe('bare');
+  });
+});
+
+describe('a prompt only where a press does something (#464)', () => {
+  it('a thing of a type with no handler never prompts; with the Take alone, only a standing pickup does', () => {
+    const world = new PickupWorld();
+    world.setGone([]);
+    const one = (type: InteractableType, i: number): Interactable => ({ id: `thing-${i}`, type, x: 100 * i, y: 0, label: 'X', tooltip: '' });
+    const things = INTERACTABLE_TYPES.map(one);
+    expect(things).toHaveLength(7);
+    // No handler at all: nothing prompts, the standing pickup included.
+    expect(promptable(things, world, () => false)).toEqual([]);
+    // The run scene's one handler: the pickup, and none of inspect, talk, use, station, board or sign.
+    expect(promptable(things, world, takeOnly).map((t) => t.type)).toEqual(['pickup']);
+    expect(promptable([SHELL, TRACE], world, takeOnly)).toEqual([SHELL]);
+    // A handler for another type brings its prompt, and only its own.
+    expect(promptable(things, world, (type) => type === 'talk' || type === 'pickup').map((t) => t.type)).toEqual(['talk', 'pickup']);
+    // A handler is not enough for a pickup that does not stand.
+    world.setGone(['glowing-shell']);
+    expect(promptable([SHELL, TRACE], world, takeOnly)).toEqual([]);
+  });
+});
+
+describe('asking what is gone (GET /api/pickups, #464)', () => {
+  const failed: ApiResult<PickupsResponse> = { ok: false, status: 0, error: 'unreachable', message: '' };
+  const answered = (gone: string[]): ApiResult<PickupsResponse> => ({ ok: true, value: { gone } });
+  /** An asker whose questions get `answers` in order (a rejection for 'throw'), counting them. */
+  function asker(world: PickupWorld, answers: (ApiResult<PickupsResponse> | 'throw')[]) {
+    const count = { asked: 0 };
+    const ask = new GoneAsk(world, () => {
+      const next = answers[count.asked++] ?? failed;
+      return next === 'throw' ? Promise.reject(new Error('no network')) : Promise.resolve(next);
+    });
+    return { ask, count };
+  }
+  /** Lets every promise in flight settle. */
+  const settle = async (): Promise<void> => {
+    for (let i = 0; i < 10; i++) await Promise.resolve();
+  };
+
+  it('asks once when the answer comes, and never again', async () => {
+    const world = new PickupWorld();
+    const { ask, count } = asker(world, [answered(['glowing-shell'])]);
+    ask.want();
+    // A second room entered while the question is on its way asks nothing more.
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(1);
+    expect(world.look('glowing-shell')).toBe('bare');
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(1);
+  });
+
+  it('a failed question is asked again once, at once: the Shell shows in that run', async () => {
+    const world = new PickupWorld();
+    const { ask, count } = asker(world, [failed, answered([])]);
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(2);
+    expect(world.look('glowing-shell')).toBe('standing');
+    expect(placedPickups([SHELL], world)).toHaveLength(1);
+  });
+
+  it('two failures leave nothing shown and ask no more until the next room entered, which asks afresh', async () => {
+    const world = new PickupWorld();
+    const { ask, count } = asker(world, [failed, 'throw', failed, answered(['glowing-shell'])]);
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(2);
+    expect(world.known).toBe(false);
+    expect(placedPickups([SHELL], world)).toEqual([]);
+    expect(promptable([SHELL], world, takeOnly)).toEqual([]);
+    // Nothing is asked on its own: only the next room's entry asks.
+    await settle();
+    expect(count.asked).toBe(2);
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(4);
     expect(world.look('glowing-shell')).toBe('bare');
   });
 });

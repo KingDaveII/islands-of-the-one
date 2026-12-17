@@ -188,8 +188,8 @@
    "generations_charged": 1,
    "size_and_options": "384x216 side, highly detailed",
    "prompt": "scene on a small rock island: one adult clay statue person, the whole skin of face and arms matte grey-ochre unfired clay, in a plain undyed sailcloth tunic, cuts a branch from a twisted dark tree with a small bronze hatchet; beside the person a heap of twisted logs and a pile of black stones; glowing pale lavender haze all around and flat lavender haze overhead. No text, no letters.",
-   "verdict": "Meets: one grey-olive clay-skinned adult cutting a branch of a twisted dark tree, stack of logs, pile of black stones, floating dark rock, pale lavender haze. Flaw: bald and stocky, skin reads grey-olive more than cracked clay.",
-   "placement": "ok",
+   "verdict": "Meets: one grey-olive clay-skinned adult cutting a branch of a twisted dark tree, stack of logs, pile of black stones, floating dark rock, pale lavender haze. Flaw: bald and stocky, skin reads grey-olive more than cracked clay. Second look 2026-12-16 (#450), every region at 4x: the skin is tan-olive with no visible cracks, not clay; bald and stocky.",
+   "placement": "check before use: the skin is tan-olive with no visible cracks, not clay; bald and stocky",
    "issue": 444,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
@@ -242,7 +242,6 @@
   {
    "file": "goodbye-kesh-pixen-384x216-c-r444.png",
    "item": "Goodbye to Kesh (round 2)",
-   "round": 2,
    "tool": "create_image_pixen",
    "job_id": "0b79c5b4-1f74-4475-93b2-16479d42d5a5",
    "seed": 44421,
@@ -253,17 +252,18 @@
    "placement": "do not place (Kesh's face and hands are tan and the player in the skiff is brown-skinned; the rock is a block)",
    "issue": 444,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000"
+   "session": "2026-12-14-2000",
+   "round": 2
   }
  ],
  "retakes_441": [
   {
    "file": "kesh-figure-pixen-128-a-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "create_image_pixen 128x128 transparent",
    "seed": 4421,
-   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, a statue made of dark river-brown unfired clay, matte cracked clay skin on face, neck and hands like a dry riverbed, deep-set eyes looking down, grey stubble, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, bare cracked clay forearms.",
    "generations_charged": 1,
+   "size_and_options": "128x128 transparent",
+   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, a statue made of dark river-brown unfired clay, matte cracked clay skin on face, neck and hands like a dry riverbed, deep-set eyes looking down, grey stubble, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, bare cracked clay forearms.",
    "verdict": "Ordinary tan old man.",
    "placement": "do not place",
    "issue": 441,
@@ -273,10 +273,10 @@
   {
    "file": "kesh-figure-pixen-128-b-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "create_image_pixen 128x128 transparent",
    "seed": 4422,
-   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, a statue made of grey unfired clay, the whole skin of face, neck and hands is matte dry dark grey clay with fine hairline cracks like a dry riverbed, bald with a grey clay beard, deep-set dark eyes looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, bare cracked grey clay forearms and bare grey clay feet.",
    "generations_charged": 1,
+   "size_and_options": "128x128 transparent",
+   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, a statue made of grey unfired clay, the whole skin of face, neck and hands is matte dry dark grey clay with fine hairline cracks like a dry riverbed, bald with a grey clay beard, deep-set dark eyes looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, bare cracked grey clay forearms and bare grey clay feet.",
    "verdict": "Darker grey weathered man, deep-set eyes, basket, line; skin only half clay, bare feet tan.",
    "placement": "check before use",
    "issue": 441,
@@ -286,55 +286,48 @@
   {
    "file": "kesh-clay-pixen-256-c-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "create_image_pixen 256x256 side",
    "seed": 4424,
-   "prompt": "an old man seen from head to knees, sitting on a rock holding a fishing pole: a statue made of dark grey unfired clay, the whole skin of face, neck and hands is matte dry dark grey clay with fine hairline cracks, bald, a grey clay beard, deep-set dark eyes looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic; pale lavender haze behind. No text, no letters.",
    "generations_charged": 1,
-   "verdict": "Meets: dark grey cracked skin, amber dots, beard, pole, haze. Knee-up, not figure size.",
-   "placement": "ok (knee-up)",
+   "size_and_options": "256x256 side",
+   "prompt": "an old man seen from head to knees, sitting on a rock holding a fishing pole: a statue made of dark grey unfired clay, the whole skin of face, neck and hands is matte dry dark grey clay with fine hairline cracks, bald, a grey clay beard, deep-set dark eyes looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic; pale lavender haze behind. No text, no letters.",
+   "verdict": "Meets: dark grey cracked skin, amber dots, beard, pole, haze. Second look 2026-12-16 (#450), every region at 4x: A tight waist-up crop, not a figure.",
+   "placement": "ok",
    "issue": 441,
    "date": "2026-12-14",
    "session": "2026-12-14-2000"
   },
   {
-   "round": 2,
    "file": "kesh-figure-pixen-128-c-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "128x128 transparent, low top-down, south, single color outline",
    "seed": 4484,
-   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, an adult statue made of grey unfired clay, bald head, matte dry dark grey clay face with fine hairline cracks, a grey clay beard, deep-set dark eyes lit evenly looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark grey clay forearms and hands, dark boots.",
    "generations_charged": 1,
+   "size_and_options": "128x128 transparent, low top-down, south, single color outline",
+   "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, an adult statue made of grey unfired clay, bald head, matte dry dark grey clay face with fine hairline cracks, a grey clay beard, deep-set dark eyes lit evenly looking down, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark grey clay forearms and hands, dark boots.",
    "verdict": "All skin dark grey clay (river-dark), old, beard, pole, basket, boots. Face is very dark, lights not seen. Best Kesh figure.",
    "placement": "check before use: face dark",
    "issue": 441,
    "date": "2026-12-14",
+   "session": "2026-12-14-2000",
+   "round": 2
+  }
+ ],
+ "retakes_442": [
+  {
+   "file": "writ-fed-with-glass-pixen-384x216-b-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "c02d0703-785a-4434-a45d-04bd66bfc25e",
+   "seed": 4435,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, detail highly detailed, no background False",
+   "prompt": "a short chest-high black stone pillar with a flat smooth top, and lying flat on the top a plain rectangular slab of blank grey clay; around the slab a small heap of glowing pale lavender glass shards, some pressed into the clay and glowing from within; a young grey clay statue person kneeling beside the pillar, plain wool tunic; dark rock and pale lavender light. No text, no letters.",
+   "earlier_failure": "'writ-fed-with-glass-pixen-384x216-a-retake' (an orb). Change: slab and post described separately, shards 'pressed into the clay'",
+   "verdict": "Right: a short black stone pillar with a flat top and slab, a ring of glowing pale lavender glass shards at its foot, a grey clay-skinned young person kneeling beside it in a plain tunic, dark rock, lavender light. No orb. Flaws: the shards lie on the ground, not on the slab; the slab reads as the pillar's own top.",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
    "session": "2026-12-14-2000"
   }
  ],
- "retakes_442": {
-  "issue": 442,
-  "session": "2026-12-14-2000",
-  "note": "files end in -r442; each prompt exact; placement field says where it may go",
-  "pictures": [
-   {
-    "file": "writ-fed-with-glass-pixen-384x216-b-r442.png",
-    "job_id": "c02d0703-785a-4434-a45d-04bd66bfc25e",
-    "tool": "create_image_pixen",
-    "size": "384x216",
-    "seed": 4435,
-    "generations_charged": 1,
-    "prompt": "a short chest-high black stone pillar with a flat smooth top, and lying flat on the top a plain rectangular slab of blank grey clay; around the slab a small heap of glowing pale lavender glass shards, some pressed into the clay and glowing from within; a young grey clay statue person kneeling beside the pillar, plain wool tunic; dark rock and pale lavender light. No text, no letters.",
-    "parameters": {
-     "view": "side",
-     "detail": "highly detailed",
-     "no_background": false
-    },
-    "earlier_failure": "'writ-fed-with-glass-pixen-384x216-a-retake' (an orb). Change: slab and post described separately, shards 'pressed into the clay'",
-    "verdict": "Right: a short black stone pillar with a flat top and slab, a ring of glowing pale lavender glass shards at its foot, a grey clay-skinned young person kneeling beside it in a plain tunic, dark rock, lavender light. No orb. Flaws: the shards lie on the ground, not on the slab; the slab reads as the pillar's own top.",
-    "placement": "check before use"
-   }
-  ]
- },
  "retakes_448": [
   {
    "file": "writ-fed-glass-on-slab-pixen-256-c-r448.png",
@@ -345,9 +338,11 @@
    "generations_charged": 1,
    "size_and_options": "256x256, view side, no_background false, detail highly detailed",
    "prompt": "close view of the flat top of a short chest-high black stone pillar: a thin plain rectangular slab of blank grey clay lies on the pillar top, and on the slab itself lie five pieces of glowing pale lavender glass, some pressed into the clay and glowing from within; the top of the pillar around the slab is bare black stone; a cracked grey clay hand above the slab lets go of one more piece; dark rock and pale lavender light behind. No text, no letters.",
-   "verdict": "Meets: black stone pillar, a blank grey slab on its top, glowing lavender glass pieces lying on the slab (six, a few at its edge), a cracked grey clay hand letting go of one more. No marks.",
+   "verdict": "Meets: black stone pillar, a blank grey slab on its top, glowing lavender glass pieces lying on the slab (six, a few at its edge), a cracked grey clay hand letting go of one more. No marks. Second look 2026-12-16 (#450), every region at 4x: The slab is plain.",
    "placement": "ok",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "goodbye-kesh-pixen-384x216-d-r448.png",
@@ -360,7 +355,9 @@
    "prompt": "wide scene: a very thin needle of dark rock rising straight up out of glowing pale lavender haze, much taller than it is wide with a tiny flat top, on which one old hermit in patched grey sailcloth sits with one hand raised in a wave; in the foreground, large in the frame, a narrow black skiff wrapped round and round in pale cloth strips like a bandaged limb with one small pale strip for a sail, and in it one adult statue made of grey unfired clay, face, neck and arms matte dry grey clay with hairline cracks, in a plain undyed sailcloth tunic, looking back up at him; flat lavender haze overhead. No text, no letters.",
    "verdict": "Fair: the person in the strip-wrapped skiff is grey cracked clay and looks up at Kesh, who waves from a rock; the rock is a squat boulder, not a needle, and grey cloud and rays fill the sky.",
    "placement": "check before use",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "goodbye-kesh-pro-palette-344x192-e-r448.png",
@@ -371,9 +368,11 @@
    "generations_charged": 10,
    "size_and_options": "344x192, no_background false, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
    "prompt": "wide scene: one single tall thin spire of dark rock rising straight up out of pale lavender haze, many times taller than it is wide, ending in a tiny flat top where one old hermit in patched grey sailcloth sits waving one hand; below, in the foreground, a narrow black skiff wrapped in pale cloth strips like a bandaged limb with one small pale strip for a sail, and in it one grey unfired clay statue person looking up at the spire, cool grey clay skin on face and arms; flat lavender haze overhead with a pale cream band along the horizon. No text, no letters.",
-   "verdict": "Meets: one tall needle of dark rock with a tiny hermit waving from its top, a black bandaged skiff with a pale sail and a grey clay-skinned person in it, lavender haze with a cream band, no sun. Both people are small.",
-   "placement": "ok",
-   "issue": 448
+   "verdict": "Meets: one tall needle of dark rock with a tiny hermit waving from its top, a black bandaged skiff with a pale sail and a grey clay-skinned person in it, lavender haze with a cream band, no sun. Both people are small. Second look 2026-12-16 (#450), every region at 4x: both people are small; the pale strips on the hull form zigzag W and V shapes at the stern, make sure they read as bandage and not as marks.",
+   "placement": "check before use: both people are small; the pale strips on the hull form zigzag W and V shapes at the stern, make sure they read as bandage and not as marks",
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pixen-128-d-r448.png",
@@ -386,7 +385,9 @@
    "prompt": "full figure seen whole, sitting on a flat rock mending a fishing line, a basket beside him: an old man, an adult statue made of grey unfired clay, bald head, matte dry grey clay face with fine hairline cracks, a grey clay beard, deep-set dark eyes looking down, the face lit brightly from the front so it is paler grey than the darker forearms, with white-grey highlights on the forehead, cheekbones and nose, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark boots.",
    "verdict": "Fails: lit face, but ordinary tan skin; no clay.",
    "placement": "do not place",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pixen-128-e-r448.png",
@@ -399,7 +400,9 @@
    "prompt": "full figure seen whole, standing, a pole with a basket over one shoulder: an old man, an adult statue made of grey unfired clay, bald head, matte dry grey clay face with fine hairline cracks, a grey clay beard, deep-set dark eyes, the face lit brightly from the front so it is paler than the rest, with white-grey highlights on the forehead, cheekbones and nose, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark grey clay forearms and hands, dark boots.",
    "verdict": "Fails: lit face and basket, but tan face and a bald old man in a dirty tunic; no clay.",
    "placement": "do not place",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pixen-128-f-r448.png",
@@ -412,7 +415,9 @@
    "prompt": "full figure seen whole, standing, a pole with a basket over one shoulder: an old man made entirely of grey unfired clay like a statue, every bit of skin of the head, face, beard, neck, forearms and hands matte cool grey like a dry grey clay pot with fine hairline cracks, nothing tan or pink, bald head, deep-set dark eyes lit evenly, a few far-apart small faint amber points of light on the cheeks; patched grey sailcloth tunic, dark boots.",
    "verdict": "Fails: pixen still drew a tan old man; naming \"nothing tan or pink\" did nothing.",
    "placement": "do not place",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pro-128-g0-r448.png",
@@ -425,7 +430,9 @@
    "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
    "verdict": "Meets: whole old man with a pole and a basket, grey cracked clay skin on face and hands, a lit face with pale highlights and a beard; the best Kesh at figure size. Slightly slate-blue. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: whole old man with pole and basket, lit face and beard; the skin is slate-blue and the scalp tan.",
    "placement": "check before use (slate-blue skin; a tan scalp)",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pro-128-g1-r448.png",
@@ -438,7 +445,9 @@
    "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
    "verdict": "Meets: old bearded man with a pole across the shoulders and a basket, blue-grey clay skin, lit face, torn tunic; reads a little like a beggar. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: old bearded man with pole and basket, lit face; the skin runs blue to violet and the scalp is tan.",
    "placement": "check before use (blue-violet skin; a tan scalp; reads as a beggar)",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pro-128-g2-r448.png",
@@ -451,7 +460,9 @@
    "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
    "verdict": "Pale lavender-grey, near ghost-like skin and clothes, staff and basket; clay but washed out.",
    "placement": "check before use",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "kesh-figure-pro-128-g3-r448.png",
@@ -464,7 +475,9 @@
    "prompt": "full figure seen whole from head to boots: an old man standing with a pole and a basket over one shoulder, made entirely of grey unfired clay like a statue, the skin of his bald head, face, grey clay beard, neck, hands and forearms all matte cool grey clay with fine hairline cracks, deep-set dark eyes, a few faint amber points of light on the cheeks, patched grey sailcloth tunic, dark boots. Plain background.",
    "verdict": "Grey-brown skin and a pale cap-like head, staff and basket; skin only half clay.",
    "placement": "check before use",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   }
  ]
 }

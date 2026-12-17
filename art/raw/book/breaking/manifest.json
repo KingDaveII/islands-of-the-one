@@ -124,8 +124,8 @@
       "generations_charged": 1,
       "size_and_options": "384x216 high top-down, highly detailed",
       "prompt": "seen from high above: one huge perfect ring of hundreds of tiny identical tall blank white figures standing shoulder to shoulder with their hands raised, on a round bare brown mountain top, the middle of the ring empty; pale cream and lavender haze all around the mountain. No text, no letters.",
-      "verdict": "Meets: seen from above, a perfect ring (two figures deep) of some two hundred and more tiny white blank figures, bare round brown mountain top, empty middle, haze round it. Flaw: haze is grey-mauve with cloud shapes more than pale lavender. The earlier two-peak picture had about 30 figures.",
-      "placement": "ok",
+      "verdict": "Meets: seen from above, a perfect ring (two figures deep) of some two hundred and more tiny white blank figures, bare round brown mountain top, empty middle, haze round it. Flaw: haze is grey-mauve with cloud shapes more than pale lavender. The earlier two-peak picture had about 30 figures. Second look 2026-12-16 (#450), every region at 4x: the haze is grey-mauve with cloud shapes, not pale lavender.",
+      "placement": "check before use: the haze is grey-mauve with cloud shapes, not pale lavender",
       "issue": 444,
       "date": "2026-12-14",
       "session": "2026-12-14-2000"
@@ -193,7 +193,6 @@
     {
       "file": "breaking-pale-haze-pixen-384x216-d-r444.png",
       "item": "The Breaking under pale haze (round 2)",
-      "round": 2,
       "tool": "create_image_pixen",
       "job_id": "00558943-98fb-4a86-941e-2f681ab14649",
       "seed": 44422,
@@ -204,7 +203,8 @@
       "placement": "check before use (the ground reads as grey paving; no clay people)",
       "issue": 444,
       "date": "2026-12-14",
-      "session": "2026-12-14-2000"
+      "session": "2026-12-14-2000",
+      "round": 2
     }
   ]
 }

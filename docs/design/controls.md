@@ -109,6 +109,8 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   `apps/client/src/game/interact.ts`, `content.md` → Interactables). One is placed (#376): the
   Glowing Shell pickup, on a stand-in cell in the Shell Gallery. Its prompt shows with the thing's tooltip over it, in a server
   run while the Shell stands in this Kindled's world, and the press is the Take (#377; `inventory.md` → Pickups).
+  A thing whose type has no press in a run yet (every type but `pickup` today) shows no prompt (#464;
+  `content.md` → Interactables).
 
 ## 3. Aim and the soft lock
 
@@ -209,6 +211,16 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   (which also takes the ENCOUNTER row away, [`combat.md`](combat.md) §9), the rate limit, a session that ended.
   Only a start the server never answered (`unreachable`) plays on its own, "Not counted: …" on its results screen
   (`beginOutcome` in `serverRun.ts`, [`inventory.md`](inventory.md) → Runs).
+  - **The line reads once** (GAME DESIGN's ruling; #457): in the muted note under the weapon's name, and nowhere
+    else. The ENCOUNTER row shows the choice and never a refusal: a start refused for the encounter it named (a
+    `bad-request` to a start that named one, `StartRefusal.encounter`) with the picker still on puts the choice back
+    on the default (`afterRefusedStart` in `encounter.ts`; "No such encounter." for a name the server's tuning has
+    not, which the row would otherwise read back in bright ink), so the next START RUN is one the server takes. Any
+    other refusal leaves the choice as it was.
+  - **A session that ended under the open page** is a refusal like the rest: the server answers `401` "Not signed
+    in.", the player stays on the start screen with that line and no run plays (`runToPlay` in `serverRun.ts` is
+    the one place that says stay or play; tested through the client's API in `serverRun.test.ts` and on the server
+    in `runs.test.ts`). `tools/screenshots-457.mjs` checks both cases in a browser (`docs/screenshots/457/`).
 
 ## 6. Touch
 

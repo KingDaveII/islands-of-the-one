@@ -387,6 +387,18 @@ describe('a run', () => {
     expect((await end(cookie, started.runId, run.record.inputs)).hash).toBe(hashRunState(run.state));
   });
 
+  it('a start whose session ended (logged out elsewhere, the cookie still sent) is refused with "Not signed in." and records no run (#457)', async () => {
+    const { cookie, kindledId } = await player();
+    expect((await call(ApiRoute.Logout, cookie)).statusCode).toBe(204);
+    // The page still open sends its old cookie: a refusal with a line the start screen shows, never a run.
+    for (const body of [{ seed: SEED, weapon: 'hookblade' }, { seed: SEED, weapon: 'hookblade', encounter: 'nutshells' }]) {
+      const res = await call(ApiRoute.RunStart, cookie, { body });
+      expect(res.statusCode).toBe(401);
+      expect(res.json()).toEqual({ error: 'not-signed-in', message: 'Not signed in.' });
+    }
+    expect(await handle.db.select({ id: runs.id }).from(runs).where(eq(runs.kindledId, kindledId))).toEqual([]);
+  });
+
   it('a start with an encounter (EF-6) records it, and the end replays that encounter', async () => {
     const { cookie } = await player();
     const started = await start(cookie, { seed: SEED, weapon: 'hookblade', encounter: 'nutshells' });
