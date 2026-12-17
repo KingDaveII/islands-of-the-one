@@ -14,7 +14,8 @@ import { SUB, type RunState } from '@iot/sim';
  * cell in the Shell Gallery (#376); which pickups stand for this Kindled, the
  * Take and what its answer shows are game/pickupView.ts (#377). A thing only
  * prompts when the run scene has a handler for its type's press
- * (`promptable` there, #464): `promptTarget` is given the things left.
+ * (`promptable` in game/pickupView.ts, #464): `promptTarget` is given the
+ * things left.
  */
 export interface Interactable {
   /** The definition's id (interactables.json). */

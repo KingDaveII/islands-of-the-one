@@ -109,6 +109,9 @@ function withQueryDeadline(
 ): void {
   const query = client.query.bind(client);
   client.query = (...args: unknown[]): unknown => {
+    // The clock starts here, at the call, not when pg sends the query: a query queued behind another on this client
+    // has been counting since it was asked. So the deadline bounds the wait of each caller, and queries queued on
+    // one client must all be answered within one deadline of the first unanswered one's call, not one deadline each.
     const timer = setTimeout(() => {
       onDeadline();
       void client.end();

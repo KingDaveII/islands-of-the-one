@@ -18,19 +18,25 @@ const url = process.env.TEST_DATABASE_URL;
 if (process.env.CI && !url) throw new Error('CI must set TEST_DATABASE_URL (a Postgres service)');
 
 describe.runIf(url)('the query deadline on Postgres', () => {
-  /** The database cancels a statement first, as shipped (15 s under 20 s); a query with no answer has only the deadline. */
+  /**
+   * The database cancels a statement first, as shipped (15 s under 20 s); a query with no answer has only the deadline.
+   * Two seconds apart, so a stall of this process's event loop cannot fire the deadline's timer before the database's
+   * cancel has been read.
+   */
   const STATEMENT_TIMEOUT_MS = 1000;
-  const DEADLINE_MS = 2000;
+  const DEADLINE_MS = 3000;
   /** Over the deadline, far under the test's own timeout: a hang cannot pass for the deadline. */
   const WITHIN_MS = DEADLINE_MS + 2500;
   /** pg's default pool size. */
   const POOL_SIZE = 10;
-  let shared: TestPostgres;
-  let relay: Server;
+  let shared: TestPostgres | undefined;
+  let relay: Server | undefined;
   const sockets = new Set<Socket>();
   let silent = false;
   /** The pool under test, through the relay. */
   let db: DbHandle;
+  /** Whether `beforeAll` got as far as the pool: `afterAll` closes only what was opened. */
+  let opened = false;
   const notes: string[] = [];
 
   /** node-postgres's result; `Database` is typed for both drivers, so `execute` does not say which. */
@@ -46,6 +52,11 @@ describe.runIf(url)('the query deadline on Postgres', () => {
     if (!row) throw new Error('no row');
     return row.pid;
   };
+  /** The direct connection to the database, not through the relay. */
+  const direct = (): TestPostgres => {
+    if (!shared) throw new Error('beforeAll did not open the database');
+    return shared;
+  };
   const failure = (work: Promise<unknown>) =>
     work.then(
       () => undefined,
@@ -54,10 +65,11 @@ describe.runIf(url)('the query deadline on Postgres', () => {
 
   beforeAll(async () => {
     if (!url) return;
-    shared = await openTestPostgres(url);
-    await shared.handle.db.execute(sql`create table deadline_probe (n integer not null)`);
+    const own = await openTestPostgres(url);
+    shared = own;
+    await own.handle.db.execute(sql`create table deadline_probe (n integer not null)`);
     const target = new URL(url);
-    relay = createServer((near) => {
+    const server = createServer((near) => {
       const far = connect(Number(target.port || 5432), target.hostname);
       for (const [from, to] of [
         [near, far],
@@ -75,8 +87,9 @@ describe.runIf(url)('the query deadline on Postgres', () => {
         });
       }
     });
-    await new Promise<void>((resolve) => relay.listen(0, '127.0.0.1', resolve));
-    const address = relay.address();
+    relay = server;
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
     if (address === null || typeof address === 'string') throw new Error('no port');
     const through = new URL(url);
     through.hostname = '127.0.0.1';
@@ -86,14 +99,17 @@ describe.runIf(url)('the query deadline on Postgres', () => {
       statementTimeoutMs: STATEMENT_TIMEOUT_MS,
       queryDeadlineMs: DEADLINE_MS,
     });
+    opened = true;
     db.logTo((message) => notes.push(message));
   });
   afterAll(async () => {
+    // Only what `beforeAll` opened: when it failed part-way, its error is the one to show, not one from here.
     silent = false;
-    await db.close();
+    if (opened) await db.close();
     for (const socket of sockets) socket.destroy();
-    await new Promise((resolve) => relay.close(resolve));
-    await shared.release();
+    const server = relay;
+    if (server?.listening) await new Promise((resolve) => server.close(resolve));
+    await shared?.release();
   });
 
   it('keeps a connection whose queries are answered, past the deadline', async () => {
@@ -132,7 +148,7 @@ describe.runIf(url)('the query deadline on Postgres', () => {
     expect(Date.now() - started).toBeGreaterThanOrEqual(DEADLINE_MS - 50);
     expect(Date.now() - started).toBeLessThan(WITHIN_MS);
     expect(notes).toEqual(['db: a query got no answer in time; its connection was closed']);
-    // The next request gets a new connection, not that one.
+    // The next request is served by another connection (an idle one of the pool, or a new one), never that one.
     expect(await pid()).not.toBe(first);
   });
 
@@ -178,14 +194,14 @@ describe.runIf(url)('the query deadline on Postgres', () => {
           (
             await rows<{ live: number }>(
               sql`select count(*)::int as live from pg_stat_activity where pid = ${inside}`,
-              shared.handle.db,
+              direct().handle.db,
             )
           )[0]?.live,
       )
       .toBe(0);
     const kept = await rows<{ n: number }>(
       sql`select n from deadline_probe order by n`,
-      shared.handle.db,
+      direct().handle.db,
     );
     expect(kept).toEqual([{ n: 3 }]);
   });

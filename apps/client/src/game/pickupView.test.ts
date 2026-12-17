@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { ApiResult } from '../api.js';
 import type { Interactable } from './interact.js';
 import { interactables } from './interact.js';
-import { Palette } from '../palette.js';
 import { AnswerLine, GoneAsk, PickupWorld, placedPickups, promptable, TAKE_FLOAT_DRAW, takeFloat, takeOutcome, tipNow } from './pickupView.js';
 
 const SHELL: Interactable = { id: 'glowing-shell', type: 'pickup', x: 1000, y: 2000, label: 'TAKE', tooltip: 'A shell.' };
@@ -58,8 +57,8 @@ describe('a placed Pickup in a run (#377)', () => {
 
   it('the Take float is dark ink, not spark-amber: no colour (so no shadow), 900 ms, rising from over the thing (#475)', () => {
     // `Fx.float` with no colour draws a `worldWord` (Palette.worldInk, nothing under it); any colour draws it shadowed.
+    // No colour at all, so not Palette.spark (the amber it was) nor any other.
     expect(TAKE_FLOAT_DRAW.color).toBeUndefined();
-    expect(TAKE_FLOAT_DRAW.color).not.toBe(Palette.spark);
     expect(TAKE_FLOAT_DRAW).toEqual({ rise: 14, ms: 900 });
   });
 
