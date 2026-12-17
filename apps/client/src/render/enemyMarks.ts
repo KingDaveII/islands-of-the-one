@@ -2,8 +2,8 @@ import type Phaser from 'phaser';
 import type { AtlasRect, SpriteSheet } from '@iot/shared';
 import type { EnemyFamily, EnemyState } from '@iot/sim';
 import { Palette } from '../palette.js';
-import { circlePixels, standDownMark } from './pixelShapes.js';
-import { disc, plot } from './pixels.js';
+import { circlePixels, standDownMark, type Px } from './pixelShapes.js';
+import { plot } from './pixels.js';
 import type { Rgba } from './propShadow.js';
 
 /**
@@ -37,13 +37,26 @@ export function spawnShowsCore(family: EnemyFamily): boolean {
   return family === 'husk';
 }
 
+/** The four edge neighbours of the spawn-in's core dot: with the dot, a plus of 5 px, no corners (§2e rule 5). */
+export const SPAWN_CORE_RING: readonly Px[] = [
+  [0, -1],
+  [-1, 0],
+  [1, 0],
+  [0, 1],
+];
+
 /**
  * An enemy's spawn-in (world px): the `hollow-dusk` ring shrinking from `grow` px outside its radius onto it as
- * `f` goes 0 to 1, and in the second half, for a Husk, the 1 px core dot at the centre.
+ * `f` goes 0 to 1, and in the second half, for a Husk, the core dot at the centre: one `husk-core` pixel with a
+ * `hollow-deep` pixel on each of its four edge neighbours, solid, so it reads on the pale floor and on the sheet's
+ * pale `spawn` frame (docs/design/readability.md §1, Husk cores, and §2e rule 5).
  */
 export function drawSpawnIn(g: G, family: EnemyFamily, f: number, pos: Point, radius: number, grow: number): void {
   plot(g, circlePixels(Math.max(1, Math.round(radius + (1 - f) * grow))), pos.x, pos.y, Palette.floorEdge);
-  if (f > 0.5 && spawnShowsCore(family)) disc(g, pos.x, pos.y, 1, Palette.core);
+  if (f > 0.5 && spawnShowsCore(family)) {
+    plot(g, SPAWN_CORE_RING, pos.x, pos.y, Palette.coreRing);
+    plot(g, [[0, 0]], pos.x, pos.y, Palette.core);
+  }
 }
 
 /** The stand-down mark's bottom row is this many world px above the sprite's top opaque row (§2d). */

@@ -239,10 +239,37 @@ describe('the spawn-in (readability.md §2e rule 5)', () => {
     expect(ENEMY_FAMILIES.filter(spawnShowsCore)).toEqual(['husk']);
   });
 
+  it("the Husks' core dot is five pixels: husk-core on hollow-deep's plus, no corners, solid, from the half on", () => {
+    expect(Palette.core).toBe(Tokens.huskCore);
+    expect(Palette.coreRing).toBe(Tokens.hollowDeep);
+    for (const kind of ENEMY_KINDS.filter((k) => ENEMY_FAMILY[k] === 'husk')) {
+      for (const f of [0.51, 0.75, 1]) {
+        const rec = spawnIn(kind, f);
+        const dot = rec.rects.filter((r) => r.color !== Palette.floorEdge);
+        // Whole world px, no alpha; the centre is (40, 30).
+        expect(dot.every((r) => r.w === 1 && r.h === 1 && r.alpha === 1), `${kind} at ${f}`).toBe(true);
+        expect(dot, `${kind} at ${f}`).toHaveLength(5);
+        expect(rec.pixels(Palette.core), `${kind} at ${f}`).toEqual(['40,30']);
+        expect(rec.pixels(Palette.coreRing), `${kind} at ${f}`).toEqual(['39,30', '40,29', '40,31', '41,30']);
+        // No corner is drawn in any colour: the frame under the dot shows there.
+        const drawn = rec.rects.map((r) => `${r.x},${r.y}`);
+        for (const corner of ['39,29', '41,29', '39,31', '41,31']) expect(drawn, `${kind} at ${f}`).not.toContain(corner);
+        // The ring keeps its colour, and nothing else is drawn.
+        expect(rec.colors(), `${kind} at ${f}`).toEqual([Palette.floorEdge, Palette.core, Palette.coreRing].sort((a, b) => a - b));
+      }
+      // The first half is the ring alone.
+      for (const f of [0, 0.25, 0.5]) expect(spawnIn(kind, f).colors(), `${kind} at ${f}`).toEqual([Palette.floorEdge]);
+    }
+    // A kind of another family gets none of the five pixels, at any point of its spawn.
+    for (const kind of ENEMY_KINDS.filter((k) => ENEMY_FAMILY[k] !== 'husk')) {
+      for (const f of [0, 0.5, 0.51, 0.75, 1]) expect(spawnIn(kind, f).colors(), `${kind} at ${f}`).toEqual([Palette.floorEdge]);
+    }
+  });
+
   it('a spawning Peeling and Nutshell show the core dot in the second half, a Scratcher never', () => {
     for (const kind of ['peeling', 'nutshell'] as const) {
       expect(spawnIn(kind, 0.5).colors(), kind).toEqual([Palette.floorEdge]);
-      expect(spawnIn(kind, 0.75).colors(), kind).toEqual([Palette.floorEdge, Palette.core].sort((a, b) => a - b));
+      expect(spawnIn(kind, 0.75).colors(), kind).toEqual([Palette.floorEdge, Palette.core, Palette.coreRing].sort((a, b) => a - b));
       expect(coreAtCentre(spawnIn(kind, 0.75)), kind).toBe(1);
     }
     for (const f of [0, 0.25, 0.5, 0.51, 0.75, 1]) {
