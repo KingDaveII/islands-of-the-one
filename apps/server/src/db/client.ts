@@ -19,9 +19,10 @@ export interface DbHandle {
   migrate(): Promise<void>;
   ping(): Promise<void>;
   /**
-   * Where the database's own notes go: today one, a pooled idle connection that was lost (Postgres only; never an
-   * address or the error's text, only its code). `createApp` points it at the server's logger, so the line has the
-   * log's shape and level; until then, and in the CLIs, it is `console.error` (#362, #384).
+   * Where the database's own notes go: a pooled idle connection that was lost (never an address or the error's
+   * text, only its code) and a connection closed at the query deadline (#468); Postgres only. `createApp` points it
+   * at the server's logger, so the line has the log's shape and level; until then, and in the CLIs, it is
+   * `console.error` (#362, #384).
    */
   logTo(log: (message: string) => void): void;
   close(): Promise<void>;
@@ -57,9 +58,22 @@ export const DB_STATEMENT_TIMEOUT_MS = 15_000;
  * needs a database that still answers; a peer that is gone without closing (a half-open connection) is found by
  * the keepalive probes instead (Node sends up to 10, a second apart), and the stuck query then fails with the
  * socket's error: about 20 s, where the system's default is hours. It does not cover a query whose bytes were never
- * acknowledged at all; that one ends with the system's TCP retransmission limit (minutes).
+ * acknowledged at all (the system's TCP retransmission limit, minutes); `DB_QUERY_DEADLINE_MS` does.
  */
 export const DB_KEEPALIVE_IDLE_MS = 10_000;
+
+/**
+ * The longest a query on a pooled connection may go without its answer (#468). When it passes, the connection is
+ * closed, not returned: every query on it fails, the pool discards it, and it never serves another request. That is
+ * the difference from pg's `query_timeout` (see `DB_STATEMENT_TIMEOUT_MS`), which fails the query and keeps the
+ * connection, open transaction and all. It is the one timeout that needs nothing from the other side, so it also
+ * ends what neither the statement timeout (a database that answers) nor keepalive (an idle socket) reaches: a query
+ * whose bytes the network never acknowledged.
+ *
+ * Twenty seconds: over the statement timeout, so a database that still answers cancels the statement itself and the
+ * connection lives on; `createDb` refuses a deadline that is not over the statement timeout.
+ */
+export const DB_QUERY_DEADLINE_MS = 20_000;
 
 export interface DbOptions {
   /** Postgres URL. When omitted, PGlite is used. */
@@ -70,16 +84,74 @@ export interface DbOptions {
   connectTimeoutMs?: number | undefined;
   /** Postgres only: the connections' `statement_timeout` (tests lower it; default `DB_STATEMENT_TIMEOUT_MS`). */
   statementTimeoutMs?: number | undefined;
+  /** Postgres only: a query's deadline (tests lower it; default `DB_QUERY_DEADLINE_MS`); over the statement timeout. */
+  queryDeadlineMs?: number | undefined;
+}
+
+/** The part of a pooled pg client the deadline uses: `query` in any of its forms, and `end`. */
+interface DeadlineClient {
+  query: (...args: unknown[]) => unknown;
+  end: () => Promise<void>;
+}
+
+/**
+ * Gives every query of one pooled connection the deadline (`DB_QUERY_DEADLINE_MS`). Both ways the pool's users
+ * reach a connection end in its `query`: Drizzle's transactions call it on a checked-out client and await the
+ * promise, `pool.query` passes a callback. When a query's answer has not come by the deadline the client is ended:
+ * with a query in flight pg destroys the socket at once (nothing is sent, nothing waited for), every query on the
+ * connection fails with "Connection terminated", a later one (Drizzle's `rollback`) is refused without being sent,
+ * and the pool removes an ended client on release instead of keeping it.
+ */
+function withQueryDeadline(
+  client: DeadlineClient,
+  deadlineMs: number,
+  onDeadline: () => void,
+): void {
+  const query = client.query.bind(client);
+  client.query = (...args: unknown[]): unknown => {
+    const timer = setTimeout(() => {
+      onDeadline();
+      void client.end();
+    }, deadlineMs);
+    const answered = (): void => {
+      clearTimeout(timer);
+    };
+    const last = args.length - 1;
+    const callback: unknown = args[last];
+    if (typeof callback === 'function') {
+      args[last] = (...result: unknown[]): unknown => {
+        answered();
+        return (callback as (...result: unknown[]) => unknown)(...result);
+      };
+    }
+    let result: unknown;
+    try {
+      result = query(...args);
+    } catch (err) {
+      answered();
+      throw err;
+    }
+    if (result instanceof Promise) result.then(answered, answered);
+    // A query object that reports through its own events (a cursor, a stream): nothing here sends one, and its end
+    // cannot be seen from outside, so it gets no deadline rather than a wrong one.
+    else if (typeof callback !== 'function') answered();
+    return result;
+  };
 }
 
 export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
   if (options.url) {
     const connectionString = options.url;
     const connectionTimeoutMillis = options.connectTimeoutMs ?? DB_CONNECT_TIMEOUT_MS;
+    const statementTimeoutMs = options.statementTimeoutMs ?? DB_STATEMENT_TIMEOUT_MS;
+    const queryDeadlineMs = options.queryDeadlineMs ?? DB_QUERY_DEADLINE_MS;
+    // Under it, the deadline would close connections whose statement the database was about to cancel cleanly.
+    if (queryDeadlineMs <= statementTimeoutMs)
+      throw new Error('db: the query deadline must be over the statement timeout');
     const pool = new pg.Pool({
       connectionString,
       connectionTimeoutMillis,
-      statement_timeout: options.statementTimeoutMs ?? DB_STATEMENT_TIMEOUT_MS,
+      statement_timeout: statementTimeoutMs,
       keepAlive: true,
       keepAliveInitialDelayMillis: DB_KEEPALIVE_IDLE_MS,
     });
@@ -93,6 +165,12 @@ export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
     pool.on('error', (err: Error & { code?: string }) => {
       log(`db: an idle connection was lost (${err.code ?? err.name})`);
     });
+    // Once per new connection, before its first query.
+    pool.on('connect', (client) => {
+      withQueryDeadline(client, queryDeadlineMs, () => {
+        log('db: a query got no answer in time; its connection was closed');
+      });
+    });
     const db = drizzleNodePg(pool, { schema });
     return {
       db,
@@ -105,7 +183,9 @@ export async function createDb(options: DbOptions = {}): Promise<DbHandle> {
         client.on('error', () => {});
         await client.connect();
         try {
-          await migrateNodePg(drizzleNodePg(client, { schema }), { migrationsFolder: MIGRATIONS_DIR });
+          await migrateNodePg(drizzleNodePg(client, { schema }), {
+            migrationsFolder: MIGRATIONS_DIR,
+          });
         } finally {
           await client.end();
         }
