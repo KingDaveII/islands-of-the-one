@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { AtlasRect, SpriteSheet } from '@iot/shared';
 import type { EnemyFamily, EnemyState } from '@iot/sim';
 import { Palette } from '../palette.js';
-import { circlePixels, standDownMark, type Px } from './pixelShapes.js';
+import { circlePixels, plusPixels, standDownMark, type Px } from './pixelShapes.js';
 import { plot } from './pixels.js';
 import type { Rgba } from './propShadow.js';
 
@@ -37,25 +37,35 @@ export function spawnShowsCore(family: EnemyFamily): boolean {
   return family === 'husk';
 }
 
-/** The four edge neighbours of the spawn-in's core dot: with the dot, a plus of 5 px, no corners (§2e rule 5). */
+/** The spawn-in's core dot: a plus of 5 px, the centre and its four edge neighbours, what `disc(r=1)` draws (§2e rule 5). */
+export const SPAWN_CORE: readonly Px[] = plusPixels(3);
+
+/**
+ * The ring round the spawn-in's core dot: the plus's 8 outside neighbours, the four tips two px out and the four
+ * diagonals. With the plus, a diamond 5 px across, 13 px in all (§2e rule 5).
+ */
 export const SPAWN_CORE_RING: readonly Px[] = [
-  [0, -1],
-  [-1, 0],
-  [1, 0],
-  [0, 1],
+  [0, -2],
+  [-1, -1],
+  [1, -1],
+  [-2, 0],
+  [2, 0],
+  [-1, 1],
+  [1, 1],
+  [0, 2],
 ];
 
 /**
  * An enemy's spawn-in (world px): the `hollow-dusk` ring shrinking from `grow` px outside its radius onto it as
- * `f` goes 0 to 1, and in the second half, for a Husk, the core dot at the centre: one `husk-core` pixel with a
- * `hollow-deep` pixel on each of its four edge neighbours, solid, so it reads on the pale floor and on the sheet's
- * pale `spawn` frame (docs/design/readability.md §1, Husk cores, and §2e rule 5).
+ * `f` goes 0 to 1, and in the second half, for a Husk, the core dot at the centre: the 5 px `husk-core` plus inside
+ * a closed `hollow-deep` ring of 8 px, solid, a lit plus in a dark edge as a sheet's core is in its ring, so it reads
+ * on the pale floor and on the sheet's pale `spawn` frame (docs/design/readability.md §1, Husk cores, and §2e rule 5).
  */
 export function drawSpawnIn(g: G, family: EnemyFamily, f: number, pos: Point, radius: number, grow: number): void {
   plot(g, circlePixels(Math.max(1, Math.round(radius + (1 - f) * grow))), pos.x, pos.y, Palette.floorEdge);
   if (f > 0.5 && spawnShowsCore(family)) {
     plot(g, SPAWN_CORE_RING, pos.x, pos.y, Palette.coreRing);
-    plot(g, [[0, 0]], pos.x, pos.y, Palette.core);
+    plot(g, SPAWN_CORE, pos.x, pos.y, Palette.core);
   }
 }
 

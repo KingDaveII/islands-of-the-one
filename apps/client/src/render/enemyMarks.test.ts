@@ -239,28 +239,37 @@ describe('the spawn-in (readability.md §2e rule 5)', () => {
     expect(ENEMY_FAMILIES.filter(spawnShowsCore)).toEqual(['husk']);
   });
 
-  it("the Husks' core dot is five pixels: husk-core on hollow-deep's plus, no corners, solid, from the half on", () => {
+  it("the Husks' core dot is thirteen pixels: the husk-core plus in a closed hollow-deep ring, solid, from the half on", () => {
     expect(Palette.core).toBe(Tokens.huskCore);
     expect(Palette.coreRing).toBe(Tokens.hollowDeep);
+    const at = (offsets: readonly (readonly [number, number])[]) => offsets.map(([x, y]) => `${40 + x},${30 + y}`).sort();
+    const PLUS = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]] as const;
+    const TIPS = [[0, -2], [0, 2], [-2, 0], [2, 0]] as const;
+    const DIAGONALS = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+    // The rest of the 5 × 5 box round the centre: the diamond is 5 px across and fills none of it.
+    const OUTSIDE = ['38,28', '39,28', '41,28', '42,28', '38,29', '42,29', '38,31', '42,31', '38,32', '39,32', '41,32', '42,32'];
     for (const kind of ENEMY_KINDS.filter((k) => ENEMY_FAMILY[k] === 'husk')) {
       for (const f of [0.51, 0.75, 1]) {
         const rec = spawnIn(kind, f);
         const dot = rec.rects.filter((r) => r.color !== Palette.floorEdge);
         // Whole world px, no alpha; the centre is (40, 30).
         expect(dot.every((r) => r.w === 1 && r.h === 1 && r.alpha === 1), `${kind} at ${f}`).toBe(true);
-        expect(dot, `${kind} at ${f}`).toHaveLength(5);
-        expect(rec.pixels(Palette.core), `${kind} at ${f}`).toEqual(['40,30']);
-        expect(rec.pixels(Palette.coreRing), `${kind} at ${f}`).toEqual(['39,30', '40,29', '40,31', '41,30']);
-        // No corner is drawn in any colour: the frame under the dot shows there.
+        // 13 px, each drawn once: 5 of the core, 8 of its ring.
+        expect(dot, `${kind} at ${f}`).toHaveLength(13);
+        expect(new Set(dot.map((r) => `${r.x},${r.y}`)).size, `${kind} at ${f}`).toBe(13);
+        expect(rec.pixels(Palette.core), `${kind} at ${f}`).toEqual(at(PLUS));
+        // The ring is the plus's 8 outside neighbours: the four tips two px out, and the four diagonals.
+        expect(rec.pixels(Palette.coreRing), `${kind} at ${f}`).toEqual(at([...TIPS, ...DIAGONALS]));
+        for (const tip of at(TIPS)) expect(rec.pixels(Palette.coreRing), `${kind} at ${f}`).toContain(tip);
         const drawn = rec.rects.map((r) => `${r.x},${r.y}`);
-        for (const corner of ['39,29', '41,29', '39,31', '41,31']) expect(drawn, `${kind} at ${f}`).not.toContain(corner);
-        // The ring keeps its colour, and nothing else is drawn.
+        for (const p of OUTSIDE) expect(drawn, `${kind} at ${f}`).not.toContain(p);
+        // The spawn ring keeps its colour, and nothing else is drawn.
         expect(rec.colors(), `${kind} at ${f}`).toEqual([Palette.floorEdge, Palette.core, Palette.coreRing].sort((a, b) => a - b));
       }
       // The first half is the ring alone.
       for (const f of [0, 0.25, 0.5]) expect(spawnIn(kind, f).colors(), `${kind} at ${f}`).toEqual([Palette.floorEdge]);
     }
-    // A kind of another family gets none of the five pixels, at any point of its spawn.
+    // A kind of another family gets none of the thirteen pixels, at any point of its spawn.
     for (const kind of ENEMY_KINDS.filter((k) => ENEMY_FAMILY[k] !== 'husk')) {
       for (const f of [0, 0.5, 0.51, 0.75, 1]) expect(spawnIn(kind, f).colors(), `${kind} at ${f}`).toEqual([Palette.floorEdge]);
     }
@@ -271,6 +280,8 @@ describe('the spawn-in (readability.md §2e rule 5)', () => {
       expect(spawnIn(kind, 0.5).colors(), kind).toEqual([Palette.floorEdge]);
       expect(spawnIn(kind, 0.75).colors(), kind).toEqual([Palette.floorEdge, Palette.core, Palette.coreRing].sort((a, b) => a - b));
       expect(coreAtCentre(spawnIn(kind, 0.75)), kind).toBe(1);
+      expect(spawnIn(kind, 0.75).pixels(Palette.core), kind).toHaveLength(5);
+      expect(spawnIn(kind, 0.75).pixels(Palette.coreRing), kind).toHaveLength(8);
     }
     for (const f of [0, 0.25, 0.5, 0.51, 0.75, 1]) {
       expect(spawnIn('scratcher', f).colors(), `scratcher at ${f}`).toEqual([Palette.floorEdge]);
