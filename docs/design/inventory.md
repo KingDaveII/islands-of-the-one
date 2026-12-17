@@ -424,8 +424,9 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   - **The press** is the sim's `interact` event (Calm only, part of the input log like any press; the sim does
     nothing with it): the client sends `POST /api/pickups/take` for the prompted pickup. One Take of a definition is
     on its way at a time.
-  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; `Palette.spark`
-    with the drop shadow, leaving by `blinkOut`, like a chest's) rises from the cell; when the answer says `gone`,
+  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; dark ink,
+    `worldWord()`, no colour and no drop shadow, 900 ms, leaving by `blinkOut`: `readability.md` §2f point 7, #475)
+    rises from the cell; when the answer says `gone`,
     the thing is its bare cell from that frame.
   - **Bare** (in `gone`, from `GET /api/pickups` or a Take's answer): `prop-<definition id>-bare` on the same point,
     in the floor (`DEPTH.bareCell`: under the decals, the shadows and every body), no shadow, no prompt, no tooltip.

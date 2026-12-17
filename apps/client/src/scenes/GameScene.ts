@@ -3,7 +3,7 @@ import { roomTemplates, RUN_MAX_TICKS, runItems, type InteractableType, type Run
 import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
 import { interactables, promptTarget, type Interactable } from '../game/interact.js';
-import { AnswerLine, GoneAsk, PickupWorld, placedPickups, promptable, tipNow } from '../game/pickupView.js';
+import { AnswerLine, GoneAsk, PickupWorld, placedPickups, promptable, TAKE_FLOAT_DRAW, tipNow } from '../game/pickupView.js';
 import { api } from '../api.js';
 import { serverRuns } from '../game/serverRun.js';
 import { Session, type PlaytestStart } from '../game/session.js';
@@ -41,9 +41,6 @@ const PROMPT_RISE = 12;
 const TIP_WRAP = 168;
 const TIP_PAD = 4;
 const TIP_GAP = 2;
-/** The float of a Take, like a chest's: sim px over the thing's point, and its life. */
-const TAKE_FLOAT_RISE = 14;
-const TAKE_FLOAT_MS = 900;
 
 export interface ResultsData {
   seed: number;
@@ -519,8 +516,8 @@ export class GameScene extends Phaser.Scene {
   /**
    * The Take of the prompted pickup (docs/design/inventory.md "Pickups"). The
    * client sends only the definition's id; the server decides. On its answer: granted, the thing leaves in that frame
-   * (its bare cell shows) under the float `+1 <ITEM NAME>` (readability.md §2f: the pickup float, spark-amber with
-   * its drop shadow, leaving by blinkOut); a full pack, LORE's line over the thing, on every refused press, no float
+   * (its bare cell shows) under the float `+1 <ITEM NAME>` (readability.md §2f point 7: dark ink like every word
+   * over the world, no colour and no shadow, 900 ms, leaving by blinkOut; `TAKE_FLOAT_DRAW`); a full pack, LORE's line over the thing, on every refused press, no float
    * and no flash; a spent claim or a thing that is not here, out quietly.
    */
   private take(target: Interactable): void {
@@ -532,7 +529,8 @@ export class GameScene extends Phaser.Scene {
       if (world !== this.pickupWorld || !this.scene.isActive()) return;
       if (outcome.kind === 'taken') {
         this.answerLine.clear();
-        this.fx.float(target.x / SUB, target.y / SUB - TAKE_FLOAT_RISE, outcome.float, TAKE_FLOAT_MS, Palette.spark);
+        const draw = TAKE_FLOAT_DRAW;
+        this.fx.float(target.x / SUB, target.y / SUB - draw.rise, outcome.float, draw.ms, draw.color);
       } else if (outcome.kind === 'full') this.answerLine.show(outcome.line, target.x, target.y);
     });
   }

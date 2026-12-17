@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { ApiResult } from '../api.js';
 import type { Interactable } from './interact.js';
 import { interactables } from './interact.js';
-import { AnswerLine, GoneAsk, PickupWorld, placedPickups, promptable, takeFloat, takeOutcome, tipNow } from './pickupView.js';
+import { Palette } from '../palette.js';
+import { AnswerLine, GoneAsk, PickupWorld, placedPickups, promptable, TAKE_FLOAT_DRAW, takeFloat, takeOutcome, tipNow } from './pickupView.js';
 
 const SHELL: Interactable = { id: 'glowing-shell', type: 'pickup', x: 1000, y: 2000, label: 'TAKE', tooltip: 'A shell.' };
 const TRACE: Interactable = { id: 'a-trace', type: 'inspect', x: 5000, y: 2000, label: 'LOOK', tooltip: 'A trace.' };
@@ -53,6 +54,13 @@ describe('a placed Pickup in a run (#377)', () => {
     expect(world.look('glowing-shell')).toBe('bare');
     expect(takeFloat('glowing-shell', 1)).toBe('+1 GLOWING SHELL');
     expect(takeFloat('no-such-thing', 2)).toBe('+2 NO SUCH THING');
+  });
+
+  it('the Take float is dark ink, not spark-amber: no colour (so no shadow), 900 ms, rising from over the thing (#475)', () => {
+    // `Fx.float` with no colour draws a `worldWord` (Palette.worldInk, nothing under it); any colour draws it shadowed.
+    expect(TAKE_FLOAT_DRAW.color).toBeUndefined();
+    expect(TAKE_FLOAT_DRAW.color).not.toBe(Palette.spark);
+    expect(TAKE_FLOAT_DRAW).toEqual({ rise: 14, ms: 900 });
   });
 
   it('a share of a pool that is not empty leaves the thing standing, and it can be pressed again', () => {

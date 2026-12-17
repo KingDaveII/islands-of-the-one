@@ -27,7 +27,7 @@
  * Glowing Shell stands in; the autopilot clears it, a scripted input (part of
  * the run's record, like any input) walks the Kindled to the Shell, the TAKE
  * prompt and the tooltip show, one Interact press takes it; the bare cell and
- * the `+1 GLOWING SHELL` float show, the pack holds it, `GET /api/pickups`
+ * the `+1 GLOWING SHELL` float (dark ink, no shadow) show, the pack holds it, `GET /api/pickups`
  * says it is gone, and a second visit shows the bare cell with no prompt. All
  * the runs start with the autopilot and a hold already on their session
  * (`startRun`'s `playtest`), so the autopilot plays every tick from 0 and
@@ -114,6 +114,8 @@ const TAKE = (() => {
     itemId: def.itemId,
     quantity: def.quantity ?? 1,
     float: `+${def.quantity ?? 1} ${item.name.toUpperCase()}`,
+    /** The float's ink (readability.md §2f point 7, #475): the world's dark ink, `hollow-deep` of palette.json, as a tint. */
+    floatInk: parseInt(data('palette.json').tokens['hollow-deep'].slice(1), 16),
     tooltip: def.tooltip.text,
     room: room.name,
     tiles: room.tiles,
@@ -868,6 +870,13 @@ async function main() {
   if (taken.placed.prompt !== null || taken.placed.tip !== null)
     throw new Error(`the bare cell still has a prompt or a tip: ${JSON.stringify(taken.placed)}`);
   if (taken.note.lost) throw new Error("the Take's walk left the room's floor");
+  // The float as drawn (#475): one text in the world's dark ink. A coloured float is drawn twice (its drop shadow).
+  const floatInks = await page.evaluate((float) => {
+    const walk = (o) => (o.list ? o.list.flatMap(walk) : o.type === 'BitmapText' && o.visible && o.text === float ? [o.tintTopLeft] : []);
+    return window.__iot.scene().children.list.flatMap(walk);
+  }, TAKE.float);
+  if (floatInks.length !== 1 || floatInks[0] !== TAKE.floatInk)
+    throw new Error(`the Take float is not one text in dark ink (${TAKE.floatInk}): its texts' tints are ${JSON.stringify(floatInks)}`);
   await shot('06-taken');
   // What the server holds: the item in the pack, the pickup gone from this Kindled's world.
   const getJson = async (route) => (await context.request.get(`${BASE}${route}`, { headers: PROTOCOL })).json();

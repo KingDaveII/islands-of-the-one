@@ -83,6 +83,22 @@ export function takeFloat(itemId: string, quantity: number): string {
   return `+${quantity} ${name.toUpperCase()}`;
 }
 
+/** How a float over the world is drawn (`Fx.float`): sim px over the thing's point, its life, and its ink. */
+export interface FloatDraw {
+  rise: number;
+  ms: number;
+  /** A colour token for a coloured number with its drop shadow; absent, the word is the world's dark ink (`worldWord`), with no shadow. */
+  color?: number;
+}
+
+/**
+ * The Take float's drawing (readability.md §2f point 7, ART's ruling of 2026-12-16, #462/#475): 900 ms, rising from
+ * 14 sim px over the thing's point, leaving by `blinkOut`, in dark ink with no shadow: no colour. It was spark-amber
+ * with the shadow (#377), about 1.2:1 on the pale floor, and amber means Sparkglass; the words are a name, not a
+ * coloured number. One ink for every placed pickup, whatever the thing.
+ */
+export const TAKE_FLOAT_DRAW: FloatDraw = { rise: 14, ms: 900 };
+
 /**
  * What an answer to `POST /api/pickups/take` shows. A full pack shows the line the server answered with (LORE's
  * `packFull`); a `stack-limit` refusal shows the same line (GAME DESIGN, "The first Pickup": a stack-limit-1 item
