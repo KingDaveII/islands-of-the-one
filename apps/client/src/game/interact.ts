@@ -12,7 +12,9 @@ import { SUB, type RunState } from '@iot/sim';
  * the prompt; it decides nothing. What a press gives (a Pickup's item) is the
  * server's to grant. One thing is shipped, the Glowing Shell on its stand-in
  * cell in the Shell Gallery (#376); which pickups stand for this Kindled, the
- * Take and what its answer shows are game/pickupView.ts (#377).
+ * Take and what its answer shows are game/pickupView.ts (#377). A thing only
+ * prompts when the run scene has a handler for its type's press
+ * (`promptable` there, #464): `promptTarget` is given the things left.
  */
 export interface Interactable {
   /** The definition's id (interactables.json). */

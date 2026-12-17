@@ -452,7 +452,11 @@ and the thing leaving the world are in [inventory.md](inventory.md) "Pickups"
   prompt. The run scene looks the room up by its template's name. The tooltip is carried with the
   target and drawn over the prompt. A pickup is drawn, prompted and taken only while it stands in
   this Kindled's world, in a server run ([inventory.md](inventory.md) "Pickups", the client's Take,
-  #377); another type of thing has a prompt and a tooltip and no press yet (none is shipped).
+  #377). **A prompt only where a press does something** (#464): the run scene keeps one handler per
+  type (`GameScene.presses`; today the Take, for `pickup`), and `promptable` leaves out every thing
+  whose type has none. So a placed thing of another type (inspect, talk, use, station, board, sign)
+  shows no prompt and no tooltip in a run until its press is built (none is shipped); the handler
+  and the prompt arrive together.
 - The holding's things (stations, plots, the store, the rack, the post, Kesh's rock) stay in
   `holding.json`.
 

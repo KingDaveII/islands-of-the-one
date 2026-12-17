@@ -1,9 +1,9 @@
 import Phaser from 'phaser';
-import { roomTemplates, RUN_MAX_TICKS, runItems, type RunStartResponse } from '@iot/shared';
+import { roomTemplates, RUN_MAX_TICKS, runItems, type InteractableType, type RunStartResponse } from '@iot/shared';
 import { enemyParams, SUB, TICK_HZ, TILE_PX, type RunResults, type SimEvent, type Tuning } from '@iot/sim';
 import { Controls } from '../game/controls.js';
 import { interactables, promptTarget, type Interactable } from '../game/interact.js';
-import { AnswerLine, PickupWorld, placedPickups, promptable, tipNow } from '../game/pickupView.js';
+import { AnswerLine, GoneAsk, PickupWorld, placedPickups, promptable, tipNow } from '../game/pickupView.js';
 import { api } from '../api.js';
 import { serverRuns } from '../game/serverRun.js';
 import { Session, type PlaytestStart } from '../game/session.js';
@@ -102,6 +102,17 @@ export class GameScene extends Phaser.Scene {
   private tip!: Text;
   /** The placed pickups of this Kindled's world: what is gone, the Takes on their way (game/pickupView.ts, #377). */
   private pickupWorld = new PickupWorld();
+  /** The question of what is gone, asked on every room entered until it is answered; null without a server run. */
+  private goneAsk: GoneAsk | null = null;
+  /**
+   * What an accepted interact press does, by the type of the prompted thing. A type with no entry has no prompt
+   * (`promptNow`), so no prompt is ever shown whose press does nothing (#464).
+   */
+  private readonly presses: Partial<Record<InteractableType, (target: Interactable) => void>> = {
+    pickup: (target) => {
+      this.take(target);
+    },
+  };
   /** The answer to a refused Take ("Your pack is full."): one line, replaced by the next. */
   private readonly answerLine = new AnswerLine();
   private seed = 0;
@@ -177,15 +188,13 @@ export class GameScene extends Phaser.Scene {
     this.tipG = this.add.graphics().setDepth(DEPTH.prompt).setVisible(false);
     this.tip = body(this, 0, 0, '', Palette.uiInk, TIP_WRAP).setDepth(DEPTH.prompt).setVisible(false);
     this.hudLayer.add([this.tipG, this.tip]);
-    // The placed pickups: with a server run, ask what has left this Kindled's world; until it answers, and without
-    // one (signed out, a run not counted: no Kindled, no open run for a Take), nothing of a pickup shows.
+    // The placed pickups: with a server run, ask what has left this Kindled's world, on every room entered until it
+    // is answered (`roomEnter`, the first room's included); until then, and without a server run (signed out, a run
+    // not counted: no Kindled, no open run for a Take), nothing of a pickup shows.
     const pickupWorld = new PickupWorld();
     this.pickupWorld = pickupWorld;
     this.answerLine.clear();
-    if (this.serverRun)
-      void api.pickups().then((res) => {
-        if (res.ok) pickupWorld.setGone(res.value.gone);
-      });
+    this.goneAsk = this.serverRun ? new GoneAsk(pickupWorld, () => api.pickups()) : null;
     // Slow-mo tint over the world view, under the HUD.
     this.tint = this.add.rectangle(0, 0, 1, 1, Palette.hollow, 0).setOrigin(0, 0);
     this.hudLayer.add(this.tint);
@@ -432,6 +441,7 @@ export class GameScene extends Phaser.Scene {
           this.fx.burst(e.x / SUB, e.y / SUB, 4, Palette.spark, 50, { life: 220 });
           break;
         case 'roomEnter':
+          this.goneAsk?.want();
           this.showBanner(`ROOM ${e.index + 1}/${P.run.rooms.length}`);
           break;
         case 'roomCleared':
@@ -490,26 +500,30 @@ export class GameScene extends Phaser.Scene {
 
   /**
    * The thing the prompt is for right now, or null: the nearest interactable placed in the room being played within
-   * the prompt's range, in Calm only. A pickup counts only while it stands in this Kindled's world (not gone, and the
-   * server has said so) and the server's run is still open (a Take needs one). The range is a sim distance (sim
-   * units); only the drawing is in world and UI px.
+   * the prompt's range, in Calm only. A thing counts only when its type's press does something (`presses`); a pickup
+   * only while it stands in this Kindled's world (not gone, and the server has said so) and the server's run is
+   * still open (a Take needs one). The range is a sim distance (sim units); only the drawing is in world and UI px.
    */
   private promptNow(): Interactable | null {
     if (this.settled) return null;
-    const things = promptable(this.roomThings(), this.pickupWorld);
+    const things = promptable(this.roomThings(), this.pickupWorld, (type) => this.presses[type] !== undefined);
     return promptTarget(this.session.state, tuningStore.get().juice.promptRangePx * SUB, things);
   }
 
+  /** An interact press the sim accepted: what the prompted thing's type does with it (`presses`). */
+  private interact(): void {
+    const target = this.promptNow();
+    if (target) this.presses[target.type]?.(target);
+  }
+
   /**
-   * An interact press the sim accepted: for a pickup in reach, the Take (docs/design/inventory.md "Pickups"). The
+   * The Take of the prompted pickup (docs/design/inventory.md "Pickups"). The
    * client sends only the definition's id; the server decides. On its answer: granted, the thing leaves in that frame
    * (its bare cell shows) under the float `+1 <ITEM NAME>` (readability.md §2f: the pickup float, spark-amber with
    * its drop shadow, leaving by blinkOut); a full pack, LORE's line over the thing, on every refused press, no float
    * and no flash; a spent claim or a thing that is not here, out quietly.
    */
-  private interact(): void {
-    const target = this.promptNow();
-    if (!target || target.type !== 'pickup') return;
+  private take(target: Interactable): void {
     const world = this.pickupWorld;
     if (!world.begin(target.id)) return;
     void api.pickupTake({ pickupId: target.id }).then((res) => {

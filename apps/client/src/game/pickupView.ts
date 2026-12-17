@@ -1,4 +1,4 @@
-import { ApiErrorCode, itemDef, pickupPackFullText, TOAST_MS, type PickupTakeResponse } from '@iot/shared';
+import { ApiErrorCode, itemDef, pickupPackFullText, TOAST_MS, type InteractableType, type PickupsResponse, type PickupTakeResponse } from '@iot/shared';
 import type { ApiResult } from '../api.js';
 import type { Interactable } from './interact.js';
 
@@ -11,6 +11,8 @@ import type { Interactable } from './interact.js';
  *
  * - Until the server has said what is gone, nothing of a pickup shows (no
  *   thing, no bare cell, no prompt): a Shell already taken never flashes up.
+ *   The question is asked on every room entered until it is answered
+ *   (`GoneAsk`).
  *   Without a server run (signed out, a run the server did not count) there
  *   is no Kindled whose world a pickup stands in and no open run for a Take,
  *   so it stays that way for the whole run.
@@ -118,9 +120,46 @@ export function placedPickups(things: readonly Interactable[], world: PickupWorl
   });
 }
 
-/** The things of a room the prompt may be for: every interactable but the pickups that do not stand (gone, absent, not known yet). */
-export function promptable(things: readonly Interactable[], world: PickupWorld): Interactable[] {
-  return things.filter((t) => t.type !== 'pickup' || world.look(t.id) === 'standing');
+/**
+ * The things of a room the prompt may be for: those whose press does something (`pressed` says whether the scene has
+ * a handler for the type), less the pickups that do not stand (gone, absent, not known yet). A thing of a type with
+ * no handler never prompts, so no prompt is shown whose press does nothing (#464).
+ */
+export function promptable(things: readonly Interactable[], world: PickupWorld, pressed: (type: InteractableType) => boolean): Interactable[] {
+  return things.filter((t) => pressed(t.type) && (t.type !== 'pickup' || world.look(t.id) === 'standing'));
+}
+
+/**
+ * Asking the server what is gone (`GET /api/pickups`), for one run's `world` (#464). `want()` asks unless the answer
+ * is in or a question is on its way; the scene calls it on every room entered, the first included. A question that
+ * fails is asked again once, at once; if that fails too, the next room entered asks afresh. So a failure at the
+ * start of a run no longer hides the pickups for the whole run, and nothing is ever asked on a timer.
+ */
+export class GoneAsk {
+  private asking = false;
+
+  constructor(
+    private readonly world: PickupWorld,
+    private readonly ask: () => Promise<ApiResult<PickupsResponse>>,
+  ) {}
+
+  want(): void {
+    if (this.world.known || this.asking) return;
+    this.asking = true;
+    void this.tryTwice().finally(() => {
+      this.asking = false;
+    });
+  }
+
+  private async tryTwice(): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await this.ask().catch(() => null);
+      if (res?.ok) {
+        this.world.setGone(res.value.gone);
+        return;
+      }
+    }
+  }
 }
 
 /**
