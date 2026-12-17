@@ -22,11 +22,19 @@
  * `nutshells` encounter on the same seed, its first room played by the
  * autopilot and left; it must differ from the first run's opening, replay to
  * its own hash, and the server's replay of the left run must match it; then
- * the same for `unwritten-test`, the Scratcher's test bed (#266). All three
- * runs start with the autopilot and a hold already on their session
+ * the same for `unwritten-test`, the Scratcher's test bed (#266). Then the
+ * Take of a placed Pickup (#377, #464): a run kept to the room the shipped
+ * Glowing Shell stands in; the autopilot clears it, a scripted input (part of
+ * the run's record, like any input) walks the Kindled to the Shell, the TAKE
+ * prompt and the tooltip show, one Interact press takes it; the bare cell and
+ * the `+1 GLOWING SHELL` float show, the pack holds it, `GET /api/pickups`
+ * says it is gone, and a second visit shows the bare cell with no prompt. All
+ * the runs start with the autopilot and a hold already on their session
  * (`startRun`'s `playtest`), so the autopilot plays every tick from 0 and
- * each run stops on a tick, not on a frame: the three printed hashes are the
- * same on every machine and every run of the smoke (#333, #346).
+ * each run stops on a tick, not on a frame, and the Take's script takes over
+ * and presses on a tick (inside the hold, asked before every step): the four
+ * printed hashes are the same on every machine and every run of the smoke
+ * (#333, #346).
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -34,7 +42,7 @@
  * state (scenes, ticks, frames), never on a sleep.
  *
  * Screenshots (no host names in them; everything is local):
- * 01-start, 02-holding, 03-run, 04-end, in OUT_DIR.
+ * 01-start, 02-holding, 03-run, 04-end, 05-take-prompt, 06-taken, in OUT_DIR.
  *
  *   node tools/e2e-smoke.mjs [outDir]     # needs `pnpm build` first
  *
@@ -82,10 +90,53 @@ const MID_TICK = 60 * 15;
  */
 const ENCOUNTERS = ['nutshells', 'unwritten-test'];
 const ENCOUNTER_TICKS = 60 * 40;
+/**
+ * The Take leg (#464): the first pickup placed by interactables.json, its room, its item's name and its tooltip, all
+ * read from the data, so the leg follows the Shell when its stand-in cell moves. The room's tiles give the walk its
+ * map; a tile is 16 sim px (`TILE_SIZE_PX`), and the sim's units per sim px are `SUB` of packages/sim/src/fixed.ts.
+ */
+const TAKE = (() => {
+  const dir = dirname(fileURLToPath(import.meta.url));
+  const data = (file) => JSON.parse(readFileSync(join(dir, '../packages/shared/data', file), 'utf8'));
+  const things = data('interactables.json');
+  const def = things.definitions.find((d) => d.type === 'pickup' && things.placements.some((p) => p.id === d.id));
+  if (!def) throw new Error('e2e-smoke: interactables.json places no pickup');
+  const placement = things.placements.find((p) => p.id === def.id);
+  const room = data('rooms.json').templates.find((t) => t.name === placement.template);
+  if (!room) throw new Error(`e2e-smoke: rooms.json has no room "${placement.template}"`);
+  const item = data('items.json').items.find((i) => i.id === def.itemId);
+  if (!item) throw new Error(`e2e-smoke: items.json has no item "${def.itemId}"`);
+  const sub = Number(/^export const SUB = (\d+);/m.exec(readFileSync(join(dir, '../packages/sim/src/fixed.ts'), 'utf8'))?.[1]);
+  if (!Number.isInteger(sub) || sub <= 0) throw new Error('e2e-smoke: no SUB in packages/sim/src/fixed.ts');
+  const tuning = data('tuning.json');
+  return {
+    id: def.id,
+    itemId: def.itemId,
+    quantity: def.quantity ?? 1,
+    float: `+${def.quantity ?? 1} ${item.name.toUpperCase()}`,
+    tooltip: def.tooltip.text,
+    room: room.name,
+    tiles: room.tiles,
+    col: placement.col,
+    row: placement.row,
+    sub,
+    /** Half the prompt's range, sim px: where the walk stops, well inside the reach of the prompt. */
+    reach: tuning.juice.promptRangePx / 2,
+    /** The default encounter, named: the picker still holds the last encounter leg's choice, which names its own rooms. */
+    encounter: tuning.run.encounter,
+  };
+})();
+/**
+ * The Take leg's own seed: on it the fight ends across the room from the Shell, so the scripted walk is about 120
+ * ticks of the run's record (on SEED it ends beside the Shell and the walk is none).
+ */
+const TAKE_SEED = 7;
+/** The Take leg's run may play this many ticks (the autopilot clears the room in about 1500, the walk is under 300). */
+const TAKE_TICKS = 60 * 90;
 /** Real-time pacing of the run (presentation only, never part of the record): the session still steps at most 5 ticks a frame. */
 const SPEED = 5;
 /** The whole smoke, startup to teardown. */
-const BUDGET_MS = 150_000;
+const BUDGET_MS = 180_000;
 /** One wait on the page. */
 const WAIT_MS = 30_000;
 const VIEWPORT = { width: 960, height: 540 };
@@ -682,6 +733,195 @@ async function main() {
     if (seen.includes(hash)) throw new Error(`the ${encounter} run has the hash of a run before it`);
     seen.push(hash);
   }
+
+  // The Take of a placed Pickup (#377, #464), signed in as every run above: a run kept to the Shell's room. The
+  // autopilot clears it; from the first tick it is cleared and Calm a scripted input walks the Kindled to the Shell
+  // (over the room's floor, breadth-first from the Shell's cell, so it finds its way from wherever the fight ended)
+  // and stands; one press of Interact takes it. The switch, the stop beside the Shell and the press are all made
+  // inside the hold, which is asked before every step: the run's ticks, and so its hash, are the same every time.
+  const settledBeforeTake = await page.evaluate(() => window.__iot.runSettle()?.hash ?? null);
+  await page.evaluate(
+    ({ seed, speed, max, take }) => {
+      const TILE = 16;
+      const cols = take.tiles[0].length;
+      const rows = take.tiles.length;
+      const open = (c, r) => r >= 0 && r < rows && c >= 0 && c < cols && !'#o'.includes(take.tiles[r][c]);
+      // Steps to the Shell's cell from every floor cell, through the four neighbours.
+      const steps = Array.from({ length: rows }, () => new Array(cols).fill(-1));
+      steps[take.row][take.col] = 0;
+      const queue = [[take.col, take.row]];
+      for (let i = 0; i < queue.length; i++) {
+        const [c, r] = queue[i];
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          if (!open(c + dc, r + dr) || steps[r + dr][c + dc] >= 0) continue;
+          steps[r + dr][c + dc] = steps[r][c] + 1;
+          queue.push([c + dc, r + dr]);
+        }
+      }
+      const shell = { x: take.col * TILE + TILE / 2, y: take.row * TILE + TILE / 2 };
+      const at = (st) => ({ x: st.player.x / take.sub, y: st.player.y / take.sub });
+      const near = (st) => Math.hypot(shell.x - at(st).x, shell.y - at(st).y) <= take.reach;
+      const note = { walkFrom: null, there: null, press: false, pressed: null, lost: false };
+      window.__smokeTake = note;
+      window.__smokeHeldFrom = null;
+      // One tick's input (packages/sim/src/input.ts: the move direction in bits 12-19 as 1/256 turn, the magnitude in
+      // 20-22, the buttons from bit 23; Interact is button 256).
+      const input = (st) => {
+        if (near(st)) {
+          // The press, on the one step the hold lets through; the world's clock stops with it (pacing only), so the
+          // float the answer brings stays up for the checks and the shot.
+          note.pressed = st.tick;
+          window.__iot.setSpeed(0);
+          return (256 << 23) >>> 0;
+        }
+        const p = at(st);
+        const c = Math.floor(p.x / TILE);
+        const r = Math.floor(p.y / TILE);
+        // Towards the centre of the neighbour cell one step nearer the Shell; first to this cell's own centre when off
+        // it across the way to go, so a corner is never cut.
+        let to = shell;
+        let best = steps[r]?.[c] ?? -1;
+        if (best < 0) note.lost = true;
+        for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const n = steps[r + dr]?.[c + dc] ?? -1;
+          if (n < 0 || n >= best) continue;
+          best = n;
+          const centre = { x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 };
+          const off = dc !== 0 ? p.y - centre.y : p.x - centre.x;
+          to = Math.abs(off) > 2 ? (dc !== 0 ? { x: p.x, y: centre.y } : { x: centre.x, y: p.y }) : { x: (c + dc) * TILE + TILE / 2, y: (r + dr) * TILE + TILE / 2 };
+        }
+        const dir = Math.round((Math.atan2(to.y - p.y, to.x - p.x) / (2 * Math.PI)) * 256) & 255;
+        return ((dir << 12) | (7 << 20)) >>> 0;
+      };
+      return window.__iot.startRun(seed, 'hookblade', [take.room], take.encounter, {
+        autopilot: {},
+        speed,
+        hold: (st) => {
+          window.__smokeHeldFrom ??= st.tick;
+          if (st.status !== 'playing' || st.tick >= max || note.pressed !== null) return true;
+          if (note.walkFrom === null) {
+            if (st.roomIndex !== 0 || st.room.phase !== 'cleared' || st.context !== 'calm') return false;
+            note.walkFrom = st.tick;
+            window.__iot.setInputSource(input);
+          }
+          if (!near(st)) return false;
+          // Beside the Shell: held here until the smoke has seen the prompt and says press.
+          note.there ??= st.tick;
+          return !note.press;
+        },
+      });
+    },
+    { seed: TAKE_SEED, speed: SPEED, max: TAKE_TICKS, take: TAKE },
+  );
+  await until(
+    `the run in the ${TAKE.room}`,
+    ({ seed, room }) => {
+      const s = window.__iot.scene();
+      return s !== null && s.session.seed === seed && s.session.run.templates.length === 1 && s.session.run.templates[0].name === room;
+    },
+    { seed: TAKE_SEED, room: TAKE.room },
+  );
+  const takeState = () =>
+    page.evaluate(() => {
+      const st = window.__iot.scene()?.session.state;
+      return { note: window.__smokeTake, status: st?.status, tick: st?.tick, phase: st?.room.phase, context: st?.context, placed: window.__iot.placed() };
+    });
+  // Beside the Shell, standing in its Kindled's world: the TAKE prompt and LORE's tooltip over it.
+  try {
+    await until(
+      'the Kindled beside the Shell with the TAKE prompt and its tooltip',
+      ({ id, tooltip }) => {
+        const p = window.__iot.placed();
+        if (window.__smokeTake.there === null || !p) return false;
+        return p.things.find((t) => t.id === id)?.look === 'standing' && p.prompt === 'TAKE' && p.tip?.text === tooltip;
+      },
+      { id: TAKE.id, tooltip: TAKE.tooltip },
+    );
+  } catch (e) {
+    throw new Error(`${e.message}; the run: ${JSON.stringify(await takeState().catch(() => null))}`, { cause: e });
+  }
+  const beside = await takeState();
+  log(`take: seed ${TAKE_SEED}, the ${TAKE.room} cleared by tick ${beside.note.walkFrom}, beside the ${TAKE.id} on tick ${beside.note.there}; TAKE and the tooltip show`);
+  await frames(2);
+  await shot('05-take-prompt');
+
+  // The press: the server grants it, the bare cell shows with no prompt and no tip, and the float rises from the cell.
+  await page.evaluate(() => {
+    window.__smokeTake.press = true;
+  });
+  try {
+    await until(
+      'the bare cell and the float after the Take',
+      ({ id, float }) => {
+        const p = window.__iot.placed();
+        if (window.__smokeTake.pressed === null || p?.things.find((t) => t.id === id)?.look !== 'bare') return false;
+        const walk = (o) => (o.list ? o.list.flatMap(walk) : o.type === 'BitmapText' && o.visible ? [o.text] : []);
+        return window.__iot.scene().children.list.flatMap(walk).includes(float);
+      },
+      { id: TAKE.id, float: TAKE.float },
+    );
+  } catch (e) {
+    throw new Error(`${e.message}; the run: ${JSON.stringify(await takeState().catch(() => null))}`, { cause: e });
+  }
+  await frames(2);
+  const taken = await takeState();
+  if (taken.placed.prompt !== null || taken.placed.tip !== null)
+    throw new Error(`the bare cell still has a prompt or a tip: ${JSON.stringify(taken.placed)}`);
+  if (taken.note.lost) throw new Error("the Take's walk left the room's floor");
+  await shot('06-taken');
+  // What the server holds: the item in the pack, the pickup gone from this Kindled's world.
+  const getJson = async (route) => (await context.request.get(`${BASE}${route}`, { headers: PROTOCOL })).json();
+  const held = (await getJson('/api/inventory')).pack.find((e) => e.itemId === TAKE.itemId)?.quantity ?? 0;
+  if (held !== TAKE.quantity) throw new Error(`the pack holds ${held} of ${TAKE.itemId} after the Take, not ${TAKE.quantity}`);
+  const gone = (await getJson('/api/pickups')).gone;
+  if (!gone.includes(TAKE.id)) throw new Error(`GET /api/pickups does not say ${TAKE.id} is gone: ${JSON.stringify(gone)}`);
+  // The run with the scripted walk and the press in its record replays to its hash, here and on the server.
+  if ((await page.evaluate(() => window.__smokeHeldFrom)) !== 0)
+    throw new Error("the Take run's hold was not first asked on tick 0; its hash would not be stable");
+  const takeRun = await page.evaluate(() => {
+    const record = window.__iot.record();
+    return { hash: window.__iot.hash(), replayed: window.__iot.replayHash(record), tick: window.__iot.scene().session.state.tick };
+  });
+  if (takeRun.hash === null || takeRun.replayed !== takeRun.hash)
+    throw new Error(`the Take run's replay hash ${takeRun.replayed} differs from its ${takeRun.hash}`);
+  if (seen.includes(takeRun.hash)) throw new Error('the Take run has the hash of a run before it');
+  await page.evaluate(() => window.__iot.game.scene.stop('game'));
+  const takeSettle = await until(
+    'the server to settle the Take run',
+    (before) => {
+      const s = window.__iot.runSettle();
+      return s && s.hash !== before ? s : false;
+    },
+    settledBeforeTake,
+  );
+  if (takeSettle.hash !== takeRun.hash) throw new Error(`the server's replay of the Take run gave ${takeSettle.hash}, the client ${takeRun.hash}`);
+  log(`take: ${TAKE.float} on the press of tick ${taken.note.pressed}; the pack holds it, the server says it is gone; replay and server replay match (hash ${takeRun.hash >>> 0} at tick ${takeRun.tick})`);
+  check('the Take');
+
+  // A second visit: the bare cell from the start (the server's `gone` list), no prompt and no tip.
+  await page.evaluate(
+    ({ seed, speed, room, encounter }) =>
+      window.__iot.startRun(seed + 1, 'hookblade', [room], encounter, { autopilot: {}, speed, hold: (st) => st.tick >= 30 }),
+    { seed: TAKE_SEED, speed: SPEED, room: TAKE.room, encounter: TAKE.encounter },
+  );
+  await until('the second visit', (seed) => window.__iot.scene()?.session.seed === seed, TAKE_SEED + 1);
+  const again = await until(
+    'the bare cell on the second visit',
+    (id) => {
+      const p = window.__iot.placed();
+      return p?.things.find((t) => t.id === id)?.look === 'bare' ? p : false;
+    },
+    TAKE.id,
+  );
+  if (again.prompt !== null || again.tip !== null) throw new Error(`the bare cell prompts on the second visit: ${JSON.stringify(again)}`);
+  await until('the second visit held on its tick', () => window.__iot.scene().session.state.tick >= 30);
+  await page.evaluate(() => window.__iot.game.scene.stop('game'));
+  await until('the server to settle the second visit', (before) => {
+    const s = window.__iot.runSettle();
+    return s && s.hash !== before ? s : false;
+  }, takeSettle.hash);
+  log('take: a second visit shows the bare cell, no prompt');
+  check('the second visit');
 }
 
 let failed = false;
