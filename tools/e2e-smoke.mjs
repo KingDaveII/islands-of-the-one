@@ -32,9 +32,11 @@
  * the runs start with the autopilot and a hold already on their session
  * (`startRun`'s `playtest`), so the autopilot plays every tick from 0 and
  * each run stops on a tick, not on a frame, and the Take's script takes over
- * and presses on a tick (inside the hold, asked before every step): the four
- * printed hashes are the same on every machine and every run of the smoke
- * (#333, #346).
+ * and presses on a tick (inside the hold, asked before every step), choosing
+ * each tick's direction among eight fixed ones by integer compares on the
+ * sim's own integers (no float trig feeds the record): the four printed
+ * hashes are the same on every machine and every run of the smoke (#333,
+ * #346).
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -760,9 +762,17 @@ async function main() {
           queue.push([c + dc, r + dr]);
         }
       }
-      const shell = { x: take.col * TILE + TILE / 2, y: take.row * TILE + TILE / 2 };
-      const at = (st) => ({ x: st.player.x / take.sub, y: st.player.y / take.sub });
-      const near = (st) => Math.hypot(shell.x - at(st).x, shell.y - at(st).y) <= take.reach;
+      // Everything the walk decides on is in the sim's own units (integers, `take.sub` to a sim px), compared with
+      // whole-number arithmetic only: no Math.hypot or Math.atan2, whose last bits differ between browsers, comes
+      // near an input that enters the record.
+      const U = take.sub;
+      const CELL = TILE * U;
+      const centre = (c, r) => ({ x: c * CELL + CELL / 2, y: r * CELL + CELL / 2 });
+      const shell = centre(take.col, take.row);
+      const reach = Math.floor(take.reach * U);
+      const near = (st) => (shell.x - st.player.x) ** 2 + (shell.y - st.player.y) ** 2 <= reach ** 2;
+      // The eight directions an input may walk, 1/256 turn (0 is +x, 64 is +y), by the signs of the way to go.
+      const DIRS = { '1,0': 0, '1,1': 32, '0,1': 64, '-1,1': 96, '-1,0': 128, '-1,-1': 160, '0,-1': 192, '1,-1': 224 };
       const note = { walkFrom: null, there: null, press: false, pressed: null, lost: false };
       window.__smokeTake = note;
       window.__smokeHeldFrom = null;
@@ -776,9 +786,9 @@ async function main() {
           window.__iot.setSpeed(0);
           return (256 << 23) >>> 0;
         }
-        const p = at(st);
-        const c = Math.floor(p.x / TILE);
-        const r = Math.floor(p.y / TILE);
+        const p = { x: st.player.x, y: st.player.y };
+        const c = Math.floor(p.x / CELL);
+        const r = Math.floor(p.y / CELL);
         // Towards the centre of the neighbour cell one step nearer the Shell; first to this cell's own centre when off
         // it across the way to go, so a corner is never cut.
         let to = shell;
@@ -788,12 +798,17 @@ async function main() {
           const n = steps[r + dr]?.[c + dc] ?? -1;
           if (n < 0 || n >= best) continue;
           best = n;
-          const centre = { x: c * TILE + TILE / 2, y: r * TILE + TILE / 2 };
-          const off = dc !== 0 ? p.y - centre.y : p.x - centre.x;
-          to = Math.abs(off) > 2 ? (dc !== 0 ? { x: p.x, y: centre.y } : { x: centre.x, y: p.y }) : { x: (c + dc) * TILE + TILE / 2, y: (r + dr) * TILE + TILE / 2 };
+          const here = centre(c, r);
+          const off = dc !== 0 ? p.y - here.y : p.x - here.x;
+          to = Math.abs(off) > 2 * U ? (dc !== 0 ? { x: p.x, y: here.y } : { x: here.x, y: p.y }) : centre(c + dc, r + dr);
         }
-        const dir = Math.round((Math.atan2(to.y - p.y, to.x - p.x) / (2 * Math.PI)) * 256) & 255;
-        return ((dir << 12) | (7 << 20)) >>> 0;
+        // Along an axis when the way to go is more than twice as long on it as across it, else the diagonal.
+        const dx = to.x - p.x;
+        const dy = to.y - p.y;
+        const sx = Math.abs(dx) * 2 > Math.abs(dy) ? Math.sign(dx) : 0;
+        const sy = Math.abs(dy) * 2 > Math.abs(dx) ? Math.sign(dy) : 0;
+        if (sx === 0 && sy === 0) return 0;
+        return ((DIRS[`${sx},${sy}`] << 12) | (7 << 20)) >>> 0;
       };
       return window.__iot.startRun(seed, 'hookblade', [take.room], take.encounter, {
         autopilot: {},
