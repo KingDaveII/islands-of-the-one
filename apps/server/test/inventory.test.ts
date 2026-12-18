@@ -217,6 +217,27 @@ describe('inventory.apply', () => {
     ).toBe(true);
   });
 
+  it('lets a store stack that is over its limit give, also while it stays over; it still refuses more (#483)', async () => {
+    const k = await newKindled();
+    // Over the limit the only ways the code has: a refund or a run's settle with overfillStore.
+    expect((await inv.apply([change(k, 'twisted-log', 'store', 9999)], 'admin')).ok).toBe(true);
+    expect((await inv.apply([change(k, 'twisted-log', 'store', 51)], 'admin', { overfillStore: true })).ok).toBe(true);
+    expect(await balance(k, 'twisted-log', 'store')).toBe(10_050);
+    // Taking 10 leaves 10,040, still over 9,999: it goes, on its own and as a move to the pack.
+    expect((await inv.apply([change(k, 'twisted-log', 'store', -10)], 'craft')).ok).toBe(true);
+    expect((await moveItems(inv, { kindledId: k, itemId: 'twisted-log', from: 'store', to: 'pack', quantity: 20 })).ok).toBe(true);
+    expect(await balance(k, 'twisted-log', 'store')).toBe(10_020);
+    expect(await balance(k, 'twisted-log', 'pack')).toBe(20);
+    // Adding is refused as ever, and the whole set with it.
+    expect(
+      await inv.apply([change(k, 'twisted-log', 'store', 1), change(k, 'twisted-log', 'pack', -1)], 'move'),
+    ).toMatchObject({ ok: false, error: 'stack-limit', message: 'Store: Twisted log full (9999).', change: { place: 'store', delta: 1 } });
+    expect(await balance(k, 'twisted-log', 'store')).toBe(10_020);
+    expect(await balance(k, 'twisted-log', 'pack')).toBe(20);
+    // Taking never goes below zero, over the limit or not.
+    expect(await inv.apply([change(k, 'twisted-log', 'store', -10_021)], 'craft')).toMatchObject({ ok: false, error: 'insufficient' });
+  });
+
   it("refuses what would go over the pack's slots (pack-full), counting every stack in it", async () => {
     const k = await newKindled();
     // 19 slots: 18 of stone (900 = 18 × 50) and one of 1 grain.

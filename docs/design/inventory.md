@@ -142,7 +142,10 @@ NOTHING`), so every affected row can be locked.
      either (`wrong-place`, judged before the transaction);
    - take a place below zero (`insufficient`);
    - put a purse balance past the item's `stackLimit`, a store stack past `storeLimit(kind)` or
-     the `stackLimit`, or a second of a weapon on the rack (`stack-limit`);
+     the `stackLimit`, or a second of a weapon on the rack (`stack-limit`). Like the pack's rule below, a limit
+     judges only a change that adds to its place (#483): taking from a stack that is over its limit always goes,
+     also when it stays over. A store stack gets over only by `overfillStore` (a refund, a run's settle), and the
+     player must be able to take from it, 10 off 10,050 included; adding to it is refused until it is under;
    - add to a pack stack past the item's `stackLimit` (`stack-limit`, "Pack: Glowing Shell full (1)."; #456, GAME
      DESIGN, "The first Pickup": the stack limit holds in the pack too). The rule is the general one, the item's
      limit whatever it is; with today's data only a limit of 1 can be reached (a lore item: the Glowing Shell), since
@@ -545,7 +548,7 @@ backing over the icon, as the consumable slots draw theirs.
 slots (split stacks, the 20-slot edge), `canMove` and the API guards; `items.test.ts`: the texts
 against `DRAWABLE_CHARS` and the banned-name matcher. `apps/server/test/inventory.test.ts` runs on
 in-memory PGlite: changes and ledger rows by place, each refusal (the pack's stack limit among them: a second Glowing
-Shell by a grant and by a move), moves both ways and from a basket,
+Shell by a grant and by a move), an overfilled store stack that still gives (#483), moves both ways and from a basket,
 the ledger rows of a move, refs with places, `apply` inside a caller's transaction, a trade, the API's
 guards and error codes, and the CLI with and without a place; `inventory-migration.test.ts` migrates
 to 0002, seeds Task 2's rows and checks 0003 copies them into the right places. PGlite is one
