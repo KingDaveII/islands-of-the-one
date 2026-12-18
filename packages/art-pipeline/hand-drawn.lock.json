@@ -29,6 +29,18 @@
     ]
   },
   "scripts": {
+    "art/clean/amber-floats/render.py": {
+      "reads": {
+        "art/clean/amber-floats/render.py": "4183faf2e4d69e6b3a9c02d09a800a824f667f0392913aa99756d6c43c6e06ed",
+        "packages/shared/assets/fonts/silkscreen-8px.json": "a38062f2a23e11026c5e23c2dbccfee5d0e348a56be7a3e5a029200fba7ae4cd",
+        "packages/shared/assets/fonts/silkscreen-8px.png": "6f0902e4a8a6514928df044994097306d264784be66e29939bae2e8f6ca7b547",
+        "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
+      },
+      "writes": {
+        "art/review/amber-floats-4x.png": "7bc6d6d56016bbd8792a5de0ad900fecc09d99a034c84808de656ac0676896f1",
+        "art/review/amber-floats.png": "3b9c481950403986983c13695038e201b16604fc814b8ff019026824c761a240"
+      }
+    },
     "art/clean/app-icon/icon.py": {
       "reads": {
         "art/clean/app-icon/icon.py": "5b53f2bb2ff37d0cc7f8e9e957cf2d32801584296c257b772b05843dfdab8aa1",

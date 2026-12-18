@@ -2,7 +2,7 @@
 
 Silkscreen 8 px atlas, one font px = one UI px; `shadowed` draws a dream-night copy at (0, 1) under the ink
 (TEXT_SHADOW_OFFSET). Rows compare the built drawing with a diagonal copy (1, 1), a dark ink word and a
-double-offset variant. Not a build step; no PixelLab. Run: python3 art/jobs/amber-floats/render.py
+double-offset variant. Hand-drawn, pinned in the lock (pnpm art:pin art/clean/amber-floats); no PixelLab. Run: python3 art/clean/amber-floats/render.py
 Writes art/review/amber-floats.png (UI px 1x on the left, 3x on the right, for looking only).
 """
 import json
