@@ -957,6 +957,7 @@ Notes for MAIN. The entry for the Sunk Quay says boats tie to "its spokes", so a
 - [x] **Kesh's old hand (for David):** the first cave already holds a pre-dated trace in Kesh's hand ("the ribs go all the way down", §14.5). Early enough to plant, or too early? Decided by David, 2026-12-07: early enough; plant it.
 - [x] **Kindled clay tones: **decided 2026-10-11: a family of clay tones (grey-ochre the most common, then pale, red and river-dark) replaces the one skin, chosen at creation, cosmetic only; the matte clay finish and light-freckles stay the Kindled tell, and every Writ stays grey-ochre (§7, §14.0, R29). Flagged to ART DIRECTION, GAME DESIGN & COMBAT and MAIN.
 - [x] **First weapon**: decided by GAME DESIGN: the wreck's rack, then the weapon rack at the holding (§14.5, §16.5).
+- [ ] **Looks for David (asked in tickets, #426, 2026-12-18; §18):** A (#495), how the One, the Firstborn Form's face and the Narrator may be shown in a picture; B (#496), whether the Three Withheld stay unseen in pictures until their events are designed; C (#497), whether a picture may show a secret before its layer is reached. Deliberately open: Keter and the Empty Seat, how a stitch is laid, the seam cities across the tear, the epilogue's mirror (§18.5, §18.14).
 - [ ] **Script to continue (LORE):** scripted through §14.30: the first two hours (§14.0–14.23), then the Beacon lit, the road and Yesod with its first business, the four Remembrance threads (five steps each), the first death and the first faded return (§14.24–14.30); the Narrator lines for the other Remembrances and the Sling and Keelmaul are in §14.1 and §14.5. Next: the raid (M6), Hod and the Qof Span, the Scriptorium's answer to the Veil-strip, and the voices of Ensi Šu-Kalamma, Šangû Nabi-Kalam, Ret and the Youth (§15.9).
 - [x] **Faded-plot guestbook (#236):** decided 2026-12-09: pools of three keeping and three waiting lines, two thanks lines, and a signature that may end "of {island Name}" in a neighbour's book (§14.30); twelve generic Youth entries (§15.10); Yesod has its place entry (§17.2).
 - [ ] **Open for David and GAME DESIGN (from §14.24–14.30):** the Qof Span as the Work after the Beacon (ticket #210, §14.24); whether Heralds on the ת road stay silent while the Beacon burns (ticket #211, §14.24, §14.26). Answered by GAME DESIGN, pending David's confirmation in a ticket the producer is opening: Remembrance step 5 needs no other player's page (game-design.md, Social mechanics → Remembrance threads, Comparing notes; §14.28). (Settled: a whole line fades, and with one line all plots fade together when the grace ends; §14.30 is written to it.)
@@ -2586,7 +2587,7 @@ Place by place: what each location looks, sounds and smells like, who is there, 
 
 **Time: the tide.** The Hollow has no day and no night. Its light swells and ebbs once in exactly a day, and the Scattered call one swell a tide; every clock in the Hollow is a tide-clock. In Malkhut the Wheel's wave of opening eyes runs once round the rims in the same time, so the clerks keep time by which eye is open. The full of the tide comes at the same evening hour every day: the Tide Bell rings five minutes before and on the hour, in every city and faintly everywhere, and the hearth is lit again.
 
-**Shape.** A big round Shard, built up in five stepped terraces from the harbour to the center, each edged in dark tar-sealed brick and lined with lamps, so that from the water the whole city looks like a low ziggurat. On top stands the real one, the É-kalamma, and out of it rises the Wheel. The harbour opens toward the wash-up zone, so the city faces the newcomers. The ת stele stands at the harbour mouth, with the Waymark Herald on top and three short lines of Choir-hand small print under its letter; from there the road to Yesod swings round the island's flank and away north, marked by a line of clay lamp-buoys on the light.
+**Shape.** A big round Shard, built up in five stepped terraces from the harbour to the center, each edged in dark tar-sealed brick and lined with lamps, so that from the water the whole city looks like a low ziggurat. On top stands the real one, the É-kalamma, and out of it rises the Wheel. The harbour opens toward the wash-up zone, so the city faces the newcomers. The ת stele stands at the south of the harbour mouth, its face to the south toward arrivals from the wash-up zone, with the Waymark Herald on top and three short lines of Choir-hand small print under its letter; from its foot the road to Yesod swings round the island's flank and away north, marked by a line of clay lamp-buoys on the light (§18.6).
 
 ![Concept v2 (ART), CV2-ENV-07: Malkhut hub plan, five concentric terraces from the harbour to Hearth Square with the eighteen services numbered, the Lamp Stair straight through](media/art-27-cv2-env-07-overhead-plan-of-malkhut-five-concent.png)
 
@@ -2690,10 +2691,150 @@ Malkhut is a Wheel-Pillar city, like Yesod and Tiferet, but the Concord has wall
 
 **What Yesod hides.**
 
-- The Wheel is not resting. It tries once a tide, and once the rim-eye is set every eye turns north for a heartbeat: toward the Kingdom's Beacon, and past it (Layers 5 and 6).
+- The Wheel is not resting. It tries once a tide, and once the rim-eye is set every eye turns north for a heartbeat: up the Balance axis toward Tiferet's great Wheel, and past it (Layers 5 and 6). (The Kingdom's Beacon lies south of Yesod, behind them, which is why the stele's Herald looks that way and the eyes do not.)
 - The haze under the Sunk Quay keeps everything that falls from the Wheel, and has kept one thing longer than the wardens' count.
 - The Remembrance's first image comes back here, under the Wheel (§14.28). The lore does not say why here (Layer 9 may).
 - The Herald says nothing while the Beacon burns (open: ticket #211).
+
+## 18. Looks: what a picture may show
+
+The text of the book fixes what the world is; this section fixes what a picture of it may show where the text left a gap (settled 2026-12-18, #426, from the book-art tasks #389 to #419). It is a reference for ART DIRECTION and for the next picture; where §3 to §17 already say a look, they win. Rules for every picture:
+
+- **The least that agrees with the text.** Where the text is silent, show less, not more; plain is allowed.
+- **No lettering** in a picture unless the text names the letters. A Name, a Veil, a stele's small print or a seal is drawn as marks of the right size and rhythm, never as readable words (the safe-letters filter is for text, not for marks).
+- **Marks in this section:** *Settled* is a decision. *Ticket A, B, C* is David's, asked in a ticket (A, #495: how the One, the Firstborn Form and the Narrator may be shown; B, #496: the looks of the Three Withheld; C, #497: whether a picture may show a secret before its layer is reached). *Open* is deliberately left open, with the reason.
+
+### 18.1 People
+
+**Age and kind.** A Kindled looks like an adult of any age: they are made, not born, and show the age of their Remembrance. Kindled never arrive together: each wakes alone on its own raft, and the rafts of one tide drift apart along the wash-up edge, so a picture of newcomers shows single rafts with open water between. At a figure's size the clay reads by its **matte, flat colour** (no highlights, no sheen) and by **two or three dim lights** on the cheek and the back of the hand; hairline cracks show only in close views. Scattered skin is ordinary skin in every shade, with highlights.
+
+| Person | Look (settled) |
+| --- | --- |
+| **Sukkal Iltani** | A woman of about forty-five, Scattered, warm brown skin; black hair coiled low and pinned with a clay pin; the Concord's dark wrap with a fringed lamp-amber hem; a cylinder seal on a cord at her wrist, never in its case |
+| **Archivist Tabita** | A woman of about sixty, Scattered, dark brown skin; short grey hair under a plain undyed linen cloth; undyed or whitewash-grey wrap with no fringe and no seal; ink to the wrists |
+| **Lector Kallistos** | A man of about fifty, Scattered, olive skin; thin dark hair swept back from a high brow, a short pointed beard; a faded blue robe with leaves tucked into every fold and the reading lens in one eye |
+| **Puzur-Amurri** | A broad man of about fifty-five, Scattered, pale brown skin; shaved head, a black beard oiled into square curls; a striped wrap and strings of sealed beads, as many as the picture can bear |
+| **Old Kesh** | Old (past sixty by his look), thin, river-dark clay skin with a few dim lights; grey hair tied back, a short white beard; patched sailcloth. He is old in every picture, including the ones that hold the clay skin |
+| **Tally** | A young woman, red clay, dense bright lights; dark hair cropped short; wiry, quick; the salt-stiff tunic with the torn hem (§14.6) |
+| **Gugal Enlil-bani** | Old, tall and stooped, dark brown skin, bald with a short white beard; the wardens' verdigris wrap; three keys on a cord; ink to the knuckles |
+
+**Minor voices.** The hearth-keeper: an old, stooped sweeper in undyed wrap with a broom of reed and shell-chaff. The hearth-speaker: a Concord priest in a black robe with a long amber fringe, standing one step above the crowd, no taller than anyone else. The crier: a stout, cheerful man with a bundle of tablets under one arm and a leather cap. The mason foreman: broad, dusted grey, bare forearms, a leather apron and a plumb-line. Ensi Šu-Kalamma and Šangû Nabi-Kalam have no look until they are scripted (§15.9).
+
+**The Narrator** is never pictured, and no picture of her exists in the world: not in the Concord's painting, not in the Unwritten's hulls. A page that must mark her voice shows her lines and nothing else (*Ticket A*, for any book illustration beyond that).
+
+### 18.2 The Scattered and the Concord
+
+- **What the Scattered wear.** Layered wrapped cloth, undyed wool and linen, belted with cord. Colour belongs to the place: Malkhut dark and undyed with lamp-amber edges; Yesod verdigris-green; sailors of the Fleet black; the Scriptorium undyed or whitewash-grey; the Kindled's own first clothes are their Remembrance's (§7). Small cylinder seals hang on cords at the neck or wrist. Hair is worn wrapped or pinned; any texture and colour.
+- **Concord roles.** Clerks: dark wrap, a fringed hem, a ledger tablet, a bronze stylus behind the ear. Weavers (Thread Lofts): undyed linen aprons, bobbins at the belt, fingers stained with thread dye. Wardens (Yesod): verdigris wrap and a brass eye the size of a palm on the chest. Divers of Yesod's wardens: waxed sailcloth wrap, a cowl, a rope at the waist and a hand-lamp of sealed glass (they have no lights of their own; a Kindled wears nothing special, §18.4).
+- **A group scene for the Recital.** Hearth Square at the full of the tide: the crowd stands in a half ring on the paving facing the hall, fire lit, the painting overhead, the hearth-speaker a step above. On the last line, everyone's hands are cupped and open at the waist, as in the painting. Faces are lit from the front by the hearth, the Tide Bell's tower behind. Children are there.
+- **The Menders, without the secret.** Only the temple folk of Tiferet show: Concord priests in fringed robes with small pots of gold leaf and fine brushes, mending the painting's cracks. Never shown: a gathering, a ring worn as a badge, any list or hall (*Ticket C*).
+- **Dress is not a Layer.** None of this is a clue: the clay finish is the only thing that tells a Kindled at a glance (§7).
+
+### 18.3 Malkhut's daily life
+
+- **The brick.** Dark, tar-sealed brick on every outer wall, quay and terrace edge. Courtyards inside the houses are plastered pale clay; the Wet House is whitewashed; the hearth hall is lit orange from inside; only the ziggurat's seven glazed stages break the dark.
+- **An ordinary meal.** On a courtyard step by the fire: a clay dish of boiled pale grain, a skewer of grilled Rind-Eel, a flat loaf used as a spoon, water in a clay jug. No cutlery; no wine.
+- **The little copy of the Fountain** over a house fire: a hand-wide plaque of fired clay in the chimney niche, soot-dark, ten small bowls in three columns joined by a thread of gold, no figure and no hands; the lowest bowl rubbed bright by fingers.
+- **The counting bead:** about the size of a grape, dull ochre, on a leather cord at the neck or wrist; the number pressed in wedge-marks on one face, the seal band rolled round its middle.
+- **The ebb.** The Hollow's light sinks to about a third of its full and turns violet; it never goes black and never shows stars. The Wheel's gold stays steady. Lamp-keepers walk the Lamp Stair lighting the niches; families go in to the courtyards; the quays stand clear and dry-looking, hulls resting on the clear floor of the light as if on glass; the hearth is cold until the next full. **How dark:** Rings I to III never darker than the ebb; Ring IV is one step darker at every hour (dim violet); Ring V is dark indigo, lit by lamps and by the faint glow between the Coil's coils.
+
+### 18.4 The holding and the sea
+
+- **The ebb on a holding and at sea.** The light sits low and violet; shadows lengthen; the Writ's letters and the plot seals read more clearly. A ship at the ebb rides slack, the drift-sail hanging loose.
+- **A ship's light at rest.** The seams of a Concord-clay hull glow faintly gold at every joint, and the stitched Veil letters glow as faintly as a Writ's; no lantern is lit unless the ship has them (tier 4 and up: sealed-glass lanterns at the rail). An Unwritten hull has no glow at all.
+- **The guestbook:** a hinged pair of clay leaves in a wooden frame on a low stand at the post's foot, a reed lying across it; the Youth's entries glow a little. **The stall:** a plank counter under a cloth awning on two poles, goods in clay dishes. **The store:** a squat black-stone shed with a heavy hatch and rows of waxed jars. **The rack:** an A-frame of timber bound with rope, three pegs; the Sling hangs folded over its peg, its pouch of pellets beside it.
+- **The ground of a holding:** fine grey sand, warm from below; black rock; three or four twisted leafless trees; loose black stones; plots marked by their seal rings and a signpost; the Writ post at the centre; nothing else but what the player has built. Pieces (§16.8) stand on plots as their Look column says; nothing stands round them.
+- **A plot part-way through fading:** from its outer edge inward the ground loses its colour, then goes soft and grey and pale, like a drawing being rubbed out; buildings keep their shape but become pale outlines; the plot seal's ring and its sigil lose segments from the outside. The middle stays sharp longest; nothing flickers or moves except slowly.
+- **Entering a haze-bank (a Kindled).** In ordinary clothes, with empty hands, a Kindled steps off the boat's rail onto nothing; the foot finds sand that is not there; the fog closes in one step; the freckle-lights throw a small circle. They leave by the light going out, and are back at the rail with their arms full. No rope, no gear (§14.23).
+- **Haze-bank from outside.** About as wide as five seal-ships and as high as a mast, a soft-edged mound of thicker, greyer light. The slow shapes inside are dim and only readable near the edge; from a boat's length away it is one grey mass.
+- **Hollow Storm and surfacing Shard.** A storm is bands of overexposed white-gold light with whole bowl rims flashing in them (never rain or thunderheads). A Shard surfacing: a bright patch, the haze thinning, then a black rim of rock rising and shedding pale light, its shore still soft grey as if unfinished.
+
+### 18.5 The Cities
+
+- **Keter and the Empty Seat.** *Open, deliberately.* The text gives only that Keter is held by the Sutures and is reached last; its look is written when its beat is scripted, with the mirror (§12.1; *Ticket C* if a picture is wanted sooner).
+- **A Sleeper in the land.** A Sleeper reads as land first and shows its body only in part, never as a lying person: ribs as rows of long, low ridges, knuckles as rounded hills, a socket as a round bay. Warm soil; the shore rises and falls once a tide. **Netzach (Almoni):** a low, plain coast of knuckle-mounds and one ribbed ridge, small gardens; the least body shows. **Chesed (Hahya):** a broad back, shoulder blades and a spine ridge terraced with gardens and hedges, a pond in the hollow of the hip. **Chokhmah (Ohya):** huge, black and silent, a long flat back streaked pale as if water had run down it (Ring IV, no gardens).
+- **The Washed Tablets as a place (Chokhmah).** A roofless hall of upright, leaning fired-clay slabs, each taller than a person, standing in shallow still water on terraces; water runs down from the top terrace through cut channels; each slab is washed smooth but for one dry mark. The Wet House's racks (§17.1) are the small model of it.
+- **Tiferet.** The great Wheel stands upright and whole: three nested rims with eyes and **eight spokes, one for each road that meets Tiferet** (a Layer 5 rhyme; never said). The Menders' hall sits in its hub, a plain drum of black stone with a gilt dome. The city clings to the rims on brass scaffold, as at Yesod, but is wider and unbroken.
+- **Binah.** A stepped city on top of the Shard; beneath it, from the underside, a long chain of thin bell-metal links hangs into the Deep, each link a word, with roots hanging in curtains round it; it chimes when someone in the city lies.
+- **Gevurah's pit.** A round pit in the city's centre, thirty paces across, covered by iron grates laid in rings; an ember glow comes through; rain hisses on the iron. The mask of fused swords hangs on the pit wall below the grate. The bound figure is never seen whole.
+- **Hod beyond its canals.** White lime-plastered houses on a grid cut by straight canals of dark ink; narrow bridges; walls covered in small close writing used as texture (never legible); tall narrow towers; Penemue's Pillar a black column wrapped from foot to crown in lines of writing that tighten.
+- **Yesod's Wheel.** Twelve spokes meeting at an empty collar, with no axle; a rim of 144 eyes (twelve between each pair of spokes); tilted, half sunk. Malkhut's Wheel shows no spokes: two rims only, rising from the ziggurat (§17.1). **Eyes from afar:** the lids open and close in a rolling wave round the rim; at a distance the rim reads as a slow shimmer of gold.
+- **Malkhut from afar:** a round dark Shard of five terraces dotted with amber, the seven-coloured ziggurat above, the Wheel's brass pair of rims above that, glowing warm.
+- **Netzach, Chesed, Chokhmah** are set apart by the above; their city walls follow §17.1's palette (dark tar-brick) in Ring II and shift to more brass in Ring III, none in Ring IV, where the cities are older and plainer.
+
+### 18.6 The Hollow and its routes
+
+- **Other routes.** An unlit route is not visible at all. A lit route is a groove of warm light laid straight between its two steles, like the Tav road, wide enough for three skiffs abreast and a hand deep, edged with clay lamp-buoys; boats on it sail where they please; there are no lanes.
+- **A stele.** A single dark grey stone of square section, about five times a person's height (as tall as a seal-ship's mast), slightly tapering, face smooth with the letter cut deep and three lines of small print under it. It has no plinth and casts no shadow on the light: it simply goes down into the Hollow ("rooted in nothing"). The Herald on top is a person and a half tall. Faces: every stele faces the way a traveller on its road arrives from. **Malkhut's stele stands at the south of the harbour mouth, its face to the south** (to arrivals from the wash-up zone); the road leaves from its foot, swings round the island's flank and runs north. **Yesod's stele** faces south for travellers coming up the road. The back of a stele is blank.
+- **Warm reefs** (Ring I): low rings of pale amber-pink shell plates, warm to the touch, lying like collars round a Shard at the surface of the light. They are not shell-reefs, which belong to Ring V.
+- **A chain-cathedral** (Watcher-Pillars): tall narrow towers of black iron, joined by heavy swags of chain, a bell on every swag, rain falling on it alone. No stone buttresses, no spire, no pointed arch: it is not a Gothic church.
+- **Brass storm and bell-rain** (Ring III): a storm of brass-coloured cloud and slanting streaks of rain that ring where they fall. It is rain that rings, not bells falling.
+- **A haze-town** (Ring IV, the Unwritten): at least six stripped hulls lashed together at the foot of a Shard with rope bridges between, roofs of patched grey-ochre sailcloth, dull lamps, names scratched out of every stern, chained figureheads at the gangways. A town, not a ship.
+- **A Shard from a ship.** A wild Shard is a low dome of black rock about fifty steps across, rising only a few heights of a person above the light; its shore dissolves into the light and nothing hangs beneath it. Three to six twisted leafless trees grow from cracks; living branches are warm-toned with pale bud-shoots at cut ends. **Four stone layers:** surface stone (loose, black), dense stone (black, fine-grained), streaked stone and bone-ore (black with a pale, porous, cream vein like the inside of a bird's wing, two to three fingers wide, branching), and marrow (pale, warm, honeycombed, glowing faintly). **A quarry** is a hole in the top, round, going down in steps.
+- **A shell-reef** (Ring V): piles of cracked translucent shell grown together into pale spires and nests, a point of light in every shell. Dry husks in nest-hollows (§14.17) are its young relatives.
+- **A whole Shard** is drawn as above only for wild ones; a Sleeper or a Pillar's Shard is drawn by its city (§18.5).
+
+### 18.7 Husks
+
+- **Rind-Eel.** A flat ribbon of mottled grey rind with a dim light down its middle, about three people long, fine cross-creases like a pressed ribbon and a frilled edge. It is not jointed and not plated. §6.1 and §14.5 stand; the Art file's "segmented shell-eel" is the one that changes.
+- **Mourning Husk.** A person-sized, human-shaped shell of cracked pale grey-lilac, the face a blank cast with no features, one hand open; the spark in the chest. It stands still and whispers.
+- **Glowing Shell.** A round whorled shell like a nautilus, translucent, lamp-sized, a gold light turning slowly inside it (the light turns, the shell does not). At rest bone-grey with a faint gold glow. It does not take the Fire-Husk's flame shape.
+
+### 18.8 The Unwritten
+
+- **Dress and tools.** All in patched grey-ochre cloth, ragged at the edges. The **Scratcher** carries a boarding hook on a rope and a flat scraping knife (for names), and a net bag for glass. The **Veil-Cutter** a long, hooked cutter on a pole, like a pruning hook. The **Chorister of the Fled** a hooded grey cloak, mouth open mid-chant, hands cupped round a small clay cup. The **Blank Captain** a long coat made of stitched-over strips of captured Veil, a smooth clay face with a small flat pressed patch at the brow, like a seal impression; the mark (מת, §6.2) is not drawn legibly.
+- **Figureheads.** Carved for the ship's Name: a saint, a maiden or a beast, as the Name calls for. The face is carved and painted, weathered; when woken it moves on rope legs. A blank head is wrong: blankness belongs to the Blank Captain.
+- **Hulls.** Stripped ships, often old Concord hulls with the stepped stern and an unpolished ram; a pale scraped patch on the stern where the Name was; mismatched patched sails; chains; no seal band; no glow.
+
+### 18.9 The Choirs
+
+- **A Malakh's folded warning:** a single pale leaf the size of a hand, folded in thirds, held in both hands at the chest; the writing shows through the fold as pale-gold lines.
+- **An Ophan at rest:** its eyes half-lidded, about one in four open, blinking in a rolling wave round the rims; all open when it fights; an eye struck out shuts (§6.6.5).
+- **A Cherub:** one head with four faces, one on each side, human, lion, ox and eagle; the body turns it. Four wings; an orbiting blade of flame.
+- **A Seraph:** paper-white, slim, bare under its wings, a gold cord at the waist; the six wings are the only flame.
+- **A waystation:** a low, round chamber of paper-white stone with a ring groove in the floor (the Chariot's wheel-track), a lamp niche and a seat for a messenger, open to the way. **A Cherub's door:** a tall double door of dark stone sealed with a Solomonic pentacle drawn as plain geometry, four carved faces over the lintel and a scorched arc across the floor.
+
+### 18.10 The Dream-Spawn
+
+- **A Hungerling:** infant-proportioned, a big head that is mostly mouth, a swollen belly, short legs; about waist-high to a person; two shadows. **Mahaway:** a lean giant three times a person's height, great pale bird wings, a bearer's strap across the chest carrying one door-high tablet on his back, dripping. **A Tablet-Wraith:** a figure of running grey clay slip, translucent and dripping at the edges, carrying a wet tablet; names run off it as streaks. **A Felled Gardener:** a fallen-looking, leaf-robed figure with a long pruning hook, the blade a crescent as tall as the figure.
+- **The Sleepers' hills against a city:** the city sits on the Sleeper's terraces; the ribs and knuckles rise behind it, three to five times as high as its tallest tower. **A dream-cave:** a low arch between two rib-shaped buttresses of warm grey-pink stone, a floor of skin-warm tiles that do not match, painted murals on the walls.
+
+### 18.11 The Creation, the Fountain and the Watchers
+
+- **The One.** Never drawn as a figure: the One is shown only by its acts and results (the Thread, the Hollow, the Bowls). *Ticket A.*
+- **The Firstborn Form.** In the Concord's painting: a vast figure, person-shaped, whose face is only eyes, no mouth, light streaming from them, the ten Bowls below it and the people far below. In the world itself the Form's face is *Ticket A* (the pictures that gave it a nose and mouth are what is asked about). **"Eyes like dawns":** two round eyes, each a half-risen sun above a lid line, no iris.
+- **The Thread:** gold, thin, straight, coming down out of unpainted plaster.
+- **The Bowls.** Wide shallow basins of pale pearly shell, thick-rimmed and lit from within when full; the name cut round each rim as marks. Each is much larger than the largest Shard, so one is always larger than anything near it. **Columns:** Mercy on the right (Chokhmah, Chesed, Netzach), Severity on the left (Binah, Gevurah, Hod), Balance down the middle (Keter, Tiferet, Yesod, Malkhut).
+- **The channels:** thin lines of light, each with its letter as a small mark at its middle (the painting's version); in the world, light spilling.
+- **The Breaking:** from the bottom up, a crack climbing through the channels in one night, each Bowl failing as the one below it does, most of the light flashing upward.
+- **The people below:** ordinary skin in every shade, none of them clay (§17.1).
+- **The Watchers.** Human-shaped, two people tall, pale (paper-white fading to flesh the longer they stayed), wingless, no cord, carrying the tool of their art. **The oath:** a ring of backs on Hermon's flat summit, hands on the next one's shoulders, all facing inward; ring after ring, drawn as about twenty. **The Nephilim:** many builds, all too big; patches of stone on their skin. **The Spire's shared word:** a continuous band of wedge-marks from foot to crown, never readable. **A Shard held:** by the Pillar's own look (§4.1). **The raft of shell:** five to seven curved plates of pale pearl-grey shell, pink inside, each an arm long, lashed with rope.
+
+### 18.12 Pillars, the Writ and the seal
+
+- **The Writ post:** stone grown up out of the island, hip-to-chest high, rough, square in section and narrowing; the tablet set in its face at chest height with a raised border, face out; the warm hairline crack at its foot. The back of the tablet is never seen on the post.
+- **The Concord's cylinder seal as carved:** a band a finger tall: a **tower of seven square tiers**, narrowing; **ten small round bowls** in one column; **two hands, cupped upward**, side by side; **a small plain ring**, as high as one bowl. Shallow relief, always shown as an impression.
+- **A Pillar from far:** a Watcher-Pillar as chains and bells over a Shard; a Wheel as a ring in a ring; a Sleeper as land (§18.5).
+- **Veil lettering.** Rows of small stitched marks a thumb tall, a hand apart, dark thread on pale cloth; the ship's Name in the first row; a Concord Veil has the seal band rolled between rows. **A waymark:** see the stele (§18.6).
+- **The Herald.** Its gold cord is thin, braided, tied with one knot, the ends hanging to the knee. When it speaks, one folded arm unfolds slowly like a wing half-opened and the other stays folded; when a stone is set it points with that arm at the Beacon's footing. At Yesod it is the same figure, and stays folded.
+- **The Beacon:** the footing is a knee-high ring of black stone six paces across with a bronze hopper at one side; when lit it is a doorway of black stone, a lintel on two legs (the shape of ת), two mast-heights tall and wide enough for two skiffs, with a still gold curtain of light across it. That is its shape.
+- **The tithe-bowl:** a bronze basin two arms wide on a knee-high round stone plinth. **The registry table:** long, low, fired clay, waist-high, with ledger tablets; **the kilns:** three beehive kilns with arched mouths behind it. **The harbour board:** a wall of palm-sized ochre clay tiles two people high and as wide as a house front, in rows under carved horizontal tide-marks, newest at the top. **The Weigh-House balance:** a bronze beam the length of a cart on a post, two pans. **Room 1** of the first cave has ridges beyond "a keel": long low rib-like ridges, close together.
+- **A rim-eye.** In the wardens' wall each drawer holds a thumb-sized brass eye with its **lid shut** (a domed lid with a curved seam), one drawer empty; the real rim-eye is plate-sized, lid shut, and opens a crack when lifted; the word is cut small near the lid's edge, never drawn legibly. Open eyes in every drawer are wrong. A restored rim shows all 144 open.
+
+### 18.13 Ships and things
+
+- **Ships.** Drift-sails are loose rectangles of Veil-cloth hung from the mast and a spar, belling toward the horizon: no shrouds, no square-rigger. **Patch-skiff:** the raft's shell plates as a floor, split logs lashed along both sides, a short mast, a cloak-sized sail. **Name-barque:** a high-sided, broad hull wound in strips from rail to waterline, three loose sails, lanterns at the rail. **Tevah:** an ark, long and boxy, a roofed deckhouse, one continuous line of stitched letters running round the whole hull at the rail like a sentence. **Seal-ship:** black, stern in three steps rising to one and a half hull-heights, a lamp on each step, a bronze ram, the cylinder at the bow as tall as the mast. **Tender:** a small black skiff with a lamp at the bow and a clerk's table amidships. **Sukkal cutter:** a slim, fast black hull with a bronze ram and a seal-band pennant. **Tithe-barge:** a broad, flat black hull with cargo under black cloth. **Reading-boat:** a slow, wide barge with a roofed deck of racks. **The Unwritten's** are in §18.8.
+- **The Keelmaul:** a curved block of old keel-timber, black, three iron hoops, one flat face, the head a forearm long, on a straight rib-timber haft about as long as a person's leg and a half. **The Hookblade:** a short curved blade with a hook on its back and a *cord* at the pommel, not a chain (its length is GAME DESIGN's). **A Sling at rest:** see §18.4.
+- **Objects.** A **raft trace:** a few scratched lines (unreadable) on a shell plate, edges softened and darkened as if centuries old. **A rubbing:** a hand-span sheet of paper over the stone, the letter large and white on grey. **A codex tablet:** a palm-sized clay tablet with one small pressed picture of its subject; the words are the UI's. **Streaked stone:** see §18.6. **Humming glass:** thumb-sized, amber-white, a slow light inside. **The first field:** four rows of five pale shoots a hand tall, all leaning toward the post.
+- **The Thread-Lens:** a palm-wide round lens in a brass ring on a short handle; threads show through it as fine gold lines. **Bone-ore:** pale, porous, honeycombed, faintly warm. **The Washed Tablet:** a forearm-high slab of fired clay standing in a shallow tray of water, its writing running off.
+
+### 18.14 The endgame, the three beasts and what is asked
+
+- **The Chart's "constellation":** drawn only as a diagram: ten points in three columns with twenty-two lines, never as stars in a sky. At Layer 5 the lit lines show in gold.
+- **The Mended and the Kept-Apart:** the Mended half is brass-gold, still and ordered; the Kept-Apart half is the Hollow's own pale violet with ember-orange fires. How a stitch is laid, the seam cities across the tear and the epilogue's mirror are *open*, until the Hush is designed (GAME DESIGN) and *Ticket C* is answered.
+- **The Three Withheld.** The text gives the Coil's back (a ridge of dark scales, no head), the Unfelled's hide as a dead Shard, and the Eclipse as a darkening of the whole light. Everything else (colours, heads, builds, sizes, what a Kindled fights one with, whether the Eclipse is a shadow or the whole sky) is *Ticket B*.
+- **Remembrance steps** show hands and objects only (#212 settles their order).
+- **The Kindled's clay at figure size:** see §18.1.
 
 ## Sources & references
 
