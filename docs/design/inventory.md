@@ -72,6 +72,10 @@ take none; `storeLimit` by kind: material 9,999, consumable 999, GAME DESIGN's p
 values. "Store: twisted logs full." reads as one stack per item; if "unlimited slots" meant several
 9,999 stacks of one item, that is a data change later.
 
+What things cost and weigh to (the Weighing's rates, Puzur-Amurri's stock, a Writ line's cost, the ring
+multipliers) is in `economy.json` ([content.md](content.md) "Economy numbers"). Nothing reads it yet: the
+counters are M4, and a run's Sparkglass is not settled through `inventory.apply` yet (Runs, below).
+
 **Pack slots are derived, not stored.** `packSlots(stacks)` splits each item, in `items.json` order,
 into full slots and then the remainder, so there is no manual arrangement to persist and the server
 and the client draw the same grid. The place guard is `isPlace`; `canMove(from, to)` says which moves
