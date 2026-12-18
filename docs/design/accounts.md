@@ -242,6 +242,10 @@ On load the gate scene asks `GET /api/me`: no session → the account scene (log
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
 and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
 click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
+A session can end while the page stays open (a log-out in another tab, the session's expiry): the start screen
+still shows the Kindled until the server says otherwise. When START RUN is answered `401` `not-signed-in`, the
+client goes to the account scene with the server's line, "Not signed in.", on the form, as the log-out button
+would, and no run plays (#488, [controls.md](controls.md) §5 "A start the server refuses").
 `apps/client/src/api.ts` is the typed API client.
 
 ### Creation (M2 Task 9)

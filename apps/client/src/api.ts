@@ -182,7 +182,28 @@ export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)):
 
 export const api = createApi();
 
-/** Who is signed in, kept between scenes (null until /api/me answers, or after logging out). */
+/**
+ * Who is signed in, kept between scenes (null until /api/me answers, or after logging out), and `notice`: the one
+ * line the account screen shows when it next opens (why the player is back on it), taken once.
+ */
 export const accountStore = {
   current: null as MeResponse | null,
+  notice: null as string | null,
 };
+
+/**
+ * The server said the session is gone while the page stayed open (#488): nobody is signed in any more, and the
+ * account screen says so with the server's line when it opens next. The caller then goes to the account screen, as
+ * LOG OUT does. Nothing is sent: there is no session left to end.
+ */
+export function sessionEnded(line: string): void {
+  accountStore.current = null;
+  accountStore.notice = line;
+}
+
+/** The account screen's line for this opening, or null; read once, so a later opening (LOG OUT) shows none. */
+export function takeAccountNotice(): string | null {
+  const line = accountStore.notice;
+  accountStore.notice = null;
+  return line;
+}
