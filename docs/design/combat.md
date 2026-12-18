@@ -534,6 +534,15 @@ One kind so far.
       start is refused (`400` `bad-request`, "No such encounter."), the player stays on the start screen with that
       line under the weapon's name, and the row's choice goes back to the default, so the row never reads the
       refused name back (`afterRefusedStart`, #457; [`controls.md`](controls.md) §5).
+    - **Why the refusal has no code of its own** (#483, decided 2026-12-18): the client reads "refused for its
+      encounter" from a `bad-request` answer to a start that named one (`pickerStale`). `bad-request` is also what a
+      weapon that cannot fight and a playtest room list (`rooms`) answer, so such a start, if it named an encounter
+      too, also puts the row back on the default and asks `GET /health` again. That is all it costs, and neither can
+      be sent from the game's screens: the weapon is the one taken from the rack, and `rooms` comes only from
+      `window.__iot.startRun`. An exact answer would need a new error code, and a new code is a breaking wire
+      change: a page from before it does not know the code (`isApiErrorBody` checks it against the list), reads the
+      answer as no answer at all and plays the run uncounted, the thing #351 ruled out. So it stays an inference
+      until a refusal a player can reach needs telling apart; then the code comes with a `PROTOCOL_VERSION` bump.
   - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
     so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
     run whose recorded encounter the server no longer knows can't be replayed: its end closes it as

@@ -172,6 +172,11 @@ What a request does when Postgres does not answer (#382). The numbers are consta
     needs packets dropped under an open socket, which takes privileges a CI machine does not
     give. The deadline bounds the same case at 20 s without it, and that is tested.
   - `migrate()`'s own connection has no deadline, like it has no statement timeout.
+  - A query object that reports through its own events (a cursor, a stream) gets no deadline:
+    `withQueryDeadline` sees the end of a promise or a callback, not of such an object, and a
+    deadline it cannot end would close a connection in use. Nothing in the server sends one today
+    (Drizzle and `pool.query` use promises and callbacks); whoever adds a cursor gives it a deadline
+    of its own, with a test (#483: left as it is, on purpose).
 - **Migrations** run on a connection of their own with the connect timeout and no statement timeout
   (`migrate()`), so a long migration is not cancelled, and a server started against a database
   that accepts no connections exits with an error after 5 s instead of waiting.

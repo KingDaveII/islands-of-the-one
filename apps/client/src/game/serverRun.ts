@@ -151,6 +151,12 @@ export function afterStart(answer: RunStartResponse | StartRefusal | Uncounted |
  * Whether a refused start means the client's idea of the encounter picker is stale: it named an encounter and the
  * server answered `bad-request` (the picker is off there, or it no longer knows the name; docs/design/combat.md §9).
  * The client then asks the server again before the next start.
+ *
+ * It is an inference, kept on purpose (#483; combat.md §9 "Why the refusal has no code of its own"): `bad-request`
+ * is also the answer to a weapon that cannot fight and to a playtest room list, so such a start that named an
+ * encounter also puts the row back on the default and asks the picker again. Neither can be sent from the game's
+ * screens (the weapon is the one taken from the rack, `rooms` comes only from `__iot.startRun`), and all it costs is
+ * a row on the default and one `GET /health`.
  */
 export function pickerStale(req: Pick<RunStartRequest, 'encounter'>, res: { ok: boolean; error?: string }): boolean {
   return !res.ok && req.encounter !== undefined && res.error === ApiErrorCode.BadRequest;
