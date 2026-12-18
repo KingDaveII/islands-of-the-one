@@ -21,6 +21,10 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-488.mjs [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-488` (git-ignored), never to
+ * `docs/screenshots/488`: its shots there are #488's record, and a plain
+ * rerun must not overwrite them (#483). To replace the record on purpose, name that folder.
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -29,7 +33,7 @@ import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/488'));
+const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/screenshots-488'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 const LINE = 'Not signed in.';
 

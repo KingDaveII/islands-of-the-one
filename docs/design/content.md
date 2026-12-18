@@ -512,7 +512,9 @@ is spelled out in `apps/` or the sim. Every price is in sealed gin, whole beads.
 
 - **One piece of math lives with the data**: `writLineCost(line)` gives line n's fee
   (`lineGin × lineGinFactor^(n−2)`), its clay and its Scribing level, and throws for anything that
-  is no whole line from 2 on (line 1 is the Name and is never scribed). `economy.test.ts` checks it
+  is no whole line from 2 on (line 1 is the Name and is never scribed) and for a line whose fee no
+  longer fits a safe integer, however far the line (it stops at the step that overflows).
+  `economy.test.ts` checks it
   against the book's table of a Telling's sinks, lines 2 to 11, with the running totals, and pins
   every value in the file to the book's.
 - **One source per number.** Numbers that already have a key stay where they are and are not

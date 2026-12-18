@@ -18,6 +18,11 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-457.mjs [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-457` (git-ignored), never to
+ * `docs/screenshots/457`: its shots there are #457's record (`start-not-signed-in.png` shows a state the game no
+ * longer reaches), and a plain rerun must not overwrite them (#483). To replace the record on purpose, name that
+ * folder.
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -26,7 +31,7 @@ import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/457'));
+const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/screenshots-457'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 
 mkdirSync(OUT, { recursive: true });

@@ -253,7 +253,14 @@ export interface WritLineCost {
 export function writLineCost(line: number, economy: EconomyData = economyData): WritLineCost {
   if (!Number.isSafeInteger(line) || line < 2) throw new RangeError(`no Writ line ${line} is scribed: lines start at 2`);
   let gin = economy.lineGin;
-  for (let n = 2; n < line; n += 1) gin *= economy.lineGinFactor;
+  // Checked at every step, so a far line throws after the few steps the fee takes to outgrow a safe integer
+  // instead of looping `line` times first; a fee that no longer changes (a factor of 1) needs no more steps.
+  for (let n = 2; n < line; n += 1) {
+    const next = gin * economy.lineGinFactor;
+    if (next === gin) break;
+    gin = next;
+    if (!Number.isSafeInteger(gin)) break;
+  }
   if (!Number.isSafeInteger(gin)) throw new RangeError(`Writ line ${line} costs more than can be counted`);
   return { gin, clayGin: economy.lineClayGin, scribing: economy.lineScribingPerLine * (line - 1) };
 }

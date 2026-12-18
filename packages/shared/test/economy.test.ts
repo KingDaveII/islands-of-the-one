@@ -75,6 +75,13 @@ describe('economy.json', () => {
   it('scribes no line 1 and no part of a line', () => {
     for (const line of [1, 0, -2, 2.5, Number.NaN, Number.POSITIVE_INFINITY]) expect(() => writLineCost(line), String(line)).toThrow(RangeError);
     expect(() => writLineCost(80)).toThrow('more than can be counted');
+    // A far line is a valid whole number: it throws once the fee outgrows a safe integer, not after `line` steps.
+    const started = performance.now();
+    expect(() => writLineCost(1e15)).toThrow('more than can be counted');
+    expect(() => writLineCost(Number.MAX_SAFE_INTEGER)).toThrow('more than can be counted');
+    // A factor of 1 never outgrows anything: the fee is flat, and it too is answered without `line` steps.
+    expect(writLineCost(1e15, { ...economyData, lineGinFactor: 1 })).toEqual({ gin: 20, clayGin: 10, scribing: 5 * (1e15 - 1) });
+    expect(performance.now() - started).toBeLessThan(1000);
     // The math reads the data it is given, not the shipped numbers.
     const other: EconomyData = { ...economyData, lineGin: 7, lineGinFactor: 3, lineClayGin: 1, lineScribingPerLine: 2 };
     expect(writLineCost(4, other)).toEqual({ gin: 63, clayGin: 1, scribing: 6 });

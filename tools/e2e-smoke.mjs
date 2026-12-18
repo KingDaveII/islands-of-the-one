@@ -889,6 +889,9 @@ async function main() {
   const beside = await takeState();
   // One room entered: the question that was failed, and the one the client asked again at once, which was answered.
   await page.unroute(pickupsUrl, failFirstAsk);
+  // The allowance ends with the forced failure: if the browser printed no console line for the aborted request, a
+  // later "Failed to load resource" for this URL is a problem like any other.
+  forced.consoleLines = 0;
   if (forced.request === null || pickupAsks !== 2)
     throw new Error(`the Take run asked GET /api/pickups ${pickupAsks} times, not 2 (the first made to fail, then once more)`);
   log(`take: seed ${TAKE_SEED}, the ${TAKE.room} cleared by tick ${beside.note.walkFrom}, beside the ${TAKE.id} on tick ${beside.note.there}; TAKE and the tooltip show (the first GET /api/pickups was made to fail; the client asked again)`);
