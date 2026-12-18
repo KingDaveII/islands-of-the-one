@@ -2701,6 +2701,7 @@ Malkhut is a Wheel-Pillar city, like Yesod and Tiferet, but the Concord has wall
 The text of the book fixes what the world is; this section fixes what a picture of it may show where the text left a gap (settled 2026-12-18, #426, from the book-art tasks #389 to #419). It is a reference for ART DIRECTION and for the next picture; where §3 to §17 already say a look, they win. Rules for every picture:
 
 - **The least that agrees with the text.** Where the text is silent, show less, not more; plain is allowed.
+- **Scale in a picture is the story's, not the sprite's.** The sizes given here (a giant three times a person, a stele five times) are for a book picture. A game sprite is sized for the screen by `game-design.md` (heights and colliders, David #423) and may be smaller; neither changes the other.
 - **No lettering** in a picture unless the text names the letters. A Name, a Veil, a stele's small print or a seal is drawn as marks of the right size and rhythm, never as readable words (the safe-letters filter is for text, not for marks).
 - **Marks in this section:** *Settled* is a decision. *Ticket A, B, C* is David's, asked in a ticket (A, #495: how the One, the Firstborn Form and the Narrator may be shown; B, #496: the looks of the Three Withheld; C, #497: whether a picture may show a secret before its layer is reached). *Open* is deliberately left open, with the reason.
 
@@ -2778,7 +2779,7 @@ The text of the book fixes what the world is; this section fixes what a picture 
 
 - **Rind-Eel.** A flat ribbon of mottled grey rind with a dim light down its middle, about three people long, fine cross-creases like a pressed ribbon and a frilled edge. It is not jointed and not plated. §6.1 and §14.5 stand; the Art file's "segmented shell-eel" is the one that changes.
 - **Mourning Husk.** A person-sized, human-shaped shell of cracked pale grey-lilac, the face a blank cast with no features, one hand open; the spark in the chest. It stands still and whispers.
-- **Glowing Shell.** A round whorled shell like a nautilus, translucent, lamp-sized, a gold light turning slowly inside it (the light turns, the shell does not). At rest bone-grey with a faint gold glow. It does not take the Fire-Husk's flame shape.
+- **Glowing Shell.** A round whorled shell like a nautilus, translucent, lamp-sized, a gold light turning slowly inside it (the light and its staves turn inside the shell, as §14.17 and the sprite have it; the shell's outline, edge and foot hold still and it never spins as a whole). At rest bone-grey with a faint gold glow. It does not take the Fire-Husk's flame shape.
 
 ### 18.8 The Unwritten
 
@@ -2796,7 +2797,7 @@ The text of the book fixes what the world is; this section fixes what a picture 
 
 ### 18.10 The Dream-Spawn
 
-- **A Hungerling:** infant-proportioned, a big head that is mostly mouth, a swollen belly, short legs; about waist-high to a person; two shadows. **Mahaway:** a lean giant three times a person's height, great pale bird wings, a bearer's strap across the chest carrying one door-high tablet on his back, dripping. **A Tablet-Wraith:** a figure of running grey clay slip, translucent and dripping at the edges, carrying a wet tablet; names run off it as streaks. **A Felled Gardener:** a fallen-looking, leaf-robed figure with a long pruning hook, the blade a crescent as tall as the figure.
+- **A Hungerling:** infant-proportioned, a big head that is mostly mouth, a swollen belly, short legs; about waist-high to a person; two shadows. **Mahaway:** a lean giant three times a person's height, great night-blue feathered bird wings (David's ruling, #423), a bearer's strap across the chest carrying one door-high tablet on his back, dripping. **A Tablet-Wraith:** a figure of running grey clay slip, translucent and dripping at the edges, carrying a wet tablet; names run off it as streaks. **A Felled Gardener:** a fallen-looking, leaf-robed figure with a long pruning hook, the blade a crescent as tall as the figure.
 - **The Sleepers' hills against a city:** the city sits on the Sleeper's terraces; the ribs and knuckles rise behind it, three to five times as high as its tallest tower. **A dream-cave:** a low arch between two rib-shaped buttresses of warm grey-pink stone, a floor of skin-warm tiles that do not match, painted murals on the walls.
 
 ### 18.11 The Creation, the Fountain and the Watchers
