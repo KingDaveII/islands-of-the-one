@@ -449,7 +449,8 @@ One kind so far.
     round walls; it slides along them. `unwritten.fleeMs` after the steal it is gone from the room
     (EF-5's leave clock: an `enemyLeft` event, not a kill, no drop) with what it carries.
   - **Escaped glass is gone** (the proposal on ticket #217, built as proposed): it is counted in
-    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was). It is in the found
+    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was), which also
+    counts glass a thief still holds when the run ends (§9, #487). It is in the found
     number (`sparkglassCollected`, #460: what the Kindled picked up) and never in the kept number. If David makes it recoverable, the server's settlement reads that
     count; the sim does not change. (Sparkglass from a run settles nowhere on the server yet, #231.)
   - **The drop.** A stagger (the Haul, a shell break, a hold that broke the shell) drops everything
@@ -580,13 +581,21 @@ One kind so far.
     - **FOUND** (`runResults().sparkglassCollected`) is the wild glass the Kindled picked up, stolen
       glass included: what it carried at the end (`RunState.sparkglass`) plus `sparkglassStolen`.
       Glass a thief took and then dropped is counted once if it is picked up again; left on the
-      floor when the run ends (a death, or a run that ends first), it is in no row, the same as
-      glass still in the hand of a thief that has not left when the run ends.
-    - **STOLEN** (`sparkglassStolen`, `stats.stolen`) is what thieves got away with. The row is shown
-      only above 0.
+      floor when the run ends (a death, or a run that ends first), it is in no row, as wild glass
+      never picked up is not.
+    - **STOLEN** (`sparkglassStolen`) is what thieves got away with (`stats.stolen`) plus what an
+      enemy still in the room holds when the run ends (GAME DESIGN's ruling on #480, built in #487):
+      a death, or a clear, while a Scratcher that has taken glass has not left. That glass was taken
+      from the pack and not given back, so it is STOLEN and in FOUND. `runResults()` adds each living
+      enemy's `carried` as it reads the state; `stats.stolen` and the state do not change, so no
+      replay or state hash moves, and the rows are the same whether the thief's clock ran out before
+      the end or not. As built only the death happens: a hostile thief keeps its room fighting
+      (`holdsRoom`), so no run clears while one holds glass; the rule covers the clear all the same.
+      The row is shown only above 0.
     - **KEPT** (`sparkglassKept`) is what comes home, worked out on what was carried at the end: all
       of it on a clear (FOUND minus STOLEN), `run.sparkglassKeptOnDeath` of it, rounded down, on a
-      death (half of FOUND minus STOLEN). #460 changed FOUND only; KEPT is as it was.
+      death (half of FOUND minus STOLEN). #460 and #487 changed FOUND and STOLEN only; KEPT is as it
+      was.
     - Example (`docs/screenshots/460/results.png`): FOUND 16, STOLEN 2, KEPT 14.
 
 ## 10. Consumables
