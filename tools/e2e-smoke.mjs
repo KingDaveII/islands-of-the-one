@@ -36,7 +36,10 @@
  * each tick's direction among eight fixed ones by integer compares on the
  * sim's own integers (no float trig feeds the record): the four printed
  * hashes are the same on every machine and every run of the smoke (#333,
- * #346).
+ * #346). The Take run's hash also follows the first run's result (its item
+ * slots are filled from the Rations that run left in the pack), so the two
+ * move together (#483). The Take run's first `GET /api/pickups` is made to
+ * fail, so the Shell shows only because the client asks again (#483).
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -292,13 +295,23 @@ async function main() {
   page.on('pageerror', (e) =>
     note(`page error: ${redact((e.stack ?? e.message).split('\n').slice(0, 4).join('\n    '))}`),
   );
+  /**
+   * The one request the smoke fails on purpose (the Take leg's first `GET /api/pickups`, #483): its failure and the
+   * browser's own console line for it are expected, once each; any other failed request is still a problem.
+   */
+  const forced = { request: null, consoleLines: 0 };
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const text = m.text();
     if (ALLOWED_CONSOLE.some((re) => re.test(text))) return;
+    if (forced.consoleLines > 0 && forced.request !== null && m.location().url === forced.request.url() && text.startsWith('Failed to load resource')) {
+      forced.consoleLines--;
+      return;
+    }
     note(`console.error: ${redact(text)}`);
   });
   page.on('requestfailed', (r) => {
+    if (r === forced.request) return;
     if (own(r.url()))
       note(`request failed: ${r.method()} ${pathOf(r.url())} (${r.failure()?.errorText ?? '?'})`);
   });
@@ -743,7 +756,23 @@ async function main() {
   // (over the room's floor, breadth-first from the Shell's cell, so it finds its way from wherever the fight ended)
   // and stands; one press of Interact takes it. The switch, the stop beside the Shell and the press are all made
   // inside the hold, which is asked before every step: the run's ticks, and so its hash, are the same every time.
+  //
+  // The run's first `GET /api/pickups` is made to fail here (#483: the request is aborted before it leaves the
+  // browser, as a dropped network would), so the Shell shows only if the client asks again by itself (`GoneAsk`).
+  // The question is no part of the sim: the hold keeps the run beside the Shell until the prompt shows, whenever the
+  // answer comes, so the record and the hash do not move with it.
   const settledBeforeTake = await page.evaluate(() => window.__iot.runSettle()?.hash ?? null);
+  const pickupsUrl = `${BASE}/api/pickups`;
+  let pickupAsks = 0;
+  const failFirstAsk = async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    pickupAsks++;
+    if (pickupAsks > 1) return route.fallback();
+    forced.request = route.request();
+    forced.consoleLines = 1;
+    return route.abort('connectionfailed');
+  };
+  await page.route(pickupsUrl, failFirstAsk);
   await page.evaluate(
     ({ seed, speed, max, take }) => {
       const TILE = 16;
@@ -858,7 +887,11 @@ async function main() {
     throw new Error(`${e.message}; the run: ${JSON.stringify(await takeState().catch(() => null))}`, { cause: e });
   }
   const beside = await takeState();
-  log(`take: seed ${TAKE_SEED}, the ${TAKE.room} cleared by tick ${beside.note.walkFrom}, beside the ${TAKE.id} on tick ${beside.note.there}; TAKE and the tooltip show`);
+  // One room entered: the question that was failed, and the one the client asked again at once, which was answered.
+  await page.unroute(pickupsUrl, failFirstAsk);
+  if (forced.request === null || pickupAsks !== 2)
+    throw new Error(`the Take run asked GET /api/pickups ${pickupAsks} times, not 2 (the first made to fail, then once more)`);
+  log(`take: seed ${TAKE_SEED}, the ${TAKE.room} cleared by tick ${beside.note.walkFrom}, beside the ${TAKE.id} on tick ${beside.note.there}; TAKE and the tooltip show (the first GET /api/pickups was made to fail; the client asked again)`);
   await frames(2);
   await shot('05-take-prompt');
 
@@ -919,6 +952,11 @@ async function main() {
     settledBeforeTake,
   );
   if (takeSettle.hash !== takeRun.hash) throw new Error(`the server's replay of the Take run gave ${takeSettle.hash}, the client ${takeRun.hash}`);
+  // This hash is not the Take run's alone (#483): the run is the smoke account's, and the server fills its item
+  // slots from the pack, which holds the Rations the first (cave) run settled. Those counts are part of the run's
+  // state from tick 0, so when the cave run's result changes (its finds, what it ate), this hash moves with it though
+  // nothing about the Take did. A moved Take hash with a moved cave hash is one change, not two. It is kept on the
+  // one account on purpose: the smoke then also holds a Take in a run with carried Rations, as a player's is.
   log(`take: ${TAKE.float} on the press of tick ${taken.note.pressed}; the pack holds it, the server says it is gone; replay and server replay match (hash ${takeRun.hash >>> 0} at tick ${takeRun.tick})`);
   check('the Take');
 
