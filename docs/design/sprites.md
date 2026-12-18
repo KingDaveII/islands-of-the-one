@@ -307,8 +307,12 @@ Two props without a table, so `idle` alone each, on the 64×64 prop cell, origin
 
 Both stand on the same origin, so the bare sheet replaces the Shell in place. The bare sheet has no outline on purpose
 (its report lists every edge pixel as an outline gap). How a pickup reads is [`readability.md`](readability.md) §2f.
-Neither sheet is in `SPRITE_SHEET_NAMES` or `OPTIONAL_SPRITE_SHEETS` yet: the client does not load them until #377
-names them (the sheet test already checks both, as it does every sheet on disk).
+The client names them by the definition id (#377, `sprites.ts`): `pickupSheetName(id)` is `prop-<definition id>` and
+`pickupBareSheetName(id)` is `prop-<definition id>-bare`, and every pickup definition's two names are in
+`OPTIONAL_SPRITE_SHEETS` (a sheet not on disk draws nothing). A new pickup therefore needs exactly those two sheet names
+and nothing in the engine. The standing sheet is drawn with the prop shadow and y-sorted with the bodies; the bare sheet
+is drawn in the floor with no shadow (`placedHasShadow`), see [`readability.md`](readability.md) §2f. The bare sheet is
+meant to be faint at 1× (§2f rule 6, ruling of #462).
 
 #### The chest (`prop-chest`, G1.5f)
 

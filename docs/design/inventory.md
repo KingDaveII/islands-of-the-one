@@ -61,7 +61,7 @@ Every item a Kindled holds is in exactly one place
 | Place                | Holds                        | Limit                                                                                                                                                  |
 | -------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `purse`              | currency only (`sealed-gin`) | the item's `stackLimit` (unlimited today). Takes no slot, never lost.                                                                                  |
-| `pack`               | everything but currency and weapons | `packSlots` (20) slots in all; an item takes `ceil(quantity / slotSize(kind))` of them. What a Kindled carries abroad. A death takes nothing more from it than a cleared run would: the Rations eaten beyond the run's own finds. The Rations found in a run that ends in death never reach it, and the ones carried in and not eaten stay (Runs, "Death costs the Rations found in the run"). |
+| `pack`               | everything but currency and weapons | `packSlots` (20) slots in all; an item takes `ceil(quantity / slotSize(kind))` of them; and of one item never more than its `stackLimit` (#456: one Glowing Shell carried at a time; every other item's limit is past what 20 slots hold). What a Kindled carries abroad. A death takes nothing more from it than a cleared run would: the Rations eaten beyond the run's own finds. The Rations found in a run that ends in death never reach it, and the ones carried in and not eaten stay (Runs, "Death costs the Rations found in the run"). |
 | `store`              | everything but currency and weapons | one stack per item, up to `storeLimit(kind)` (material 9,999, consumable 999) and the item's `stackLimit` (so Sparkglass is unlimited). Reachable only on the holding. |
 | `rack`               | weapons only, one of each    | the weapon rack by the Writ post (M2 Task 8, [holding.md](holding.md) §14): where every weapon a Kindled owns hangs. `inventory.apply` refuses a weapon anywhere else (`wrong-place`), anything else on the rack (`wrong-place`) and a second of one weapon (`stack-limit`, the weapon's limit of 1). Nothing moves to or from it by the API (`canMove`): a weapon is given, never moved. |
 | `basket:<stationId>` | what that station makes      | none: what the 48 h rule produced waits there ([holding](holding.md)). `stationId` is a station of stations.json, kebab-case.                       |
@@ -71,6 +71,10 @@ The numbers live in [`packages/shared/data/inventory.json`](../../packages/share
 take none; `storeLimit` by kind: material 9,999, consumable 999, GAME DESIGN's proposal for a stocked pantry), validated on load like `items.json` (`validateInventoryData`). They are GAME DESIGN's starting
 values. "Store: twisted logs full." reads as one stack per item; if "unlimited slots" meant several
 9,999 stacks of one item, that is a data change later.
+
+What things cost and weigh to (the Weighing's rates, Puzur-Amurri's stock, a Writ line's cost, the ring
+multipliers) is in `economy.json` ([content.md](content.md) "Economy numbers"). Nothing reads it yet: the
+counters are M4, and a run's Sparkglass is not settled through `inventory.apply` yet (Runs, below).
 
 **Pack slots are derived, not stored.** `packSlots(stacks)` splits each item, in `items.json` order,
 into full slots and then the remainder, so there is no manual arrangement to persist and the server
@@ -142,7 +146,17 @@ NOTHING`), so every affected row can be locked.
      either (`wrong-place`, judged before the transaction);
    - take a place below zero (`insufficient`);
    - put a purse balance past the item's `stackLimit`, a store stack past `storeLimit(kind)` or
-     the `stackLimit`, or a second of a weapon on the rack (`stack-limit`);
+     the `stackLimit`, or a second of a weapon on the rack (`stack-limit`). Like the pack's rule below, a limit
+     judges only a change that adds to its place (#483): taking from a stack that is over its limit always goes,
+     also when it stays over. A store stack gets over only by `overfillStore` (a refund, a run's settle), and the
+     player must be able to take from it, 10 off 10,050 included; adding to it is refused until it is under;
+   - add to a pack stack past the item's `stackLimit` (`stack-limit`, "Pack: Glowing Shell full (1)."; #456, GAME
+     DESIGN, "The first Pickup": the stack limit holds in the pack too). The rule is the general one, the item's
+     limit whatever it is; with today's data only a limit of 1 can be reached (a lore item: the Glowing Shell), since
+     20 slots hold at most 1,000 of a material and 100 of a consumable against limits of 9,999, and Sparkglass is
+     unlimited. It is judged on the locked stack row, so racing grants pass one at a time, and only for a change that
+     adds to the pack: taking out of a pack that is somehow over always goes. Every way into the pack is held by it
+     (a Take, a move from the store, a gift, a run's settle, `inv:grant`), because it is in `apply` and nowhere else;
    - take a pack over `packSlots`: the slots are counted over every stack in the pack with the new
      balances, and only a set whose pack gains is refused, so taking things out of a pack that is
      somehow over its slots always goes (`pack-full`).
@@ -378,7 +392,9 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   ledger answers `already-taken` and grants nothing, whatever the claim table says.
 - **A full pack** refuses the Take: `pack-full`, 409, with LORE's line "Your pack is full." (`interactables.json`
   `packFull`, a `hint` line; Lore §16.3). Nothing is written, the thing stands, and the same press takes it once a
-  slot is free. A pickup never overflows into the store: it is taken where the player stands, not on the holding.
+  slot is free. **A pack that already holds all it may of the item** (its `stackLimit`: a second Glowing Shell, #456)
+  refuses it the same way with the code `stack-limit` and the same line (GAME DESIGN: "unless LORE gives a closer
+  one"); a counted take is given back, and the press goes once the one carried is in the store. A pickup never overflows into the store: it is taken where the player stands, not on the holding.
 - **The answer** is `{ pickupId, itemId, quantity, gone, inventory }`: `gone` says the thing has left this Kindled's
   world (always for `one-per-player` and `first-come`; for a `shared-pool`, once the pool is empty), so the client
   takes it out of the room on the answer, with no animation to wait for. `GET /api/pickups` answers `{ gone }`, the
@@ -387,9 +403,10 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
 - **Limits.** 30 Takes a minute per session (`DEFAULT_RATE_LIMITS.pickupTake`).
 - **A lore item** (the Glowing Shell's kind) has no rule of its own: in the pack it takes one slot each (`slotSize`
   lore 1); the store keeps one stack up to the item's `stackLimit` (no `storeLimit` for the kind), and it moves
-  between the pack and the store like a material. The pack does not read `stackLimit` (see "Places"), so "one carried
-  at a time" holds for the Shell because its only way in is a one-per-player claim, not because the pack refuses a
-  second.
+  between the pack and the store like a material, one at a time: the pack refuses a second (`stack-limit`, "Places"
+  and the one path's step 4; #456), whatever way it comes, so "one carried at a time" no longer rests on the
+  one-per-player claim. The store's one and the pack's one are apart (the limit is per place), so a Kindled can own
+  two: one stored, one carried.
 - **Shipped state** (#376). `interactables.json` has one thing: the Glowing Shell (`glowing-shell`, a pickup of the
   item `glowing-shell`, quantity 1, `one-per-player`; LORE's tooltip, #358, GAME DESIGN's fields, #357), placed in the
   Shell Gallery at (16, 6). The cell is a stand-in (David, ticket #360): the row moves when the second cave's third
@@ -397,10 +414,16 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   (`pickups.test.ts` takes the shipped one), and the client sends that Take (next point).
 - **The client's Take** (#377; `apps/client/src/game/pickupView.ts`, `render/placedPickups.ts`, `GameScene`). The
   client decides nothing: it reads what is gone, sends the intent and shows the answer.
-  - **Only in a server run.** When a run's scene starts with a server run it asks `GET /api/pickups`. Until that
-    answers, and for the whole run without a server run (signed out, or a run the server did not count: no Kindled
-    whose world the thing stands in, no open run for a Take), nothing of a pickup shows: no thing, no bare cell, no
-    prompt. So no prompt is ever shown that the server would not answer.
+  - **Only in a server run.** In a server run the scene asks `GET /api/pickups` on every room entered, the first
+    included, until it has an answer (`GoneAsk`, #464): a question that gets no answer (the network, a 5xx) is asked
+    again once, at once; if that fails too, the next room entered asks afresh; nothing is asked on a timer, and one
+    question is on its way at a time. A refusal is not asked again at once (#483): the rate limit waits for the next
+    room entered, and `401` or `404` (the session ended, no Kindled) ends the asking for the run. Until an answer is in, and for the whole run without a server run (signed out, or a run the server did not
+    count: no Kindled whose world the thing stands in, no open run for a Take), nothing of a pickup shows: no thing,
+    no bare cell, no prompt. So no prompt is ever shown that the server would not answer.
+  - **A prompt only where a press does something** (#464): the scene has one handler per interactable type
+    (`presses`; the Take for `pickup`, none for the other six yet), and a thing whose type has none never prompts
+    (`promptable`).
   - **Standing** (not in `gone`): the sheet `prop-<definition id>` (`pickupSheetName`), its origin on the centre of
     the placement's cell, `idle` on the client clock, y-sorted with the bodies like a chest, with the prop rule's
     shadow (readability.md §2f). Within the prompt's reach in Calm, while the server's run is open (not after its log
@@ -409,8 +432,9 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   - **The press** is the sim's `interact` event (Calm only, part of the input log like any press; the sim does
     nothing with it): the client sends `POST /api/pickups/take` for the prompted pickup. One Take of a definition is
     on its way at a time.
-  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; `Palette.spark`
-    with the drop shadow, leaving by `blinkOut`, like a chest's) rises from the cell; when the answer says `gone`,
+  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; dark ink,
+    `worldWord()`, no colour and no drop shadow, 900 ms, leaving by `blinkOut`: `readability.md` §2f point 7, #475)
+    rises from the cell; when the answer says `gone`,
     the thing is its bare cell from that frame.
   - **Bare** (in `gone`, from `GET /api/pickups` or a Take's answer): `prop-<definition id>-bare` on the same point,
     in the floor (`DEPTH.bareCell`: under the decals, the shadows and every body), no shadow, no prompt, no tooltip.
@@ -422,6 +446,14 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
     quietly. Anything else (the rate limit, no answer, a session that ended): it stands and can be pressed again.
   - `window.__iot.placed()` says what is drawn (the look, the sheet, the frame, the shadow), the prompt's word and
     the tip's text; `tools/screenshots-377.mjs` plays it in the shipped room (`docs/screenshots/377/`).
+  - **In the smoke** (`tools/e2e-smoke.mjs`, #464): a signed-in run kept to the Shell's room, on a seed of its own.
+    The autopilot clears the room, a scripted input in the run's record walks to the Shell, the `TAKE` prompt and
+    the tooltip show, one press takes it; the bare cell and the float show, the pack holds the item,
+    `GET /api/pickups` lists it, the run replays to its hash in the browser and on the server, and a second run
+    shows the bare cell with no prompt. The Take run's first `GET /api/pickups` is made to fail (aborted in the
+    browser, #483), so the Shell shows there only because the client asks again; its hash also follows the first
+    run's result, since its item slots are filled from the Rations that run left in the pack. The refusals (a full pack, a spent claim) answer 4xx, which the smoke
+    treats as a failure, so they stay with the unit tests and `screenshots-377.mjs`.
 - **Not yet:** the carrier's
   slow-down and halved i-frames, and the Shell sinking into the haze-bank when the carrier dies (Game design,
   "Carrying a Glowing Shell out whole"): a Take grants into the pack at once, so today a death after it costs
@@ -522,7 +554,8 @@ backing over the icon, as the consumable slots draw theirs.
 `packages/shared/test/places.test.ts`: the `inventory.json` validator, the place guard, derived pack
 slots (split stacks, the 20-slot edge), `canMove` and the API guards; `items.test.ts`: the texts
 against `DRAWABLE_CHARS` and the banned-name matcher. `apps/server/test/inventory.test.ts` runs on
-in-memory PGlite: changes and ledger rows by place, each refusal, moves both ways and from a basket,
+in-memory PGlite: changes and ledger rows by place, each refusal (the pack's stack limit among them: a second Glowing
+Shell by a grant and by a move), an overfilled store stack that still gives (#483), moves both ways and from a basket,
 the ledger rows of a move, refs with places, `apply` inside a caller's transaction, a trade, the API's
 guards and error codes, and the CLI with and without a place; `inventory-migration.test.ts` migrates
 to 0002, seeds Task 2's rows and checks 0003 copies them into the right places. PGlite is one
@@ -530,7 +563,8 @@ connection and runs transactions one after another, so it can't show the row loc
 `apps/server/test/inventory.postgres.test.ts` runs the races on a real Postgres: credits racing on a
 row that doesn't exist yet, debits racing past zero, trades racing their reverses, moves racing
 between the pack and the store (no deadlock, totals kept, every balance chain unbroken), two moves
-racing for the pack's last slots (exactly one wins) and one ref sent many times at once. It needs
+racing for the pack's last slots (exactly one wins), grants of a stack-limit-1 item racing into the pack (exactly one
+wins) and one ref sent many times at once. It needs
 `TEST_DATABASE_URL`, a throwaway database whose name contains `test` (it is wiped): CI's `check` job
 has a Postgres service for it and fails without it; `scripts/cloud-setup.sh` creates `game_test` for
 Claude Code on the web; elsewhere the suite only runs when the variable is set.
@@ -547,7 +581,7 @@ slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fix
 ledger row and claim, the second Take refused (in a later run too), another Kindled taking their own, the full pack
 (LORE's line, no claim, no row, then taken once a slot is free), a malformed body, an unknown, non-pickup or unplaced
 id, a Kindled with no run or a run without the room, `first-come`, a `shared-pool` (its take given back on a refusal,
-empty after `pool` takes), worlds apart, and the ref holding with the claim row gone. The rack's rules
+empty after `pool` takes), a second stack-limit-1 item refused with LORE's line until the first is stored (#456), worlds apart, and the ref holding with the claim row gone. The rack's rules
 (`wrong-place` off it and on it, `stack-limit` for a second weapon, the view without weapons) run in
 `apps/server/test/rack.test.ts` ([holding.md](holding.md) §14).
 `tools/screenshots-m2-3a.mjs` is the end-to-end run (`docs/screenshots/m2-3a`).

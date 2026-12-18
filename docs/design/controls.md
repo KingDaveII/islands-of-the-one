@@ -109,6 +109,8 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   `apps/client/src/game/interact.ts`, `content.md` → Interactables). One is placed (#376): the
   Glowing Shell pickup, on a stand-in cell in the Shell Gallery. Its prompt shows with the thing's tooltip over it, in a server
   run while the Shell stands in this Kindled's world, and the press is the Take (#377; `inventory.md` → Pickups).
+  A thing whose type has no press in a run yet (every type but `pickup` today) shows no prompt (#464;
+  `content.md` → Interactables).
 
 ## 3. Aim and the soft lock
 
@@ -206,9 +208,27 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
     (`startPadStepHint`). Both lines follow the row live: they are rebuilt when it appears and when it goes.
 - **A start the server refuses** (the same ruling; #351) keeps the player on the start screen with the server's line
   under the weapon's name, and no run plays: the rack's refusals (#272), the picker turned off under an open page
-  (which also takes the ENCOUNTER row away, [`combat.md`](combat.md) §9), the rate limit, a session that ended.
-  Only a start the server never answered (`unreachable`) plays on its own, "Not counted: …" on its results screen
-  (`beginOutcome` in `serverRun.ts`, [`inventory.md`](inventory.md) → Runs).
+  (which also takes the ENCOUNTER row away, [`combat.md`](combat.md) §9), the rate limit. One refusal leaves the
+  start screen: a session that ended ("Not signed in.", below). Only a start the server never answered
+  (`unreachable`) plays on its own, "Not counted: …" on its results screen (`beginOutcome` in `serverRun.ts`,
+  [`inventory.md`](inventory.md) → Runs). `afterStart` in `serverRun.ts` is the one place that says where a start's
+  answer sends the player: the run, the start screen with the refusal, or the sign-in form.
+  - **The line reads once** (GAME DESIGN's ruling; #457): in the muted note under the weapon's name, and nowhere
+    else. The ENCOUNTER row shows the choice and never a refusal: a start refused for the encounter it named (a
+    `bad-request` to a start that named one, `StartRefusal.encounter`) with the picker still on puts the choice back
+    on the default (`afterRefusedStart` in `encounter.ts`; "No such encounter." for a name the server's tuning has
+    not, which the row would otherwise read back in bright ink), so the next START RUN is one the server takes. Any
+    other refusal leaves the choice as it was.
+  - **A session that ended under the open page** (GAME DESIGN's ruling on #480; #488) is the one refusal that leaves
+    the start screen. The server answers `401` `not-signed-in`, "Not signed in."; no run plays, and the client goes
+    to the sign-in form (the account screen) with that line on it, as LOG OUT would: nobody is signed in any more
+    (`sessionEnded` in `api.ts` empties `accountStore.current`), so no screen shows the account's name or LOG OUT
+    for a session that has ended. The form shows the line where the server's refusals show, in LOG IN mode, until
+    the mode changes or the form is sent; the line is taken once (`takeAccountNotice`), so LOG OUT itself opens the
+    form with none. Nothing is sent to end the session: there is none. The code decides, not the words
+    (`StartRefusal.signIn`). Tested through the client's API in `serverRun.test.ts` and on the server in
+    `runs.test.ts`; `tools/screenshots-488.mjs` checks it in a browser (`docs/screenshots/488/`). Only the start
+    screen's START RUN does this so far: a `401` answered to another screen's request is shown there as before.
 
 ## 6. Touch
 

@@ -287,10 +287,10 @@
   {
    "file": "sling-in-hands-pixen-192x192-c-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "create_image_pixen 192x192 transparent",
    "seed": 4461,
-   "prompt": "full figure seen whole: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; the right hand holds two leather cords whose ends join in a small round leather pouch swinging low at the end, a few round clay pellets in the other hand.",
    "generations_charged": 1,
+   "size_and_options": "192x192 transparent",
+   "prompt": "full figure seen whole: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; the right hand holds two leather cords whose ends join in a small round leather pouch swinging low at the end, a few round clay pellets in the other hand.",
    "verdict": "Grey clay adult, cord and pouch held, pellet in hand. Pouch reads as a pendant.",
    "placement": "check before use",
    "issue": 441,
@@ -300,10 +300,10 @@
   {
    "file": "keelmaul-in-hands-pixen-192x192-c-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "create_image_pixen 192x192 transparent",
    "seed": 4462,
-   "prompt": "full figure seen whole: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic and a leather apron; both cracked grey clay hands grip the long dark haft of a heavy maul, its head a curved block of old ship's timber banded in iron resting on the ground.",
    "generations_charged": 1,
+   "size_and_options": "192x192 transparent",
+   "prompt": "full figure seen whole: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic and a leather apron; both cracked grey clay hands grip the long dark haft of a heavy maul, its head a curved block of old ship's timber banded in iron resting on the ground.",
    "verdict": "Meets: grey adult, two hands on haft, banded head. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: grey adult with two hands on the haft and a banded wooden head, but a steel axe blade is fixed under the head; the text calls it 'a ship's keel with a head on it'.",
    "placement": "check before use (an axe blade sits under the maul head)",
    "issue": 441,
@@ -311,177 +311,156 @@
    "session": "2026-12-14-2000"
   },
   {
-   "round": 2,
    "file": "sling-in-hands-pixen-192x192-d-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "192x192 transparent, low top-down, south, single color outline",
    "seed": 4485,
-   "prompt": "full figure seen whole, standing with the right arm raised, whirling a leather sling above the head: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes lit evenly, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; two thin leather cords run from the hand to a small round leather pouch swinging in a circle at their ends; a few round clay pellets at the belt.",
    "generations_charged": 1,
+   "size_and_options": "192x192 transparent, low top-down, south, single color outline",
+   "prompt": "full figure seen whole, standing with the right arm raised, whirling a leather sling above the head: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes lit evenly, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; two thin leather cords run from the hand to a small round leather pouch swinging in a circle at their ends; a few round clay pellets at the belt.",
    "verdict": "Grey clay adult, arm raised, cord loop overhead; reads as a lasso or whip, no pouch seen; cropped at the waist.",
    "placement": "check before use: reads as a whip",
    "issue": 441,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000"
+   "session": "2026-12-14-2000",
+   "round": 2
   },
   {
-   "round": 2,
    "file": "sling-in-hands-pixen-192x192-e-r441.png",
    "tool": "create_image_pixen",
-   "size_and_options": "192x192 transparent, low top-down, south, single color outline",
    "seed": 4489,
-   "prompt": "full figure seen whole, standing with the right arm hanging at the side: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes lit evenly, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; the right hand holds the ends of two leather cords, and from them a broad rounded leather pouch hangs down to the knee, swinging, with a round clay pellet resting in it.",
    "generations_charged": 1,
+   "size_and_options": "192x192 transparent, low top-down, south, single color outline",
+   "prompt": "full figure seen whole, standing with the right arm hanging at the side: an adult statue made of grey unfired clay, matte dry grey clay face, arms and hands with fine hairline cracks, calm dark eyes lit evenly, a few small faint amber points of light on the cheeks, in a dark slate-grey tunic; the right hand holds the ends of two leather cords, and from them a broad rounded leather pouch hangs down to the knee, swinging, with a round clay pellet resting in it.",
    "verdict": "Grey clay adult, cord in hand, but the pouch reads as a flask on a strap; not a sling in use.",
    "placement": "check before use: pouch reads as a flask",
    "issue": 441,
    "date": "2026-12-14",
+   "session": "2026-12-14-2000",
+   "round": 2
+  }
+ ],
+ "retakes_442": [
+  {
+   "file": "name-barque-pro-344x192-c-r442.png",
+   "tool": "create_image_pro",
+   "job_id": "6da6686f-fd18-4775-ab8d-f18f1371c3b3",
+   "seed": 4421,
+   "generations_charged": 10,
+   "size_and_options": "344x192, no background False, palette name dusk clay and brass, 28 colours",
+   "prompt": "one very large vessel seen from the side, small in the frame so the whole of it fits: a deep broad black timber hull wrapped from rail to waterline in hundreds of narrow overlapping pale cloth strips like bandages on a limb; three tall masts each carrying one wide plain pale cloth sail; a tall flat-roofed wooden crew house at the stern with small lit windows; a row of small round amber glass lanterns along the rail; a blunt high prow; floating on a level floor of softly glowing pale cream and lavender mist with an empty flat lavender haze overhead. No text, no letters.",
+   "earlier_failure": "galleon twice: 'name-barque-pro-palette-344x192', '-b-retake' (do not place). Change: no ship-type word, 'bandages on a limb', flat-roofed crew house, 'blunt high prow'",
+   "verdict": "MEETS: hull visibly wrapped in hundreds of pale strips, three sails, flat-roofed stern crew house, amber lanterns along the rail, pale mist floor, whole ship in frame. Flaws: hull shallower than 'deep'; sails still square. No bowsprit, no galleon stern: no longer a European galleon. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: hull wrapped in hundreds of pale strips, flat-roofed crew house and amber lanterns are right; the rig is three square sails and the hull is shallow.",
+   "placement": "check before use (three square sails, a European rig; the hull is shallow)",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "name-barque-pixen-384x216-d-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "9f1f41cf-9672-4492-9fb5-ca1296be8991",
+   "seed": 4422,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, detail highly detailed, no background False",
+   "prompt": "one vessel only, seen from the side: a huge deep black timber hull, its whole side covered in hundreds of narrow overlapping pale cloth strips like a mummy's bandages; three tall bare masts with wide flat plain pale cloth sails; a tall flat-roofed wooden crew house at the stern; a row of round amber glass lanterns along the rail; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
+   "earlier_failure": "same galleon failure as the pro attempts; pixen cannot hold it",
+   "verdict": "Fails: a European three-masted galleon with rigging and a high stern; strips are a few huge loops; dark brown sky and cloud banks, no mist floor.",
+   "placement": "do not place",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "unwritten-hull-pixen-384x216-b-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "8376fedb-885b-41b5-809e-da2f4bb6fa22",
+   "seed": 4423,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, detail highly detailed, no background False",
+   "prompt": "one ship only, seen from the side: a bare stripped grey wooden hull with a flat open deck and nothing standing on it but one bare mast, a ragged sail patched with mismatched scraps of cloth, heavy iron chains lying across the deck and one chained dark carved shape; scratched-out gouges along the hull; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
+   "earlier_failure": "'unwritten-hull-pixen-384x216-a' (funnel and wheelhouse). Change: 'a flat open deck and nothing standing on it but one bare mast'",
+   "verdict": "Right: stripped grey hull, patched ragged sail, chains across the deck, pale mist floor; no funnel and no wheelhouse. Flaws: the chained carved shape is not visible (chains lie on the deck), a boxy raised stern deck.",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "unwritten-hull-pixen-384x216-c-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "c084c5a5-2238-4fc3-9e53-2a9ebdde0921",
+   "seed": 4442,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view side, detail highly detailed, no background False",
+   "prompt": "one ship only, seen from the side: a bare stripped grey wooden hull with a flat open deck and nothing standing on it but one bare mast, a ragged sail patched with mismatched scraps of cloth; on the deck a dark carved wooden figurehead taken from some other ship's prow lies chained down with thick iron chains; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
+   "earlier_failure": "same as b; change: the carved shape named as 'a dark carved wooden figurehead ... lies chained down'",
+   "verdict": "Right: close view, patched ragged sail, heavy chains, a dark carved beast head chained at the bow, a pale cloth strip hanging; no funnel, no wheelhouse. Flaws: ship cropped at the right, brown-grey dusk sky and dark water-like floor (not the Hollow's pale mist).",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "hookblade-pixen-128-c-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "5205c6ac-26c1-49e0-8e06-733be2cdde9c",
+   "seed": 4426,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view side, outline single color outline, no background True",
+   "prompt": "a short weapon lying flat: a pale steel blade, long and slim and curved like a sickle, its tip bending sharply back down into a hook curl like a big fish hook; a wooden grip bound with brown leather, and a coil of brown cord looped at the pommel; plain worn metal. No text, no letters.",
+   "earlier_failure": "'hookblade-pixen-128x128-a' (hook only a notch). Change: 'tip bending sharply back down into a hook curl like a big fish hook'",
+   "verdict": "MEETS the concept: pale curved blade whose tip curls back into a hook, wrapped grip, cord coil at the pommel. Second look 2026-12-16 (#450), every region at 4x:  A sickle with a hook tip, as the concept says.",
+   "placement": "ok",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "keelmaul-pixen-128-b-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "a99b0955-fb0d-4227-8167-43b66f5d8a1d",
+   "seed": 4427,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view side, outline single color outline, no background True",
+   "prompt": "a heavy maul lying flat: a long thin dark wooden haft, and at its end a big rectangular block head made of three thick planks of old ship's timber side by side, bound round with three black iron bands studded with rivets; flat square ends, smooth and plain. No text, no letters.",
+   "earlier_failure": "lore-objects 'keelmaul-pixen-128-a' (double claws). Change: the head named as a 'rectangular block ... three planks ... three iron bands, flat square ends'; no claw word",
+   "verdict": "MEETS: long dark haft, rectangular banded timber head as the concept draws it, flat ends, no claws or spikes. Second look 2026-12-16 (#450), every region at 4x: The bands carry only rivet dots.",
+   "placement": "ok",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "pieces-forge-pixen-384x216-b-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "7ea1b3f1-e6d2-4c9c-90bc-a8dcb77c4560",
+   "seed": 4430,
+   "generations_charged": 1,
+   "size_and_options": "384x216, view low top-down, detail highly detailed, no background False",
+   "prompt": "one black stone block with a dull grey metal face, frost-pale where it is struck, standing like an anvil on a flat stone floor, a stone trough of dark water with a curl of steam beside it, two clay pots with leather tops joined by a clay pipe to a small hearth glowing orange. No text, no letters.",
+   "earlier_failure": "'pieces-forge-pixen-384x216-a' (cauldrons, no anvil). Change: the anvil described as 'a black stone block with a dull metal face' (the text's card)",
+   "verdict": "Right: a dark anvil-like block on a stone floor, a stone trough of black water with steam, a hearth with fire, clay pots. Flaws: the anvil is an ordinary iron blacksmith's anvil (horn, foot), not a stone block with a metal face; the pots are big jars with lids, not leather-topped bellows.",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "pot-bellows-pixen-128-c-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "a71307f5-a686-4d35-9476-bb9ab990ef24",
+   "seed": 4445,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view low top-down, direction south, outline single color outline, no background True",
+   "prompt": "two round clay pots standing side by side, their tops covered with taut brown leather skins, tied down with cord, a clay pipe running from them into a small stone hearth, two foot-ropes hanging from the leather tops, on a flat stone floor. No text, no letters.",
+   "earlier_failure": "forge pieces: the pot bellows were cauldrons",
+   "verdict": "Right: two round clay pots with leather skins tied on, beside a small hearth on a stone floor. Pipe and foot-ropes not clear. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: two round clay pots with leather skins, a hearth; an orange bowl-and-stem fitting reads as a tobacco pipe and a pink tube lies over the pots; neither is in the text.",
+   "placement": "check before use (a pipe-like fitting with a bowl and stem lies on the left pot and reads as a tobacco pipe; a pink tube on top)",
+   "issue": 442,
+   "date": "2026-12-14",
    "session": "2026-12-14-2000"
   }
  ],
- "retakes_442": {
-  "issue": 442,
-  "session": "2026-12-14-2000",
-  "note": "files end in -r442; each prompt exact; placement field says where it may go",
-  "pictures": [
-   {
-    "file": "name-barque-pro-344x192-c-r442.png",
-    "job_id": "6da6686f-fd18-4775-ab8d-f18f1371c3b3",
-    "tool": "create_image_pro",
-    "size": "344x192",
-    "seed": 4421,
-    "generations_charged": 10,
-    "prompt": "one very large vessel seen from the side, small in the frame so the whole of it fits: a deep broad black timber hull wrapped from rail to waterline in hundreds of narrow overlapping pale cloth strips like bandages on a limb; three tall masts each carrying one wide plain pale cloth sail; a tall flat-roofed wooden crew house at the stern with small lit windows; a row of small round amber glass lanterns along the rail; a blunt high prow; floating on a level floor of softly glowing pale cream and lavender mist with an empty flat lavender haze overhead. No text, no letters.",
-    "parameters": {
-     "no_background": false,
-     "palette_name": "dusk clay and brass, 28 colours"
-    },
-    "earlier_failure": "galleon twice: 'name-barque-pro-palette-344x192', '-b-retake' (do not place). Change: no ship-type word, 'bandages on a limb', flat-roofed crew house, 'blunt high prow'",
-    "verdict": "MEETS: hull visibly wrapped in hundreds of pale strips, three sails, flat-roofed stern crew house, amber lanterns along the rail, pale mist floor, whole ship in frame. Flaws: hull shallower than 'deep'; sails still square. No bowsprit, no galleon stern: no longer a European galleon. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: hull wrapped in hundreds of pale strips, flat-roofed crew house and amber lanterns are right; the rig is three square sails and the hull is shallow.",
-    "placement": "check before use (three square sails, a European rig; the hull is shallow)"
-   },
-   {
-    "file": "name-barque-pixen-384x216-d-r442.png",
-    "job_id": "9f1f41cf-9672-4492-9fb5-ca1296be8991",
-    "tool": "create_image_pixen",
-    "size": "384x216",
-    "seed": 4422,
-    "generations_charged": 1,
-    "prompt": "one vessel only, seen from the side: a huge deep black timber hull, its whole side covered in hundreds of narrow overlapping pale cloth strips like a mummy's bandages; three tall bare masts with wide flat plain pale cloth sails; a tall flat-roofed wooden crew house at the stern; a row of round amber glass lanterns along the rail; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
-    "parameters": {
-     "view": "side",
-     "detail": "highly detailed",
-     "no_background": false
-    },
-    "earlier_failure": "same galleon failure as the pro attempts; pixen cannot hold it",
-    "verdict": "Fails: a European three-masted galleon with rigging and a high stern; strips are a few huge loops; dark brown sky and cloud banks, no mist floor.",
-    "placement": "do not place"
-   },
-   {
-    "file": "unwritten-hull-pixen-384x216-b-r442.png",
-    "job_id": "8376fedb-885b-41b5-809e-da2f4bb6fa22",
-    "tool": "create_image_pixen",
-    "size": "384x216",
-    "seed": 4423,
-    "generations_charged": 1,
-    "prompt": "one ship only, seen from the side: a bare stripped grey wooden hull with a flat open deck and nothing standing on it but one bare mast, a ragged sail patched with mismatched scraps of cloth, heavy iron chains lying across the deck and one chained dark carved shape; scratched-out gouges along the hull; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
-    "parameters": {
-     "view": "side",
-     "detail": "highly detailed",
-     "no_background": false
-    },
-    "earlier_failure": "'unwritten-hull-pixen-384x216-a' (funnel and wheelhouse). Change: 'a flat open deck and nothing standing on it but one bare mast'",
-    "verdict": "Right: stripped grey hull, patched ragged sail, chains across the deck, pale mist floor; no funnel and no wheelhouse. Flaws: the chained carved shape is not visible (chains lie on the deck), a boxy raised stern deck.",
-    "placement": "check before use"
-   },
-   {
-    "file": "unwritten-hull-pixen-384x216-c-r442.png",
-    "job_id": "c084c5a5-2238-4fc3-9e53-2a9ebdde0921",
-    "tool": "create_image_pixen",
-    "size": "384x216",
-    "seed": 4442,
-    "generations_charged": 1,
-    "prompt": "one ship only, seen from the side: a bare stripped grey wooden hull with a flat open deck and nothing standing on it but one bare mast, a ragged sail patched with mismatched scraps of cloth; on the deck a dark carved wooden figurehead taken from some other ship's prow lies chained down with thick iron chains; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
-    "parameters": {
-     "view": "side",
-     "detail": "highly detailed",
-     "no_background": false
-    },
-    "earlier_failure": "same as b; change: the carved shape named as 'a dark carved wooden figurehead ... lies chained down'",
-    "verdict": "Right: close view, patched ragged sail, heavy chains, a dark carved beast head chained at the bow, a pale cloth strip hanging; no funnel, no wheelhouse. Flaws: ship cropped at the right, brown-grey dusk sky and dark water-like floor (not the Hollow's pale mist).",
-    "placement": "check before use"
-   },
-   {
-    "file": "hookblade-pixen-128-c-r442.png",
-    "job_id": "5205c6ac-26c1-49e0-8e06-733be2cdde9c",
-    "tool": "create_image_pixen",
-    "size": "128x128",
-    "seed": 4426,
-    "generations_charged": 1,
-    "prompt": "a short weapon lying flat: a pale steel blade, long and slim and curved like a sickle, its tip bending sharply back down into a hook curl like a big fish hook; a wooden grip bound with brown leather, and a coil of brown cord looped at the pommel; plain worn metal. No text, no letters.",
-    "parameters": {
-     "view": "side",
-     "outline": "single color outline",
-     "no_background": true
-    },
-    "earlier_failure": "'hookblade-pixen-128x128-a' (hook only a notch). Change: 'tip bending sharply back down into a hook curl like a big fish hook'",
-    "verdict": "MEETS the concept: pale curved blade whose tip curls back into a hook, wrapped grip, cord coil at the pommel. The blade is broader and shorter than the concept's slim one (reads a little like a sickle).",
-    "placement": "ok"
-   },
-   {
-    "file": "keelmaul-pixen-128-b-r442.png",
-    "job_id": "a99b0955-fb0d-4227-8167-43b66f5d8a1d",
-    "tool": "create_image_pixen",
-    "size": "128x128",
-    "seed": 4427,
-    "generations_charged": 1,
-    "prompt": "a heavy maul lying flat: a long thin dark wooden haft, and at its end a big rectangular block head made of three thick planks of old ship's timber side by side, bound round with three black iron bands studded with rivets; flat square ends, smooth and plain. No text, no letters.",
-    "parameters": {
-     "view": "side",
-     "outline": "single color outline",
-     "no_background": true
-    },
-    "earlier_failure": "lore-objects 'keelmaul-pixen-128-a' (double claws). Change: the head named as a 'rectangular block ... three planks ... three iron bands, flat square ends'; no claw word",
-    "verdict": "MEETS: long dark haft, rectangular banded timber head as the concept draws it, flat ends, no claws or spikes.",
-    "placement": "ok"
-   },
-   {
-    "file": "pieces-forge-pixen-384x216-b-r442.png",
-    "job_id": "7ea1b3f1-e6d2-4c9c-90bc-a8dcb77c4560",
-    "tool": "create_image_pixen",
-    "size": "384x216",
-    "seed": 4430,
-    "generations_charged": 1,
-    "prompt": "one black stone block with a dull grey metal face, frost-pale where it is struck, standing like an anvil on a flat stone floor, a stone trough of dark water with a curl of steam beside it, two clay pots with leather tops joined by a clay pipe to a small hearth glowing orange. No text, no letters.",
-    "parameters": {
-     "view": "low top-down",
-     "detail": "highly detailed",
-     "no_background": false
-    },
-    "earlier_failure": "'pieces-forge-pixen-384x216-a' (cauldrons, no anvil). Change: the anvil described as 'a black stone block with a dull metal face' (the text's card)",
-    "verdict": "Right: a dark anvil-like block on a stone floor, a stone trough of black water with steam, a hearth with fire, clay pots. Flaws: the anvil is an ordinary iron blacksmith's anvil (horn, foot), not a stone block with a metal face; the pots are big jars with lids, not leather-topped bellows.",
-    "placement": "check before use"
-   },
-   {
-    "file": "pot-bellows-pixen-128-c-r442.png",
-    "job_id": "a71307f5-a686-4d35-9476-bb9ab990ef24",
-    "tool": "create_image_pixen",
-    "size": "128x128",
-    "seed": 4445,
-    "generations_charged": 1,
-    "prompt": "two round clay pots standing side by side, their tops covered with taut brown leather skins, tied down with cord, a clay pipe running from them into a small stone hearth, two foot-ropes hanging from the leather tops, on a flat stone floor. No text, no letters.",
-    "parameters": {
-     "view": "low top-down",
-     "direction": "south",
-     "outline": "single color outline",
-     "no_background": true
-    },
-    "earlier_failure": "forge pieces: the pot bellows were cauldrons",
-    "verdict": "Right: two round clay pots with leather skins tied on, beside a small hearth on a stone floor. Pipe and foot-ropes not clear. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: two round clay pots with leather skins, a hearth; an orange bowl-and-stem fitting reads as a tobacco pipe and a pink tube lies over the pots; neither is in the text.",
-    "placement": "check before use (a pipe-like fitting with a bowl and stem lies on the left pot and reads as a tobacco pipe; a pink tube on top)"
-   }
-  ]
- },
  "retakes_448": [
   {
    "file": "pieces-forge-stone-block-pixen-384x216-d-r448.png",
@@ -492,9 +471,11 @@
    "generations_charged": 1,
    "size_and_options": "384x216, view side, no_background false, detail highly detailed",
    "prompt": "scene inside a stone smithy: a plain square block of black stone, chest-high, with a flat top and a thin dull grey metal plate set into its top, frost-pale where it is struck, standing on a flat stone floor with a small hammer lying on it; beside it a long stone trough of dark water with a curl of steam; two round clay pots with leather lids joined by a clay pipe to a small hearth glowing orange. No text, no letters.",
-   "verdict": "Meets for the first time: a square block of black stone bricks with a pale metal plate on top (no iron anvil), long stone trough of black water with steam, two round clay pots joined to a small orange hearth, a hammer on the floor. The plate reads as glass or ice; pots are large jars.",
-   "placement": "ok",
-   "issue": 448
+   "verdict": "Meets for the first time: a square block of black stone bricks with a pale metal plate on top (no iron anvil), long stone trough of black water with steam, two round clay pots joined to a small orange hearth, a hammer on the floor. The plate reads as glass or ice; pots are large jars. Second look 2026-12-16 (#450), every region at 4x: the plate reads as glass or ice, not metal.",
+   "placement": "check before use: the plate reads as glass or ice, not metal",
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "unwritten-hull-whole-pixen-384x216-d-r448.png",
@@ -507,7 +488,9 @@
    "prompt": "one ship only, seen from far off so the whole ship is small in the middle of the frame with empty pale mist all round it: a bare stripped grey wooden hull with a flat open deck, one bare mast and a ragged sail patched with mismatched scraps of cloth; lying on the deck, chained down with thick iron chains, a dark carved wooden beast head on a long timber taken from another ship's prow; floating in a level floor of softly glowing pale cream and lavender mist, flat lavender haze overhead. No text, no letters.",
    "verdict": "Whole ship in frame, patched sail, chains, a carved beast head at the bow; but black sky and a dark floor, portholes and a rail.",
    "placement": "check before use",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "unwritten-hull-whole-pixen-384x216-f-r448.png",
@@ -520,7 +503,9 @@
    "prompt": "one ship only, seen from far off so the whole ship is small in the middle of the frame: a bare stripped grey wooden hull with a plain unbroken wooden side, a flat open deck, one bare mast and a ragged sail patched with mismatched scraps of cloth; lying on the deck, chained down with thick iron chains, a dark carved wooden beast head on a long timber; floating on a level floor of bright softly glowing pale cream and lavender mist that reaches a far straight horizon, with a flat bright pale lavender haze overhead. No text, no letters.",
    "verdict": "Meets: the whole ship in the frame, grey stripped hull, patched sail, chains, a dark carved beast head chained at the bow, bright cream and lavender mist floor and haze. The mist is heaped cumulus-like and a small mast-top box stands on the mast. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: whole ship, patched sail, chains; the carved shape at the bow is a snarling fanged beast head, which the text does not choose (LORE, #426), the mist is heaped like cumulus and a box sits on the mast top.",
    "placement": "check before use (a snarling fanged beast head chosen for the carved shape; mist heaped like cumulus)",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "unwritten-hull-whole-pixen-384x216-g-r448.png",
@@ -533,7 +518,9 @@
    "prompt": "one ship only, small in the middle of a wide empty frame: a bare stripped grey wooden hull, flat open deck, one bare mast, a ragged patched sail; on the deck lies a dark carved wooden beast head with a snarling mouth, bound down with thick iron chains; the ship rests on a bright level floor of glowing pale cream and lavender mist; the whole picture is pale and bright, even light, nothing dark in it. No text, no letters.",
    "verdict": "Fails: ship cropped at both edges (not small), a wheelhouse with windows on the deck, snarling beast head. Bright sky is right.",
    "placement": "do not place",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "sling-in-clay-hands-pixen-192x192-f-r448.png",
@@ -546,7 +533,9 @@
    "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch.",
    "verdict": "Fair: two open grey clay hands with a leather cord and a small round patch lying across the palms and one pellet; no lasso, no flask. The patch is a small ring, so it still reads a little as a pendant.",
    "placement": "check before use",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "sling-in-clay-hands-pro-128-g0-r448.png",
@@ -559,7 +548,9 @@
    "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
    "verdict": "Two blue-grey clay hands with a small round brown pouch, cord looped across the palms; reads as a sling pouch.",
    "placement": "check before use",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "sling-in-clay-hands-pro-128-g1-r448.png",
@@ -570,9 +561,11 @@
    "generations_charged": 0,
    "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
    "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
-   "verdict": "Two blue-grey clay hands holding a bean-shaped brown leather pouch with a cord around it; closest to a sling pouch.",
+   "verdict": "Two blue-grey clay hands holding a bean-shaped brown leather pouch with a cord around it; closest to a sling pouch. Second look 2026-12-16 (#450), every region at 4x: The pouch is plain leather with a cord.",
    "placement": "ok",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "sling-in-clay-hands-pro-128-g2-r448.png",
@@ -585,7 +578,9 @@
    "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
    "verdict": "Clay hands with a flat patch and a cord looped round the wrist; patch reads as a gem or brooch.",
    "placement": "check before use",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   },
   {
    "file": "sling-in-clay-hands-pro-128-g3-r448.png",
@@ -596,9 +591,11 @@
    "generations_charged": 0,
    "size_and_options": "128x128, no_background true, 4 candidates, palette_name \"dusk clay and brass, 28 colours\" with the 28 colours of book-art-costs.md",
    "prompt": "two open cupped hands of grey unfired clay with fine hairline cracks, seen from above, held side by side with the palms up; lying across both palms a plain leather sling: a small oval leather patch in the middle with one thin leather cord running off each end in loose curves, one round clay pellet resting on the patch. Plain dark background.",
-   "verdict": "Clay hands with a brown leather pouch and a long cord trailing down to the right; the pouch and its cord read as a sling.",
+   "verdict": "Clay hands with a brown leather pouch and a long cord trailing down to the right; the pouch and its cord read as a sling. Second look 2026-12-16 (#450), every region at 4x: The pouch is plain leather with a cord.",
    "placement": "ok",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   }
  ]
 }

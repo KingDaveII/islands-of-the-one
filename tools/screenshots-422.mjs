@@ -16,6 +16,11 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-422.mjs [outDir] [baseUrl]
+ *
+ * #476 (docs/screenshots/476): the same run, seed and ticks after the core dot got its `hollow-deep` ring (the 13 px
+ * diamond: the 5 px `husk-core` plus inside 8 px of `hollow-deep`), taken with
+ * `node tools/screenshots-422.mjs docs/screenshots/476`; only the two `peeling-spawn` shots are kept there (the
+ * Scratcher's came out pixel for pixel as in 422). The pictures in 422 stay as the record of the dot before.
  */
 import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

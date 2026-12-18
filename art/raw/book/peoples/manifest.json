@@ -401,7 +401,6 @@
   {
    "file": "figure-unwritten-raider-g-whole-pixen-192-r444.png",
    "item": "Unwritten raider (round 2)",
-   "round": 2,
    "tool": "create_image_pixen",
    "job_id": "5c47b47a-da06-4656-a5f9-c66cb826e6ce",
    "seed": 44423,
@@ -412,12 +411,12 @@
    "placement": "do not place (a large X on the round slab reads as a letter)",
    "issue": 444,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000"
+   "session": "2026-12-14-2000",
+   "round": 2
   },
   {
    "file": "figure-unwritten-raider-h-whole-tar-hook-pixen-192-r444.png",
    "item": "Unwritten raider (round 2)",
-   "round": 2,
    "tool": "create_image_pixen",
    "job_id": "a8886cb2-8864-451e-ae06-dc5311aeff20",
    "seed": 44426,
@@ -428,7 +427,8 @@
    "placement": "check before use (the slab carries faint scribbles that form no letter; yellow cloth; tan face is right for a Scattered raider)",
    "issue": 444,
    "date": "2026-12-14",
-   "session": "2026-12-14-2000"
+   "session": "2026-12-14-2000",
+   "round": 2
   }
  ],
  "retakes_448": [
@@ -443,7 +443,9 @@
    "prompt": "seen from a distance, whole body from boots to head with space round it: one ragged bare-headed boarding raider standing, face, head and hands dull blue-grey like a grey clay pot, torn dark grey sailcloth shirt and trousers soaked black with tar in large dark patches, a flat grey clay slab on a cord at the chest scored with a few crossed lines, a long wooden pole with a sharp curved iron hook at its end held in one hand, the other forearm fading into pale lavender haze and dusk violet.",
    "verdict": "Best raider so far: whole figure, bald blue-grey clay face and hands, tar patches, round grey slab at the chest with a crossed-line mark, hooked pole in frame; the forearm only faintly lavender, the hook reads as a ring, he is stocky. Re-checked 2026-12-14 (art-director repair after the review of session 2026-12-14-2000), enlarged 4x or more: at 14x the slab at the chest has a vertical stroke crossed by two diagonals, which reads as a sign; the blue-grey face and the tar are otherwise the best of the raiders.",
    "placement": "do not place (the round slab carries a vertical stroke crossed by two diagonals, an asterisk or Y-like sign)",
-   "issue": 448
+   "issue": 448,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
   }
  ]
 }

@@ -2,7 +2,7 @@ import { defaultTuning, DRAWABLE_CHARS, roomTemplates, type HealthResponse } fro
 import { createRun, encounterNames, hashRunState, replayRun, setRunTuning, stepRun } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import type { ApiResult } from '../api.js';
-import { choose, createPickerStore, currentEncounter, encounterField, encounterLabel, keepEncounter, nextEncounter, startTuning, stepEncounter } from './encounter.js';
+import { afterRefusedStart, choose, createPickerStore, currentEncounter, encounterField, encounterLabel, keepEncounter, nextEncounter, startTuning, stepEncounter } from './encounter.js';
 
 describe('the encounter picker', () => {
   it('starts on cave and steps through every encounter, wrapping round', () => {
@@ -44,6 +44,24 @@ describe('the encounter picker', () => {
     // Nothing to undo: the same tuning, not a copy. With the picker on the pick stands.
     expect(startTuning(defaultTuning, false)).toBe(defaultTuning);
     expect(startTuning(picked, true)).toBe(picked);
+  });
+
+  it('after a start refused for its encounter the choice is the default, so the row never repeats the refusal (#457)', () => {
+    // A name the server's tuning has not ("No such encounter."): the row would have read it back in bright ink.
+    const unknown = choose(defaultTuning, 'no-such-encounter');
+    const after = afterRefusedStart(unknown, true, true);
+    expect(currentEncounter(after)).toBe('cave');
+    expect(encounterLabel(currentEncounter(after))).toBe('CAVE');
+    expect(encounterNames(after)).toContain(currentEncounter(after));
+    expect(unknown.run.encounter).toBe('no-such-encounter');
+    // A known name the server refused all the same goes back too: the next START RUN must be one it takes.
+    expect(currentEncounter(afterRefusedStart(choose(defaultTuning, 'nutshells'), true, true))).toBe('cave');
+    // Any other refusal (the rack's, the limit, an ended session) leaves the choice: the same object.
+    const picked = choose(defaultTuning, 'nutshells');
+    expect(afterRefusedStart(picked, true, false)).toBe(picked);
+    // The picker off: the row is gone and startTuning plays the default; nothing to do here.
+    expect(afterRefusedStart(picked, false, true)).toBe(picked);
+    expect(afterRefusedStart(defaultTuning, true, true)).toBe(defaultTuning);
   });
 
   it('steps back as well as on, wrapping round both ways (the pad\'s D-pad, #316)', () => {

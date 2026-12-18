@@ -32,9 +32,11 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 
 - `pnpm check` — lint + typecheck + tests. **Must pass before every commit/PR.**
 - `pnpm build` — build all packages.
-- `pnpm test:e2e:smoke` — build, then start the built server (PGlite) and client, play a seeded
-  autopilot run in headless Chrome and check its replay hash (`tools/e2e-smoke.mjs`, CI job
-  `e2e-smoke`; ~30 s). Run it after any client or server change, before declaring a task done.
+- `pnpm test:e2e:smoke` — build, then start the built server (PGlite) and client, play four seeded
+  runs in headless Chrome (the cave, two encounters' first rooms, the Take of the Glowing Shell, then
+  a short second visit to its bare cell) and check the four runs' replay hashes
+  (`tools/e2e-smoke.mjs`, CI job `e2e-smoke`; ~40 s after the build). Run it after any client or
+  server change, before declaring a task done.
   Screenshots land in `test-results/e2e-smoke/`; `CHROME_PATH` picks the browser.
 - `pnpm dev` — server on :2567, client on :5173.
 - `pnpm --filter @iot/server db:generate` — generate a migration after editing `src/db/schema.ts`.

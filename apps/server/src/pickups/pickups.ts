@@ -159,7 +159,9 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
 
     const granted = await inventory.apply([{ kindledId: k.id, itemId: def.itemId, place: placeOf(def.itemId), delta: def.quantity }], InventoryReason.Pickup, { ref, tx });
     if (!granted.ok) {
-      const message = granted.error === 'pack-full' ? (pickupPackFullText(data) ?? granted.message) : granted.message;
+      // A full pack, and a pack that already holds all it may of the item (its stack limit, #456), read LORE's line.
+      const packRefused = granted.error === 'pack-full' || (granted.error === 'stack-limit' && granted.change?.place === 'pack');
+      const message = packRefused ? (pickupPackFullText(data) ?? granted.message) : granted.message;
       throw new Refused({ ok: false, error: granted.error, message });
     }
     // The ref was in the ledger already: this grant was made before (a claim row lost, never a second item).

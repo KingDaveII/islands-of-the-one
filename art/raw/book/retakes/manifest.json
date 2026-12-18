@@ -499,5 +499,67 @@
    "palette": null
   }
  ],
- "generations_total": 90
+ "generations_total": 90,
+ "boards": [
+  {
+   "file": "contact.png",
+   "issue": 428,
+   "manifest_key": "retakes_428",
+   "pictures": 31,
+   "size": [
+    1184,
+    2894
+   ]
+  },
+  {
+   "file": "contact-441.png",
+   "issue": 441,
+   "manifest_key": "retakes_441",
+   "pictures": 32,
+   "size": [
+    1200,
+    3032
+   ]
+  },
+  {
+   "file": "contact-442.png",
+   "issue": 442,
+   "manifest_key": "retakes_442",
+   "pictures": 34,
+   "size": [
+    1200,
+    2668
+   ]
+  },
+  {
+   "file": "contact-443.png",
+   "issue": 443,
+   "manifest_key": "retakes_443",
+   "pictures": 26,
+   "size": [
+    1200,
+    2328
+   ]
+  },
+  {
+   "file": "contact-444.png",
+   "issue": 444,
+   "manifest_key": "retakes_444",
+   "pictures": 24,
+   "size": [
+    1200,
+    2172
+   ]
+  },
+  {
+   "file": "contact-448.png",
+   "issue": 448,
+   "manifest_key": "retakes_448",
+   "pictures": 35,
+   "size": [
+    1200,
+    2908
+   ]
+  }
+ ]
 }

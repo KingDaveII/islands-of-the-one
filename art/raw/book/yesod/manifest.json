@@ -161,137 +161,111 @@
    "palette": null
   }
  ],
- "retakes_442": {
-  "issue": 442,
-  "session": "2026-12-14-2000",
-  "note": "files end in -r442; each prompt exact; placement field says where it may go",
-  "pictures": [
-   {
-    "file": "rim-eye-pixen-128-d-r442.png",
-    "job_id": "32bebba1-847d-48bc-b500-81ea9e34c1c8",
-    "tool": "create_image_pixen",
-    "size": "128x128",
-    "seed": 4437,
-    "generations_charged": 1,
-    "prompt": "a brass eye the size of a dinner plate lying on a bench, its brass eyelid a solid smooth plate fully closed over the whole eye so that only a curved seam shows where the lid meets the rim, warm polished brass, worn green patina, a small brass rim with two rivets. No text, no letters.",
-    "parameters": {
-     "view": "low top-down",
-     "direction": "south",
-     "outline": "single color outline",
-     "no_background": true
-    },
-    "earlier_failure": "'rim-eye-pixen-128-c-retake' (eye open)",
-    "verdict": "Fails again: a wide-open green eye under a half lid. The word 'eye' wins.",
-    "placement": "do not place"
-   },
-   {
-    "file": "rim-eye-pixen-128-e-r442.png",
-    "job_id": "38112b05-b6d5-42f9-9ed4-0b1bd5c1f10f",
-    "tool": "create_image_pixen",
-    "size": "128x128",
-    "seed": 4443,
-    "generations_charged": 1,
-    "prompt": "an oval domed plate of polished brass the size of a dinner plate, its whole surface one smooth solid lid, tightly shut, with a single curved seam across it and a ring of small rivets round its worn rim; plain warm brass with green patina, no pupil, no colour inside. No text, no letters.",
-    "parameters": {
-     "view": "low top-down",
-     "direction": "south",
-     "outline": "single color outline",
-     "no_background": true
-    },
-    "earlier_failure": "same; change: the word 'eye' dropped, 'one smooth solid lid, tightly shut'",
-    "verdict": "Lid shut, no pupil, no eye: a domed brass plate with a curved seam and a rivet rim. Reads as a brass dish or a lid; the 'eye' is lost.",
-    "placement": "check before use"
-   },
-   {
-    "file": "rim-eye-clockcase-pixen-256-f-r442.png",
-    "job_id": "f29d5b77-27e4-4106-954e-0b39e294fd8e",
-    "tool": "create_image_pixen",
-    "size": "256x256",
-    "seed": 4444,
-    "generations_charged": 1,
-    "prompt": "a round brass clock-face case the size of a dinner plate sealed shut by a smooth heavy brass cover shaped like a closed eyelid, the cover fitting tight over a worn brass socket, riveted, warm gold brass with green patina, lying on a wooden bench in a dim hut. No text, no letters.",
-    "parameters": {
-     "view": "low top-down",
-     "direction": "south",
-     "outline": "single color outline",
-     "no_background": true
-    },
-    "earlier_failure": "same; change: 'clock-face case' wording (the clock came with it)",
-    "verdict": "Fails: a clock face with Roman numerals under the lid (reads as writing), bench and a modern case.",
-    "placement": "do not place"
-   },
-   {
-    "file": "rim-eye-pro-128-g0-r442.png",
-    "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
-    "tool": "create_image_pro",
-    "size": "128x128",
-    "seed": 4447,
-    "generations_charged": 10,
-    "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
-    "parameters": {
-     "no_background": true,
-     "palette_name": "dusk clay and brass, 28 colours",
-     "candidates": 4,
-     "candidate_index": 0
-    },
-    "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
-    "verdict": "Candidate 0 of 4: a round brass porthole: a domed lid with one seam straight across, riveted rim; no eyeball. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
-    "placement": "check before use"
-   },
-   {
-    "file": "rim-eye-pro-128-g1-r442.png",
-    "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
-    "tool": "create_image_pro",
-    "size": "128x128",
-    "seed": 4447,
-    "generations_charged": 0,
-    "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
-    "parameters": {
-     "no_background": true,
-     "palette_name": "dusk clay and brass, 28 colours",
-     "candidates": 4,
-     "candidate_index": 1
-    },
-    "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
-    "verdict": "Candidate 1 of 4: same, darker, the dome smaller, seam straight across. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
-    "placement": "check before use"
-   },
-   {
-    "file": "rim-eye-pro-128-g2-r442.png",
-    "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
-    "tool": "create_image_pro",
-    "size": "128x128",
-    "seed": 4447,
-    "generations_charged": 0,
-    "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
-    "parameters": {
-     "no_background": true,
-     "palette_name": "dusk clay and brass, 28 colours",
-     "candidates": 4,
-     "candidate_index": 2
-    },
-    "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
-    "verdict": "Candidate 2 of 4: a round riveted brass rim with a closed lid: a curved almond-shaped seam across the dome, like a shut eye; best of four. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
-    "placement": "check before use"
-   },
-   {
-    "file": "rim-eye-pro-128-g3-r442.png",
-    "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
-    "tool": "create_image_pro",
-    "size": "128x128",
-    "seed": 4447,
-    "generations_charged": 0,
-    "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
-    "parameters": {
-     "no_background": true,
-     "palette_name": "dusk clay and brass, 28 colours",
-     "candidates": 4,
-     "candidate_index": 3
-    },
-    "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
-    "verdict": "Candidate 3 of 4: a brass porthole with a bright dome and a seam, hinge at the right. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
-    "placement": "check before use"
-   }
-  ]
- }
+ "retakes_442": [
+  {
+   "file": "rim-eye-pixen-128-d-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "32bebba1-847d-48bc-b500-81ea9e34c1c8",
+   "seed": 4437,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view low top-down, direction south, outline single color outline, no background True",
+   "prompt": "a brass eye the size of a dinner plate lying on a bench, its brass eyelid a solid smooth plate fully closed over the whole eye so that only a curved seam shows where the lid meets the rim, warm polished brass, worn green patina, a small brass rim with two rivets. No text, no letters.",
+   "earlier_failure": "'rim-eye-pixen-128-c-retake' (eye open)",
+   "verdict": "Fails again: a wide-open green eye under a half lid. The word 'eye' wins.",
+   "placement": "do not place",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "rim-eye-pixen-128-e-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "38112b05-b6d5-42f9-9ed4-0b1bd5c1f10f",
+   "seed": 4443,
+   "generations_charged": 1,
+   "size_and_options": "128x128, view low top-down, direction south, outline single color outline, no background True",
+   "prompt": "an oval domed plate of polished brass the size of a dinner plate, its whole surface one smooth solid lid, tightly shut, with a single curved seam across it and a ring of small rivets round its worn rim; plain warm brass with green patina, no pupil, no colour inside. No text, no letters.",
+   "earlier_failure": "same; change: the word 'eye' dropped, 'one smooth solid lid, tightly shut'",
+   "verdict": "Lid shut, no pupil, no eye: a domed brass plate with a curved seam and a rivet rim. Reads as a brass dish or a lid; the 'eye' is lost.",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "rim-eye-clockcase-pixen-256-f-r442.png",
+   "tool": "create_image_pixen",
+   "job_id": "f29d5b77-27e4-4106-954e-0b39e294fd8e",
+   "seed": 4444,
+   "generations_charged": 1,
+   "size_and_options": "256x256, view low top-down, direction south, outline single color outline, no background True",
+   "prompt": "a round brass clock-face case the size of a dinner plate sealed shut by a smooth heavy brass cover shaped like a closed eyelid, the cover fitting tight over a worn brass socket, riveted, warm gold brass with green patina, lying on a wooden bench in a dim hut. No text, no letters.",
+   "earlier_failure": "same; change: 'clock-face case' wording (the clock came with it)",
+   "verdict": "Fails: a clock face with Roman numerals under the lid (reads as writing), bench and a modern case.",
+   "placement": "do not place",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "rim-eye-pro-128-g0-r442.png",
+   "tool": "create_image_pro",
+   "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
+   "seed": 4447,
+   "generations_charged": 10,
+   "size_and_options": "128x128, no background True, palette name dusk clay and brass, 28 colours, candidates 4, candidate index 0",
+   "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
+   "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
+   "verdict": "Candidate 0 of 4: a round brass porthole: a domed lid with one seam straight across, riveted rim; no eyeball. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "rim-eye-pro-128-g1-r442.png",
+   "tool": "create_image_pro",
+   "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
+   "seed": 4447,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no background True, palette name dusk clay and brass, 28 colours, candidates 4, candidate index 1",
+   "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
+   "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
+   "verdict": "Candidate 1 of 4: same, darker, the dome smaller, seam straight across. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "rim-eye-pro-128-g2-r442.png",
+   "tool": "create_image_pro",
+   "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
+   "seed": 4447,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no background True, palette name dusk clay and brass, 28 colours, candidates 4, candidate index 2",
+   "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
+   "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
+   "verdict": "Candidate 2 of 4: a round riveted brass rim with a closed lid: a curved almond-shaped seam across the dome, like a shut eye; best of four. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  },
+  {
+   "file": "rim-eye-pro-128-g3-r442.png",
+   "tool": "create_image_pro",
+   "job_id": "52cdf3c9-bd05-4128-b280-912053fae196",
+   "seed": 4447,
+   "generations_charged": 0,
+   "size_and_options": "128x128, no background True, palette name dusk clay and brass, 28 colours, candidates 4, candidate index 3",
+   "prompt": "a brass eye the size of a dinner plate in a worn brass rim, its heavy brass eyelid pulled completely shut so the whole front is one smooth curved lid with a single curved seam, no eyeball showing, warm brass with green patina, rivets. No text, no letters.",
+   "earlier_failure": "rim-eye lid open four times in pixen. Change: pro tool with the palette, 'completely shut ... no eyeball showing'",
+   "verdict": "Candidate 3 of 4: a brass porthole with a bright dome and a seam, hinge at the right. No eye is open and no marks; reads as a shut porthole/lid. Charge of 10 is for the whole call (shown on candidate 0).",
+   "placement": "check before use",
+   "issue": 442,
+   "date": "2026-12-14",
+   "session": "2026-12-14-2000"
+  }
+ ]
 }

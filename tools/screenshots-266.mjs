@@ -9,7 +9,9 @@
  * - `snatch-windup`: a Scratcher winding up (pink, one arm out) with the lunge's path decal;
  * - `fleeing`: the thief running for a spawn point, its pouch lit, the HUD's Sparkglass count down;
  * - `escaped`: the tick it left the room with what it took;
- * - `results`: the results screen with its SPARKGLASS STOLEN row, after the autopilot plays the run out.
+ * - `results`: the results screen with its SPARKGLASS STOLEN row, after the autopilot plays the run out. Its three
+ *   Sparkglass rows must add up (#460; that shot is also kept as docs/screenshots/460/results.png, made by running
+ *   this script into a scratch folder and copying the one file).
  *
  * It fails loudly when the steal, the escape or the STOLEN row does not happen, when the page throws, and when the
  * run's record does not replay to the run's hash. Nothing is forced into the state: the shots are of a real run.
@@ -18,6 +20,10 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-266.mjs [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-266` (git-ignored), never to
+ * `docs/screenshots/266`: its seven shots there are #266's record (`results.png` shows the FOUND of that day), and a plain
+ * rerun must not overwrite them (#483). To replace the record on purpose, name that folder.
  */
 import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -27,7 +33,7 @@ import { chromePath } from './lib/chrome-path.mjs';
 import { activeScenes } from './lib/iot-page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/266'));
+const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/screenshots-266'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 const SEED = 266;
 const ENCOUNTER = 'unwritten-test';
@@ -184,6 +190,23 @@ try {
     return scene.children.list.some((o) => o.text === 'SPARKGLASS STOLEN');
   });
   if (!row) throw new Error('the results screen has no SPARKGLASS STOLEN row');
+  // #460: the three Sparkglass rows add up. FOUND counts the stolen glass; KEPT is FOUND minus STOLEN on a clear,
+  // half of that (rounded down) on a death. Read off the drawn rows, not the run.
+  const glass = await page.evaluate(() => {
+    const scene = window.__iot.game.scene.getScene('results');
+    const texts = scene.children.list.filter((o) => typeof o.text === 'string');
+    const value = (prefix) => {
+      const name = texts.find((o) => o.text.startsWith(prefix));
+      const drawn = name && texts.find((o) => o !== name && o.y === name.y && /^\d+$/.test(o.text));
+      return drawn ? Number(drawn.text) : null;
+    };
+    return { found: value('SPARKGLASS FOUND'), stolen: value('SPARKGLASS STOLEN'), kept: value('SPARKGLASS KEPT') };
+  });
+  if (glass.found === null || glass.stolen === null || glass.kept === null) throw new Error(`a Sparkglass row is missing: ${JSON.stringify(glass)}`);
+  const carried = glass.found - glass.stolen;
+  const kept = end.status === 'cleared' ? carried : Math.floor(carried / 2);
+  if (glass.kept !== kept) throw new Error(`the rows do not add up: FOUND ${glass.found}, STOLEN ${glass.stolen}, KEPT ${glass.kept}`);
+  console.log(`  the results read FOUND ${glass.found}, STOLEN ${glass.stolen}, KEPT ${glass.kept}`);
   await shots('results');
   if (pageErrors.length > 0) throw new Error(`page errors: ${pageErrors.join(' | ')}`);
 } finally {
