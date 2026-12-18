@@ -397,7 +397,7 @@ Starting lexicon of 30 tiles (effects are suggestions for GAME DESIGN & COMBAT; 
 | רחב | raḥav | wide | Virtue | air | More storage |
 | חלום | ḥalom | dream | Virtue | air | Rare dream-finds |
 
-**Which plot kind each Ground builds (decided 2026-12-15, #385).** The guestbook's `{ground}` slot (§14.30) is not the Ground word's meaning but the **plot kind's name in lower case**: the kind is what the plot *is*, the tile only says what it remembers being. The data keeps the link: `builds` on a Ground in `words.json` names a kind of `plotKinds` in `stations.json` (only `field` exists today, built by אדמה; the rest arrive with their stations, one change each, as the order of arrival in game-design.md says). This is a plan: the kind names are LORE's proposed names, GAME DESIGN to confirm (game-design.md names only field, lumber camp, quarry, pier and forge, plus kitchen, lab and loom in its order of arrival; herb garden, smelter, writing desk, workshop, orchard and stream are named nowhere else yet). They are what the guestbook, the away card and the tooltips would say:
+**Which plot kind each Ground builds (decided 2026-12-15, #385).** The guestbook's `{ground}` slot (§14.30) is not the Ground word's meaning but the **plot kind's name in lower case**: the kind is what the plot *is*, the tile only says what it remembers being. The data keeps the link: `builds` on a Ground in `words.json` names a kind of `plotKinds` in `stations.json` (only `field` exists today, built by אדמה; the rest arrive with their stations, one change each, as the order of arrival in game-design.md says). This is a plan: the kind names are LORE's proposed names, confirmed unchanged by GAME DESIGN 2026-12-17 (#467) (game-design.md names only field, lumber camp, quarry, pier and forge, plus kitchen, lab and loom in its order of arrival; herb garden, smelter, writing desk, workshop, orchard and stream are named nowhere else yet). They are what the guestbook, the away card and the tooltips would say:
 
 | Ground tile | Meaning | Builds (kind name) | Differs from the meaning? |
 | --- | --- | --- | --- |
@@ -407,7 +407,7 @@ Starting lexicon of 30 tiles (effects are suggestions for GAME DESIGN & COMBAT; 
 | מים mayim | waters | pier | yes |
 | גן gan | garden | herb garden | yes: "garden" alone would read as a place to sit; the plot grows herbs for the lab |
 | מרקחת mirkaḥat | apothecary | lab | yes |
-| כבשן kivshan | kiln | forge | yes: one tile, one kind. kivshan builds `forge` and there is no second kind for the kiln. Whether a kiln becomes a Piece on the forge is GAME DESIGN's to rule (their list is anvil, quench trough, bellows) |
+| כבשן kivshan | kiln | forge | yes: one tile, one kind. kivshan builds `forge` and there is no second kind for the kiln. The kiln is a Piece on the forge, ruled by GAME DESIGN 2026-12-17 (#467), alongside anvil, quench trough and bellows |
 | כור kur | furnace | smelter | yes: the smelter turns ore into metal, the forge shapes it |
 | מטבח mitbaḥ | kitchen | kitchen | no |
 | נול nol | loom | loom | no |
@@ -2457,6 +2457,12 @@ Card text grows more personal the deeper the glass comes from (§8).
 | keelmaul | the first wreck's rack | book (same) |
 
 **The full-pack hint** (2026-12-14, #358). One line for a refused Take, any pickup: "Your pack is full." It names the pack, not the thing, so it is true for a shell, a washed-up find or a haze-dive find, and it carries no slot. The thing stays where it stood, so the line is the whole answer.
+
+**The stack-limit line and the Name screen's picker words** (2026-12-18, #481). Built wording stands; nothing changes for lead-dev.
+
+- **Pack stack limit.** A move from the store to the pack that the pack's stack limit refuses shows "Pack: Glowing Shell full (1)." (item name as the data spells it, the limit in brackets). It mirrors the store's "Store: Twisted log full (9999).", so the two refusals read as one family: the place, then the thing, then "full", then the number that stopped it. It stays, with the number: for a one-of-a-kind find like the shell, "(1)" tells the player why. A Take refused by the same rule says "Your pack is full." (above); it is the one place the line is slightly loose (the pack may have free slots when the shell's limit is 1), accepted because a Take has no room for the item's name and the thing stays where it stood.
+- **Letter picker counter.** "7/24" (letters typed, then the 24-character limit) stands.
+- **Letter picker hints.** Line 1 on the grid "Cross Pick, Square Delete, L1 R1 Page"; on the button "Cross Confirm, D-pad up Back". Line 2 "Triangle Sleep, Circle Close". All stand: the verbs are the plain ones the rest of the screen uses, and "Sleep" is the game's own word for leaving. The page tabs "ABC", "abc" and "ÀÉÑ", the keys SPACE and DEL, OK, CONFIRM and the title "NAME" also stand. Every character is in `DRAWABLE_CHARS`.
 
 ### 16.4 Ships and sailing gear
 
