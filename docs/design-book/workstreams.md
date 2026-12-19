@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-19 | #491: the results screen draws the Sparkglass sum as ART ruled (#482). "2 px above KEPT's cap line" is built as 2 clear UI px between the rule and KEPT's capitals, and the rule ends at the row's right edge, where the values' text boxes end (the digits' ink ends 1 px short of it); both are ART's to change (`SUM_RULE_ABOVE_CAPS` in `resultsRows.ts`). `sparkglassStolen` stays a positive count in the results; the minus is drawing only. | Client / results | MAIN |
 | 2026-12-19 | #501: a death rounds the kept half down (5 carried keeps 2, 3 sink; 1 keeps none), as the sim does (#459); #231's "the loss is floor(n/2)" was wrong. The same for materials, each kind on its own. | Core loop, Economy v1 | GAME DESIGN |
 | 2026-12-19 | #501: the "unprocessed materials" lost on a death are every item of kind `material` that the run picked up, each kind halved on its own; gin, gear, Rations, lore items, Sparkglass and what was brought in are not. | Core loop | GAME DESIGN |
 | 2026-12-19 | #501: Puzur-Amurri pays 5 sealed gin (whole beads) for a Glowing Shell, one a hand-in, outside his 10 slivers a tide; `puzur.buys` gets `glowing-shell` 5 (for lead-dev). | Holding & village | GAME DESIGN |
