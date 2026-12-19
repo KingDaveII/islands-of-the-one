@@ -20,9 +20,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { shotsDir } from './lib/shots-dir.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/350'));
+const OUT = shotsDir(process.argv[2], import.meta.url);
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 const UI_W = 480;
 const GAP = 6;
