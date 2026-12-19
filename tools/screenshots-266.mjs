@@ -197,8 +197,9 @@ try {
     const texts = scene.children.list.filter((o) => typeof o.text === 'string');
     const value = (prefix) => {
       const name = texts.find((o) => o.text.startsWith(prefix));
-      const drawn = name && texts.find((o) => o !== name && o.y === name.y && /^\d+$/.test(o.text));
-      return drawn ? Number(drawn.text) : null;
+      // STOLEN is drawn with a minus (the sum, #491): the amount is what is read here.
+      const drawn = name && texts.find((o) => o !== name && o.y === name.y && /^-?\d+$/.test(o.text));
+      return drawn ? Math.abs(Number(drawn.text)) : null;
     };
     return { found: value('SPARKGLASS FOUND'), stolen: value('SPARKGLASS STOLEN'), kept: value('SPARKGLASS KEPT') };
   });
