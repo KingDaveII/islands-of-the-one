@@ -143,7 +143,7 @@ is in code yet; the "In code" column is the form to use when it is.
 | Term          | Meaning                                                                       | In code                   |
 | ------------- | ----------------------------------------------------------------------------- | ------------------------- |
 | Hook-thrust   | The Hookblade's heavy: a straight thrust that holds its target on the hook.   | `heavy`, `thrust`, `held` |
-| Haul          | Ability slot 1: the hook on its chain, which pulls by weight class.           | `haul`                    |
+| Haul          | Ability slot 1: the hook on its cord, which pulls by weight class. The line is a **cord** in prose (LORE §18.13, GAME DESIGN #499; MAIN's files under `docs/design/` follow, #503); identifiers and asset names keep `chain` (`chain_link`, `chain.spacing`). | `haul`, `chain`           |
 | The Catch     | Ability slot 2 (locked placeholder).                                          | `the-catch`               |
 | Turning Blade | Ability slot 3 (locked placeholder).                                          | `turning-blade`           |
 | Ration        | The first consumable item: heals over time. Cooked from pale grain (Cooking, at the Kitchen, later); found in chests; sold by Puzur-Amurri (from M4). | `ration`, `consumables`   |

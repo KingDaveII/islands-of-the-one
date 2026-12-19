@@ -1,0 +1,31 @@
+{
+  "$comment": "Economy v1 as data (docs/design/content.md \"Economy numbers\"; the book: game-design.md, Holding & village, Economy v1). GAME DESIGN's starting values. Two are read today: plotRenameGin (a plot's rename, POST /api/plots/name) and lineGin (the Writ panel's greyed line 2); the Weighing, the stalls and the Writing desk are M3 and M4. Every price is in sealed gin, whole beads. ringGlassPermille: what a ring multiplies an enemy's Sparkglass drop by, rings I to V, in permille. lineGin: the scribe's fee for Writ line 2; lineGinFactor: each further line costs the line before times this; lineClayGin: the one Writ clay every new line needs; lineScribingPerLine: line n needs Scribing level this times (n - 1). deathMaterialsKeptPermille: the part of the unprocessed materials carried that a death leaves (the rest sinks; the wild glass's half is tuning.json run.sparkglassKeptOnDeath, not here). plotRenameGin: what changing an already named plot's sentence costs (the first naming is free). weighing: the Weigh-House counter, `items` of an item for `gin` sealed gin; certified is the Concord rate, uncertified the rate for a Writ without its rim-band, for the items it names. puzur: Puzur-Amurri's stall, buys (he pays gin) and sells (he takes gin), each item's price for one, perTide the most per player per tide (left out: no limit). wetHouse: what the Wet House pays for one of an item. Item ids are items of items.json.",
+  "ringGlassPermille": [1000, 1250, 1500, 2000, 2500],
+  "lineGin": 20,
+  "lineGinFactor": 2,
+  "lineClayGin": 10,
+  "lineScribingPerLine": 5,
+  "deathMaterialsKeptPermille": 500,
+  "plotRenameGin": 1,
+  "weighing": {
+    "certified": [
+      { "itemId": "wild-sliver", "items": 4, "gin": 3 },
+      { "itemId": "glass-chip", "items": 1, "gin": 4 },
+      { "itemId": "deep-glass", "items": 1, "gin": 25 }
+    ],
+    "uncertified": [{ "itemId": "wild-sliver", "items": 5, "gin": 3 }]
+  },
+  "puzur": {
+    "buys": [
+      { "itemId": "wild-sliver", "gin": 1, "perTide": 10 },
+      { "itemId": "glowing-shell", "gin": 5 }
+    ],
+    "sells": [
+      { "itemId": "ration", "gin": 2, "perTide": 5 },
+      { "itemId": "grey-seeds", "gin": 1 }
+    ]
+  },
+  "wetHouse": {
+    "buys": [{ "itemId": "glowing-shell", "gin": 6 }]
+  }
+}

@@ -168,8 +168,9 @@ CI has no Pillow, so `pnpm art:check` does not rerun them. Instead they are pinn
     and it has no cell while `items.json` lacks the id, so the sheet and the lock do not change. When MAIN adds the
     item, `pnpm art:check` fails (`items.json`'s ids are the pinned part, "Hand-drawn sheets" above) and the rerun
     below adds the cell after `ORDER`'s; nobody edits `icons.py` for it. The Glowing Shell came in this way (drawn
-    in #359, its item in #376) and its id is still the one entry of `PENDING`. An id may stay there: once its item
-    exists it is a cell like any other, after `ORDER`'s.
+    in #359, its item in #376); ART has since moved its id to the end of `ORDER` (#461, the same cell, so the sheet
+    did not change) and `PENDING` is empty. An id may also stay in `PENDING`: once its item exists it is a cell like
+    any other, after `ORDER`'s.
   - After a change to the icons, to `ORDER` or `PENDING`, or a new item id (such as the Ration's 10th cell in
     #204): run `pnpm art:pin item-icons` (it reruns `icons.py` and the scripts that import it), then
     `pnpm art:build item-icons`, and commit the sheet, its JSON, the board and the lock together. `pnpm art:check` rebuilds the board in
@@ -285,7 +286,7 @@ the W, SW and NW tumbles). A facing entry, or a facing-less animation's source, 
 ## Points
 
 Where the engine attaches the Hookblade's effects: `tip` (the hook's tip, the charge spark) on every frame and
-facing of `heavy_charge`, `hand` (the hand the Haul chain leaves from) on every frame and facing of `haul_throw`,
+facing of `heavy_charge`, `hand` (the hand the Haul's cord leaves from) on every frame and facing of `haul_throw`,
 `haul_pull`, `haul_slide` and `haul_recover` (`KINDLED_POINTS`, `KINDLED_POINT_ANIMS` in
 `packages/shared/src/sprites.ts`). On `npc-kesh`, `hand` (where a thrown thing leaves his hand) goes on every
 frame of `toss` (`NPC_POINT_ANIMS`). Nothing else may carry a point.

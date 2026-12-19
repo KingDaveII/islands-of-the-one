@@ -34,7 +34,7 @@
  * and shoots the door open, with a strip of the door's frames at 4×; for the
  * Shell Gallery it also waits for the bot to open the chest and takes a strip
  * of the chest's frames at 4× (`chest-shell-gallery-strip.png`: closed with
- * the glint, opening, open) and the page with it open. Default folder
+ * the glint, opening, open) and the page with it open. The record is
  * `docs/screenshots/g15g` (G1.5e's shots from the test fixture are in g15e).
  *
  * `--poses` (G1.5b, no account needed) poses the Kindled at 1920 × 912 in
@@ -53,7 +53,7 @@
  * `--backpedal` (G1.5h, no account needed) runs the Kindled west while it
  * faces east, at moveSpeed 100, and shoots a strip of one run cycle as it
  * backpedals (`backpedal-E-moving-W-strip.png`): the run's frames in reverse,
- * 7 down to 0, one 4× crop per frame. Default folder `docs/screenshots/g15h`
+ * 7 down to 0, one 4× crop per frame. The record is `docs/screenshots/g15h`
  * for both.
  *
  * `--room-changes` (G1.5i, no account needed) is a check that fails loudly:
@@ -67,11 +67,11 @@
  * differs or the renderer holds more GPU textures after the last room than
  * after the first (the old texture must be freed). Shots: the page in each
  * room (`room-change-<n>-<name>.png`) and the texture (`-texture.png`).
- * Default folder `docs/screenshots/g15i`.
+ * The record is `docs/screenshots/g15i`.
  *
  * `--polish` (M1 polish, 2026-10-17; no account needed) shoots the whole-pixel
  * effects, the Kindled circling a solid chest and the slowed backpedal at
- * 1920 × 912, into `docs/screenshots/m1-polish`: the pixel slash arc on a
+ * 1920 × 912 (the record is `docs/screenshots/m1-polish`): the pixel slash arc on a
  * light's active ticks and its 50 % checker on the recovery's tail
  * (`polish-arc`, `polish-arc-tail`, page and 4× crop); a Nutshell's slam
  * telegraph early and late in the wind-up, the dither from every 4th pixel to
@@ -89,13 +89,13 @@
  * five M1 rooms at 1920 × 912 with the Kindled stood beside its chest (the
  * chests moved to keep two tiles of plain floor all round, no spawn point or
  * player start among them): the page (`chest-<room>.png`) and a 4× crop around
- * the chest (`chest-<room>-4x.png`), printing the chest's cell. Default folder
+ * the chest (`chest-<room>-4x.png`), printing the chest's cell. The record is
  * `docs/screenshots/m1-polish-2`.
  *
  * `--build-label` (G1.5i; makes a throwaway account through the API) shoots
  * the account screen and the start screen at 1920 × 912 with the build label
  * bottom right (`build-label-account.png`, `build-label-start.png`) and
- * prints what `window.__iot.build` says. Default folder `docs/screenshots/g15i`.
+ * prints what `window.__iot.build` says. The record is `docs/screenshots/g15i`.
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-g15.mjs [outDir] [baseUrl]
@@ -113,6 +113,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { shotsDir } from './lib/shots-dir.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -174,22 +175,22 @@ const buildLabelMode = (() => {
   if (i >= 0) args.splice(i, 1);
   return i >= 0;
 })();
-const OUT = resolve(
-  args[0] ??
-    join(
-      ROOT,
-      chestsMode
-        ? 'docs/screenshots/m1-polish-2'
-        : polishMode
-        ? 'docs/screenshots/m1-polish'
-        : roomsMode
-        ? 'docs/screenshots/g15g'
+// Without an `outDir`: test-results/screenshots-g15/<the mode's folder> (tools/lib/shots-dir.mjs); the folders of
+// those names under docs/screenshots are the records, never overwritten by a plain rerun (#503).
+const OUT = shotsDir(
+  args[0],
+  import.meta.url,
+  chestsMode
+    ? 'm1-polish-2'
+    : polishMode
+      ? 'm1-polish'
+      : roomsMode
+        ? 'g15g'
         : sortMode || backpedalMode
-          ? 'docs/screenshots/g15h'
+          ? 'g15h'
           : roomChangesMode || buildLabelMode
-            ? 'docs/screenshots/g15i'
-            : 'docs/screenshots/g15',
-    ),
+            ? 'g15i'
+            : 'g15',
 );
 const BASE = args[1] ?? 'http://localhost:5173';
 

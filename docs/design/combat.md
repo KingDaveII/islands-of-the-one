@@ -202,7 +202,7 @@ picker, and:
   the only limit.
   - `kind` says how the sim runs it: `haul` (the hook, below, with its `haul` block), `spin`
     (hitting everything within `hitRadiusPx` without moving) or `none`. The old `dash-strike`
-    (Lunge) is gone; its displacement code now pulls the player along the Haul's chain.
+    (Lunge) is gone; its displacement code now pulls the player along the Haul's cord.
   - A `locked` slot exists in data and in the HUD but never executes; its press is swallowed.
 
 **Hookblade** (the only weapon so far):
@@ -220,18 +220,18 @@ picker, and:
     The head is `hitRadiusPx` wide (5 since Playtest 2, up from 4, so a hook thrown a touch off
     still lands).
   - **On hit:** the ability's damage/poise/hitstop land, then the pull by weight class:
-    - **light:** the Husk slides along the chain to `haul.pullLightPx` from the player;
+    - **light:** the Husk slides along the cord to `haul.pullLightPx` from the player;
     - **medium:** `haul.pullMedium` of that distance;
-    - **heavy:** the chain pulls the **player** instead, at the ability's `speed`, to
+    - **heavy:** the cord pulls the **player** instead, at the ability's `speed`, to
       `haul.playerPullDistancePx` from the Husk, with `haul.arrivalArmorMs` of armor on arrival.
       The Husk never moves.
 
     The target is staggered for `haul.staggerMs` (light/medium) or `haul.staggerHeavyMs` (heavy).
     These are the Haul's own per-class keys; `husks.weightClasses` scales knockback and shoves,
-    not this pull. The pull extends the ability's active phase; recovery starts once the chain lets
+    not this pull. The pull extends the ability's active phase; recovery starts once the cord lets
     go.
 
-  - **Combo step:** a light pressed within `haul.comboWindowMs` after the chain lets go starts at
+  - **Combo step:** a light pressed within `haul.comboWindowMs` after the cord lets go starts at
     combo hit 3. Only a dodge cancels the Haul's recovery (§4), so in practice the press is
     buffered in the last part of the recovery, or made just after it.
   - **Cooldown** `cooldownMs` (8 s). A miss (range, wall, nothing hit) refunds `haul.missRefund` of
@@ -436,14 +436,22 @@ One kind so far.
     (`RunState.sparkglass`, what the HUD counts): the count drops at once, the Scratcher holds it as
     `carried`, its one steal is spent (`stole`), and a `steal` event says how much. With nothing to
     take the Snatch only hurts and the steal stays unspent, so it tries again. **One steal each.**
+  - **A Snatch that kills takes nothing** (GAME DESIGN's ruling, #459): a thief robs the living. The
+    damage comes first and ends the run (`status` `dead`), and `steal()` refuses once the run is no
+    longer playing: no `steal` event, nothing `carried`, the steal unspent, no flight, nothing in
+    `stats.stolen`. So the death rule (`run.sparkglassKeptOnDeath`, half, rounded down) is worked out
+    on the whole pack: with 5 carried the death keeps 2, and the results have no stolen count. A
+    Snatch that leaves the Kindled at 1 HP steals as any other. The sim has done this since the
+    first build (#266); #459 added the tests and this rule, and changed no behaviour.
   - **The flight.** With glass in hand it finishes the lunge's active ticks and runs, with no
     recovery, straight for the nearest spawn point (`S`; the first in the room's reading order on a
     tie) at `unwritten.fleeSpeed`, faster than the Kindled walks, and waits there. It does not path
     round walls; it slides along them. `unwritten.fleeMs` after the steal it is gone from the room
     (EF-5's leave clock: an `enemyLeft` event, not a kill, no drop) with what it carries.
   - **Escaped glass is gone** (the proposal on ticket #217, built as proposed): it is counted in
-    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was), and is in neither
-    the found nor the kept number. If David makes it recoverable, the server's settlement reads that
+    `stats.stolen` and in `runResults().sparkglassStolen` (absent when nothing was), which also
+    counts glass a thief still holds when the run ends (§9, #487). It is in the found
+    number (`sparkglassCollected`, #460: what the Kindled picked up) and never in the kept number. If David makes it recoverable, the server's settlement reads that
     count; the sim does not change. (Sparkglass from a run settles nowhere on the server yet, #231.)
   - **The drop.** A stagger (the Haul, a shell break, a hold that broke the shell) drops everything
     it carries where it stands, as pickups of 1, and ends the flight: the leave clock stops and it
@@ -463,9 +471,9 @@ One kind so far.
     stays hidden until the spawn ends (`docs/design/readability.md` §2e, ART's rules for a stand-in
     and for this one; `spawnShowsCore` in `apps/client/src/render/enemyMarks.ts`). A kind with a
     sheet is drawn from it; the stand-in is only for a kind without one.
-- **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and three replay runs on the family's
+- **Tests:** `packages/sim/test/unwritten.test.ts` (the rules, and four replay runs on the family's
   frozen fixture `test/fixtures/unwritten-tuning.json`: a steal, an escape, a Haul that drops the
-  glass) and the Unwritten arena in `families.test.ts`.
+  glass, a Snatch that kills) and the Unwritten arena in `families.test.ts`.
 
 ## 9. Run structure
 
@@ -522,6 +530,19 @@ One kind so far.
       and testing."), and the client asks the server again (`pickerStale`, `PickerStore.forget`, #333): the
       ENCOUNTER row goes at once (and with it the D-pad's and the arrows' step and the hint lines' "encounter"), and
       the next START RUN plays the default and counts.
+    - **A name the server does not know** (picker on; a page from another release, or a playtest's tuning): the
+      start is refused (`400` `bad-request`, "No such encounter."), the player stays on the start screen with that
+      line under the weapon's name, and the row's choice goes back to the default, so the row never reads the
+      refused name back (`afterRefusedStart`, #457; [`controls.md`](controls.md) §5).
+    - **Why the refusal has no code of its own** (#483, decided 2026-12-18): the client reads "refused for its
+      encounter" from a `bad-request` answer to a start that named one (`pickerStale`). `bad-request` is also what a
+      weapon that cannot fight and a playtest room list (`rooms`) answer, so such a start, if it named an encounter
+      too, also puts the row back on the default and asks `GET /health` again. That is all it costs, and neither can
+      be sent from the game's screens: the weapon is the one taken from the rack, and `rooms` comes only from
+      `window.__iot.startRun`. An exact answer would need a new error code, and a new code is a breaking wire
+      change: a page from before it does not know the code (`isApiErrorBody` checks it against the list), reads the
+      answer as no answer at all and plays the run uncounted, the thing #351 ruled out. So it stays an inference
+      until a refusal a player can reach needs telling apart; then the code comes with a `PROTOCOL_VERSION` bump.
   - **Keep encounter names** (append-only): a run's end replays the encounter recorded at its start,
     so a name stays in `run.encounters` (its rooms may change) as long as runs on it may be open. A
     run whose recorded encounter the server no longer knows can't be replayed: its end closes it as
@@ -565,8 +586,32 @@ One kind so far.
 - **End of a run:** death, or clearing the encounter's last room (room 3 in `cave`).
   - Sparkglass kept: 100% on a clear, `run.sparkglassKeptOnDeath` (50%) on death.
   - The results screen shows time, rooms (cleared of the encounter's), kills, perfect dodges and
-    Sparkglass found/kept, with a SPARKGLASS STOLEN row between the two when a thief got away with
-    some (found is what the Kindled carried at the end, so the stolen glass is not in it).
+    three Sparkglass rows that add up, in the order FOUND, STOLEN, KEPT (GAME DESIGN's ruling, #460):
+    - **FOUND** (`runResults().sparkglassCollected`) is the wild glass the Kindled picked up, stolen
+      glass included: what it carried at the end (`RunState.sparkglass`) plus `sparkglassStolen`.
+      Glass a thief took and then dropped is counted once if it is picked up again; left on the
+      floor when the run ends (a death, or a run that ends first), it is in no row, as wild glass
+      never picked up is not.
+    - **STOLEN** (`sparkglassStolen`) is what thieves got away with (`stats.stolen`) plus what an
+      enemy still in the room holds when the run ends (GAME DESIGN's ruling on #480, built in #487):
+      a death, or a clear, while a Scratcher that has taken glass has not left. That glass was taken
+      from the pack and not given back, so it is STOLEN and in FOUND. `runResults()` adds each living
+      enemy's `carried` as it reads the state; `stats.stolen` and the state do not change, so no
+      replay or state hash moves, and the rows are the same whether the thief's clock ran out before
+      the end or not. As built only the death happens: a hostile thief keeps its room fighting
+      (`holdsRoom`), so no run clears while one holds glass; the rule covers the clear all the same.
+      The row is shown only above 0.
+    - **KEPT** (`sparkglassKept`) is what comes home, worked out on what was carried at the end: all
+      of it on a clear (FOUND minus STOLEN), `run.sparkglassKeptOnDeath` of it, rounded down, on a
+      death (half of FOUND minus STOLEN). #460 and #487 changed FOUND and STOLEN only; KEPT is as it
+      was.
+    - Example (`docs/screenshots/460/results.png`): FOUND 16, STOLEN 2, KEPT 14.
+    - The sum is drawn (ART's ruling, `readability.md` §4, built in #491): when the STOLEN row is
+      shown its value is drawn with a minus (`-2`) and a 1 px rule sits above KEPT's value, 40 UI px
+      wide, ending where the values end, with 2 clear px above KEPT's capitals. Without a STOLEN row
+      there is neither. The rows and the rule are `apps/client/src/game/resultsRows.ts`; the results'
+      numbers are unchanged (`sparkglassStolen` stays positive). Shots: `docs/screenshots/491/`
+      (`tools/screenshots-491.mjs`).
 
 ## 10. Consumables
 
@@ -600,7 +645,7 @@ follow [`readability.md`](readability.md).
 - Core flare on death.
 - Perfect-dodge afterimage trail, flare and a tint during slow-mo.
 - Slash crescents for lights; the thrust line and the drawn-back charge stance with the growing
-  hook-tip pixel for the heavy; the Haul chain (links, hook glyph, taut on a hit).
+  hook-tip pixel for the heavy; the Haul's cord (links, hook glyph, taut on a hit).
 - The charge meter under the player.
 - Camera lead toward the aim.
 - Render interpolation between ticks.

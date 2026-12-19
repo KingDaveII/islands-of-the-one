@@ -33,6 +33,7 @@ export * from './script.js';
 export * from './kesh.js';
 export * from './scaffold.js';
 export * from './tide.js';
+export * from './economy.js';
 export * from './away.js';
 export * from './guestbook.js';
 export * from './interactables.js';

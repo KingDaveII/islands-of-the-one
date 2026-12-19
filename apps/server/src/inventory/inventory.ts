@@ -311,22 +311,31 @@ export function createInventory(db: Database, options: InventoryOptions = {}): I
             );
           // The purse stops at the item's stack limit, the store at its store limit (and the
           // item's), the rack at the weapon's stack limit (one of each, M2 Task 8), the pack at
-          // its slots (below); a basket has no limit here (3b decides).
+          // the item's stack limit (#456: one Glowing Shell carried at a time) and at its slots
+          // (below); a basket has no limit here (3b decides). Every limit judges only a change
+          // that adds to its place, like the pack's slots (#483): taking out of a stack that is
+          // over its limit always goes, also when it stays over (a store overfilled by a refund
+          // or a run's settle must still give its items back). MAX_QUANTITY holds for every
+          // change. The stack row is locked (above), so two sets never judge it at once.
           const def = itemDef(c.itemId);
           const limit =
-            c.place === 'purse' || c.place === 'rack'
-              ? (def?.stackLimit ?? MAX_QUANTITY)
-              : c.place === 'store' && !overfillStore
-                ? Math.min(def?.stackLimit ?? MAX_QUANTITY, storeLimitOf(c.itemId))
-                : MAX_QUANTITY;
+            c.delta < 0
+              ? MAX_QUANTITY
+              : c.place === 'purse' || c.place === 'rack' || c.place === 'pack'
+                ? (def?.stackLimit ?? MAX_QUANTITY)
+                : c.place === 'store' && !overfillStore
+                  ? Math.min(def?.stackLimit ?? MAX_QUANTITY, storeLimitOf(c.itemId))
+                  : MAX_QUANTITY;
           if (balance > limit)
             throw new Refusal(
               'stack-limit',
               c.place === 'store'
                 ? `Store: ${def?.name ?? c.itemId} full (${limit}).`
-                : c.place === 'rack'
-                  ? `${def?.name ?? c.itemId}: already on the rack.`
-                  : `${c.itemId} would be ${balance} in the ${c.place}, over its limit of ${limit}.`,
+                : c.place === 'pack'
+                  ? `Pack: ${def?.name ?? c.itemId} full (${limit}).`
+                  : c.place === 'rack'
+                    ? `${def?.name ?? c.itemId}: already on the rack.`
+                    : `${c.itemId} would be ${balance} in the ${c.place}, over its limit of ${limit}.`,
               c,
             );
           after.push(balance);

@@ -1,6 +1,7 @@
-import { ApiErrorCode, DRAWABLE_CHARS, LABEL_LINE_PITCH, RACK_TEXT, RUN_MAX_TICKS, measureText, silkscreenFont } from '@iot/shared';
+import { ApiErrorCode, DRAWABLE_CHARS, LABEL_LINE_PITCH, RACK_TEXT, RUN_MAX_TICKS, measureText, silkscreenFont, type MeResponse, type RunStartRequest } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
+  afterStart,
   RATION_LINE_DROP,
   RATION_LINE_ONE_ROW_MAX,
   beginOutcome,
@@ -12,6 +13,7 @@ import {
   rationLine,
   rationLineDrop,
 } from './serverRun.js';
+import { accountStore, createApi, sessionEnded, takeAccountNotice } from '../api.js';
 import { UI_H, UI_W } from './view.js';
 
 /** The server's line for a start naming an encounter while its picker is off (docs/design/combat.md §9). */
@@ -22,12 +24,12 @@ describe("a run start's answer (#272, #351)", () => {
     const run = { runId: 'r', slots: [] };
     expect(beginOutcome({ ok: true, value: run })).toBe(run);
     // The rack's refusals: the screen also reads the rack again.
-    expect(beginOutcome({ ok: false, error: 'not-owned', message: RACK_TEXT.NOT_OWNED })).toEqual({ refused: RACK_TEXT.NOT_OWNED, rack: true });
-    expect(beginOutcome({ ok: false, error: 'not-taken', message: RACK_TEXT.NOT_TAKEN })).toEqual({ refused: RACK_TEXT.NOT_TAKEN, rack: true });
+    expect(beginOutcome({ ok: false, error: 'not-owned', message: RACK_TEXT.NOT_OWNED })).toEqual({ refused: RACK_TEXT.NOT_OWNED, rack: true, encounter: false, signIn: false });
+    expect(beginOutcome({ ok: false, error: 'not-taken', message: RACK_TEXT.NOT_TAKEN })).toEqual({ refused: RACK_TEXT.NOT_TAKEN, rack: true, encounter: false, signIn: false });
     // Every other refusal keeps the player on the start screen too: no run that would settle nothing.
-    expect(beginOutcome({ ok: false, error: 'bad-request', message: PICKER_OFF })).toEqual({ refused: PICKER_OFF, rack: false });
-    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' })).toEqual({ refused: 'Slow down.', rack: false });
-    expect(beginOutcome({ ok: false, error: 'not-signed-in', message: 'Not signed in.' })).toEqual({ refused: 'Not signed in.', rack: false });
+    expect(beginOutcome({ ok: false, error: 'bad-request', message: PICKER_OFF })).toEqual({ refused: PICKER_OFF, rack: false, encounter: false, signIn: false });
+    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' })).toEqual({ refused: 'Slow down.', rack: false, encounter: false, signIn: false });
+    expect(beginOutcome({ ok: false, error: 'not-signed-in', message: 'Not signed in.' })).toEqual({ refused: 'Not signed in.', rack: false, encounter: false, signIn: true });
     for (const code of Object.values(ApiErrorCode)) {
       const outcome = beginOutcome({ ok: false, error: code, message: 'x' });
       expect(isRefusal(outcome), code).toBe(true);
@@ -35,15 +37,61 @@ describe("a run start's answer (#272, #351)", () => {
     }
     // The server never answered: the run plays on its own, and the results screen says why.
     expect(beginOutcome({ ok: false, error: 'unreachable', message: 'down' })).toEqual({ uncounted: 'down' });
-    expect(isRefusal({ refused: 'x', rack: true })).toBe(true);
-    expect(isRefusal({ refused: 'x', rack: false })).toBe(true);
+    expect(isRefusal({ refused: 'x', rack: true, encounter: false, signIn: false })).toBe(true);
+    expect(isRefusal({ refused: 'x', rack: false, encounter: false, signIn: false })).toBe(true);
     expect(isRefusal(run)).toBe(false);
     expect(isRefusal(null)).toBe(false);
     expect(isRefusal({ uncounted: 'x' })).toBe(false);
     expect(isUncounted({ uncounted: 'x' })).toBe(true);
-    expect(isUncounted({ refused: 'x', rack: false })).toBe(false);
+    expect(isUncounted({ refused: 'x', rack: false, encounter: false, signIn: false })).toBe(false);
     expect(isUncounted(run)).toBe(false);
     expect(isUncounted(null)).toBe(false);
+  });
+
+  it('a session that ended under an open page ("Not signed in.") goes to the sign-in form with that line: no run plays, no stale name (#488)', async () => {
+    // The server's real answer to a start whose session is gone, through the client's API.
+    const api = createApi(() =>
+      Promise.resolve(new Response(JSON.stringify({ error: 'not-signed-in', message: 'Not signed in.' }), { status: 401, headers: { 'content-type': 'application/json' } })),
+    );
+    const req: RunStartRequest = { seed: 1, weapon: 'hookblade' };
+    const answer = beginOutcome(await api.runStart(req), req);
+    expect(answer).toEqual({ refused: 'Not signed in.', rack: false, encounter: false, signIn: true });
+    // A refusal (no run plays), and the one that leaves the start screen: the sign-in form, with the server's line.
+    expect(isRefusal(answer)).toBe(true);
+    const next = afterStart(answer);
+    expect(next).toEqual({ to: 'account', line: 'Not signed in.' });
+    for (const ch of 'Not signed in.') expect(DRAWABLE_CHARS.has(ch), ch).toBe(true);
+
+    // What the start screen then does, as LOG OUT would: nobody is signed in (no name, no LOG OUT to claim a session
+    // that ended), and the account screen takes the line once, so a later opening (LOG OUT itself) shows none.
+    const me: MeResponse = { account: { username: 'tester', createdAt: '2026-01-01T00:00:00.000Z' }, kindled: null };
+    accountStore.current = me;
+    accountStore.notice = null;
+    if (next.to === 'account') sessionEnded(next.line);
+    expect(accountStore.current).toBeNull();
+    expect(takeAccountNotice()).toBe('Not signed in.');
+    expect(takeAccountNotice()).toBeNull();
+  });
+
+  it('every other refusal keeps the start screen; the server\'s run, an unanswered start and a signed-out one play (#351, #457, #488)', () => {
+    const run = { runId: 'r', slots: [] };
+    expect(afterStart(run)).toEqual({ to: 'game', run: { serverRun: run } });
+    expect(afterStart({ uncounted: 'down' })).toEqual({ to: 'game', run: { notCounted: 'down' } });
+    expect(afterStart(null)).toEqual({ to: 'game', run: {} });
+    for (const code of Object.values(ApiErrorCode)) {
+      const refusal = beginOutcome({ ok: false, error: code, message: 'x' }, { encounter: 'nutshells' });
+      // Only `not-signed-in` leaves the start screen; no refusal ever plays a run.
+      expect(afterStart(refusal), code).toEqual(code === ApiErrorCode.NotSignedIn ? { to: 'account', line: 'x' } : { to: 'start', refusal });
+    }
+  });
+
+  it('a refusal says whether it was of the encounter the start named (#457)', () => {
+    const named = { encounter: 'nutshells' };
+    expect(beginOutcome({ ok: false, error: 'bad-request', message: 'No such encounter.' }, named)).toEqual({ refused: 'No such encounter.', rack: false, encounter: true, signIn: false });
+    expect(beginOutcome({ ok: false, error: 'bad-request', message: 'x' }, {})).toMatchObject({ encounter: false });
+    expect(beginOutcome({ ok: false, error: 'not-signed-in', message: 'Not signed in.' }, named)).toMatchObject({ encounter: false });
+    expect(beginOutcome({ ok: false, error: 'rate-limited', message: 'Slow down.' }, named)).toMatchObject({ encounter: false });
+    expect(beginOutcome({ ok: false, error: 'not-taken', message: RACK_TEXT.NOT_TAKEN }, named)).toMatchObject({ rack: true, encounter: false, signIn: false });
   });
 
   it("the picker's refusal line can be drawn on the start screen, every character", () => {

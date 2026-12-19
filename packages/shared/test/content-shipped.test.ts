@@ -156,7 +156,7 @@ describe('pnpm content:check on shipped data with problems', () => {
     const result = await checkShippedWith(Object.fromEntries(CHECKED.map((file) => [file, {}])));
     expect(filesIn(result).sort()).toEqual([...CHECKED].sort());
     const waiting = result.problems.filter((line) => / not checked: /.test(line)).map((line) => line.slice(0, line.indexOf(' ')));
-    expect(waiting.sort()).toEqual(['holding.json', 'interactables.json', 'inventory.json', 'kesh.json', 'pieces.json', 'scaffold.json', 'script/away.json', 'script/guestbook.json', 'stations.json', 'words.json', 'writ.json']);
+    expect(waiting.sort()).toEqual(['economy.json', 'holding.json', 'interactables.json', 'inventory.json', 'kesh.json', 'pieces.json', 'scaffold.json', 'script/away.json', 'script/guestbook.json', 'stations.json', 'words.json', 'writ.json']);
     expect([...result.noted.keys()].sort()).toEqual([...CHECKED].sort());
   });
 

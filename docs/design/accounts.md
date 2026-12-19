@@ -40,6 +40,14 @@ line. Every body goes through a shared guard (unknown fields refused), then the 
 JSON, other content types and bodies over 4 KiB are refused. Answers carry `Cache-Control:
 no-store`.
 
+- **A new error code is a breaking wire change.** The client's guard, `isApiErrorBody`, checks `error`
+  against the codes it was built with, so a page opened before a deploy reads an answer with a code it
+  does not know as no answer at all (`unreachable`, "the server cannot be reached"), not as a refusal:
+  its screen takes the path for a server that is away, which for a run's start means playing it
+  uncounted ([combat.md](combat.md) §9, #483). So a new code comes with a `PROTOCOL_VERSION` bump, or
+  only on a route that no older page calls; until one is worth that, a route answers with a code that
+  already exists and the screen reads the case from the request it sent.
+
 - **Same origin only.** Mutating routes (everything but `GET`) need `Content-Type:
 application/json` (`415` otherwise) and an `Origin` whose host is the request's `Host` (`403`
   otherwise). A cross-site form or fetch can't log anyone in or out or create anything. Staging serves
@@ -124,6 +132,7 @@ What a request does when Postgres does not answer (#382). The numbers are consta
 | has every pooled connection busy (10)                 | waits for a free one, then fails the same way               | 5 s                                    |
 | runs a statement too long, or leaves it on a lock     | is cancelled by Postgres (`statement_timeout`, SQLSTATE 57014) | 15 s (`DB_STATEMENT_TIMEOUT_MS`)    |
 | is gone without closing (a half-open connection)      | fails with the socket's error once TCP keepalive finds out  | about 20 s (`DB_KEEPALIVE_IDLE_MS` 10 s, then 10 probes a second apart) |
+| gives a query no answer at all, whatever the reason   | fails at the query deadline, and its connection is closed   | 20 s (`DB_QUERY_DEADLINE_MS`)          |
 
 - **What the client gets.** Every one of these is an ordinary thrown error: the API answers `500`
   `internal`, "Something went wrong." (the error handler in `apps/server/src/api/routes.ts`), which
@@ -143,10 +152,39 @@ What a request does when Postgres does not answer (#382). The numbers are consta
   server reaches directly, but a transaction-pooling proxy such as PgBouncer refuses a start-up
   parameter it does not know, so putting one in front means setting the timeout there or on the
   database role instead.
-- **What is left.** A query whose bytes were never acknowledged at all (the network dropped under
-  it) is not covered by keepalive; it ends with the system's TCP retransmission limit, minutes
-  later. Its connection is lost to the pool until then, and other requests get the connect timeout
-  if all ten go that way.
+- **The query deadline (#468).** Every query on a pooled connection has 20 s for its answer,
+  counted in the server (`withQueryDeadline` in `client.ts`). When it passes, the connection is
+  closed, never returned: the query fails ("Connection terminated"), Drizzle's `rollback` after it
+  is refused without being sent, the pool discards the connection, and the log gets one line at
+  level error (`db: a query got no answer in time; its connection was closed`). That is the
+  difference from `query_timeout`: a connection that timed out inside a transaction never serves
+  another request, so nobody's `commit` can carry its half. Postgres rolls the transaction back
+  when it sees the connection close. It is the one timeout that asks nothing of the other side, so
+  it covers what the two above cannot: a query whose bytes were never acknowledged (the network
+  dropped under it), which keepalive does not see and which otherwise ended minutes later at the
+  system's TCP retransmission limit. It is over the statement timeout on purpose (`createDb`
+  refuses one that is not): a database that still answers cancels the statement itself and the
+  connection lives on. Held by `apps/server/test/db-deadline.postgres.test.ts`, through a relay
+  that goes silent without closing.
+- **What is left.**
+  - A `commit` whose answer never comes fails like any other query, and the server cannot know
+    which way it went: the transaction is whole either way (all of it or none), but the request
+    that was told `500` may have been done. True of any lost connection; the player's next read
+    shows which.
+  - The other end of a dropped connection: Postgres keeps that session, and the row locks of its
+    open transaction, until its own system notices the peer is gone (it rolls back then, never
+    commits). A request that needs one of those rows meanwhile is cancelled at the statement
+    timeout. Shortening it is a Postgres setting (`tcp_keepalives_*`,
+    `idle_in_transaction_session_timeout`), which is OPERATIONS's to set.
+  - The keepalive row above rests on Node's documented behaviour and has no test: a faithful one
+    needs packets dropped under an open socket, which takes privileges a CI machine does not
+    give. The deadline bounds the same case at 20 s without it, and that is tested.
+  - `migrate()`'s own connection has no deadline, like it has no statement timeout.
+  - A query object that reports through its own events (a cursor, a stream) gets no deadline:
+    `withQueryDeadline` sees the end of a promise or a callback, not of such an object, and a
+    deadline it cannot end would close a connection in use. Nothing in the server sends one today
+    (Drizzle and `pool.query` use promises and callbacks); whoever adds a cursor gives it a deadline
+    of its own, with a test (#483: left as it is, on purpose).
 - **Migrations** run on a connection of their own with the connect timeout and no statement timeout
   (`migrate()`), so a long migration is not cancelled, and a server started against a database
   that accepts no connections exits with an error after 5 s instead of waiting.
@@ -217,6 +255,10 @@ On load the gate scene asks `GET /api/me`: no session → the account scene (log
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
 and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
 click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
+A session can end while the page stays open (a log-out in another tab, the session's expiry): the start screen
+still shows the Kindled until the server says otherwise. When START RUN is answered `401` `not-signed-in`, the
+client goes to the account scene with the server's line, "Not signed in.", on the form, as the log-out button
+would, and no run plays (#488, [controls.md](controls.md) §5 "A start the server refuses").
 `apps/client/src/api.ts` is the typed API client.
 
 ### Creation (M2 Task 9)

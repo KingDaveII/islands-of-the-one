@@ -489,14 +489,37 @@ export interface RunResults {
   ticks: number;
   kills: number;
   perfectDodges: number;
+  /**
+   * The results' FOUND (#460, #487): the wild glass the Kindled picked up and did not get back, so what it carried at
+   * the end (`RunState.sparkglass`) plus `sparkglassStolen`. Glass a thief took and dropped again is counted once if it
+   * is picked up again; left on the floor when the run ends it is in no row.
+   */
   sparkglassCollected: number;
+  /**
+   * The results' KEPT, what comes home: all that was carried at the end on a clear, `run.sparkglassKeptOnDeath` of it
+   * (rounded down) on a death. Stolen glass is never in it, so on a clear it is `sparkglassCollected` minus
+   * `sparkglassStolen`.
+   */
   sparkglassKept: number;
   roomsCleared: number;
   /**
-   * Sparkglass gone with enemies that got away (`stats.stolen`); it is in neither number above. Absent when nothing
-   * was stolen for good.
+   * The results' STOLEN: Sparkglass gone with enemies that got away (`stats.stolen`) plus what an enemy still in the
+   * room holds when the run ends (`heldByEnemies`, #487: a death beside a thief that has not left yet). Counted in
+   * `sparkglassCollected`, never in `sparkglassKept`. Absent when it is 0.
    */
   sparkglassStolen?: number;
+}
+
+/**
+ * Sparkglass in the hands of enemies still in the room (`EnemyState.carried`): what `leaveRoom` would count in
+ * `stats.stolen` if each left now. Read by `runResults` only (#487); it changes no state, so no hash moves. A sum, so
+ * the list's order does not matter. Like `leaveRoom`, it takes all of `carried` as taken from the Kindled, which holds
+ * while `steal` is its only writer (`EnemyState.carried`).
+ */
+function heldByEnemies(s: RunState): number {
+  let held = 0;
+  for (const e of s.enemies) if (e.core > 0 && !e.left) held += e.carried ?? 0;
+  return held;
 }
 
 export function runResults(run: Run): RunResults {
@@ -504,14 +527,17 @@ export function runResults(run: Run): RunResults {
   const P = run.params;
   const cleared = s.status === 'cleared';
   const roomsCleared = s.roomIndex + (s.room.phase === 'cleared' ? 1 : 0);
+  // Glass a thief still holds at the end was taken from the pack and not given back: STOLEN, like what left (#487).
+  const stolen = (s.stats.stolen ?? 0) + heldByEnemies(s);
   return {
     status: s.status,
     ticks: s.endTick || s.tick,
     kills: s.stats.kills,
     perfectDodges: s.stats.perfectDodges,
-    sparkglassCollected: s.sparkglass,
+    // FOUND counts the stolen glass, so the rows add up (#460); KEPT is worked out on what is carried.
+    sparkglassCollected: s.sparkglass + stolen,
     sparkglassKept: cleared ? s.sparkglass : idiv(s.sparkglass * P.run.keptOnDeath, 1000),
     roomsCleared,
-    ...(s.stats.stolen ? { sparkglassStolen: s.stats.stolen } : {}),
+    ...(stolen ? { sparkglassStolen: stolen } : {}),
   };
 }

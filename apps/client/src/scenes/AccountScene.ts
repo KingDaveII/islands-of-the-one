@@ -7,8 +7,9 @@ import {
   validatePassword,
   validateUsername,
 } from '@iot/shared';
-import { accountStore, api } from '../api.js';
+import { accountStore, api, takeAccountNotice } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
+import { displayable } from '../game/drawable.js';
 import { MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
 import { Palette } from '../palette.js';
 import { button, type Button } from '../render/button.js';
@@ -44,6 +45,8 @@ const isField = (row: Row): row is Field => row === 'username' || row === 'passw
 /**
  * Log in or create an account (docs/design/accounts.md): a username and a
  * password field, Enter submits, the server's refusal shows in body text.
+ * Opened because a session ended under an open page, it starts with the
+ * server's line there ("Not signed in.", #488).
  * The fields are real inputs in a real form over the canvas (ui/formFields.ts):
  * phones get their keyboard, password managers save and fill (current- or
  * new-password by mode), IME and paste work. Keyboard: Tab or Up/Down move
@@ -54,6 +57,8 @@ const isField = (row: Row): row is Field => row === 'username' || row === 'passw
 export class AccountScene extends Phaser.Scene {
   private mode: Mode = 'login';
   private row: Row = 'username';
+  /** The line this opening began with (why the player is back on the form), or null (playtests read it). */
+  notice: string | null = null;
   private busy = false;
   private frames!: Record<Field, FieldFrame>;
   private form!: DomForm;
@@ -160,6 +165,10 @@ export class AccountScene extends Phaser.Scene {
     buildLabel(this, PANEL.y + PANEL.h + 14);
     this.family = padFamilyNow();
     this.setMode('login');
+    // Why the player is back here, when there is a reason to give (a start answered "Not signed in.", #488): where
+    // the server's refusals show, until the mode changes or the form is sent.
+    this.notice = takeAccountNotice();
+    if (this.notice) this.error.setText(displayable(this.notice));
     this.form.layout(this.game.canvas, uiToCss(this.game.canvas, this.layout()));
     this.focusRow('username');
 

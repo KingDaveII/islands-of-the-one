@@ -156,7 +156,12 @@ export interface EnemyState {
   spawned?: number;
   /** Not hostile (surrendered, delivering): holds neither the Combat context nor the door. Absent: hostile. */
   hostile?: false;
-  /** Sparkglass it carries: dropped where it dies, gone with it when it leaves the room. */
+  /**
+   * Sparkglass it carries: dropped where it dies, gone with it when it leaves the room. Today every unit of it was
+   * taken from the Kindled (`steal` in unwritten.ts is the only writer), and `leaveRoom` and `runResults` rely on
+   * that: they count all of it as STOLEN and in FOUND. A kind that spawns carrying glass of its own needs a second
+   * field for what it took (or those two must count only that) before it ships (#503).
+   */
   carried?: number;
   /** Ticks until it leaves the room on its own (`scheduleLeave`); absent: it is not leaving. */
   leaveIn?: number;

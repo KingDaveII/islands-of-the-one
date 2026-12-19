@@ -29,7 +29,7 @@ import { ToastScene, toastStore } from './ui/toasts.js';
 import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
 import { choose, encounterField, encounterPicker, startTuning } from './game/encounter.js';
-import { isRefusal, isUncounted, serverRuns } from './game/serverRun.js';
+import { afterStart, isRefusal, serverRuns } from './game/serverRun.js';
 import type { PlaytestStart } from './game/session.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
@@ -189,13 +189,15 @@ function startGame(): void {
       const begun = await serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker), ...(rooms ? { rooms } : {}) });
       // The server refused the start (#272, #351): no run plays, and the playtest fails loudly.
       if (isRefusal(begun)) throw new Error(`run start refused: ${begun.refused}`);
+      const next = afterStart(begun);
+      if (next.to !== 'game') throw new Error('run start refused');
       // The server did not answer: the run plays on its own and its results screen says why (#333).
       const data: GameData = {
         seed,
         weapon,
         ...(rooms ? { rooms } : {}),
         ...(playtest ? { playtest } : {}),
-        ...(isUncounted(begun) ? { notCounted: begun.uncounted } : begun ? { serverRun: begun } : {}),
+        ...next.run,
       };
       game.scene.start('game', data);
     },

@@ -24,10 +24,11 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { shotsDir } from './lib/shots-dir.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(ROOT, 'apps/client/dist');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/m1-task6'));
+const OUT = shotsDir(process.argv[2], import.meta.url);
 const SECTIONS = (process.argv[3] ?? 'CDEFW').toUpperCase();
 const VIEW = { w: 480, h: 270 };
 const ZOOM = 2;

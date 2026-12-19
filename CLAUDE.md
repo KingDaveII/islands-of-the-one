@@ -10,7 +10,9 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 | `apps/server`          | Fastify (HTTP, `/health`) + Colyseus 0.18 (rooms, WebSocket) sharing one port. |
 | `apps/steering`        | David's control panel for the sessions (Fastify + Preact; localhost, or `steer.<staging>` behind a login). Protected. |
 | `packages/shared`      | Wire protocol (types/guards) and game data. No runtime deps.                   |
-| `packages/shared/data` | `tuning.json` (every balance/feel number), `rooms.json` (room templates).      |
+| `packages/shared/data` | `tuning.json` (every balance/feel number), `rooms.json` (room templates),      |
+|                        | `economy.json` (Economy v1: prices, rates, a Writ line's cost) and the other   |
+|                        | content files (`docs/design/content.md`).                                      |
 | `packages/sim`         | Deterministic combat sim: 60 Hz integer ticks, seeded RNG, replayable runs.    |
 | `packages/art-pipeline` | Raw generated frames + an ART recipe (`art/sheets/`) → v2 sheets and reviews. |
 | `docs/design`          | Design rules: `combat.md`, `readability.md` (how it's drawn), `glossary.md`,   |
@@ -32,9 +34,11 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 
 - `pnpm check` — lint + typecheck + tests. **Must pass before every commit/PR.**
 - `pnpm build` — build all packages.
-- `pnpm test:e2e:smoke` — build, then start the built server (PGlite) and client, play a seeded
-  autopilot run in headless Chrome and check its replay hash (`tools/e2e-smoke.mjs`, CI job
-  `e2e-smoke`; ~30 s). Run it after any client or server change, before declaring a task done.
+- `pnpm test:e2e:smoke` — build, then start the built server (PGlite) and client, play four seeded
+  runs in headless Chrome (the cave, two encounters' first rooms, the Take of the Glowing Shell, then
+  a short second visit to its bare cell) and check the four runs' replay hashes
+  (`tools/e2e-smoke.mjs`, CI job `e2e-smoke`; ~40 s after the build). Run it after any client or
+  server change, before declaring a task done.
   Screenshots land in `test-results/e2e-smoke/`; `CHROME_PATH` picks the browser.
 - `pnpm dev` — server on :2567, client on :5173.
 - `pnpm --filter @iot/server db:generate` — generate a migration after editing `src/db/schema.ts`.
@@ -316,5 +320,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   takes `playtest: { autopilot, speed, hold }` and sets them on the run's session as it is made, so
   before its first step; `setAutopilot`/`setHold` after `startRun` resolves may land a few ticks in.
   A script that needs a stable hash passes `playtest` instead of calling them after the start (#346).
+- Screenshot scripts (`tools/screenshots*.mjs [outDir]`) save to `test-results/<script name>` unless a folder is
+  named (`tools/lib/shots-dir.mjs`): the shots under `docs/screenshots/` and `docs/reports/media/` are each task's
+  record and a plain rerun never overwrites them.
 - Colyseus 0.18 is embedded in Fastify manually (see `apps/server/src/app.ts`); don't call
   `gameServer.listen()`, which would install its own catch-all HTTP handler.

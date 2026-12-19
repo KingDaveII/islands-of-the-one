@@ -1,4 +1,4 @@
-import { ApiErrorCode, itemDef, pickupPackFullText, TOAST_MS, type PickupTakeResponse } from '@iot/shared';
+import { ApiErrorCode, itemDef, pickupPackFullText, TOAST_MS, type InteractableType, type PickupsResponse, type PickupTakeResponse } from '@iot/shared';
 import type { ApiResult } from '../api.js';
 import type { Interactable } from './interact.js';
 
@@ -11,6 +11,8 @@ import type { Interactable } from './interact.js';
  *
  * - Until the server has said what is gone, nothing of a pickup shows (no
  *   thing, no bare cell, no prompt): a Shell already taken never flashes up.
+ *   The question is asked on every room entered until it is answered
+ *   (`GoneAsk`).
  *   Without a server run (signed out, a run the server did not count) there
  *   is no Kindled whose world a pickup stands in and no open run for a Take,
  *   so it stays that way for the whole run.
@@ -81,6 +83,22 @@ export function takeFloat(itemId: string, quantity: number): string {
   return `+${quantity} ${name.toUpperCase()}`;
 }
 
+/** How a float over the world is drawn (`Fx.float`): sim px over the thing's point, its life, and its ink. */
+export interface FloatDraw {
+  rise: number;
+  ms: number;
+  /** A colour token for a coloured number with its drop shadow; absent, the word is the world's dark ink (`worldWord`), with no shadow. */
+  color?: number;
+}
+
+/**
+ * The Take float's drawing (readability.md §2f point 7, ART's ruling of 2026-12-16, #462/#475): 900 ms, rising from
+ * 14 sim px over the thing's point, leaving by `blinkOut`, in dark ink with no shadow: no colour. It was spark-amber
+ * with the shadow (#377), about 1.2:1 on the pale floor, and amber means Sparkglass; the words are a name, not a
+ * coloured number. One ink for every placed pickup, whatever the thing.
+ */
+export const TAKE_FLOAT_DRAW: FloatDraw = { rise: 14, ms: 900 };
+
 /**
  * What an answer to `POST /api/pickups/take` shows. A full pack shows the line the server answered with (LORE's
  * `packFull`); a `stack-limit` refusal shows the same line (GAME DESIGN, "The first Pickup": a stack-limit-1 item
@@ -118,9 +136,57 @@ export function placedPickups(things: readonly Interactable[], world: PickupWorl
   });
 }
 
-/** The things of a room the prompt may be for: every interactable but the pickups that do not stand (gone, absent, not known yet). */
-export function promptable(things: readonly Interactable[], world: PickupWorld): Interactable[] {
-  return things.filter((t) => t.type !== 'pickup' || world.look(t.id) === 'standing');
+/**
+ * The things of a room the prompt may be for: those whose press does something (`pressed` says whether the scene has
+ * a handler for the type), less the pickups that do not stand (gone, absent, not known yet). A thing of a type with
+ * no handler never prompts, so no prompt is shown whose press does nothing (#464).
+ */
+export function promptable(things: readonly Interactable[], world: PickupWorld, pressed: (type: InteractableType) => boolean): Interactable[] {
+  return things.filter((t) => pressed(t.type) && (t.type !== 'pickup' || world.look(t.id) === 'standing'));
+}
+
+/**
+ * Asking the server what is gone (`GET /api/pickups`), for one run's `world` (#464). `want()` asks unless the answer
+ * is in or a question is on its way; the scene calls it on every room entered, the first included. A question that
+ * got no answer (the network, a 5xx, no JSON) is asked again once, at once; if that fails too, the next room entered
+ * asks afresh. So a failure at the start of a run no longer hides the pickups for the whole run, and nothing is ever
+ * asked on a timer.
+ *
+ * A refusal is not a failure (#483). The server answered, and asking again at once would get the same answer, so a
+ * 4xx is never asked twice in a row: the rate limit waits for the next room entered, and "not signed in" or "no
+ * Kindled" (`401`, `404`) ends the asking for the run, since nothing in a run brings the session or the Kindled back.
+ */
+export class GoneAsk {
+  private asking = false;
+  /** The server said this run has nobody to ask for: no more questions. */
+  private refused = false;
+
+  constructor(
+    private readonly world: PickupWorld,
+    private readonly ask: () => Promise<ApiResult<PickupsResponse>>,
+  ) {}
+
+  want(): void {
+    if (this.world.known || this.asking || this.refused) return;
+    this.asking = true;
+    void this.tryTwice().finally(() => {
+      this.asking = false;
+    });
+  }
+
+  private async tryTwice(): Promise<void> {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await this.ask().catch(() => null);
+      if (res?.ok) {
+        this.world.setGone(res.value.gone);
+        return;
+      }
+      if (res && res.error !== 'unreachable' && res.status >= 400 && res.status < 500) {
+        this.refused = res.error === ApiErrorCode.NotSignedIn || res.error === ApiErrorCode.NoKindled;
+        return;
+      }
+    }
+  }
 }
 
 /**
