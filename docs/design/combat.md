@@ -202,7 +202,7 @@ picker, and:
   the only limit.
   - `kind` says how the sim runs it: `haul` (the hook, below, with its `haul` block), `spin`
     (hitting everything within `hitRadiusPx` without moving) or `none`. The old `dash-strike`
-    (Lunge) is gone; its displacement code now pulls the player along the Haul's chain.
+    (Lunge) is gone; its displacement code now pulls the player along the Haul's cord.
   - A `locked` slot exists in data and in the HUD but never executes; its press is swallowed.
 
 **Hookblade** (the only weapon so far):
@@ -220,18 +220,18 @@ picker, and:
     The head is `hitRadiusPx` wide (5 since Playtest 2, up from 4, so a hook thrown a touch off
     still lands).
   - **On hit:** the ability's damage/poise/hitstop land, then the pull by weight class:
-    - **light:** the Husk slides along the chain to `haul.pullLightPx` from the player;
+    - **light:** the Husk slides along the cord to `haul.pullLightPx` from the player;
     - **medium:** `haul.pullMedium` of that distance;
-    - **heavy:** the chain pulls the **player** instead, at the ability's `speed`, to
+    - **heavy:** the cord pulls the **player** instead, at the ability's `speed`, to
       `haul.playerPullDistancePx` from the Husk, with `haul.arrivalArmorMs` of armor on arrival.
       The Husk never moves.
 
     The target is staggered for `haul.staggerMs` (light/medium) or `haul.staggerHeavyMs` (heavy).
     These are the Haul's own per-class keys; `husks.weightClasses` scales knockback and shoves,
-    not this pull. The pull extends the ability's active phase; recovery starts once the chain lets
+    not this pull. The pull extends the ability's active phase; recovery starts once the cord lets
     go.
 
-  - **Combo step:** a light pressed within `haul.comboWindowMs` after the chain lets go starts at
+  - **Combo step:** a light pressed within `haul.comboWindowMs` after the cord lets go starts at
     combo hit 3. Only a dodge cancels the Haul's recovery (§4), so in practice the press is
     buffered in the last part of the recovery, or made just after it.
   - **Cooldown** `cooldownMs` (8 s). A miss (range, wall, nothing hit) refunds `haul.missRefund` of
@@ -645,7 +645,7 @@ follow [`readability.md`](readability.md).
 - Core flare on death.
 - Perfect-dodge afterimage trail, flare and a tint during slow-mo.
 - Slash crescents for lights; the thrust line and the drawn-back charge stance with the growing
-  hook-tip pixel for the heavy; the Haul chain (links, hook glyph, taut on a hit).
+  hook-tip pixel for the heavy; the Haul's cord (links, hook glyph, taut on a hit).
 - The charge meter under the player.
 - Camera lead toward the aim.
 - Render interpolation between ticks.

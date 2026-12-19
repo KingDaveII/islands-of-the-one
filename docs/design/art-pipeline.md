@@ -286,7 +286,7 @@ the W, SW and NW tumbles). A facing entry, or a facing-less animation's source, 
 ## Points
 
 Where the engine attaches the Hookblade's effects: `tip` (the hook's tip, the charge spark) on every frame and
-facing of `heavy_charge`, `hand` (the hand the Haul chain leaves from) on every frame and facing of `haul_throw`,
+facing of `heavy_charge`, `hand` (the hand the Haul's cord leaves from) on every frame and facing of `haul_throw`,
 `haul_pull`, `haul_slide` and `haul_recover` (`KINDLED_POINTS`, `KINDLED_POINT_ANIMS` in
 `packages/shared/src/sprites.ts`). On `npc-kesh`, `hand` (where a thrown thing leaves his hand) goes on every
 frame of `toss` (`NPC_POINT_ANIMS`). Nothing else may carry a point.
