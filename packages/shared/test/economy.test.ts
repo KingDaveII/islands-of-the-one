@@ -23,6 +23,7 @@ const good = (): Record<string, unknown> => ({
   lineClayGin: 10,
   lineScribingPerLine: 5,
   deathMaterialsKeptPermille: 500,
+  plotRenameGin: 1,
   weighing: { certified: [{ itemId: 'sliver', items: 4, gin: 3 }], uncertified: [{ itemId: 'sliver', items: 5, gin: 3 }] },
   puzur: { buys: [{ itemId: 'sliver', gin: 1, perTide: 10 }], sells: [{ itemId: 'bread', gin: 2, perTide: 5 }, { itemId: 'log', gin: 1 }] },
   wetHouse: { buys: [] },
@@ -98,9 +99,12 @@ describe('economy.json', () => {
     });
   });
 
-  it("holds Puzur-Amurri's stock: a sliver for 1 gin up to 10 a tide; a Ration 2 gin up to 5 a tide; grey seeds 1 gin, no limit", () => {
+  it("holds Puzur-Amurri's stock: a sliver for 1 gin up to 10 a tide, a Glowing Shell whole for 5 gin with no tide limit (#501); a Ration 2 gin up to 5 a tide; grey seeds 1 gin, no limit", () => {
     expect(economyData.puzur).toEqual({
-      buys: [{ itemId: 'wild-sliver', gin: 1, perTide: 10 }],
+      buys: [
+        { itemId: 'wild-sliver', gin: 1, perTide: 10 },
+        { itemId: 'glowing-shell', gin: 5 },
+      ],
       sells: [
         { itemId: 'ration', gin: 2, perTide: 5 },
         { itemId: 'grey-seeds', gin: 1 },
@@ -111,6 +115,18 @@ describe('economy.json', () => {
   it('holds what the Wet House pays for a Glowing Shell whole, 6 gin, and the half of the materials a death leaves', () => {
     expect(economyData.wetHouse).toEqual({ buys: [{ itemId: 'glowing-shell', gin: 6 }] });
     expect(economyData.deathMaterialsKeptPermille).toBe(500);
+  });
+
+  it('pays less for a Shell at the stall than at the Wet House, and more than its glass weighs broken (the book: 5, 6, and 4 slivers = 3 gin)', () => {
+    const stall = economyData.puzur.buys.find((o) => o.itemId === 'glowing-shell');
+    const wetHouse = economyData.wetHouse.buys.find((o) => o.itemId === 'glowing-shell');
+    expect(stall).toEqual({ itemId: 'glowing-shell', gin: 5 });
+    expect(stall?.gin).toBeLessThan(wetHouse?.gin ?? 0);
+    expect(stall?.gin).toBeGreaterThan(3);
+  });
+
+  it("holds a plot's rename: 1 sealed gin (the book: Holding & village, \"renaming 1 gin\"; the first naming is free)", () => {
+    expect(economyData.plotRenameGin).toBe(1);
   });
 
   it('names only real items: Sparkglass at the Weighing, never gin for gin', () => {
@@ -128,7 +144,7 @@ describe('economy.json', () => {
   it('leaves out the numbers that are not settled or not built', () => {
     // The hands' speed-up (#228), the Telling's length (#229), the Scratcher's (#217, #218) and the Eclipse's drain wait.
     expect(Object.keys(economyJson).sort()).toEqual(
-      ['$comment', 'deathMaterialsKeptPermille', 'lineClayGin', 'lineGin', 'lineGinFactor', 'lineScribingPerLine', 'puzur', 'ringGlassPermille', 'weighing', 'wetHouse'].sort(),
+      ['$comment', 'deathMaterialsKeptPermille', 'lineClayGin', 'lineGin', 'lineGinFactor', 'lineScribingPerLine', 'plotRenameGin', 'puzur', 'ringGlassPermille', 'weighing', 'wetHouse'].sort(),
     );
   });
 });
@@ -163,11 +179,12 @@ describe('validateEconomyData', () => {
   });
 
   it('refuses a line cost that is not a positive whole number, and a kept part outside 0 to 1000', () => {
-    expect(problemsOf({ ...good(), lineGin: 0, lineGinFactor: 1.5, lineClayGin: '10', lineScribingPerLine: -5, deathMaterialsKeptPermille: 0.5 })).toEqual([
+    expect(problemsOf({ ...good(), lineGin: 0, lineGinFactor: 1.5, lineClayGin: '10', lineScribingPerLine: -5, plotRenameGin: 0, deathMaterialsKeptPermille: 0.5 })).toEqual([
       'lineGin: must be a positive whole number; GAME DESIGN sets it (game-designer)',
       'lineGinFactor: must be a positive whole number; GAME DESIGN sets it (game-designer)',
       'lineClayGin: must be a positive whole number; GAME DESIGN sets it (game-designer)',
       'lineScribingPerLine: must be a positive whole number; GAME DESIGN sets it (game-designer)',
+      'plotRenameGin: must be a positive whole number; GAME DESIGN sets it (game-designer)',
       'deathMaterialsKeptPermille: must be a whole number from 0 to 1000 (permille); GAME DESIGN sets it (game-designer)',
     ]);
     expect(problemsOf({ ...good(), deathMaterialsKeptPermille: 1001 })).toHaveLength(1);

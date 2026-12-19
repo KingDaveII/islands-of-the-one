@@ -6,6 +6,7 @@ import {
   daysKept,
   DRAWABLE_CHARS,
   durationWords,
+  economyData,
   isSafe,
   lettersFromPositions,
   nextCycleInMs,
@@ -79,7 +80,10 @@ describe('the plots and their Writ line', () => {
   });
 
   it('the rename cost', () => {
+    // The number is economy.json's (#503); the panel's line is built from it.
+    expect(RENAME_COST_GIN).toBe(economyData.plotRenameGin);
     expect(RENAME_COST_GIN).toBe(1);
+    expect(PLOT_TEXT.COST_RENAME).toBe('Renaming: 1 sealed gin');
     expect(RENAME_COST_ITEM).toBe('sealed-gin');
   });
 

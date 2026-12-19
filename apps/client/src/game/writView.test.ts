@@ -1,4 +1,4 @@
-import { HOUR_MS, pressedWrit, toWritView, WRIT_FULL, WRIT_TOO_MUCH_EVER, WRIT_TOO_MUCH_NOW, writData, type InventoryResponse, type WritView } from '@iot/shared';
+import { economyData, HOUR_MS, pressedWrit, toWritView, WRIT_FULL, WRIT_TOO_MUCH_EVER, WRIT_TOO_MUCH_NOW, writData, type InventoryResponse, type WritView } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import { footerPanelTop } from './panelFooter.js';
 import { UI_H } from './view.js';
@@ -26,6 +26,7 @@ import {
   MET,
   NAME_BODY,
   NAME_TITLE,
+  NEXT_LINE_LINE,
   overLine,
   previewFeed,
   previewFill,
@@ -162,6 +163,9 @@ describe("the panel's lines", () => {
   it('the rim, the charge, the state line and the lines', () => {
     expect(rimLine(false)).toBe('not certified: the Wet House in Malkhut');
     expect(rimLine(true)).toBe('certified');
+    // Line 2's fee is economy.json's (lineGin), not spelled in the client (#503).
+    expect(NEXT_LINE_LINE).toBe(`Line 2: certified, Writ clay, ${economyData.lineGin} gin`);
+    expect(NEXT_LINE_LINE).toBe('Line 2: certified, Writ clay, 20 gin');
     const lit = derive(named(at(41) + 12 * 60_000, at(0)), at(0));
     expect(chargeLines(lit)).toEqual({ words: 'about two days', exact: '41 h 12 min' });
     expect(chargeLines(derive(named(at(10), at(0)), at(0)))).toEqual({ words: 'less than a day', exact: '10 h 0 min' });

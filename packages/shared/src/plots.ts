@@ -1,3 +1,4 @@
+import { economyData } from './economy.js';
 import { PLOT_DIVIDER } from './letters.js';
 import { isSafe, type SafeResult } from './safe-letters.js';
 import { writData } from './writ-data.js';
@@ -107,8 +108,8 @@ export function nextCycleInMs(cycledUntil: number, cycleMs: number, nowMs: numbe
   return cycleMs - (elapsed % cycleMs);
 }
 
-/** The gin a change of an already named plot costs; the first naming is free. */
-export const RENAME_COST_GIN = 1;
+/** The gin a change of an already named plot costs (`economy.json` `plotRenameGin`); the first naming is free. */
+export const RENAME_COST_GIN = economyData.plotRenameGin;
 export const RENAME_COST_ITEM = 'sealed-gin';
 
 /**
@@ -160,7 +161,7 @@ export const PLOT_TEXT = {
   /** ישן's effect in the preview. */
   YIELD_PER_DAY_EFFECT: '+1% yield for each day it keeps its name, up to +20%',
   COST_FIRST: 'First naming: free',
-  COST_RENAME: 'Renaming: 1 sealed gin',
+  COST_RENAME: `Renaming: ${RENAME_COST_GIN} sealed gin`,
   /** The tooltip on the renaming cost (LORE). */
   COST_RENAME_TIP: 'A name is paid for.',
   LEVEL: 'Level ',
