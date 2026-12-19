@@ -606,6 +606,12 @@ One kind so far.
       death (half of FOUND minus STOLEN). #460 and #487 changed FOUND and STOLEN only; KEPT is as it
       was.
     - Example (`docs/screenshots/460/results.png`): FOUND 16, STOLEN 2, KEPT 14.
+    - The sum is drawn (ART's ruling, `readability.md` §4, built in #491): when the STOLEN row is
+      shown its value is drawn with a minus (`-2`) and a 1 px rule sits above KEPT's value, 40 UI px
+      wide, ending where the values end, with 2 clear px above KEPT's capitals. Without a STOLEN row
+      there is neither. The rows and the rule are `apps/client/src/game/resultsRows.ts`; the results'
+      numbers are unchanged (`sparkglassStolen` stays positive). Shots: `docs/screenshots/491/`
+      (`tools/screenshots-491.mjs`).
 
 ## 10. Consumables
 
