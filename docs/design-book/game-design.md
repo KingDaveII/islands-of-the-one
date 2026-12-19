@@ -333,7 +333,7 @@ One weapon per run, chosen at the weapon rack on the holding before leaving; no 
 
 #### Hookblade
 
-A short single-edged blade with a forward hook and a coil of cord at the pommel. Three silhouettes, one per input: the light combo is an **arc**, the heavy a **line**, the ability a **thrown chain**. Haul brings the target to you (or you to it); the Catch turns an enemy's blow into your opening; Turning Blade clears the space around you. The hook answers Job 41:1, "Canst thou draw out leviathan with an hook?", the line on every Coil Beneath banner.
+A short single-edged blade with a forward hook and a coil of cord at the pommel. Three silhouettes, one per input: the light combo is an **arc**, the heavy a **line**, the ability a **thrown cord**. The cord's drawn length is a rule: it runs from the hand to the hook for as long as the hook flies, so it never reaches past the Haul's range (`haul.rangePx`, 112 px today), and only the coil at the pommel at rest is free for ART. Haul brings the target to you (or you to it); the Catch turns an enemy's blow into your opening; Turning Blade clears the space around you. The hook answers Job 41:1, "Canst thou draw out leviathan with an hook?", the line on every Coil Beneath banner.
 
 **Playtest 1 (David, 2026-10-12).** Light and heavy read as the same move at two sizes, and Lunge read as the dodge. So: the heavy becomes the Hook-thrust, a different shape with a different job; Haul is the M1 ability, with Lunge folded into it as the heavy-weight branch; the Catch moves to ability 2 and Turning Blade to ability 3. Light combo numbers come from the staging playtest and stay.
 

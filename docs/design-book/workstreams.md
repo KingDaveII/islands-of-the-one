@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-19 | #499: the Hookblade's drawn cord is a rule, not free for ART: it runs from the hand to the hook and follows the Haul's reach (`haul.rangePx`, 112 px today), never longer; only the resting coil at the pommel is ART's. As built (one link per 16 px, hand to hook); no code change. "Thrown chain" reads "thrown cord" in the weapon's paragraph, after Lore §18.13. | Combat / Hookblade | GAME DESIGN |
 | 2026-12-19 | #492: on a clear the results KEPT row reads "SPARKGLASS KEPT", without "(100%)": the drawn sum (#491) says it, and a percentage there reads as a share of FOUND. To build: a new dev issue. | Results screen | GAME DESIGN |
 | 2026-12-19 | #492: on a death the KEPT label stays "SPARKGLASS KEPT (50%)", not "HALF": the percentage is the tuning's number (`run.sparkglassKeptOnDeath`) and a word would go stale if it is tuned. | Results screen | GAME DESIGN |
 | 2026-12-18 | #426, after the review: Lore §18 follows what stands. The Glowing Shell's light and staves turn inside a shell that holds still (§18.7, with §14.17 and the sprite); a size in §18 is for a book picture, and a sprite's size is `game-design.md`'s and may be smaller (§18's opening rules); Mahaway's wings are night-blue and feathered, David's ruling on #423 (§18.10) | Lore / looks | LORE |
