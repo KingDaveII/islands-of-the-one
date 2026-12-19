@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-19 | #493: the record of the spawn-in core diamond is taken at seed 507 (`nutshells`, ticks 61, 67, 78). No fully bare-floor case exists in play with the current Husk sheets (the diamond draws only in the spawn's second half, when `spawn_2` already has pixels beside the centre), so the record shows the nearest real moments; no code change. §2e's wording is ART's to correct. | Readability / screenshots | MAIN |
 | 2026-12-19 | #491: the results screen draws the Sparkglass sum as ART ruled (#482). "2 px above KEPT's cap line" is built as 2 clear UI px between the rule and KEPT's capitals, and the rule ends at the row's right edge, where the values' text boxes end (the digits' ink ends 1 px short of it); both are ART's to change (`SUM_RULE_ABOVE_CAPS` in `resultsRows.ts`). `sparkglassStolen` stays a positive count in the results; the minus is drawing only. | Client / results | MAIN |
 | 2026-12-19 | #501: a death rounds the kept half down (5 carried keeps 2, 3 sink; 1 keeps none), as the sim does (#459); #231's "the loss is floor(n/2)" was wrong. The same for materials, each kind on its own. | Core loop, Economy v1 | GAME DESIGN |
 | 2026-12-19 | #501: the "unprocessed materials" lost on a death are every item of kind `material` that the run picked up, each kind halved on its own; gin, gear, Rations, lore items, Sparkglass and what was brought in are not. | Core loop | GAME DESIGN |
