@@ -96,6 +96,9 @@ export function spawnEnemy(ctx: Ctx, by: EnemyState, kind: EnemyKind, x: number,
  * gone with it and counted in `stats.stolen` (absent until the first). It is
  * out of the list before the tick ends, so it no longer holds the room or the
  * door. Nothing happens to a dead enemy.
+ *
+ * All of `carried` counts as stolen because only `steal` (unwritten.ts) ever
+ * fills it; see `EnemyState.carried` before a kind carries glass of its own.
  */
 export function leaveRoom(ctx: Ctx, e: EnemyState): void {
   if (e.core <= 0 || e.left) return;
