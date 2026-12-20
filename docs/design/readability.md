@@ -99,8 +99,12 @@ particles, text, dev panels):
   taut cord carries the amber itself; the engine draws no straight line under it (a line under tiling
   lengths showed only as slivers). Amber inside a dark outline is readable on the pale floor (the
   outline carries it, as it does for the Sparkglass pickup) and means what it always means for the Haul:
-  the pull. On a line off the axes the lengths step 1 px sideways every few lengths and show a small notch
-  at a joint; at play size it reads as a slightly knotted cord, and that is accepted. No new signal color
+  the pull. The lengths lie end to end with no floor between them at any angle; on a line off the axes
+  neighbours overlap by up to 1.4 px at a joint (nothing overlaps on a screen axis), which shortens or
+  doubles a twist pixel there, and the cord steps 1 px sideways every few lengths, a line within a px of
+  straight wobbling by up to a px every length or two. At play size that reads as one slightly kinked,
+  hand-laid cord, and it is accepted (#514, judged on `docs/screenshots/514/`; the fix if it is ever
+  refused is a one-pixel overlap rule in the engine, not the cell). No new signal color
   and none of the reserved ones: the cord is the player's weapon, so it uses the weapon's tokens.
 - **Chests.** ART's `prop-chest` sheet ([`sprites.md`](sprites.md) §4): closed with the clasp glint,
   the lid rising once when it opens, then open and held; the engine adds only the grounding shadow
