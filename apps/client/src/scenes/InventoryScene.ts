@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ApiErrorCode, PACK_SLOTS, type InventoryResponse, type Place } from '@iot/shared';
-import { api } from '../api.js';
+import { api, type Api } from '../api.js';
+import { SceneLife } from '../game/sceneLife.js';
 import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
 import { deviceStore } from '../game/activeDevice.js';
@@ -202,6 +203,13 @@ export class InventoryScene extends Phaser.Scene {
   private press: Press | null = null;
   /** A move is in flight: the screen waits for the answer before it takes another. */
   private busy = false;
+  /**
+   * This opening of the screen, create to shutdown. Phaser reuses the scene object, so `scene.isActive()` is true
+   * again in a later opening: `this.api` hands an answer only to the life that asked (game/sceneLife.ts, #517).
+   */
+  private readonly life = new SceneLife();
+  /** The server's API for this scene: a request of an earlier opening is never answered into this one. */
+  private readonly api: Api = this.life.bind(api);
   private stickDir: Direction | null = null;
   private stickNext = 0;
   private backTo: 'start' | 'holding' = 'start';
@@ -245,6 +253,7 @@ export class InventoryScene extends Phaser.Scene {
     this.keyNav = false;
     this.press = null;
     this.busy = false;
+    this.life.begin();
     this.refusal = null;
     this.loadError = '';
     this.cellTexts = [];
@@ -379,6 +388,7 @@ export class InventoryScene extends Phaser.Scene {
       this.syncHints();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.life.end();
       offDevice();
       offPreset();
       touchBack.off();
@@ -429,7 +439,7 @@ export class InventoryScene extends Phaser.Scene {
 
     this.sync();
     this.syncHints();
-    void api.inventory().then((res) => {
+    void this.api.inventory().then((res) => {
       if (!this.scene.isActive()) return;
       if (!res.ok) {
         this.loadError = res.message;
@@ -441,7 +451,7 @@ export class InventoryScene extends Phaser.Scene {
       this.sync();
     });
     // The known word tiles come with the holding (M2 Task 5); without one (no Kindled yet) the Words tab stays empty.
-    void api.holding().then((res) => {
+    void this.api.holding().then((res) => {
       if (!this.scene.isActive() || !res.ok) return;
       this.words = wordRows(res.value.words);
       this.sync();
@@ -551,7 +561,7 @@ export class InventoryScene extends Phaser.Scene {
     const to: Place = other(pane);
     this.busy = true;
     this.refusal = null;
-    void api
+    void this.api
       .move({ itemId: cell.itemId, from, to, quantity: all ? cell.quantity : 1 })
       .then((res) => {
         if (!this.scene.isActive()) return;
@@ -578,7 +588,7 @@ export class InventoryScene extends Phaser.Scene {
     if (this.busy || (this.inventory.slots[slot] ?? null) === itemId) return;
     this.busy = true;
     this.refusal = null;
-    void api.inventorySlot({ slot, itemId }).then((res) => {
+    void this.api.inventorySlot({ slot, itemId }).then((res) => {
       if (!this.scene.isActive()) return;
       this.busy = false;
       if (res.ok) this.inventory = res.value;

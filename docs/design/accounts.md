@@ -264,8 +264,11 @@ form, as the log-out button would; after signing in the player is on the start s
 [controls.md](controls.md) §5 "A start the server refuses"). One place does it, `watched` in
 `apps/client/src/api.ts`, the typed API client: not for the account scene's own requests (log in, register, log
 out), not for a request sent with nobody signed in (the gate's first `GET /api/me`, which opens the form with no
-line), and not for a late answer to a request of an earlier sign-in. Every other failure keeps the screen's own
-handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
+line), and not for a late answer to a request of an earlier sign-in. Such a late answer reaches no screen either:
+Phaser reuses a scene's object, so the holding and the inventory ask through `SceneLife`
+(`apps/client/src/game/sceneLife.ts`), which hands an answer only to the opening of the screen that asked; what
+comes back after that opening was stopped is dropped, also when the same screen is open again by then (#517).
+Every other failure keeps the screen's own handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
 to the form without the line and kept the account in the store); the gate's stays, for the signed-out start.
 
 ### Creation (M2 Task 9)
