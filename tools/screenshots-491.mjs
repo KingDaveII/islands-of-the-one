@@ -15,8 +15,9 @@
  * Each case gives `<name>.png` (the page) and `<name>-rows.png` (the panel alone). The page is 960 x 540 at 2 device
  * px per CSS px, so one UI px is 4 device px. Nothing is forced into a state: the results are each run's own, and the
  * script fails when a run ends another way than its case says, when its record does not replay to its hash, when the
- * drawn rows do not add up, when the minus or the rule is there without STOLEN (or missing with it), or when the page
- * throws.
+ * drawn rows do not add up, when the minus or the rule is there without STOLEN (or missing with it), when the KEPT
+ * row's name is not "SPARKGLASS KEPT" on a clear or "SPARKGLASS KEPT (<the run's death rule>%)" on a death (#505;
+ * `docs/screenshots/505` is this script's shots after that change), or when the page throws.
  *
  * Needs the dev stack (`pnpm dev`: the encounter picker is on there; no account, no database).
  *
@@ -85,7 +86,9 @@ try {
     const end = await page.evaluate(() => {
       const s = window.__iot.scene().session.state;
       const hash = window.__iot.hash();
-      return { status: s.status, tick: s.tick, hash, replay: window.__iot.replayHash(window.__iot.record()) };
+      // The death rule the run ended with, in permille (the KEPT row's percentage, #505): read here, while the run's scene is up.
+      const keptOnDeath = window.__iot.scene().session.run.params.run.keptOnDeath;
+      return { status: s.status, tick: s.tick, hash, replay: window.__iot.replayHash(window.__iot.record()), keptOnDeath };
     });
     if (end.hash !== end.replay) throw new Error(`the record replays to ${end.replay}, the run is at ${end.hash}`);
     if (end.status !== c.ends) throw new Error(`the run ended ${end.status}, not ${c.ends}`);
@@ -113,16 +116,20 @@ try {
         rows: texts.filter((o) => o.x === kept?.x).length,
       };
     });
+    // The KEPT row's name (#505): no percentage on a clear; on a death the run's own death rule, permille as percent.
+    const { keptOnDeath } = end;
+    const wantLabel = c.ends === 'cleared' ? 'SPARKGLASS KEPT' : `SPARKGLASS KEPT (${keptOnDeath / 10}%)`;
+    if (drawn.keptLabel !== wantLabel) throw new Error(`the KEPT row reads "${drawn.keptLabel}", not "${wantLabel}"`);
     const found = Number(drawn.found);
     const kept = Number(drawn.kept);
     if (drawn.found === null || drawn.kept === null) throw new Error(`a Sparkglass row is missing: ${JSON.stringify(drawn)}`);
     if (c.stolen) {
       if (drawn.stolen === null || !/^-[1-9]\d*$/.test(drawn.stolen)) throw new Error(`STOLEN reads "${drawn.stolen}", not a minus and an amount`);
       const carried = found + Number(drawn.stolen);
-      if (kept !== (c.ends === 'cleared' ? carried : Math.floor(carried / 2))) throw new Error(`the rows do not add up: ${JSON.stringify(drawn)}`);
+      if (kept !== (c.ends === 'cleared' ? carried : Math.floor((carried * keptOnDeath) / 1000))) throw new Error(`the rows do not add up: ${JSON.stringify(drawn)}`);
     } else {
       if (drawn.stolen !== null) throw new Error(`a STOLEN row in a run where nothing was taken: ${JSON.stringify(drawn)}`);
-      if (kept !== (c.ends === 'cleared' ? found : Math.floor(found / 2))) throw new Error(`the rows do not add up: ${JSON.stringify(drawn)}`);
+      if (kept !== (c.ends === 'cleared' ? found : Math.floor((found * keptOnDeath) / 1000))) throw new Error(`the rows do not add up: ${JSON.stringify(drawn)}`);
       if (!(found > 0)) throw new Error('nothing was found: the shot would show two zeros');
     }
     console.log(`  ${drawn.title}: FOUND ${drawn.found}, STOLEN ${drawn.stolen ?? '(no row)'}, ${drawn.keptLabel.slice(11)} ${drawn.kept}`);
