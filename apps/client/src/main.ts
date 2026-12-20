@@ -30,6 +30,7 @@ import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
 import { choose, encounterField, encounterPicker, startTuning } from './game/encounter.js';
 import { afterStart, isRefusal, serverRuns } from './game/serverRun.js';
+import { onSessionEnded } from './api.js';
 import type { PlaytestStart } from './game/session.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
@@ -161,6 +162,19 @@ function startGame(): void {
   };
   game.events.on(Phaser.Core.Events.POST_RENDER, () => {
     debug.update(activeGame(), game.loop.actualFps);
+  });
+
+  // A session that ended under the open page (api.ts `watched`; #488, #506): whatever screen asked, every scene
+  // that runs, is paused under another (the holding under its inventory) or sleeps is stopped, and with it its
+  // timers, its polls and the text typed into it and not sent; then the sign-in form, which shows the server's
+  // line. The portrait notice stays: it is over every screen.
+  onSessionEnded(() => {
+    for (const s of game.scene.getScenes(false)) {
+      const key = s.scene.key;
+      if (key === 'portrait') continue;
+      if (game.scene.isActive(key) || game.scene.isPaused(key) || game.scene.isSleeping(key)) game.scene.stop(key);
+    }
+    game.scene.start('account');
   });
 
   /** Hooks for headless playtests and debugging from the console. */

@@ -70,11 +70,15 @@ export class GateScene extends Phaser.Scene {
     this.failed = false;
     this.show('...');
     void api.me().then((res) => {
+      // Asked again with an account still known (the creation screen's `kindled-exists`) and answered
+      // `not-signed-in`: the API client has gone to the sign-in form with the line (`watched` in api.ts, #506).
+      if (!this.scene.isActive()) return;
       this.asking = false;
       if (res.ok) {
         accountStore.current = res.value;
         this.scene.start(sceneFor(res.value));
       } else if (res.error === 'not-signed-in') {
+        // The ordinary signed-out start of a page: the form, with no line.
         accountStore.current = null;
         this.scene.start('account');
       } else {

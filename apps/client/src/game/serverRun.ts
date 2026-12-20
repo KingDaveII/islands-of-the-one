@@ -77,7 +77,7 @@ export function logToSend(inputs: readonly number[]): { inputs: number[]; cut: b
  * line (the rack's `not-owned` / `not-taken`, the encounter picker being off, the rate limit, a session that ended).
  * The run does not play. The start screen shows the line and stays, but for one refusal: `signIn` says the session
  * ended under the open page (`not-signed-in`), and the client then goes to the sign-in form with the line on it
- * (#488, `afterStart`). `rack` says the rack refused the weapon, so the screen reads the rack again and the next
+ * (#488, `afterStart`; the going is the API client's, for every screen's request: `watched` in api.ts, #506). `rack` says the rack refused the weapon, so the screen reads the rack again and the next
  * START RUN takes the weapon taken. `encounter` says the refusal was of the encounter the start named
  * (`pickerStale`): the ENCOUNTER row then goes (the picker is off) or goes back to the default (the server does not
  * know the name), and never shows the refusal itself (#457).
@@ -137,7 +137,9 @@ export type AfterStart = { to: 'game'; run: RunToPlay } | { to: 'start'; refusal
  * #351, #457, #488), the one place that says so. A refusal plays no run. "Not signed in." (the session ended under
  * the open page) goes to the sign-in form with that line on it, as LOG OUT would: signing in again is what the
  * player can change, and the start screen's name and LOG OUT would claim a session that has ended. It is the one
- * refusal that leaves the start screen; every other keeps the player on it with the server's line. Otherwise the
+ * refusal that leaves the start screen; every other keeps the player on it with the server's line. The start screen
+ * does nothing for `account`: the API client has already forgotten the account and gone there (`watched` in
+ * api.ts, #506, the one place for every screen). Otherwise the
  * run to play: the server's; one played on its own with the reason it is not counted (the server never answered);
  * or, signed out from the start (`null` in), one on its own with nothing to say.
  */
