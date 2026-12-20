@@ -238,9 +238,12 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       (its pickups, a Take, its end). A screen the player has not touched does not wait for a press: the holding's
       next heartbeat is such a request. The screen that asked does not show the line itself: it is stopped before
       it sees the answer.
-    - **What the going does** (`onSessionEnded`, set in `main.ts`): every scene that runs, is paused under another
-      (the holding under its inventory) or sleeps is stopped, the toast strip with them, and the account scene
-      started; only the portrait notice stays. Stopping a scene stops its timers and polls (the holding's
+    - **What the going does** (`onSessionEnded`, set in `main.ts`; `leaveForAccount` in
+      `game/sessionEndScenes.ts`): every scene that is up is stopped, the toast strip with them, and the account
+      scene started; only the portrait notice stays. Up is anything from started to asleep: running, paused under
+      another (the holding under its inventory), asleep, and still loading or creating (a scene in its `preload`
+      on its first opening, which would otherwise finish and run beside the form). A run in play is stopped like
+      any other screen. Stopping a scene stops its timers and polls (the holding's
       heartbeat) and removes its form: text typed and not sent (a Name on the creation screen or the Name screen,
       a plot sentence being picked) is dropped, as with LOG OUT. Nothing of the server's is lost: a request
       answered `not-signed-in` was never applied.
@@ -249,14 +252,20 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       request remembers the sign-in it was sent under (a count that moves whenever `accountStore.current` is set),
       and a `not-signed-in` answer to a request of an earlier sign-in is ignored, so one that arrives after LOG
       OUT, or after the form has already opened, or after the player has signed in again does not sign anyone out
-      and does not open the form a second time. Two requests of one screen answered together (the heartbeat's
+      and does not open the form a second time. LOG OUT counts from the moment it is sent: `api.logout` empties
+      `accountStore.current` before its request leaves, so a request still on its way that the server answers
+      `not-signed-in` before it answers the log-out opens no form and leaves no line, whatever the log-out's own
+      answer is. Two requests of one screen answered together (the heartbeat's
       holding and inventory) open the form once.
     - **Every other failure keeps the screen's own handling** (`unreachable`, `pack-full`, a station's refusal and
       the rest): the panel's line, the toast, the inventory's header line.
-    - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, the
-      exemptions, the other codes) and `serverRun.test.ts`, on the server in `runs.test.ts`; in a browser against
+    - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, LOG OUT
+      answered after a request on its way, the exemptions, the other codes), `game/sessionEndScenes.test.ts`
+      (which scenes are stopped, a run among them, with a scene manager stood in: Phaser's own is not run by
+      `pnpm check`) and `serverRun.test.ts`, on the server in `runs.test.ts`; in a browser against
       a real server by `tools/screenshots-506.mjs` (the untouched holding, a station action, the inventory's load,
-      a move over the paused holding, a slot, the creation screen; `docs/screenshots/506/`) and
+      a move over the paused holding, a slot, a run whose session ends while it plays, the creation screen;
+      `docs/screenshots/506/`) and
       `tools/screenshots-488.mjs` (START RUN; `docs/screenshots/488/`).
 
 ## 6. Touch

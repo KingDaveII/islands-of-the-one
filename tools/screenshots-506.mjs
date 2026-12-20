@@ -4,8 +4,9 @@
  * (GAME DESIGN, "A start the server refuses": one rule for every screen), checked end to end against a real server
  * and shot for David. Each case signs in, opens a screen, ends the session behind the client's back (a plain
  * `POST /api/logout`, as a log-out in another tab), makes that screen's request and checks: the first `401` is the
- * request named, only the account scene runs afterwards (nothing active, paused or sleeping beside it but the
- * portrait notice), the form reads "Not signed in." once with empty fields, and the server knows no session.
+ * request named, only the account scene is up afterwards (nothing starting, loading, creating, running, paused or
+ * asleep beside it but the portrait notice: `window.__iot.scenesUp()`, the same test the client stops scenes by),
+ * the form reads "Not signed in." once with empty fields, and the server knows no session.
  *
  * - **The holding, untouched** (the shots): nothing is pressed; the holding's own heartbeat (`heartbeatMs`, 30 s)
  *   is the next request. `holding-signed-in.png` before the session ends, `holding-session-ended.png` after it
@@ -15,6 +16,9 @@
  *   stays, still signed in.
  * - **A station action** (Work), **the inventory's load** (from the start screen), **a move** (the inventory over
  *   the paused holding: both are stopped, and the toast strip) and **a slot**.
+ * - **A run**: started signed in (seed 506, the autopilot playing at 5x), the session ended while it plays; the
+ *   run's next request is its end (`POST /api/run/end`, sent when the run is over), and the form opens alone: no
+ *   results screen beside it.
  * - **Typed text is dropped**: an account without a Kindled, a Name typed on the creation screen, CONFIRM after the
  *   session ended; the form opens with its own two empty fields and the creation screen's input is gone.
  *
@@ -78,14 +82,13 @@ const waitFor = (fn, what, arg, timeout = 30000) =>
 const post = (url, body) =>
   page.evaluate(async ({ url, body }) => (await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).status, { url, body });
 
-/** What is on screen: every scene that runs, is paused or sleeps; the form's line and fields; the server's word on who asks. */
+/** What is on screen: every scene that is up (loading and creating too); the form's line and fields; the server's word on who asks. */
 const state = () =>
   page.evaluate(async () => {
     const scenes = window.__iot.game.scene;
     const account = scenes.getScene('account');
-    const keys = scenes.getScenes(false).map((s) => s.scene.key).filter((key) => key !== 'portrait');
     return {
-      running: keys.filter((key) => scenes.isActive(key) || scenes.isPaused(key) || scenes.isSleeping(key)),
+      running: window.__iot.scenesUp().filter((key) => key !== 'portrait'),
       notice: account.notice,
       shown: account.error?.text ?? null,
       inputs: [...document.querySelectorAll('form input')].map((i) => i.value),
@@ -213,6 +216,17 @@ try {
   await endSession();
   await page.evaluate(() => window.__iot.game.scene.getScene('inventory').assign(0, 'ration'));
   await expectSignInForm('a slot', ['/api/inventory/slot']);
+  await signIn(who);
+
+  // A run: the session ends while it plays; its end is its next request.
+  await page.evaluate(() => window.__iot.startRun(506, 'hookblade', undefined, undefined, { autopilot: {}, speed: 5 }));
+  await waitFor(() => window.__iot.scene()?.session?.state.status === 'playing', 'the run in play');
+  s = await state();
+  if (s.running.join() !== 'game') throw new Error(`the run in play: ${s.running.join()}`);
+  await endSession();
+  const inPlay = await page.evaluate(() => window.__iot.scene()?.session?.state.status ?? null);
+  if (inPlay !== 'playing') throw new Error(`the run was over before its session ended: ${inPlay}`);
+  await expectSignInForm('a run (its end)', ['/api/run/end'], 180000);
 
   // Typed text not yet sent is dropped: a Name on the creation screen.
   console.log('a Name typed and not sent:');

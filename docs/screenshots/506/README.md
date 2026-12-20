@@ -14,8 +14,10 @@ The first two are the same picture on purpose: until a request is answered, noth
 
 The script checks more than it shoots, and fails unless each holds: signing in from that form lands on the start
 screen and LOG OUT then opens the form with no line; a Work the server refuses for another reason keeps the holding;
-a station's Work, the inventory's load, a move in the inventory over the paused holding, a slot and the creation
-screen's CONFIRM (with a Name typed) each lead to the same form, with only the account scene left running.
+a station's Work, the inventory's load, a move in the inventory over the paused holding, a slot, a run whose session
+ended while it played (its end is its next request) and the creation screen's CONFIRM (with a Name typed) each lead
+to the same form, with only the account scene left up (nothing running, paused, asleep, loading or creating beside
+it). The three shots are from the script's first run and were not made again when the run's case was added.
 
     pnpm dev   # in another shell, with DATABASE_URL set
     node tools/screenshots-506.mjs docs/screenshots/506
