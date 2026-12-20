@@ -329,8 +329,10 @@ export class StartScene extends Phaser.Scene {
   logOut(): void {
     if (this.loggingOut) return;
     this.loggingOut = true;
+    // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
     void api.logout().then(() => {
-      accountStore.current = null;
+      // Stopped meanwhile (another screen was opened): nothing to leave.
+      if (!this.scene.isActive()) return;
       this.scene.start('account');
     });
   }

@@ -150,11 +150,16 @@ describe('a session that ended under an open page: every screen leads to the sig
     const who = { username: 'mira', password: 'correct horse' };
     expect(await api.login(who)).toMatchObject({ error: 'not-signed-in' });
     expect(await api.register(who)).toMatchObject({ error: 'not-signed-in' });
-    expect(await api.logout()).toMatchObject({ error: 'not-signed-in' });
     expectStillSignedIn();
+    // A log-out answered not-signed-in (the session was gone already) is a log-out all the same: no line.
+    expect(await api.logout()).toMatchObject({ error: 'not-signed-in' });
+    expect(accountStore.current).toBeNull();
+    expect(toAccount).toBe(0);
+    expect(accountStore.notice).toBeNull();
+    accountStore.current = ME;
     // LOG OUT, as the start screen does it: the form opens with no line.
     await serverSays(() => new Response(null, { status: 204 })).logout();
-    accountStore.current = null;
+    expect(accountStore.current).toBeNull();
     expect(takeAccountNotice()).toBeNull();
     expect(toAccount).toBe(0);
   });
@@ -189,11 +194,48 @@ describe('a session that ended under an open page: every screen leads to the sig
     expectSignInForm();
   });
 
+  it('LOG OUT counts from when it is sent: a request on its way answered not-signed-in before the log-out is answered opens no form and leaves no line', async () => {
+    const { api, give } = held();
+    // The holding's heartbeat is on its way when the player presses LOG OUT.
+    const heartbeat = api.holding();
+    const stock = api.inventory();
+    const out = api.logout();
+    // Nobody is signed in from the moment the log-out leaves, before any answer.
+    expect(accountStore.current).toBeNull();
+    // The server ends the session, then answers the heartbeat first: not-signed-in. It is no news.
+    give[0]?.(notSignedIn());
+    expect(await heartbeat).toMatchObject({ ok: false, error: 'not-signed-in' });
+    expect(toAccount).toBe(0);
+    expect(accountStore.notice).toBeNull();
+    // Then the log-out's own answer, and the other request's after it.
+    give[2]?.(new Response(null, { status: 204 }));
+    expect(await out).toEqual({ ok: true, value: undefined });
+    give[1]?.(notSignedIn());
+    await stock;
+    expect(accountStore.current).toBeNull();
+    expect(toAccount).toBe(0);
+    expect(takeAccountNotice()).toBeNull();
+  });
+
+  it('a log-out the server never answers is a log-out all the same: a late not-signed-in leaves no line', async () => {
+    const { api, give } = held();
+    const slow = api.inventory();
+    const out = api.logout();
+    give[0]?.(notSignedIn());
+    await slow;
+    give[1]?.(new Response('<html>', { status: 502 }));
+    expect(await out).toMatchObject({ ok: false, error: 'unreachable' });
+    expect(accountStore.current).toBeNull();
+    expect(toAccount).toBe(0);
+    expect(takeAccountNotice()).toBeNull();
+  });
+
   it('a late answer after LOG OUT leaves the form without a line, also with the same account signed in again', async () => {
     const { api, give } = held();
     const slow = api.inventory();
-    // LOG OUT: the form opens with no line.
-    accountStore.current = null;
+    // LOG OUT, sent and answered: the form opens with no line.
+    void api.logout();
+    give[1]?.(new Response(null, { status: 204 }));
     give[0]?.(notSignedIn());
     await slow;
     expect(toAccount).toBe(0);
@@ -203,7 +245,7 @@ describe('a session that ended under an open page: every screen leads to the sig
     const older = api.inventory();
     accountStore.current = null;
     accountStore.current = ME;
-    give[1]?.(notSignedIn());
+    give[2]?.(notSignedIn());
     await older;
     expectStillSignedIn();
   });

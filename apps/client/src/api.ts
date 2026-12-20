@@ -158,7 +158,13 @@ export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)):
     me: () => ask(ApiRoute.Me, 'GET', undefined, isMeResponse),
     register: (body) => request(fetchFn, ApiRoute.Register, 'POST', body, isMeResponse),
     login: (body) => request(fetchFn, ApiRoute.Login, 'POST', body, isMeResponse),
-    logout: () => request<undefined>(fetchFn, ApiRoute.Logout, 'POST', {}, null),
+    logout: () => {
+      // The log-out counts from the moment it is sent, not from its answer: nobody is signed in any more, so a
+      // request still on its way that is answered `not-signed-in` first is no news (`watched`), and the form opens
+      // with no line. Whatever the server answers, the screen that asked goes to the form.
+      accountStore.current = null;
+      return request<undefined>(fetchFn, ApiRoute.Logout, 'POST', {}, null);
+    },
     createKindled: async (body) => {
       const res = await ask(ApiRoute.Kindled, 'POST', body, isKindledResponse);
       return res.ok ? { ok: true, value: res.value.kindled } : res;
@@ -170,7 +176,7 @@ export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)):
     holdingWork: (body) => ask(ApiRoute.HoldingWork, 'POST', body, isHoldingResponse),
     holdingStop: () => ask(ApiRoute.HoldingStop, 'POST', {}, isHoldingResponse),
     holdingTake: (body) => ask(ApiRoute.HoldingTake, 'POST', body, isHoldingResponse),
-    awaySeen: (body) => ask<undefined>( ApiRoute.HoldingAwaySeen, 'POST', body, null),
+    awaySeen: (body) => ask<undefined>(ApiRoute.HoldingAwaySeen, 'POST', body, null),
     writName: (body) => ask(ApiRoute.WritName, 'POST', body, isHoldingResponse),
     writFeed: (body) => ask(ApiRoute.WritFeed, 'POST', body, isHoldingResponse),
     keshSliver: () => ask(ApiRoute.KeshSliver, 'POST', {}, isHoldingResponse),
@@ -245,8 +251,9 @@ export function onSessionEnded(go: (() => void) | null): void {
  * `not-signed-in` (the code decides, not the words) forgets the account, leaves the server's line for the account
  * screen and goes there, as LOG OUT would; the screen that asked is stopped before it sees the answer. Not a
  * request sent with nobody signed in (the page's first `me()`, a signed-out run: that answer is no news), and not
- * the answer to a request of an earlier sign-in: it arrives after a log-out, or after the session's end was
- * already acted on, perhaps with the player signed in again, and says nothing about the sign-in there is now.
+ * the answer to a request of an earlier sign-in: it arrives after a log-out was sent (`logout` forgets the account
+ * as it leaves, before its own answer), or after the session's end was already acted on, perhaps with the player
+ * signed in again, and says nothing about the sign-in there is now.
  */
 function watched<T>(send: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
   const sent = signedIn === null ? null : signIn;
