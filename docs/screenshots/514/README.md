@@ -26,6 +26,9 @@ record replaying to the same, before and after (the change is drawing only).
 
 - **after**: the tree at the commits of #514's dev half: `chain.spacing` 7, the cell's length, so the lengths lie
   end to end; one more length laid with its far end on the hook; no straight amber line under the taut cord.
+  The `after-taut-*` pictures were made again after ART's recolour of `chain_link_taut` (commit 5fbe837: the taut
+  cell itself in `spark-amber` with `spark-ember` twist pixels), on a freshly started dev server; the same run,
+  ticks and hash. The `after-fly-*` pictures are from before that commit: the flying cell did not change.
 
       node tools/screenshots-514.mjs docs/screenshots/514 "" after-
 
@@ -41,7 +44,8 @@ record replaying to the same, before and after (the change is drawing only).
 What they show: after, the line is unbroken from the hand to the hook in all four. On a line off the axes each
 length is turned to the line and set on a whole world px, so the cord steps sideways by a px every few lengths and
 shows a small notch where two lengths meet (the zooms); at the page's size it reads as a thin, slightly knotted
-cord. The game draws the line straight at every moment: there is no slack or curved line to show.
+cord. Flying, the cord is steel; set, it is amber in the sheet's own colours (the engine tints nothing on an
+untinted sheet). The game draws the line straight at every moment: there is no slack or curved line to show.
 
 ## ART's rulings (second half)
 
