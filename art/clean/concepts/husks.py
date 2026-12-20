@@ -556,7 +556,7 @@ def panel_c(kind, spec, player):
                 "follows 300 ms then locks; 14 damage. Burst, once, if the shell (34) is unbroken at 14 s: a ring of "
                 "60 px (120 world px) round it, pink, filling for 1,200 ms; 20 damage, then the core is open for "
                 "900 ms. The 14 s clock ring (at 12.2 s here, over the sprite): "
-                "28 px out from a point 22 px above its feet (56 world px across, under half the Burst's 240), 14 "
+                "28 px out from a point 22 px above its feet (56 world px across, under a quarter of the Burst's 240), 14 "
                 "one-second slots filling clockwise from 12 o'clock in spark-ember, the last 3 slots 4 px thick and "
                 "filling in spark-amber, unfilled slots hollow-below. Never pink, never white, never the dodge glow.")
         return img, s, note
@@ -574,7 +574,8 @@ def panel_c(kind, spec, player):
         put(img, sprite(rind_stranded), 380, 250, s)
         note = ("Lash: a straight line of 56 px (112 world px) from the crack, 450 ms, pink (dark-pink edge, dither "
                 "filling), follows 280 ms then locks; 10 damage. It is 10 px (20 world px) wide, as ruled in #513 "
-                "(after the Seraph's beam and the Eagle's line). The dashed circle is the 24 px a hook must pull it out of (the circle is mine, a concept "
+                "after the Ophan's beam (ophan.beam.widthPx 10) and the Cherub's Eagle line (cherub.eagle.widthPx 10), "
+                "both proposed in game-design.md's Choir tuning block. The dashed circle is the 24 px a hook must pull it out of (the circle is mine, a concept "
                 "aid, not a decal). Below: submerged (the ripple at the crack, nothing to hit) and stranded, out of "
                 "its crack, lying flat on the floor, it Lashes every 1,800 ms until it dies. Whole length: about "
                 "three people (Lore 18.7), not ruled here.")
@@ -592,7 +593,7 @@ def panel_c(kind, spec, player):
                 "pink (dark-pink edge, dither filling; it does not track, so it never turns), 120 ms active, 10 "
                 "damage. The sprite here is the awake one (no stand-down mark); the pink body is the third state in "
                 "B. Dodging means leaving the ring or passing through it at the right moment. Broken, it drops 4 "
-                "slivers of wild glass (right). The 24 px size is David's (#424); its height is not ruled here.")
+                "slivers of wild glass (right). The 24 px size is David's (#424).")
         return img, s, note
 
 

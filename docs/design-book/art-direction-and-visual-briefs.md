@@ -292,7 +292,7 @@ Concept pictures (script-drawn for understanding, not shippable sheets; `art/cle
 
 ![Concept picture (script-drawn, not a shippable sheet): the Fire-Husk beside the Kindled, shrinking in three stages to a bare core, and the Scorch cleave (90 degrees, 40 px) with the Burst ring (60 px), both pink, and the 14 s clock ring (readability §2b) at 0.5, 7.5 and 12.2 s; the height (44 px shrinking to 30) is David's (#424).](media/husks-fire-husk.png)
 
-![Concept picture (script-drawn, not a shippable sheet): the Glowing Shell beside the Kindled, asleep with the stand-down mark, awake without it, and the Flare (a 40 px ring on itself, 800 ms, pink) with the 4 slivers it drops broken; the 24 px size is David's (#424), its height is not ruled.](media/husks-glowing-shell.png)
+![Concept picture (script-drawn, not a shippable sheet): the Glowing Shell beside the Kindled, asleep with the stand-down mark, awake without it, and the Flare (a 40 px ring on itself, 800 ms, pink) with the 4 slivers it drops broken; the 24 px size is David's (#424).](media/husks-glowing-shell.png)
 
 ![Concept picture (script-drawn, not a shippable sheet): the Rind-Eel as a flat, unjointed ribbon of mottled rind: submerged (a ripple at its crack), surfaced, winding up in pink, stranded out of its crack, and its Lash (a 56 px line, 10 px wide, pink) with the 24 px circle a hook must pull it out of; its height above the floor and its length are not ruled.](media/husks-rind-eel.png)
 

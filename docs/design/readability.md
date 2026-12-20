@@ -237,7 +237,7 @@ An enemy with `hostile: false` (`setHostile`, EF-5: a kneeling Scratcher, a deli
 
 **Forbidden**
 
-- Any reserved signal colour on the mark or the enemy (`signal-hit` white, telegraph pink and its dark shade, `spark-glow`), and `spark-amber` (it means a Sparkglass pickup, a ready slot or a taut cord; a pickup that is not Sparkglass carries none, section 2f).
+- Any reserved signal colour on the mark or the enemy (`signal-hit` white, telegraph pink and its dark shade, `spark-glow`), and `spark-amber` (it means a Sparkglass pickup, a ready slot or a taut cord, and, on a hostile Fire-Husk only, the last three slots of its clock ring in section 2b: a thick `hollow-deep`-outlined ring round the enemy on the overhead layer, which no pickup, slot or cord resembles, and a mark on a non-hostile enemy never uses it; a pickup that is not Sparkglass carries none, section 2f).
 - A tint, desaturation or alpha on the sprite (it blends off-palette, and a see-through enemy reads as dying or spawning), a recoloured outline, or a text label such as "CALM" or "FRIENDLY" (a word over a pale body fails the 4.5:1 rule and says too much; a surrender line is the family's own speech bubble, not this mark).
 - A ring or dashed circle (the Draw ring and Chorister's chant own them) and any colour that reads as a friend on the party's side: the mark is not `hollow-light`, the player's and the weapon's colour.
 
