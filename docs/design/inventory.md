@@ -568,6 +568,24 @@ wins) and one ref sent many times at once. It needs
 `TEST_DATABASE_URL`, a throwaway database whose name contains `test` (it is wiped): CI's `check` job
 has a Postgres service for it and fails without it; `scripts/cloud-setup.sh` creates `game_test` for
 Claude Code on the web; elsewhere the suite only runs when the variable is set.
+
+**The overfilled store stack has no browser check, and needs none (#483, closed in #511).** The rule ("taking from a
+stack over its limit always goes") is one comparison in `apply`, and the test above holds it there, both as a bare
+change and as the move the inventory screen sends (`moveItems`). The browser adds nothing to judge: the client never
+compares a count with a limit (`canMove` only knows which places a move may join), so a click on an overfilled stack
+sends the same `POST /api/inventory/move` as on any other. What a browser run would show beyond the test is only that
+the screen draws a count above the limit, which is the same drawing as any count. A stack does get over its limit in
+real play, but only through the two `overfillStore` callers, and neither is near: a run's settle sending found
+Rations past a store already holding 999 (at 5 found a tide, 200 tides of never eating one), and a Ground-changing
+rename refunding its pieces into a store already holding 9,999 of a material. If a later change gives the client a
+limit of its own to judge, or shows a stack over its limit differently, that change brings the browser check, and it
+can be made with what exists: `inv:grant <user> ration 999` into the store and 20 slots of anything into the pack
+(`inv:grant` itself refuses to go past a limit, so it cannot overfill), one real run that the autopilot clears with
+a chest's Rations found (a death credits none; `tools/screenshots-366.mjs` shows how a script plays to a chest), so
+the settle sends them to the store, 1,000 or more; then free a pack slot and click the Ration stack in the store on
+the inventory screen: the move must go and the store must still read over 999. It needs the dev stack on a database
+the CLI reaches.
+
 `apps/client/src/game/inventoryView.test.ts` covers the screen's layout logic: the pack slots from an
 inventory answer, the tab filters, the header, the tooltip lines, the grid navigation, the consumable slots and SORT
 (the order in both panes and per tab, independent of the answer's order, its memory, its key and button clear of the
