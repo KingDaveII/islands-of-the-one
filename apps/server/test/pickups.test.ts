@@ -16,12 +16,12 @@ import {
   type InventoryResponse,
   type PickupTakeResponse,
 } from '@iot/shared';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { InjectOptions, LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../src/app.js';
 import { createDb, type DbHandle } from '../src/db/client.js';
-import { accounts, kindled, pickupClaims, pickupPools } from '../src/db/schema.js';
+import { accounts, kindled, pickupClaims, pickupPoolClaims, pickupPools } from '../src/db/schema.js';
 import { createInventory, type Inventory, type LedgerEntry } from '../src/inventory/index.js';
 import { createPickups, pickupPoolRef, pickupRef, placedIn, poolLimit, roomsPlayed } from '../src/pickups/pickups.js';
 
@@ -143,8 +143,13 @@ async function goneFor(cookie: string): Promise<string[]> {
 const countIn = (list: InventoryResponse['pack'], itemId: string): number => list.find((e) => e.itemId === itemId)?.quantity ?? 0;
 const pickupRows = async (kindledId: string): Promise<LedgerEntry[]> => (await inv.ledger(kindledId)).filter((e) => e.reason === InventoryReason.Pickup);
 const claimsOf = (kindledId: string) => handle.db.select().from(pickupClaims).where(eq(pickupClaims.kindledId, kindledId));
-const poolOf = async (pickupId: string): Promise<number> =>
-  (await handle.db.select().from(pickupPools).where(eq(pickupPools.pickupId, pickupId)))[0]?.taken ?? 0;
+const poolOf = async (pickupId: string, world: string = CURRENT_TELLING): Promise<number> =>
+  (await handle.db.select().from(pickupPools).where(and(eq(pickupPools.pickupId, pickupId), eq(pickupPools.world, world))))[0]?.taken ?? 0;
+/** A Kindled's shares of counted pickups (`pickup_pool_claims`), in every world. */
+const sharesOf = (kindledId: string) => handle.db.select().from(pickupPoolClaims).where(eq(pickupPoolClaims.kindledId, kindledId));
+/** Every share of one counted pickup taken in one world. */
+const sharesIn = (pickupId: string, world: string) =>
+  handle.db.select().from(pickupPoolClaims).where(and(eq(pickupPoolClaims.pickupId, pickupId), eq(pickupPoolClaims.world, world)));
 /** Fill every slot of the pack with twisted logs. */
 async function fillPack(kindledId: string): Promise<void> {
   const full = PACK_SLOTS * (slotSizeOf('material') ?? 0);
@@ -327,8 +332,12 @@ describe('the counted claims', () => {
     }
     expect(await pickupRows(b.kindledId)).toEqual([]);
     expect(await poolOf('lone-sliver')).toBe(1);
-    // A counted pickup writes no per-Kindled claim.
+    // The taker's share is kept in the counted claims' own table (#455), not in pickup_claims; the other holds none.
     expect(await claimsOf(a.kindledId)).toEqual([]);
+    const shares = await sharesOf(a.kindledId);
+    expect(shares).toMatchObject([{ pickupId: 'lone-sliver', world: CURRENT_TELLING }]);
+    expect(shares[0]?.takenAt.getTime()).toBe(NOW.getTime());
+    expect(await sharesOf(b.kindledId)).toEqual([]);
   });
 
   it('shared-pool: a refused grant gives its take back; the pool gives its takes and then is gone for everyone', async () => {
@@ -339,9 +348,19 @@ describe('the counted claims', () => {
     await fillPack(c.kindledId);
     expect((await take(c.cookie, 'stone-heap')).json()).toEqual({ error: 'pack-full', message: 'Your pack is full.' });
     expect(await poolOf('stone-heap')).toBe(0);
+    expect(await sharesOf(c.kindledId)).toEqual([]);
+    expect(await pickupRows(c.kindledId)).toEqual([]);
 
-    expect(await taken(a.cookie, 'stone-heap')).toMatchObject({ itemId: 'black-stone', quantity: 3, gone: false });
+    // Taken, it is gone for its taker (one share each, #455) and stands for the others while takes are left.
+    expect(await taken(a.cookie, 'stone-heap')).toMatchObject({ itemId: 'black-stone', quantity: 3, gone: true });
+    expect(await goneFor(a.cookie)).toContain('stone-heap');
     expect(await goneFor(b.cookie)).not.toContain('stone-heap');
+    // A second press by the taker, with a take left in the pool: refused, and the pool keeps it.
+    const again = await take(a.cookie, 'stone-heap');
+    expect(again.statusCode).toBe(409);
+    expect(again.json()).toMatchObject({ error: 'already-taken' });
+    expect(await poolOf('stone-heap')).toBe(1);
+    expect(await pickupRows(a.kindledId)).toHaveLength(1);
     expect(await taken(b.cookie, 'stone-heap')).toMatchObject({ quantity: 3, gone: true });
     expect(await poolOf('stone-heap')).toBe(2);
     for (const cookie of [a.cookie, b.cookie, c.cookie]) {
@@ -353,27 +372,33 @@ describe('the counted claims', () => {
     expect((await pickupRows(b.kindledId))[0]).toMatchObject({ ref: pickupPoolRef('stone-heap', CURRENT_TELLING, 2) });
   });
 
-  it("is refused while the pack holds all it may of the item (stack-limit, LORE's pack-full line), gives the take back, and goes once the first is stored (#456)", async () => {
+  it("is refused while the pack holds all it may of the item (stack-limit, LORE's pack-full line), keeps no share and no take, and goes once the first is stored (#456)", async () => {
     const { cookie, kindledId } = await player();
-    expect(await taken(cookie, 'whole-husk')).toMatchObject({ itemId: 'glowing-shell', quantity: 1, gone: false });
+    // One Shell carried already, from somewhere else.
+    expect((await inv.apply([{ kindledId, itemId: 'glowing-shell', place: 'pack', delta: 1 }], InventoryReason.Admin)).ok).toBe(true);
     const refused = await take(cookie, 'whole-husk');
     expect(refused.statusCode).toBe(409);
     expect(refused.json()).toEqual({ error: 'stack-limit', message: 'Your pack is full.' });
-    // Nothing written: one Shell, one ledger row, and the pool's second take given back.
+    // Nothing written: one Shell, no ledger row, no share, and the pool's take given back.
     expect(countIn((await inventoryOf(cookie)).pack, 'glowing-shell')).toBe(1);
-    expect(await pickupRows(kindledId)).toHaveLength(1);
-    expect(await poolOf('whole-husk')).toBe(1);
+    expect(await pickupRows(kindledId)).toEqual([]);
+    expect(await sharesOf(kindledId)).toEqual([]);
+    expect(await poolOf('whole-husk')).toBe(0);
     expect(await goneFor(cookie)).not.toContain('whole-husk');
 
-    // The first one put in the store, the same press takes the next.
+    // The one carried put in the store, the same press takes the Kindled's share.
     const stored = await call(ApiRoute.InventoryMove, cookie, { body: { itemId: 'glowing-shell', from: 'pack', to: 'store', quantity: 1 } });
     expect(stored.statusCode).toBe(200);
-    expect(await taken(cookie, 'whole-husk')).toMatchObject({ itemId: 'glowing-shell', quantity: 1 });
-    expect(await poolOf('whole-husk')).toBe(2);
+    expect(await taken(cookie, 'whole-husk')).toMatchObject({ itemId: 'glowing-shell', quantity: 1, gone: true });
+    expect(await poolOf('whole-husk')).toBe(1);
+    expect(await sharesOf(kindledId)).toMatchObject([{ pickupId: 'whole-husk' }]);
     // And it cannot be carried back beside it: the move is refused the same way.
     const back = await call(ApiRoute.InventoryMove, cookie, { body: { itemId: 'glowing-shell', from: 'store', to: 'pack', quantity: 1 } });
     expect(back.statusCode).toBe(409);
     expect(back.json()).toEqual({ error: 'stack-limit', message: 'Pack: Glowing Shell full (1).' });
+    // A share is one take (#455): a second press is refused as taken (the claim is read before the pack), with takes left.
+    expect((await take(cookie, 'whole-husk')).json()).toMatchObject({ error: 'already-taken' });
+    expect(await poolOf('whole-husk')).toBe(1);
   });
 
   it('counts per world: another world has the thing still', async () => {
@@ -383,6 +408,130 @@ describe('the counted claims', () => {
     const result = await elsewhere.take(a.kindledId, 'lone-sliver', NOW);
     expect(result).toMatchObject({ ok: true, value: { itemId: 'wild-sliver', gone: true } });
     expect(await elsewhere.take(a.kindledId, 'lone-sliver', NOW)).toMatchObject({ ok: false, error: 'already-taken' });
+    expect(await elsewhere.gone(a.kindledId)).toEqual({ gone: ['lone-sliver'] });
+    // The share is per world too: the same Kindled takes its own in a third.
+    const third = createPickups(handle.db, inv, { data: DATA, world: 'fixture-world-3' });
+    expect(await third.gone(a.kindledId)).toEqual({ gone: [] });
+    expect(await third.take(a.kindledId, 'lone-sliver', NOW)).toMatchObject({ ok: true, value: { gone: true } });
+    expect((await sharesOf(a.kindledId)).map((c) => c.world).sort()).toEqual(['fixture-world', 'fixture-world-3']);
+  });
+});
+
+/**
+ * One share per Kindled, per definition and world (#455; Game design -> "Claims and what the player sees"). Every
+ * press here is sent in the same turn, each in a transaction of its own, in a world of the test's own so its pool
+ * starts full. PGlite is one connection, so these transactions queue on it; pickups.postgres.test.ts sends the same
+ * presses over connections that truly race.
+ */
+describe('one share of a counted pickup per Kindled (#455)', () => {
+  const PRESSES = 30;
+  const inWorld = (world: string) => createPickups(handle.db, inv, { data: DATA, world });
+  const kindledIds = async (count: number): Promise<string[]> => {
+    const ids: string[] = [];
+    for (let i = 0; i < count; i++) ids.push((await player()).kindledId);
+    return ids;
+  };
+  type Answer = Awaited<ReturnType<ReturnType<typeof inWorld>['take']>>;
+  /** How many presses took; every other one must be the refusal of a spent claim. */
+  const tookOf = (answers: Answer[]): number => {
+    for (const a of answers) if (!a.ok) expect(a.error).toBe('already-taken');
+    return answers.filter((a) => a.ok).length;
+  };
+  /** The counter, the shares and the ledger of one counted pickup in one world say the same `count` takes, each Kindled once. */
+  async function agree(pickupId: string, world: string, ids: string[], count: number, itemId: string, quantity: number): Promise<void> {
+    expect(await poolOf(pickupId, world)).toBe(count);
+    const shares = await sharesIn(pickupId, world);
+    expect(shares).toHaveLength(count);
+    const refs: (string | null)[] = [];
+    for (const id of ids) {
+      const rows = (await pickupRows(id)).filter((e) => e.ref?.startsWith(`pickup:${pickupId}:${world}:`));
+      const held = countIn((await inv.view(id)).pack, itemId);
+      const share = shares.filter((c) => c.kindledId === id);
+      // A Kindled with a share has exactly one ledger row and one grant; one without has neither.
+      expect(share.length).toBeLessThanOrEqual(1);
+      expect(rows).toHaveLength(share.length);
+      expect(held).toBe(share.length * quantity);
+      for (const row of rows) expect(row).toMatchObject({ itemId, delta: quantity, reason: 'pickup' });
+      refs.push(...rows.map((e) => e.ref));
+    }
+    // Every take under its own number, 1 to the counter.
+    expect(refs.sort()).toEqual(Array.from({ length: count }, (_, i) => pickupPoolRef(pickupId, world, i + 1)));
+  }
+
+  it('a pool of 3, one Kindled pressing 30 times at once, takes one', async () => {
+    const world = 'race-one-kindled';
+    const pickups = inWorld(world);
+    const [id] = await kindledIds(1);
+    if (!id) throw new Error('no kindled');
+    const husk = DATA.definitions.find((d) => d.id === 'whole-husk');
+    expect(husk?.type === 'pickup' ? poolLimit(husk) : null).toBe(3);
+    const answers = await Promise.all(Array.from({ length: PRESSES }, () => pickups.take(id, 'whole-husk', NOW)));
+    expect(tookOf(answers)).toBe(1);
+    await agree('whole-husk', world, [id], 1, 'glowing-shell', 1);
+    // Two takes are left for the others, and the thing is gone for the one that took.
+    expect(await pickups.gone(id)).toEqual({ gone: ['whole-husk'] });
+    const [other] = await kindledIds(1);
+    if (!other) throw new Error('no kindled');
+    expect(await pickups.gone(other)).toEqual({ gone: [] });
+    // And 30 more, one after the other, take nothing.
+    for (let i = 0; i < PRESSES; i++) expect(await pickups.take(id, 'whole-husk', NOW)).toMatchObject({ ok: false, error: 'already-taken' });
+    await agree('whole-husk', world, [id], 1, 'glowing-shell', 1);
+  });
+
+  it('a pool of 3, six Kindled each pressing 5 times at once: exactly 3 take, each once, and the ledger and the counter agree', async () => {
+    const world = 'race-pool';
+    const pickups = inWorld(world);
+    const ids = await kindledIds(6);
+    const presses = ids.flatMap((id) => Array.from({ length: 5 }, () => id));
+    const answers = await Promise.all(presses.map((id) => pickups.take(id, 'whole-husk', NOW)));
+    expect(tookOf(answers)).toBe(3);
+    // No Kindled took twice.
+    const takers = presses.filter((_, i) => answers[i]?.ok);
+    expect(new Set(takers).size).toBe(3);
+    await agree('whole-husk', world, ids, 3, 'glowing-shell', 1);
+    for (const id of ids) expect(await pickups.gone(id)).toEqual({ gone: ['whole-husk'] });
+    // Empty: nobody takes more.
+    for (const id of ids) expect(await pickups.take(id, 'whole-husk', NOW)).toMatchObject({ ok: false, error: 'already-taken' });
+    await agree('whole-husk', world, ids, 3, 'glowing-shell', 1);
+  });
+
+  it('first-come, six Kindled each pressing 5 times at once: it goes to exactly one, once', async () => {
+    const world = 'race-first-come';
+    const pickups = inWorld(world);
+    const ids = await kindledIds(6);
+    const presses = ids.flatMap((id) => Array.from({ length: 5 }, () => id));
+    const answers = await Promise.all(presses.map((id) => pickups.take(id, 'lone-sliver', NOW)));
+    expect(tookOf(answers)).toBe(1);
+    await agree('lone-sliver', world, ids, 1, 'wild-sliver', 2);
+    for (const id of ids) expect(await pickups.gone(id)).toEqual({ gone: ['lone-sliver'] });
+  });
+
+  it('a refused grant (pack-full) leaves no share, no ledger row and no change of the counter, among presses that take', async () => {
+    const world = 'race-refused';
+    const pickups = inWorld(world);
+    const [full, a, b] = await kindledIds(3);
+    if (!full || !a || !b) throw new Error('no kindled');
+    await fillPack(full);
+    // Alone: the counter is not even made.
+    expect(await pickups.take(full, 'stone-heap', NOW)).toEqual({ ok: false, error: 'pack-full', message: 'Your pack is full.' });
+    expect(await pickups.take(full, 'lone-sliver', NOW)).toMatchObject({ ok: false, error: 'pack-full' });
+    expect(await poolOf('stone-heap', world)).toBe(0);
+    expect(await poolOf('lone-sliver', world)).toBe(0);
+    expect(await handle.db.select().from(pickupPools).where(eq(pickupPools.world, world))).toEqual([]);
+    expect(await sharesOf(full)).toEqual([]);
+    expect(await pickupRows(full)).toEqual([]);
+    // Among others pressing at once: the pool of 2 goes to the two whose packs took it, whatever the order.
+    const presses = [full, a, full, b, full, a, b, full];
+    const answers = await Promise.all(presses.map((id) => pickups.take(id, 'stone-heap', NOW)));
+    presses.forEach((id, i) => {
+      // The full pack is refused for itself while a take is left, and told it is gone once none is.
+      if (id === full) expect(['pack-full', 'already-taken']).toContain(answers[i]?.ok === false ? answers[i].error : 'took');
+    });
+    expect(answers.filter((r) => r.ok)).toHaveLength(2);
+    expect(await sharesOf(full)).toEqual([]);
+    expect(await pickupRows(full)).toEqual([]);
+    await agree('stone-heap', world, [full, a, b], 2, 'black-stone', 3);
+    expect(await pickups.gone(full)).toEqual({ gone: ['stone-heap'] });
   });
 });
 

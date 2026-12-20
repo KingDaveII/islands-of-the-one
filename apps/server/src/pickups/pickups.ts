@@ -15,7 +15,7 @@ import {
 import { encounterOf } from '@iot/sim';
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { Database, Transaction } from '../db/client.js';
-import { kindled, pickupClaims, pickupPools, runs } from '../db/schema.js';
+import { kindled, pickupClaims, pickupPoolClaims, pickupPools, runs } from '../db/schema.js';
 import type { ApplyError, Inventory } from '../inventory/index.js';
 import { knownEncounter, tuningFor } from '../runs/runs.js';
 
@@ -32,7 +32,10 @@ import { knownEncounter, tuningFor } from '../runs/runs.js';
  * - `one-per-player`: one row of `pickup_claims` per Kindled and definition,
  *   spent once, never given back.
  * - `first-come`, `shared-pool`: one counter of `pickup_pools` per definition
- *   and world, stopping at 1 or at the definition's `pool`.
+ *   and world, stopping at 1 or at the definition's `pool`, and one row of
+ *   `pickup_pool_claims` per Kindled, definition and world (#455): a Kindled
+ *   takes at most one share, so one Kindled can neither empty a pool nor
+ *   take a first-come thing in the same world twice. Never given back.
  *
  * **Where the Kindled is.** The only place a pickup can stand today is a
  * room template, and the only time a Kindled is in one is a run. So a Take
@@ -40,7 +43,8 @@ import { knownEncounter, tuningFor } from '../runs/runs.js';
  * the definition is placed in; a definition placed nowhere can't be taken. The server does
  * not know where in the room the player stands when the press comes (a run
  * is replayed only at its end), so the cell and Calm are the client's to
- * hold to; what a false press can gain is bounded by the claim.
+ * hold to; what a false press can gain is exactly one share: the
+ * definition's quantity, once per Kindled (and world, for a counted one).
  */
 
 export type PickupError =
@@ -48,7 +52,7 @@ export type PickupError =
   | 'unknown-kindled'
   /** No pickup of that id, or none where this Kindled is. */
   | 'no-pickup'
-  /** The claim is spent: this Kindled took it, or it is gone from the world. */
+  /** The claim is spent: this Kindled took it (its own, or its one share of a counted one), or it is gone from the world. */
   | 'already-taken'
   /** What `inventory.apply` refused the grant with: a full pack, mostly. */
   | ApplyError;
@@ -58,7 +62,7 @@ export type PickupResult<T> = { ok: true; value: T } | { ok: false; error: Picku
 export interface Pickups {
   /** The press of Take on the pickup `pickupId`, by this Kindled. */
   take(kindledId: string, pickupId: string, now: Date): Promise<PickupResult<PickupTakeResponse>>;
-  /** The pickups no longer in this Kindled's world, in the file's order. */
+  /** The pickups no longer in this Kindled's world (taken by it, or run out), in the file's order. */
   gone(kindledId: string): Promise<PickupsResponse>;
 }
 
@@ -133,7 +137,6 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
     // The claim. A counted pickup's counter is raised here and rolled back with the transaction if the grant is refused.
     const limit = poolLimit(def);
     let ref: string;
-    let gone = true;
     if (limit === null) {
       const [claimed] = await tx
         .select({ pickupId: pickupClaims.pickupId })
@@ -142,6 +145,13 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
       if (claimed) return taken;
       ref = pickupRef(def.id, k.id);
     } else {
+      // One share per Kindled and world (#455), read under the Kindled's lock and before the counter: a Kindled who
+      // took its share never touches the pool again.
+      const [share] = await tx
+        .select({ pickupId: pickupPoolClaims.pickupId })
+        .from(pickupPoolClaims)
+        .where(and(eq(pickupPoolClaims.kindledId, k.id), eq(pickupPoolClaims.pickupId, def.id), eq(pickupPoolClaims.world, world)));
+      if (share) return taken;
       // One statement: the row's lock makes racing presses count one at a time, and the WHERE stops at the limit.
       const [counter] = await tx
         .insert(pickupPools)
@@ -154,7 +164,6 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
         .returning({ taken: pickupPools.taken });
       if (!counter || counter.taken > limit) throw new Refused(taken);
       ref = pickupPoolRef(def.id, world, counter.taken);
-      gone = counter.taken >= limit;
     }
 
     const granted = await inventory.apply([{ kindledId: k.id, itemId: def.itemId, place: placeOf(def.itemId), delta: def.quantity }], InventoryReason.Pickup, { ref, tx });
@@ -166,10 +175,13 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
     }
     // The ref was in the ledger already: this grant was made before (a claim row lost, never a second item).
     if (granted.duplicate) throw new Refused(taken);
+    // The taker's claim, written only now that the grant stands; its key is the backstop under the reads above.
     if (limit === null) await tx.insert(pickupClaims).values({ kindledId: k.id, pickupId: def.id, tellingId: CURRENT_TELLING, takenAt: now });
+    else await tx.insert(pickupPoolClaims).values({ kindledId: k.id, pickupId: def.id, world, takenAt: now });
+    // Taken, it has left the taker's world, whatever the claim: this Kindled can take no more of it.
     return {
       ok: true,
-      value: { pickupId: def.id, itemId: def.itemId, quantity: def.quantity, gone, inventory: await inventory.view(k.id, tx) },
+      value: { pickupId: def.id, itemId: def.itemId, quantity: def.quantity, gone: true, inventory: await inventory.view(k.id, tx) },
     };
   };
 
@@ -194,13 +206,19 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
     async gone(kindledId) {
       const claims = await db.select({ pickupId: pickupClaims.pickupId }).from(pickupClaims).where(eq(pickupClaims.kindledId, kindledId));
       const pools = await db.select({ pickupId: pickupPools.pickupId, taken: pickupPools.taken }).from(pickupPools).where(eq(pickupPools.world, world));
+      const shares = await db
+        .select({ pickupId: pickupPoolClaims.pickupId })
+        .from(pickupPoolClaims)
+        .where(and(eq(pickupPoolClaims.kindledId, kindledId), eq(pickupPoolClaims.world, world)));
       const claimed = new Set(claims.map((c) => c.pickupId));
+      const shared = new Set(shares.map((c) => c.pickupId));
       const counted = new Map(pools.map((p) => [p.pickupId, p.taken]));
       const gone: string[] = [];
       for (const def of data.definitions) {
         if (def.type !== 'pickup') continue;
         const limit = poolLimit(def);
-        if (limit === null ? claimed.has(def.id) : (counted.get(def.id) ?? 0) >= limit) gone.push(def.id);
+        // A counted one is gone for the Kindled that took its share, and for everyone once it has run out.
+        if (limit === null ? claimed.has(def.id) : shared.has(def.id) || (counted.get(def.id) ?? 0) >= limit) gone.push(def.id);
       }
       return { gone };
     },
