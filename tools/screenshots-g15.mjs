@@ -106,6 +106,11 @@
  *   node tools/screenshots-g15.mjs --rooms [outDir] [baseUrl]
  *   node tools/screenshots-g15.mjs --sort [outDir] [baseUrl]
  *   node tools/screenshots-g15.mjs --backpedal [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-g15/<the mode's folder>` (git-ignored;
+ * tools/lib/shots-dir.mjs), never to the folders of those names under `docs/screenshots` (g15, g15g, g15h, g15i,
+ * m1-polish, m1-polish-2): the shots there are the record, and a plain rerun must not overwrite them (#503). To
+ * replace a record on purpose, name its folder.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';

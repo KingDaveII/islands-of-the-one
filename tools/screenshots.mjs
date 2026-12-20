@@ -5,13 +5,17 @@
  * it no longer runs as-is; its shots stay the record of their task.
  * tools/screenshots-g15.mjs is the current script.
  *
- * Sprite screenshots for docs/screenshots (M1 Task 5): the 8 facings of walk,
+ * Sprite screenshots for docs/screenshots/m1-task5 (M1 Task 5): the 8 facings of walk,
  * a heavy charge → thrust → hold sequence, a Haul throw and pull, a Nutshell
  * regrow. Runs the client in headless Chromium through the `window.__iot`
  * playtest hooks: a run with scripted input, the sim state patched to put a
  * Husk where the shot needs one, quarter speed so each window is caught.
  *
  *   pnpm --filter @iot/client build && node tools/screenshots.mjs [outDir]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots` (git-ignored; tools/lib/shots-dir.mjs), never to
+ * `docs/screenshots/m1-task5`: the shots there are the task's record, and a plain rerun must not overwrite them
+ * (#503). To replace the record on purpose, name that folder.
  *
  * Needs playwright-core (a root devDependency) and a browser: CHROME_PATH, an
  * installed Chrome, or the Chromium Playwright installed (tools/lib/chrome-path.mjs).

@@ -12,6 +12,10 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-340.mjs [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-340` (git-ignored; tools/lib/shots-dir.mjs), never to
+ * `docs/screenshots/340`: the shots there are the task's record, and a plain rerun must not overwrite them (#503). To
+ * replace the record on purpose, name that folder.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';

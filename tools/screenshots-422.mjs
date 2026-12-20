@@ -17,6 +17,10 @@
  *   pnpm dev   # in another shell
  *   node tools/screenshots-422.mjs [outDir] [baseUrl]
  *
+ * Without an `outDir` the shots go to `test-results/screenshots-422` (git-ignored; tools/lib/shots-dir.mjs), never to
+ * `docs/screenshots/422`: the shots there are the task's record, and a plain rerun must not overwrite them (#503). To
+ * replace the record on purpose, name that folder.
+ *
  * #476 (docs/screenshots/476): the same run, seed and ticks after the core dot got its `hollow-deep` ring (the 13 px
  * diamond: the 5 px `husk-core` plus inside 8 px of `hollow-deep`), taken with
  * `node tools/screenshots-422.mjs docs/screenshots/476`; only the two `peeling-spawn` shots are kept there (the
