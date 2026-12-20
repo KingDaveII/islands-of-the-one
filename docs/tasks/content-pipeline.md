@@ -128,7 +128,9 @@ routes. Decided there, beyond this plan:
   cell or Calm (it has no position until the run's end).
 - **Claims**: `pickup_claims` (one row per Kindled and definition, `one-per-player`) and `pickup_pools` (one counter
   per definition and world, `first-come` and `shared-pool`), migration 0014, written in the grant's transaction. The
-  world of a counted pickup is the Telling until shared spaces have worlds of their own.
+  world of a counted pickup is the Telling until shared spaces have worlds of their own. Since #455 (session
+  2026-12-20-0207) a counted pickup also keeps one share per Kindled, definition and world (`pickup_pool_claims`,
+  migration 0015).
 - **The reason** is `pickup`. **A lore item** has no store rule of its own.
 - **The full-pack line** is `packFull` in `interactables.json` (LORE's "Your pack is full.", a `hint` line), required
   once the file defines a pickup; the server's refusal carries it.

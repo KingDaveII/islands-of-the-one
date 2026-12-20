@@ -371,7 +371,9 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   room, or a definition placed nowhere: `no-pickup`. **Not checked:** where in the room the player stands and whether
   the room is Calm when the press comes. The run is client-simulated and replayed only at its end, so at the press the
   server has no position; the prompt's reach and Calm are the client's to hold to. What a false press can gain is
-  bounded by the claim (the first Pickup: one item, once per Kindled, ever).
+  exactly one share: the definition's `quantity`, once per Kindled and definition, ever for a `one-per-player` (the
+  first Pickup: one item) and once per world for a counted one (#455). No number of presses gains more: a Kindled
+  cannot empty a pool, and cannot take a `first-come` thing twice in one world.
 - **The claim**, per definition id, never per placement (one definition may stand in several cells and rooms; taking
   it in one spends it everywhere):
   - `one-per-player`: one row of `pickup_claims` per Kindled and definition (`kindled_id`, `pickup_id`, `telling_id`,
@@ -382,23 +384,32 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
     CONFLICT DO UPDATE … WHERE taken < limit`), so racing presses count one at a time (held on a real Postgres by
     `pickups.postgres.test.ts`; PGlite has one connection and nothing races on it). Every Kindled shares one world
     today, so the world is the Telling's id (`PickupsOptions.world`): a `first-come` thing is taken once per Telling
-    by whoever is first. A shared space with worlds of its own (a party's Shard) passes its own key. No shipped
-    definition uses these two claims yet.
-- **One transaction.** Under the Kindled's lock: the run and the placement, the claim (read for one-per-player, raised
-  for a counted one), then `inventory.apply` with reason `pickup` inside the same transaction (`tx`), `quantity` of
-  the item into the pack (currency into the purse), then the `pickup_claims` row. A refused grant throws the whole
-  transaction away, so **the claim is written only when the grant succeeds** and a counted take is given back. The
+    by whoever is first. A shared space with worlds of its own (a party's Shard) passes its own key. **And one share
+    per Kindled** (#455; Game design, "Claims and what the player sees"): one row of `pickup_pool_claims` per Kindled,
+    definition and world (`kindled_id`, `pickup_id`, `world`, `taken_at`; migration 0015; its own table because
+    `pickup_claims`' key has no world). A share is one take, a Kindled takes at most one of a definition per world,
+    and the row is never given back, like `one-per-player`'s: a second press answers `already-taken` (409, the code
+    the spent counter answers too) and does not touch the counter, whatever takes are left. No shipped definition
+    uses these two claims yet.
+- **One transaction.** Under the Kindled's lock (so one Kindled's presses are judged one after the other): the run and
+  the placement, the claim (read for one-per-player; for a counted one the Kindled's share is read, then the counter
+  raised), then `inventory.apply` with reason `pickup` inside the same transaction (`tx`), `quantity` of the item into
+  the pack (currency into the purse), then the taker's row (`pickup_claims`, or `pickup_pool_claims`). A refused grant
+  throws the whole transaction away, so **the claim is written only when the grant succeeds**: a counted take is given
+  back and no share is kept, and the same Kindled takes it once the pack has room. The
   ledger ref (`pickupRef`, `pickupPoolRef`) makes the grant itself once-only: a one-per-player ref already in the
   ledger answers `already-taken` and grants nothing, whatever the claim table says.
 - **A full pack** refuses the Take: `pack-full`, 409, with LORE's line "Your pack is full." (`interactables.json`
   `packFull`, a `hint` line; Lore §16.3). Nothing is written, the thing stands, and the same press takes it once a
   slot is free. **A pack that already holds all it may of the item** (its `stackLimit`: a second Glowing Shell, #456)
   refuses it the same way with the code `stack-limit` and the same line (GAME DESIGN: "unless LORE gives a closer
-  one"); a counted take is given back, and the press goes once the one carried is in the store. A pickup never overflows into the store: it is taken where the player stands, not on the holding.
+  one"); a counted take is given back with no share kept, and the press goes once the one carried is in the store. A pickup never overflows into the store: it is taken where the player stands, not on the holding.
 - **The answer** is `{ pickupId, itemId, quantity, gone, inventory }`: `gone` says the thing has left this Kindled's
-  world (always for `one-per-player` and `first-come`; for a `shared-pool`, once the pool is empty), so the client
+  world: always, since #455 (Game design: "When the press succeeds, the thing leaves the taker's world at once"; a
+  `shared-pool` with takes left is gone for the Kindled that took its share and stands for the others), so the client
   takes it out of the room on the answer, with no animation to wait for. `GET /api/pickups` answers `{ gone }`, the
-  pickups no longer in this Kindled's world (its spent one-per-player claims, and the counted ones run out), in the
+  pickups no longer in this Kindled's world (its spent one-per-player claims, the counted ones it took its share of in
+  this world, and the counted ones run out), in the
   file's order: the client draws no thing and no prompt for them when it enters a room.
 - **Limits.** 30 Takes a minute per session (`DEFAULT_RATE_LIMITS.pickupTake`).
 - **A lore item** (the Glowing Shell's kind) has no rule of its own: in the pack it takes one slot each (`slotSize`
@@ -599,7 +610,7 @@ slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fix
 ledger row and claim, the second Take refused (in a later run too), another Kindled taking their own, the full pack
 (LORE's line, no claim, no row, then taken once a slot is free), a malformed body, an unknown, non-pickup or unplaced
 id, a Kindled with no run or a run without the room, `first-come`, a `shared-pool` (its take given back on a refusal,
-empty after `pool` takes), a second stack-limit-1 item refused with LORE's line until the first is stored (#456), worlds apart, and the ref holding with the claim row gone. The rack's rules
+empty after `pool` takes, the taker's second press refused with a take left), a second stack-limit-1 item refused with LORE's line until the first is stored (#456), worlds apart (the share too), the ref holding with the claim row gone, and one share per Kindled (#455) with every press sent at once: a pool of 3 and one Kindled pressing 30 times takes one; six Kindled pressing five times each take exactly 3, each once; a `first-come` goes to one; a full pack among them keeps no share, no row and no take; each time the counter, the shares and the ledger's refs agree. `pickups.postgres.test.ts` sends the same races over real connections. The rack's rules
 (`wrong-place` off it and on it, `stack-limit` for a second weapon, the view without weapons) run in
 `apps/server/test/rack.test.ts` ([holding.md](holding.md) §14).
 `tools/screenshots-m2-3a.mjs` is the end-to-end run (`docs/screenshots/m2-3a`).

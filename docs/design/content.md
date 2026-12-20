@@ -423,12 +423,12 @@ and the thing leaving the world are in [inventory.md](inventory.md) "Pickups"
 | --- | --- |
 | `clearTiles` | a whole number, 0 or more: no player start (`P`), spawn point (`S`) or chest (`C`) within this many tiles of a placement (the square round its cell). GAME DESIGN's number; 2 today, the chests' own clearance, until GAME DESIGN sets it |
 | `packFull` | the one line a refused Take shows when the pack is full, for any pickup: a script line in the `hint` voice, LORE's words (Lore §16.3), no slots. The server's `pack-full` answer carries it (`pickupPackFullText`). A file that defines a pickup must have it; a file with none may leave it out |
-| `definitions[].id` | kebab-case, unique in the file, at most 64 characters (`MAX_INTERACTABLE_ID_LENGTH`: a Take names it), permanent once shipped (the server stores it with a claim: `pickup_claims`, `pickup_pools`, and in the ledger's refs) |
+| `definitions[].id` | kebab-case, unique in the file, at most 64 characters (`MAX_INTERACTABLE_ID_LENGTH`: a Take names it), permanent once shipped (the server stores it with a claim: `pickup_claims`, `pickup_pools`, `pickup_pool_claims`, and in the ledger's refs) |
 | `definitions[].type` | one of the seven: `inspect`, `talk`, `use`, `station`, `board`, `sign`, `pickup` |
 | `definitions[].tooltip` | a script line in the `tooltip` voice, LORE's words; no slots |
 | `itemId` (pickup only) | an item of `items.json`: what one Take gives |
 | `quantity` (pickup only) | a positive whole number; 1 when left out |
-| `claim` (pickup only) | who may take it: `one-per-player` (each player takes their own; it leaves only their world), `first-come` (the first to take it takes it from everyone), `shared-pool` (it holds `pool` takes in all, each press takes one, and it leaves the world when the pool is empty) |
+| `claim` (pickup only) | who may take it: `one-per-player` (each player takes their own; it leaves only their world), `first-come` (the first to take it takes it from everyone), `shared-pool` (it holds `pool` takes in all, each press takes one, and it leaves the world when the pool is empty). A player takes at most one share of a `first-come` or `shared-pool` thing per world (#455, [inventory.md](inventory.md) "Pickups") |
 | `pool` (pickup only) | a positive whole number, there exactly when `claim` is `shared-pool` |
 | `placements[].template` | the `name` of a room of `rooms.json` |
 | `placements[].id` | a definition's id; one definition may stand in several cells |
