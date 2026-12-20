@@ -28,6 +28,10 @@
  * Needs the dev stack on Postgres (`pnpm dev` with DATABASE_URL set: `inv:grant` cannot reach a PGlite the server
  * holds in memory).
  *
+ * It leaves what it made: every run registers new accounts (and their Kindled, items and ledger rows) in that local
+ * database and removes none of them, since the API has no route that deletes an account. They are harmless test
+ * rows; point DATABASE_URL at a database you can throw away, or drop and recreate the local one, to be rid of them.
+ *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-506.mjs [outDir] [baseUrl]
  *
