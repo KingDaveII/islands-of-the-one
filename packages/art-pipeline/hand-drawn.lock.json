@@ -89,17 +89,18 @@
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
         "art/clean/concepts/choirs.py": "afd593936e095e7efd0c8857ee543a51267881e71ae985b38b2a4d909be1d19e",
-        "art/clean/concepts/husks.py": "4f796f642f0078bf7d00bbdd7d08024b26fa2acac7886a38241ae692c5c10d78",
+        "art/clean/concepts/husks.py": "9bedb62669606970a8890721368c45d5d62f61a1a1c14875ce99d048c0a4675b",
         "art/clean/concepts/unwritten.py": "00e9b469153b07bf36511208fc23d1343543276a12d38b74cf7d34651575b950",
         "packages/shared/assets/sprites/husk-nutshell.png": "b302e26a68fd4d8c6072d51fce6ee5a743a32d5e2042504cefc1c82328fa73cf",
         "packages/shared/assets/sprites/husk-peeling.png": "56dcb05f2ba6dc9be9d800e27dbc32507d0d6a3c68e24f3ed98b2ee4f796a6ee"
       },
       "writes": {
-        "docs/design-book/media/husks-cloud-husk.png": "4dbdcc3d5bc452fa649a347def8e9455b90594e3a4dcdc14659498236b2ebbfa",
-        "docs/design-book/media/husks-fire-husk.png": "85b05ee232210fdc0807cbee3ecae446c8efa1cd92cee88c902a6553ba47862f",
-        "docs/design-book/media/husks-glowing-shell.png": "995304f1500130ea8923bf06dc3d7e9101e8e0cf4eb42c6c5edc3bdf8b5a528f",
+        "docs/design-book/media/husks-cloud-husk.png": "3c3bc67e2896fa242c85cce65f587b2d6b7d59d251e1e54b9b925f2d44d7fee5",
+        "docs/design-book/media/husks-fire-husk.png": "c6f4ff38b1bb741b0626cfbc4b79f7ba1572db3938591a123ea2c23a715404f6",
+        "docs/design-book/media/husks-glowing-shell.png": "2d7da5918f51271218e7b924967220a5899489e2a8101c244d69442cd7f513d8",
         "docs/design-book/media/husks-nutshell.png": "aedb49d23a4c855765e4c3cf9c625605e92c2e0e566dfc0720a359cc0ddfa115",
         "docs/design-book/media/husks-peeling.png": "6d366bf8adcebfe8f05c98329b6a1d80a57f8810c69de6df89a54dc2c665f487",
+        "docs/design-book/media/husks-rind-eel.png": "bdc7e2cb585d0fe7d3aaa530cc11d7ace46290bfa130b173b10a8ee64f3bde59",
         "docs/design-book/media/husks-storm-husk.png": "751a669a51a709d7f2a5dae690fa781ad3175ac8290fe6e25b4d39d91543b3b6"
       }
     },
