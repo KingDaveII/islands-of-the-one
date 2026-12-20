@@ -254,6 +254,10 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-20 | #511: screenshot scripts wait for the camera to rest through one helper, `cameraRest` in `tools/lib/iot-page.mjs`; the 422 and 476 records, taken before it, stay as they are (their crops are up to 15 CSS px off-centre). | Tooling | MAIN |
+| 2026-12-20 | #511: `tools/screenshots-491.mjs` asserts the rule of the Sparkglass sum on the page's pixels (a 40 × 1 UI px box, 2 clear px above KEPT's capitals, nothing without a STOLEN row); every case names its encounter and the script checks the run played it. A clear with no STOLEN row has its record in `docs/screenshots/511/`. | Results screen, tooling | MAIN |
+| 2026-12-20 | #511: #483's overfilled store stack gets no browser check: the client never compares a count with a limit; the reason and a recipe for a later check are in `docs/design/inventory.md`. | Inventory, testing | MAIN |
+| 2026-12-20 | #511: only `screenshots-g15.mjs` and `-340.mjs` were formatted; Prettier stays advisory until #470 is answered. | Tooling | MAIN |
 | 2026-12-20 | #513: the Rind-Eel's Lash is 10 px wide (56 px long), after the Seraph's beam and the Eagle's line (`widthPx` 10 in `tuning.json`); its surfaced length stays open until its tuning block or ART's sheet. | Combat, the Husks | GAME DESIGN |
 | 2026-12-20 | #513: a death label "SPARKGLASS KEPT (100%)" at a tuned `sparkglassKeptOnDeath` of 1 is wanted: the label always shows the rule's number (a tuned 0 reads "(0%)"); no special case. | Results screen | GAME DESIGN |
 | 2026-12-20 | #513: the Glowing Shell's and the Fire-Husk's captions follow ART's drawings and `readability.md` §2b; the Rind-Eel's picture is in the book. | Combat, the Husks | GAME DESIGN |
