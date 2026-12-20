@@ -255,11 +255,18 @@ On load the gate scene asks `GET /api/me`: no session → the account scene (log
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
 and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
 click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
-A session can end while the page stays open (a log-out in another tab, the session's expiry): the start screen
-still shows the Kindled until the server says otherwise. When START RUN is answered `401` `not-signed-in`, the
-client goes to the account scene with the server's line, "Not signed in.", on the form, as the log-out button
-would, and no run plays (#488, [controls.md](controls.md) §5 "A start the server refuses").
-`apps/client/src/api.ts` is the typed API client.
+A session can end while the page stays open (a log-out in another tab, the session's expiry): the open screen
+still shows the Kindled until the server says otherwise. When any request the client makes while signed in is
+answered `401` `not-signed-in` (START RUN, the holding's load or heartbeat, a station, the Writ, a plot, the rack,
+the inventory's load, a move, a slot, the creation screen's CONFIRM, a run's requests), the client forgets the
+account, stops the screens that run and goes to the account scene with the server's line, "Not signed in.", on the
+form, as the log-out button would; after signing in the player is on the start screen (#488, #506,
+[controls.md](controls.md) §5 "A start the server refuses"). One place does it, `watched` in
+`apps/client/src/api.ts`, the typed API client: not for the account scene's own requests (log in, register, log
+out), not for a request sent with nobody signed in (the gate's first `GET /api/me`, which opens the form with no
+line), and not for a late answer to a request of an earlier sign-in. Every other failure keeps the screen's own
+handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
+to the form without the line and kept the account in the store); the gate's stays, for the signed-out start.
 
 ### Creation (M2 Task 9)
 
