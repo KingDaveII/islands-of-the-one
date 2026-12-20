@@ -39,3 +39,25 @@ export const labelAt = (page, key, text) =>
     },
     { key, text },
   );
+
+/**
+ * Wait until the run's camera rests (30 drawn frames with the same scroll). The camera goes on easing toward the
+ * Kindled while the run is held, and a place read while it moves is not where the next frame draws it: a script
+ * that reads where something is on the page, or crops round it, waits for this first (#493, #511). Where the
+ * camera is already still this costs half a second.
+ */
+export const cameraRest = (page, timeout = 120_000) =>
+  page.waitForFunction(
+    () => {
+      const now = window.__iot.scene().scroll;
+      const was = window.__scroll ?? { x: NaN, y: NaN, n: 0 };
+      window.__scroll = {
+        x: now.x,
+        y: now.y,
+        n: now.x === was.x && now.y === was.y ? was.n + 1 : 0,
+      };
+      return window.__scroll.n >= 30;
+    },
+    null,
+    { polling: 'raf', timeout },
+  );
