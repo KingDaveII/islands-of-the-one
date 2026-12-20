@@ -428,7 +428,7 @@ and the thing leaving the world are in [inventory.md](inventory.md) "Pickups"
 | `definitions[].tooltip` | a script line in the `tooltip` voice, LORE's words; no slots |
 | `itemId` (pickup only) | an item of `items.json`: what one Take gives |
 | `quantity` (pickup only) | a positive whole number; 1 when left out |
-| `claim` (pickup only) | who may take it: `one-per-player` (each player takes their own; it leaves only their world), `first-come` (the first to take it takes it from everyone), `shared-pool` (it holds `pool` takes in all, each press takes one, and it leaves the world when the pool is empty). A player takes at most one share of a `first-come` or `shared-pool` thing per world (#455, [inventory.md](inventory.md) "Pickups") |
+| `claim` (pickup only) | who may take it: `one-per-player` (each player takes their own; it leaves only their world), `first-come` (the first to take it takes it from everyone), `shared-pool` (it holds `pool` shares in all, one per player: a player's Take takes one share and the thing leaves that player's world at once; it stands for the others until the last share is taken, then it has left every world). `first-come` is the same rule with one share (#455, [inventory.md](inventory.md) "Pickups") |
 | `pool` (pickup only) | a positive whole number, there exactly when `claim` is `shared-pool` |
 | `placements[].template` | the `name` of a room of `rooms.json` |
 | `placements[].id` | a definition's id; one definition may stand in several cells |

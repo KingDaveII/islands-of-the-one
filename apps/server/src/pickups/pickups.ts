@@ -175,7 +175,10 @@ export function createPickups(db: Database, inventory: Inventory, { data = INTER
     }
     // The ref was in the ledger already: this grant was made before (a claim row lost, never a second item).
     if (granted.duplicate) throw new Refused(taken);
-    // The taker's claim, written only now that the grant stands; its key is the backstop under the reads above.
+    // The taker's claim, written only now that the grant stands. Its primary key cannot be hit while every Take
+    // holds the Kindled's lock above (the read of the claim comes after the lock, so it sees an earlier Take's row).
+    // If it ever were, the violation is not caught here: the transaction rolls back whole (no item, no ledger row,
+    // the counter back) and the request fails as a server error, not as `already-taken`.
     if (limit === null) await tx.insert(pickupClaims).values({ kindledId: k.id, pickupId: def.id, tellingId: CURRENT_TELLING, takenAt: now });
     else await tx.insert(pickupPoolClaims).values({ kindledId: k.id, pickupId: def.id, world, takenAt: now });
     // Taken, it has left the taker's world, whatever the claim: this Kindled can take no more of it.
