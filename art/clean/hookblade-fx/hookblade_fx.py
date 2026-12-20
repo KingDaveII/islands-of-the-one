@@ -8,7 +8,8 @@ hook and the charge spark, drawn by hand as pixel maps.
 - The line is a thin cord (lore-and-setting.md 18.13), not a chain: `chain_link` is a 7 px length of
   twisted strand (alternating shade and edge pixels read as the lay of the twist) in steel shades; both
   ends sit on the centre row so a length meets the next at any angle.
-  `chain_link_taut` is the same cord pale and bright during the pull. The cell names
+  `chain_link_taut` is the same cord in spark-amber with spark-ember twist pixels during the pull (the
+  pull is the amber read; the taut cord carries it in the cell, no engine line under it). The cell names
   and `chain.spacing` keep their names (#508).
 - The spark grows over the charge: spark-amber, then the full charge in husk-core inside its 1 px
   ring (readability.md: husk-core always gets its ring; never spark-glow).
@@ -49,7 +50,7 @@ CELLS = {
     "chain_link_taut": [
         ".......",
         "aaaaaaa",
-        "WHWHWHW",
+        "AeAeAeA",
         "aaaaaaa",
         ".......",
     ],

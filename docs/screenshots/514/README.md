@@ -42,3 +42,10 @@ What they show: after, the line is unbroken from the hand to the hook in all fou
 length is turned to the line and set on a whole world px, so the cord steps sideways by a px every few lengths and
 shows a small notch where two lengths meet (the zooms); at the page's size it reads as a thin, slightly knotted
 cord. The game draws the line straight at every moment: there is no slack or curved line to show.
+
+## ART's rulings (second half)
+
+- `chain.spacing` 7 confirmed. `chain_link_taut` is now `spark-amber` with `spark-ember` twist pixels inside the
+  dark outline (the cell was pale; the in-play "after-taut-*" shots predate this and show the pale cord, lead-dev
+  reshoots them). `after-cells-and-strips.png` is redrawn on a pale floor: slack steel, taut amber, end to end.
+- The 1 px sideways steps and joint notches on diagonals are accepted.

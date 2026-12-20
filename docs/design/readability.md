@@ -88,12 +88,20 @@ particles, text, dev panels):
   flash along the aim, as wide as the hitbox, in `hollow-light` with the player outline, where the
   light attack is an arc. A held Husk shows **pinned on the line**: the line runs out to it for the
   hold, and a `hollow-light` ring snaps shut on it.
-- **Haul.** The cord and hook are the `hookblade-fx` sheet (`packages/shared/assets`), white on
-  transparent and tinted at draw time: one `chain_link` (the sheet's name; the line is a cord in prose) per 16 px from the hand to the hook, the
-  `hook` cell rotated to the throw angle around its shank end, all in `hollow-light` with a 1 px
-  player outline. On a hit every link swaps to `chain_link_taut` in `spark-amber`, the hook to
-  `hook_set`, over a straight `spark-amber` line while the target, or the player, slides along it.
-  No new signal color: the cord is the player's weapon, so it uses the weapon's tokens.
+- **Haul.** The cord and hook are the `hookblade-fx` sheet (`packages/shared/assets`), drawn in its own
+  colours (`tinted` false). The line is **one thin cord** from the hand to the hook: `chain_link` (the
+  sheet's name) is a 7 px length of twisted strand (a 1 px `dream-night` outline above and below a body row
+  of `watcher-stone`, `husk-shell` and `watcher-iron` pixels), `chain.spacing` 7 so the lengths lie end to
+  end, the last one on the hook; the `hook` cell is rotated to the throw angle around its shank end. Two
+  reads, by colour: **flying**, the cord is steel and the hook steel; **set** (a hit, while the target or
+  the player slides along the line), every length swaps to `chain_link_taut`, the same cord in
+  `spark-amber` with `spark-ember` twist pixels inside the same outline, and the hook to `hook_set`. The
+  taut cord carries the amber itself; the engine draws no straight line under it (a line under tiling
+  lengths showed only as slivers). Amber inside a dark outline is readable on the pale floor (the
+  outline carries it, as it does for the Sparkglass pickup) and means what it always means for the Haul:
+  the pull. On a line off the axes the lengths step 1 px sideways every few lengths and show a small notch
+  at a joint; at play size it reads as a slightly knotted cord, and that is accepted. No new signal color
+  and none of the reserved ones: the cord is the player's weapon, so it uses the weapon's tokens.
 - **Chests.** ART's `prop-chest` sheet ([`sprites.md`](sprites.md) §4): closed with the clasp glint,
   the lid rising once when it opens, then open and held; the engine adds only the grounding shadow
   under it. A chest is solid (`combat.md` §2), so the Kindled and the Husks circle it.
