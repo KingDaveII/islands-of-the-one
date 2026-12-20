@@ -254,6 +254,9 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-20 | #513: the Rind-Eel's Lash is 10 px wide (56 px long), after the Seraph's beam and the Eagle's line (`widthPx` 10 in `tuning.json`); its surfaced length stays open until its tuning block or ART's sheet. | Combat, the Husks | GAME DESIGN |
+| 2026-12-20 | #513: a death label "SPARKGLASS KEPT (100%)" at a tuned `sparkglassKeptOnDeath` of 1 is wanted: the label always shows the rule's number (a tuned 0 reads "(0%)"); no special case. | Results screen | GAME DESIGN |
+| 2026-12-20 | #513: the Glowing Shell's and the Fire-Husk's captions follow ART's drawings and `readability.md` §2b; the Rind-Eel's picture is in the book. | Combat, the Husks | GAME DESIGN |
 | 2026-12-20 | #505: the death percentage on the results screen's KEPT row is the run's compiled `run.sparkglassKeptOnDeath` at the run's end (permille shown as percent, a tenth only when there is one: 333 reads "(33.3%)"); a clear reads "SPARKGLASS KEPT" with no percentage. `ResultsData` carries the number from `GameScene`. | Results screen | MAIN |
 | 2026-12-20 | #505: its pictures come from `tools/screenshots-491.mjs` with `docs/screenshots/505` named; the script now fails if the KEPT row's name is not what the run's death rule gives. | Tooling | MAIN |
 | 2026-12-20 | #466: the Fire-Husk's 14 s clock ring is ruled in `readability.md` §2b: 14 one-second slots filling clockwise from 12 o'clock in `spark-ember` (unfilled `hollow-below`, a 1 px `hollow-deep` outline), 56 world px across round a point 22 world px above the feet, on the overhead layer; the last 3 slots are 4 px thick from the first frame and fill `spark-amber`; never pink, white or the dodge glow, never blinking; removed in one frame when the shell breaks. The centre and radius are ART's choices, not tried in the engine. | Readability | ART DIRECTION |
