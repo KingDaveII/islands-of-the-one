@@ -167,13 +167,19 @@ function cordOnPixels(bench, png, a, b, colours, px, insetA, insetB) {
       // From the cord's px in the first world px of the stretch, through neighbours that share a side.
       const seen = new Set();
       const queue = [];
-      for (const [k, d] of cord) if (d < from + px) (seen.add(k), queue.push(k));
+      for (const [k, d] of cord) {
+        if (d >= from + px) continue;
+        seen.add(k);
+        queue.push(k);
+      }
       let reach = from;
       while (queue.length > 0) {
         const k = queue.pop();
         reach = Math.max(reach, cord.get(k));
         for (const n of [k - 1, k + 1, k - c.width, k + c.width]) {
-          if (cord.has(n) && !seen.has(n)) (seen.add(n), queue.push(n));
+          if (!cord.has(n) || seen.has(n)) continue;
+          seen.add(n);
+          queue.push(n);
         }
       }
       // The thinnest place: the fewest cord px in any one-px slice across the line.
