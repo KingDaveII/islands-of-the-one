@@ -566,15 +566,15 @@ def panel_c(kind, spec, player):
         x0, y0 = 80, 170                                                        # the crack
         rr = 24 * 2 * s                                                         # a hook beyond 24 px strands it
         dashed(d, x0, y0, rr, BELOW, 8, 8)
-        beam(img, d, x0, y0, x0 + 56 * 2 * s, y0, 20)                           # the Lash: 56 px (width not in the spec)
+        beam(img, d, x0, y0, x0 + 56 * 2 * s, y0, 20 * s)                       # the Lash: 56 px long, 10 px wide (#513)
         d2 = ImageDraw.Draw(img)
         put(img, sprite(rind_submerged), 90, 250, s)
         put(img, spr, x0, y0 + 10 * s, s)
         put(img, player, x0 + 56 * 2 * s + 50, y0 + 22 * s, s)
         put(img, sprite(rind_stranded), 380, 250, s)
         note = ("Lash: a straight line of 56 px (112 world px) from the crack, 450 ms, pink (dark-pink edge, dither "
-                "filling), follows 280 ms then locks; 10 damage. It is drawn 10 world px wide: the spec gives no "
-                "width. The dashed circle is the 24 px a hook must pull it out of (the circle is mine, a concept "
+                "filling), follows 280 ms then locks; 10 damage. It is 10 px (20 world px) wide, as ruled in #513 "
+                "(after the Seraph's beam and the Eagle's line). The dashed circle is the 24 px a hook must pull it out of (the circle is mine, a concept "
                 "aid, not a decal). Below: submerged (the ripple at the crack, nothing to hit) and stranded, out of "
                 "its crack, lying flat on the floor, it Lashes every 1,800 ms until it dies. Whole length: about "
                 "three people (Lore 18.7), not ruled here.")
