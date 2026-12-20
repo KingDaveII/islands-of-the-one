@@ -25,6 +25,13 @@
  * stretches at the ends are under the Kindled, the Husk and the hook head, which draw over the line. A strip of
  * floor across the cord, however thin, fails the shot. The stretch checked and its thinnest place are printed.
  *
+ * Two runs on one tree give the same ticks, the same hash and the same numbers above, and the two `fly-*` page
+ * pictures byte for byte. The two `taut-*` ones differ (#517), only inside one box of about 26 x 28 world px at the
+ * hook's end, the hooked Husk: what is drawn there on the tick of the hit moves with the frames since it, not with
+ * the run's ticks, and the script waits on frames (the camera's rest) before it shoots. The line outside that box,
+ * which is all the check above looks at (`INSET.set` leaves the Husk out), is the same pixel for pixel. So a
+ * rerun's `taut-*` files show as changed in git without the cord having changed: compare the printed numbers.
+ *
  * The shots are of the tree as it is. The "before" set in docs/screenshots/514 was made with five files as they
  * were before the redraw (docs/screenshots/514/README.md says which, and how), then put back.
  *
@@ -99,7 +106,7 @@ const line = () =>
       devicePxPerWorldPx: fit.zW * css * 2,
       set: Boolean(hit),
       // The links drawn this frame, in order from the hand: their centres on the page (CSS px).
-      links: scene.world.hookblade.links
+      links: scene.world.hookblade.links.all
         .filter((l) => l.ink.visible)
         .map((l) => ({
           x: r.left + (fit.x + (l.ink.x - scene.scroll.x) * fit.zW) * css,
@@ -107,7 +114,7 @@ const line = () =>
         })),
       // The colours of the cell they are drawn with, from the sheet's texture: "r,g,b" of each opaque pixel.
       colours: (() => {
-        const ink = scene.world.hookblade.links.find((l) => l.ink.visible)?.ink;
+        const ink = scene.world.hookblade.links.all.find((l) => l.ink.visible)?.ink;
         if (!ink) return [];
         const f = ink.frame;
         const c = document.createElement('canvas');
