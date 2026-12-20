@@ -5,8 +5,11 @@ hook and the charge spark, drawn by hand as pixel maps.
   a 9 px edge with its shade row and a 2 px hook turned back over the tip, pointing right, so the hook
   that flies is visibly the one that left the hand. `hook_set` is the same head lit (husk-shell edge,
   hollow-light glint) once it has bitten.
-- The chain is small oval links along the chain (the engine rotates them to its angle), steel with a
-  dark eye; `chain_link_taut` is the same link pale and bright during the pull.
+- The line is a thin cord (lore-and-setting.md 18.13), not a chain: `chain_link` is a 7 px length of
+  twisted strand (alternating shade and edge pixels read as the lay of the twist) in steel shades; both
+  ends sit on the centre row so a length meets the next at any angle.
+  `chain_link_taut` is the same cord pale and bright during the pull. The cell names
+  and `chain.spacing` keep their names (#508).
 - The spark grows over the charge: spark-amber, then the full charge in husk-core inside its 1 px
   ring (readability.md: husk-core always gets its ring; never spark-glow).
 - Outline dream-night, the player's: the Hookblade is the player's weapon.
@@ -36,18 +39,18 @@ KEY = {
 
 CELLS = {
     "chain_link": [
-        ".aaaaa.",
-        "asWWWsa",
-        "asaaasa",
-        "aisssia",
-        ".aaaaa.",
+        ".......",
+        "aaaaaaa",
+        "sWsiWsW",
+        "aaaaaaa",
+        ".......",
     ],
     "chain_link_taut": [
-        ".aaaaa.",
-        "aWHHHWa",
-        "aWaaaWa",
-        "asWWWsa",
-        ".aaaaa.",
+        ".......",
+        "aaaaaaa",
+        "WHWHWHW",
+        "aaaaaaa",
+        ".......",
     ],
     # the shank end, where the chain ties on, is the left middle: origin [0, 4]
     "hook": [

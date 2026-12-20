@@ -201,12 +201,12 @@
     },
     "art/clean/hookblade-fx/hookblade_fx.py": {
       "reads": {
-        "art/clean/hookblade-fx/hookblade_fx.py": "a3d1a51bd9647110166c49b04c4b8bbab981e3d493b97cae7ecab5141465fb8a",
+        "art/clean/hookblade-fx/hookblade_fx.py": "95b079b1c58313888b667253bfb8f004b101e980ba2bbaecf3f190ba3115ef24",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },
       "writes": {
         "packages/shared/assets/hookblade-fx.json": "73b6b42d30f67e169a4edfd8c34933cda85bf0d3e331b486d8e7949c946b2066",
-        "packages/shared/assets/hookblade-fx.png": "f966f9e8370bdb1b325cedf120cc11899d0c8b4bf8e21e4026199c2916232247"
+        "packages/shared/assets/hookblade-fx.png": "90ab2d8a822511b0c4bb1d679ccfc8dbc07d1d2a972452debb19ed096bb6a273"
       }
     },
     "art/clean/hung-weapons/hung.py": {
