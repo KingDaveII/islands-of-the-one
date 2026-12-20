@@ -48,6 +48,8 @@ export interface ResultsData {
   results: RunResults;
   /** How many rooms the run's encounter has (EF-6: not always 3); absent, the screen shows the rooms cleared alone. */
   rooms?: number;
+  /** The permille of the carried Sparkglass a death keeps in this run (its tuning's `run.sparkglassKeptOnDeath`): the KEPT row's percentage (#505). */
+  keptOnDeath: number;
   /** The server's run, when there is one: the results screen shows a refusal of its end. */
   runId?: string;
   /** Why the server refused the run's start (signed in; #333): the screen says the run was not counted. */
@@ -724,6 +726,7 @@ export class GameScene extends Phaser.Scene {
         weapon: this.weapon,
         results: this.session.results(),
         rooms: this.session.run.params.run.rooms.length,
+        keptOnDeath: this.session.run.params.run.keptOnDeath,
         ...(this.serverRun ? { runId: this.serverRun.runId } : {}),
         ...(this.notCounted !== undefined ? { notCounted: this.notCounted } : {}),
       };

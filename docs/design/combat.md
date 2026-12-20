@@ -612,6 +612,13 @@ One kind so far.
       there is neither. The rows and the rule are `apps/client/src/game/resultsRows.ts`; the results'
       numbers are unchanged (`sparkglassStolen` stays positive). Shots: `docs/screenshots/491/`
       (`tools/screenshots-491.mjs`).
+    - The KEPT row's name (GAME DESIGN's ruling, #492, built in #505; `keptLabel` in
+      `resultsRows.ts`): on a clear `SPARKGLASS KEPT`, with no percentage (the sum says it, and a
+      "(100%)" there read as a share of FOUND); on a death `SPARKGLASS KEPT (50%)`, where the number
+      is the run's own compiled `run.sparkglassKeptOnDeath` (`Params.run.keptOnDeath`, permille to
+      percent, a tenth shown only when there is one: 333 reads `(33.3%)`), never a literal, so the
+      label follows the tuning, an F2 edit during the run included (the scene reads the number the
+      run ended with). Shots: `docs/screenshots/505/`.
 
 ## 10. Consumables
 
