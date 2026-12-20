@@ -69,7 +69,7 @@ Every faction and place has its own script and marks, so a player can tell who m
 | Scriptorium of Washed Names | Old Letters and Aramaic, with Greek and Latin marginalia | Tree of Life diagrams, Genesis 1:2 over the door, letters washing out of wet tablets |
 | Concord of Pillars and the Menders | Cuneiform wedge marks | Ziggurat towers, cylinder-seal friezes (also on the back of every Writ), winged discs; Menders add a gold suture thread. Never Jewish imagery |
 | The Choirs | Greek (ΑΓΙΟΣ ΑΓΙΟΣ ΑΓΙΟΣ on Seraphim wings); the Choir hand (Dee and Kelley's 21 letters plus Gon with a point, traced from Sloane MS 3188, right to left, our own words letter by letter) on Malakhim warnings, the Waymark Herald's subtitles, the waymark stones' small print and Kallistos's cipher pages | Halos, mandorlas, rings of eyes, six wings, flaming swords, Solomonic pentacles on Cherubim doors with the divine-name slots filled by אחד (R19: never static, never the banned names) |
-| Watcher-Pillar cities | Latin on bells (VIGILATE, "keep watch"); the bound Watcher's name in Old Letters | Iron crosses wound in chain on the cathedral spires; oath seals and sigils on the chains |
+| Watcher-Pillar cities | Latin on bells (VIGILATE, "keep watch"); the bound Watcher's name in Old Letters | A chain-cathedral (Lore §18.6): tall narrow towers of black iron joined by swags of chain, a bell on every swag; no spire, no pointed arch, no stone buttress; oath seals and sigils on the chains |
 | Wheel-Pillar cities | Old Letters on wheel rims: אופן בתוך אופן ("a wheel within a wheel") | Eyes, nested rings, fragments of the Throne-Chariot, a Tree of Life floor mosaic |
 | Sleeper-Pillar shards | Aramaic letters as in the Dead Sea Scrolls, on cave murals | The dreams of Ohya and Hahya: a garden under water and fire, a tablet with all but three names washed away |
 | The Unwritten | Old Letters scratched out | The screech owl of the First Who Fled (the KJV renders lilith as "screech owl", Isaiah 34:14) |
@@ -118,7 +118,7 @@ Each prompt assumes the design system above is selected.
 ```
 Key art, 16:9, pixel art in the Islands of the One design system.
 A tiny one-seat boat with a short stitched shroud ("Veil", stitched with rows of Old Letters) sails across a pale, slowly churning sea of light with no light source: brightest at the horizon, darkest directly beneath the hull. Afterimages of the broken Bowls drift through the light: arcs of the ten sefirot circles, lines of the twenty-two paths, half-erased Old Letters.
-Around it, island-shards float at different depths; one coastline subtly resembles fingers. Far away, a large island in the rain with tiny bells and iron crosses wound in chain on its cathedral spires, enormous chains descending into it toward something unseen (a Watcher-Pillar city). High above, almost lost in the glare, a ring of eyes turns slowly (an Ophan).
+Around it, island-shards float at different depths; one coastline subtly resembles fingers. Far away, a large island in the rain with tiny bells on swags of chain between black iron towers (a chain-cathedral: no spire, no pointed arch), enormous chains descending into it toward something unseen (a Watcher-Pillar city). High above, almost lost in the glare, a ring of eyes turns slowly (an Ophan).
 Mood: lonely, luminous, holy, a little wrong. No sun, no stars, no text except the title area left empty at top. Never write the Tetragrammaton or the title read in its place in any script.
 ```
 
@@ -136,7 +136,7 @@ No run of letters may spell the Tetragrammaton or the title read in its place, r
 
 ```
 Top-down pixel-art town scene, 16x16 tiles, Watcher-Pillar palette (iron #4A4E57, wet stone #7D8794, rain blue #3E5C7A, bell bronze #A8743A).
-A city of cathedrals built from iron chain on a large shard, in heavy rain. Spires end in iron crosses wound in chain. Bells hang everywhere and some swing on their own; their rims are cast with the Latin VIGILATE ("keep watch").
+A chain-cathedral built on a large shard, in heavy rain: tall narrow towers of black iron joined by heavy swags of chain, a bell on every swag. No spire, no pointed arch, no stone buttress: it is not a Gothic church. Bells hang everywhere and some swing on their own; their rims are cast with the Latin VIGILATE ("keep watch").
 At the center, enormous chains descend into the ground toward something bound below (never shown). Where they meet lies an oath seal: the sigil of the bound Watcher (here Azazel, עזאזל), built from the Old Letters of its name and cut into an iron plate.
 The Concord's buildings stand apart in Mesopotamian style: a stepped ziggurat office, cylinder-seal friezes over the doors, no Jewish symbols.
 Market stalls, a notice board, a dock; the route waymarks at the dock each carry a single Old Letter.
@@ -191,7 +191,7 @@ Terrace 2, the Weighing: market stalls under striped awnings; the Weigh-House, a
 Terrace 3: the Thread Lofts, tall open-sided weaving halls with lengths of shroud hanging in the draft, rows of Old Letters names, the seal band between them on the newest; and the Wet House, the one building that is not Concord: whitewashed, no seals, a plain door with the Scriptorium's verse over it in the Old Letters, racks of tablets standing in shallow water inside, the whole house dripping.
 Terrace 4, the Houses: flat-roofed tar-brick houses round small courtyards, a lamp niche and a small cylinder seal pressed over every door, looms, washing, children, a little Fountain over every fire.
 Terrace 5, Hearth Square: the Fountain of Bowls inlaid in brass in the paving, the lowest basin polished bright; the Concord hearth, a wide low hall with fire in its mouth, the registry table and kilns inside, heat-vents in the paving, the bronze tithe-bowl before the fire; over the door the painting (one gold thread from bare plaster into a vast figure of eyes and streaming light, ten basins in three columns joined by twenty-two channels each with one small Old Letter, tav into the lowest, people with cupped hands below in every skin shade, hairline cracks filled with gold leaf); the Board of Works, clay tablets on bronze pegs; the hearth-speaker in fringed robes at the lighting. On the ziggurat's far side a low bronze door sealed with a broad Concord seal, guarded.
-The Wheel: brass, a ring set at an angle inside a second ring, rims crowded with carved eyes that open and close in a wave running once round per tide; a tiny paper-white figure on the upper rim, never in quite the same place twice.
+The Wheel: brass, a ring set at an angle inside a second ring, rims crowded with carved eyes that open and close in a wave running once round per tide; the ornament (Lore §18.5, not the Herald): a small paper-white figure standing on the upper rim, arms folded, no face, cord, halo or wings, never on the same spot twice, may be left out, never labelled.
 Keep the Concord Mesopotamian (cylinder seals, cuneiform-like marks, ziggurats): no Jewish symbols, seals or hexagrams on Concord buildings. Old Letters only where Lore places them (harbour board, Veils, the Wet House door, the painting's channels); no run of letters may spell the Tetragrammaton or the title read in its place.
 ```
 
@@ -199,7 +199,7 @@ Keep the Concord Mesopotamian (cylinder seals, cuneiform-like marks, ziggurats):
 
 ```
 Top-down pixel-art location, 16x16 tiles, Islands of the One design system; the harbour and Wheel of Lore §14.26–14.27, the second Pillared City on the Kingdom's road and the first place where the brass, gyroscopic look takes over from Malkhut's ziggurat. Palette: Wheel brass #C79A3E and dark brass #8A6420, eye-white #E9E4D4, patina teal #2F7F7A, lamp-oil fog, tar-black hulls, verdigris-green wrap on the people. Lamp-oil light, no sun; the Hollow pale and calm beyond the rim. Concord seals hang on lintels, but no ziggurat, no stepped brick.
-The Wheel: a ring of brass as wide as the harbour, tilted, rising out of the Hollow with its lower half sunk, shown as a dark ring under the light. One crack runs across it, drawn plainly (the Wheel is cracked and half sunk; Malkhut's turns, this one does not). The rim carries a hundred and forty-four eyes; read at 1x as an even row of eye-white ovals, all open but one gap that is later filled. They are carved, never painted flat: lid, lash line, iris. The city clings to the rim and to terraces of brass scaffold on the inner spokes, with bridges and ladders between; nothing level, everything a few degrees off true.
+The Wheel: a ring of brass as wide as the harbour, tilted, rising out of the Hollow with its lower half sunk, shown as a dark ring under the light. One crack runs across it, drawn plainly (the Wheel is cracked and half sunk; Malkhut's turns, this one does not). The rim carries a hundred and forty-four eyes; read at 1x as an even row of eye-white ovals, the lids opening and closing in a rolling wave round the rim, so that from afar it reads as a slow shimmer of gold (Lore §18.5); a restored rim shows all 144 open (§18.12). No fraction open at rest is given by Lore; draw a few open at a time. They are carved, never painted flat: lid, lash line, iris. The city clings to the rim and to terraces of brass scaffold on the inner spokes, with bridges and ladders between; nothing level, everything a few degrees off true.
 Eyes are carved everywhere else too: rails, steps, door-lintels, cobbles, so that nothing is quite unwatched. Some read as watching (iris, a catch of light), some are only carved (a plain outline). Keep both kinds.
 The Sunk Quay: the lower harbour, half under water, quays like leaning spokes, boats tied to spokes by chain, the waterline climbing the brass in tide-stains. At its head, the wardens' hut: riveted brass, and on its wall a hundred and forty-four tiny brass drawers stacked like pigeonholes, one for each rim-eye, each with a tally stroke under it; every drawer holds a small eye but one, whose stroke is crossed out. A brass catwalk reaches from the hut out over the quay to the empty socket on the Wheel's rim. Gugal Enlil-bani (old, ink to the knuckles, three keys on a cord) stands at the door.
 At the harbour mouth, the second tav stele, its Herald (plain halo disc, gold cord) turned south toward the Beacon's light, its face toward the way the player came. Haze under the sunk half: lamp-oil fog, a bent spoke the length of a boat, heaps of rivets (this is the dive, drawn as a separate scene; the fog is where the first Yesod dive happens).
@@ -227,9 +227,9 @@ M1 weapon: the Hookblade, a short single-edged blade with a forward hook at the 
 
 ```
 Pixel-art NPC lineup, 16x24 px at x4, front view, Islands of the One design system.
-1. Concord of Pillars official: tiered, fringed Mesopotamian robes in iron and bronze, a tall Assyrian-style headdress, a cylinder seal on a cord at the chest. Calm, trustworthy-looking (they are lying). No Jewish symbols on the Concord.
+1. Concord of Pillars official: a dark Concord wrap with a fringed lamp-amber hem (Lore §18.1, §18.2), Mesopotamian in cut; no headdress is settled, so none is drawn; a cylinder seal on a cord at the chest. Calm, trustworthy-looking (they are lying). No Jewish symbols on the Concord.
 2. Mender (Concord inner circle): the same robes, with a thin golden suture-thread stitched across the chest.
-3. Scriptorium of Washed Names archivist: hooded monastic scribe, ink-stained, carrying a dripping tablet whose Old Letters are washing away; a small Tree of Life diagram stitched on the sleeve.
+3. Scriptorium of Washed Names archivist: a woman of about sixty in a plain undyed linen cloth on her head and an undyed or whitewash-grey wrap, no fringe, no seal, ink to the wrists (Lore §18.1); carrying a dripping tablet whose marks are washing away.
 4. Unwritten defector: ragged sailor whose sprite edges are missing pixels, face slightly blurred, a tablet on a cord with its Old Letters scratched out, a screech-owl mark on the shoulder.
 ```
 
@@ -237,7 +237,7 @@ Pixel-art NPC lineup, 16x24 px at x4, front view, Islands of the One design syst
 
 ```
 Pixel-art prop sheet, Islands of the One design system.
-The Writ: a palm-sized tablet of fired clay set into a short stone post. The front is inscribed in the Old Letters (real Hebrew square script, right to left, as proportional pixel glyphs 8 px tall): the seal word אמת ("truth") opens the first line, then the holding's Name. The back carries the Concord's cylinder-seal frieze rolled into the clay (Mesopotamian figures, no Jewish symbols).
+The Writ: a palm-sized tablet of fired clay set into a short stone post. The front is inscribed in the Old Letters (real Hebrew square script, right to left, as proportional pixel glyphs 8 px tall): the seal word אמת ("truth") opens the first line, then the holding's Name. The back carries the Concord's cylinder-seal frieze rolled into the clay (Lore §18.12: a tower of seven square tiers, ten small bowls, two cupped hands and a plain ring; no figures; no Jewish symbols).
 Row 1, charge states: all letters glowing warm Sparkglass amber; the left end of the Name dimming (Hebrew reads right to left, so the outer letters are on the left); empty: every letter dark but still carved, and the aleph of אמת dark so the seal reads מת ("dead") in ember, the golem's erased letter.
 Row 2, tiers ("Writ lines"): 1, 2, 3 and 4 lines of inscription (example Name lines: גבעה / נחל / אבן), the tablet growing slightly larger.
 Row 3, the back: the cylinder-seal frieze.
@@ -259,7 +259,7 @@ Add a tooltip mockup for each: tier as pips and as a Hebrew numeral (א, ב, ג,
 ```
 Pixel-art ship sheet, top-down, Islands of the One design system.
 Progression: a raft of pale shell-matter -> a one-seat boat -> a small sloop -> a two-mast ship with crew quarters.
-Each carries a Veil: a sewn shroud stitched with rows of names in the Old Letters (Hebrew square script), draped from the mast or rails, its hems embroidered with constellation figures (Kokabiel's forbidden art). Show 3 Veil lengths (short, medium, long). Longer Veil = more names = can sail deeper.
+Each carries a Veil: a sewn shroud stitched with rows of names in the Old Letters (Hebrew square script), draped from the mast or rails, its hems stitched with rows of small marks, a thumb tall, a hand apart, dark thread on pale cloth (Lore §18.12; the one constellation is a diagram of ten points and twenty-two lines, never stars, §18.14). Show 3 Veil lengths (short, medium, long). Longer Veil = more names = can sail deeper.
 Also: a damaged Veil (slashed by raiders) with cut letters and haze leaking onto the deck.
 No stitched name may spell the Tetragrammaton or the title read in its place.
 ```
@@ -272,11 +272,11 @@ One sheet per family; silhouettes must read clearly at 1× in a busy room.
 
 ```
 Pixel-art enemy sheet, top-down, 16x16 to 32x32 px at x4, Husk palette (pearl shell #E8E2D6 semi-transparent, core flare #FFF4C7).
-Husks (the Scriptorium calls them qliphoth, "shells"): hollow, translucent, flaking shards of the broken Bowls with ONE bright point of light inside, like a lantern in a cracked eggshell. Larger shells still carry broken Old Letters from the Bowls' inscriptions.
+Husks (the Scriptorium calls them qliphoth, "shells"): hollow, translucent, flaking shards of the broken Bowls with ONE bright point of light inside, like a lantern in a cracked eggshell. Larger shells may carry fragments of rim-marks (a few broken strokes, never a whole letter or a readable word; Lore §18.7), never Peelings, the Glowing Shell or the Mourning Husk.
 - Peeling: small skittering curled flake, swarmer.
 - Nutshell: armored round shell with a second inner shell (show both layers cracking).
 - Rind-Eel: long segmented shell-eel for deep-casting.
-- Mourning Husk: shell around a human-shaped spark with its arms spread, faintly whispering (speech-wisp effect).
+- Mourning Husk: shell around a human-shaped spark, standing still with one hand open, faintly whispering (speech-wisp effect).
 For each: idle frame, telegraph frame in #E0457B, hit frame with pixels chipping off, death frame where the core flares and a Sparkglass chip drops.
 ```
 
@@ -301,7 +301,7 @@ Pixel-art enemy sheet, top-down, 16x24 px at x4, Unwritten palette (sailcloth #8
 Raiders who scratched out their own Names; the older they are, the more of their sprite is missing. Their tablets show Old Letters scratched through; their banners carry a screech owl, the mark of the First Who Fled (whom the Concord calls Lilith).
 - Scratcher: boarding grunt with hook and knife, mostly intact.
 - Blank Captain: face of smooth featureless clay, long coat, half its edges flickering.
-- Veil-Cutter: wields a curved blade for slashing ship shrouds.
+- Veil-Cutter: wields a long hooked cutter on a pole, like a pruning hook, for slashing ship shrouds.
 - Chorister of the Fled: chanting support caster, mouth open, sound rings that erase buffs.
 ```
 
@@ -335,7 +335,7 @@ The Choirs: ancient angelic constructs still guarding the way, holy and terrifyi
 - Ophan (Wheel): concentric rotating gold rings studded with blinking eyes, a halo of light at the hub; moves in any direction without turning. Show eyes open/closed states.
 - Seraph (Burning One): six wings of flame, the feathers lined with the Greek ΑΓΙΟΣ ΑΓΙΟΣ ΑΓΙΟΣ ("holy, holy, holy"). 3 phases: two wings covering the face; two covering the feet; wings spread, flying. Each phase change shows a chant wisp.
 - Cherub (Gatekeeper of the Turning Blade): four faces (human, lion, ox, eagle) with a flaming sword orbiting it, standing before a door sealed with a Solomonic pentacle (a real design from the Key of Solomon, every banned name on it replaced by the Hebrew word for "one", per Lore R19). Boss-tier.
-- Malakh (messenger, lowest rank): tall, thin, paper-white and faceless, in long linen girded with a thin gold cord (its only colour), under a plain pale halo disc; arms folded like closed wings over a folded warning in the Choir hand (Enochian, Dee's 1583 letterforms, right to left), whose strokes appear pale gold and then ink black. Heralds that roam dungeons also carry a thin messenger's staff.
+- Malakh (messenger, lowest rank): tall, thin, paper-white and faceless, in long linen girded with a thin gold cord (its only colour), under a plain pale halo disc; one pale leaf folded in thirds, held in both hands at the chest, the warning in the Choir hand (Enochian, Dee's 1583 letterforms, right to left), whose strokes appear pale gold and then ink black. Heralds that roam dungeons also carry a thin messenger's staff.
 Only "holy, holy, holy" from Isaiah 6:3, never the rest of the verse. Never write the Tetragrammaton or the title read in its place.
 ```
 
@@ -363,9 +363,9 @@ Concept pictures (script-drawn for understanding, not shippable sheets; `art/cle
 Pixel-art enemy sheet, top-down, Dream-Spawn palette (warm flesh tones plus night blue #1C2147), every figure casting two or three shadows.
 Nightmares of sleeping giants: wrong-scale things.
 - Hungerling: tiny giant with an oversized mouth and belly.
-- Felled Gardener: gaunt gardener figure, half drowned and half burned.
-- Tablet-Wraith: floating figure carrying a dripping tablet whose Aramaic letters wash away in five steps of 20% (the sheet draws them: EN-04b).
-- Mahaway (mini-boss): a winged giant carrying stone tablets between Sleeper shards.
+- Felled Gardener: a fallen-looking, leaf-robed figure with a long pruning hook, the blade a crescent as tall as the figure.
+- Tablet-Wraith: a figure of running grey clay slip, translucent and dripping, carrying a wet tablet whose names run off as streaks (not letters) in five steps of 20% (the sheet draws them: EN-04b).
+- Mahaway (mini-boss): a winged giant with night-blue feathered wings, one door-high tablet on his back on a bearer's strap across the chest, between Sleeper shards.
 Also a "re-dream" variant of each: same silhouette, mutated. The engine makes it from the base sheet (a tint and a scale, Wrong-scaled ×1.4; EN-04b), so no variant is redrawn.
 ```
 
@@ -525,7 +525,7 @@ The first concept batch, made 2026-10-10 from the Lore tab (§7, §11–16) and 
 
 ![Twelve portrait cards: the Narrator seen from behind, Sukkal Iltani, Ensi Šu-Kalamma, Šangû Nabi-Kalam, Puzur-Amurri, Archivist Tabita, Lector Kallistos, Tally in red clay, Ret, Old Kesh in river-dark clay with a few far-apart lights, the Waymark Herald under a plain halo disc with a thin gold cord, and the Youth, each with a 48×48 portrait, a 16×24 sprite and a caption.](media/art-08-twelve-portrait-cards-the-narrator-seen-from-beh.png)
 
-**CV1-C06 The core cast.** Lore §11.2. Scattered in every skin shade; Kindled in the adopted clay tones with light-freckles: Tally red clay, Old Kesh river-dark with few, far-apart lights, the Youth grey-ochre with dense ones. The Waymark Herald now wears a plain halo disc and a thin gold cord. The Narrator gets no sprite because she is never shown.
+**CV1-C06 The core cast.** Lore §11.2. Scattered in every skin shade; Kindled in the adopted clay tones with light-freckles: Tally red clay, Old Kesh river-dark with few, far-apart lights, the Youth grey-ochre with dense ones. The Waymark Herald now wears a plain halo disc and a thin gold cord. The Narrator gets no sprite because she is never shown. The cards of Ensi Šu-Kalamma and Šangû Nabi-Kalam are v1 concepts and do not bind: Lore §18.1 gives them no look until they are scripted, so a picture shows either only as a Concord figure in role dress, small or from behind.
 
 ![Five figures side by side: a Concord official in fringed iron-and-bronze robes with a cylinder seal, a Mender in the same robes with a gold suture thread, a hooded Scriptorium archivist with a dripping tablet, a ragged Unwritten raider with missing pixels, and a golden Ophan with eyes on its rims.](media/art-09-five-figures-side-by-side-a-concord-official-in.png)
 
@@ -591,7 +591,7 @@ The first concept batch, made 2026-10-10 from the Lore tab (§7, §11–16) and 
 
 **CV1-T08 Beat 7 · The waymark.** Learns: letters lengthen the Veil; the Choirs exist and speak true in a script nobody reads. The stele stands at Malkhut's harbour mouth, with the city and the Wheel behind it. Subtitles reveal in two steps, pale gold then black ink, in the real Choir hand; the stone's small print below the letter reads guard the way.
 
-![Malkhut in stepped terraces of dark brick lined with lamps; at the foot of the E-kalamma, a seven-stage ziggurat glazed black through red, blue and ochre to gilt, the Concord hearth with fire in its mouth and the Fountain of Bowls painted over the door; the brass Wheel rising out of the open summit, rims crowded with carved eyes, a tiny paper-white figure on the upper rim; the breakwater with the Tide Bell's tower; Fleet ships with bronze rams and stepped sterns, the seal-ship carrying a cylinder seal as tall as its mast; dockworkers; the harbour board of clay name tiles under tide-marks; shell-flakes wheeling like gulls; location banner, tooltip, four actions and the Narrator's welcome.](media/art-24-malkhut-in-stepped-terraces-of-dark-brick-lined.png)
+![Malkhut in stepped terraces of dark brick lined with lamps; at the foot of the E-kalamma, a seven-stage ziggurat glazed black through red, blue and ochre to gilt, the Concord hearth with fire in its mouth and the Fountain of Bowls painted over the door; the brass Wheel rising out of the open summit, rims crowded with carved eyes, a speck of paper-white on the upper rim (the ornament, not the Herald); the breakwater with the Tide Bell's tower; Fleet ships with bronze rams and stepped sterns, the seal-ship carrying a cylinder seal as tall as its mast; dockworkers; the harbour board of clay name tiles under tide-marks; shell-flakes wheeling like gulls; location banner, tooltip, four actions and the Narrator's welcome.](media/art-24-malkhut-in-stepped-terraces-of-dark-brick-lined.png)
 
 **CV1-T09 Beat 8 · Arriving at Malkhut.** Learns: the city hub, harbour board and Concord hearth; the Concord counts everyone. Per Lore §14.8: the hearth hall at the ziggurat's foot, the Fountain of Bowls over its door, the seal-ship's cylinder, rams and stepped sterns, Scattered dockworkers, the tile wall under tide-marks, and shell-flakes like gulls.
 
@@ -691,7 +691,7 @@ GAME DESIGN's combat pass after playtest 1 (2026-10-12): the Hookblade heavy as 
 
 ![CV3-02: Haul by weight class, throw, hit and pull on a Peeling, a Nutshell and a Mourning Husk](media/art-45-cv3-02-haul-by-weight-class-throw-hit-and-pull-o.png)
 
-**CV3-02 Haul.** The chain drawn out one 3 px link per 16 px, the 4 px hook in flight, every link turning edge-on when it bites. Light slides the whole way, medium half, on the heavy the player slides to it with the pale arrival rim (the Mourning Husk stands in for the heavy class until the weight table names one).
+**CV3-02 Haul.** The Hookblade's line is a thin cord (Lore §18.13), not a chain. A throw draws it as long as the Haul's reach (`haul.rangePx`); only the resting coil at the pommel is free. The v3 picture draws it as a chain of 3 px links per 16 px of flight with every link turning edge-on when it bites; the hook is 4 px in flight. Light slides the whole way, medium half, on the heavy the player slides to it with the pale arrival rim (the Mourning Husk stands in for the heavy class until the weight table names one).
 
 ![CV3-03: the controls screen, Triggers preset, with the new glyphs](media/art-46-cv3-03-the-controls-screen-triggers-preset-with.png)
 
