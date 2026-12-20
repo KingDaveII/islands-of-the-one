@@ -70,9 +70,9 @@
  },
  "chain": {
   "link": "chain_link",
-  "spacing": 14,
+  "spacing": 7,
   "taut": "chain_link_taut",
-  "note": "one link per 14 sheet px from the hand to the hook (the Haul's 224 world px in 16 links); on a hit every link swaps to taut for the pull"
+  "note": "one link per 7 sheet px from the hand to the hook, the cell's own length, so the links lie end to end as one cord; on a hit every link swaps to taut for the pull"
  },
  "hook": {
   "flight": "hook",

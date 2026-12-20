@@ -13,7 +13,8 @@ hook and the charge spark, drawn by hand as pixel maps.
 - The spark grows over the charge: spark-amber, then the full charge in husk-core inside its 1 px
   ring (readability.md: husk-core always gets its ring; never spark-glow).
 - Outline dream-night, the player's: the Hookblade is the player's weapon.
-- `chain.spacing` 14: the Haul reaches 224 world px and the engine draws at most 16 links.
+- `chain.spacing` 7, the cell's length, so the lengths lie end to end and the line is one cord (#514; it was 14,
+  a length and then a gap of 7 px: a dashed line in play). The engine sizes its pool of links from the spacing.
 
     python3 art/clean/hookblade-fx/hookblade_fx.py
 """
@@ -140,9 +141,9 @@ def main():
         },
         "chain": {
             "link": "chain_link",
-            "spacing": 14,
+            "spacing": 7,
             "taut": "chain_link_taut",
-            "note": "one link per 14 sheet px from the hand to the hook (the Haul's 224 world px in 16 links); on a hit every link swaps to taut for the pull",
+            "note": "one link per 7 sheet px from the hand to the hook, the cell's own length, so the links lie end to end as one cord; on a hit every link swaps to taut for the pull",
         },
         "hook": {
             "flight": "hook",

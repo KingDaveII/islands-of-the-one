@@ -432,6 +432,13 @@ and a `meta` block (`engineSheetMeta` in `packages/shared/src/sheets.ts`):
 - A sheet without `meta` reads as `{ "version": "1", "pixelScale": 2, "tinted": true }`, today's drawing.
 - Every number in the sheet is in sheet px: the cells, `hook.origin` and `chain.spacing`. The engine multiplies by
   `pixelScale` for world px (a link every `spacing × pixelScale` world px), which at 2 is exactly M1's drawing.
+- A sheet whose `chain.link` cell is at least as wide as `chain.spacing` draws a cord (#514; the shipped sheet: 7 px
+  cells, spacing 7): the links lie end to end from the hand, and where the last stops short of the hook one more is
+  laid with its far end on the hook, over the one before it, so the line is unbroken at every length. Nothing is
+  drawn under a cord's taut links. A sheet with narrower links (M1's chain, the test fixture) keeps its gaps, gets
+  no such link, and has a straight `spark-amber` line under its taut links. The engine keeps
+  `ceil(448 / (spacing × pixelScale)) + 1` links, enough for 448 world px, twice the Haul's reach (`chainLinks`,
+  `hookbladeDraw` and `CHAIN_POOL_PX` in `apps/client/src/render/hookbladePoints.ts`).
 - A tinted sheet is white on transparent only. An untinted one is checked like a v2 sprite: the 28-colour
   whitelist, no telegraph colours, no `#FFFFFF` and no `#FFE7A3`.
 - ART's B redraw of hookblade-fx lands as an asset-only PR: a new PNG and JSON with `"version": "2"` and

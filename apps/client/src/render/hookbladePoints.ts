@@ -79,23 +79,54 @@ export function bodyCentre(anchor: Point): Point {
   return { x: anchor.x, y: anchor.y - worldPx(PLAYER_FEET) };
 }
 
+/**
+ * The longest line the pool of links covers, world px: twice the Haul's reach at today's tuning (`haul.rangePx`
+ * 112 sim px is 224 world px; a hooked Husk's centre lies a body further), and what M1's 16 links covered.
+ * Drawing only: a longer line would be drawn short of the hook, nothing else.
+ */
+export const CHAIN_POOL_PX = 448;
+
 /** How hookblade-fx draws (sprites.md "Engine sheets"): world px per sheet px, tinted or in its own colours. */
-export function hookbladeDraw(sheet: HookbladeFxSheet): { scale: number; tinted: boolean; spacing: number; clear: number } {
+export function hookbladeDraw(sheet: HookbladeFxSheet): {
+  scale: number;
+  tinted: boolean;
+  spacing: number;
+  clear: number;
+  link: number;
+  cord: boolean;
+  pool: number;
+} {
   const { pixelScale, tinted } = engineSheetMeta(sheet);
+  const spacing = sheet.chain.spacing * pixelScale;
+  const cell = sheet.cells.find((c) => c.name === sheet.chain.link);
+  const link = (cell?.w ?? 0) * pixelScale;
   return {
     scale: pixelScale,
     tinted,
     /** World px between links. */
-    spacing: sheet.chain.spacing * pixelScale,
-    /** The last link stays this far (world px) short of the hook: 2 sheet px. */
+    spacing,
+    /** A regular link's centre stays this far (world px) short of the hook: 2 sheet px. */
     clear: 2 * pixelScale,
+    /** A link's length along the line, world px (the `chain.link` cell's width). */
+    link,
+    /** The links are at least as long as their spacing: they lie end to end, a cord with no gaps (`chainLinks`). */
+    cord: link >= spacing,
+    /** How many links the renderer keeps: enough for `CHAIN_POOL_PX`, and the one that closes a cord. */
+    pool: Math.ceil(CHAIN_POOL_PX / spacing) + 1,
   };
 }
 
 /**
- * The chain's links from the hand (hx, hy) to the hook (ex, ey), world px:
- * one every `spacing`, the first half a spacing out from the hand, none in
- * the last `clear` px; each at a whole world px, all at the chain's angle.
+ * The line's links from the hand (hx, hy) to the hook (ex, ey), world px:
+ * one every `spacing`, the first half a spacing out from the hand, none
+ * centred in the last `clear` px; each at a whole world px, all at the
+ * line's angle.
+ *
+ * A sheet whose links are at least as long as its spacing draws a cord: the
+ * links lie end to end, and where the last of them stops short of the hook
+ * one more is laid with its far end on the hook (over the one before it), so
+ * the cord is unbroken from the hand to the hook at every length. A sheet
+ * with shorter links (M1's chain) has gaps by design and gets no such link.
  */
 export function chainLinks(
   sheet: HookbladeFxSheet,
@@ -110,10 +141,16 @@ export function chainLinks(
   const ux = (ex - hx) / len;
   const uy = (ey - hy) / len;
   const angle = Math.atan2(uy, ux);
-  const { spacing, clear } = hookbladeDraw(sheet);
+  const { spacing, clear, link, cord } = hookbladeDraw(sheet);
   const out: { x: number; y: number; angle: number }[] = [];
-  for (let d = spacing / 2; d < len - clear && out.length < max; d += spacing) {
+  const at = (d: number): void => {
     out.push({ x: Math.round(hx + ux * d), y: Math.round(hy + uy * d), angle });
+  };
+  let end = 0;
+  for (let d = spacing / 2; d < len - clear && out.length < max; d += spacing) {
+    at(d);
+    end = d + link / 2;
   }
+  if (cord && len >= link && end < len && out.length < max) at(len - link / 2);
   return out;
 }

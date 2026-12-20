@@ -7,8 +7,9 @@ import { HOOKBLADE_TEXTURE } from './sheets.js';
 
 /**
  * The Hookblade's sprites from hookblade-fx (packages/shared/assets): the
- * Haul chain (one link per `chain.spacing` sheet px, every link taut during
- * the pull), the hook head (in flight / set, rotated to the throw angle
+ * Haul's line (one link per `chain.spacing` sheet px, end to end as a cord
+ * where the sheet's links are that long, every link taut during the pull;
+ * `chainLinks` places them, `hookbladeDraw` sizes the pool), the hook head (in flight / set, rotated to the throw angle
  * around its shank end) and the charge spark at the hook tip. A pool of
  * images the world renderer re-poses every frame; links sit under the bodies,
  * the hook and spark over them.
@@ -21,7 +22,6 @@ import { HOOKBLADE_TEXTURE } from './sheets.js';
  */
 type Image = Phaser.GameObjects.Image;
 
-const MAX_LINKS = 16;
 const RIM: [number, number][] = [
   [-1, 0],
   [1, 0],
@@ -48,7 +48,7 @@ export class HookbladeFx {
   ) {
     this.draw = hookbladeDraw(sheet);
     this.sparkFrames = sheet.anims.charge_spark.frames;
-    for (let i = 0; i < MAX_LINKS; i++) this.links.push(this.slot(sheet.chain.link, 0.5, 0.5));
+    for (let i = 0; i < this.draw.pool; i++) this.links.push(this.slot(sheet.chain.link, 0.5, 0.5));
     this.hookSlot = this.slot(sheet.hook.flight, 0, 0);
     this.sparkImage = this.image(this.sparkFrames[0] ?? sheet.hook.flight, 0.5, 0.5);
   }
@@ -93,6 +93,11 @@ export class HookbladeFx {
   private hide(s: Slot): void {
     s.ink.setVisible(false);
     for (const img of s.rim) img.setVisible(false);
+  }
+
+  /** The sheet's links lie end to end (`hookbladeDraw`): the line is whole without anything drawn under it. */
+  get cord(): boolean {
+    return this.draw.cord;
   }
 
   /** Start a frame: nothing is drawn until posed. */

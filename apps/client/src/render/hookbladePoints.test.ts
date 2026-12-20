@@ -6,6 +6,7 @@ import { PLAYER_SHEET } from './characters.js';
 import { PLAYER_FEET } from './feet.js';
 import {
   bodyCentre,
+  CHAIN_POOL_PX,
   chainLinks,
   HookbladeAnchors,
   hookbladeDraw,
@@ -69,11 +70,16 @@ describe("the Hookblade's points in the world", () => {
       expect(from, frame).toEqual(hand);
       const links = chainLinks(hookbladeFxSheet, from.x, from.y, hookX, 280, 16);
       // Half a spacing out from the hand, along the chain, at a whole world px.
-      expect(links[0], frame).toEqual({ x: hand.x + Math.sign(hookX - hand.x) * (spacing / 2), y: 280, angle: hookX > hand.x ? 0 : Math.PI });
+      expect(links[0], frame).toEqual({
+        x: Math.round(hand.x + Math.sign(hookX - hand.x) * (spacing / 2)),
+        y: 280,
+        angle: hookX > hand.x ? 0 : Math.PI,
+      });
     }
     const diagonal = chainLinks(hookbladeFxSheet, 210, 280, 310, 380, 16);
     const first = diagonal[0];
-    expect(first && Math.hypot(first.x - 210, first.y - 280)).toBeCloseTo(spacing / 2, 0);
+    // Within the px the rounding moves it.
+    expect(Math.abs((first ? Math.hypot(first.x - 210, first.y - 280) : NaN) - spacing / 2)).toBeLessThan(1);
   });
 
   it("reads kindled-ash's points: its mirrored facings carry their twin's, mirrored", () => {
@@ -142,18 +148,77 @@ describe('the frame without a point over a charge or a Haul: the hit flinch afte
 describe('hookblade-fx draws at its own scale and tint (meta)', () => {
   const fixtureFx: HookbladeFxSheet = hookbladeFixtureJson;
 
-  it("draws the shipped sheet (ART's B redraw) at 1, untinted, a link every 14 world px", () => {
-    expect(hookbladeDraw(hookbladeFxSheet)).toEqual({ scale: 1, tinted: false, spacing: 14, clear: 2 });
-    const links = chainLinks(hookbladeFxSheet, 0, 0, 100, 0, 16);
-    expect(links.map((l) => l.x)).toEqual([7, 21, 35, 49, 63, 77, 91]);
+  it("draws the shipped sheet (ART's B redraw) at 1, untinted, a link every 7 world px: the link's own length", () => {
+    expect(hookbladeDraw(hookbladeFxSheet)).toEqual({ scale: 1, tinted: false, spacing: 7, clear: 2, link: 7, cord: true, pool: 65 });
+    const links = chainLinks(hookbladeFxSheet, 0, 0, 100, 0, 65);
+    // Fourteen end to end from the hand (the last ends at 98), and one more with its far end on the hook.
+    expect(links.map((l) => l.x)).toEqual([4, 11, 18, 25, 32, 39, 46, 53, 60, 67, 74, 81, 88, 95, 97]);
   });
 
   it('draws an untinted B sheet at 1, in its own colours, with its spacing in sheet px', () => {
-    expect(hookbladeDraw(fixtureFx)).toEqual({ scale: 1, tinted: false, spacing: 32, clear: 2 });
+    expect(hookbladeDraw(fixtureFx)).toEqual({ scale: 1, tinted: false, spacing: 32, clear: 2, link: 6, cord: false, pool: 15 });
+    // Links shorter than the spacing are a chain with gaps: no link is added at the hook.
     expect(chainLinks(fixtureFx, 0, 0, 97, 0, 16).map((l) => l.x)).toEqual([16, 48, 80]);
-    // A sheet without meta is M1's: 2, tinted.
+    // A sheet without meta is drawn as M1's was: at 2, tinted.
     const bare: HookbladeFxSheet = { ...hookbladeFxSheet };
     delete bare.meta;
-    expect(hookbladeDraw(bare)).toEqual({ scale: 2, tinted: true, spacing: 28, clear: 4 });
+    expect(hookbladeDraw(bare)).toEqual({ scale: 2, tinted: true, spacing: 14, clear: 4, link: 14, cord: true, pool: 33 });
+  });
+});
+
+describe("the Haul's line is one cord from the hand to the hook (#514)", () => {
+  const { spacing, link, pool } = hookbladeDraw(hookbladeFxSheet);
+  /** Along the line from the hand: where each link's centre lies (world px), and how far off the line it is. */
+  const along = (hx: number, hy: number, ex: number, ey: number): { d: number[]; off: number[]; len: number } => {
+    const len = Math.hypot(ex - hx, ey - hy);
+    const ux = (ex - hx) / len;
+    const uy = (ey - hy) / len;
+    const links = chainLinks(hookbladeFxSheet, hx, hy, ex, ey, pool);
+    for (const l of links) expect(l.angle).toBeCloseTo(Math.atan2(uy, ux), 10);
+    return {
+      d: links.map((l) => (l.x - hx) * ux + (l.y - hy) * uy),
+      off: links.map((l) => Math.abs((l.x - hx) * uy - (l.y - hy) * ux)),
+      len,
+    };
+  };
+
+  it("has links as long as their spacing, so they lie end to end", () => {
+    expect(link).toBe(spacing);
+  });
+
+  it('leaves no gap at any length or angle: straight, diagonal and every 15 degrees between', () => {
+    for (let deg = 0; deg < 360; deg += 15) {
+      for (let length = link; length <= 300; length += 1) {
+        const rad = (deg * Math.PI) / 180;
+        const { d, off, len } = along(200, 300, 200 + Math.cos(rad) * length, 300 + Math.sin(rad) * length);
+        const where = `${deg} degrees, ${length} px`;
+        expect(d.length, where).toBeGreaterThan(0);
+        // Rounding to whole world px moves a centre less than a px, along the line and off it.
+        for (const o of off) expect(o, where).toBeLessThan(0.75);
+        // The first link starts at the hand, each next one where the one before ends, the last ends on the hook.
+        expect(Math.abs((d[0] ?? NaN) - link / 2), where).toBeLessThan(0.75);
+        for (let i = 1; i < d.length; i++) expect((d[i] ?? NaN) - (d[i - 1] ?? NaN), where).toBeLessThan(link + 1.5);
+        expect(len - ((d.at(-1) ?? NaN) + link / 2), where).toBeLessThan(0.75);
+        // And it never reaches more than the rounding past the hook, where it would show beyond the head.
+        expect((d.at(-1) ?? NaN) + link / 2 - len, where).toBeLessThan(2.25);
+      }
+    }
+  });
+
+  it('adds no closing link where the links already end on the hook', () => {
+    // 3.5 + 7 k < 98 gives fourteen links, the last ending at 98: the hook.
+    expect(chainLinks(hookbladeFxSheet, 0, 0, 98, 0, pool)).toHaveLength(14);
+    expect(chainLinks(hookbladeFxSheet, 0, 0, 99, 0, pool)).toHaveLength(15);
+  });
+
+  it("keeps a pool that covers CHAIN_POOL_PX, far past the Haul's reach, and never hands out more than asked", () => {
+    expect(CHAIN_POOL_PX).toBe(448);
+    expect(chainLinks(hookbladeFxSheet, 0, 0, CHAIN_POOL_PX, 0, pool).length).toBeLessThanOrEqual(pool);
+    const reach = chainLinks(hookbladeFxSheet, 0, 0, CHAIN_POOL_PX, 0, pool);
+    expect((reach.at(-1)?.x ?? 0) + link / 2).toBeGreaterThanOrEqual(CHAIN_POOL_PX);
+    expect(chainLinks(hookbladeFxSheet, 0, 0, 1000, 0, pool)).toHaveLength(pool);
+    expect(chainLinks(hookbladeFxSheet, 0, 0, 100, 0, 3)).toHaveLength(3);
+    // Too short for a link to fit before the hook: nothing, the hook head is at the hand.
+    expect(chainLinks(hookbladeFxSheet, 0, 0, 0.5, 0, pool)).toEqual([]);
   });
 });
