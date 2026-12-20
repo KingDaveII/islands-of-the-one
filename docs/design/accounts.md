@@ -268,7 +268,11 @@ line), and not for a late answer to a request of an earlier sign-in. Such a late
 Phaser reuses a scene's object, so the holding and the inventory ask through `SceneLife`
 (`apps/client/src/game/sceneLife.ts`), which hands an answer only to the opening of the screen that asked; what
 comes back after that opening was stopped is dropped, also when the same screen is open again by then (#517).
-Every other failure keeps the screen's own handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
+A screen another screen had just asked Phaser for (`this.scene.start`, which
+Phaser queues for the next frame and cannot take back) is not up when the session ends, so the client looks once
+more at the end of that frame's step and stops whatever came up beside the form, before it is drawn
+(`leaveForAccount` in `apps/client/src/game/sessionEndScenes.ts`; `pnpm test:e2e:smoke` ends a session under the
+open holding in exactly that frame, #517). Every other failure keeps the screen's own handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
 to the form without the line and kept the account in the store); the gate's stays, for the signed-out start.
 
 ### Creation (M2 Task 9)

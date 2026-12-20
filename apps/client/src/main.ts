@@ -179,6 +179,8 @@ function startGame(): void {
         // Phaser's stop takes a loading scene's "load complete" listener off before shutting it down.
         stop: (key) => game.scene.stop(key),
         start: (key) => game.scene.start(key),
+        // A start a scene had queued for the next frame is played in that frame's step: looked at right after it.
+        afterStep: (fn) => game.events.once(Phaser.Core.Events.POST_STEP, fn),
       },
       upBounds,
     );

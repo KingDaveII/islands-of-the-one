@@ -7,10 +7,29 @@ const S = { PENDING: 0, INIT: 1, START: 2, LOADING: 3, CREATING: 4, RUNNING: 5, 
 const BOUNDS: UpBounds = { START: S.START, SLEEPING: S.SLEEPING };
 
 /** A scene manager as main.ts gives it, recording what was stopped and started, in order. */
-function book(scenes: SceneNow[]): SceneBook & { did: string[] } {
+function book(scenes: SceneNow[]): SceneBook & { did: string[]; queued: SceneNow[]; step(): void } {
   const did: string[] = [];
+  const queued: SceneNow[] = [];
+  let after: (() => void)[] = [];
   return {
     did,
+    /** Scene starts Phaser holds for the next frame: each with the status it has once that frame played it. */
+    queued,
+    /** The next frame's step: the queued starts are played, then what waits for the step's end runs, once. */
+    step: () => {
+      for (const next of queued.splice(0)) {
+        did.push(`queued start ${next.key}`);
+        const scene = scenes.find((s) => s.key === next.key);
+        if (scene) scene.status = next.status;
+        else scenes.push({ ...next });
+      }
+      const run = after;
+      after = [];
+      for (const fn of run) fn();
+    },
+    afterStep: (fn) => {
+      after.push(fn);
+    },
     scenes: () => scenes,
     stop: (key) => {
       did.push(`stop ${key}`);
@@ -19,6 +38,9 @@ function book(scenes: SceneNow[]): SceneBook & { did: string[] } {
     },
     start: (key) => {
       did.push(`start ${key}`);
+      // The form started by the session's end is up from here on (the scenes a test lists it among).
+      const scene = scenes.find((s) => s.key === key);
+      if (scene) scene.status = S.RUNNING;
     },
   };
 }
@@ -54,7 +76,32 @@ describe('the scenes a session that ended stops (#506)', () => {
     ]);
     leaveForAccount(b, BOUNDS);
     expect(b.did).toEqual(['stop game', 'stop toasts', 'start account']);
-    expect(scenesUp(b.scenes(), BOUNDS)).toEqual(['portrait']);
+    expect(scenesUp(b.scenes(), BOUNDS)).toEqual(['account', 'portrait']);
+    // The next frame has nothing queued: nothing more is stopped, and the form stays.
+    b.step();
+    expect(b.did).toEqual(['stop game', 'stop toasts', 'start account']);
+    expect(scenesUp(b.scenes(), BOUNDS)).toEqual(['account', 'portrait']);
+  });
+
+  it('stops a scene whose start Phaser had queued for the next frame, running or still loading; the form stays (#517)', () => {
+    // The holding's Esc asked for the start screen (`this.scene.start`: played next frame); the session's end lands first.
+    const b = book([
+      { key: 'account', status: S.SHUTDOWN },
+      { key: 'start', status: S.SHUTDOWN },
+      { key: 'holding', status: S.RUNNING },
+      { key: 'toasts', status: S.RUNNING },
+      { key: 'portrait', status: S.RUNNING },
+    ]);
+    b.queued.push({ key: 'start', status: S.RUNNING }, { key: 'inventory', status: S.LOADING });
+    leaveForAccount(b, BOUNDS);
+    expect(b.did).toEqual(['stop holding', 'stop toasts', 'start account']);
+    b.step();
+    expect(b.did.slice(3)).toEqual(['queued start start', 'queued start inventory', 'stop start', 'stop inventory']);
+    expect(scenesUp(b.scenes(), BOUNDS)).toEqual(['account', 'portrait']);
+    // Once: a screen opened in a later frame (after signing in) is left alone.
+    b.queued.push({ key: 'start', status: S.RUNNING });
+    b.step();
+    expect(scenesUp(b.scenes(), BOUNDS)).toEqual(['account', 'start', 'portrait']);
   });
 
   it('stops the holding paused under its inventory, and a scene asleep', () => {

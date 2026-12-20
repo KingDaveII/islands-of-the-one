@@ -46,13 +46,31 @@ export interface SceneBook {
   scenes(): SceneNow[];
   stop(key: string): void;
   start(key: string): void;
+  /**
+   * Run `fn` once at the end of the next frame's step (Phaser's `poststep`): after the scene manager played the
+   * starts it had queued, before anything is drawn.
+   */
+  afterStep(fn: () => void): void;
 }
+
+/** The sign-in form's scene: what a session's end starts, and the one screen left up. */
+export const FORM = 'account';
 
 /**
  * The session ended: stop every scene that is up (a run in play is no exception: its timers, its polls and the
  * text typed and not sent go with it), then start the account scene, which shows the server's line.
+ *
+ * And once more after the next frame's step (#517). A scene's own `this.scene.start(x)` (or `launch`) is not done
+ * at once: Phaser queues it for the next frame and has no public way to take it back. When the session's end lands
+ * before that frame, `x` is not up yet, so the pass above cannot stop it, and it would start beside the form. So
+ * whatever is up after that step but the form (and the portrait notice) is stopped too, before it is drawn. One
+ * pass is enough: Phaser plays in the same step what a scene queues while it is created there, and a scene still
+ * loading is stopped before its `create` can queue anything. Nobody can have signed in within that frame.
  */
 export function leaveForAccount(book: SceneBook, bounds: UpBounds): void {
   for (const key of scenesToStop(book.scenes(), bounds)) book.stop(key);
-  book.start('account');
+  book.start(FORM);
+  book.afterStep(() => {
+    for (const key of scenesToStop(book.scenes(), bounds)) if (key !== FORM) book.stop(key);
+  });
 }
