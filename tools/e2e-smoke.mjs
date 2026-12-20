@@ -311,7 +311,9 @@ async function main() {
   /**
    * The session-end step (the last one) ends the session on purpose: from then on `on` is true and a `401` to one of
    * `paths` (the holding's two requests) and the browser's console line for it are expected and counted; a `401`
-   * anywhere else, or any other status, is still a problem.
+   * anywhere else, or any other status, is still a problem. The list also lets through the one request of the start
+   * screen the holding had queued: its `create` runs for the one step after the loop wakes, before it is stopped,
+   * and asks `GET /api/holding` (`StartScene.create`). A new request there to another path would fail the step.
    */
   const ended = { on: false, paths: ['/api/holding', '/api/inventory'], refused: [] };
   const endedSession = (url) => ended.on && own(url) && ended.paths.includes(pathOf(url));
@@ -1013,17 +1015,28 @@ async function main() {
   // put to sleep around it so that this order is the same on every run; the queued start plays when it wakes, and
   // must not come up beside the form.
   await page.evaluate(() => window.__iot.game.scene.start('holding'));
-  await until('the holding before the session ends', () => window.__iot.game.scene.isActive('holding') && window.__iot.holding()?.response != null);
+  // Both requests of the holding's first refresh are answered before the session ends (the holding's answer and
+  // the inventory's): one still on its way at the log-out would be answered `401` and the client would leave on its
+  // own, before the start screen is queued.
+  await until(
+    'the holding and its inventory before the session ends',
+    () => window.__iot.game.scene.isActive('holding') && window.__iot.holding()?.response != null && window.__iot.holdingScene()?.inventory != null,
+  );
   await frames(2);
   const before = await page.evaluate(() => window.__iot.scenesUp());
   if (!before.includes('holding') || before.includes('account')) throw new Error(`before the session ends the scenes up are ${before.join()}`);
   check('the holding before the session ends');
+  // The loop sleeps before the log-out, so no timer of the holding (its heartbeat, `heartbeatMs`, a Phaser timer)
+  // asks between the log-out and the refresh below, and the `401`s are expected from before the log-out is sent.
+  // What is assumed: no heartbeat is on its way at this moment; the holding opened a moment ago and the next one is
+  // `heartbeatMs` (30 s) after that, far more than the step takes up to here.
+  await page.evaluate(() => window.__iot.game.loop.sleep());
+  ended.on = true;
   const out = await context.request.post(`${BASE}/api/logout`, { data: {}, headers: { origin: BASE, ...PROTOCOL } });
   if (out.status() !== 204) throw new Error(`the log-out behind the page: HTTP ${out.status()}`);
-  ended.on = true;
+  if (ended.refused.length !== 0) throw new Error(`a request was answered 401 before the holding asked: ${ended.refused.join()}`);
   await page.evaluate(() => {
     const holding = window.__iot.holdingScene();
-    window.__iot.game.loop.sleep();
     holding.scene.start('start');
     holding.refresh();
   });
