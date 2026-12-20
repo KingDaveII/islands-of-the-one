@@ -100,6 +100,7 @@ export function hookbladeDraw(sheet: HookbladeFxSheet): {
   const spacing = sheet.chain.spacing * pixelScale;
   const cell = sheet.cells.find((c) => c.name === sheet.chain.link);
   const link = (cell?.w ?? 0) * pixelScale;
+  const cord = link >= spacing;
   return {
     scale: pixelScale,
     tinted,
@@ -109,12 +110,18 @@ export function hookbladeDraw(sheet: HookbladeFxSheet): {
     clear: 2 * pixelScale,
     /** A link's length along the line, world px (the `chain.link` cell's width). */
     link,
-    /** The links are at least as long as their spacing: they lie end to end, a cord with no gaps (`chainLinks`). */
-    cord: link >= spacing,
-    /** How many links the renderer keeps: enough for `CHAIN_POOL_PX`, and the one that closes a cord. */
-    pool: Math.ceil(CHAIN_POOL_PX / spacing) + 1,
+    /** The links are at least as long as their spacing: `chainLinks` lays them as a cord, no centre further than a link's length from the one before. */
+    cord,
+    /**
+     * How many links the renderer keeps: enough for `CHAIN_POOL_PX`, and the one that ends on the hook. A cord's
+     * links step by as little as `spacing − √2` on a line off the axes (`chainLinks`), so it keeps more.
+     */
+    pool: Math.ceil(CHAIN_POOL_PX / (cord ? spacing - Math.SQRT2 : spacing)) + 1,
   };
 }
+
+/** Float noise in a projection onto the line, world px. */
+const EPS = 1e-9;
 
 /**
  * The line's links from the hand (hx, hy) to the hook (ex, ey), world px:
@@ -122,11 +129,18 @@ export function hookbladeDraw(sheet: HookbladeFxSheet): {
  * centred in the last `clear` px; each at a whole world px, all at the
  * line's angle.
  *
- * A sheet whose links are at least as long as its spacing draws a cord: the
- * links lie end to end, and where the last of them stops short of the hook
- * one more is laid with its far end on the hook (over the one before it), so
- * the cord is unbroken from the hand to the hook at every length. A sheet
- * with shorter links (M1's chain) has gaps by design and gets no such link.
+ * A sheet whose links are at least as long as its spacing draws a cord (#514).
+ * Measured along the line, no link's centre is further than a link's length
+ * from the one before it, after the rounding to whole px: where plain
+ * rounding would put it further (up to √2 px on a diagonal, a strip of floor
+ * across the cord), the link goes on the furthest whole px that is not, of
+ * those within half a px of the line, and the next link is counted from where
+ * this one landed. So two neighbours meet or overlap along the line, by up to
+ * √2 px (0 on a screen axis from a whole px hand), and a centre is under
+ * 0.75 px off the line, which is the sideways step between neighbours. Where
+ * the last link stops short of the hook one more is laid with its far end on
+ * the hook, over the one before it. A sheet with shorter links (M1's chain)
+ * has gaps by design: plain rounding, no such link.
  */
 export function chainLinks(
   sheet: HookbladeFxSheet,
@@ -143,14 +157,39 @@ export function chainLinks(
   const angle = Math.atan2(uy, ux);
   const { spacing, clear, link, cord } = hookbladeDraw(sheet);
   const out: { x: number; y: number; angle: number }[] = [];
-  const at = (d: number): void => {
-    out.push({ x: Math.round(hx + ux * d), y: Math.round(hy + uy * d), angle });
+  /** How far along the line a whole px lies, and how far off it. */
+  const along = (x: number, y: number): number => (x - hx) * ux + (y - hy) * uy;
+  const off = (x: number, y: number): number => Math.abs((x - hx) * uy - (y - hy) * ux);
+  /** A link centred `d` along the line, no further along than `bound`; returns where it landed along the line. */
+  const at = (d: number, bound: number): number => {
+    const px = hx + ux * d;
+    const py = hy + uy * d;
+    let x = Math.round(px);
+    let y = Math.round(py);
+    if (along(x, y) > bound + EPS) {
+      // Of the eight whole px around it: within half a px of the line if any is, then the furthest along.
+      let best: { x: number; y: number; cost: number } | null = null;
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const a = along(x + dx, y + dy);
+          if (a > bound + EPS) continue;
+          const cost = (off(x + dx, y + dy) > 0.5 + EPS ? 100 : 0) + (bound - a);
+          if (!best || cost < best.cost) best = { x: x + dx, y: y + dy, cost };
+        }
+      }
+      if (best) ({ x, y } = best);
+    }
+    out.push({ x, y, angle });
+    return along(x, y);
   };
-  let end = 0;
-  for (let d = spacing / 2; d < len - clear && out.length < max; d += spacing) {
-    at(d);
-    end = d + link / 2;
+  if (!cord) {
+    for (let d = spacing / 2; d < len - clear && out.length < max; d += spacing) at(d, Infinity);
+    return out;
   }
-  if (cord && len >= link && end < len && out.length < max) at(len - link / 2);
+  let last = -Infinity;
+  for (let d = spacing / 2; d < len - clear && out.length < max; d = last + spacing) {
+    last = at(d, out.length > 0 ? last + link : Infinity);
+  }
+  if (len >= link && last + link / 2 < len && out.length < max) at(len - link / 2, out.length > 0 ? last + link : Infinity);
   return out;
 }

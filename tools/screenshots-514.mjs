@@ -14,9 +14,16 @@
  * Each gives `<prefix><name>.png` (the page, 1280 x 720 at 2 device px per CSS px), `<prefix><name>-crop.png` (the
  * box round the hand and the hook, 40 CSS px of margin) and `<prefix><name>-zoom.png` (the 64 x 44 CSS px round the
  * middle of the line, each device px drawn 6 x 6, unsmoothed). Nothing is forced into a state: the shots are of a
- * real run. It fails loudly when the run ends before all four moments came, when the page throws, and when the
- * run's record does not replay to the run's hash. The ticks it held on and the hash are printed, and recorded in
- * docs/screenshots/514/README.md.
+ * real run. It fails loudly when the run ends before all four moments came, when the page throws, when the
+ * run's record does not replay to the run's hash, and when the cord is broken in a shot (below). The ticks it held
+ * on and the hash are printed, and recorded in docs/screenshots/514/README.md.
+ *
+ * The cord on the page's pixels: in each shot's page picture, the pixels in the colours of the cell the line is
+ * drawn with (read from the sheet's texture) that lie within 3 world px of the line through the first and the last
+ * link must join up, side to side or up and down (never only corner to corner), from `INSET.hand` world px past the
+ * first link's centre to `INSET.set` (the hook in a Husk) or `INSET.fly` world px before the last one's: the
+ * stretches at the ends are under the Kindled, the Husk and the hook head, which draw over the line. A strip of
+ * floor across the cord, however thin, fails the shot. The stretch checked and its thinnest place are printed.
  *
  * The shots are of the tree as it is. The "before" set in docs/screenshots/514 was made with five files as they
  * were before the redraw (docs/screenshots/514/README.md says which, and how), then put back.
@@ -46,6 +53,10 @@ const ZOOM = 6;
 const PAGE = { w: 1280, h: 720 };
 const MARGIN = 40;
 const NAMES = ['fly-straight', 'fly-diagonal', 'taut-straight', 'taut-diagonal'];
+/** World px left unchecked at the line's ends, where the Kindled, a hooked Husk or the hook head draw over it. */
+const INSET = { hand: 32, set: 28, fly: 6 };
+/** Half the width of the band round the line the cord's pixels are looked for in, world px. */
+const BAND = 3;
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: chromePath() });
@@ -55,6 +66,7 @@ const context = await browser.newContext({
 });
 const page = await context.newPage();
 const zooms = [];
+const cords = [];
 const pageErrors = [];
 page.on('pageerror', (e) => pageErrors.push(e.message));
 /** Two drawn frames: what the page shows is drawn from the state as it is now. */
@@ -85,8 +97,98 @@ const line = () =>
       simPx: Math.round(Math.hypot(end.x - s.player.x, end.y - s.player.y) / 256),
       deg: Math.round((Math.atan2(end.y - s.player.y, end.x - s.player.x) * 180) / Math.PI),
       devicePxPerWorldPx: fit.zW * css * 2,
+      set: Boolean(hit),
+      // The links drawn this frame, in order from the hand: their centres on the page (CSS px).
+      links: scene.world.hookblade.links
+        .filter((l) => l.ink.visible)
+        .map((l) => ({
+          x: r.left + (fit.x + (l.ink.x - scene.scroll.x) * fit.zW) * css,
+          y: r.top + (fit.y + (l.ink.y - scene.scroll.y) * fit.zW) * css,
+        })),
+      // The colours of the cell they are drawn with, from the sheet's texture: "r,g,b" of each opaque pixel.
+      colours: (() => {
+        const ink = scene.world.hookblade.links.find((l) => l.ink.visible)?.ink;
+        if (!ink) return [];
+        const f = ink.frame;
+        const c = document.createElement('canvas');
+        c.width = f.cutWidth;
+        c.height = f.cutHeight;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(f.source.image, f.cutX, f.cutY, f.cutWidth, f.cutHeight, 0, 0, f.cutWidth, f.cutHeight);
+        const d = ctx.getImageData(0, 0, c.width, c.height).data;
+        const out = new Set();
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) out.add(`${d[i]},${d[i + 1]},${d[i + 2]}`);
+        return [...out];
+      })(),
     };
   });
+
+/**
+ * Whether the cord's pixels join up along the line in a page picture (the header says how). Run on `bench`.
+ * `a` and `b` are the first and last link's centres in the picture's px, `px` the picture's px per world px.
+ */
+function cordOnPixels(bench, png, a, b, colours, px, insetA, insetB) {
+  return bench.evaluate(
+    async ({ b64, a, b, colours, px, insetA, insetB, band }) => {
+      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+      const c = document.createElement('canvas');
+      c.width = img.width;
+      c.height = img.height;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const data = ctx.getImageData(0, 0, c.width, c.height).data;
+      const want = new Set(colours);
+      const len = Math.hypot(b.x - a.x, b.y - a.y);
+      const ux = (b.x - a.x) / len;
+      const uy = (b.y - a.y) / len;
+      const from = insetA * px;
+      const to = len - insetB * px;
+      if (to - from < 8 * px) return { ok: false, why: 'the stretch to check is under 8 world px', worldPx: (to - from) / px };
+      // Each of the picture's px in the band: how far along the line, and whether it has one of the cord's colours.
+      const key = (x, y) => y * c.width + x;
+      const cord = new Map();
+      const across = new Map();
+      const x0 = Math.max(0, Math.floor(Math.min(a.x, b.x) - band * px));
+      const x1 = Math.min(c.width - 1, Math.ceil(Math.max(a.x, b.x) + band * px));
+      const y0 = Math.max(0, Math.floor(Math.min(a.y, b.y) - band * px));
+      const y1 = Math.min(c.height - 1, Math.ceil(Math.max(a.y, b.y) + band * px));
+      for (let y = y0; y <= y1; y++) {
+        for (let x = x0; x <= x1; x++) {
+          const dx = x + 0.5 - a.x;
+          const dy = y + 0.5 - a.y;
+          const d = dx * ux + dy * uy;
+          if (d < from || d > to || Math.abs(dx * uy - dy * ux) > band * px) continue;
+          const i = key(x, y) * 4;
+          if (!want.has(`${data[i]},${data[i + 1]},${data[i + 2]}`)) continue;
+          cord.set(key(x, y), d);
+          across.set(Math.floor(d), (across.get(Math.floor(d)) ?? 0) + 1);
+        }
+      }
+      // From the cord's px in the first world px of the stretch, through neighbours that share a side.
+      const seen = new Set();
+      const queue = [];
+      for (const [k, d] of cord) if (d < from + px) (seen.add(k), queue.push(k));
+      let reach = from;
+      while (queue.length > 0) {
+        const k = queue.pop();
+        reach = Math.max(reach, cord.get(k));
+        for (const n of [k - 1, k + 1, k - c.width, k + c.width]) {
+          if (cord.has(n) && !seen.has(n)) (seen.add(n), queue.push(n));
+        }
+      }
+      // The thinnest place: the fewest cord px in any one-px slice across the line.
+      let thinnest = Infinity;
+      for (let d = Math.ceil(from); d < Math.floor(to); d++) thinnest = Math.min(thinnest, across.get(d) ?? 0);
+      return {
+        ok: reach >= to - px,
+        why: reach >= to - px ? '' : `the cord's pixels stop ${((reach - from) / px).toFixed(1)} world px into the stretch`,
+        worldPx: (to - from) / px,
+        thinnest,
+      };
+    },
+    { b64: png.toString('base64'), a, b, colours, px, insetA, insetB, band: BAND },
+  );
+}
 
 /** A PNG with every pixel drawn `ZOOM` x `ZOOM`, unsmoothed, on `bench` (a blank page, never the game's). */
 async function enlarged(bench, png) {
@@ -116,7 +218,8 @@ async function shots(name) {
   console.log(
     `  ${name}: tick ${at.tick}, the line ${at.simPx} sim px at ${at.deg} degrees, ${at.devicePxPerWorldPx} device px a world px`,
   );
-  await page.screenshot({ path: join(OUT, `${PREFIX}${name}.png`) });
+  const whole = await page.screenshot({ path: join(OUT, `${PREFIX}${name}.png`) });
+  cords.push({ name, png: whole, at });
   const x0 = Math.max(0, Math.floor(Math.min(at.player.x, at.hook.x)) - MARGIN);
   const y0 = Math.max(0, Math.floor(Math.min(at.player.y, at.hook.y)) - MARGIN);
   const x1 = Math.min(PAGE.w, Math.ceil(Math.max(at.player.x, at.hook.x)) + MARGIN);
@@ -237,6 +340,33 @@ try {
 
   const bench = await context.newPage();
   for (const z of zooms) writeFileSync(z.path, await enlarged(bench, z.png));
+
+  // The cord on the pixels of each page picture (the header). The picture is 2 px per CSS px.
+  const broken = [];
+  for (const { name, png, at } of cords) {
+    const first = at.links[0];
+    const last = at.links.at(-1);
+    if (!first || !last || first === last) {
+      broken.push(`${name}: ${at.links.length} links drawn`);
+      continue;
+    }
+    const got = await cordOnPixels(
+      bench,
+      png,
+      { x: first.x * 2, y: first.y * 2 },
+      { x: last.x * 2, y: last.y * 2 },
+      at.colours,
+      at.devicePxPerWorldPx,
+      INSET.hand,
+      at.set ? INSET.set : INSET.fly,
+    );
+    console.log(
+      `  ${name}: ${at.links.length} links; the cord's pixels over ${got.worldPx.toFixed(1)} world px ${got.ok ? 'join up' : 'do NOT join up'}` +
+        (got.thinnest === undefined ? '' : `, at the thinnest ${got.thinnest} px across (${at.devicePxPerWorldPx} px a world px)`),
+    );
+    if (!got.ok) broken.push(`${name}: ${got.why}`);
+  }
+  if (broken.length > 0) throw new Error(`the cord is broken on the page's pixels: ${broken.join(' | ')}`);
 } finally {
   await browser.close();
 }

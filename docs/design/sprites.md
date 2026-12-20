@@ -433,12 +433,19 @@ and a `meta` block (`engineSheetMeta` in `packages/shared/src/sheets.ts`):
 - Every number in the sheet is in sheet px: the cells, `hook.origin` and `chain.spacing`. The engine multiplies by
   `pixelScale` for world px (a link every `spacing × pixelScale` world px), which at 2 is exactly M1's drawing.
 - A sheet whose `chain.link` cell is at least as wide as `chain.spacing` draws a cord (#514; the shipped sheet: 7 px
-  cells, spacing 7): the links lie end to end from the hand, and where the last stops short of the hook one more is
-  laid with its far end on the hook, over the one before it, so the line is unbroken at every length. Nothing is
-  drawn under a cord's taut links. A sheet with narrower links (M1's chain, the test fixture) keeps its gaps, gets
-  no such link, and has a straight `spark-amber` line under its taut links. The engine keeps
-  `ceil(448 / (spacing × pixelScale)) + 1` links, enough for 448 world px, twice the Haul's reach (`chainLinks`,
-  `hookbladeDraw` and `CHAIN_POOL_PX` in `apps/client/src/render/hookbladePoints.ts`).
+  cells, spacing 7). Every link's centre is on a whole world px and all are turned to the line's angle. Measured
+  along the line, no centre is further than a link's length from the one before it: where plain rounding would put it
+  further (up to √2 px on a line off the axes), the link goes on the furthest whole px that is not, of those within
+  half a px of the line, and the next link is counted from there. So neighbours meet or overlap along the line by 0
+  to √2 px (0 on a screen axis from a whole px), a centre is under 0.75 px off the line, and no floor shows between
+  two links at any length or angle. Where the last link stops short of the hook one more is laid with its far end on
+  the hook, over the one before it. Nothing is drawn under a cord's taut links. A sheet with narrower links (M1's
+  chain, the test fixture) keeps its gaps, is placed by plain rounding, gets no such link, and has a straight
+  `spark-amber` line under its taut links. The engine keeps enough links for 448 world px, twice the Haul's reach
+  at `haul.rangePx` 112: `ceil(448 / (spacing × pixelScale − √2)) + 1` for a cord (82 for the shipped sheet), without
+  the `− √2` otherwise (`chainLinks`, `hookbladeDraw` and `CHAIN_POOL_PX` in
+  `apps/client/src/render/hookbladePoints.ts`; the rule is tested there at every degree, and
+  `tools/screenshots-514.mjs` checks it on the page's pixels).
 - A tinted sheet is white on transparent only. An untinted one is checked like a v2 sprite: the 28-colour
   whitelist, no telegraph colours, no `#FFFFFF` and no `#FFE7A3`.
 - ART's B redraw of hookblade-fx lands as an asset-only PR: a new PNG and JSON with `"version": "2"` and

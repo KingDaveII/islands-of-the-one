@@ -7,7 +7,7 @@ import { HOOKBLADE_TEXTURE } from './sheets.js';
 
 /**
  * The Hookblade's sprites from hookblade-fx (packages/shared/assets): the
- * Haul's line (one link per `chain.spacing` sheet px, end to end as a cord
+ * Haul's line (one link per `chain.spacing` sheet px, laid as a cord
  * where the sheet's links are that long, every link taut during the pull;
  * `chainLinks` places them, `hookbladeDraw` sizes the pool), the hook head (in flight / set, rotated to the throw angle
  * around its shank end) and the charge spark at the hook tip. A pool of
@@ -95,7 +95,7 @@ export class HookbladeFx {
     for (const img of s.rim) img.setVisible(false);
   }
 
-  /** The sheet's links lie end to end (`hookbladeDraw`): the line is whole without anything drawn under it. */
+  /** The sheet's links are laid as a cord (`hookbladeDraw`, `chainLinks`): nothing is drawn under it. */
   get cord(): boolean {
     return this.draw.cord;
   }

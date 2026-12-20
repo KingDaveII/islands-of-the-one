@@ -78,8 +78,10 @@ describe("the Hookblade's points in the world", () => {
     }
     const diagonal = chainLinks(hookbladeFxSheet, 210, 280, 310, 380, 16);
     const first = diagonal[0];
-    // Within the px the rounding moves it.
-    expect(Math.abs((first ? Math.hypot(first.x - 210, first.y - 280) : NaN) - spacing / 2)).toBeLessThan(1);
+    // Half a spacing out, give or take the rounding: half a px on each axis moves a point at most √½ px (0.708), so
+    // its distance from the hand is within that of spacing / 2. (0.5 held for M1's 14 px spacing by luck of the
+    // numbers; it is not a bound.)
+    expect(Math.abs((first ? Math.hypot(first.x - 210, first.y - 280) : NaN) - spacing / 2)).toBeLessThanOrEqual(Math.SQRT1_2 + 1e-9);
   });
 
   it("reads kindled-ash's points: its mirrored facings carry their twin's, mirrored", () => {
@@ -149,8 +151,8 @@ describe('hookblade-fx draws at its own scale and tint (meta)', () => {
   const fixtureFx: HookbladeFxSheet = hookbladeFixtureJson;
 
   it("draws the shipped sheet (ART's B redraw) at 1, untinted, a link every 7 world px: the link's own length", () => {
-    expect(hookbladeDraw(hookbladeFxSheet)).toEqual({ scale: 1, tinted: false, spacing: 7, clear: 2, link: 7, cord: true, pool: 65 });
-    const links = chainLinks(hookbladeFxSheet, 0, 0, 100, 0, 65);
+    expect(hookbladeDraw(hookbladeFxSheet)).toEqual({ scale: 1, tinted: false, spacing: 7, clear: 2, link: 7, cord: true, pool: 82 });
+    const links = chainLinks(hookbladeFxSheet, 0, 0, 100, 0, 82);
     // Fourteen end to end from the hand (the last ends at 98), and one more with its far end on the hook.
     expect(links.map((l) => l.x)).toEqual([4, 11, 18, 25, 32, 39, 46, 53, 60, 67, 74, 81, 88, 95, 97]);
   });
@@ -162,7 +164,7 @@ describe('hookblade-fx draws at its own scale and tint (meta)', () => {
     // A sheet without meta is drawn as M1's was: at 2, tinted.
     const bare: HookbladeFxSheet = { ...hookbladeFxSheet };
     delete bare.meta;
-    expect(hookbladeDraw(bare)).toEqual({ scale: 2, tinted: true, spacing: 14, clear: 4, link: 14, cord: true, pool: 33 });
+    expect(hookbladeDraw(bare)).toEqual({ scale: 2, tinted: true, spacing: 14, clear: 4, link: 14, cord: true, pool: 37 });
   });
 });
 
@@ -174,7 +176,8 @@ describe("the Haul's line is one cord from the hand to the hook (#514)", () => {
     const ux = (ex - hx) / len;
     const uy = (ey - hy) / len;
     const links = chainLinks(hookbladeFxSheet, hx, hy, ex, ey, pool);
-    for (const l of links) expect(l.angle).toBeCloseTo(Math.atan2(uy, ux), 10);
+    // Plain checks, not `expect`: the sweep below asks this of some four million links.
+    if (links.some((l) => Math.abs(l.angle - Math.atan2(uy, ux)) > 1e-10)) throw new Error('a link off the line\'s angle');
     return {
       d: links.map((l) => (l.x - hx) * ux + (l.y - hy) * uy),
       off: links.map((l) => Math.abs((l.x - hx) * uy - (l.y - hy) * ux)),
@@ -182,27 +185,51 @@ describe("the Haul's line is one cord from the hand to the hook (#514)", () => {
     };
   };
 
-  it("has links as long as their spacing, so they lie end to end", () => {
+  it("has links as long as their spacing, so the sheet draws a cord", () => {
     expect(link).toBe(spacing);
   });
 
-  it('leaves no gap at any length or angle: straight, diagonal and every 15 degrees between', () => {
-    for (let deg = 0; deg < 360; deg += 15) {
-      for (let length = link; length <= 300; length += 1) {
+  it('puts no centre further than a link from the one before, along the line, after rounding: every degree, every half px of length', () => {
+    let smallest = Infinity;
+    for (let deg = 0; deg < 360; deg += 1) {
+      for (let length = link; length <= 300; length += 0.5) {
         const rad = (deg * Math.PI) / 180;
         const { d, off, len } = along(200, 300, 200 + Math.cos(rad) * length, 300 + Math.sin(rad) * length);
         const where = `${deg} degrees, ${length} px`;
-        expect(d.length, where).toBeGreaterThan(0);
-        // Rounding to whole world px moves a centre less than a px, along the line and off it.
-        for (const o of off) expect(o, where).toBeLessThan(0.75);
-        // The first link starts at the hand, each next one where the one before ends, the last ends on the hook.
-        expect(Math.abs((d[0] ?? NaN) - link / 2), where).toBeLessThan(0.75);
-        for (let i = 1; i < d.length; i++) expect((d[i] ?? NaN) - (d[i - 1] ?? NaN), where).toBeLessThan(link + 1.5);
-        expect(len - ((d.at(-1) ?? NaN) + link / 2), where).toBeLessThan(0.75);
-        // And it never reaches more than the rounding past the hook, where it would show beyond the head.
-        expect((d.at(-1) ?? NaN) + link / 2 - len, where).toBeLessThan(2.25);
+        if (d.length === 0) throw new Error(`no links at ${where}`);
+        // Every centre is on a whole world px, under 0.75 px off the line.
+        if (off.some((o) => o >= 0.75)) throw new Error(`a link ${Math.max(...off)} px off the line at ${where}`);
+        // The first link starts at the hand, give or take the rounding (√½ px).
+        if (Math.abs((d[0] ?? NaN) - link / 2) > Math.SQRT1_2 + 1e-9) throw new Error(`the first link at ${d[0]} at ${where}`);
+        for (let i = 1; i < d.length; i++) {
+          const step = (d[i] ?? NaN) - (d[i - 1] ?? NaN);
+          // The rule: neighbours meet or overlap along the line, so no strip of floor crosses the cord. (Plain
+          // rounding gave steps of up to link + √2 here: the gap in #514's first taut-diagonal picture.)
+          if (!(step <= link + 1e-9)) throw new Error(`links ${i - 1} and ${i} are ${step} px apart at ${where}`);
+          // And never by more than √2 px, the closing link aside (it lies over the one before by design).
+          if (i < d.length - 1) smallest = Math.min(smallest, step);
+        }
+        // The last link ends on the hook, give or take the rounding, and never reaches more than
+        // `clear` and the rounding past it, where it would show beyond the head.
+        if (len - ((d.at(-1) ?? NaN) + link / 2) > Math.SQRT1_2 + 1e-9) throw new Error(`the cord ends short of the hook at ${where}`);
+        if ((d.at(-1) ?? NaN) + link / 2 - len >= 2.25) throw new Error(`the cord passes the hook at ${where}`);
       }
     }
+    expect(smallest).toBeGreaterThanOrEqual(link - Math.SQRT2);
+  });
+
+  it('moves a link only where plain rounding would leave a gap: the diagonal of #514, link by link', () => {
+    // 45 degrees from a whole px: plain rounding of 3.5, 10.5, 17.5 px along gives (2,2), (7,7), (12,12), each 7.07 px
+    // from the last, a 0.07 px strip. The second and third land a px nearer instead, 5.66 px apart.
+    expect(chainLinks(hookbladeFxSheet, 0, 0, 20, 20, pool).map((l) => [l.x, l.y])).toEqual([
+      [2, 2],
+      [6, 6],
+      [10, 10],
+      [14, 14],
+      [18, 18],
+    ]);
+    // On a screen axis from a whole px nothing moves: 7 px apart, as the sheet's spacing says.
+    expect(chainLinks(hookbladeFxSheet, 0, 0, 0, -30, pool).map((l) => l.y)).toEqual([-3, -10, -17, -24, -26]);
   });
 
   it('adds no closing link where the links already end on the hook', () => {
@@ -216,6 +243,13 @@ describe("the Haul's line is one cord from the hand to the hook (#514)", () => {
     expect(chainLinks(hookbladeFxSheet, 0, 0, CHAIN_POOL_PX, 0, pool).length).toBeLessThanOrEqual(pool);
     const reach = chainLinks(hookbladeFxSheet, 0, 0, CHAIN_POOL_PX, 0, pool);
     expect((reach.at(-1)?.x ?? 0) + link / 2).toBeGreaterThanOrEqual(CHAIN_POOL_PX);
+    // At every angle: a cord's links step by less off the axes, and the pool is sized for the shortest step.
+    for (let deg = 0; deg < 360; deg += 1) {
+      const rad = (deg * Math.PI) / 180;
+      const [ex, ey] = [Math.cos(rad) * CHAIN_POOL_PX, Math.sin(rad) * CHAIN_POOL_PX];
+      const far = chainLinks(hookbladeFxSheet, 0, 0, ex, ey, pool).at(-1);
+      expect(Math.hypot(ex - (far?.x ?? 0), ey - (far?.y ?? 0)), `${deg} degrees`).toBeLessThan(link / 2 + 1);
+    }
     expect(chainLinks(hookbladeFxSheet, 0, 0, 1000, 0, pool)).toHaveLength(pool);
     expect(chainLinks(hookbladeFxSheet, 0, 0, 100, 0, 3)).toHaveLength(3);
     // Too short for a link to fit before the hook: nothing, the hook head is at the hand.
