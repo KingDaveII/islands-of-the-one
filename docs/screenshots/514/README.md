@@ -1,11 +1,14 @@
 # #514 Hookblade cord cells
 
-`before-cells-and-strips.png` and `after-cells-and-strips.png`: each row is one cell (`chain_link` slack, then
-`chain_link_taut`) at 16x, and to its right seven copies laid straight along the line every `chain.spacing` (14
-sheet px) at 4x, the way the client tiles them. The engine rotates each cell to the line's angle.
+`before-cells-and-strips.png` and `after-cells-and-strips.png` are ART's, of the sheet's two line cells
+(`chain_link` above, `chain_link_taut` below) laid straight along a screen axis, the way the client tiles them
+there. The engine turns each cell to the line's angle.
 
-The cell is 7 px wide and the spacing 14, so a length of cord is followed by a 7 px gap; the contract (sizes,
-spacing) was kept, so the line reads as a dashed cord. In-play before/after pictures: lead-dev's screenshot scripts.
+- **before** (commit a1a5e70): the sheet before the redraw, on a dark ground. Each row is the chain-link cell at
+  16x and, to its right, seven copies at 4x, one every `chain.spacing`, then 14 sheet px: a link, then a gap.
+- **after** (drawn again in commit 5fbe837): two strips on a pale floor at `chain.spacing` 7, the cell's own
+  length: the slack cord in steel above, the taut cord in `spark-amber` with `spark-ember` twist pixels below, the
+  lengths end to end with no gap. It shows no single cell enlarged.
 
 ## The Haul in play, before and after
 
@@ -24,13 +27,19 @@ Each has `<name>.png` (the page, 1280 x 720 CSS px at 2 device px per CSS px; 3 
 line, each device px 6 x 6). Both sets are the same run: it ends cleared at tick 2923 with hash 1028268554, its
 record replaying to the same, before and after (the change is drawing only).
 
-- **after**: the tree at the commits of #514's dev half: `chain.spacing` 7, the cell's length, so the lengths lie
-  end to end; one more length laid with its far end on the hook; no straight amber line under the taut cord.
-  The `after-taut-*` pictures were made again after ART's recolour of `chain_link_taut` (commit 5fbe837: the taut
-  cell itself in `spark-amber` with `spark-ember` twist pixels), on a freshly started dev server; the same run,
-  ticks and hash. The `after-fly-*` pictures are from before that commit: the flying cell did not change.
+- **after**: all twelve pictures were made together on the tree of the review's repair (session 2026-12-20-0207),
+  on a freshly started dev server: `chain.spacing` 7; ART's amber `chain_link_taut` (commit 5fbe837); no straight
+  amber line under the taut cord; one more length laid with its far end on the hook; and the placement that lets no
+  length's centre lie further than a length from the one before, along the line (`chainLinks`). The script also
+  checks the cord on each page picture's pixels and fails if it is broken (its header says how); for these it
+  printed 19, 27, 22 and 29 lengths (`fly-diagonal`, `taut-diagonal`, `fly-straight`, `taut-straight`), the cord's
+  pixels joined up over 77.2, 107.5, 89.6 and 122.5 world px, 8 device px across at the thinnest.
 
       node tools/screenshots-514.mjs docs/screenshots/514 "" after-
+
+  The first "after" set (commits 0574663 and c53190c, replaced by this one) was placed by plain rounding and showed
+  a strip of floor across the cord at some joints on the diagonal; the same check fails on that placement
+  (`fly-diagonal` and `taut-diagonal`).
 
 - **before**: the same script with five files as they were before ART's redraw (the old sheet with its chain
   links, `chain.spacing` 14, sixteen links, the amber line under the taut links), put back afterwards; nothing of
@@ -41,15 +50,19 @@ record replaying to the same, before and after (the change is drawing only).
       node tools/screenshots-514.mjs docs/screenshots/514 "" before-
       git checkout HEAD -- $F
 
-What they show: after, the line is unbroken from the hand to the hook in all four. On a line off the axes each
-length is turned to the line and set on a whole world px, so the cord steps sideways by a px every few lengths and
-shows a small notch where two lengths meet (the zooms); at the page's size it reads as a thin, slightly knotted
-cord. Flying, the cord is steel; set, it is amber in the sheet's own colours (the engine tints nothing on an
-untinted sheet). The game draws the line straight at every moment: there is no slack or curved line to show.
+What they show, after: no floor shows through the cord between the Kindled and the hook in any of the four (the
+pixel check above, and the zooms). On a line off the axes each length is turned to the line and set on a whole
+world px, so where two lengths meet the cord steps sideways by up to a px (one such step is in the middle of
+`after-taut-diagonal-zoom.png` and at the bottom of `after-fly-diagonal-zoom.png`), and two lengths can lie over
+each other by up to 1.4 px, which shortens or doubles a twist pixel at that joint. The nearly vertical line (4
+degrees off) shows the same steps, a third of a px to a px, every length or two (`after-taut-straight-zoom.png`).
+Flying, the cord is steel; set, it is amber in the sheet's own colours (the engine tints nothing on an untinted
+sheet). The game draws the line straight at every moment: there is no slack or curved line to show.
 
 ## ART's rulings (second half)
 
-- `chain.spacing` 7 confirmed. `chain_link_taut` is now `spark-amber` with `spark-ember` twist pixels inside the
-  dark outline (the cell was pale; the in-play "after-taut-*" shots predate this and show the pale cord, lead-dev
-  reshoots them). `after-cells-and-strips.png` is redrawn on a pale floor: slack steel, taut amber, end to end.
-- The 1 px sideways steps and joint notches on diagonals are accepted.
+- `chain.spacing` 7 confirmed, and `chain_link_taut` in `spark-amber` with `spark-ember` twist pixels inside the dark
+  outline (commit 5fbe837).
+- The 1 px sideways steps and joint notches on diagonals are accepted. Given on the first "after" set; the lengths
+  lying over each other at a joint (the doubled or shortened twist pixel) came with the repair and are ART's to
+  confirm.
