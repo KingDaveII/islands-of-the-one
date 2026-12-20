@@ -80,11 +80,63 @@ export function bodyCentre(anchor: Point): Point {
 }
 
 /**
- * The longest line the pool of links covers, world px: twice the Haul's reach at today's tuning (`haul.rangePx`
- * 112 sim px is 224 world px; a hooked Husk's centre lies a body further), and what M1's 16 links covered.
- * Drawing only: a longer line would be drawn short of the hook, nothing else.
+ * The line the pool of links covers from the start, world px: twice the Haul's reach at today's tuning
+ * (`haul.rangePx` 112 sim px is 224 world px; a hooked Husk's centre lies a body further), and what M1's 16 links
+ * covered. Not a bound on the line: the renderer makes more links when a line needs them (`LinkPool`, #517), so a
+ * longer reach set in the F2 panel is drawn to the hook.
  */
 export const CHAIN_POOL_PX = 448;
+
+/**
+ * The longest line the renderer makes links for, world px: far past any room (a room is under 1000 world px
+ * corner to corner). It only keeps a line of no real length (a NaN or an endless end point) from making images
+ * without end; drawing only.
+ */
+export const CHAIN_MAX_PX = 4096;
+
+/**
+ * A pool that grows when asked for more than it holds (the Haul's links): `start` things made at once, another
+ * made by `make` whenever a frame needs one more than there are, never more than `limit`; `reset()` starts a frame
+ * (every thing is free again, none is thrown away). `made` hears of each thing made after the first `start`: the
+ * renderer puts it on its layer.
+ */
+export class LinkPool<T> {
+  readonly all: T[] = [];
+  private used = 0;
+  /** What to do with a thing made after the start (null: nothing). */
+  made: ((thing: T) => void) | null = null;
+
+  constructor(
+    private readonly make: () => T,
+    start: number,
+    private readonly limit: number,
+  ) {
+    for (let i = 0; i < Math.min(start, limit); i++) this.all.push(make());
+  }
+
+  /** A new frame: every thing is free again. */
+  reset(): void {
+    this.used = 0;
+  }
+
+  /** How many more things this frame can still have. */
+  get left(): number {
+    return this.limit - this.used;
+  }
+
+  /** The next free thing, made now if every one is in use; null at the limit. */
+  next(): T | null {
+    if (this.used >= this.limit) return null;
+    let thing = this.all[this.used];
+    if (thing === undefined) {
+      thing = this.make();
+      this.all.push(thing);
+      this.made?.(thing);
+    }
+    this.used += 1;
+    return thing;
+  }
+}
 
 /** How hookblade-fx draws (sprites.md "Engine sheets"): world px per sheet px, tinted or in its own colours. */
 export function hookbladeDraw(sheet: HookbladeFxSheet): {
@@ -95,12 +147,15 @@ export function hookbladeDraw(sheet: HookbladeFxSheet): {
   link: number;
   cord: boolean;
   pool: number;
+  limit: number;
 } {
   const { pixelScale, tinted } = engineSheetMeta(sheet);
   const spacing = sheet.chain.spacing * pixelScale;
   const cell = sheet.cells.find((c) => c.name === sheet.chain.link);
   const link = (cell?.w ?? 0) * pixelScale;
   const cord = link >= spacing;
+  /** A cord's links step by as little as `spacing − √2` on a line off the axes (`chainLinks`): more links per px. */
+  const step = cord ? spacing - Math.SQRT2 : spacing;
   return {
     scale: pixelScale,
     tinted,
@@ -113,10 +168,12 @@ export function hookbladeDraw(sheet: HookbladeFxSheet): {
     /** The links are at least as long as their spacing: `chainLinks` lays them as a cord, no centre further than a link's length from the one before. */
     cord,
     /**
-     * How many links the renderer keeps: enough for `CHAIN_POOL_PX`, and the one that ends on the hook. A cord's
-     * links step by as little as `spacing − √2` on a line off the axes (`chainLinks`), so it keeps more.
+     * How many links the renderer starts with: enough for `CHAIN_POOL_PX`, and the one that ends on the hook. A
+     * cord's links step by as little as `spacing − √2` on a line off the axes (`chainLinks`), so it keeps more.
      */
-    pool: Math.ceil(CHAIN_POOL_PX / (cord ? spacing - Math.SQRT2 : spacing)) + 1,
+    pool: Math.ceil(CHAIN_POOL_PX / step) + 1,
+    /** How many links the renderer ever makes: enough for `CHAIN_MAX_PX`, counted the same way. */
+    limit: Math.ceil(CHAIN_MAX_PX / step) + 1,
   };
 }
 

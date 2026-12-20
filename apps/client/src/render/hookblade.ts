@@ -2,14 +2,14 @@ import type Phaser from 'phaser';
 import { hookbladeFxSheet, type HookbladeFxSheet } from '@iot/shared';
 import { Palette } from '../palette.js';
 import { DEPTH } from './depth.js';
-import { chainLinks, hookbladeDraw } from './hookbladePoints.js';
+import { chainLinks, hookbladeDraw, LinkPool } from './hookbladePoints.js';
 import { HOOKBLADE_TEXTURE } from './sheets.js';
 
 /**
  * The Hookblade's sprites from hookblade-fx (packages/shared/assets): the
  * Haul's line (one link per `chain.spacing` sheet px, laid as a cord
  * where the sheet's links are that long, every link taut during the pull;
- * `chainLinks` places them, `hookbladeDraw` sizes the pool), the hook head (in flight / set, rotated to the throw angle
+ * `chainLinks` places them, `hookbladeDraw` sizes the pool, which grows when a line needs more: `LinkPool`), the hook head (in flight / set, rotated to the throw angle
  * around its shank end) and the charge spark at the hook tip. A pool of
  * images the world renderer re-poses every frame; links sit under the bodies,
  * the hook and spark over them.
@@ -35,12 +35,11 @@ interface Slot {
 }
 
 export class HookbladeFx {
-  private readonly links: Slot[] = [];
+  private readonly links: LinkPool<Slot>;
   private readonly hookSlot: Slot;
   private readonly sparkImage: Image;
   private readonly draw: ReturnType<typeof hookbladeDraw>;
   private readonly sparkFrames: readonly string[];
-  private linksUsed = 0;
 
   constructor(
     private readonly scene: Phaser.Scene,
@@ -48,14 +47,19 @@ export class HookbladeFx {
   ) {
     this.draw = hookbladeDraw(sheet);
     this.sparkFrames = sheet.anims.charge_spark.frames;
-    for (let i = 0; i < this.draw.pool; i++) this.links.push(this.slot(sheet.chain.link, 0.5, 0.5));
+    this.links = new LinkPool(() => this.slot(sheet.chain.link, 0.5, 0.5), this.draw.pool, this.draw.limit);
     this.hookSlot = this.slot(sheet.hook.flight, 0, 0);
     this.sparkImage = this.image(this.sparkFrames[0] ?? sheet.hook.flight, 0.5, 0.5);
   }
 
   /** Adds the pool to a layer: links under the bodies, the hook and spark over them (depth.ts). */
   mount(layer: Phaser.GameObjects.Layer): void {
-    for (const l of this.links) layer.add([...l.rim, l.ink].map((img) => img.setDepth(DEPTH.chain)));
+    const mountLink = (l: Slot): void => {
+      layer.add([...l.rim, l.ink].map((img) => img.setDepth(DEPTH.chain)));
+    };
+    for (const l of this.links.all) mountLink(l);
+    // A link made later, for a line longer than the pool covered (a reach raised in the F2 panel), joins them.
+    this.links.made = mountLink;
     layer.add([...this.hookSlot.rim, this.hookSlot.ink, this.sparkImage].map((img) => img.setDepth(DEPTH.overlay)));
   }
 
@@ -102,17 +106,17 @@ export class HookbladeFx {
 
   /** Start a frame: nothing is drawn until posed. */
   begin(): void {
-    for (const l of this.links) this.hide(l);
+    for (const l of this.links.all) this.hide(l);
     this.hide(this.hookSlot);
     this.sparkImage.setVisible(false);
-    this.linksUsed = 0;
+    this.links.reset();
   }
 
   /** The chain from the hand (hx, hy) to the hook (ex, ey), world px: a link every `spacing`, taut links during the pull. */
   chain(hx: number, hy: number, ex: number, ey: number, taut: boolean): void {
     const frame = taut ? this.sheet.chain.taut : this.sheet.chain.link;
-    for (const link of chainLinks(this.sheet, hx, hy, ex, ey, this.links.length - this.linksUsed)) {
-      const slot = this.links[this.linksUsed++];
+    for (const link of chainLinks(this.sheet, hx, hy, ex, ey, this.links.left)) {
+      const slot = this.links.next();
       if (!slot) break;
       this.pose(slot, frame, link.x, link.y, link.angle, taut ? Palette.chainTaut : Palette.chain);
     }
