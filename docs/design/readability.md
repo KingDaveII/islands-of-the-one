@@ -396,30 +396,47 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   digits**, so even the narrowest one-digit four-part line is 1 px past the 177 px limit and "always" stands, by a
   thin margin. The rule that holds is the width test; if a later font or label change moves 177 or 178, "always" is
   checked again, not assumed. The second row sits above the "or click to continue" hint with room to spare.
-- **The results screen's three Sparkglass rows** (ART's look at #460, issue #482, 2026-12-18; seen on
-  `docs/screenshots/460/results.png`, FOUND 16, STOLEN 2, KEPT (100%) 14; looked at again on the built sum, #491, in `docs/screenshots/491/`, 2026-12-20, #508). FOUND,
+- **The results screen's three Sparkglass rows** (ART's look at #460, issue #482, 2026-12-18; first seen on
+  `docs/screenshots/460/results.png`, FOUND 16, STOLEN 2, KEPT (100%) 14, the label of that day; looked at again on
+  the built sum and the built labels, #491 and #505, in `docs/screenshots/505/`, 2026-12-20, #508). FOUND,
   STOLEN, KEPT add up, and the screen must show that they do. Rulings:
   1. **Order and length.** FOUND, STOLEN, KEPT stays (the sum reads top to bottom, the result last). The labels are
-     not a layout problem: the longest, `SPARKGLASS KEPT (100%)`, measures about 113 UI px in the 228 px row (the
-     screenshot, 470 of 2000 px at 4.17 screenshot px per UI px), so over 100 px of air before the value. Do not
-     shorten them for space. If the wording itself should change, that is LORE / GAME DESIGN's (proposals below).
+     not a layout problem: the longest drawn one is now `SPARKGLASS KEPT (50%)` on a death (the clear's is
+     `SPARKGLASS KEPT`), and the percentage is the run's own `run.sparkglassKeptOnDeath`, so a tuned value can read
+     longer (e.g. `(33.3%)`, a tenth shown only when there is one). The old figure of about 113 UI px belonged to
+     `(100%)` and is **not re-measured** for the new labels; on `docs/screenshots/505/death-stolen-rows.png` the
+     label ends well before the middle of the row, so a tuned percentage still leaves a wide gap before the value.
+     Do not shorten the labels for space. If the wording itself should change, that is LORE / GAME DESIGN's.
   2. **The sum is drawn, not left to the reader.** When the STOLEN row is shown, (a) its value carries a leading
      minus (`-2`, the same `-` as the `-N SPARKGLASS` float, so no new glyph), and (b) a 1 px `hollow-dusk` rule
-     sits between the STOLEN and KEPT rows, across the value column only (the last 40 UI px of the row, ending at
-     the value's right edge), the "equals" line of a sum. No `=` sign, no `+`. The rule is drawn in the 14 px row
-     gap, **2 clear UI px between the rule and KEPT's capitals** (`SUM_RULE_ABOVE_CAPS` in `resultsRows.ts`; ruled 2026-12-20, #508, on `death-stolen-rows.png` and `clear-stolen-rows.png`: the rule sits clearly with its row and apart from STOLEN's digits, so it reads as the line of the sum), and the rows keep their 14 px pitch. The rule ends at the row's right edge, 1 px past the digits' ink: accepted, it reads as a line under the column and a flush end would look clipped. With no STOLEN row (nothing
-     taken) there is no minus and no rule: FOUND and KEPT stand as they do today.
+     sits between the STOLEN and KEPT rows, across the value column only (the last 40 UI px of the row), the
+     "equals" line of a sum. No `=` sign, no `+`. The rule is drawn in the 14 px row gap, **2 clear UI px between
+     the rule and KEPT's capitals** (`SUM_RULE_ABOVE_CAPS` in `resultsRows.ts`; ruled 2026-12-20, #508, on
+     `clear-stolen-rows.png` and `death-stolen-rows.png`: the rule sits with its row and apart from STOLEN's digits,
+     so it reads as the line of the sum), and the rows keep their 14 px pitch. The rule ends at the row's right
+     edge, 1 px past the digits' ink: accepted, it reads as a line under the column and a flush end would look
+     clipped. With no STOLEN row (nothing taken) there is no minus and no rule: FOUND and KEPT stand as they do
+     today.
   3. **The STOLEN colour stays `healthLoss`** (`spark-ember`), the loss token the `-N SPARKGLASS` and `N STOLEN`
      floats already use, beside `spark-amber` for FOUND and KEPT. Ember against amber is a close pair in hue (the
      screenshot shows it orange-brown beside yellow-amber), so colour does not carry the difference alone: the
      word STOLEN and the minus do. Keep it; do not move STOLEN to `uiInk` or a signal colour.
-  4. **The percentage.** On a clear, `(100%)` says nothing the sum does not (KEPT is the whole of FOUND minus
-     STOLEN) and invites reading it as a share of FOUND; ruled: dropped, so the row reads
-     `SPARKGLASS KEPT` (GAME DESIGN agreed, #492; built in #505). On a death `(50%)` stays: with the minus and rule it reads as half of the line above
-     (FOUND 16, STOLEN -2, KEPT (50%) 7 is half of 14, rounded down). Without a STOLEN row it is half of FOUND,
-     as before. It is not half of FOUND when something was stolen, so the rule in 2 must be there for it to read
-     right; if the percentage is kept on a clear it stays as it is. Open for GAME DESIGN: whether the death label should say what the half is of (a shorter word than a percentage, e.g. `HALF`), which is wording, not layout. `(50%)` stays on a death (#492).
-  5. **Seen (2026-12-20, #508):** a clear with STOLEN (FOUND 15, -2, KEPT 13), a death with STOLEN (FOUND 8, -2, KEPT (50%) 3, half of 6 rounded down) and a death without (FOUND 6, KEPT (50%) 3, half of FOUND), in `docs/screenshots/491/`. All three read: minus and rule present only with a STOLEN row; ember against amber is told apart by the word and the minus as ruled in 3. **Everything stolen** (FOUND 4, STOLEN -4, KEPT (50%) 0, on a death) is correct and needs nothing: the sum shows 0 under the rule, and `(50%)` of 0 is not a contradiction. Not verified: the contrast of `spark-ember` on `hollow-deep` (not measured), and the all-stolen case on a picture (ruled from the rows).
+  4. **The percentage.** On a clear, `(100%)` said nothing the sum does not (KEPT is the whole of FOUND minus
+     STOLEN) and invited reading it as a share of FOUND, so it is dropped and the row reads `SPARKGLASS KEPT`
+     (ART's proposal, GAME DESIGN's yes in #492, built in #505). On a death `(50%)` stays, and GAME DESIGN ruled
+     against a word such as `HALF` (#492): the 50 is the death rule's own number, so the label stays true if it is
+     tuned. With a STOLEN row, the minus and the rule make it read as that share of the line above (FOUND 8,
+     STOLEN -2, KEPT (50%) 3 is half of 6, rounded down). Without a STOLEN row it is half of FOUND (FOUND 6, KEPT
+     (50%) 3). It is not half of FOUND when something was stolen, so the rule in 2 must be there for it to read
+     right.
+  5. **Seen (2026-12-20, #508), on the built labels in `docs/screenshots/505/`:** `clear-stolen-rows.png` (FOUND
+     15, STOLEN -2, KEPT 13, label without a percentage), `death-stolen-rows.png` (FOUND 8, STOLEN -2, KEPT (50%)
+     3) and `death-plain-rows.png` (FOUND 6, no STOLEN row, KEPT (50%) 3). All three read: minus and rule appear
+     only with a STOLEN row, and ember against amber is told apart by the word and the minus as ruled in 3.
+     (`docs/screenshots/491/` shows the same sum with the old `(100%)` clear label, and is the record of the
+     sum's first build.) **Everything stolen** (FOUND 4, STOLEN -4, KEPT (50%) 0, on a death) is correct and needs
+     nothing: the sum shows 0 under the rule, and half of 0 is 0, no contradiction. Not verified: the contrast of
+     `spark-ember` on `hollow-deep` (not measured), and the all-stolen case on a picture (ruled from the rows).
 - **Pad glyphs beside a control** (ART's verdict on #344 and #350, 2026-12-14). A glyph says which button reaches a
   control that Cross does not already reach; so a focused default (CONFIRM) carries only its focus frame, and a
   shortcut (SLEEP's Triangle, NEXT's D-pad) carries a glyph, 6 UI px from the control, centred on the control's box
