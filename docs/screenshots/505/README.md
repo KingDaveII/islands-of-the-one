@@ -14,9 +14,12 @@ autopilot with the scripted standing the script describes, nothing forced; each 
 | -------------- | ---- | ---------------- | ------------------ | ---------- | ----- | ------ | ------------------------- |
 | `clear-stolen` | 266  | `unwritten-test` | cleared, tick 1746 | 4103551969 | 15    | -2     | `SPARKGLASS KEPT` 13      |
 | `death-stolen` | 266  | `unwritten-test` | dead, tick 2553    | 3422276088 | 8     | -2     | `SPARKGLASS KEPT (50%)` 3 |
-| `death-plain`  | 491  | the default      | dead, tick 3355    | 2967645795 | 6     | no row | `SPARKGLASS KEPT (50%)` 3 |
+| `death-plain`  | 491  | `unwritten-test` | dead, tick 3355    | 2967645795 | 6     | no row | `SPARKGLASS KEPT (50%)` 3 |
 
 Each shot is two files: `<name>.png` (the page) and `<name>-rows.png` (the panel alone).
 
-Not shown: a clear with no STOLEN row (the script has no such case). Its KEPT row is the same code path as
-`clear-stolen` (`keptLabel` in `apps/client/src/game/resultsRows.ts`), covered by `resultsRows.test.ts`.
+Not shown here: a clear with no STOLEN row. The script got that case in #511 and its picture is
+`docs/screenshots/511/clear-plain-rows.png`.
+
+Corrected in #511: `death-plain` was listed as a run of the default encounter. It played `unwritten-test` (the case
+named no encounter, and a start without one plays the picker's last choice); nothing was stolen in that run.
