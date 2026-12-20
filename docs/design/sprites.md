@@ -441,9 +441,12 @@ and a `meta` block (`engineSheetMeta` in `packages/shared/src/sheets.ts`):
   two links at any length or angle. Where the last link stops short of the hook one more is laid with its far end on
   the hook, over the one before it. Nothing is drawn under a cord's taut links. A sheet with narrower links (M1's
   chain, the test fixture) keeps its gaps, is placed by plain rounding, gets no such link, and has a straight
-  `spark-amber` line under its taut links. The engine keeps enough links for 448 world px, twice the Haul's reach
-  at `haul.rangePx` 112: `ceil(448 / (spacing × pixelScale − √2)) + 1` for a cord (82 for the shipped sheet), without
-  the `− √2` otherwise (`chainLinks`, `hookbladeDraw` and `CHAIN_POOL_PX` in
+  `spark-amber` line under its taut links. The engine starts with enough links for 448 world px (`CHAIN_POOL_PX`), twice the
+  Haul's reach at `haul.rangePx` 112: `ceil(448 / (spacing × pixelScale − √2)) + 1` for a cord (82 for the shipped
+  sheet), without the `− √2` otherwise. That is the starting size, not a bound: a longer line (a reach raised in the
+  F2 panel) gets more links as it needs them (`LinkPool`), up to the count for `CHAIN_MAX_PX`, 4096 world px, counted
+  the same way (735 for the shipped sheet), which only keeps a line with no real end from making links without end
+  (#517; `chainLinks`, `hookbladeDraw`, `LinkPool`, `CHAIN_POOL_PX` and `CHAIN_MAX_PX` in
   `apps/client/src/render/hookbladePoints.ts`; the rule is tested there at every degree, and
   `tools/screenshots-514.mjs` checks it on the page's pixels).
 - A tinted sheet is white on transparent only. An untinted one is checked like a v2 sprite: the 28-colour

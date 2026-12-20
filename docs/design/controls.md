@@ -246,7 +246,11 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       any other screen. Stopping a scene stops its timers and polls (the holding's
       heartbeat) and removes its form: text typed and not sent (a Name on the creation screen or the Name screen,
       a plot sentence being picked) is dropped, as with LOG OUT. Nothing of the server's is lost: a request
-      answered `not-signed-in` was never applied.
+      answered `not-signed-in` was never applied. A second look follows at the end of the next frame's step
+      (Phaser's `poststep`, before anything is drawn): a screen another screen had just asked Phaser for
+      (`this.scene.start`, queued for the next frame, with no way to take it back) is not up when the session
+      ends, so whatever came up beside the form in that frame is stopped then (#517). Its `create` has run for
+      that one step, with nobody signed in; it is never drawn.
     - **Which answers do not count.** A request sent while nobody was signed in (the page's first `GET /api/me`,
       which opens the form with no line; a run played signed out): that answer is no news. And a late answer: each
       request remembers the sign-in it was sent under (a count that moves whenever `accountStore.current` is set),
@@ -261,8 +265,12 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       the rest): the panel's line, the toast, the inventory's header line.
     - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, LOG OUT
       answered after a request on its way, the exemptions, the other codes), `game/sessionEndScenes.test.ts`
-      (which scenes are stopped, a run among them, with a scene manager stood in: Phaser's own is not run by
-      `pnpm check`) and `serverRun.test.ts`, on the server in `runs.test.ts`; in a browser against
+      (which scenes are stopped, a run among them and one whose start was queued for the next frame, with a
+      scene manager stood in: Phaser's own is not run by `pnpm check`), `game/sceneLife.test.ts` (an answer
+      reaches only the opening of the holding or the inventory that asked, #517) and `serverRun.test.ts`, on the
+      server in `runs.test.ts`; in the real Phaser by `pnpm test:e2e:smoke`, whose last step ends a session under
+      the open holding in the frame the holding has queued the start screen, and wants the form alone (#517);
+      in a browser against
       a real server by `tools/screenshots-506.mjs` (the untouched holding, a station action, the inventory's load,
       a move over the paused holding, a slot, a run whose session ends while it plays, the creation screen;
       `docs/screenshots/506/`) and
