@@ -311,7 +311,11 @@ the Kindled and stops at the layout's edges.
   server's clock offset (`clockOffset`, `cycleProgress` in `game/holdingView.ts`), a thin XP bar to the
   next level; empty while idle. The bar, the level and the station panel's "XP to next" are live (`liveSkill`):
   the answer's XP plus the action's XP for each cycle completed since the answer's `now`, predicted like the
-  "+1" floats, so they move with every cycle instead of every heartbeat; the next answer brings the settled numbers. Clicking or tapping it stops the action. **There is no stop binding**
+  "+1" floats, so they move with every cycle instead of every heartbeat; the next answer brings the settled numbers. Clicking or tapping it stops the action, except during the sleep's sit and a seal scene, where
+  the press is dropped and the action keeps running (GAME DESIGN #523: no HUD control acts there, `holdingHudActs`;
+  the chip still draws and counts, and the mouse over it shows the arrow, not the hand, ART #524;
+  [controls.md](controls.md) §6). A chip that went away (the action stopped) and came back with the next action
+  takes presses again (#525: before, its zone stayed switched off until the scene restarted). **There is no stop binding**
   (GAME DESIGN 2026-10-18): stopping is on the chip and in each station's panel ("Stop working"), and
   walking to another station and working it switches; `stopAction` left `controls.json` and its glyph
   cell `key_x` the glyph sheet.
@@ -341,7 +345,7 @@ screen, as `back()` does. The gear shows on every device (#244): with a mouse or
 left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. The pad's
 Options is that `back()` too, as Esc: it closes what is open, else leaves for the start screen, one press one effect
 (#294, #298, [controls.md](controls.md) §6); during the sleep's sit and a plot's seal scene none of them does
-anything, and the inventory does not open (#521, #522; §13, §10 and [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
+anything, the inventory does not open and the activity chip does not stop the action (#521, #522, #523, #525; §13, §10 and [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
 is open (it presses the focused button, advances the talk box, places in build mode), and Use only while nothing is
 open (#298). On the Name screen Cross presses CONFIRM (#316; it is not Use there either), Triangle presses
 SLEEP (#351, its glyph beside the button while the pad is the device), and Circle
@@ -361,7 +365,7 @@ headway gives up. Any stick or key, a new tap or anything opening stops the walk
 reach is still used. The server is never asked where the Kindled is.
 
 **Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
-the inventory; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
+the inventory, the key and the Touchpad by one rule, `holdingInventoryBinding`, [controls.md](controls.md) §6; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
 while the island has no Name (§9); Use on the holding store opens the inventory with the store pane; Use on the
 weapon rack opens the rack panel (§14);
 Use on a tree or the outcrop opens a small station panel
@@ -789,8 +793,9 @@ answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground
 turns; whole frames, about a second, the prompt hidden meanwhile. Nothing cuts it short (#521, #522): while it
-plays, Esc, Circle, Options, the gear, Use and the inventory do nothing and the press is dropped, so it always
-plays out, and after a first naming Kesh's `afterFirstPlot` talk follows it ([controls.md](controls.md) §6). **The plot sentence panel**
+plays, Esc, Circle, Options, the gear, Use, the inventory and the activity chip (#523, #525) do nothing and the press
+is dropped, so it always plays out, and after a first naming Kesh's `afterFirstPlot` talk follows it; an answer's
+away card does not open under it (§13) ([controls.md](controls.md) §6). **The plot sentence panel**
 (`ui/plotPanel.ts`, its logic in `game/plotView.ts`) opens on Use at an unnamed plot and on RENAME in a field's
 panel: "Name this plot" / "Rename this plot"; the ring with two slots right to left (Ground on the right,
 Virtue on the left, labelled); the known tiles that fit the selected slot with their letters, `say`, meaning
@@ -978,10 +983,16 @@ FEED and FILL; Left/Right step FEED, FILL, SLEEP round), with LORE's hint under 
 the game. Your holding keeps working while you sleep, until the Writ runs low." The Name screen, which opens instead
 of the panel while the island is unnamed, has the same button and hint at its foot, so sleep is there whether or not
 the island is named; there the pad's Triangle presses it (#351, [controls.md](controls.md) §6), since that screen has
-no focus order to reach it by. **Nothing interrupts the sit** (GAME DESIGN, ruled 2026-12-21, #521; #522): from the
-press to the cut, Esc, Circle, Options, the gear, Use and the inventory's key and button do nothing, and a press there
-is dropped, never queued for after the cut (`holdingBack`, `holdingOpensInventory` and `holdingUse` in
-`game/holdingView.ts`; [controls.md](controls.md) §6), so the sleep screen and the log-out always follow. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
+no focus order to reach it by. **Nothing interrupts the sit** (GAME DESIGN, ruled 2026-12-21, #521 and #523; #522,
+#525): from the press to the cut, Esc, Circle, Options, the gear, Use, the inventory's key, Touchpad and button and
+the activity chip (stop everywhere else) do nothing, and a press there
+is dropped, never queued for after the cut (`holdingBack`, `holdingOpensInventory`, `holdingUse` and `holdingHudActs` in
+`game/holdingView.ts`; [controls.md](controls.md) §6), so the sleep screen and the log-out always follow, and the
+action the Kindled sleeps on is still running. Nothing opens under the sit either: an answer's away card waits
+(`holdingOpensAway`, below), and **SLEEP is not taken while a feed is with the server** (`holdingSleeps`; the press is
+dropped, as the Name screen's is while a Name is with the server), since that feed's answer may open Kesh's
+`afterFirstFeeding` talk (§10), which the sit would otherwise carry to the cut; once the answer has landed SLEEP works
+again. A feed cannot be sent after SLEEP: it closes the Writ panel, the only place one is sent from. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
 `sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; a sheet without it holds
 the stand-in `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
 2026-10-19; `sitPose` in `render/sleepPose.ts`) for `sleepSitMs`. Where the sheet also has `lie_down` (#275; 3 frames
@@ -1055,7 +1066,10 @@ Ground; LORE's whole list is in Lore §14.22 for the words to come). The field's
 header ("Old field, level 2", `BUILD_TEXT.HEADER`) use it; the away card groups by kind, so it doesn't.
 
 **The card (client)** (`ui/awayCard.ts`): on a holding answer whose `away` is not null, once nothing else is open (the
-Name screen first while the island is unnamed; a panel or the talk box keeps the card for the next answer), it opens
+Name screen first while the island is unnamed; a panel, the talk box or build mode keeps the card for a later
+answer, and so do the sleep's sit and a seal scene (#525; `holdingOpensAway` in `game/holdingView.ts`, tested: a
+heartbeat's answer used to open the card under them; after a seal the next answer opens it, or the one after Kesh's
+talk is closed, and after the sit the next log-in's does, since the card stays in every answer until dismissed), it opens
 over the holding, centred on the UI grid: a panel with the title "While you were away", the lines in the body font,
 and under a divider, muted, LORE's last line, "Press anything to wake." (the one "press X" line allowed, since the
 card closes on any input). While it is open the Kindled stands still (`session.held`), the world keeps drawing, the

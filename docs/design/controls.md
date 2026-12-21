@@ -379,8 +379,11 @@ leaves). A press on
 the gear is never a mouse button for the sim (`Controls.pointerTaken`: no LIGHT from the click), nor the scene's
 (build mode, the talk box); the away card still takes the first click. Off touch the room counter stays while the
 line shows (it is beside the gear, not on the counter's row). On the holding the mouse on the gear shows the hand
-cursor, as over the pack button (#283; `gearHand` and `CursorSwap` in `game/gearCursor.ts`, checked every frame): with
-the keyboard and mouse as the device, and only while the scene would take the click (not over the away card). In a run
+cursor, as over the pack button and the activity chip (#283; `gearHand`, `hudHand` and `CursorSwap` in
+`game/gearCursor.ts`, checked every frame): with
+the keyboard and mouse as the device, and only while the scene would take the click (not over the away card, nor
+during the sleep's sit or a seal scene, where all three show the arrow: "Nothing leaves during the sleep's sit or
+the seal" below). In a run
 it stays hidden and the reticle stays the cursor (§2; `handCursor: false`). The touch layout is unchanged.
 
 **Leaving a run: the gear, Esc and Options** (GAME DESIGN, Controls → Menu, decided 2026-12-10, #281 and #284). Until
@@ -421,10 +424,35 @@ nothing there and the scene keeps no flag; the pad's edge is read and spent that
 has no effect after it. The scene always finishes: the sit reaches the sleep screen and the log-out; the seal plays
 out, and after a first naming Kesh's `afterFirstPlot` talk opens when it ends (`afterSeal`). The first back press after
 the scene is an ordinary one: it leaves with nothing open, or closes Kesh's talk box. The inventory does not open
-there either (`holdingOpensInventory`, the same file: its key and the HUD's pack button; the store's Use was already
-stopped by `holdingUse`); that press is dropped too. Before #522 back left for the start screen there (during the sit
+there either (`holdingOpensInventory`, the same file: its key, the pad's Touchpad and the HUD's pack button; the
+store's Use was already stopped by `holdingUse`); that press is dropped too. **No HUD control of the holding acts
+there** (GAME DESIGN, ruled 2026-12-21, #523; built in #525; `holdingHudActs`, the same file): besides the gear and
+the pack button, a click or tap on **the activity chip**, which is stop everywhere else, is dropped and the action
+keeps running (sleeping never stops the action, so a stray click during the sit must not), while the chip still draws
+and counts. The HUD has no other control that acts: the Writ block only shows its tooltip, the purse and the toast
+strip take no press, touch's USE shows only with a prompt (none there), and no panel can be open under either scene
+(SLEEP closes the Writ panel or the Name screen, the only places it is pressed from; an accepted plot sentence closes
+its panel before the seal starts). The controls stay as drawn (ART on #524, readability.md §3: no dim, no tint); only
+the hand cursor goes: over the gear, the pack button and the chip the mouse shows the default arrow while the sit or
+the seal runs, and the hand again when it ends, under a still mouse too (`hudHand` and `gearHand` in
+`game/gearCursor.ts`; the scene's `claim` does not take a press on the gear there). Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
+
+**The inventory's binding on the holding: I and the Touchpad** (holding.md §6; #525). The `inventory` binding
+(`controls.json`: I on the keyboard, the Touchpad on all three presets) opens the inventory over the holding; before
+#525 only the key was read there, and the Touchpad only on the start screen. Both are one rule,
+`holdingInventoryBinding` in `game/holdingView.ts` (tested): the inventory opens with nothing open, over a station
+panel or build mode (closed by it) and over the talk box; the press does nothing, and is dropped, under the sleep's
+sit, a seal scene, the Name screen and the away card (the card closes on that press, as on any), and over the Writ
+panel, the rack panel and the plot sentence panel, where the I key has always done nothing (the pack button does
+close those and open it). The pad's press is read with the rest of the holding's pad (`holdingPadPress` in
+`game/gamepad.ts`, one action per frame): back, the confirm and Use win over it on the same frame; held when the
+scene starts or resumes (the Touchpad that closed the inventory screen) it waits for its release, so it does not
+open it again. Square is the start screen's inventory button (`MENU_BUTTONS.inventory`), not the holding's. Rebound,
+the binding follows the rule for a rebound interact below: on a button an open surface reads it is the inventory's
+only while nothing is open (a Circle or Options bound to it then no longer leaves), and on the Name screen never; a
+button bound to both interact and the inventory is Use.
 
 **Cross on the holding** (#298; holding.md §6 and §12). Every preset binds Cross as the Calm interact, and on the
 holding the scene reads it itself (`holdingPadPress` in `game/gamepad.ts`; the roam's sampler is told
