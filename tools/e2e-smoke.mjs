@@ -484,11 +484,23 @@ async function main() {
       await frames(2);
     }
   };
-  // The panel is opened as a player opens it (#319): the Kindled walks to the outcrop (the scene's own path walk, the
-  // one a tap starts, to the outcrop's interact tile from holding.json) and, with nothing open, the pad's Cross is Use.
+  // The panel is opened as a player opens it (#319): the Kindled walks to the outcrop and, with nothing open, the
+  // pad's Cross is Use. The walk starts where a finger's tap lands in the scene (#520): `touchTap` with the UI point of
+  // the outcrop's interact tile (holding.json), so the tap's own way runs (what is open, the UI point to the world,
+  // what the point lands on, the goal tile, the path), not `walkTo` called with the tile. It is not a finger on the
+  // canvas: this page has no touch screen, so Phaser listens for no touch events and a CDP touch reaches the scene as
+  // a mouse press, which walks nowhere; a touch context would change what every other step of the smoke plays on
+  // (the device, the touch layer), and walking by held keys would hang on frame timing. The finger itself is played
+  // in tools/screenshots-m2-10.mjs. The start and the `walking` read are one evaluate, so no frame runs between them.
   const outcropAt = holdingInteractTile('stone-outcrop');
-  await page.evaluate((tile) => window.__iot.holdingScene().walkTo(tile, null), outcropAt);
-  if ((await page.evaluate(() => window.__iot.holding()?.walking)) !== true) throw new Error('no path to the outcrop');
+  const walking = await page.evaluate((tile) => {
+    const scene = window.__iot.holdingScene();
+    const tilePx = 16;
+    const ui = scene.toUi((tile.col + 0.5) * tilePx, (tile.row + 0.5) * tilePx);
+    scene.touchTap(ui.x, ui.y);
+    return window.__iot.holding()?.walking;
+  }, outcropAt);
+  if (walking !== true) throw new Error('a tap on the tile before the outcrop started no walk');
   await until('the Kindled walked to the outcrop', () => {
     const h = window.__iot.holding();
     return h != null && !h.walking && h.prompt;
