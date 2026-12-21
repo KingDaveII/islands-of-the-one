@@ -13,6 +13,8 @@
  *    gear and the pack button is the default arrow; a click on the chip sends no stop and the action keeps running;
  *    the Touchpad opens nothing; a heartbeat (`refresh()`) opens no away card. When the seal ends, the mouse still on
  *    the pack button, the hand is back. Kesh's talk follows; once it is closed, the next heartbeat opens the card.
+ *    Under the card (#527) the cursor over the pack button, the gear and the chip is the arrow, and a click on the
+ *    chip closes the card without stopping the action.
  * 4. SLEEP while a feed is with the server (the feed's answer held back 1.5 s by the script): the press is dropped,
  *    the Kindled does not sit, and Kesh's `afterFirstFeeding` talk opens when the answer lands.
  * 5. The sit (the scene's clock slowed, so the 1.6 s last long enough to check), an away card waiting again: the
@@ -482,10 +484,24 @@ await until((x) => x.talk === null, 'the talk box closed');
 await heartbeat();
 await until((x) => x.away !== null, 'the away card after the seal and the talk');
 await shot('04-away-card-after-the-seal');
-await page.keyboard.press('Space');
-await until((x) => x.away === null, 'the card closed on a key');
+// #527: under the card a press only closes it, so the cursor over the pack button, the chip and the gear is the
+// arrow; a click on the chip closes the card and sends no stop, and the hand is back under the still mouse.
+at = await controlsAt();
+await page.mouse.move(at.pack.x, at.pack.y);
+await frames(3);
+expectEq('the arrow over the pack button under the away card', await cursor(), 'default');
+await page.mouse.move(at.gear.x, at.gear.y);
+await frames(3);
+expectEq('the arrow over the gear under the away card', await cursor(), 'default');
+await page.mouse.move(at.chip.x, at.chip.y);
+await frames(3);
+expectEq('the arrow over the chip under the away card', await cursor(), 'default');
+await page.mouse.click(at.chip.x, at.chip.y);
+await until((x) => x.away === null, 'the card closed on the click on the chip');
+await frames(6);
+expectEq('the hand is back over the chip, the mouse not moved', await cursor(), 'pointer');
 expectEq('the action ran through all of it', (await where()).working, true);
-expectEq('still two stops sent', stops, 2);
+expectEq('still two stops sent: the click under the card stopped nothing', stops, 2);
 
 // 4. SLEEP while a feed is with the server.
 console.log('SLEEP during a feed:');
