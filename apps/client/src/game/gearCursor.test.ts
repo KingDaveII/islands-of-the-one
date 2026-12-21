@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CursorSwap, gearHand, HAND_CURSOR, hudHand, type GearHover, type HudHover } from './gearCursor.js';
+import { CursorSwap, gearHand, HAND_CURSOR, hudHand, POLL_ONCE_FRAMES, PollOnce, type GearHover, type HudHover } from './gearCursor.js';
 
 const mouseOnGear: GearHover = { device: 'keyboard', wasTouch: false, onGear: true, takes: true, allowed: true };
 
@@ -107,5 +107,44 @@ describe("the hand cursor over the holding's HUD controls (ART on #524 and #527;
     expect(canvas.style.cursor).toBe('default');
     swap.set(gearHand(mouseOnGear));
     expect(canvas.style.cursor).toBe(HAND_CURSOR);
+  });
+});
+
+describe('PollOnce (#528)', () => {
+  const target = () => {
+    const calls: string[] = [];
+    return { calls, setPollAlways: () => calls.push('always'), setPollOnMove: () => calls.push('move') };
+  };
+
+  it('polls every frame for a few frames after it is asked, then on a move again', () => {
+    const t = target();
+    const poll = new PollOnce(t);
+    // Never asked: it never touches the poll rate.
+    poll.tick();
+    poll.stop();
+    expect(t.calls).toEqual([]);
+    poll.ask();
+    expect(t.calls).toEqual(['always']);
+    for (let i = 0; i < POLL_ONCE_FRAMES - 1; i++) poll.tick();
+    expect(t.calls).toEqual(['always']);
+    poll.tick();
+    expect(t.calls).toEqual(['always', 'move']);
+    // Done: later frames change nothing.
+    poll.tick();
+    expect(t.calls).toEqual(['always', 'move']);
+  });
+
+  it('asked again while on, it only runs longer; stopped, it is off at once', () => {
+    const t = target();
+    const poll = new PollOnce(t);
+    poll.ask();
+    poll.tick();
+    poll.ask();
+    for (let i = 0; i < POLL_ONCE_FRAMES - 1; i++) poll.tick();
+    expect(t.calls).toEqual(['always']);
+    poll.stop();
+    expect(t.calls).toEqual(['always', 'move']);
+    poll.tick();
+    expect(t.calls).toEqual(['always', 'move']);
   });
 });

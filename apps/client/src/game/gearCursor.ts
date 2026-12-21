@@ -88,3 +88,44 @@ export class CursorSwap {
     return this.on;
   }
 }
+
+/** The part of Phaser's input plugin that says when the pointer is hit-tested (`scene.input`). */
+export interface PollTarget {
+  setPollAlways(): unknown;
+  setPollOnMove(): unknown;
+}
+
+/** How many frames `PollOnce` keeps the every-frame poll on: the frame it was asked in may already have polled. */
+export const POLL_ONCE_FRAMES = 2;
+
+/**
+ * Asks Phaser what is under a mouse that has not moved (#528). Phaser hit-tests the pointer only when it moves or is
+ * pressed, so a control that appears under a still mouse (the activity chip, back with the next action; the HUD after
+ * the inventory closed) gets no `pointerover` until the mouse moves, and the hand stayed down over it
+ * (readability.md §3: the hand is back under a still mouse too). `ask()` turns Phaser's own every-frame poll on,
+ * `tick()` (every frame) turns it off again `POLL_ONCE_FRAMES` frames later, so the poll runs for those frames only
+ * and Phaser's over and out events stay its own.
+ */
+export class PollOnce {
+  private left = 0;
+
+  constructor(private readonly target: PollTarget) {}
+
+  ask(): void {
+    if (this.left === 0) this.target.setPollAlways();
+    this.left = POLL_ONCE_FRAMES;
+  }
+
+  tick(): void {
+    if (this.left === 0) return;
+    this.left -= 1;
+    if (this.left === 0) this.target.setPollOnMove();
+  }
+
+  /** Back to polling on a move at once (the scene is going). */
+  stop(): void {
+    if (this.left === 0) return;
+    this.left = 0;
+    this.target.setPollOnMove();
+  }
+}
