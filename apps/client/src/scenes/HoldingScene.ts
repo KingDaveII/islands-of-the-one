@@ -3,6 +3,7 @@ import {
   ApiErrorCode,
   awayLines,
   BUILD_TEXT,
+  FEED_SLEEP_WAIT_MS,
   HOLDING_CAMERA_MARGIN_TILES,
   HOLDING_HEARTBEAT_MS,
   holdingLayout,
@@ -59,7 +60,10 @@ import {
   holdingInventoryBinding,
   holdingOpensAway,
   holdingOpensInventory,
+  holdingFeedHoldsSleep,
   holdingSleeps,
+  holdingTellsFirstFeeding,
+  holdingTouchClaims,
   holdingUse,
   interactPoint,
   nearestStationPart,
@@ -328,7 +332,8 @@ export class HoldingScene extends Phaser.Scene {
   private awayCard: AwayCard | null = null;
   private awayDismiss = false;
   /** A feed is with the server (POST /api/writ/feed, until its answer is handled): SLEEP is not taken meanwhile (`holdingSleeps`). */
-  private feeding = false;
+  /** When the feed now with the server was sent (the scene's clock), null with none out: it holds SLEEP back, for `feedSleepWaitMs` at most (#528). */
+  private feedSentAt: number | null = null;
   /** The `to` of the card last dismissed: an answer already in flight may still carry it; it comes back only if the dismissal failed. */
   private awayDismissedTo: string | null = null;
   /** Which drain each Writ toast was shown for, per Kindled, in localStorage. */
@@ -400,7 +405,7 @@ export class HoldingScene extends Phaser.Scene {
     this.awayCard = null;
     this.awayDismiss = false;
     this.awayDismissedTo = null;
-    this.feeding = false;
+    this.feedSentAt = null;
     toastStore.queue.clear();
     toastStore.paused = false;
     // The toast strip: a scene over everything, the inventory included; stopped with this one.
@@ -489,13 +494,9 @@ export class HoldingScene extends Phaser.Scene {
       stickAllowed: () => !this.modalOpen(),
       // The away card, the talk box, build mode and the Name screen keep their own touches; the gear still works over them.
       // Under the sleep's sit or a seal scene no HUD control acts (#523): a press on the gear is taken only where back
-      // would do something (`holdingHudControlActs`), and so the mouse over it shows the hand only there (ART, #524,
-      // #527; `gearHand`'s `takes`).
-      claim: (_p, onControl) =>
-        !this.away &&
-        (onControl
-          ? holdingHudControlActs('gear', this.cover())
-          : !this.talkBox && !this.build && !this.nameScreen),
+      // would do something, and so the mouse over it shows the hand only there (ART, #524, #527; `gearHand`'s
+      // `takes`); touch's USE is taken wherever the HUD acts (`holdingTouchClaims`, #528).
+      claim: (_p, control) => holdingTouchClaims(control, this.cover()),
       onTap: (x, y) => {
         this.touchTap(x, y);
       },
@@ -1231,13 +1232,14 @@ export class HoldingScene extends Phaser.Scene {
   private feedWrit(body: Parameters<Api['writFeed']>[0]): void {
     if (this.busy) return;
     this.busy = true;
-    // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk.
-    this.feeding = true;
+    // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk. Not for ever: a feed
+    // the server never answers holds it back for `feedSleepWaitMs` (`holdingFeedHoldsSleep`, #528).
+    this.feedSentAt = this.time.now;
     const fedBefore = this.response?.writ.fedAt ?? null;
     void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
-      this.feeding = false;
+      this.feedSentAt = null;
       if (!res.ok) {
         this.writPanel?.setResult(res.message);
         return;
@@ -1264,10 +1266,15 @@ export class HoldingScene extends Phaser.Scene {
     });
   }
 
-  /** Once a feed has landed: the first time (`writ.fedAt` went from null to set), Kesh's line (LORE). */
+  /**
+   * Once a feed has landed: the first time (`writ.fedAt` went from null to set), Kesh's line (LORE). Not under the
+   * sleep's sit, where an answer can land once the wait for it has run out and SLEEP was taken (#528): nothing opens
+   * there, and the line is not told (`holdingTellsFirstFeeding`).
+   */
   private afterFeeding(fedBefore: string | null): void {
-    if (fedBefore === null && this.response?.writ.fedAt !== null)
-      this.openTalk('afterFirstFeeding');
+    if (!this.response) return;
+    const sitting = this.world.sitting !== null;
+    if (holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) this.openTalk('afterFirstFeeding');
   }
 
   /**
@@ -1276,10 +1283,12 @@ export class HoldingScene extends Phaser.Scene {
    * lies down in the same facing for `sleepLieMs` (`sleepPose`), then the scene cuts, with no fade, to the sleep
    * scene, which logs out after `sleepMs`. This scene's shutdown stops the heartbeat; the active action keeps
    * running on the server up to the cap. A press while a feed is with the server is dropped (`holdingSleeps`, #525):
-   * its answer may open Kesh's `afterFirstFeeding` talk, which must not open under the sit.
+   * its answer may open Kesh's `afterFirstFeeding` talk, which must not open under the sit. A feed still unanswered
+   * after `feedSleepWaitMs` no longer holds it back (#528): SLEEP is the log-out and must not die with a connection.
    */
   private sleep(): void {
-    if (!holdingSleeps({ sitting: this.world.sitting !== null, feeding: this.feeding })) return;
+    const feeding = holdingFeedHoldsSleep(this.feedSentAt, this.time.now, FEED_SLEEP_WAIT_MS);
+    if (!holdingSleeps({ sitting: this.world.sitting !== null, feeding })) return;
     this.closeWritPanel();
     this.closeNameScreen();
     this.session.held = true;

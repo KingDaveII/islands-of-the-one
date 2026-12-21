@@ -435,7 +435,11 @@ strip take no press, touch's USE shows only with a prompt (none there), and no p
 its panel before the seal starts). The controls stay as drawn (ART on #524, readability.md §3: no dim, no tint); only
 the hand cursor goes: over the gear, the pack button and the chip the mouse shows the default arrow while the sit or
 the seal runs, and the hand again when it ends, under a still mouse too (`hudHand` and `gearHand` in
-`game/gearCursor.ts`; the scene's `claim` does not take a press on the gear there). **The general rule** (GAME DESIGN
+`game/gearCursor.ts`; the scene's `claim`, `holdingTouchClaims`, does not take a press on the gear there, nor
+touch's USE). A control that comes back under a still mouse gets the hand too (#528): Phaser hit-tests the pointer
+only on a move or a press, so when the activity chip returns with the next action, or the scene resumes from under
+the inventory, the HUD asks it to look again for two frames (`PollOnce`). The HUD puts its own hand down when the
+scene pauses or shuts down, as the touch layer does for the gear's. **The general rule** (GAME DESIGN
 #526, ART in readability.md §3; #527): a HUD control shows the hand only where a press on it would act, asked per
 control of `holdingHudControlActs` (`game/holdingView.ts`), which is built from the presses' own decisions
 (`holdingBack` for the gear, `holdingOpensInventory` for the pack button, `holdingChipStops` for the chip), so the

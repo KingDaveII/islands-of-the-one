@@ -12,6 +12,7 @@ import {
   TOAST_TEXT,
   toWritView,
   type HoldingResponse,
+  FEED_SLEEP_WAIT_MS,
 } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
@@ -30,7 +31,10 @@ import {
   holdingInventoryBinding,
   holdingOpensAway,
   holdingOpensInventory,
+  holdingFeedHoldsSleep,
   holdingSleeps,
+  holdingTellsFirstFeeding,
+  holdingTouchClaims,
   holdingUse,
   hudRects,
   type HoldingCover,
@@ -1010,5 +1014,63 @@ describe("the inventory's binding, the HUD, the away card and SLEEP under the si
     expect(holdingSleeps({ sitting: false, feeding: true })).toBe(false);
     expect(holdingSleeps({ sitting: true, feeding: false })).toBe(false);
     expect(holdingSleeps({ sitting: true, feeding: true })).toBe(false);
+  });
+
+  it('a feed holds SLEEP back until its answer, and never longer than the wait (#528)', () => {
+    // No feed out: nothing holds it.
+    expect(holdingFeedHoldsSleep(null, 9000, FEED_SLEEP_WAIT_MS)).toBe(false);
+    // Sent at 1000: held from that frame to the last ms of the wait, then no more, however long the answer takes.
+    expect(holdingFeedHoldsSleep(1000, 1000, FEED_SLEEP_WAIT_MS)).toBe(true);
+    expect(holdingFeedHoldsSleep(1000, 1000 + FEED_SLEEP_WAIT_MS - 1, FEED_SLEEP_WAIT_MS)).toBe(true);
+    expect(holdingFeedHoldsSleep(1000, 1000 + FEED_SLEEP_WAIT_MS, FEED_SLEEP_WAIT_MS)).toBe(false);
+    expect(holdingFeedHoldsSleep(1000, 1000 + 60 * 60 * 1000, FEED_SLEEP_WAIT_MS)).toBe(false);
+    // So SLEEP is dropped during the wait and taken after it, the feed still unanswered.
+    const sleeps = (now: number) => holdingSleeps({ sitting: false, feeding: holdingFeedHoldsSleep(1000, now, FEED_SLEEP_WAIT_MS) });
+    expect(sleeps(1500)).toBe(false);
+    expect(sleeps(1000 + FEED_SLEEP_WAIT_MS)).toBe(true);
+    // The shipped wait is longer than a slow answer and short enough to wait out at the panel.
+    expect(FEED_SLEEP_WAIT_MS).toBeGreaterThanOrEqual(2000);
+    expect(FEED_SLEEP_WAIT_MS).toBeLessThanOrEqual(10000);
+  });
+
+  it("the first feeding's answer opens Kesh's talk, but never under the sit (#528)", () => {
+    const FED = '2026-12-21T02:07:00.000Z';
+    expect(holdingTellsFirstFeeding({ fedBefore: null, fedAfter: FED, sitting: false })).toBe(true);
+    // The answer landed after the wait ran out and SLEEP was taken: nothing opens under the sit.
+    expect(holdingTellsFirstFeeding({ fedBefore: null, fedAfter: FED, sitting: true })).toBe(false);
+    // A later feeding, or an answer that fed nothing, tells nothing.
+    expect(holdingTellsFirstFeeding({ fedBefore: FED, fedAfter: FED, sitting: false })).toBe(false);
+    expect(holdingTellsFirstFeeding({ fedBefore: null, fedAfter: null, sitting: false })).toBe(false);
+  });
+
+  it("the touch layer's claim: the gear by back, touch's USE where the HUD acts, the rest by what keeps its own touches (#528)", () => {
+    const claims = (control: 'gear' | 'use' | null, c: Partial<HoldingCover>) => holdingTouchClaims(control, { ...NOTHING, ...c });
+    for (const control of ['gear', 'use', null] as const) {
+      expect(claims(control, {}), String(control)).toBe(true);
+      expect(claims(control, { away: true }), `${String(control)} under the card`).toBe(false);
+    }
+    // Under the sit or a seal scene neither control is taken; a tap or the stick still is (the scene drops it).
+    for (const key of ['sitting', 'sealing'] as const) {
+      expect(claims('gear', { [key]: true })).toBe(false);
+      expect(claims('use', { [key]: true })).toBe(false);
+      expect(claims(null, { [key]: true })).toBe(true);
+    }
+    // The talk box, build mode and the Name screen keep their own touches; the controls still work over them.
+    for (const key of ['talkBox', 'build', 'nameScreen'] as const) {
+      expect(claims(null, { [key]: true }), key).toBe(false);
+      expect(claims('gear', { [key]: true }), key).toBe(true);
+      expect(claims('use', { [key]: true }), key).toBe(true);
+    }
+    // What the scene's claim answered before it was written out (the gear's decision for every control): the same
+    // for every pair of covers, so the tidy-up changes no press.
+    for (const a of KEYS)
+      for (const b of KEYS) {
+        const c = { ...NOTHING, [a]: true, [b]: true };
+        const before = (onControl: boolean) =>
+          !c.away && (onControl ? holdingHudControlActs('gear', c) : !c.talkBox && !c.build && !c.nameScreen);
+        expect(holdingTouchClaims('gear', c), `gear ${a}, ${b}`).toBe(before(true));
+        expect(holdingTouchClaims('use', c), `use ${a}, ${b}`).toBe(before(true));
+        expect(holdingTouchClaims(null, c), `off the controls ${a}, ${b}`).toBe(before(false));
+      }
   });
 });

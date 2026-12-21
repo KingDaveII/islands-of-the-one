@@ -70,8 +70,8 @@ export interface TouchControlsOptions {
   showing?: (id: TouchControlId) => boolean;
   /** Whether a touch on the world may anchor the stick now (not while a panel is open). */
   stickAllowed?: () => boolean;
-  /** Whether the layer takes this touch at all (`onControl`: it landed on a showing control); false leaves it to the scene (the away card, the talk box, build mode). */
-  claim?: (pointer: Phaser.Input.Pointer, onControl: boolean) => boolean;
+  /** Whether the layer takes this touch at all (`control`: the showing control it landed on, null on none); false leaves it to the scene (the away card, the talk box, build mode). */
+  claim?: (pointer: Phaser.Input.Pointer, control: TouchControlId | null) => boolean;
   /** A tap on the world (UI px): down and up, short and still, on nothing else. */
   onTap?: (x: number, y: number) => void;
   /** The gear or USE let go on itself (USE also presses interact for the sampler); `via`: a finger or the mouse (the gear's line follows it, #281). */
@@ -169,11 +169,11 @@ export class TouchControls {
     const down = (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]): void => {
       if (!p.wasTouch) {
         // A mouse: the gear is a button (down on it, up on it), every other press is the scene's.
-        if (p.button === 0 && this.hits(p) && (!opts.claim || opts.claim(p, true))) this.mouseGear = true;
+        if (p.button === 0 && this.hits(p) && (!opts.claim || opts.claim(p, 'gear'))) this.mouseGear = true;
         return;
       }
       const at = this.toUi(p);
-      if (opts.claim && !opts.claim(p, this.hits(p))) return;
+      if (opts.claim && !opts.claim(p, this.controlUnder(p))) return;
       // The browser's own event times (a busy frame never turns a tap into a hold).
       const zone = this.input.down(p.id, at.x, at.y, p.downTime, {
         overHud: over.length > 0,
@@ -230,8 +230,13 @@ export class TouchControls {
 
   /** Whether a pointer is on a showing control, the gear on every device (the scene's own handlers leave such a press alone). */
   hits(p: Phaser.Input.Pointer): boolean {
+    return this.controlUnder(p) !== null;
+  }
+
+  /** The showing control a pointer is on, null on none. */
+  private controlUnder(p: Phaser.Input.Pointer): TouchControlId | null {
     const at = this.toUi(p);
-    return controlAt(this.input.layout, at.x, at.y, (id) => this.showing(id)) !== null;
+    return controlAt(this.input.layout, at.x, at.y, (id) => this.showing(id))?.id ?? null;
   }
 
   private showing(id: TouchControlId): boolean {
@@ -302,7 +307,7 @@ export class TouchControls {
         device: deviceStore.get(),
         wasTouch: p.wasTouch,
         onGear,
-        takes: onGear && (!this.opts.claim || this.opts.claim(p, true)),
+        takes: onGear && (!this.opts.claim || this.opts.claim(p, 'gear')),
         allowed: this.opts.handCursor ?? true,
       }),
     );

@@ -967,7 +967,7 @@ lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.
 M2 Task 7 (GAME DESIGN, "Holding & village", "Spaces and interaction", the M2 screen list and the toasts, 2026-10-19;
 LORE's lines, Lore §14.22, 2026-10-19; ART's "→" glyph and toast glyph sheet, #109; the no-fade rule of the decision
 log, 2026-10-15; MAIN's decisions of 2026-10-19). Numbers in `holding.json`, validated with the rest: `awayCardMinMs`
-(1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepLieMs` (1000), `sleepMs` (1500). A tide is 24 h of
+(1 800 000, 30 min), `toastMs` (3000), `toastMax` (2), `sleepSitMs` (600), `sleepLieMs` (1000), `sleepMs` (1500), `feedSleepWaitMs` (5000). A tide is 24 h of
 server time (`TIDE_MS`). Every line of text the card, the sleep screen and the toasts show is data, in
 [`packages/shared/data/script/away.json`](../../packages/shared/data/script/away.json): LORE's and GAME DESIGN's word
 for word, as script lines with slots ([`content.md`](content.md), "Script lines"), validated on load.
@@ -995,7 +995,12 @@ action the Kindled sleeps on is still running. Nothing opens under the sit eithe
 (`holdingOpensAway`, below), and **SLEEP is not taken while a feed is with the server** (`holdingSleeps`; the press is
 dropped, as the Name screen's is while a Name is with the server), since that feed's answer may open Kesh's
 `afterFirstFeeding` talk (§10), which the sit would otherwise carry to the cut; once the answer has landed SLEEP works
-again. A feed cannot be sent after SLEEP: it closes the Writ panel, the only place one is sent from. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
+again. **The wait is bounded** (#528): a feed the server has not answered holds SLEEP back for `feedSleepWaitMs` (5 s)
+at most (`holdingFeedHoldsSleep`), since the request has no timeout of its own and SLEEP, the log-out, must not die
+with a stalled connection. After that SLEEP is taken with the feed still out; if its answer lands during the sit, the
+HUD takes it (the Writ shows fed) and the talk does not open (`holdingTellsFirstFeeding`: nothing opens under the
+sit). The talk is told only by that answer, so in that one case it is not told at all: the server keeps no mark of
+it, and the next visit does not open it. A feed cannot be sent after SLEEP: it closes the Writ panel, the only place one is sent from. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
 `sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; a sheet without it holds
 the stand-in `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
 2026-10-19; `sitPose` in `render/sleepPose.ts`) for `sleepSitMs`. Where the sheet also has `lie_down` (#275; 3 frames

@@ -41,6 +41,7 @@ import {
 import { displayable } from './drawable.js';
 import { packUsed } from './inventoryView.js';
 import { bonusLine, cycleRateLine, nextInLine, plotOf, sentenceLetters } from './plotView.js';
+import type { TouchControlId } from './touchLayout.js';
 
 /**
  * The holding scene's logic (docs/design/holding.md), pure so it is tested
@@ -822,12 +823,48 @@ export function holdingOpensAway(c: HoldingCover): boolean {
 }
 
 /**
- * Whether SLEEP's press starts the sit (#525). Not twice, and not while a feed is with the server: the feed's answer
- * may open Kesh's `afterFirstFeeding` talk (once per Kindled, told only by that answer), which would otherwise open
- * under the sit and be cut off by the sleep screen. The press is dropped, as the Name screen's SLEEP is while a Name
- * is with the server; once the answer has landed SLEEP works again. The other way round cannot happen: SLEEP closes
- * the Writ panel, the only place a feed is sent from.
+ * Whether SLEEP's press starts the sit (#525). Not twice, and not while a feed holds it back
+ * (`holdingFeedHoldsSleep`): the feed's answer may open Kesh's `afterFirstFeeding` talk (once per Kindled, told only
+ * by that answer), which would otherwise open under the sit and be cut off by the sleep screen. The press is dropped,
+ * as the Name screen's SLEEP is while a Name is with the server; once the answer has landed, or the wait for it has
+ * run out, SLEEP works again. The other way round cannot happen: SLEEP closes the Writ panel, the only place a feed is
+ * sent from.
  */
 export function holdingSleeps(c: { sitting: boolean; feeding: boolean }): boolean {
   return !(c.sitting || c.feeding);
+}
+
+/**
+ * Whether a feed still holds SLEEP back (#528): from the moment it was sent (`sentAt`, the scene's clock; null with
+ * no feed out) until its answer, but never longer than `waitMs` (`feedSleepWaitMs` in holding.json). A feed the
+ * server never answers (a stalled connection; the request has no timeout of its own) used to leave SLEEP dead until
+ * the scene restarted, and SLEEP is the log-out.
+ */
+export function holdingFeedHoldsSleep(sentAt: number | null, now: number, waitMs: number): boolean {
+  return sentAt !== null && now - sentAt < waitMs;
+}
+
+/**
+ * Whether a feed's answer opens Kesh's `afterFirstFeeding` talk (#528): the first feeding (`fedAt` went from null to
+ * set), and not under the sleep's sit. Once the wait has run out SLEEP is taken with the feed still out, so its
+ * answer can land during the sit: nothing opens there (holding.md §13), and the talk is not told this visit. It is
+ * told only by that answer, so it is then lost for this Kindled (the server keeps no "told" mark).
+ */
+export function holdingTellsFirstFeeding(c: { fedBefore: string | null; fedAfter: string | null; sitting: boolean }): boolean {
+  return c.fedBefore === null && c.fedAfter !== null && !c.sitting;
+}
+
+/**
+ * Whether the touch layer takes a press on the holding (#528, the scene's `claim`). `control` is the showing control
+ * it landed on, null on none. Never under the away card, which keeps every press. On the gear: where back would do
+ * something (`holdingHudControlActs`; the mouse's hand over it follows the same answer). On touch's USE: wherever the
+ * HUD acts at all, so not under the sleep's sit or a seal scene, where the press falls through and does nothing
+ * (what Use then does is `holdingUse`'s). Off the controls (the stick, a tap): unless the talk box, build mode or the
+ * Name screen is up, which keep their own touches.
+ */
+export function holdingTouchClaims(control: TouchControlId | null, c: HoldingCover): boolean {
+  if (c.away) return false;
+  if (control === 'gear') return holdingHudControlActs('gear', c);
+  if (control !== null) return holdingHudActs(c);
+  return !(c.talkBox || c.build || c.nameScreen);
 }
