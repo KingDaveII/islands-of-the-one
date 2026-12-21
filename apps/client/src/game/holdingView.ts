@@ -751,3 +751,57 @@ export function holdingBack(c: HoldingCover): HoldingBack {
 export function holdingOpensInventory(c: HoldingCover): boolean {
   return !(c.sitting || c.sealing || c.nameScreen || c.away);
 }
+
+/**
+ * Whether the inventory's binding opens it over the holding (#525): the keyboard's I and the pad's `inventory` button
+ * (the Touchpad on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
+ * not over the Writ panel, the rack panel or the plot sentence panel, where the key has always done nothing (the
+ * HUD's pack button closes them and opens it); a station panel or build mode is closed by it.
+ */
+export function holdingInventoryBinding(c: HoldingCover): boolean {
+  return holdingOpensInventory(c) && !(c.writPanel || c.rackPanel || c.plotPanel);
+}
+
+/**
+ * Whether the HUD's controls act (GAME DESIGN, Holding & village → Sleep, ruled 2026-12-21, #523; built in #525):
+ * during the sleep's sit and a seal scene no HUD control of the holding does anything, and the press is dropped, not
+ * queued. The activity chip's click or tap, which stops the action everywhere else, is one of them (a stray click
+ * during the sit must not stop what the sleep is meant to keep running); the pack button and the gear are the others
+ * (`holdingOpensInventory`, `holdingBack`). The HUD still draws as it does (ART, #524: no dim, no tint) and the chip
+ * keeps counting; only the hand cursor over its controls goes (`hudHand` in `gearCursor.ts`).
+ */
+export function holdingHudActs(c: HoldingCover): boolean {
+  return !(c.sitting || c.sealing);
+}
+
+/**
+ * Whether an answer's away card opens now (#525): only with nothing over the holding. The Name screen, the talk box,
+ * a panel or build mode keep it for a later answer, as before; so do the sleep's sit and a seal scene, where a
+ * heartbeat's answer used to open it (the card stays in every answer until it is dismissed, so after a seal the next
+ * answer opens it, and after the sit the next log-in's does). Never a second card over an open one.
+ */
+export function holdingOpensAway(c: HoldingCover): boolean {
+  return !(
+    c.away ||
+    c.sitting ||
+    c.sealing ||
+    c.nameScreen ||
+    c.talkBox ||
+    c.writPanel ||
+    c.rackPanel ||
+    c.plotPanel ||
+    c.build ||
+    c.panel
+  );
+}
+
+/**
+ * Whether SLEEP's press starts the sit (#525). Not twice, and not while a feed is with the server: the feed's answer
+ * may open Kesh's `afterFirstFeeding` talk (once per Kindled, told only by that answer), which would otherwise open
+ * under the sit and be cut off by the sleep screen. The press is dropped, as the Name screen's SLEEP is while a Name
+ * is with the server; once the answer has landed SLEEP works again. The other way round cannot happen: SLEEP closes
+ * the Writ panel, the only place a feed is sent from.
+ */
+export function holdingSleeps(c: { sitting: boolean; feeding: boolean }): boolean {
+  return !(c.sitting || c.feeding);
+}

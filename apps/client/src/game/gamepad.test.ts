@@ -410,6 +410,77 @@ describe('menu pad edges', () => {
     }
   });
 
+  describe("the inventory's binding on the holding (the Touchpad, #525)", () => {
+    const touchpad = GLYPH_BUTTON.Touchpad ?? 17;
+    const inventoryOf = (id: string): number[] => buttonsFor(presetById(id), 'inventory', 'calm');
+    const square = GLYPH_BUTTON.Square ?? 2;
+
+    it('every preset binds it to the Touchpad, which no open surface reads and no preset binds to interact', () => {
+      for (const preset of PRESETS) {
+        expect(inventoryOf(preset.id), preset.id).toEqual([touchpad]);
+        expect(interactOf(preset.id), preset.id).not.toContain(touchpad);
+      }
+      expect([...HOLDING_OPEN_READS.surface, ...HOLDING_OPEN_READS.name]).not.toContain(touchpad);
+    });
+
+    it("is the inventory's press with nothing open and with a surface open, on every preset; never on the Name screen", () => {
+      for (const preset of PRESETS) {
+        const interact = interactOf(preset.id);
+        const inventory = inventoryOf(preset.id);
+        expect(holdingPadPress([touchpad], interact, false, inventory), preset.id).toBe('inventory');
+        // Over a panel, the sit or the seal it is still the binding's press: the scene decides whether it opens
+        // (`holdingInventoryBinding`), as for the I key.
+        expect(holdingPadPress([touchpad], interact, true, inventory), preset.id).toBe('inventory');
+        expect(holdingPadPress([touchpad], interact, 'name', inventory), preset.id).toBe(null);
+        // Not read at all without the binding (the scenes that pass none).
+        expect(holdingPadPress([touchpad], interact, false), preset.id).toBe(null);
+      }
+    });
+
+    it('one press, one effect: once per press on the pad, and back, the confirm and Use win over it', () => {
+      const interact = interactOf(DEFAULT_PRESET_ID);
+      const inventory = inventoryOf(DEFAULT_PRESET_ID);
+      const pad18 = Array.from({ length: 18 }, () => ({ pressed: false, value: 0 }));
+      vi.stubGlobal('navigator', { getGamepads: () => [{ id: 'pad', connected: true, buttons: pad18, axes: [] }] });
+      const tp = pad18[touchpad];
+      if (!tp) throw new Error('no Touchpad button');
+      // Held on arrival (the Touchpad that closed the inventory screen): not a press until it is released.
+      tp.pressed = true;
+      const state = padEdgeState();
+      expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe(null);
+      tp.pressed = false;
+      expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe(null);
+      tp.pressed = true;
+      expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe('inventory');
+      for (let frame = 0; frame < 3; frame++) expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe(null);
+      // The same frame as another press: the other press is the one that acts.
+      expect(holdingPadPress([touchpad, MENU_BUTTONS.back], interact, false, inventory)).toBe('back');
+      expect(holdingPadPress([touchpad, MENU_BUTTONS.options], interact, true, inventory)).toBe('back');
+      expect(holdingPadPress([touchpad, cross], interact, false, inventory)).toBe('use');
+      expect(holdingPadPress([touchpad, cross], interact, true, inventory)).toBe('confirm');
+      // One button bound to both is Use.
+      expect(holdingPadPress([touchpad], [touchpad], false, [touchpad])).toBe('use');
+      expect(holdingPadPress([touchpad], [touchpad], true, [touchpad])).toBe('use');
+    });
+
+    it('rebound to a button an open surface reads, it follows the rule for interact (#519): the surface keeps its job', () => {
+      const interact = [cross];
+      for (const b of HOLDING_OPEN_READS.surface) {
+        if (b === cross) continue;
+        // Nothing open: the inventory's, even on Circle or Options (which then no longer leave).
+        expect(holdingPadPress([b], interact, false, [b]), String(b)).toBe('inventory');
+        // Something open: Circle and Options close it, the rest is left to the surface; never the inventory.
+        const open = holdingPadPress([b], interact, true, [b]);
+        expect(open, String(b)).toBe(b === MENU_BUTTONS.back || b === MENU_BUTTONS.options ? 'back' : null);
+      }
+      // Square is the start screen's inventory button, not the holding's: read only when a preset binds it.
+      expect(holdingPadPress([square], interact, false, [touchpad])).toBe(null);
+      expect(holdingPadPress([square], interact, false, [square])).toBe('inventory');
+      expect(holdingPadPress([square], interact, true, [square])).toBe('inventory');
+      expect(holdingPadPress([square], interact, 'name', [square])).toBe(null);
+    });
+  });
+
   it('no preset binds Options to an action, so the menu press never reaches the roam', () => {
     for (const preset of PRESETS)
       for (const context of ['combat', 'calm'] as const)

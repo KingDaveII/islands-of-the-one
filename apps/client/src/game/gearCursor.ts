@@ -26,6 +26,27 @@ export function gearHand(h: GearHover): boolean {
   return h.allowed && h.device === 'keyboard' && !h.wasTouch && h.onGear && h.takes;
 }
 
+/** What the holding's HUD knows this frame about the mouse and one of its controls (the pack button, the activity chip). */
+export interface HudHover {
+  device: Device;
+  /** The pointer is a finger: never the hand. */
+  wasTouch: boolean;
+  /** The pointer is on the control, and nothing drawn over it has the pointer instead. */
+  over: boolean;
+  /** The HUD's controls act now (`holdingHudActs`): not during the sleep's sit or a seal scene. */
+  acts: boolean;
+}
+
+/**
+ * Whether the OS cursor is the hand over a HUD control of the holding this frame (ART's answer to #524,
+ * readability.md §3; #525): the hand says "press me", so while the sleep's sit or a seal scene runs, where a press is
+ * dropped, the cursor over the pack button and the activity chip is the default arrow, and the hand comes back when
+ * the scene ends (the gear's goes the same way through `gearHand`'s `takes`).
+ */
+export function hudHand(h: HudHover): boolean {
+  return h.acts && h.device === 'keyboard' && !h.wasTouch && h.over;
+}
+
 /** The canvas whose CSS cursor is set (an `HTMLCanvasElement` in the game). */
 export interface CursorTarget {
   style: { cursor: string };

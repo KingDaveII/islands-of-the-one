@@ -126,8 +126,8 @@ export function padEdges(state: { prev: boolean[] }): number[] {
   return edges;
 }
 
-/** What one frame's pad presses do on the holding: back out, confirm what is open, Use, or nothing. */
-export type HoldingPadPress = 'back' | 'confirm' | 'use' | null;
+/** What one frame's pad presses do on the holding: back out, confirm what is open, Use, the inventory's binding, or nothing. */
+export type HoldingPadPress = 'back' | 'confirm' | 'use' | 'inventory' | null;
 
 /**
  * The buttons an open surface on the holding reads (GAME DESIGN, Controls → "Rebinding and what an open panel reads",
@@ -172,20 +172,36 @@ export type HoldingOpen = boolean | 'name';
  * surface does not read (L2, R2, the stick clicks, Triangle or Square off the Name screen) is Use whatever is open, as
  * E is (Use on an open panel closes it). (The Name screen's own buttons are read through `namePadPress`, #351.)
  *
+ * The `inventory` binding (the Touchpad on all three presets; holding.md §6, #525) follows the same rule as interact,
+ * after it: with nothing open its button is the inventory's (a Circle or Options bound to it no longer leaves, as
+ * for interact); with something open it is the inventory's only on a button the surface does not read, and never on
+ * the Name screen, which reads the pad through `namePadPress` alone. Back, the confirm and Use win over it, so one
+ * press has one effect; a button bound to both interact and the inventory is Use. `'inventory'` is the binding's
+ * press, as the I key's: whether the inventory opens is the scene's `holdingInventoryBinding` (not under the sit or
+ * the seal, nor over the Writ, rack or plot sentence panel).
+ *
  * Options is never a confirm here. `edges` are `padEdges`' presses (a button held since the scene started waits for
- * its release, a held one never repeats); `interact` is `buttonsFor(preset, 'interact', 'calm')`.
+ * its release, a held one never repeats); `interact` is `buttonsFor(preset, 'interact', 'calm')` and `inventory` is
+ * `buttonsFor(preset, 'inventory', 'calm')`.
  */
-export function holdingPadPress(edges: readonly number[], interact: readonly number[], open: HoldingOpen): HoldingPadPress {
+export function holdingPadPress(
+  edges: readonly number[],
+  interact: readonly number[],
+  open: HoldingOpen,
+  inventory: readonly number[] = [],
+): HoldingPadPress {
   const pressed = (b: number): boolean => edges.includes(b);
   const backs = [MENU_BUTTONS.back, MENU_BUTTONS.options];
   if (open === false) {
-    if (backs.some((b) => pressed(b) && !interact.includes(b))) return 'back';
-    return interact.some(pressed) ? 'use' : null;
+    if (backs.some((b) => pressed(b) && !interact.includes(b) && !inventory.includes(b))) return 'back';
+    if (interact.some(pressed)) return 'use';
+    return inventory.some(pressed) ? 'inventory' : null;
   }
   if (backs.some(pressed)) return 'back';
   if (pressed(MENU_BUTTONS.select)) return 'confirm';
   const reads = open === 'name' ? [...HOLDING_OPEN_READS.surface, ...HOLDING_OPEN_READS.name] : HOLDING_OPEN_READS.surface;
-  return interact.some((b) => pressed(b) && !reads.includes(b)) ? 'use' : null;
+  if (interact.some((b) => pressed(b) && !reads.includes(b))) return 'use';
+  return open !== 'name' && inventory.some((b) => pressed(b) && !reads.includes(b)) ? 'inventory' : null;
 }
 
 /** What one frame's pad presses do on the Name screen: close it, CONFIRM, SLEEP, or nothing. */

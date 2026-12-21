@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CursorSwap, gearHand, HAND_CURSOR, type GearHover } from './gearCursor.js';
+import { CursorSwap, gearHand, HAND_CURSOR, hudHand, type GearHover, type HudHover } from './gearCursor.js';
 
 const mouseOnGear: GearHover = { device: 'keyboard', wasTouch: false, onGear: true, takes: true, allowed: true };
 
@@ -52,6 +52,46 @@ describe('CursorSwap', () => {
     swap.set(true);
     canvas.style.cursor = 'default';
     swap.set(true);
+    expect(canvas.style.cursor).toBe(HAND_CURSOR);
+  });
+});
+
+describe("the hand cursor over the holding's HUD controls (ART on #524; #525)", () => {
+  const mouseOnPack: HudHover = { device: 'keyboard', wasTouch: false, over: true, acts: true };
+
+  it('is the hand for the mouse on the pack button or the chip while the HUD acts', () => {
+    expect(hudHand(mouseOnPack)).toBe(true);
+    expect(hudHand({ ...mouseOnPack, over: false })).toBe(false);
+    expect(hudHand({ ...mouseOnPack, wasTouch: true })).toBe(false);
+    expect(hudHand({ ...mouseOnPack, device: 'gamepad' })).toBe(false);
+    expect(hudHand({ ...mouseOnPack, device: 'touch' })).toBe(false);
+  });
+
+  it("is the default arrow while the sit or the seal runs, and the hand again when it ends, under a still mouse", () => {
+    const canvas = { style: { cursor: 'default' } };
+    const swap = new CursorSwap(canvas, () => 'default');
+    const frame = (acts: boolean): void => {
+      swap.set(hudHand({ ...mouseOnPack, acts }));
+    };
+    frame(true);
+    expect(canvas.style.cursor).toBe(HAND_CURSOR);
+    // SLEEP pressed, or the seal began: the mouse has not moved.
+    frame(false);
+    frame(false);
+    expect(canvas.style.cursor).toBe('default');
+    // The seal over: the hand reverts.
+    frame(true);
+    expect(canvas.style.cursor).toBe(HAND_CURSOR);
+  });
+
+  it('the gear follows through `takes`: no hand while the scene does not take its click, the hand again after', () => {
+    const mouseOnGear: GearHover = { device: 'keyboard', wasTouch: false, onGear: true, takes: true, allowed: true };
+    const canvas = { style: { cursor: 'default' } };
+    const swap = new CursorSwap(canvas, () => 'default');
+    swap.set(gearHand(mouseOnGear));
+    swap.set(gearHand({ ...mouseOnGear, takes: false }));
+    expect(canvas.style.cursor).toBe('default');
+    swap.set(gearHand(mouseOnGear));
     expect(canvas.style.cursor).toBe(HAND_CURSOR);
   });
 });

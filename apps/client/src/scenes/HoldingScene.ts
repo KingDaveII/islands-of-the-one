@@ -54,7 +54,11 @@ import {
   cyclesDone,
   flowButtons,
   holdingBack,
+  holdingHudActs,
+  holdingInventoryBinding,
+  holdingOpensAway,
   holdingOpensInventory,
+  holdingSleeps,
   holdingUse,
   interactPoint,
   nearestStationPart,
@@ -322,6 +326,8 @@ export class HoldingScene extends Phaser.Scene {
   private away: AwayCardPanel | null = null;
   private awayCard: AwayCard | null = null;
   private awayDismiss = false;
+  /** A feed is with the server (POST /api/writ/feed, until its answer is handled): SLEEP is not taken meanwhile (`holdingSleeps`). */
+  private feeding = false;
   /** The `to` of the card last dismissed: an answer already in flight may still carry it; it comes back only if the dismissal failed. */
   private awayDismissedTo: string | null = null;
   /** Which drain each Writ toast was shown for, per Kindled, in localStorage. */
@@ -393,6 +399,7 @@ export class HoldingScene extends Phaser.Scene {
     this.awayCard = null;
     this.awayDismiss = false;
     this.awayDismissedTo = null;
+    this.feeding = false;
     toastStore.queue.clear();
     toastStore.paused = false;
     // The toast strip: a scene over everything, the inventory included; stopped with this one.
@@ -440,7 +447,9 @@ export class HoldingScene extends Phaser.Scene {
       this,
       this.hudLayer,
       () => {
-        this.stop();
+        // The chip's click or tap is stop, but no HUD control acts under the sleep's sit or a seal scene: the press is
+        // dropped and the action keeps running (`holdingHudActs`; GAME DESIGN #523).
+        if (holdingHudActs(this.cover())) this.stop();
       },
       () => {
         this.openInventory();
@@ -478,7 +487,11 @@ export class HoldingScene extends Phaser.Scene {
       showing: (id) => id !== 'use' || this.prompt.container.visible,
       stickAllowed: () => !this.modalOpen(),
       // The away card, the talk box, build mode and the Name screen keep their own touches; the gear still works over them.
-      claim: (_p, onControl) => !this.away && (onControl || (!this.talkBox && !this.build && !this.nameScreen)),
+      // Under the sleep's sit or a seal scene no HUD control acts (`holdingHudActs`, #523): a press on the gear is not
+      // taken, and so the mouse over it shows no hand (ART, #524; `gearHand`'s `takes`).
+      claim: (_p, onControl) =>
+        !this.away &&
+        (onControl ? holdingHudActs(this.cover()) : !this.talkBox && !this.build && !this.nameScreen),
       onTap: (x, y) => {
         this.touchTap(x, y);
       },
@@ -510,8 +523,7 @@ export class HoldingScene extends Phaser.Scene {
       if (this.away) this.awayDismiss = true;
     });
     bind(keyboardKeys('inventory'), () => {
-      if (this.away) return;
-      if (!this.writPanel && !this.plotPanel && !this.rackPanel) this.openInventory();
+      this.inventoryBinding();
     });
     bind(keyboardKeys('menu'), () => {
       if (this.away) return;
@@ -1215,10 +1227,13 @@ export class HoldingScene extends Phaser.Scene {
   private feedWrit(body: Parameters<Api['writFeed']>[0]): void {
     if (this.busy) return;
     this.busy = true;
+    // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk.
+    this.feeding = true;
     const fedBefore = this.response?.writ.fedAt ?? null;
     void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.feeding = false;
       if (!res.ok) {
         this.writPanel?.setResult(res.message);
         return;
@@ -1256,10 +1271,11 @@ export class HoldingScene extends Phaser.Scene {
    * `sit` row when the sheet has it, else idle, held) for `sleepSitMs`, then, where the sheet has `lie_down` (#275),
    * lies down in the same facing for `sleepLieMs` (`sleepPose`), then the scene cuts, with no fade, to the sleep
    * scene, which logs out after `sleepMs`. This scene's shutdown stops the heartbeat; the active action keeps
-   * running on the server up to the cap.
+   * running on the server up to the cap. A press while a feed is with the server is dropped (`holdingSleeps`, #525):
+   * its answer may open Kesh's `afterFirstFeeding` talk, which must not open under the sit.
    */
   private sleep(): void {
-    if (this.world.sitting) return;
+    if (!holdingSleeps({ sitting: this.world.sitting !== null, feeding: this.feeding })) return;
     this.closeWritPanel();
     this.closeNameScreen();
     this.session.held = true;
@@ -1289,21 +1305,12 @@ export class HoldingScene extends Phaser.Scene {
 
   /**
    * An answer carrying an away card opens it, once nothing else is open (the Name screen first, while the island is
-   * unnamed; a panel or the talk box keeps it for the next answer) and unless this very card was just dismissed.
+   * unnamed; a panel, the talk box, the sleep's sit or a seal scene keeps it for a later answer: `holdingOpensAway`,
+   * #525) and unless this very card was just dismissed.
    */
   private syncAway(): void {
     const card = this.response?.away ?? null;
-    if (!card || this.away) return;
-    if (
-      this.nameScreen ||
-      this.talkBox ||
-      this.writPanel ||
-      this.rackPanel ||
-      this.plotPanel ||
-      this.build ||
-      this.panel
-    )
-      return;
+    if (!card || !holdingOpensAway(this.cover())) return;
     if (card.to === this.awayDismissedTo) return;
     this.awayCard = card;
     this.awayDismiss = false;
@@ -1959,6 +1966,15 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   /**
+   * The inventory's binding, the keyboard's I or the pad's Touchpad (holding.md §6; #525): it opens the inventory where
+   * `holdingInventoryBinding` says so (not under the sit, the seal, the Name screen or the away card, nor over the
+   * Writ, rack or plot sentence panel); else the press is dropped.
+   */
+  private inventoryBinding(): void {
+    if (holdingInventoryBinding(this.cover())) this.openInventory();
+  }
+
+  /**
    * Esc / Circle / Options / the gear: close the Name screen, the talk box or a panel, else back to the start screen.
    * Under the sleep's sit or a seal scene it does nothing and keeps nothing for later (`holdingBack`; GAME DESIGN's
    * ruling, #521, #522): the sit reaches the sleep screen, the seal plays out.
@@ -2544,6 +2560,15 @@ export class HoldingScene extends Phaser.Scene {
       toastStore.rect,
     );
     toastStore.dither = this.hud.toastsDithered;
+    // The hand over the pack button and the chip, gone while the sit or the seal runs (ART, #524); before the touch
+    // layer's, which does the same for the gear.
+    const pointer = this.input.activePointer;
+    this.hud.updateCursor(
+      holdingHudActs(this.cover()),
+      deviceStore.get(),
+      pointer.wasTouch,
+      this.uiCam.getWorldPoint(pointer.x, pointer.y),
+    );
     this.touch.update(delta);
     this.updateWritToasts();
     this.updatePrompt();
@@ -2575,11 +2600,13 @@ export class HoldingScene extends Phaser.Scene {
     // open the interact button (Cross) is Use. The roam never sees the pad's interact (`padInteract: false`), so this is
     // the one place a press is read, and it does one thing: a Cross that opens a panel here does not also press its
     // focus, and a press that is Use is not read by what it opened. No stop binding: the chip and the panel.
+    // The `inventory` binding (the Touchpad, #525) is the I key's press: read here too, after back, confirm and Use.
     const edges = padEdges(this.pad);
     const press = holdingPadPress(
       edges,
       buttonsFor(controlsStore.get(), 'interact', 'calm'),
       this.nameScreen ? 'name' : this.modalOpen(),
+      buttonsFor(controlsStore.get(), 'inventory', 'calm'),
     );
     const confirmed = (): boolean => press === 'confirm';
     if (this.away) {
@@ -2598,6 +2625,7 @@ export class HoldingScene extends Phaser.Scene {
       else if (name === 'sleep') this.nameScreen.pressSleep();
     } else if (press === 'back') this.back();
     else if (press === 'use') this.use();
+    else if (press === 'inventory') this.inventoryBinding();
     else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];

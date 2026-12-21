@@ -24,7 +24,11 @@ import {
   cyclesDone,
   directionGlyphs,
   holdingBack,
+  holdingHudActs,
+  holdingInventoryBinding,
+  holdingOpensAway,
   holdingOpensInventory,
+  holdingSleeps,
   holdingUse,
   hudRects,
   type HoldingCover,
@@ -902,5 +906,73 @@ describe('back and the inventory on the holding (holdingBack, holdingOpensInvent
       expect(opens({ sitting: true, [key]: true }), `sitting, ${key}`).toBe(false);
       expect(opens({ sealing: true, [key]: true }), `sealing, ${key}`).toBe(false);
     }
+  });
+});
+
+describe("the inventory's binding, the HUD, the away card and SLEEP under the sit and the seal (#525)", () => {
+  const NOTHING: HoldingCover = {
+    away: false,
+    sitting: false,
+    sealing: false,
+    nameScreen: false,
+    talkBox: false,
+    writPanel: false,
+    rackPanel: false,
+    plotPanel: false,
+    build: false,
+    panel: false,
+  };
+  const KEYS = Object.keys(NOTHING) as (keyof HoldingCover)[];
+  const binding = (c: Partial<HoldingCover>) => holdingInventoryBinding({ ...NOTHING, ...c });
+  const acts = (c: Partial<HoldingCover>) => holdingHudActs({ ...NOTHING, ...c });
+  const card = (c: Partial<HoldingCover>) => holdingOpensAway({ ...NOTHING, ...c });
+
+  it("I or the Touchpad opens the inventory with nothing open, over a station panel, build mode or the talk box", () => {
+    expect(binding({})).toBe(true);
+    for (const key of ['panel', 'build', 'talkBox'] as const) expect(binding({ [key]: true }), key).toBe(true);
+  });
+
+  it('I or the Touchpad does nothing under the sit, the seal, the Name screen or the away card, nor over the Writ, rack or plot sentence panel', () => {
+    for (const key of ['sitting', 'sealing', 'nameScreen', 'away', 'writPanel', 'rackPanel', 'plotPanel'] as const)
+      expect(binding({ [key]: true }), key).toBe(false);
+    // The binding never opens it where the inventory does not open at all.
+    for (const a of KEYS)
+      for (const b of KEYS) {
+        const c = { ...NOTHING, [a]: true, [b]: true };
+        if (!holdingOpensInventory(c)) expect(holdingInventoryBinding(c), `${a}, ${b}`).toBe(false);
+      }
+  });
+
+  it("a chip click during the sit or the seal is dropped, so the active action keeps running; the HUD acts everywhere else", () => {
+    // The scene's chip handler: `if (holdingHudActs(cover)) stop()`.
+    let stops = 0;
+    const chipClick = (c: Partial<HoldingCover>): void => {
+      if (acts(c)) stops += 1;
+    };
+    chipClick({ sitting: true });
+    chipClick({ sealing: true });
+    for (const key of KEYS) {
+      chipClick({ sitting: true, [key]: true });
+      chipClick({ sealing: true, [key]: true });
+    }
+    expect(stops).toBe(0);
+    // Dropped, not queued: the decision keeps nothing, and the click after the scene stops as before.
+    chipClick({});
+    expect(stops).toBe(1);
+    for (const key of KEYS) expect(acts({ [key]: true }), key).toBe(key !== 'sitting' && key !== 'sealing');
+  });
+
+  it('the away card opens only with nothing over the holding: never under the sit or the seal', () => {
+    expect(card({})).toBe(true);
+    for (const key of KEYS) expect(card({ [key]: true }), key).toBe(false);
+    // The seal over, the next answer opens it.
+    expect(card({ sealing: false })).toBe(true);
+  });
+
+  it("SLEEP is not taken while a feed is with the server (its answer may open Kesh's first-feeding talk), nor twice", () => {
+    expect(holdingSleeps({ sitting: false, feeding: false })).toBe(true);
+    expect(holdingSleeps({ sitting: false, feeding: true })).toBe(false);
+    expect(holdingSleeps({ sitting: true, feeding: false })).toBe(false);
+    expect(holdingSleeps({ sitting: true, feeding: true })).toBe(false);
   });
 });

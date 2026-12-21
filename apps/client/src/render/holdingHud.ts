@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
 import { shapeLetters, STATION_ICON_PX } from '@iot/shared';
+import type { Device } from '../game/activeDevice.js';
+import { CursorSwap, hudHand } from '../game/gearCursor.js';
 import type { Rect as ViewRect } from '../game/view.js';
 import { HUD_CHIP_H, HUD_CHIP_W, HUD_PAD, hudRects, panelsBehind, toastTextWidth, type ChipState, type HudPanel, type UiRect } from '../game/holdingView.js';
 import type { WritChip } from '../game/writView.js';
@@ -46,7 +48,9 @@ export interface WritHud {
  * centre the active-action chip (the station's icon, the skill
  * and level, a progress ring for the current cycle, a thin XP bar; empty
  * while idle; clicking it stops), bottom right the pack button with its fill
- * (opens the inventory with the store pane), top right the gin purse. On the
+ * (opens the inventory with the store pane), top right the gin purse. The
+ * hand cursor over the chip and the pack button is set here (`updateCursor`),
+ * not by Phaser's `useHandCursor`: it goes while the HUD's controls do not act. On the
  * UI grid at the edges of the world view, like the run's HUD. The toast strip
  * (ui/toasts.ts, M2 Task 7) is drawn elsewhere, but its rectangle counts
  * here like the other panels: a body behind it dithers it too.
@@ -85,6 +89,9 @@ export class HoldingHud {
   writRect: ViewRect = { x: 0, y: 0, w: 0, h: 0 };
   /** Whether the Writ chip's tooltip (the exact time) shows: the pointer is over the chip. */
   writTipVisible = false;
+  /** Which of the two pressable zones Phaser says the pointer is over (the topmost object under it). */
+  private readonly over = { chip: false, pack: false };
+  private readonly cursor: CursorSwap;
 
   constructor(
     scene: Phaser.Scene,
@@ -102,7 +109,21 @@ export class HoldingHud {
     this.writWords = body(scene, 0, 0, '').setVisible(false);
     this.writTip = body(scene, 0, 0, '').setVisible(false);
     this.chipZone = scene.add.zone(0, 0, 1, 1).setOrigin(0, 0);
-    this.packZone = scene.add.zone(0, 0, 1, 1).setOrigin(0, 0).setInteractive({ useHandCursor: true });
+    this.packZone = scene.add.zone(0, 0, 1, 1).setOrigin(0, 0).setInteractive();
+    const manager = scene.input.manager;
+    this.cursor = new CursorSwap(manager.canvas, () => manager.defaultCursor);
+    this.chipZone.on('pointerover', () => {
+      this.over.chip = true;
+    });
+    this.chipZone.on('pointerout', () => {
+      this.over.chip = false;
+    });
+    this.packZone.on('pointerover', () => {
+      this.over.pack = true;
+    });
+    this.packZone.on('pointerout', () => {
+      this.over.pack = false;
+    });
     this.writZone = scene.add.zone(0, 0, 1, 1).setOrigin(0, 0).setInteractive();
     this.chipZone.on('pointerdown', () => {
       this.onStop();
@@ -144,6 +165,24 @@ export class HoldingHud {
 
   setFrame(frame: ViewRect): void {
     this.frame = { ...frame };
+  }
+
+  /**
+   * The hand cursor over the pack button and the activity chip (every frame, after `draw`): up while the mouse is on
+   * one of them and the HUD's controls act (`hudHand`; ART on #524: during the sleep's sit and a seal scene the
+   * cursor there is the default arrow, and the hand comes back when the scene ends, under a still mouse too).
+   * `at` is the pointer in UI px: a zone counts only while the pointer is really inside its rectangle, so an over
+   * flag left behind (the scene was paused under the inventory, the chip went away) never holds the hand up.
+   */
+  updateCursor(acts: boolean, device: Device, wasTouch: boolean, at: { x: number; y: number }): void {
+    const inside = (r: ViewRect): boolean => at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h;
+    const over = (this.over.pack && inside(this.packRect)) || (this.over.chip && inside(this.chipRect));
+    this.cursor.set(hudHand({ device, wasTouch, over, acts }));
+  }
+
+  /** Whether the hand cursor is up over the pack button or the chip (playtests read it). */
+  get handCursor(): boolean {
+    return this.cursor.hand;
   }
 
   /**
@@ -208,13 +247,14 @@ export class HoldingHud {
       this.icon.setVisible(false);
       this.skill.setVisible(false);
       this.chipRect = { x: 0, y: 0, w: 0, h: 0 };
-      if (this.chipZone.input) this.chipZone.disableInteractive();
+      if (this.chipZone.input?.enabled) this.chipZone.disableInteractive();
+      this.over.chip = false;
       return;
     }
     const { x, y } = rects.chip;
     panel(g, x, y, CHIP_W, CHIP_H, { plain: true, dither: dither('chip') });
     this.chipRect = { x, y, w: CHIP_W, h: CHIP_H };
-    if (!this.chipZone.input) this.chipZone.setInteractive({ useHandCursor: true });
+    if (!this.chipZone.input?.enabled) this.chipZone.setInteractive();
     this.chipZone.setPosition(x, y).setSize(CHIP_W, CHIP_H);
     hitRect(this.chipZone, CHIP_W, CHIP_H);
     // The station's icon (ART, #243): its 16 px cell at 1 UI px per px, filling the icon box (it carries its own
