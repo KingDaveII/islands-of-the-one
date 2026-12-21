@@ -340,11 +340,15 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   "disabled" look. The reasons: the moment is one to two seconds and ends in a cut or a scene the player is watching, so
   a state that appears and goes inside it would flicker more than it tells; there is no disabled look in the kit to
   reuse (the checkerboard dither means "a body is behind this panel" and the sunken frame means "empty", so either
-  would say the wrong thing); and an alpha dim is banned (it blends off-palette). **The hand cursor does go**: the
-  hover cursor over these controls is the one cue that says "press me", so while the sit or the seal runs it is the
-  default arrow, on the gear, the pack button, the chip and any other HUD control. That is the browser cursor, not
-  drawing: no art, no token. A press is still dropped, never queued ([`holding.md`](holding.md) §6). Build mode's own
-  rules (above) are untouched.
+  would say the wrong thing); and an alpha dim is banned (it blends off-palette). **The hand cursor is the cue, and it
+  follows the action** (the general rule, #527, 2026-12-21): a HUD control of the holding shows the hand only where a
+  press on it would act; where a press would be dropped it shows the default arrow, and nothing is drawn differently.
+  The hover cursor is the one cue that says "press me", so it must not promise what a press will not do. Its cases: while
+  the sit or the seal runs, the arrow on the gear, the pack button, the chip and any other HUD control; while the away
+  card is up, the arrow on the pack button and the chip; while the Name screen is up, the arrow on the pack button, but
+  the hand stays on the gear and the chip (a press acts there). That is the browser cursor, not drawing: no art, no
+  token. A press is still dropped, never queued ([`holding.md`](holding.md) §6). Build mode's own rules (above) are
+  untouched.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys
