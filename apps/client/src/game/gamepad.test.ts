@@ -9,6 +9,7 @@ import {
   glyphsFor,
   hintFor,
   hints,
+  HOLDING_OPEN_READS,
   holdingPadPress,
   MENU_BUTTONS,
   namePadPress,
@@ -329,12 +330,75 @@ describe('menu pad edges', () => {
     expect(holdingPadPress(padEdges(state), interact, open)).toBe('confirm');
   });
 
-  it('a rebound interact: Cross confirms only while something is open, the bound button stays Use', () => {
+  it('a rebound interact: Cross confirms only while something is open; a button no surface reads stays Use (#319)', () => {
     const square = GLYPH_BUTTON.Square ?? 2;
     expect(holdingPadPress([cross], [square], false)).toBe(null);
     expect(holdingPadPress([cross], [square], true)).toBe('confirm');
     expect(holdingPadPress([square], [square], false)).toBe('use');
     expect(holdingPadPress([square], [square], true)).toBe('use');
+    // R2, L2 and the stick clicks: Use whatever is open, as E is, the Name screen included.
+    for (const glyph of ['R2', 'L2', 'L3', 'R3']) {
+      const b = GLYPH_BUTTON[glyph] ?? -1;
+      expect(HOLDING_OPEN_READS.surface, glyph).not.toContain(b);
+      expect(HOLDING_OPEN_READS.name, glyph).not.toContain(b);
+      for (const open of [false, true, 'name'] as const) expect(holdingPadPress([b], [b], open), `${glyph} ${open}`).toBe('use');
+    }
+  });
+
+  it('interact on a D-pad direction is Use with nothing open and only the focus move while something is (#319)', () => {
+    for (const b of [MENU_BUTTONS.up, MENU_BUTTONS.down, MENU_BUTTONS.left, MENU_BUTTONS.right]) {
+      expect(holdingPadPress([b], [b], false), String(b)).toBe('use');
+      // Not Use, not a confirm, not back: the open panel reads the same edge as its focus move, and nothing else does.
+      expect(holdingPadPress([b], [b], true), String(b)).toBe(null);
+      expect(holdingPadPress([b], [b], 'name'), String(b)).toBe(null);
+      // Cross is then the confirm only while something is open.
+      expect(holdingPadPress([cross], [b], true), String(b)).toBe('confirm');
+      expect(holdingPadPress([cross], [b], false), String(b)).toBe(null);
+    }
+    // One press, one effect, across the frames of a press: Use opens the panel, the held button does nothing more,
+    // and the next press is the panel's alone.
+    const down = MENU_BUTTONS.down;
+    const state = padEdgeState();
+    press(down, true);
+    expect(holdingPadPress(padEdges(state), [down], false)).toBe('use');
+    for (let frame = 0; frame < 3; frame++) expect(holdingPadPress(padEdges(state), [down], true)).toBe(null);
+    press(down, false);
+    expect(holdingPadPress(padEdges(state), [down], true)).toBe(null);
+    press(down, true);
+    const edges = padEdges(state);
+    expect(edges).toEqual([down]);
+    expect(holdingPadPress(edges, [down], true)).toBe(null);
+  });
+
+  it('interact on a button the open surface reads does the surface\'s job there, and is Use with nothing open (#319)', () => {
+    // Circle and Options: back while something is open, Use (not leaving) while nothing is.
+    for (const b of [MENU_BUTTONS.back, MENU_BUTTONS.options]) {
+      expect(holdingPadPress([b], [b], true), String(b)).toBe('back');
+      expect(holdingPadPress([b], [b], 'name'), String(b)).toBe('back');
+      expect(holdingPadPress([b], [b], false), String(b)).toBe('use');
+    }
+    // The other of the two still leaves with nothing open.
+    expect(holdingPadPress([MENU_BUTTONS.options], [MENU_BUTTONS.back], false)).toBe('back');
+    // L1 / R1 (tabs; build mode's turn): the surface's while open.
+    for (const b of [MENU_BUTTONS.tabPrev, MENU_BUTTONS.tabNext]) {
+      expect(holdingPadPress([b], [b], false), String(b)).toBe('use');
+      expect(holdingPadPress([b], [b], true), String(b)).toBe(null);
+    }
+    // Triangle and Square are read on the Name screen only: Use on any other surface, never on the Name screen.
+    for (const b of [MENU_BUTTONS.sleep, GLYPH_BUTTON.Square ?? 2]) {
+      expect(holdingPadPress([b], [b], false), String(b)).toBe('use');
+      expect(holdingPadPress([b], [b], true), String(b)).toBe('use');
+      expect(holdingPadPress([b], [b], 'name'), String(b)).toBe(null);
+    }
+  });
+
+  it('the set an open surface reads: the D-pad, Cross, Circle, Options, L1 and R1; Triangle and Square on the Name screen (#319)', () => {
+    const glyphs = (list: readonly number[]): string[] => list.map(glyphOf).sort();
+    expect(glyphs(HOLDING_OPEN_READS.surface)).toEqual(['Circle', 'Cross', 'Down', 'L1', 'Left', 'R1', 'Right', 'Start', 'Up']);
+    expect(glyphs(HOLDING_OPEN_READS.name)).toEqual(['Square', 'Triangle']);
+    // What `namePadPress` acts on is inside the Name screen's set.
+    const nameSet = [...HOLDING_OPEN_READS.surface, ...HOLDING_OPEN_READS.name];
+    for (let b = 0; b <= 17; b++) if (namePadPress([b]) !== null) expect(nameSet, String(b)).toContain(b);
   });
 
   it('no other button backs out, confirms or Uses here (the D-pad and the rest are read by what is open)', () => {

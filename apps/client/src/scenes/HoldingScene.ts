@@ -2578,12 +2578,17 @@ export class HoldingScene extends Phaser.Scene {
     )
       this.syncPanel();
 
-    // The pad (#298): Circle and Options back out as Esc does; with something open the D-pad moves the focus and Cross
-    // presses it (places, in build mode); with nothing open Cross is Use. The roam never sees the pad's interact
-    // (`padInteract: false`), so this is the one place a press is read, and it does one thing: a Cross that opens a
-    // panel here does not also press its focus. No stop binding: the chip and the panel.
+    // The pad (#298, #319): Circle and Options back out as Esc does; with something open the D-pad moves the focus and
+    // Cross presses it (places, in build mode), whatever the preset binds to them (`HOLDING_OPEN_READS`); with nothing
+    // open the interact button (Cross) is Use. The roam never sees the pad's interact (`padInteract: false`), so this is
+    // the one place a press is read, and it does one thing: a Cross that opens a panel here does not also press its
+    // focus, and a press that is Use is not read by what it opened. No stop binding: the chip and the panel.
     const edges = padEdges(this.pad);
-    const press = holdingPadPress(edges, buttonsFor(controlsStore.get(), 'interact', 'calm'), this.modalOpen());
+    const press = holdingPadPress(
+      edges,
+      buttonsFor(controlsStore.get(), 'interact', 'calm'),
+      this.nameScreen ? 'name' : this.modalOpen(),
+    );
     const confirmed = (): boolean => press === 'confirm';
     if (this.away) {
       // Any pad button, or a stick pushed past the menu threshold, closes the card and does nothing else.
