@@ -424,14 +424,43 @@ while a Name is with the server or flaring), its glyph drawn 6 px right of the b
 Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
 `gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
 or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus
-(one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
-whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
-keyboard's E and touch's USE are unchanged.
+(one decision per frame, from what was open before it). The keyboard's E and touch's USE are unchanged.
+
+**A rebound interact and what an open surface reads** (GAME DESIGN, Controls → "Rebinding and what an open panel
+reads", ruled 2026-12-21, #519; #319). There is no rebinding screen yet (the client stores a preset's id, §2), and all
+three presets bind interact to Cross; this is the rule `holdingPadPress` follows for any binding, and the one a
+rebinding screen will follow. Something open over the holding is a third state beside Calm and Combat for the pad's
+menu buttons: **what the open surface reads keeps its job while it is open, and a rebound interact acts only while
+nothing is open, or on a button the open surface does not read.** The set is fixed (menu conventions, not bindings)
+and has one copy, `HOLDING_OPEN_READS` in `game/gamepad.ts`:
+
+| Open | Buttons that are the surface's, never Use |
+| --- | --- |
+| any surface (a panel, the talk box, build mode, the sleep, the seal, the Name screen) | the four D-pad directions (focus), Cross (confirm), Circle and Options (back), L1 / R1 (tabs) |
+| the Name screen, besides | Triangle (SLEEP), Square (delete, once the letter picker is built) |
+
+- Interact bound to one of those is Use with nothing open and does only the surface's job while one is open: a D-pad
+  direction moves the focus and does not also close the panel; Circle or Options closes it. One press, one effect.
+  With nothing open such a Circle or Options is Use and no longer leaves the holding (the other of the two, Esc and
+  the gear still do).
+- The set does not narrow to what the surface at hand uses: the rack and the talk box read no Left or Right, only
+  build mode reads L1 / R1 today (they turn the ghost), the sleep and the seal read only Circle and Options, and the
+  Name screen reads no D-pad and no Square yet. A button of the set that the open surface has no use for does nothing
+  there; it is still never Use.
+- Interact bound to any other button (L2, R2, L3, R3, the Touchpad, and Triangle or Square off the Name screen) stays
+  Use whatever is open, as E does: Use on an open panel closes it, in the talk box it advances, in build mode and on
+  the Name screen it does nothing.
+- Cross, when it is not the interact button, confirms only while something is open and does nothing otherwise.
+- No binding is refused for this reason. The note the rebinding screen shows under such a binding ("Does nothing while
+  a panel is open.") comes with that screen.
+
+Tested in `game/gamepad.test.ts`.
 
 All of these are edges (`padEdges`): a button already held when the scene starts or resumes (the Options that left a
 run, or came back from the inventory) counts only after its release, and a held button does not repeat. No preset
-binds Options, so the press never reaches the roam (tested in `game/gamepad.test.ts`; the smoke test presses Cross on
-the outcrop's panel, then Options twice: the first closes the panel, the second leaves). On the start screen Options
+binds Options, so the press never reaches the roam (tested in `game/gamepad.test.ts`; the smoke test walks the
+Kindled to the outcrop, where Cross with nothing open is Use and opens its panel (#319), presses Cross on the panel,
+then Options twice: the first closes the panel, the second leaves). On the start screen Options
 is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
 starts a run.
 
