@@ -678,7 +678,7 @@ export function lineParts(text: string): { text: string; direction: boolean }[] 
   return parts;
 }
 
-/** What is over the holding when Use is pressed (the scene's `modalOpen` parts, one flag each). */
+/** What is over the holding when Use, back or the inventory is pressed (the scene's `modalOpen` parts, one flag each). */
 export interface HoldingCover {
   away: boolean;
   /** Sleep's moment at the post: the Kindled sitting or lying down before the cut. */
@@ -714,4 +714,40 @@ export function holdingUse(c: HoldingCover): HoldingUse {
   if (c.build) return null;
   if (c.panel) return 'close-panel';
   return 'reach';
+}
+
+/**
+ * What one back press does on the holding: nothing, close the Name screen, the talk box or a panel, build mode's
+ * cancel (the ghost or the selection first, then build mode itself; the scene's), or leave for the start screen.
+ */
+export type HoldingBack = 'close-name' | 'close-talk' | 'close-writ' | 'close-rack' | 'close-plot' | 'build' | 'close-panel' | 'leave' | null;
+
+/**
+ * Back on the holding (controls.md §6; GAME DESIGN's ruling, #521, built in #522), whatever sent it: Esc, the pad's
+ * Circle or Options, the gear (clicked or tapped), a tap outside a panel, the right mouse button in build mode. Under
+ * the sleep's sit or a seal scene it does nothing, whatever else is up: the press is dropped (nothing is kept for
+ * after the scene), so the sit always reaches the sleep screen and the seal always plays out. The away card closes
+ * on any press by its own path (every handler yields to it), never through back. Else it closes what is open, one
+ * thing a press, in the scene's old order; with nothing over the holding it leaves for the start screen.
+ */
+export function holdingBack(c: HoldingCover): HoldingBack {
+  if (c.sitting || c.sealing) return null;
+  if (c.away) return null;
+  if (c.nameScreen) return 'close-name';
+  if (c.talkBox) return 'close-talk';
+  if (c.writPanel) return 'close-writ';
+  if (c.rackPanel) return 'close-rack';
+  if (c.plotPanel) return 'close-plot';
+  if (c.build) return 'build';
+  if (c.panel) return 'close-panel';
+  return 'leave';
+}
+
+/**
+ * Whether the inventory opens over the holding (#522), whatever asked: its key, the HUD's pack button, the store's
+ * Use. Not under the sleep's sit or a seal scene (the same ruling as back: nothing cuts into them, and the press is
+ * dropped), nor over the Name screen or the away card, as before; a panel or build mode is closed by opening it.
+ */
+export function holdingOpensInventory(c: HoldingCover): boolean {
+  return !(c.sitting || c.sealing || c.nameScreen || c.away);
 }

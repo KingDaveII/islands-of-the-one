@@ -53,6 +53,8 @@ import {
   clockOffset,
   cyclesDone,
   flowButtons,
+  holdingBack,
+  holdingOpensInventory,
   holdingUse,
   interactPoint,
   nearestStationPart,
@@ -65,6 +67,7 @@ import {
   talkSpot,
   USE_LABEL,
   workplaceDef,
+  type HoldingCover,
   type NearStation,
   type StationButton,
   type StationLines,
@@ -877,18 +880,7 @@ export class HoldingScene extends Phaser.Scene {
    * Under the sleep's sit or a seal scene it does nothing (`holdingUse`, #520).
    */
   private use(): void {
-    const does = holdingUse({
-      away: this.away !== null,
-      sitting: this.world.sitting !== null,
-      sealing: this.plots.sealing !== null,
-      nameScreen: this.nameScreen !== null,
-      talkBox: this.talkBox !== null,
-      writPanel: this.writPanel !== null,
-      rackPanel: this.rackPanel !== null,
-      plotPanel: this.plotPanel !== null,
-      build: this.build !== null,
-      panel: this.panel !== null,
-    });
+    const does = holdingUse(this.cover());
     if (does === 'away') this.awayDismiss = true;
     else if (does === 'talk') this.talkAdvance();
     else if (does === 'close-writ') this.closeWritPanel();
@@ -929,6 +921,22 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   // --- Touch (M2 Task 10) ------------------------------------------------------
+
+  /** What is over the holding, one flag each: what Use, back and the inventory decide by (`holdingUse`, `holdingBack`, `holdingOpensInventory`). */
+  private cover(): HoldingCover {
+    return {
+      away: this.away !== null,
+      sitting: this.world.sitting !== null,
+      sealing: this.plots.sealing !== null,
+      nameScreen: this.nameScreen !== null,
+      talkBox: this.talkBox !== null,
+      writPanel: this.writPanel !== null,
+      rackPanel: this.rackPanel !== null,
+      plotPanel: this.plotPanel !== null,
+      build: this.build !== null,
+      panel: this.panel !== null,
+    };
+  }
 
   /** Whether something covers the holding: a panel, the talk box, build mode, the away card, the sleep or the seal scene. */
   private modalOpen(): boolean {
@@ -1934,8 +1942,12 @@ export class HoldingScene extends Phaser.Scene {
     return { name: hudName(view), chip: writChip(derive(view, this.serverNow())) };
   }
 
+  /**
+   * The inventory over the holding (its key, the HUD's pack button, the store's Use). Under the sleep's sit or a seal
+   * scene it does not open (`holdingOpensInventory`, #522), nor over the Name screen or the away card.
+   */
   openInventory(): void {
-    if (this.nameScreen || this.away) return;
+    if (!holdingOpensInventory(this.cover())) return;
     if (this.panel) this.closePanel();
     if (this.writPanel) this.closeWritPanel();
     if (this.rackPanel) this.closeRackPanel();
@@ -1946,39 +1958,24 @@ export class HoldingScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** Esc / Circle / Options / the gear: close the Name screen, the talk box or a panel, else back to the start screen. */
+  /**
+   * Esc / Circle / Options / the gear: close the Name screen, the talk box or a panel, else back to the start screen.
+   * Under the sleep's sit or a seal scene it does nothing and keeps nothing for later (`holdingBack`; GAME DESIGN's
+   * ruling, #521, #522): the sit reaches the sleep screen, the seal plays out.
+   */
   private back(): void {
-    if (this.nameScreen) {
-      this.closeNameScreen();
-      return;
-    }
-    if (this.talkBox) {
-      this.closeTalk();
-      return;
-    }
-    if (this.writPanel) {
-      this.closeWritPanel();
-      return;
-    }
-    if (this.rackPanel) {
-      this.closeRackPanel();
-      return;
-    }
-    if (this.plotPanel) {
-      this.closePlotPanel();
-      return;
-    }
-    if (this.build) {
+    const does = holdingBack(this.cover());
+    if (does === 'close-name') this.closeNameScreen();
+    else if (does === 'close-talk') this.closeTalk();
+    else if (does === 'close-writ') this.closeWritPanel();
+    else if (does === 'close-rack') this.closeRackPanel();
+    else if (does === 'close-plot') this.closePlotPanel();
+    else if (does === 'build') {
       // Cancel drops the ghost (or the selection); a second cancel leaves build mode.
       if (this.ghost || this.selectedPiece) this.dropGhost();
       else this.closeBuild();
-      return;
-    }
-    if (this.panel) {
-      this.closePanel();
-      return;
-    }
-    this.scene.start('start');
+    } else if (does === 'close-panel') this.closePanel();
+    else if (does === 'leave') this.scene.start('start');
   }
 
   // --- The station panel -------------------------------------------------------

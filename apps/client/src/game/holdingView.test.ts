@@ -23,6 +23,8 @@ import {
   cycleProgress,
   cyclesDone,
   directionGlyphs,
+  holdingBack,
+  holdingOpensInventory,
   holdingUse,
   hudRects,
   type HoldingCover,
@@ -823,5 +825,82 @@ describe('Use on the holding (holdingUse, #520)', () => {
     expect(over({ nameScreen: true, talkBox: true, panel: true })).toBeNull();
     expect(over({ talkBox: true, writPanel: true })).toBe('talk');
     expect(over({ build: true, panel: true })).toBeNull();
+  });
+});
+
+describe('back and the inventory on the holding (holdingBack, holdingOpensInventory; #521, #522)', () => {
+  const NOTHING: HoldingCover = {
+    away: false,
+    sitting: false,
+    sealing: false,
+    nameScreen: false,
+    talkBox: false,
+    writPanel: false,
+    rackPanel: false,
+    plotPanel: false,
+    build: false,
+    panel: false,
+  };
+  const back = (c: Partial<HoldingCover>) => holdingBack({ ...NOTHING, ...c });
+  const opens = (c: Partial<HoldingCover>) => holdingOpensInventory({ ...NOTHING, ...c });
+  const KEYS = Object.keys(NOTHING) as (keyof HoldingCover)[];
+
+  it('leaves for the start screen only while nothing is over the holding', () => {
+    expect(back({})).toBe('leave');
+    for (const key of KEYS) expect(back({ [key]: true }), key).not.toBe('leave');
+  });
+
+  it("does nothing under the sleep's sit or a seal scene: it neither leaves nor closes anything", () => {
+    expect(back({ sitting: true })).toBeNull();
+    expect(back({ sealing: true })).toBeNull();
+    // Whatever else is up under them (a feed's answer can open Kesh's talk box during the sit), the press is dropped.
+    for (const key of KEYS) {
+      expect(back({ sitting: true, [key]: true }), `sitting, ${key}`).toBeNull();
+      expect(back({ sealing: true, [key]: true }), `sealing, ${key}`).toBeNull();
+    }
+  });
+
+  it('keeps nothing of a press dropped there: the press after the scene does what it did before', () => {
+    // The decision reads only what is over the holding now, so a press under the sit or the seal leaves nothing behind.
+    const during = { ...NOTHING, sealing: true };
+    expect(holdingBack(during)).toBeNull();
+    expect(holdingBack(during)).toBeNull();
+    expect(during).toEqual({ ...NOTHING, sealing: true });
+    // The seal over: nothing open leaves; Kesh's talk after a first naming closes first, and the next press leaves.
+    expect(back({})).toBe('leave');
+    expect(back({ talkBox: true })).toBe('close-talk');
+    expect(back({ panel: true })).toBe('close-panel');
+  });
+
+  it('leaves the away card to its own path (any press closes it, and that press does nothing else)', () => {
+    expect(back({ away: true })).toBeNull();
+    expect(back({ away: true, panel: true })).toBeNull();
+  });
+
+  it('closes what is open, one thing a press, in the old order', () => {
+    expect(back({ nameScreen: true })).toBe('close-name');
+    expect(back({ talkBox: true })).toBe('close-talk');
+    expect(back({ writPanel: true })).toBe('close-writ');
+    expect(back({ rackPanel: true })).toBe('close-rack');
+    expect(back({ plotPanel: true })).toBe('close-plot');
+    expect(back({ build: true })).toBe('build');
+    expect(back({ panel: true })).toBe('close-panel');
+    expect(back({ nameScreen: true, talkBox: true, writPanel: true, panel: true })).toBe('close-name');
+    expect(back({ talkBox: true, writPanel: true, build: true })).toBe('close-talk');
+    expect(back({ writPanel: true, rackPanel: true })).toBe('close-writ');
+    expect(back({ rackPanel: true, plotPanel: true })).toBe('close-rack');
+    expect(back({ plotPanel: true, build: true })).toBe('close-plot');
+    expect(back({ build: true, panel: true })).toBe('build');
+  });
+
+  it("opens the inventory except under the sit, the seal, the Name screen and the away card", () => {
+    expect(opens({})).toBe(true);
+    for (const key of ['sitting', 'sealing', 'nameScreen', 'away'] as const) expect(opens({ [key]: true }), key).toBe(false);
+    // A panel, build mode or the talk box never stopped it (the scene closes the panels and build mode as it opens).
+    for (const key of ['talkBox', 'writPanel', 'rackPanel', 'plotPanel', 'build', 'panel'] as const) {
+      expect(opens({ [key]: true }), key).toBe(true);
+      expect(opens({ sitting: true, [key]: true }), `sitting, ${key}`).toBe(false);
+      expect(opens({ sealing: true, [key]: true }), `sealing, ${key}`).toBe(false);
+    }
   });
 });
