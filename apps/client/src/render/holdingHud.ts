@@ -169,14 +169,20 @@ export class HoldingHud {
 
   /**
    * The hand cursor over the pack button and the activity chip (every frame, after `draw`): up while the mouse is on
-   * one of them and the HUD's controls act (`hudHand`; ART on #524: during the sleep's sit and a seal scene the
-   * cursor there is the default arrow, and the hand comes back when the scene ends, under a still mouse too).
+   * one of them and a press on that one would act (`hudHand`; readability.md §3: the default arrow where the press is
+   * dropped, and the hand back when that ends, under a still mouse too). `acts` is the scene's answer per control.
    * `at` is the pointer in UI px: a zone counts only while the pointer is really inside its rectangle, so an over
    * flag left behind (the scene was paused under the inventory, the chip went away) never holds the hand up.
    */
-  updateCursor(acts: boolean, device: Device, wasTouch: boolean, at: { x: number; y: number }): void {
+  updateCursor(
+    acts: { pack: boolean; chip: boolean },
+    device: Device,
+    wasTouch: boolean,
+    at: { x: number; y: number },
+  ): void {
     const inside = (r: ViewRect): boolean => at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h;
-    const over = (this.over.pack && inside(this.packRect)) || (this.over.chip && inside(this.chipRect));
+    const over =
+      this.over.pack && inside(this.packRect) ? 'pack' : this.over.chip && inside(this.chipRect) ? 'chip' : null;
     this.cursor.set(hudHand({ device, wasTouch, over, acts }));
   }
 

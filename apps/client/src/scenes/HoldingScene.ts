@@ -54,7 +54,8 @@ import {
   cyclesDone,
   flowButtons,
   holdingBack,
-  holdingHudActs,
+  holdingChipStops,
+  holdingHudControlActs,
   holdingInventoryBinding,
   holdingOpensAway,
   holdingOpensInventory,
@@ -448,8 +449,8 @@ export class HoldingScene extends Phaser.Scene {
       this.hudLayer,
       () => {
         // The chip's click or tap is stop, but no HUD control acts under the sleep's sit or a seal scene: the press is
-        // dropped and the action keeps running (`holdingHudActs`; GAME DESIGN #523).
-        if (holdingHudActs(this.cover())) this.stop();
+        // dropped and the action keeps running (GAME DESIGN #523). Under the away card it only closes the card (#527).
+        if (holdingChipStops(this.cover())) this.stop();
       },
       () => {
         this.openInventory();
@@ -487,11 +488,14 @@ export class HoldingScene extends Phaser.Scene {
       showing: (id) => id !== 'use' || this.prompt.container.visible,
       stickAllowed: () => !this.modalOpen(),
       // The away card, the talk box, build mode and the Name screen keep their own touches; the gear still works over them.
-      // Under the sleep's sit or a seal scene no HUD control acts (`holdingHudActs`, #523): a press on the gear is not
-      // taken, and so the mouse over it shows no hand (ART, #524; `gearHand`'s `takes`).
+      // Under the sleep's sit or a seal scene no HUD control acts (#523): a press on the gear is taken only where back
+      // would do something (`holdingHudControlActs`), and so the mouse over it shows the hand only there (ART, #524,
+      // #527; `gearHand`'s `takes`).
       claim: (_p, onControl) =>
         !this.away &&
-        (onControl ? holdingHudActs(this.cover()) : !this.talkBox && !this.build && !this.nameScreen),
+        (onControl
+          ? holdingHudControlActs('gear', this.cover())
+          : !this.talkBox && !this.build && !this.nameScreen),
       onTap: (x, y) => {
         this.touchTap(x, y);
       },
@@ -2560,11 +2564,12 @@ export class HoldingScene extends Phaser.Scene {
       toastStore.rect,
     );
     toastStore.dither = this.hud.toastsDithered;
-    // The hand over the pack button and the chip, gone while the sit or the seal runs (ART, #524); before the touch
-    // layer's, which does the same for the gear.
+    // The hand over the pack button and the chip, only where a press on that one would act (ART, #524, #527); before
+    // the touch layer's, which does the same for the gear.
     const pointer = this.input.activePointer;
+    const cover = this.cover();
     this.hud.updateCursor(
-      holdingHudActs(this.cover()),
+      { pack: holdingHudControlActs('pack', cover), chip: holdingHudControlActs('chip', cover) },
       deviceStore.get(),
       pointer.wasTouch,
       this.uiCam.getWorldPoint(pointer.x, pointer.y),

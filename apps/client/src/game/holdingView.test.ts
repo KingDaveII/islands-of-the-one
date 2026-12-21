@@ -24,7 +24,9 @@ import {
   cyclesDone,
   directionGlyphs,
   holdingBack,
+  holdingChipStops,
   holdingHudActs,
+  holdingHudControlActs,
   holdingInventoryBinding,
   holdingOpensAway,
   holdingOpensInventory,
@@ -960,6 +962,40 @@ describe("the inventory's binding, the HUD, the away card and SLEEP under the si
     chipClick({});
     expect(stops).toBe(1);
     for (const key of KEYS) expect(acts({ [key]: true }), key).toBe(key !== 'sitting' && key !== 'sealing');
+  });
+
+  it('a chip click under the away card only closes the card: it does not stop the action (#527)', () => {
+    expect(holdingChipStops({ ...NOTHING, away: true })).toBe(false);
+    for (const key of KEYS)
+      expect(holdingChipStops({ ...NOTHING, [key]: true }), key).toBe(
+        key !== 'sitting' && key !== 'sealing' && key !== 'away',
+      );
+  });
+
+  it('a HUD control acts exactly where its own press does something, so the hand cursor cannot promise more (#527)', () => {
+    const CONTROLS = ['gear', 'pack', 'chip'] as const;
+    const ctl = (control: (typeof CONTROLS)[number], c: Partial<HoldingCover>) =>
+      holdingHudControlActs(control, { ...NOTHING, ...c });
+    // Nothing open: all three act.
+    for (const control of CONTROLS) expect(ctl(control, {}), control).toBe(true);
+    // The sit, the seal and the away card (it takes the click): none acts.
+    for (const key of ['sitting', 'sealing', 'away'] as const)
+      for (const control of CONTROLS) expect(ctl(control, { [key]: true }), `${control} under ${key}`).toBe(false);
+    // The Name screen: the pack button's press is dropped; the gear closes the screen and the chip stops the action.
+    expect(ctl('pack', { nameScreen: true })).toBe(false);
+    expect(ctl('gear', { nameScreen: true })).toBe(true);
+    expect(ctl('chip', { nameScreen: true })).toBe(true);
+    // Over the talk box, a panel or build mode all three act (the pack button closes a panel and opens the inventory).
+    for (const key of ['talkBox', 'writPanel', 'rackPanel', 'plotPanel', 'build', 'panel'] as const)
+      for (const control of CONTROLS) expect(ctl(control, { [key]: true }), `${control} over ${key}`).toBe(true);
+    // The same answer as the presses' decisions, for every pair of covers.
+    for (const a of KEYS)
+      for (const b of KEYS) {
+        const c = { ...NOTHING, [a]: true, [b]: true };
+        expect(holdingHudControlActs('gear', c), `gear ${a}, ${b}`).toBe(holdingBack(c) !== null);
+        expect(holdingHudControlActs('pack', c), `pack ${a}, ${b}`).toBe(holdingHudActs(c) && holdingOpensInventory(c));
+        expect(holdingHudControlActs('chip', c), `chip ${a}, ${b}`).toBe(holdingChipStops(c));
+      }
   });
 
   it('the away card opens only with nothing over the holding: never under the sit or the seal', () => {

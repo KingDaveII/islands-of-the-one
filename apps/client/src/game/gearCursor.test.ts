@@ -56,22 +56,36 @@ describe('CursorSwap', () => {
   });
 });
 
-describe("the hand cursor over the holding's HUD controls (ART on #524; #525)", () => {
-  const mouseOnPack: HudHover = { device: 'keyboard', wasTouch: false, over: true, acts: true };
+describe("the hand cursor over the holding's HUD controls (ART on #524 and #527; #525)", () => {
+  const BOTH = { pack: true, chip: true };
+  const mouseOnPack: HudHover = { device: 'keyboard', wasTouch: false, over: 'pack', acts: BOTH };
+  const mouseOnChip: HudHover = { ...mouseOnPack, over: 'chip' };
 
-  it('is the hand for the mouse on the pack button or the chip while the HUD acts', () => {
+  it('is the hand for the mouse on the pack button or the chip while a press there acts', () => {
     expect(hudHand(mouseOnPack)).toBe(true);
-    expect(hudHand({ ...mouseOnPack, over: false })).toBe(false);
+    expect(hudHand(mouseOnChip)).toBe(true);
+    expect(hudHand({ ...mouseOnPack, over: null })).toBe(false);
     expect(hudHand({ ...mouseOnPack, wasTouch: true })).toBe(false);
     expect(hudHand({ ...mouseOnPack, device: 'gamepad' })).toBe(false);
     expect(hudHand({ ...mouseOnPack, device: 'touch' })).toBe(false);
+  });
+
+  it('is the arrow over the one control whose press would be dropped, and the hand over the other (#527)', () => {
+    // The Name screen: the pack button's press is dropped, the chip's still stops the action.
+    const nameScreen = { pack: false, chip: true };
+    expect(hudHand({ ...mouseOnPack, acts: nameScreen })).toBe(false);
+    expect(hudHand({ ...mouseOnChip, acts: nameScreen })).toBe(true);
+    // The away card (and the sit, the seal): neither acts.
+    const neither = { pack: false, chip: false };
+    expect(hudHand({ ...mouseOnPack, acts: neither })).toBe(false);
+    expect(hudHand({ ...mouseOnChip, acts: neither })).toBe(false);
   });
 
   it("is the default arrow while the sit or the seal runs, and the hand again when it ends, under a still mouse", () => {
     const canvas = { style: { cursor: 'default' } };
     const swap = new CursorSwap(canvas, () => 'default');
     const frame = (acts: boolean): void => {
-      swap.set(hudHand({ ...mouseOnPack, acts }));
+      swap.set(hudHand({ ...mouseOnPack, acts: { pack: acts, chip: acts } }));
     };
     frame(true);
     expect(canvas.style.cursor).toBe(HAND_CURSOR);

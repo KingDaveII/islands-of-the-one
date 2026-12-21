@@ -774,6 +774,32 @@ export function holdingHudActs(c: HoldingCover): boolean {
   return !(c.sitting || c.sealing);
 }
 
+/** The holding HUD's pressable controls: the menu gear, the pack button, the activity chip. */
+export type HudControl = 'gear' | 'pack' | 'chip';
+
+/**
+ * Whether a click or tap on the activity chip stops the action: where the HUD acts (`holdingHudActs`), and not under
+ * the away card, which closes on that press and lets it do nothing else (holding.md §6; #527: the chip's own zone
+ * used to stop the action under the card as well as closing it).
+ */
+export function holdingChipStops(c: HoldingCover): boolean {
+  return holdingHudActs(c) && !c.away;
+}
+
+/**
+ * Whether a press on one HUD control would act now (#527; GAME DESIGN, Controls, and readability.md §3: the hand
+ * cursor shows only where it would). Built from the decisions the presses themselves use, so the cursor and the press
+ * cannot drift: the gear is back (`holdingBack`), the pack button the inventory (`holdingOpensInventory`), the chip
+ * stop (`holdingChipStops`). So nothing acts under the sit, the seal or the away card; on the Name screen the pack
+ * button does not, and the gear (it closes the screen) and the chip (it stops the action) do.
+ */
+export function holdingHudControlActs(control: HudControl, c: HoldingCover): boolean {
+  if (!holdingHudActs(c)) return false;
+  if (control === 'gear') return holdingBack(c) !== null;
+  if (control === 'pack') return holdingOpensInventory(c);
+  return holdingChipStops(c);
+}
+
 /**
  * Whether an answer's away card opens now (#525): only with nothing over the holding. The Name screen, the talk box,
  * a panel or build mode keep it for a later answer, as before; so do the sleep's sit and a seal scene, where a

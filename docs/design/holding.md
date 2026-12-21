@@ -314,7 +314,10 @@ the Kindled and stops at the layout's edges.
   "+1" floats, so they move with every cycle instead of every heartbeat; the next answer brings the settled numbers. Clicking or tapping it stops the action, except during the sleep's sit and a seal scene, where
   the press is dropped and the action keeps running (GAME DESIGN #523: no HUD control acts there, `holdingHudActs`;
   the chip still draws and counts, and the mouse over it shows the arrow, not the hand, ART #524;
-  [controls.md](controls.md) §6). A chip that went away (the action stopped) and came back with the next action
+  [controls.md](controls.md) §6). Under the away card a press on the chip only closes the card (`holdingChipStops`,
+  #527). The hand shows over a HUD control only where a press on it would act (`holdingHudControlActs`, #527): so the
+  arrow over the pack button and the chip while the away card is up, and over the pack button while the Name screen
+  is up, where the gear and the chip keep the hand. A chip that went away (the action stopped) and came back with the next action
   takes presses again (#525: before, its zone stayed switched off until the scene restarted). **There is no stop binding**
   (GAME DESIGN 2026-10-18): stopping is on the chip and in each station's panel ("Stop working"), and
   walking to another station and working it switches; `stopAction` left `controls.json` and its glyph

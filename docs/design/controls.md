@@ -435,7 +435,15 @@ strip take no press, touch's USE shows only with a prompt (none there), and no p
 its panel before the seal starts). The controls stay as drawn (ART on #524, readability.md §3: no dim, no tint); only
 the hand cursor goes: over the gear, the pack button and the chip the mouse shows the default arrow while the sit or
 the seal runs, and the hand again when it ends, under a still mouse too (`hudHand` and `gearHand` in
-`game/gearCursor.ts`; the scene's `claim` does not take a press on the gear there). Before #522 back left for the start screen there (during the sit
+`game/gearCursor.ts`; the scene's `claim` does not take a press on the gear there). **The general rule** (GAME DESIGN
+#526, ART in readability.md §3; #527): a HUD control shows the hand only where a press on it would act, asked per
+control of `holdingHudControlActs` (`game/holdingView.ts`), which is built from the presses' own decisions
+(`holdingBack` for the gear, `holdingOpensInventory` for the pack button, `holdingChipStops` for the chip), so the
+cursor and the press cannot drift. Its two other cases: **while the away card is up** the arrow over the gear, the
+pack button and the chip (the card takes the click and the press does nothing else; before #527 a click on the chip
+under the card also stopped the action, now it only closes the card); **while the Name screen is up** the arrow over
+the pack button (the inventory does not open there), and the hand still over the gear (it closes the screen) and the
+chip (it stops the action). Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
 
