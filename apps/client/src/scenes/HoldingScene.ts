@@ -53,6 +53,7 @@ import {
   clockOffset,
   cyclesDone,
   flowButtons,
+  holdingUse,
   interactPoint,
   nearestStationPart,
   nearKesh,
@@ -873,34 +874,28 @@ export class HoldingScene extends Phaser.Scene {
    * Use: the post opens the Writ panel (the Name screen first, unnamed); the store opens the inventory with the
    * store pane; the weapon rack opens the rack panel (M2 Task 8); a tree or the outcrop opens its panel; an unnamed plot the plot sentence panel, a named plot its
    * station panel; the Talk spot across the water from Kesh opens the talk box, and while it is open Use advances it.
+   * Under the sleep's sit or a seal scene it does nothing (`holdingUse`, #520).
    */
   private use(): void {
-    if (this.away) {
-      this.awayDismiss = true;
-      return;
-    }
-    if (this.nameScreen) return;
-    if (this.talkBox) {
-      this.talkAdvance();
-      return;
-    }
-    if (this.writPanel) {
-      this.closeWritPanel();
-      return;
-    }
-    if (this.rackPanel) {
-      this.closeRackPanel();
-      return;
-    }
-    if (this.plotPanel) {
-      this.closePlotPanel();
-      return;
-    }
-    if (this.build) return;
-    if (this.panel) {
-      this.closePanel();
-      return;
-    }
+    const does = holdingUse({
+      away: this.away !== null,
+      sitting: this.world.sitting !== null,
+      sealing: this.plots.sealing !== null,
+      nameScreen: this.nameScreen !== null,
+      talkBox: this.talkBox !== null,
+      writPanel: this.writPanel !== null,
+      rackPanel: this.rackPanel !== null,
+      plotPanel: this.plotPanel !== null,
+      build: this.build !== null,
+      panel: this.panel !== null,
+    });
+    if (does === 'away') this.awayDismiss = true;
+    else if (does === 'talk') this.talkAdvance();
+    else if (does === 'close-writ') this.closeWritPanel();
+    else if (does === 'close-rack') this.closeRackPanel();
+    else if (does === 'close-plot') this.closePlotPanel();
+    else if (does === 'close-panel') this.closePanel();
+    if (does !== 'reach') return;
     const p = this.session.position();
     if (nearKesh(p.x, p.y, tuningStore.get().juice.promptRangePx, this.session.layout)) {
       this.useTarget({ kind: 'kesh' });

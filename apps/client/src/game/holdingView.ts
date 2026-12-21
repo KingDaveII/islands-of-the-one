@@ -677,3 +677,41 @@ export function lineParts(text: string): { text: string; direction: boolean }[] 
   if (at < text.length) parts.push({ text: text.slice(at), direction: false });
   return parts;
 }
+
+/** What is over the holding when Use is pressed (the scene's `modalOpen` parts, one flag each). */
+export interface HoldingCover {
+  away: boolean;
+  /** Sleep's moment at the post: the Kindled sitting or lying down before the cut. */
+  sitting: boolean;
+  /** A plot's seal scene is playing. */
+  sealing: boolean;
+  nameScreen: boolean;
+  talkBox: boolean;
+  writPanel: boolean;
+  rackPanel: boolean;
+  plotPanel: boolean;
+  build: boolean;
+  panel: boolean;
+}
+
+/** What one Use does on the holding: close the away card, advance the talk box, close the open panel, use what is in reach, or nothing. */
+export type HoldingUse = 'away' | 'talk' | 'close-writ' | 'close-rack' | 'close-plot' | 'close-panel' | 'reach' | null;
+
+/**
+ * Use on the holding (controls.md §6; #520), whatever sent it: the keyboard's E, touch's USE, the pad's interact. The
+ * away card closes; under the sleep's sit or a seal scene Use does nothing (neither offers a prompt, a tap does nothing
+ * there, and the pad's Cross is not Use: nothing opens under them); on the Name screen and in build mode nothing; the
+ * talk box advances; an open panel closes; with nothing over the holding, the thing in reach is used.
+ */
+export function holdingUse(c: HoldingCover): HoldingUse {
+  if (c.away) return 'away';
+  if (c.sitting || c.sealing) return null;
+  if (c.nameScreen) return null;
+  if (c.talkBox) return 'talk';
+  if (c.writPanel) return 'close-writ';
+  if (c.rackPanel) return 'close-rack';
+  if (c.plotPanel) return 'close-plot';
+  if (c.build) return null;
+  if (c.panel) return 'close-panel';
+  return 'reach';
+}

@@ -23,7 +23,9 @@ import {
   cycleProgress,
   cyclesDone,
   directionGlyphs,
+  holdingUse,
   hudRects,
+  type HoldingCover,
   interactPoint,
   lineParts,
   nearestPart,
@@ -771,5 +773,55 @@ describe('station panel buttons', () => {
         expect(a.x + (widths[i] ?? 0), work).toBeLessThanOrEqual(inner);
       });
     }
+  });
+});
+
+describe('Use on the holding (holdingUse, #520)', () => {
+  const NOTHING: HoldingCover = {
+    away: false,
+    sitting: false,
+    sealing: false,
+    nameScreen: false,
+    talkBox: false,
+    writPanel: false,
+    rackPanel: false,
+    plotPanel: false,
+    build: false,
+    panel: false,
+  };
+  const over = (c: Partial<HoldingCover>) => holdingUse({ ...NOTHING, ...c });
+
+  it('uses what is in reach only while nothing is over the holding', () => {
+    expect(over({})).toBe('reach');
+    for (const key of Object.keys(NOTHING) as (keyof HoldingCover)[]) expect(over({ [key]: true }), key).not.toBe('reach');
+  });
+
+  it("does nothing under the sleep's sit or a seal scene", () => {
+    expect(over({ sitting: true })).toBeNull();
+    expect(over({ sealing: true })).toBeNull();
+    // Nor does it act on a panel, were one open under them: the sit and the seal are not Use's to cut into.
+    for (const key of ['writPanel', 'rackPanel', 'plotPanel', 'panel', 'talkBox', 'nameScreen', 'build'] as const) {
+      expect(over({ sitting: true, [key]: true }), `sitting, ${key}`).toBeNull();
+      expect(over({ sealing: true, [key]: true }), `sealing, ${key}`).toBeNull();
+    }
+  });
+
+  it('closes the away card first, whatever else is up', () => {
+    expect(over({ away: true })).toBe('away');
+    expect(over({ away: true, sitting: true, sealing: true, panel: true })).toBe('away');
+  });
+
+  it('keeps what Use did on every other surface', () => {
+    expect(over({ nameScreen: true })).toBeNull();
+    expect(over({ build: true })).toBeNull();
+    expect(over({ talkBox: true })).toBe('talk');
+    expect(over({ writPanel: true })).toBe('close-writ');
+    expect(over({ rackPanel: true })).toBe('close-rack');
+    expect(over({ plotPanel: true })).toBe('close-plot');
+    expect(over({ panel: true })).toBe('close-panel');
+    // The scene's old order where two are up: the Name screen over all, the talk box over the panels, build over the station panel.
+    expect(over({ nameScreen: true, talkBox: true, panel: true })).toBeNull();
+    expect(over({ talkBox: true, writPanel: true })).toBe('talk');
+    expect(over({ build: true, panel: true })).toBeNull();
   });
 });
