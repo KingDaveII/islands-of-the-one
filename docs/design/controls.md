@@ -410,7 +410,21 @@ open (the Name screen, the talk box, a panel, build mode's ghost, then build mod
 the menu until the game has another. One press does one of those: the Options that closes a panel never also leaves,
 so leaving with a panel open takes two presses. Options is never a confirm on the holding (#298 took back #294's
 narrowing, where it was the menu only while nothing was open and a confirm otherwise). The away card still closes on
-any button and does nothing else.
+any button and does nothing else. What one back press does is decided by one function, `holdingBack` in
+`game/holdingView.ts` (tested in `game/holdingView.test.ts`), from what is over the holding.
+
+**Nothing leaves during the sleep's sit or the seal** (GAME DESIGN, Holding & village → Sleep, and Controls →
+"Rebinding and what an open panel reads", ruled 2026-12-21, #521; built in #522). From SLEEP's press to the cut to the
+sleep screen, and while a plot's seal scene plays, `back()` does nothing: Esc, Circle, Options, the gear (clicked or
+tapped) neither leave the holding nor close anything, and **the press is dropped, not queued** (`holdingBack` returns
+nothing there and the scene keeps no flag; the pad's edge is read and spent that frame), so a press during the scene
+has no effect after it. The scene always finishes: the sit reaches the sleep screen and the log-out; the seal plays
+out, and after a first naming Kesh's `afterFirstPlot` talk opens when it ends (`afterSeal`). The first back press after
+the scene is an ordinary one: it leaves with nothing open, or closes Kesh's talk box. The inventory does not open
+there either (`holdingOpensInventory`, the same file: its key and the HUD's pack button; the store's Use was already
+stopped by `holdingUse`); that press is dropped too. Before #522 back left for the start screen there (during the sit
+the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
+session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
 
 **Cross on the holding** (#298; holding.md §6 and §12). Every preset binds Cross as the Calm interact, and on the
 holding the scene reads it itself (`holdingPadPress` in `game/gamepad.ts`; the roam's sampler is told
@@ -444,10 +458,8 @@ The sleep's sit and the seal are part of `modalOpen` like the rest: neither show
 nothing under them, a tap walk that arrives there uses nothing, and the pad's Cross is the confirm, which they have no
 use for. Before #520 E (and any Use not sent by Cross) skipped that and opened the thing in reach under them: the Writ
 panel under the Kindled sitting at the post, the plot's station panel under its seal. Touch's USE shows only with the
-prompt, so it was never on screen there. Esc, Circle, Options and the gear are `back()` on these two surfaces as
-everywhere: nothing is there to close, so today the press leaves for the start screen (during the sit the sleep is
-dropped with it: no sleep screen, no log-out; a seal's naming is already the server's, only the scene is cut short).
-No rule says whether leaving should wait there; `back()` is as it was.
+prompt, so it was never on screen there. Esc, Circle, Options and the gear do nothing on these two surfaces either,
+and nor does the inventory's key or button ("Nothing leaves during the sleep's sit or the seal" above; #521, #522).
 
 **A rebound interact and what an open surface reads** (GAME DESIGN, Controls → "Rebinding and what an open panel
 reads", ruled 2026-12-21, #519; #319). There is no rebinding screen yet (the client stores a preset's id, §2), and all

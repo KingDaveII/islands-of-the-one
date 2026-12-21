@@ -340,7 +340,8 @@ alone on touch); the **gear**, top right, is the `menu` binding: it closes what 
 screen, as `back()` does. The gear shows on every device (#244): with a mouse or a pad it sits beside the purse,
 left of it and top-aligned (`pointerLayout`, [controls.md](controls.md) §6), and a click on it is the same `back()`. The pad's
 Options is that `back()` too, as Esc: it closes what is open, else leaves for the start screen, one press one effect
-(#294, #298, [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
+(#294, #298, [controls.md](controls.md) §6); during the sleep's sit and a plot's seal scene none of them does
+anything, and the inventory does not open (#521, #522; §13, §10 and [controls.md](controls.md) §6). The pad's Cross is the confirm while a panel, the talk box or build mode
 is open (it presses the focused button, advances the talk box, places in build mode), and Use only while nothing is
 open (#298). On the Name screen Cross presses CONFIRM (#316; it is not Use there either), Triangle presses
 SLEEP (#351, its glyph beside the button while the pad is the device), and Circle
@@ -787,7 +788,9 @@ the signpost's, "The plot's two words, drawn as one line." (`onSignpost`). **The
 answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed by `tuning.json` `plots`:
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground
-turns; whole frames, about a second, the prompt hidden meanwhile. **The plot sentence panel**
+turns; whole frames, about a second, the prompt hidden meanwhile. Nothing cuts it short (#521, #522): while it
+plays, Esc, Circle, Options, the gear, Use and the inventory do nothing and the press is dropped, so it always
+plays out, and after a first naming Kesh's `afterFirstPlot` talk follows it ([controls.md](controls.md) §6). **The plot sentence panel**
 (`ui/plotPanel.ts`, its logic in `game/plotView.ts`) opens on Use at an unnamed plot and on RENAME in a field's
 panel: "Name this plot" / "Rename this plot"; the ring with two slots right to left (Ground on the right,
 Virtue on the left, labelled); the known tiles that fit the selected slot with their letters, `say`, meaning
@@ -975,7 +978,10 @@ FEED and FILL; Left/Right step FEED, FILL, SLEEP round), with LORE's hint under 
 the game. Your holding keeps working while you sleep, until the Writ runs low." The Name screen, which opens instead
 of the panel while the island is unnamed, has the same button and hint at its foot, so sleep is there whether or not
 the island is named; there the pad's Triangle presses it (#351, [controls.md](controls.md) §6), since that screen has
-no focus order to reach it by. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
+no focus order to reach it by. **Nothing interrupts the sit** (GAME DESIGN, ruled 2026-12-21, #521; #522): from the
+press to the cut, Esc, Circle, Options, the gear, Use and the inventory's key and button do nothing, and a press there
+is dropped, never queued for after the cut (`holdingBack`, `holdingOpensInventory` and `holdingUse` in
+`game/holdingView.ts`; [controls.md](controls.md) §6), so the sleep screen and the log-out always follow. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
 `sit` row, 1 frame held, 2 facings S or E by the angle to the post, when the sheet has it; a sheet without it holds
 the stand-in `idle_S`, facing the player and never the post, so nothing turns round when the row lands; ART
 2026-10-19; `sitPose` in `render/sleepPose.ts`) for `sleepSitMs`. Where the sheet also has `lie_down` (#275; 3 frames
