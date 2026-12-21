@@ -426,6 +426,29 @@ Circle or Options closes the screen and never sleeps. The pad reads nothing else
 or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus
 (one decision per frame, from what was open before it). The keyboard's E and touch's USE are unchanged.
 
+**Use on each surface** (`holdingUse` in `game/holdingView.ts`, tested in `game/holdingView.test.ts`; #520). Use is
+the keyboard's E, touch's USE, the pad's interact with nothing open, and a rebound interact on a button outside the
+set below. One Use does one thing, by what is over the holding:
+
+| Over the holding | Use |
+| --- | --- |
+| nothing | uses the thing in reach (the prompt's): Kesh's Talk, a station, a plot |
+| the away card | closes the card, nothing else |
+| the sleep's sit (the Kindled sitting or lying by the post, before the cut) | nothing |
+| the seal (a plot's seal scene playing) | nothing |
+| the Name screen, build mode | nothing |
+| the talk box | advances it |
+| a panel (Writ, rack, plot sentence, station) | closes it |
+
+The sleep's sit and the seal are part of `modalOpen` like the rest: neither shows a prompt, a tap on the world does
+nothing under them, a tap walk that arrives there uses nothing, and the pad's Cross is the confirm, which they have no
+use for. Before #520 E (and any Use not sent by Cross) skipped that and opened the thing in reach under them: the Writ
+panel under the Kindled sitting at the post, the plot's station panel under its seal. Touch's USE shows only with the
+prompt, so it was never on screen there. Esc, Circle, Options and the gear are `back()` on these two surfaces as
+everywhere: nothing is there to close, so today the press leaves for the start screen (during the sit the sleep is
+dropped with it: no sleep screen, no log-out; a seal's naming is already the server's, only the scene is cut short).
+No rule says whether leaving should wait there; `back()` is as it was.
+
 **A rebound interact and what an open surface reads** (GAME DESIGN, Controls → "Rebinding and what an open panel
 reads", ruled 2026-12-21, #519; #319). There is no rebinding screen yet (the client stores a preset's id, §2), and all
 three presets bind interact to Cross; this is the rule `holdingPadPress` follows for any binding, and the one a
@@ -448,11 +471,13 @@ and has one copy, `HOLDING_OPEN_READS` in `game/gamepad.ts`:
   Name screen reads no D-pad and no Square yet. A button of the set that the open surface has no use for does nothing
   there; it is still never Use.
 - Interact bound to any other button (L2, R2, L3, R3, the Touchpad, and Triangle or Square off the Name screen) stays
-  Use whatever is open, as E does: Use on an open panel closes it, in the talk box it advances, in build mode and on
-  the Name screen it does nothing.
+  Use whatever is open, as E does: Use on an open panel closes it, in the talk box it advances, in build mode, on
+  the Name screen and under the sleep's sit or the seal it does nothing ("Use on each surface" above).
 - Cross, when it is not the interact button, confirms only while something is open and does nothing otherwise.
-- No binding is refused for this reason. The note the rebinding screen shows under such a binding ("Does nothing while
-  a panel is open.") comes with that screen.
+- No binding is refused for this reason. The note the rebinding screen shows under a binding to a button of the set
+  comes with that screen: "Not Use while a panel is open." (only the Use meaning is dropped there: a D-pad direction
+  still moves the focus, Cross still confirms, Circle and Options still close), and for Circle or Options also "No
+  longer leaves the holding."
 
 Tested in `game/gamepad.test.ts`.
 
