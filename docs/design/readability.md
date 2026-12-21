@@ -345,7 +345,7 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   press on it would act; where a press would be dropped it shows the default arrow, and nothing is drawn differently.
   The hover cursor is the one cue that says "press me", so it must not promise what a press will not do. Its cases: while
   the sit or the seal runs, the arrow on the gear, the pack button, the chip and any other HUD control; while the away
-  card is up, the arrow on the pack button and the chip; while the Name screen is up, the arrow on the pack button, but
+  card is up, the arrow on the gear, the pack button and the chip (a press on the gear there only closes the card); while the Name screen is up, the arrow on the pack button, but
   the hand stays on the gear and the chip (a press acts there). That is the browser cursor, not drawing: no art, no
   token. A press is still dropped, never queued ([`holding.md`](holding.md) §6). Build mode's own rules (above) are
   untouched.
