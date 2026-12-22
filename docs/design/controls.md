@@ -450,7 +450,15 @@ cursor and the press cannot drift. Its two other cases: **while the away card is
 pack button and the chip (the card takes the click and the press does nothing else; before #527 a click on the chip
 under the card also stopped the action, now it only closes the card); **while the Name screen is up** the arrow over
 the pack button (the inventory does not open there), and the hand still over the gear (it closes the screen) and the
-chip (it stops the action). Before #522 back left for the start screen there (during the sit
+chip (it stops the action). **The HUD covers the world's hover tips** (ART, readability.md §3, #531; built in #533):
+while the pointer is inside a drawn HUD element (the Writ block, the purse, the chip, the pack button, the toast
+strip, the gear, with touch its other controls and the stick while held) no hover tip of a thing in the world shows,
+today a plot's and its signpost's ([`holding.md`](holding.md) §11). It is asked every frame of
+`holdingWorldTipShows` (`game/holdingView.ts`) with the pointer in UI px against the rectangles as drawn that frame
+(`HoldingHud.panelRects()`, `TouchControls.drawnRects()`), never of Phaser's over flags, so a still mouse loses the
+tip when the chip comes up under it and gets it when the chip goes. A touch that went down on an element shows no
+tip until the next touch, even where its press took the element away (a tap on the chip stops the action and the
+chip goes). The Writ block's own tooltip is the HUD's and still shows. Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
 

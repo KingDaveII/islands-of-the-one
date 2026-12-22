@@ -3,7 +3,7 @@ import { TOUCH_GLYPH_LARGE_CELLS } from '@iot/shared';
 import { deviceStore } from '../game/activeDevice.js';
 import { CursorSwap, gearHand } from '../game/gearCursor.js';
 import { TouchInput, type TouchRelease } from '../game/touchInput.js';
-import { controlAt, notePlace, pointerLayout, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
+import { controlAt, drawnControlRects, notePlace, pointerLayout, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
 import type { Rect } from '../game/view.js';
 import { Palette } from '../palette.js';
 import { DEPTH } from '../render/depth.js';
@@ -252,6 +252,16 @@ export class TouchControls {
   /** The layout as drawn (playtests and screenshots read it). */
   get layout(): TouchLayout {
     return this.input.layout;
+  }
+
+  /**
+   * The controls drawn this frame as rectangles (UI px), after `update`: the gear on every device; with touch the
+   * buttons that show and the stick while a finger holds it (`drawnControlRects`). The scene shows no world hover
+   * tip while the pointer is inside one (readability.md §3, #533).
+   */
+  drawnRects(): Rect[] {
+    const stick = this.visible ? this.input.stick() : null;
+    return drawnControlRects(this.input.layout, (id) => this.showing(id), stick?.anchor ?? null);
   }
 
   /** Whether the layer shows (touch is the active device). */

@@ -65,10 +65,12 @@ import {
   holdingTellsFirstFeeding,
   holdingTouchClaims,
   holdingUse,
+  holdingWorldTipShows,
   interactPoint,
   nearestStationPart,
   nearKesh,
   packFill,
+  pointInRects,
   purseGin,
   serverTime,
   stationLines,
@@ -325,6 +327,8 @@ export class HoldingScene extends Phaser.Scene {
   private lastCycles = -1;
   private heartbeat: Phaser.Time.TimerEvent | null = null;
   /** The seal's tooltip while the pointer is over a named plot (LORE's line), on the UI layer. */
+  /** The last touch went down inside a drawn HUD element: no world tip shows until the next touch (#533). */
+  private touchOnHud = false;
   private plotTipG!: Phaser.GameObjects.Graphics;
   private plotTip!: Text;
   /** The away card (M2 Task 7) while it is open, the card it shows, and the input that closes it (acted on next frame). */
@@ -393,6 +397,7 @@ export class HoldingScene extends Phaser.Scene {
     this.plotPanel = null;
     this.plotPanelFor = null;
     this.afterSeal = null;
+    this.touchOnHud = false;
     this.build = null;
     this.buildPlot = null;
     this.ghost = null;
@@ -619,6 +624,9 @@ export class HoldingScene extends Phaser.Scene {
     this.input.on(
       'pointerdown',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        // Where a touch landed, by the HUD's rectangles as drawn (before anything below returns): a touch on a HUD
+        // element leaves no world tip behind, whatever its press does (readability.md §3, #533).
+        if (p.wasTouch) this.touchOnHud = pointInRects(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects());
         // A mouse button or a touch closes the away card and does nothing else.
         if (this.away) {
           this.awayDismiss = true;
@@ -1517,24 +1525,29 @@ export class HoldingScene extends Phaser.Scene {
     });
   }
 
-  /** A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while no panel is open. */
+  /** Every HUD element as drawn this frame (UI px): the HUD's panels, the gear and the touch layer's other controls. After `hud.draw` and `touch.update`. */
+  private hudDrawnRects(): UiRect[] {
+    return [...this.hud.panelRects(), ...this.touch.drawnRects()];
+  }
+
+  /**
+   * A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while
+   * nothing is over the holding and the pointer is on the world, not inside a drawn HUD element (ART, readability.md
+   * §3, #531; `holdingWorldTipShows`).
+   */
   private updatePlotTip(): void {
-    const open =
-      this.panel !== null ||
-      this.writPanel !== null ||
-      this.rackPanel !== null ||
-      this.nameScreen !== null ||
-      this.talkBox !== null ||
-      this.plotPanel !== null ||
-      this.build !== null ||
-      this.away !== null ||
-      this.world.sitting !== null;
     const pointer = this.input.activePointer;
     const w = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const plot =
-      !open && this.named && deviceStore.get() !== 'gamepad'
-        ? plotAtWorld(w.x, w.y, this.session.layout)
-        : undefined;
+    const hovers = holdingWorldTipShows({
+      cover: this.cover(),
+      named: this.named,
+      device: deviceStore.get(),
+      pointer: this.uiCam.getWorldPoint(pointer.x, pointer.y),
+      wasTouch: pointer.wasTouch,
+      touchOnHud: this.touchOnHud,
+      hud: this.hudDrawnRects(),
+    });
+    const plot = hovers ? plotAtWorld(w.x, w.y, this.session.layout) : undefined;
     const view = plot ? plotOf(this.response, plot.id) : undefined;
     const show = view !== undefined;
     this.plotTipG.setVisible(show);

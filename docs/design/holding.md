@@ -824,7 +824,15 @@ segment by segment while the plot's Writ line is dark, from the moment the Writ 
 the circle staying last (`sigilSegmentsLeft`); a faded plot in hollow-dusk (`plotFaded`: ring, knots, letters
 and divider), on `prop-signpost-faded` with its board blank. Hovering a named
 plot shows LORE's seal tooltip (§14.3; its two-word line once the plot has a Virtue), and hovering its signpost
-the signpost's, "The plot's two words, drawn as one line." (`onSignpost`). **The seal scene** plays from a naming's
+the signpost's, "The plot's two words, drawn as one line." (`onSignpost`). A plot's tip (the unnamed plot's line
+too) is a hover tip of the world: it shows only with nothing over the holding (no panel, Name screen, talk box, build
+mode or away card, not during the sleep's sit, and since #533 not during a seal scene, where it used to show over the
+plot being sealed), never in pad mode, and never while the pointer is inside a drawn HUD element (ART,
+[readability.md](readability.md) §3 "The HUD covers the world's hover tips", #531; `holdingWorldTipShows` in
+`game/holdingView.ts`, by the rectangles as drawn that frame, so a still mouse loses it when the activity chip comes
+up under it and gets it back when the chip goes; a touch that landed on an element leaves none, even when its press
+took the element away; [controls.md](controls.md) §6). With the pointer on the world a tip may still draw across an
+element. **The seal scene** plays from a naming's
 answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed by `tuning.json` `plots`:
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground

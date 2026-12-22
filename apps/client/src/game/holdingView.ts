@@ -41,6 +41,7 @@ import {
 import { displayable } from './drawable.js';
 import { packUsed } from './inventoryView.js';
 import { bonusLine, cycleRateLine, nextInLine, plotOf, sentenceLetters } from './plotView.js';
+import type { Device } from './activeDevice.js';
 import type { TouchControlId } from './touchLayout.js';
 
 /**
@@ -868,4 +869,52 @@ export function holdingTouchClaims(control: TouchControlId | null, c: HoldingCov
   if (control === 'gear') return holdingHudControlActs('gear', c);
   if (control !== null) return holdingHudActs(c);
   return !(c.talkBox || c.build || c.nameScreen);
+}
+
+/** Whether a point (UI px) is inside any of the rectangles (the right and bottom edges are outside; an empty one holds nothing). */
+export function pointInRects(at: { x: number; y: number }, rects: readonly UiRect[]): boolean {
+  return rects.some((r) => r.w > 0 && r.h > 0 && at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h);
+}
+
+/** What the scene knows when it decides whether a world thing's hover tip may show (`holdingWorldTipShows`). */
+export interface WorldTipContext {
+  cover: HoldingCover;
+  /** The island is named (no tip before). */
+  named: boolean;
+  device: Device;
+  /** The active pointer on the UI grid (UI px): the mouse where it is, or where the last touch was. */
+  pointer: { x: number; y: number };
+  /** The active pointer is a touch. */
+  wasTouch: boolean;
+  /** That touch went down inside a drawn HUD element (told by rectangle when it landed). */
+  touchOnHud: boolean;
+  /**
+   * Every HUD element as drawn this frame (UI px): the Writ block, the purse, the chip, the pack button and the toast
+   * strip (`HoldingHud.panelRects()`), the gear and the touch layer's other controls (`TouchControls.drawnRects()`).
+   * One that is not drawn is not in the list (or is empty).
+   */
+  hud: readonly UiRect[];
+}
+
+/**
+ * Whether the hover tip of a thing in the world may show (today a plot's and its signpost's lines; the scene then
+ * looks up what is under the pointer). ART's ruling, readability.md §3 "The HUD covers the world's hover tips" (#531,
+ * built in #533): while the pointer is inside a drawn HUD element the world under it is not hovered. By rectangle
+ * and by the pointer's place, never by Phaser's over flags, so a mouse that does not move loses the tip when an
+ * element comes up under it and gets it when the element goes; every element counts, pressable or not. A touch that
+ * landed on an element shows no tip until the next touch, even if its press took the element away (a tap on the chip
+ * stops the action and the chip goes: nothing is left where the finger was). With the pointer off every element the
+ * tip shows as before, and may draw across one.
+ *
+ * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
+ * card, the sleep's sit), before the island is named, or in pad mode. A plot's seal scene now counts with the sit
+ * (#533: a tip used to show over the plot being sealed).
+ */
+export function holdingWorldTipShows(c: WorldTipContext): boolean {
+  const v = c.cover;
+  const covered =
+    v.away || v.sitting || v.sealing || v.nameScreen || v.talkBox || v.writPanel || v.rackPanel || v.plotPanel || v.build || v.panel;
+  if (covered || !c.named || c.device === 'gamepad') return false;
+  if (c.wasTouch && c.touchOnHud) return false;
+  return !pointInRects(c.pointer, c.hud);
 }

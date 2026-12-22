@@ -254,6 +254,10 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-22 | #533: a plot's hover tip is decided by `holdingWorldTipShows` (`game/holdingView.ts`): none while the pointer, in UI px, is inside a HUD rectangle as drawn that frame (the HUD's panels, the gear, touch's showing controls, the held stick), tested by rectangle, never by over flags. Builds ART's #531. | Holding (HUD, client) | MAIN |
+| 2026-12-22 | #533: no plot tip during a plot's seal scene, as during the sleep's sit (it used to show over the plot being sealed). | Holding (plots) | MAIN |
+| 2026-12-22 | #533: a touch that went down on a HUD element shows no world tip until the next touch, even when its press removed the element (a tap on the chip stops the action and the chip goes). The mouse goes by the live rectangle only. | Holding (touch) | MAIN |
+| 2026-12-22 | #533: for the tip test a HUD rectangle includes its 1 px drop shadow, and a disc control counts by its bounding square. | Holding (HUD, client) | MAIN |
 | 2026-12-22 | #534: the 25 s request timeout stands as the player meets it (FEED, Work, Take and the Name screen's SLEEP may be held that long on a broken connection) | Holding / client | GAME DESIGN & COMBAT |
 | 2026-12-22 | #534: the Name screen's SLEEP (click or Triangle) is dropped while a Name is out or flaring, with no 5 s bound (that is the feed's only); a Name found set, also from another page, flares on the open screen and goes on to Kesh | Holding / sleep | GAME DESIGN & COMBAT |
 | 2026-12-22 | #534: when the re-read shows an unanswered feed landed, the "can't reach the server" line is cleared; other requests keep theirs (dev follow-up in #535) | Holding / Writ | GAME DESIGN & COMBAT |

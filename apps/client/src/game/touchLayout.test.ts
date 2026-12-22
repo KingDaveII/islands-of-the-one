@@ -7,6 +7,7 @@ import {
   ABILITY_CONTROLS,
   controlAt,
   controlPx,
+  drawnControlRects,
   isTap,
   notePlace,
   POINTER_GEAR_GAP,
@@ -319,5 +320,32 @@ describe('a tap versus a drag', () => {
     expect(isTap(layout, { x: 0, y: 0, t: 0 }, { x: 0, y: 0, t: 301 })).toBe(false);
     // Wandering away and back is a drag.
     expect(isTap(layout, { x: 0, y: 0, t: 0 }, { x: 0, y: 0, t: 100 }, 20)).toBe(false);
+  });
+});
+
+describe("the touch layer's controls as drawn rectangles (#533: the HUD covers the world's hover tips)", () => {
+  const { layout } = layoutFor('holding', 844, 390, 3);
+
+  it('each showing control with its 1 px drop shadow; one that does not show is left out', () => {
+    const all = drawnControlRects(layout);
+    expect(all).toEqual(layout.controls.map((c) => ({ ...c.rect, h: c.rect.h + 1 })));
+    // USE shows only with a prompt: without one, the gear alone.
+    const gearOnly = drawnControlRects(layout, (id) => id === 'gear');
+    const gear = layout.controls.find((c) => c.id === 'gear');
+    if (!gear) throw new Error('no gear');
+    expect(gearOnly).toEqual([{ ...gear.rect, h: gear.rect.h + 1 }]);
+    expect(drawnControlRects(layout, () => false)).toEqual([]);
+  });
+
+  it("the stick's ring round its anchor, only while a finger holds it", () => {
+    const R = layout.stickRadius;
+    const rects = drawnControlRects(layout, () => false, { x: 100.4, y: 200.6 });
+    expect(rects).toEqual([{ x: 100 - R, y: 201 - R, w: 2 * R + 1, h: 2 * R + 1 }]);
+  });
+
+  it("the pointer layout: the gear's rectangle", () => {
+    const d = deviceSize(1280, 720, 1);
+    const pointer = pointerLayout(touchScreen(d.w, d.h, d.dpr), { anchor: null });
+    expect(drawnControlRects(pointer)).toHaveLength(1);
   });
 });
