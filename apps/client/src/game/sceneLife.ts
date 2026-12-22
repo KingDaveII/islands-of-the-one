@@ -5,11 +5,24 @@
  * only to the life that asked: `mine()` wraps the request, and what comes back after that life ended never settles,
  * in whatever life the scene is by then. Its handlers simply never run, which is what a stopped scene wants.
  *
+ * A listener on something that outlives the life (the scene's own events: Phaser keeps the emitter with the scene
+ * object) is the same matter the other way round: `listen()` adds it for this life and `end()` takes it off, so a
+ * scene started N times does not answer one event N times (#530).
+ *
  * No Phaser here: the scene calls `begin()` in `create` and `end()` on shutdown.
  */
+
+/** What `listen()` needs of an emitter (Phaser's, EventEmitter3's, Node's). */
+export interface Listened {
+  on(event: string, fn: () => void): unknown;
+  off(event: string, fn: () => void): unknown;
+}
+
 export class SceneLife {
   private life = 0;
   private up = false;
+  /** What takes each of this life's listeners off again. */
+  private offs: (() => void)[] = [];
 
   /** A new life starts (the scene's `create`): nothing asked before it is answered from here on. */
   begin(): void {
@@ -17,9 +30,21 @@ export class SceneLife {
     this.up = true;
   }
 
-  /** This life is over (the scene's shutdown). */
+  /** This life is over (the scene's shutdown): its listeners come off. */
   end(): void {
     this.up = false;
+    for (const off of this.offs.splice(0)) off();
+  }
+
+  /**
+   * `fn` on `event` of `events`, for this life only: `end()` removes it. For an emitter that lives longer than one
+   * life (`scene.events`), where a plain `on` in `create` adds one more listener with every start of the scene.
+   */
+  listen(events: Listened, event: string, fn: () => void): void {
+    events.on(event, fn);
+    this.offs.push(() => {
+      events.off(event, fn);
+    });
   }
 
   /** Between `begin()` and `end()`. */

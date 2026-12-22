@@ -1,4 +1,5 @@
 import { ApiErrorCode, type MeResponse } from '@iot/shared';
+import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { accountStore, createApi, onSessionEnded } from '../api.js';
 import { SceneLife } from './sceneLife.js';
@@ -153,5 +154,62 @@ describe("a scene's life (#517)", () => {
       accountStore.current = null;
       accountStore.notice = null;
     }
+  });
+});
+
+/**
+ * The holding's RESUME listener (#530): `create` added it with `events.on` on every start of the scene and nothing
+ * took it off, so the Nth opening of the holding sent N heartbeats on each resume. Phaser keeps a scene's emitter
+ * for the scene object's whole life; Node's stands in for it here.
+ */
+describe("a scene's listeners (#530)", () => {
+  it('the plain `on` in create piles up, one more with every start of the scene', () => {
+    const events = new EventEmitter();
+    let refreshed = 0;
+    for (let start = 0; start < 3; start += 1)
+      events.on('resume', () => {
+        refreshed += 1;
+      });
+    events.emit('resume');
+    expect(events.listenerCount('resume')).toBe(3);
+    expect(refreshed).toBe(3);
+  });
+
+  it('`listen` is for one life: the end takes it off, so a restarted scene hears an event once', () => {
+    const events = new EventEmitter();
+    const life = new SceneLife();
+    let refreshed = 0;
+    for (let start = 0; start < 3; start += 1) {
+      life.begin();
+      life.listen(events, 'resume', () => {
+        refreshed += 1;
+      });
+      expect(events.listenerCount('resume')).toBe(1);
+      if (start < 2) {
+        life.end();
+        expect(events.listenerCount('resume')).toBe(0);
+      }
+    }
+    events.emit('resume');
+    expect(refreshed).toBe(1);
+    life.end();
+    events.emit('resume');
+    expect(refreshed).toBe(1);
+    expect(events.listenerCount('resume')).toBe(0);
+  });
+
+  it('takes off every listener of the life and nobody else\'s, and ending twice is harmless', () => {
+    const events = new EventEmitter();
+    const life = new SceneLife();
+    const heard: string[] = [];
+    events.on('resume', () => heard.push('other'));
+    life.begin();
+    life.listen(events, 'resume', () => heard.push('resume'));
+    life.listen(events, 'pause', () => heard.push('pause'));
+    life.end();
+    life.end();
+    events.emit('resume');
+    events.emit('pause');
+    expect(heard).toEqual(['other']);
   });
 });

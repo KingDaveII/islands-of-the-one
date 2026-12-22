@@ -270,7 +270,40 @@ the plots (Task 5) 5, the pieces (Task 6) 6, the away card (Task 7) 7, and the r
 back from the inventory), so `last_seen_at` stays fresh and the counts stay true. The start screen fetches it once,
 when it opens, for the run's weapon (§14). The inventory routes
 (`GET /api/inventory`, `POST /api/inventory/move`) settle first too (`Holding.settle`), so every route sees the
-same absence (§13).
+same absence (§13). "Coming back" is the scene's `RESUME`; its listener is added for one opening of the holding
+and taken off on shutdown (`SceneLife.listen`, `game/sceneLife.ts`), since Phaser keeps a scene's emitter between
+starts and a plain `on` in `create` sent one more heartbeat per resume with every start of the scene (#530).
+
+**A request nobody answers** (#530; the rule for every screen is [accounts.md](accounts.md) → "A request that is
+never answered"). One request is out at a time (`busy`: Work, STOP, Take all, Sow, the rack's TAKE, FEED and FILL,
+CONFIRM on the Name screen, a plot's sentence, build, move, take down, Kesh's toss), and nothing else is sent until
+it is answered. Every request is answered: by the server, or after `requestTimeoutMs` (25 s, `api.json`) by the
+client itself, as a network error is ("Can't reach the server. Try again in a moment.", in the place that
+request's refusal shows), so `busy` never stays set for the visit. After such an answer (a network error, the
+timeout, an answer that is not the API's: `unanswered` in `api.ts`) the client does not know whether the server did
+it, so it does not assume it failed: it reads `GET /api/holding` and the inventory again at once (`reread`), and
+the panels, the HUD and the counts show what the server says. What that read can and cannot make good:
+
+- **The Name.** If the island turns out to be named, the Name screen flares it and goes on to Kesh's lines as after
+  its own answer (`syncNameScreen`, on every answer while the screen is open, so also when it was named from another
+  page), instead of sending the Name again into `already-named`.
+- **A feed.** The face and the counts relight from the read, and a first feeding is told as its own answer would have
+  told it (`afterFirstFeeding`, once per opening of the holding).
+- **A plot's sentence, build, move, take down, Take all, Kesh's toss.** The state is right after the read; the
+  moment that plays on the answer (the seal scene, the building moment, the floats, the thing flying from Kesh's
+  hand) does not play, and Kesh's `afterFirstPlot` lines do not open by themselves (his seeds stay due, and he
+  gives them when talked to).
+- **Not made good:** a server that applies the request only after the read has answered (the heartbeat's next
+  answer shows it, 30 s at most; a first feeding is then not told, as in §13), and a player who presses the same
+  thing again before the read lands, which sends it a second time (a second feed feeds again; the others
+  change nothing or are refused by the server: `already-named`, `already-built`, `not-due`, `unchanged`). The routes take no idempotency key.
+
+`requestTimeoutMs` is over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s), so a server that is up but
+stuck on its database answers its own failure first, rolled back; under `heartbeatMs`, so heartbeats nobody
+answers never pile up; and over `feedSleepWaitMs` (5 s, §13), which gives SLEEP back while a feed is still out.
+Tests hold all three (`packages/shared/test/api-data.test.ts`, `apps/server/test/db-timeouts.test.ts`).
+`tools/screenshots-530.mjs` plays a feed and a Name the server applied and nobody answered, and counts the resume
+listeners over three openings; shots: `docs/screenshots/530/`.
 
 **The away hook** (playtests only): `pnpm --filter @iot/server holding:away <username> <hours>` moves
 the active action's `started_at` and `last_seen_at`, the holding-wide last seen and every basket cycle's
@@ -993,11 +1026,13 @@ is dropped, never queued for after the cut (`holdingBack`, `holdingOpensInventor
 `game/holdingView.ts`; [controls.md](controls.md) §6), so the sleep screen and the log-out always follow, and the
 action the Kindled sleeps on is still running. Nothing opens under the sit either: an answer's away card waits
 (`holdingOpensAway`, below), and **SLEEP is not taken while a feed is with the server** (`holdingSleeps`; the press is
-dropped, as the Name screen's is while a Name is with the server), since that feed's answer may open Kesh's
+dropped, as the Name screen's is, click or Triangle, while a Name is with the server or flaring), since that feed's answer may open Kesh's
 `afterFirstFeeding` talk (§10), which the sit would otherwise carry to the cut; once the answer has landed SLEEP works
 again. **The wait is bounded** (#528): a feed the server has not answered holds SLEEP back for `feedSleepWaitMs` (5 s)
-at most (`holdingFeedHoldsSleep`), since the request has no timeout of its own and SLEEP, the log-out, must not die
-with a stalled connection. After that SLEEP is taken with the feed still out; if its answer lands during the sit, the
+at most (`holdingFeedHoldsSleep`), since SLEEP, the log-out, must not die with a stalled connection. The request's
+own timeout (`requestTimeoutMs`, 25 s, `api.json`; §5 "A request nobody answers", #530) is the longer of the two on
+purpose: it answers such a feed in the end and gives FEED back, and until then SLEEP is already there. The Name
+screen has no shorter wait of its own: its SLEEP is back when the Name is answered, by that timeout at the latest. After that SLEEP is taken with the feed still out; if its answer lands during the sit, the
 HUD takes it (the Writ shows fed) and the talk does not open (`holdingTellsFirstFeeding`: nothing opens under the
 sit). The talk is told only by that answer, so in that one case it is not told at all: the server keeps no mark of
 it, and the next visit does not open it. A feed cannot be sent after SLEEP: it closes the Writ panel, the only place one is sent from. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's

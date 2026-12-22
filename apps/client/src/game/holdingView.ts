@@ -837,8 +837,9 @@ export function holdingSleeps(c: { sitting: boolean; feeding: boolean }): boolea
 /**
  * Whether a feed still holds SLEEP back (#528): from the moment it was sent (`sentAt`, the scene's clock; null with
  * no feed out) until its answer, but never longer than `waitMs` (`feedSleepWaitMs` in holding.json). A feed the
- * server never answers (a stalled connection; the request has no timeout of its own) used to leave SLEEP dead until
- * the scene restarted, and SLEEP is the log-out.
+ * server never answers (a stalled connection) used to leave SLEEP dead until the scene restarted, and SLEEP is the
+ * log-out. The request's own timeout (`requestTimeoutMs` in api.json, #530) answers such a feed in the end and frees
+ * FEED with it; it is the longer of the two on purpose (held by a test), so SLEEP comes back first.
  */
 export function holdingFeedHoldsSleep(sentAt: number | null, now: number, waitMs: number): boolean {
   return sentAt !== null && now - sentAt < waitMs;

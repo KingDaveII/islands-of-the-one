@@ -262,7 +262,10 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       answer is. Two requests of one screen answered together (the heartbeat's
       holding and inventory) open the form once.
     - **Every other failure keeps the screen's own handling** (`unreachable`, `pack-full`, a station's refusal and
-      the rest): the panel's line, the toast, the inventory's header line.
+      the rest): the panel's line, the toast, the inventory's header line. `unreachable` includes a request the
+      server never answered: the client gives up on it after `requestTimeoutMs` (25 s) and, where the request
+      changed something, reads the state again ([accounts.md](accounts.md) → "A request that is never answered",
+      #530).
     - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, LOG OUT
       answered after a request on its way, the exemptions, the other codes), `game/sessionEndScenes.test.ts`
       (which scenes are stopped, a run among them and one whose start was queued for the next frame, with a
@@ -473,8 +476,8 @@ holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build 
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
 with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
 its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
-focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; not
-while a Name is with the server or flaring), its glyph drawn 6 px right of the button while the pad is the device.
+focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; neither
+while a Name is with the server or flaring, #530), its glyph drawn 6 px right of the button while the pad is the device.
 Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
 `gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
 or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus

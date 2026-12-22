@@ -27,7 +27,7 @@ import {
   type TilePoint,
 } from '@iot/shared';
 import { Button, SUB, TILE_PX, type RoamState } from '@iot/sim';
-import { accountStore, api, type Api } from '../api.js';
+import { accountStore, api, unanswered, type Api } from '../api.js';
 import { SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
@@ -334,6 +334,11 @@ export class HoldingScene extends Phaser.Scene {
   /** A feed is with the server (POST /api/writ/feed, until its answer is handled): SLEEP is not taken meanwhile (`holdingSleeps`). */
   /** When the feed now with the server was sent (the scene's clock), null with none out: it holds SLEEP back, for `feedSleepWaitMs` at most (#528). */
   private feedSentAt: number | null = null;
+  /**
+   * Kesh's first-feeding talk was opened in this opening of the holding: once. A feed nobody answered and the feed
+   * sent again after it can both come back saying "first" (#530).
+   */
+  private firstFeedingTold = false;
   /** The `to` of the card last dismissed: an answer already in flight may still carry it; it comes back only if the dismissal failed. */
   private awayDismissedTo: string | null = null;
   /** Which drain each Writ toast was shown for, per Kindled, in localStorage. */
@@ -406,6 +411,7 @@ export class HoldingScene extends Phaser.Scene {
     this.awayDismiss = false;
     this.awayDismissedTo = null;
     this.feedSentAt = null;
+    this.firstFeedingTold = false;
     toastStore.queue.clear();
     toastStore.paused = false;
     // The toast strip: a scene over everything, the inventory included; stopped with this one.
@@ -641,7 +647,9 @@ export class HoldingScene extends Phaser.Scene {
         this.refresh();
       },
     });
-    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+    // For this opening only (`life.end()` on shutdown takes it off): Phaser keeps the scene's emitter between
+    // starts, so a plain `on` here added one more refresh per resume with every start of the scene (#530).
+    this.life.listen(this.events, Phaser.Scenes.Events.RESUME, () => {
       this.pad = padEdgeState();
       this.refresh();
     });
@@ -757,6 +765,7 @@ export class HoldingScene extends Phaser.Scene {
     this.session.setSolidPlots(namedPlotIds(res.value), plotPieceTiles(res.value.plots));
     this.syncPanel();
     this.syncWritPanel();
+    this.syncNameScreen();
     this.syncRackPanel();
     // The weapons owned and not taken hang on the rack's pegs (#256).
     this.world.setRack(res.value.rack);
@@ -775,10 +784,13 @@ export class HoldingScene extends Phaser.Scene {
     return true;
   }
 
-  /** The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). */
-  refresh(): void {
+  /**
+   * The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). Also the read after a
+   * request nobody answered (`reread`); `then` runs once the holding's answer has been taken.
+   */
+  refresh(then?: () => void): void {
     void this.api.holding().then((res) => {
-      if (this.alive) this.take(res);
+      if (this.alive && this.take(res)) then?.();
     });
     void this.api.inventory().then((res) => {
       if (!this.alive || !res.ok) return;
@@ -800,8 +812,23 @@ export class HoldingScene extends Phaser.Scene {
       if (!this.alive) return;
       this.busy = false;
       if (this.take(res)) then?.();
-      else refused?.(this.lastError);
+      else {
+        refused?.(this.lastError);
+        this.reread(res);
+      }
     });
+  }
+
+  /**
+   * After a request that changes something: if nobody answered it (`unanswered`: a network error, the request's
+   * timeout, an answer that is not the API's), the server may have applied it all the same, so the holding and the
+   * inventory are read again and the screen shows what is true, under the "can't reach the server" line the caller
+   * has shown (#530). A refusal in the server's words needs none: nothing was done. `then` runs once that read has
+   * landed. If the read is not answered either, or the server applies the request only after it, the heartbeat's
+   * next answer brings it.
+   */
+  private reread(res: Awaited<ReturnType<Api['holding']>>, then?: () => void): void {
+    if (unanswered(res)) this.refresh(then);
   }
 
   /** Work here (or switch here): POST /api/holding/work. */
@@ -1133,15 +1160,31 @@ export class HoldingScene extends Phaser.Scene {
       if (!this.alive) return;
       this.busy = false;
       const screen = this.nameScreen;
-      if (!screen) return;
-      if (!res.ok) {
-        screen.setError(res.message);
+      if (!screen) {
+        // SLEEP closed the screen meanwhile: the HUD still takes what the server said.
+        if (res.ok) this.take(res);
         return;
       }
-      const letters = this.take(res) ? this.response?.writ.letters : null;
-      if (letters) screen.accept(letters);
-      else screen.setError('');
+      if (!res.ok) {
+        screen.setError(res.message);
+        // Nobody answered: the island may be named all the same. The read after it says so, and the screen flares
+        // then (`syncNameScreen`) instead of sending the Name again into `already-named`.
+        this.reread(res);
+        return;
+      }
+      // The answer names the island: `take` flares the screen (`syncNameScreen`).
+      if (!this.take(res) || !this.response?.writ.letters) screen.setError('');
     });
+  }
+
+  /**
+   * The Name screen is open only while the island has no Name. Once an answer says it has one (the naming's own
+   * answer; the read after a naming nobody answered, #530; a heartbeat, when it was named from another page), the
+   * screen flares it and goes on as after its own naming.
+   */
+  private syncNameScreen(): void {
+    const letters = this.response?.writ.letters;
+    if (this.nameScreen && letters) this.nameScreen.accept(letters);
   }
 
   private openWritPanel(): void {
@@ -1234,6 +1277,7 @@ export class HoldingScene extends Phaser.Scene {
     this.busy = true;
     // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk. Not for ever: a feed
     // the server never answers holds it back for `feedSleepWaitMs` (`holdingFeedHoldsSleep`, #528).
+    // The request's own timeout (`requestTimeoutMs`, longer) answers such a feed in the end and frees FEED (#530).
     this.feedSentAt = this.time.now;
     const fedBefore = this.response?.writ.fedAt ?? null;
     void this.api.writFeed(body).then((res) => {
@@ -1242,6 +1286,11 @@ export class HoldingScene extends Phaser.Scene {
       this.feedSentAt = null;
       if (!res.ok) {
         this.writPanel?.setResult(res.message);
+        // Nobody answered: the Writ may be fed all the same. The read after it relights the face and the counts,
+        // and tells a first feeding as its own answer would have (#530).
+        this.reread(res, () => {
+          this.afterFeeding(fedBefore);
+        });
         return;
       }
       if (!this.take(res)) return;
@@ -1272,9 +1321,11 @@ export class HoldingScene extends Phaser.Scene {
    * there, and the line is not told (`holdingTellsFirstFeeding`).
    */
   private afterFeeding(fedBefore: string | null): void {
-    if (!this.response) return;
+    if (!this.response || this.firstFeedingTold) return;
     const sitting = this.world.sitting !== null;
-    if (holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) this.openTalk('afterFirstFeeding');
+    if (!holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) return;
+    this.firstFeedingTold = true;
+    this.openTalk('afterFirstFeeding');
   }
 
   /**
@@ -1449,6 +1500,8 @@ export class HoldingScene extends Phaser.Scene {
       this.busy = false;
       if (!res.ok) {
         this.plotPanel?.setResult(res.message);
+        // Nobody answered: the plot may be named all the same; the read after it shows it (no seal scene then).
+        this.reread(res);
         return;
       }
       if (!this.take(res)) return;
@@ -1927,6 +1980,8 @@ export class HoldingScene extends Phaser.Scene {
           const toast = packFullToast();
           toastStore.post('pack-full', toast.text, toast.glyph);
         } else this.talkBox?.setNote(res.message);
+        // Nobody answered: the thing may be in the pack all the same; the read after it counts it (nothing flies).
+        this.reread(res);
         return;
       }
       if (!this.take(res)) return;

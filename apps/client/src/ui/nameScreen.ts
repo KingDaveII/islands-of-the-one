@@ -117,7 +117,8 @@ export class NameScreen {
       this.form.submit();
     });
     this.sleep = button(scene, 0, 0, SLEEP_TEXT.SLEEP, false, () => {
-      host.sleep();
+      // The click follows the pad's rule (holding.md §13): dropped while a Name is with the server or flaring.
+      this.pressSleep();
     });
     this.sleepHint = body(scene, 0, 0, SLEEP_TEXT.HINT, Palette.uiInkMuted, INNER);
     this.sleepGlyph = new HintRow(scene, { tint: Palette.uiInk });
@@ -162,8 +163,10 @@ export class NameScreen {
     this.busy = false;
   }
 
-  /** The server accepted the Name: flare each letter ember, settle lit, then `done`. */
+  /** The server accepted the Name: flare each letter ember, settle lit, then `done`. Once: a second word of it changes nothing. */
   accept(letters: string): void {
+    if (this.accepted !== null) return;
+    this.busy = false;
     this.accepted = letters;
     this.acceptedAt = this.host.scene.time.now;
     this.error.setText('');
@@ -175,7 +178,10 @@ export class NameScreen {
     this.form.submit();
   }
 
-  /** The pad's SLEEP (Triangle, #351): as the button's click. Not while a Name is with the server or flaring. */
+  /**
+   * SLEEP: the button's click and the pad's Triangle (#351). Not while a Name is with the server or flaring; the
+   * first ends with the answer, at the latest when the request's timeout answers for it (`requestTimeoutMs`, #530).
+   */
   pressSleep(): void {
     if (this.busy || this.accepted !== null) return;
     this.host.sleep();

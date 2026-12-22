@@ -275,6 +275,43 @@ more at the end of that frame's step and stops whatever came up beside the form,
 open holding in exactly that frame, #517). Every other failure keeps the screen's own handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
 to the form without the line and kept the account in the store); the gate's stays, for the signed-out start.
 
+### A request that is never answered (#530)
+
+`request()` in `apps/client/src/api.ts` answers every request once. If the server has said nothing after
+`requestTimeoutMs` (25 s; `packages/shared/data/api.json`, validated by `validateApiData`; the wait covers the
+answer's body), the client gives up: it aborts the request and answers it as it answers a network error, `ok:
+false`, status 0, `unreachable`, "Can't reach the server. Try again in a moment.". So no screen waits for ever on a
+connection that stalled: the gate's "..." becomes its line with the retry, the account form and the creation
+screen take CONFIRM again, the sleep screen and LOG OUT reach the form, the holding's and the inventory's "a request
+is out" flags are cleared, and a run's start plays uncounted as for any server that is away.
+
+- **A late real answer reaches nobody.** The caller has had its one answer; the request is aborted, and whatever
+  the server still says to it is dropped inside `request()`, before `watched` and before any screen (the same rule
+  as #506 and #517: an answer goes only to the opening that asked, and only once).
+- **The number.** Over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s, "While the database is away"), so
+  a server that is up but stuck on its database says its own failure first, and that one is certain (rolled back);
+  under the holding's `heartbeatMs` (30 s), so unanswered heartbeats never pile up; over `feedSleepWaitMs` (5 s,
+  [holding.md](holding.md) §13). Each is held by a test (`packages/shared/test/api-data.test.ts`,
+  `apps/server/test/db-timeouts.test.ts`). Its owner is MAIN.
+- **No answer is not "it failed".** A request that changes something may have been applied by the server although
+  nobody answered it (`unanswered(res)`: a network error, the timeout, an answer that is not the API's JSON, such as
+  a proxy's page). The screens that can read the state again do: the holding ([holding.md](holding.md) §5, "A
+  request nobody answers") and the inventory (a move or a slot: `GET /api/inventory` again, under the line). The
+  others say only "can't reach the server", and the next request tells the truth:
+  - register: the account may exist; CONFIRM again answers `username-taken`, and logging in works;
+  - log in: the session may exist; reloading the page signs in;
+  - the creation screen's CONFIRM: the Kindled may exist; CONFIRM again answers `kindled-exists`, which goes to the
+    gate and on to the start screen;
+  - log out and SLEEP: the client has forgotten the account either way; if the server never heard it, the session
+    cookie still works on the next load;
+  - a run's start: the run plays uncounted; the server may hold an open run, which the next start closes as
+    `abandoned` ([inventory.md](inventory.md) → Runs);
+  - a run's end: the results screen says "Not counted" with the line, though the server may have settled it; the
+    inventory shows what it did;
+  - a pickup's Take: the thing stands; the next press is answered `already-taken` and it goes.
+- Tested in `apps/client/src/api.test.ts` ("a request that is never answered": the timeout to the millisecond with
+  the abort, every kind of request, a body that never arrives, the late answer, no timer left behind).
+
 ### Creation (M2 Task 9)
 
 LORE's scene (Lore §14.0), every line word for word in `creation.json` (`CREATION_TEXT` in
