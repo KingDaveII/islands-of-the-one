@@ -254,6 +254,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-22 | #537: on the holding a click or tap inside a drawn HUD element or build mode's side list is that element's (a pressable one acts, any other does nothing): it never walks, uses, places the ghost, counts toward "Tap again to build" or selects a piece. Cancel, Enter, Cross, the stick, closing a panel, the talk box and the away card are unchanged; runs are not covered. | Holding / controls | GAME DESIGN & COMBAT |
 | 2026-12-22 | #533: a plot's hover tip is decided by `holdingWorldTipShows` (`game/holdingView.ts`): none while the pointer, in UI px, is inside a HUD rectangle as drawn that frame (the HUD's panels, the gear, touch's showing controls, the held stick), tested by rectangle, never by over flags. Builds ART's #531. | Holding (HUD, client) | MAIN |
 | 2026-12-22 | #533: no plot tip during a plot's seal scene, as during the sleep's sit (it used to show over the plot being sealed). | Holding (plots) | MAIN |
 | 2026-12-22 | #533: a touch that went down on a HUD element shows no world tip until the next touch, even when its press removed the element (a tap on the chip stops the action and the chip goes). The mouse goes by the live rectangle only. | Holding (touch) | MAIN |
