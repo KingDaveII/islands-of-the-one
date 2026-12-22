@@ -299,15 +299,21 @@ is out" flags are cleared, and a run's start plays uncounted as for any server t
   request nobody answers") and the inventory (a move or a slot: `GET /api/inventory` again, under the line). The
   others say only "can't reach the server", and the next request tells the truth:
   - register: the account may exist; CONFIRM again answers `username-taken`, and logging in works;
-  - log in: the session may exist; reloading the page signs in;
+  - log in: the session may exist; reloading the page signs in. The same holds for a log-in or a register
+    answered after the form was left and opened again: the form asks through its opening's `SceneLife`
+    (`life.bind(api)`, #535), so that answer reaches nobody and the new form signs nobody in by itself;
   - the creation screen's CONFIRM: the Kindled may exist; CONFIRM again answers `kindled-exists`, which goes to the
     gate and on to the start screen;
   - log out and SLEEP: the client has forgotten the account either way; if the server never heard it, the session
     cookie still works on the next load;
   - a run's start: the run plays uncounted; the server may hold an open run, which the next start closes as
     `abandoned` ([inventory.md](inventory.md) → Runs);
-  - a run's end: the results screen says "Not counted" with the line, though the server may have settled it; the
-    inventory shows what it did;
+  - a run's end: sent once more, at once, in the same turn of the run queue (`endAnswer` in
+    `apps/client/src/game/serverRun.ts`, #535), and the second answer stands: the settle, or the server's refusal.
+    It is safe because the server settles a run once and answers every later end of it with the stored result,
+    also while the first is still with it ([inventory.md](inventory.md) → Runs, "An end sent twice"). Only when
+    the second is not answered either does the results screen say "Not counted" with the line, though the server
+    may have settled it; the inventory shows what it did. A refusal in the server's words is never sent again;
   - a pickup's Take: the thing stands; the next press is answered `already-taken` and it goes.
 - Tested in `apps/client/src/api.test.ts` ("a request that is never answered": the timeout to the millisecond with
   the abort, every kind of request, a body that never arrives, the late answer, no timer left behind).

@@ -288,21 +288,37 @@ the panels, the HUD and the counts show what the server says. What that read can
   its own answer (`syncNameScreen`, on every answer while the screen is open, so also when it was named from another
   page), instead of sending the Name again into `already-named`.
 - **A feed.** The face and the counts relight from the read, and a first feeding is told as its own answer would have
-  told it (`afterFirstFeeding`, once per opening of the holding).
+  told it (`afterFirstFeeding`, once per opening of the holding). Two things more, because a feed is the one
+  request here that spends something when it is sent twice (#535):
+  - **FEED and FILL are held until that read is answered** (`holdingFeeds`: the scene's `feedReread`, beside
+    `busy`). Until then the panel still shows the Writ as it was, and a press would feed again; it is dropped, as
+    it is while the feed itself is out. The read is answered by its own timeout at the latest, and FEED is back
+    then whatever it said. Only feeds are held: the other requests go on, since sending them again spends nothing.
+  - **If the read shows the feed landed, the panel's "Can't reach the server" line goes at once**, in one frame
+    (GAME DESIGN, Holding & village, "A server that does not answer", #534): beside a fed Writ its "Try again"
+    would have the player spend glass twice. Landed means the read's `writ.emptyAt` is later than it was when the
+    feed was sent (`holdingFeedLineGoes`; every feed moves it later, a dark Writ's too). Only that feed's line
+    goes (`setResult` answers the line's mark and `clearResult` takes a mark), never a later message and nothing
+    on another opening of the panel. If the read shows no change, or is not answered, the line stays for its usual
+    time. No other request's line changes.
 - **A plot's sentence, build, move, take down, Take all, Kesh's toss.** The state is right after the read; the
   moment that plays on the answer (the seal scene, the building moment, the floats, the thing flying from Kesh's
   hand) does not play, and Kesh's `afterFirstPlot` lines do not open by themselves (his seeds stay due, and he
   gives them when talked to).
 - **Not made good:** a server that applies the request only after the read has answered (the heartbeat's next
   answer shows it, 30 s at most; a first feeding is then not told, as in §13), and a player who presses the same
-  thing again before the read lands, which sends it a second time (a second feed feeds again; the others
-  change nothing or are refused by the server: `already-named`, `already-built`, `not-due`, `unchanged`). The routes take no idempotency key.
+  thing again before the read lands, which sends it a second time (the others than a feed
+  change nothing or are refused by the server: `already-named`, `already-built`, `not-due`, `unchanged`; a feed is
+  held, above). A feed can still be sent twice when the read after it is not answered either, or when the server
+  applies the first only after that read: the panel then shows the Writ unfed with the line, and nothing on the
+  client can tell. The routes take no idempotency key.
 
 `requestTimeoutMs` is over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s), so a server that is up but
 stuck on its database answers its own failure first, rolled back; under `heartbeatMs`, so heartbeats nobody
 answers never pile up; and over `feedSleepWaitMs` (5 s, §13), which gives SLEEP back while a feed is still out.
 Tests hold all three (`packages/shared/test/api-data.test.ts`, `apps/server/test/db-timeouts.test.ts`).
-`tools/screenshots-530.mjs` plays a feed and a Name the server applied and nobody answered, and counts the resume
+`tools/screenshots-530.mjs` plays a feed and a Name the server applied and nobody answered (the feed's re-read held
+back for 3 s: FEED pressed meanwhile sends nothing, and the line goes when the read lands), and counts the resume
 listeners over three openings; shots: `docs/screenshots/530/`.
 
 **The away hook** (playtests only): `pnpm --filter @iot/server holding:away <username> <hours>` moves

@@ -5,6 +5,7 @@ import {
   RATION_LINE_DROP,
   RATION_LINE_ONE_ROW_MAX,
   beginOutcome,
+  endAnswer,
   isRefusal,
   isUncounted,
   logToSend,
@@ -13,7 +14,7 @@ import {
   rationLine,
   rationLineDrop,
 } from './serverRun.js';
-import { accountStore, createApi, onSessionEnded, takeAccountNotice } from '../api.js';
+import { accountStore, createApi, onSessionEnded, takeAccountNotice, UNREACHABLE, type ApiResult } from '../api.js';
 import { UI_H, UI_W } from './view.js';
 
 /** The server's line for a start naming an encounter while its picker is off (docs/design/combat.md §9). */
@@ -194,5 +195,53 @@ describe("the results screen's Rations line", () => {
     expect(rationLine(ration(2, 0, 0, 0))).toBe('USED 2');
     // Died with nothing found: nothing moved, no line.
     expect(rationLine(ration(0, 0, 0, 0))).toBeNull();
+  });
+});
+
+describe("a run's end nobody answers is sent once more (#535)", () => {
+  const SETTLED = { status: 'left', ticks: 90, hash: 7 };
+  const NO_ANSWER: ApiResult<typeof SETTLED> = { ok: false, status: 0, error: 'unreachable', message: UNREACHABLE };
+  /** `answers` in the order the server gives them; how many ends were sent. */
+  const sender = (answers: ApiResult<typeof SETTLED>[]) => {
+    const sent = { count: 0 };
+    return {
+      sent,
+      send: () => {
+        const res = answers[sent.count] ?? NO_ANSWER;
+        sent.count += 1;
+        return Promise.resolve(res);
+      },
+    };
+  };
+
+  it('an answered end is sent once, settled or refused', async () => {
+    const ok = sender([{ ok: true, value: SETTLED }]);
+    expect(await endAnswer(ok.send)).toEqual({ ok: true, value: SETTLED });
+    expect(ok.sent.count).toBe(1);
+    // The server's own refusal: nothing was done, and the same log would be refused the same.
+    for (const error of [ApiErrorCode.RunTooFast, ApiErrorCode.NoRun, ApiErrorCode.RateLimited, ApiErrorCode.NotSignedIn, ApiErrorCode.BadRequest]) {
+      const refused = sender([{ ok: false, status: 409, error, message: 'x' }, { ok: true, value: SETTLED }]);
+      expect(await endAnswer(refused.send), error).toEqual({ ok: false, status: 409, error, message: 'x' });
+      expect(refused.sent.count, error).toBe(1);
+    }
+  });
+
+  it('an unanswered end is sent a second time, and that answer stands: the settle the first one made', async () => {
+    // The timeout or a network error (status 0), and an answer that is not the API's (a proxy's page).
+    for (const first of [NO_ANSWER, { ...NO_ANSWER, status: 502 }]) {
+      const s = sender([first, { ok: true, value: SETTLED }]);
+      expect(await endAnswer(s.send)).toEqual({ ok: true, value: SETTLED });
+      expect(s.sent.count).toBe(2);
+    }
+    // The second end refused: the server's line is what the results screen shows.
+    const refused = sender([NO_ANSWER, { ok: false, status: 409, error: ApiErrorCode.RunTooFast, message: 'That run is longer than the clock allows.' }]);
+    expect(await endAnswer(refused.send)).toMatchObject({ ok: false, error: 'run-too-fast' });
+    expect(refused.sent.count).toBe(2);
+  });
+
+  it('never a third time: two ends nobody answered are "can\'t reach the server"', async () => {
+    const s = sender([NO_ANSWER, NO_ANSWER, { ok: true, value: SETTLED }]);
+    expect(await endAnswer(s.send)).toEqual(NO_ANSWER);
+    expect(s.sent.count).toBe(2);
   });
 });

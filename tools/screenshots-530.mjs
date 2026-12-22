@@ -6,11 +6,12 @@
  * 1. The listener. The holding is opened three times (Esc to the start screen and back). The scene's `resume`
  *    listeners are counted each time (Phaser keeps the emitter between starts): the same number every time. Then the
  *    inventory is opened and closed: the resume sends one `GET /api/holding`, not one per earlier opening.
- * 2. A feed nobody answers, which the server applied. The island named, one wild sliver in the store, never fed.
+ * 2. A feed nobody answers, which the server applied. The island named, two wild slivers in the store, never fed.
  *    The script lets FEED ONE reach the server and holds the answer back for ever. While it is out FEED is dead
  *    (`busy`). After `requestTimeoutMs` (api.json) the client answers for the server: the panel says it can't reach
- *    it, `busy` is cleared, and the read that follows shows the Writ fed and opens Kesh's first-feeding talk, as
- *    the feed's own answer would have.
+ *    it and `busy` is cleared. The script holds the read that follows back for 3 s: FEED pressed meanwhile sends
+ *    nothing (#535). When the read lands it shows the Writ fed, the "can't reach the server" line goes with it
+ *    (#534) and Kesh's first-feeding talk opens, as the feed's own answer would have opened it.
  * 3. A Name nobody answers, which the server applied. A second account, the island unnamed: CONFIRM on the Name
  *    screen reaches the server, the answer is held back. SLEEP's click is dropped while it is out. After the
  *    timeout the screen says it can't reach the server, the read that follows says the island is named, and the
@@ -177,6 +178,9 @@ const grant = (username, ...args) => {
   console.log(`  inv:grant ${args.join(' ')}: ${out.trim().split('\n').at(-1)}`);
 };
 const busy = () => page.evaluate(() => window.__iot.holdingScene().busy);
+const feedReread = () => page.evaluate(() => window.__iot.holdingScene().feedReread);
+/** How long the script holds back the read after the feed's timeout (#535). */
+const READ_DELAY_MS = 3000;
 const resumeListeners = () => page.evaluate(() => window.__iot.holdingScene().events.listenerCount('resume'));
 
 /** A new account with an Ash Kindled, signed in on the page; `named` names the island and takes Kesh's word. */
@@ -220,7 +224,8 @@ async function swallow(path) {
 console.log('the RESUME listener:');
 const first = `ember${Date.now() % 100000}`;
 await account(first, true);
-grant(first, 'wild-sliver', '1', 'store');
+// Two slivers: one is fed, the other keeps FEED ONE lit while the read after the feed is out (#535).
+grant(first, 'wild-sliver', '2', 'store');
 await page.reload();
 const counts = [];
 for (let opening = 0; opening < 3; opening++) {
@@ -264,17 +269,39 @@ await clickButton('FEED ONE');
 await frames(4);
 expectEq('a second FEED while it is out sends nothing', feed.reached, 1);
 await shot('01-feed-out');
-await until((x) => x.writPanel?.result === UNREACHABLE || x.talk !== null, 'the timeout answered for the server', 200, 50);
+// The read that follows the timeout is held back for READ_DELAY_MS, so the time between the two can be looked at.
+await page.route('**/api/holding', async (route) => {
+  if (route.request().method() !== 'GET') return route.continue();
+  await sleep(READ_DELAY_MS);
+  // A read still held back when the page has moved on (the next account) has nobody to go to.
+  await route.continue().catch(() => undefined);
+});
+await until((x) => x.writPanel?.result === UNREACHABLE, 'the timeout answered for the server', 200, 50);
 const answeredAfter = Date.now() - feedSentAt;
 if (answeredAfter < TIMEOUT_MS - 200 || answeredAfter > TIMEOUT_MS + 3000) throw new Error(`answered after ${answeredAfter} ms, not about ${TIMEOUT_MS}`);
 console.log(`  ok: the client gave up after ${answeredAfter} ms (requestTimeoutMs ${TIMEOUT_MS})`);
-await until((x) => x.response?.writ.fedAt !== null, 'the read after it shows the Writ fed');
-expectEq('busy is cleared', await busy(), false);
+// #535: the read is out. The panel still shows the Writ unfed and FEED ONE lit (the inventory's read is not held
+// back and may already show one sliver gone); a press now must not feed again.
+h = await holding();
+expectEq('the read is out: busy cleared, FEED held, the Writ still shown unfed with FEED ONE lit', `${await busy()},${await feedReread()},${h.response.writ.fedAt},${h.writPanel.feedOn}`, 'false,true,null,true');
+await clickButton('FEED ONE');
+await frames(4);
+await sleep(300);
+expectEq('FEED pressed before the read lands sends nothing', feed.reached, 1);
+await shot('01b-feed-given-up-read-out');
+// #534: the read shows the feed landed, so that feed's "can't reach the server" line goes with it, at once.
+h = await until((x) => x.response?.writ.fedAt !== null, 'the read after it shows the Writ fed');
+if (Date.now() - feedSentAt - answeredAfter < READ_DELAY_MS - 500) throw new Error('the read was not held back');
+expectEq('the line is gone in the frame the read lands (its row too)', `${JSON.stringify(h.writPanel?.result)},${h.writPanel?.footer}`, '"",false');
+expectEq('busy is cleared and FEED is given back', `${await busy()},${await feedReread()}`, 'false,false');
+expectEq('the feed was sent once', feed.reached, 1);
 h = await until((x) => x.talk !== null, "Kesh's first-feeding talk, told by the read");
 console.log(`  the talk: ${JSON.stringify(h.talk.text ?? h.talk)}`);
 await frames(6);
+expectEq('the line stays gone under the talk', (await holding()).writPanel?.result ?? '', '');
 await shot('02-feed-read-again-talk');
 await page.unroute('**/api/writ/feed');
+await page.unroute('**/api/holding');
 
 // 3. A Name nobody answers, which the server applied.
 console.log('a Name nobody answers:');

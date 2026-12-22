@@ -32,6 +32,8 @@ import {
   holdingOpensAway,
   holdingOpensInventory,
   holdingFeedHoldsSleep,
+  holdingFeedLineGoes,
+  holdingFeeds,
   holdingSleeps,
   holdingTellsFirstFeeding,
   holdingTouchClaims,
@@ -1044,6 +1046,39 @@ describe("the inventory's binding, the HUD, the away card and SLEEP under the si
     // A later feeding, or an answer that fed nothing, tells nothing.
     expect(holdingTellsFirstFeeding({ fedBefore: FED, fedAfter: FED, sitting: false })).toBe(false);
     expect(holdingTellsFirstFeeding({ fedBefore: null, fedAfter: null, sitting: false })).toBe(false);
+  });
+
+  it('no feed is sent while a request is out, nor while the read after an unanswered feed is out (#535)', () => {
+    expect(holdingFeeds({ busy: false, rereading: false })).toBe(true);
+    // The feed itself is out.
+    expect(holdingFeeds({ busy: true, rereading: false })).toBe(false);
+    // The client gave it up and is reading the holding again: the panel still shows the Writ unfed, so FEED pressed
+    // now would feed a second time if the server applied the first.
+    expect(holdingFeeds({ busy: false, rereading: true })).toBe(false);
+    expect(holdingFeeds({ busy: true, rereading: true })).toBe(false);
+  });
+
+  it("a feed's \"can't reach the server\" line goes once the read shows the feed landed, and only that line (#534, #535)", () => {
+    const BEFORE = '2026-12-23T02:07:00.000Z';
+    const AFTER = '2026-12-25T02:07:00.000Z';
+    const goes = (c: Partial<Parameters<typeof holdingFeedLineGoes>[0]>) => holdingFeedLineGoes({ emptyBefore: BEFORE, emptyAfter: AFTER, line: 1, showing: 1, ...c });
+    // Applied: the Writ empties later than it did when the feed was sent.
+    expect(goes({})).toBe(true);
+    expect(goes({ emptyAfter: '2026-12-23T02:07:00.001Z' })).toBe(true);
+    // A dark Writ relit by the feed: its old `emptyAt` was in the past, the new one is later all the same.
+    expect(goes({ emptyBefore: '2026-12-01T00:00:00.000Z', emptyAfter: '2026-12-24T00:00:00.000Z' })).toBe(true);
+    // Not applied: the read shows the Writ as it was. The line stays, and "Try again" is the truth.
+    expect(goes({ emptyAfter: BEFORE })).toBe(false);
+    // The same moment written with another offset is still no change (the instants are compared, not the text).
+    expect(goes({ emptyAfter: '2026-12-23T03:07:00.000+01:00' })).toBe(false);
+    expect(goes({ emptyAfter: '2026-12-22T02:07:00.000Z' })).toBe(false);
+    // A later message on the panel is never taken away, nor anything on another opening of it.
+    expect(goes({ showing: 2 })).toBe(false);
+    expect(goes({ showing: null })).toBe(false);
+    // The panel was closed when the feed failed (no line was shown), or the holding had not answered when it was sent.
+    expect(goes({ line: null, showing: null })).toBe(false);
+    expect(goes({ line: null })).toBe(false);
+    expect(goes({ emptyBefore: null })).toBe(false);
   });
 
   it("the touch layer's claim: the gear by back, touch's USE where the HUD acts, the rest by what keeps its own touches (#528)", () => {

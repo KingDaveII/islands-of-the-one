@@ -61,6 +61,8 @@ import {
   holdingOpensAway,
   holdingOpensInventory,
   holdingFeedHoldsSleep,
+  holdingFeedLineGoes,
+  holdingFeeds,
   holdingSleeps,
   holdingTellsFirstFeeding,
   holdingTouchClaims,
@@ -292,6 +294,8 @@ export class HoldingScene extends Phaser.Scene {
   private offset = 0;
   /** A request is in flight: no other holding request until it answers. */
   busy = false;
+  /** The read after a feed nobody answered is out: no feed until it is answered (`holdingFeeds`, #535). */
+  feedReread = false;
   private panel: StationPanel | null = null;
   /** The Writ panel and the Name screen (M2 Task 4a), one at a time, over the post. */
   private writPanel: WritPanel | null = null;
@@ -390,6 +394,7 @@ export class HoldingScene extends Phaser.Scene {
     this.response = null;
     this.inventory = null;
     this.busy = false;
+    this.feedReread = false;
     this.panel = null;
     this.writPanel = null;
     this.rackPanel = null;
@@ -796,9 +801,12 @@ export class HoldingScene extends Phaser.Scene {
    * The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). Also the read after a
    * request nobody answered (`reread`); `then` runs once the holding's answer has been taken.
    */
-  refresh(then?: () => void): void {
+  refresh(then?: () => void, answered?: () => void): void {
     void this.api.holding().then((res) => {
-      if (this.alive && this.take(res)) then?.();
+      if (!this.alive) return;
+      // Answered, whatever it says (the server, or the request's timeout).
+      answered?.();
+      if (this.take(res)) then?.();
     });
     void this.api.inventory().then((res) => {
       if (!this.alive || !res.ok) return;
@@ -833,10 +841,13 @@ export class HoldingScene extends Phaser.Scene {
    * inventory are read again and the screen shows what is true, under the "can't reach the server" line the caller
    * has shown (#530). A refusal in the server's words needs none: nothing was done. `then` runs once that read has
    * landed. If the read is not answered either, or the server applies the request only after it, the heartbeat's
-   * next answer brings it.
+   * next answer brings it. `answered` runs when the read is answered at all (also by its timeout), before `then`.
+   * Answers whether a read was sent.
    */
-  private reread(res: Awaited<ReturnType<Api['holding']>>, then?: () => void): void {
-    if (unanswered(res)) this.refresh(then);
+  private reread(res: Awaited<ReturnType<Api['holding']>>, then?: () => void, answered?: () => void): boolean {
+    if (!unanswered(res)) return false;
+    this.refresh(then, answered);
+    return true;
   }
 
   /** Work here (or switch here): POST /api/holding/work. */
@@ -1281,24 +1292,39 @@ export class HoldingScene extends Phaser.Scene {
 
   /** POST /api/writ/feed: the face relights from the answer, never ahead of it; a refusal is the panel's one line. */
   private feedWrit(body: Parameters<Api['writFeed']>[0]): void {
-    if (this.busy) return;
+    // Nor while the read after a feed nobody answered is out: the panel still shows the Writ unfed, and a second
+    // feed would feed again (`holdingFeeds`, #535).
+    if (!holdingFeeds({ busy: this.busy, rereading: this.feedReread })) return;
     this.busy = true;
     // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk. Not for ever: a feed
     // the server never answers holds it back for `feedSleepWaitMs` (`holdingFeedHoldsSleep`, #528).
     // The request's own timeout (`requestTimeoutMs`, longer) answers such a feed in the end and frees FEED (#530).
     this.feedSentAt = this.time.now;
     const fedBefore = this.response?.writ.fedAt ?? null;
+    const emptyBefore = this.response?.writ.emptyAt ?? null;
     void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       this.feedSentAt = null;
       if (!res.ok) {
-        this.writPanel?.setResult(res.message);
+        const panel = this.writPanel;
+        const line = panel?.setResult(res.message) ?? null;
         // Nobody answered: the Writ may be fed all the same. The read after it relights the face and the counts,
-        // and tells a first feeding as its own answer would have (#530).
-        this.reread(res, () => {
-          this.afterFeeding(fedBefore);
-        });
+        // and tells a first feeding as its own answer would have (#530). FEED is held until that read is answered
+        // (#535). If it shows the feed landed, this feed's "can't reach the server" line goes at once: beside a fed
+        // Writ its "Try again" would have the player feed twice (`holdingFeedLineGoes`, #534).
+        this.feedReread = this.reread(
+          res,
+          () => {
+            const showing = panel !== null && panel === this.writPanel ? panel.shownResult : null;
+            if (panel && line !== null && this.response && holdingFeedLineGoes({ emptyBefore, emptyAfter: this.response.writ.emptyAt, line, showing }))
+              panel.clearResult(line);
+            this.afterFeeding(fedBefore);
+          },
+          () => {
+            this.feedReread = false;
+          },
+        );
         return;
       }
       if (!this.take(res)) return;

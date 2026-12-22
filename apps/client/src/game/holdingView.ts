@@ -857,6 +857,31 @@ export function holdingTellsFirstFeeding(c: { fedBefore: string | null; fedAfter
 }
 
 /**
+ * Whether a feed is sent (#535). Not while a request is out (`busy`, as for every request), and not while the read
+ * after a feed nobody answered is still out (`rereading`): until it lands the panel shows the Writ as it was before
+ * that feed, and FEED pressed again would feed a second time if the server applied the first (the routes take no
+ * idempotency key). The press is dropped, as it is while the feed itself is out. The read is a request like any
+ * other, so it is answered, by its own timeout at the latest, and FEED comes back then whatever it said.
+ */
+export function holdingFeeds(c: { busy: boolean; rereading: boolean }): boolean {
+  return !(c.busy || c.rereading);
+}
+
+/**
+ * Whether the Writ panel's "can't reach the server" line of a feed nobody answered goes, once the read after it has
+ * landed (GAME DESIGN, Holding & village, "A server that does not answer", #534; built in #535): only if that read
+ * shows the feed landed, which is the Writ's `emptyAt` later than it was when the feed was sent (every feed moves
+ * it later, a dark Writ's too). Beside a fed Writ the line's "Try again" would have the player spend glass twice.
+ * Only that feed's line: `line` is the mark of the line the feed showed, `showing` the mark of the latest line of
+ * the panel open now (null: no panel, or another opening of it), so a later message is never taken away. A read
+ * that shows no change keeps the line; a read nobody answered never gets here.
+ */
+export function holdingFeedLineGoes(c: { emptyBefore: string | null; emptyAfter: string; line: number | null; showing: number | null }): boolean {
+  if (c.emptyBefore === null || c.line === null || c.line !== c.showing) return false;
+  return Date.parse(c.emptyAfter) > Date.parse(c.emptyBefore);
+}
+
+/**
  * Whether the touch layer takes a press on the holding (#528, the scene's `claim`). `control` is the showing control
  * it landed on, null on none. Never under the away card, which keeps every press. On the gear: where back would do
  * something (`holdingHudControlActs`; the mouse's hand over it follows the same answer). On touch's USE: wherever the

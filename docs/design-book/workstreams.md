@@ -254,6 +254,10 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-22 | A run's end nobody answers is sent once more, at once, in the same turn of the run queue; the second answer stands. Safe because the server settles a run once and answers later ends with the stored result, also two at once (held by `runs.test.ts` and `runs.postgres.test.ts`); no server change (#535). | runs / client API | MAIN |
+| 2026-12-22 | FEED and FILL are held while the read after an unanswered feed is out; only feeds, since only a feed spends when sent twice. The routes still take no idempotency key (#535). | holding / Writ | MAIN |
+| 2026-12-22 | Built GAME DESIGN's #534 ruling: a feed's "can't reach the server" line goes in the frame the re-read shows `emptyAt` later; only that feed's line on that panel (#535). | holding / Writ | MAIN |
+| 2026-12-22 | The account form's log-in and register go through the scene's `SceneLife`; an answer after the form was left and reopened reaches nobody, and the session it made signs in on the next load (#535). | accounts / client | MAIN |
 | 2026-12-22 | #536: the HUD tip rule confirmed for touches (a touch on an element leaves no tip, even if the element goes), the 1 px shadow row, a disc's bounding square and the held stick's ring | readability / HUD | ART DIRECTION |
 | 2026-12-22 | #536: with a finger a world tip comes only from a tap on the world, stays on the spot tapped until the next touch, and hides while that spot is off view or under the HUD | readability / HUD | ART DIRECTION |
 | 2026-12-22 | #536: a build ghost that follows the pointer stays drawn on its last world tile while the pointer is on the HUD, the side list or TURN | readability / build mode | ART DIRECTION |
