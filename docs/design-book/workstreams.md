@@ -254,6 +254,10 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-22 | #534: the 25 s request timeout stands as the player meets it (FEED, Work, Take and the Name screen's SLEEP may be held that long on a broken connection) | Holding / client | GAME DESIGN & COMBAT |
+| 2026-12-22 | #534: the Name screen's SLEEP (click or Triangle) is dropped while a Name is out or flaring, with no 5 s bound (that is the feed's only); a Name found set, also from another page, flares on the open screen and goes on to Kesh | Holding / sleep | GAME DESIGN & COMBAT |
+| 2026-12-22 | #534: when the re-read shows an unanswered feed landed, the "can't reach the server" line is cleared; other requests keep theirs (dev follow-up in #535) | Holding / Writ | GAME DESIGN & COMBAT |
+| 2026-12-22 | #534: after an unanswered request only what the screen still waits on plays late (Name flare, first-feeding talk); the seal scene, building moment, floats, Kesh's throw and `afterFirstPlot` do not, and due seeds wait for Talk | Holding / moments | GAME DESIGN & COMBAT |
 | 2026-12-22 | Every client API request has a timeout, `requestTimeoutMs` 25 s in `packages/shared/data/api.json`: the client aborts and answers as a network error (`unreachable`); a late real answer reaches nobody. Over the server's query deadline (20 s), under the heartbeat (30 s), over `feedSleepWaitMs` (5 s, kept: SLEEP comes back before FEED); tests hold all three (#530). | Client / API | MAIN |
 | 2026-12-22 | No answer is not "it failed": after an unanswered mutating request the holding and the inventory read the state again; a Name or a first feeding found applied goes on as after its own answer. Other screens say only "can't reach the server" and the next request tells the truth (`accounts.md` lists each) (#530). | Client / holding | MAIN |
 | 2026-12-22 | A scene's listeners on its own events live for one opening (`SceneLife.listen`): the holding's RESUME and the results screen's UPDATE come off on shutdown (#530). | Client | MAIN |
