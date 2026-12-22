@@ -349,6 +349,18 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   the hand stays on the gear and the chip (a press acts there). That is the browser cursor, not drawing: no art, no
   token. A press is still dropped, never queued ([`holding.md`](holding.md) §6). Build mode's own rules (above) are
   untouched.
+- **The HUD covers the world's hover tips** (#531, 2026-12-22; seen on `docs/screenshots/525/02-chip-working.png`, where
+  an unsealed plot's line lies across the activity chip under the mouse). While the pointer is inside a drawn HUD
+  element, the world under it is not hovered: no tip that belongs to a thing in the world (today a plot's and its
+  signpost's lines) shows. It holds for every HUD element, not only the pressable ones (the Writ block, the purse, the
+  activity chip, the pack button, the toast strip, the menu gear and the touch layer's controls), solid or dithered, and
+  whether or not a press there would act: the player is pointing at what is drawn on top, and a press there never
+  reaches the ground. It goes by the rectangle as drawn (a chip that is not up covers nothing), and by the pointer's
+  place, so a mouse that does not move gets or loses the tip when an element comes or goes, and a last touch on an
+  element shows none. The tip goes and returns in one frame, with no fade and nothing drawn differently. A HUD element's
+  own tip (the Writ block's exact time) is the HUD's and is untouched. With the pointer on the world, off every element,
+  a tip that reaches across one still draws over it and is not moved or cut, as the pickup's prompt does over the
+  banner (section 2f): it goes as soon as the pointer reaches the element.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys
