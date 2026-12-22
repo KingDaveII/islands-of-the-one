@@ -330,9 +330,9 @@ export class HoldingScene extends Phaser.Scene {
   /** The cycles the ring had completed when last looked, for the "+1" prediction. */
   private lastCycles = -1;
   private heartbeat: Phaser.Time.TimerEvent | null = null;
-  /** The seal's tooltip while the pointer is over a named plot (LORE's line), on the UI layer. */
   /** The last touch went down inside a drawn HUD element: no world tip shows until the next touch (#533). */
   private touchOnHud = false;
+  /** The seal's tooltip while the pointer is over a named plot (LORE's line), on the UI layer. */
   private plotTipG!: Phaser.GameObjects.Graphics;
   private plotTip!: Text;
   /** The away card (M2 Task 7) while it is open, the card it shows, and the input that closes it (acted on next frame). */
@@ -1149,9 +1149,7 @@ export class HoldingScene extends Phaser.Scene {
       cssMap: () => this.cssMap(),
       sheet: () => this.letterSheet,
       showFocus: () => this.showFocus(),
-      submit: (name) => {
-        this.nameIsland(name);
-      },
+      submit: (name) => this.nameIsland(name),
       sleep: () => {
         this.sleep();
       },
@@ -1171,9 +1169,13 @@ export class HoldingScene extends Phaser.Scene {
     this.session.held = false;
   }
 
-  /** POST /api/writ/name: the server's answer decides; a refusal shows its message in one line; an accepted Name flares, then the panel opens. */
-  private nameIsland(name: string): void {
-    if (this.busy) return;
+  /**
+   * POST /api/writ/name: the server's answer decides; a refusal shows its message in one line; an accepted Name flares, then the panel opens.
+   * Answers whether the Name was sent: not while another request is out (the chip's STOP, pressed on the Name screen),
+   * and the screen then does not wait for an answer (`NameGate`).
+   */
+  private nameIsland(name: string): boolean {
+    if (this.busy) return false;
     this.busy = true;
     void this.api.writName({ name }).then((res) => {
       if (!this.alive) return;
@@ -1185,6 +1187,8 @@ export class HoldingScene extends Phaser.Scene {
         return;
       }
       if (!res.ok) {
+        // Shown only while no Name is accepted: a heartbeat may have shown the island named, and started the flare,
+        // before this answer (its timeout) came (`NameGate.refuse`).
         screen.setError(res.message);
         // Nobody answered: the island may be named all the same. The read after it says so, and the screen flares
         // then (`syncNameScreen`) instead of sending the Name again into `already-named`.
@@ -1194,6 +1198,7 @@ export class HoldingScene extends Phaser.Scene {
       // The answer names the island: `take` flares the screen (`syncNameScreen`).
       if (!this.take(res) || !this.response?.writ.letters) screen.setError('');
     });
+    return true;
   }
 
   /**

@@ -313,7 +313,10 @@ is out" flags are cleared, and a run's start plays uncounted as for any server t
     It is safe because the server settles a run once and answers every later end of it with the stored result,
     also while the first is still with it ([inventory.md](inventory.md) → Runs, "An end sent twice"). Only when
     the second is not answered either does the results screen say "Not counted" with the line, though the server
-    may have settled it; the inventory shows what it did. A refusal in the server's words is never sent again;
+    may have settled it; the inventory shows what it did. A refusal in the server's words is never sent again.
+    The other outcome: an end the server has not yet received (still in transit when the client gave up on it, both
+    sends) can be overtaken by the next run's start, which closes the open run as `abandoned`, and the run's finds
+    are lost. That is inherent while the routes take no idempotency key (open, #540);
   - a pickup's Take: the thing stands; the next press is answered `already-taken` and it goes.
 - Tested in `apps/client/src/api.test.ts` ("a request that is never answered": the timeout to the millisecond with
   the abort, every kind of request, a body that never arrives, the late answer, no timer left behind).

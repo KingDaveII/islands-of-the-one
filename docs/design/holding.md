@@ -848,7 +848,10 @@ plot being sealed), never in pad mode, and never while the pointer is inside a d
 `game/holdingView.ts`, by the rectangles as drawn that frame, so a still mouse loses it when the activity chip comes
 up under it and gets it back when the chip goes; a touch that landed on an element leaves none, even when its press
 took the element away; [controls.md](controls.md) §6). With the pointer on the world a tip may still draw across an
-element. **The seal scene** plays from a naming's
+element. That is what #533 built; ART's amendment #536 (a finger's tip comes only from a tap on the world, stays on
+the ground tapped and hides off view or under an element; build mode's ghost keeps its last world tile under the HUD)
+and GAME DESIGN's #537 (a press on the HUD never reaches the ground) are not built yet (#538): a finger's tip is still
+read at the last touch's place on screen. **The seal scene** plays from a naming's
 answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed by `tuning.json` `plots`:
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground

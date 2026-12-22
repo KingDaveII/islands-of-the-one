@@ -923,13 +923,19 @@ export interface WorldTipContext {
 
 /**
  * Whether the hover tip of a thing in the world may show (today a plot's and its signpost's lines; the scene then
- * looks up what is under the pointer). ART's ruling, readability.md §3 "The HUD covers the world's hover tips" (#531,
- * built in #533): while the pointer is inside a drawn HUD element the world under it is not hovered. By rectangle
+ * looks up what is under the pointer). ART's ruling, readability.md §3 "The HUD covers the world's hover tips", as
+ * #531 ruled it (built in #533): while the pointer is inside a drawn HUD element the world under it is not hovered. By rectangle
  * and by the pointer's place, never by Phaser's over flags, so a mouse that does not move loses the tip when an
  * element comes up under it and gets it when the element goes; every element counts, pressable or not. A touch that
  * landed on an element shows no tip until the next touch, even if its press took the element away (a tap on the chip
  * stops the action and the chip goes: nothing is left where the finger was). With the pointer off every element the
  * tip shows as before, and may draw across one.
+ *
+ * Not built yet (#538): ART's amendment #536 of that rule and GAME DESIGN's #537. A finger's tip is still asked at the
+ * last touch's place on screen (`pointer`), whatever that touch was (a drag, the stick, a tap that did something
+ * else), so it reads what scrolls under that place; it does not stay on the ground tapped, nor hide when that ground
+ * is out of view or under an element. Build mode's ghost under the HUD and "a press on the HUD never reaches the
+ * ground" are not decided here at all.
  *
  * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
  * card, the sleep's sit), before the island is named, or in pad mode. A plot's seal scene now counts with the sit

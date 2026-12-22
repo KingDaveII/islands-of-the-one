@@ -1,5 +1,20 @@
-import { ApiErrorCode, DRAWABLE_CHARS, LABEL_LINE_PITCH, RACK_TEXT, RUN_MAX_TICKS, measureText, silkscreenFont, type MeResponse, type RunStartRequest } from '@iot/shared';
-import { describe, expect, it } from 'vitest';
+import {
+  ApiErrorCode,
+  ApiRoute,
+  DEFAULT_CLAY_TONE,
+  DRAWABLE_CHARS,
+  LABEL_LINE_PITCH,
+  RACK_TEXT,
+  REMEMBRANCES,
+  RUN_MAX_TICKS,
+  measureText,
+  silkscreenFont,
+  type MeResponse,
+  type RunEndResponse,
+  type RunStartRequest,
+  type RunStartResponse,
+} from '@iot/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   afterStart,
   RATION_LINE_DROP,
@@ -13,6 +28,7 @@ import {
   pickerStale,
   rationLine,
   rationLineDrop,
+  serverRuns,
 } from './serverRun.js';
 import { accountStore, createApi, onSessionEnded, takeAccountNotice, UNREACHABLE, type ApiResult } from '../api.js';
 import { UI_H, UI_W } from './view.js';
@@ -243,5 +259,84 @@ describe("a run's end nobody answers is sent once more (#535)", () => {
     const s = sender([NO_ANSWER, NO_ANSWER, { ok: true, value: SETTLED }]);
     expect(await endAnswer(s.send)).toEqual(NO_ANSWER);
     expect(s.sent.count).toBe(2);
+  });
+});
+
+describe("the run queue: an unanswered end's second send goes before the next start (#535)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    accountStore.current = null;
+  });
+
+  const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+  it('serverRuns.end with a begin queued behind it: end, end, start, and the settle is the second end\'s', async () => {
+    const remembrance = REMEMBRANCES[0];
+    if (remembrance === undefined) throw new Error('no remembrance in creation.json');
+    accountStore.current = {
+      account: { username: 'tester', createdAt: '2026-01-01T00:00:00.000Z' },
+      kindled: { name: 'Mira', remembrance, clayTone: DEFAULT_CLAY_TONE, createdAt: '2026-01-01T00:00:00.000Z' },
+    };
+    const settled: RunEndResponse = { status: 'left', ticks: 3, hash: 7, items: [], inventory: { purse: [], pack: [], store: [], baskets: {}, slots: [] } };
+    const started: RunStartResponse = { runId: 'run-2', slots: [] };
+    // What reached the server, in order, and the first end's answer held back until the test lets it fail.
+    const calls: { route: string; body: unknown }[] = [];
+    let failFirstEnd: () => void = () => undefined;
+    const firstEndOut = new Promise<void>((resolve) => {
+      vi.stubGlobal('fetch', (route: string, init: RequestInit) => {
+        calls.push({ route, body: typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : null });
+        if (route === ApiRoute.RunStart) return Promise.resolve(json(started));
+        if (calls.filter((c) => c.route === ApiRoute.RunEnd).length === 1) {
+          // The first end: nobody answers (the connection drops), but only once the next start is already queued.
+          return new Promise<Response>((_, reject) => {
+            failFirstEnd = () => {
+              reject(new TypeError('network down'));
+            };
+            resolve();
+          });
+        }
+        return Promise.resolve(json(settled));
+      });
+    });
+
+    const inputs = [1, 2, 3];
+    const end = serverRuns.end('run-1', inputs);
+    // The player starts the next run while the first end is still out.
+    const begin = serverRuns.begin({ seed: 2, weapon: 'hookblade' });
+    await firstEndOut;
+    // Nothing overtakes the end: the start has not been sent.
+    expect(calls.map((c) => c.route)).toEqual([ApiRoute.RunEnd]);
+    failFirstEnd();
+
+    expect(await end).toEqual(settled);
+    expect(await begin).toEqual(started);
+    // The same end twice, then the start: a start between them would close run-1 as abandoned.
+    expect(calls.map((c) => c.route)).toEqual([ApiRoute.RunEnd, ApiRoute.RunEnd, ApiRoute.RunStart]);
+    expect(calls[0]?.body).toEqual({ runId: 'run-1', inputs });
+    expect(calls[1]?.body).toEqual({ runId: 'run-1', inputs });
+    expect(calls[2]?.body).toEqual({ seed: 2, weapon: 'hookblade' });
+    // The second end's answer stands: the run is settled, not "not counted".
+    expect(serverRuns.settle('run-1')).toEqual(settled);
+    expect(serverRuns.refusal('run-1')).toBeNull();
+    expect(serverRuns.last()).toEqual(settled);
+  });
+
+  it('two ends nobody answers: still end, end, start, and the run is "not counted" with the line', async () => {
+    accountStore.current = {
+      account: { username: 'tester', createdAt: '2026-01-01T00:00:00.000Z' },
+      kindled: { name: 'Mira', remembrance: REMEMBRANCES[0] ?? 'ash', clayTone: DEFAULT_CLAY_TONE, createdAt: '2026-01-01T00:00:00.000Z' },
+    };
+    const routes: string[] = [];
+    vi.stubGlobal('fetch', (route: string) => {
+      routes.push(route);
+      return route === ApiRoute.RunStart ? Promise.resolve(json({ runId: 'run-4', slots: [] })) : Promise.reject(new TypeError('network down'));
+    });
+    const end = serverRuns.end('run-3', [4]);
+    const begin = serverRuns.begin({ seed: 4, weapon: 'hookblade' });
+    expect(await end).toBeNull();
+    expect(await begin).toEqual({ runId: 'run-4', slots: [] });
+    expect(routes).toEqual([ApiRoute.RunEnd, ApiRoute.RunEnd, ApiRoute.RunStart]);
+    expect(serverRuns.refusal('run-3')).toBe(UNREACHABLE);
+    expect(serverRuns.settle('run-3')).toBeNull();
   });
 });

@@ -139,6 +139,7 @@ Cross-chat work still open from the kickoffs. Each tab keeps its own detailed TO
 - [x] Hide the room counter while the "Tap again to leave the run." line shows (ART's suggestion on #136, 2026-10-21; decided by David, 2026-12-07). Done 2026-12-07 (#166): the behaviour was already on main since #136; the line and the counter now come from one pure helper, `leaveRunView` in `apps/client/src/game/tapAgain.ts`, tested in `tapAgain.test.ts`, which also closes a small gap: switching to keys or a pad while the gear was armed hid the line but left the counter hidden for up to 2 s.
 - [x] The sit and lie_down rows: wanted (David, 2026-12-07). Done 2026-12-10: MAIN's rows (#168), Ash's frames (#168, #277) and the sleep that plays them (#275). Lying south the four outfits differ (Ash head-up and hand-drawn, #277; Clay, Tide and Wing sideways, #276): which one holds waits on David's ticket #293.
 - [x] `docs/design/sprites.md` §3 (done 2026-12-08, #150): soften "the Hookblade stays in the right hand" (ART's request in a doc comment, 2026-10-16): the generator draws W with the blade in the near hand and ART accepts that; NW and N hide it behind the body.
+- [ ] Build the holding's HUD rules that are written and not built (2026-12-22, issue #538): GAME DESIGN's "A press on the HUD never reaches the ground" (#537) and ART's finger tip and build ghost under the HUD (#536, `docs/design/readability.md` §3). #533 built only the hover tip under the pointer.
 - [ ] Comment threads on the frozen claude.ai book were not moved to the repo. The role handovers of 2026-12-07 covered what was pending in them; anything else is read there.
 
 ### GAME DESIGN & COMBAT
@@ -254,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-22 | The Name screen waits only for a Name the scene actually sent (`nameIsland` answers whether it sent; `NameGate` in `game/writView.ts`), and shows no error line once a Name is accepted. A CONFIRM pressed while another request is out is dropped like any press. Review repair of #530. | Holding / client | MAIN |
 | 2026-12-22 | A run's end nobody answers is sent once more, at once, in the same turn of the run queue; the second answer stands. Safe because the server settles a run once and answers later ends with the stored result, also two at once (held by `runs.test.ts` and `runs.postgres.test.ts`); no server change (#535). | runs / client API | MAIN |
 | 2026-12-22 | FEED and FILL are held while the read after an unanswered feed is out; only feeds, since only a feed spends when sent twice. The routes still take no idempotency key (#535). | holding / Writ | MAIN |
 | 2026-12-22 | Built GAME DESIGN's #534 ruling: a feed's "can't reach the server" line goes in the frame the re-read shows `emptyAt` later; only that feed's line on that panel (#535). | holding / Writ | MAIN |
