@@ -123,6 +123,8 @@ export class WritPanel {
   private relightAt = -1;
   private lastState: WritView['state'] | null = null;
   private resultAt = -1;
+  /** Counts the lines `setResult` has shown: the latest one's mark. */
+  private resultMark = 0;
   private tipVisible = false;
   private placed = '';
   private faceBox = { x: 0, y: 0, w: INNER };
@@ -211,10 +213,31 @@ export class WritPanel {
     this.rebuild();
   }
 
-  /** A refusal's line from the server, with the inventory's blink-and-hold timing. */
-  setResult(line: string): void {
+  /**
+   * A refusal's line from the server, with the inventory's blink-and-hold timing. Answers the line's mark: what
+   * `clearResult` needs to take this line, and no later one, away.
+   */
+  setResult(line: string): number {
     this.result.setText(line).setVisible(true);
     this.resultAt = this.host.scene.time.now;
+    this.resultMark += 1;
+    return this.resultMark;
+  }
+
+  /** The mark of the line shown last (`setResult`), also once it has gone. */
+  get shownResult(): number {
+    return this.resultMark;
+  }
+
+  /**
+   * Takes the result line away at once, in one frame, if it is still the one `mark` names (#535: a feed's "can't
+   * reach the server" once the read after it shows the feed landed). A later line stays.
+   */
+  clearResult(mark: number): void {
+    if (mark !== this.resultMark || this.resultAt < 0) return;
+    this.result.setVisible(false);
+    this.resultAt = -1;
+    this.layout();
   }
 
   private rebuild(): void {

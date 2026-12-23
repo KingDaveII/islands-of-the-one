@@ -27,7 +27,7 @@ import {
   type TilePoint,
 } from '@iot/shared';
 import { Button, SUB, TILE_PX, type RoamState } from '@iot/sim';
-import { accountStore, api, type Api } from '../api.js';
+import { accountStore, api, unanswered, type Api } from '../api.js';
 import { SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
@@ -61,14 +61,18 @@ import {
   holdingOpensAway,
   holdingOpensInventory,
   holdingFeedHoldsSleep,
+  holdingFeedLineGoes,
+  holdingFeeds,
   holdingSleeps,
   holdingTellsFirstFeeding,
   holdingTouchClaims,
   holdingUse,
+  holdingWorldTipShows,
   interactPoint,
   nearestStationPart,
   nearKesh,
   packFill,
+  pointInRects,
   purseGin,
   serverTime,
   stationLines,
@@ -290,6 +294,8 @@ export class HoldingScene extends Phaser.Scene {
   private offset = 0;
   /** A request is in flight: no other holding request until it answers. */
   busy = false;
+  /** The read after a feed nobody answered is out: no feed until it is answered (`holdingFeeds`, #535). */
+  feedReread = false;
   private panel: StationPanel | null = null;
   /** The Writ panel and the Name screen (M2 Task 4a), one at a time, over the post. */
   private writPanel: WritPanel | null = null;
@@ -324,6 +330,8 @@ export class HoldingScene extends Phaser.Scene {
   /** The cycles the ring had completed when last looked, for the "+1" prediction. */
   private lastCycles = -1;
   private heartbeat: Phaser.Time.TimerEvent | null = null;
+  /** The last touch went down inside a drawn HUD element: no world tip shows until the next touch (#533). */
+  private touchOnHud = false;
   /** The seal's tooltip while the pointer is over a named plot (LORE's line), on the UI layer. */
   private plotTipG!: Phaser.GameObjects.Graphics;
   private plotTip!: Text;
@@ -334,6 +342,11 @@ export class HoldingScene extends Phaser.Scene {
   /** A feed is with the server (POST /api/writ/feed, until its answer is handled): SLEEP is not taken meanwhile (`holdingSleeps`). */
   /** When the feed now with the server was sent (the scene's clock), null with none out: it holds SLEEP back, for `feedSleepWaitMs` at most (#528). */
   private feedSentAt: number | null = null;
+  /**
+   * Kesh's first-feeding talk was opened in this opening of the holding: once. A feed nobody answered and the feed
+   * sent again after it can both come back saying "first" (#530).
+   */
+  private firstFeedingTold = false;
   /** The `to` of the card last dismissed: an answer already in flight may still carry it; it comes back only if the dismissal failed. */
   private awayDismissedTo: string | null = null;
   /** Which drain each Writ toast was shown for, per Kindled, in localStorage. */
@@ -381,6 +394,7 @@ export class HoldingScene extends Phaser.Scene {
     this.response = null;
     this.inventory = null;
     this.busy = false;
+    this.feedReread = false;
     this.panel = null;
     this.writPanel = null;
     this.rackPanel = null;
@@ -388,6 +402,7 @@ export class HoldingScene extends Phaser.Scene {
     this.plotPanel = null;
     this.plotPanelFor = null;
     this.afterSeal = null;
+    this.touchOnHud = false;
     this.build = null;
     this.buildPlot = null;
     this.ghost = null;
@@ -406,6 +421,7 @@ export class HoldingScene extends Phaser.Scene {
     this.awayDismiss = false;
     this.awayDismissedTo = null;
     this.feedSentAt = null;
+    this.firstFeedingTold = false;
     toastStore.queue.clear();
     toastStore.paused = false;
     // The toast strip: a scene over everything, the inventory included; stopped with this one.
@@ -613,6 +629,9 @@ export class HoldingScene extends Phaser.Scene {
     this.input.on(
       'pointerdown',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
+        // Where a touch landed, by the HUD's rectangles as drawn (before anything below returns): a touch on a HUD
+        // element leaves no world tip behind, whatever its press does (readability.md §3, #533).
+        if (p.wasTouch) this.touchOnHud = pointInRects(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects());
         // A mouse button or a touch closes the away card and does nothing else.
         if (this.away) {
           this.awayDismiss = true;
@@ -641,7 +660,9 @@ export class HoldingScene extends Phaser.Scene {
         this.refresh();
       },
     });
-    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+    // For this opening only (`life.end()` on shutdown takes it off): Phaser keeps the scene's emitter between
+    // starts, so a plain `on` here added one more refresh per resume with every start of the scene (#530).
+    this.life.listen(this.events, Phaser.Scenes.Events.RESUME, () => {
       this.pad = padEdgeState();
       this.refresh();
     });
@@ -757,6 +778,7 @@ export class HoldingScene extends Phaser.Scene {
     this.session.setSolidPlots(namedPlotIds(res.value), plotPieceTiles(res.value.plots));
     this.syncPanel();
     this.syncWritPanel();
+    this.syncNameScreen();
     this.syncRackPanel();
     // The weapons owned and not taken hang on the rack's pegs (#256).
     this.world.setRack(res.value.rack);
@@ -775,10 +797,16 @@ export class HoldingScene extends Phaser.Scene {
     return true;
   }
 
-  /** The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). */
-  refresh(): void {
+  /**
+   * The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). Also the read after a
+   * request nobody answered (`reread`); `then` runs once the holding's answer has been taken.
+   */
+  refresh(then?: () => void, answered?: () => void): void {
     void this.api.holding().then((res) => {
-      if (this.alive) this.take(res);
+      if (!this.alive) return;
+      // Answered, whatever it says (the server, or the request's timeout).
+      answered?.();
+      if (this.take(res)) then?.();
     });
     void this.api.inventory().then((res) => {
       if (!this.alive || !res.ok) return;
@@ -800,8 +828,26 @@ export class HoldingScene extends Phaser.Scene {
       if (!this.alive) return;
       this.busy = false;
       if (this.take(res)) then?.();
-      else refused?.(this.lastError);
+      else {
+        refused?.(this.lastError);
+        this.reread(res);
+      }
     });
+  }
+
+  /**
+   * After a request that changes something: if nobody answered it (`unanswered`: a network error, the request's
+   * timeout, an answer that is not the API's), the server may have applied it all the same, so the holding and the
+   * inventory are read again and the screen shows what is true, under the "can't reach the server" line the caller
+   * has shown (#530). A refusal in the server's words needs none: nothing was done. `then` runs once that read has
+   * landed. If the read is not answered either, or the server applies the request only after it, the heartbeat's
+   * next answer brings it. `answered` runs when the read is answered at all (also by its timeout), before `then`.
+   * Answers whether a read was sent.
+   */
+  private reread(res: Awaited<ReturnType<Api['holding']>>, then?: () => void, answered?: () => void): boolean {
+    if (!unanswered(res)) return false;
+    this.refresh(then, answered);
+    return true;
   }
 
   /** Work here (or switch here): POST /api/holding/work. */
@@ -1103,9 +1149,7 @@ export class HoldingScene extends Phaser.Scene {
       cssMap: () => this.cssMap(),
       sheet: () => this.letterSheet,
       showFocus: () => this.showFocus(),
-      submit: (name) => {
-        this.nameIsland(name);
-      },
+      submit: (name) => this.nameIsland(name),
       sleep: () => {
         this.sleep();
       },
@@ -1125,23 +1169,46 @@ export class HoldingScene extends Phaser.Scene {
     this.session.held = false;
   }
 
-  /** POST /api/writ/name: the server's answer decides; a refusal shows its message in one line; an accepted Name flares, then the panel opens. */
-  private nameIsland(name: string): void {
-    if (this.busy) return;
+  /**
+   * POST /api/writ/name: the server's answer decides; a refusal shows its message in one line; an accepted Name flares, then the panel opens.
+   * Answers whether the Name was sent: not while another request is out (the chip's STOP, pressed on the Name screen),
+   * and the screen then does not wait for an answer (`NameGate`).
+   */
+  private nameIsland(name: string): boolean {
+    if (this.busy) return false;
     this.busy = true;
     void this.api.writName({ name }).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       const screen = this.nameScreen;
-      if (!screen) return;
-      if (!res.ok) {
-        screen.setError(res.message);
+      if (!screen) {
+        // SLEEP closed the screen meanwhile: the HUD still takes what the server said.
+        if (res.ok) this.take(res);
         return;
       }
-      const letters = this.take(res) ? this.response?.writ.letters : null;
-      if (letters) screen.accept(letters);
-      else screen.setError('');
+      if (!res.ok) {
+        // Shown only while no Name is accepted: a heartbeat may have shown the island named, and started the flare,
+        // before this answer (its timeout) came (`NameGate.refuse`).
+        screen.setError(res.message);
+        // Nobody answered: the island may be named all the same. The read after it says so, and the screen flares
+        // then (`syncNameScreen`) instead of sending the Name again into `already-named`.
+        this.reread(res);
+        return;
+      }
+      // The answer names the island: `take` flares the screen (`syncNameScreen`).
+      if (!this.take(res) || !this.response?.writ.letters) screen.setError('');
     });
+    return true;
+  }
+
+  /**
+   * The Name screen is open only while the island has no Name. Once an answer says it has one (the naming's own
+   * answer; the read after a naming nobody answered, #530; a heartbeat, when it was named from another page), the
+   * screen flares it and goes on as after its own naming.
+   */
+  private syncNameScreen(): void {
+    const letters = this.response?.writ.letters;
+    if (this.nameScreen && letters) this.nameScreen.accept(letters);
   }
 
   private openWritPanel(): void {
@@ -1230,18 +1297,39 @@ export class HoldingScene extends Phaser.Scene {
 
   /** POST /api/writ/feed: the face relights from the answer, never ahead of it; a refusal is the panel's one line. */
   private feedWrit(body: Parameters<Api['writFeed']>[0]): void {
-    if (this.busy) return;
+    // Nor while the read after a feed nobody answered is out: the panel still shows the Writ unfed, and a second
+    // feed would feed again (`holdingFeeds`, #535).
+    if (!holdingFeeds({ busy: this.busy, rereading: this.feedReread })) return;
     this.busy = true;
     // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk. Not for ever: a feed
     // the server never answers holds it back for `feedSleepWaitMs` (`holdingFeedHoldsSleep`, #528).
+    // The request's own timeout (`requestTimeoutMs`, longer) answers such a feed in the end and frees FEED (#530).
     this.feedSentAt = this.time.now;
     const fedBefore = this.response?.writ.fedAt ?? null;
+    const emptyBefore = this.response?.writ.emptyAt ?? null;
     void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       this.feedSentAt = null;
       if (!res.ok) {
-        this.writPanel?.setResult(res.message);
+        const panel = this.writPanel;
+        const line = panel?.setResult(res.message) ?? null;
+        // Nobody answered: the Writ may be fed all the same. The read after it relights the face and the counts,
+        // and tells a first feeding as its own answer would have (#530). FEED is held until that read is answered
+        // (#535). If it shows the feed landed, this feed's "can't reach the server" line goes at once: beside a fed
+        // Writ its "Try again" would have the player feed twice (`holdingFeedLineGoes`, #534).
+        this.feedReread = this.reread(
+          res,
+          () => {
+            const showing = panel !== null && panel === this.writPanel ? panel.shownResult : null;
+            if (panel && line !== null && this.response && holdingFeedLineGoes({ emptyBefore, emptyAfter: this.response.writ.emptyAt, line, showing }))
+              panel.clearResult(line);
+            this.afterFeeding(fedBefore);
+          },
+          () => {
+            this.feedReread = false;
+          },
+        );
         return;
       }
       if (!this.take(res)) return;
@@ -1272,9 +1360,11 @@ export class HoldingScene extends Phaser.Scene {
    * there, and the line is not told (`holdingTellsFirstFeeding`).
    */
   private afterFeeding(fedBefore: string | null): void {
-    if (!this.response) return;
+    if (!this.response || this.firstFeedingTold) return;
     const sitting = this.world.sitting !== null;
-    if (holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) this.openTalk('afterFirstFeeding');
+    if (!holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) return;
+    this.firstFeedingTold = true;
+    this.openTalk('afterFirstFeeding');
   }
 
   /**
@@ -1449,6 +1539,8 @@ export class HoldingScene extends Phaser.Scene {
       this.busy = false;
       if (!res.ok) {
         this.plotPanel?.setResult(res.message);
+        // Nobody answered: the plot may be named all the same; the read after it shows it (no seal scene then).
+        this.reread(res);
         return;
       }
       if (!this.take(res)) return;
@@ -1464,24 +1556,29 @@ export class HoldingScene extends Phaser.Scene {
     });
   }
 
-  /** A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while no panel is open. */
+  /** Every HUD element as drawn this frame (UI px): the HUD's panels, the gear and the touch layer's other controls. After `hud.draw` and `touch.update`. */
+  private hudDrawnRects(): UiRect[] {
+    return [...this.hud.panelRects(), ...this.touch.drawnRects()];
+  }
+
+  /**
+   * A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while
+   * nothing is over the holding and the pointer is on the world, not inside a drawn HUD element (ART, readability.md
+   * §3, #531; `holdingWorldTipShows`).
+   */
   private updatePlotTip(): void {
-    const open =
-      this.panel !== null ||
-      this.writPanel !== null ||
-      this.rackPanel !== null ||
-      this.nameScreen !== null ||
-      this.talkBox !== null ||
-      this.plotPanel !== null ||
-      this.build !== null ||
-      this.away !== null ||
-      this.world.sitting !== null;
     const pointer = this.input.activePointer;
     const w = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const plot =
-      !open && this.named && deviceStore.get() !== 'gamepad'
-        ? plotAtWorld(w.x, w.y, this.session.layout)
-        : undefined;
+    const hovers = holdingWorldTipShows({
+      cover: this.cover(),
+      named: this.named,
+      device: deviceStore.get(),
+      pointer: this.uiCam.getWorldPoint(pointer.x, pointer.y),
+      wasTouch: pointer.wasTouch,
+      touchOnHud: this.touchOnHud,
+      hud: this.hudDrawnRects(),
+    });
+    const plot = hovers ? plotAtWorld(w.x, w.y, this.session.layout) : undefined;
     const view = plot ? plotOf(this.response, plot.id) : undefined;
     const show = view !== undefined;
     this.plotTipG.setVisible(show);
@@ -1927,6 +2024,8 @@ export class HoldingScene extends Phaser.Scene {
           const toast = packFullToast();
           toastStore.post('pack-full', toast.text, toast.glyph);
         } else this.talkBox?.setNote(res.message);
+        // Nobody answered: the thing may be in the pack all the same; the read after it counts it (nothing flies).
+        this.reread(res);
         return;
       }
       if (!this.take(res)) return;
