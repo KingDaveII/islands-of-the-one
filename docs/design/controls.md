@@ -109,6 +109,8 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   `apps/client/src/game/interact.ts`, `content.md` → Interactables). One is placed (#376): the
   Glowing Shell pickup, on a stand-in cell in the Shell Gallery. Its prompt shows with the thing's tooltip over it, in a server
   run while the Shell stands in this Kindled's world, and the press is the Take (#377; `inventory.md` → Pickups).
+  A thing whose type has no press in a run yet (every type but `pickup` today) shows no prompt (#464;
+  `content.md` → Interactables).
 
 ## 3. Aim and the soft lock
 

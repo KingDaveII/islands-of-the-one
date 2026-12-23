@@ -2,7 +2,13 @@ import { createServer, type Server, type Socket } from 'node:net';
 import { ApiErrorCode, ApiRoute, HEALTH_ROUTE } from '@iot/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../src/app.js';
-import { createDb, DB_CONNECT_TIMEOUT_MS, type DbHandle } from '../src/db/client.js';
+import {
+  createDb,
+  DB_CONNECT_TIMEOUT_MS,
+  DB_QUERY_DEADLINE_MS,
+  DB_STATEMENT_TIMEOUT_MS,
+  type DbHandle,
+} from '../src/db/client.js';
 import { HEALTH_DB_ABANDON_TIMEOUTS, HEALTH_DB_TIMEOUT_MS } from '../src/health.js';
 
 /**
@@ -84,5 +90,15 @@ describe('a database that accepts no connections', () => {
 
   it('keeps the shipped timeout under the age at which /health abandons a ping', () => {
     expect(DB_CONNECT_TIMEOUT_MS).toBeLessThan(HEALTH_DB_TIMEOUT_MS * HEALTH_DB_ABANDON_TIMEOUTS);
+  });
+
+  it('ships a query deadline over the statement timeout, and refuses one that is not (#468)', async () => {
+    expect(DB_QUERY_DEADLINE_MS).toBeGreaterThan(DB_STATEMENT_TIMEOUT_MS);
+    await expect(
+      createDb({
+        url: 'postgres://game:game@127.0.0.1:1/game_test',
+        queryDeadlineMs: DB_STATEMENT_TIMEOUT_MS,
+      }),
+    ).rejects.toThrow('the query deadline must be over the statement timeout');
   });
 });

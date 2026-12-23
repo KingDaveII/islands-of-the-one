@@ -407,10 +407,15 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   (`pickups.test.ts` takes the shipped one), and the client sends that Take (next point).
 - **The client's Take** (#377; `apps/client/src/game/pickupView.ts`, `render/placedPickups.ts`, `GameScene`). The
   client decides nothing: it reads what is gone, sends the intent and shows the answer.
-  - **Only in a server run.** When a run's scene starts with a server run it asks `GET /api/pickups`. Until that
-    answers, and for the whole run without a server run (signed out, or a run the server did not count: no Kindled
-    whose world the thing stands in, no open run for a Take), nothing of a pickup shows: no thing, no bare cell, no
-    prompt. So no prompt is ever shown that the server would not answer.
+  - **Only in a server run.** In a server run the scene asks `GET /api/pickups` on every room entered, the first
+    included, until it has an answer (`GoneAsk`, #464): a question that fails is asked again once, at once; if that
+    fails too, the next room entered asks afresh; nothing is asked on a timer, and one question is on its way at a
+    time. Until an answer is in, and for the whole run without a server run (signed out, or a run the server did not
+    count: no Kindled whose world the thing stands in, no open run for a Take), nothing of a pickup shows: no thing,
+    no bare cell, no prompt. So no prompt is ever shown that the server would not answer.
+  - **A prompt only where a press does something** (#464): the scene has one handler per interactable type
+    (`presses`; the Take for `pickup`, none for the other six yet), and a thing whose type has none never prompts
+    (`promptable`).
   - **Standing** (not in `gone`): the sheet `prop-<definition id>` (`pickupSheetName`), its origin on the centre of
     the placement's cell, `idle` on the client clock, y-sorted with the bodies like a chest, with the prop rule's
     shadow (readability.md §2f). Within the prompt's reach in Calm, while the server's run is open (not after its log
@@ -419,8 +424,9 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
   - **The press** is the sim's `interact` event (Calm only, part of the input log like any press; the sim does
     nothing with it): the client sends `POST /api/pickups/take` for the prompted pickup. One Take of a definition is
     on its way at a time.
-  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; `Palette.spark`
-    with the drop shadow, leaving by `blinkOut`, like a chest's) rises from the cell; when the answer says `gone`,
+  - **Granted:** the float `+<quantity> <ITEM NAME>` (the item's `name` of `items.json` in capitals; dark ink,
+    `worldWord()`, no colour and no drop shadow, 900 ms, leaving by `blinkOut`: `readability.md` §2f point 7, #475)
+    rises from the cell; when the answer says `gone`,
     the thing is its bare cell from that frame.
   - **Bare** (in `gone`, from `GET /api/pickups` or a Take's answer): `prop-<definition id>-bare` on the same point,
     in the floor (`DEPTH.bareCell`: under the decals, the shadows and every body), no shadow, no prompt, no tooltip.
@@ -432,6 +438,12 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
     quietly. Anything else (the rate limit, no answer, a session that ended): it stands and can be pressed again.
   - `window.__iot.placed()` says what is drawn (the look, the sheet, the frame, the shadow), the prompt's word and
     the tip's text; `tools/screenshots-377.mjs` plays it in the shipped room (`docs/screenshots/377/`).
+  - **In the smoke** (`tools/e2e-smoke.mjs`, #464): a signed-in run kept to the Shell's room, on a seed of its own.
+    The autopilot clears the room, a scripted input in the run's record walks to the Shell, the `TAKE` prompt and
+    the tooltip show, one press takes it; the bare cell and the float show, the pack holds the item,
+    `GET /api/pickups` lists it, the run replays to its hash in the browser and on the server, and a second run
+    shows the bare cell with no prompt. The refusals (a full pack, a spent claim) answer 4xx, which the smoke
+    treats as a failure, so they stay with the unit tests and `screenshots-377.mjs`.
 - **Not yet:** the carrier's
   slow-down and halved i-frames, and the Shell sinking into the haze-bank when the carrier dies (Game design,
   "Carrying a Glowing Shell out whole"): a Take grants into the pack at once, so today a death after it costs
