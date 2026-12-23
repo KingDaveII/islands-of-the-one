@@ -12,7 +12,7 @@ import { eq } from 'drizzle-orm';
 import type { LightMyRequestResponse } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../src/app.js';
-import { accounts, kindled, pickupClaims, pickupPools } from '../src/db/schema.js';
+import { accounts, kindled, pickupClaims, pickupPoolClaims, pickupPools } from '../src/db/schema.js';
 import { createInventory, type Inventory } from '../src/inventory/index.js';
 import { pickupPoolRef, pickupRef } from '../src/pickups/pickups.js';
 import { openTestPostgres, type TestPostgres } from './postgres.js';
@@ -25,7 +25,8 @@ import { openTestPostgres, type TestPostgres } from './postgres.js';
  * time"), and one Kindled's presses exactly one (the Kindled's lock). Needs TEST_DATABASE_URL like
  * inventory.postgres.test.ts (CI provides one).
  *
- * Today's rule is held as it is: a counted pickup keeps no claim per Kindled (#455 is another task).
+ * A counted pickup also keeps one share per Kindled (#455, `pickup_pool_claims`): one Kindled's presses at once take
+ * one, and every winner of a race holds exactly one share.
  */
 const url = process.env.TEST_DATABASE_URL;
 
@@ -46,11 +47,15 @@ const FIXTURE = {
     { id: 'found-ration', type: 'pickup', tooltip: tooltip('Somebody left it.'), itemId: 'ration', claim: 'one-per-player' },
     { id: 'lone-sliver', type: 'pickup', tooltip: tooltip('One, and only one.'), itemId: 'wild-sliver', quantity: 2, claim: 'first-come' },
     { id: 'stone-heap', type: 'pickup', tooltip: tooltip('A heap of black stone.'), itemId: 'black-stone', quantity: 3, claim: 'shared-pool', pool: POOL },
+    { id: 'deep-heap', type: 'pickup', tooltip: tooltip('A deeper heap.'), itemId: 'black-stone', quantity: 3, claim: 'shared-pool', pool: POOL },
+    { id: 'far-sliver', type: 'pickup', tooltip: tooltip('One more, and only one.'), itemId: 'wild-sliver', quantity: 2, claim: 'first-come' },
   ],
   placements: [
     { template: 'Shell Gallery', id: 'found-ration', col: 16, row: 6 },
     { template: 'Shell Gallery', id: 'lone-sliver', col: 12, row: 6 },
     { template: 'Shell Gallery', id: 'stone-heap', col: 20, row: 6 },
+    { template: 'Shell Gallery', id: 'deep-heap', col: 22, row: 6 },
+    { template: 'Shell Gallery', id: 'far-sliver', col: 16, row: 10 },
   ],
 };
 
@@ -120,6 +125,7 @@ describe.runIf(url)('racing Takes on Postgres', () => {
   const take = (cookie: string, pickupId: string) => post(ApiRoute.PickupTake, cookie, { pickupId });
   const poolOf = async (pickupId: string): Promise<number> =>
     (await db.handle.db.select().from(pickupPools).where(eq(pickupPools.pickupId, pickupId)))[0]?.taken ?? 0;
+  const sharesIn = (pickupId: string) => db.handle.db.select().from(pickupPoolClaims).where(eq(pickupPoolClaims.pickupId, pickupId));
   const pickupRefs = async (kindledId: string): Promise<(string | null)[]> =>
     (await inv.ledger(kindledId)).filter((e) => e.reason === InventoryReason.Pickup).map((e) => e.ref);
   /** How many answered 200, and that every other answer is the 409 of a spent claim: no press fails any other way. */
@@ -139,14 +145,17 @@ describe.runIf(url)('racing Takes on Postgres', () => {
     expect(await poolOf('lone-sliver')).toBe(1);
     const refs = (await Promise.all(racers.map((r) => pickupRefs(r.kindledId)))).flat();
     expect(refs).toEqual([pickupPoolRef('lone-sliver', CURRENT_TELLING, 1)]);
+    // The one share is the winner's.
+    const winner = racers[answers.findIndex((res) => res.statusCode === 200)];
+    expect(await sharesIn('lone-sliver')).toMatchObject([{ kindledId: winner?.kindledId, world: CURRENT_TELLING }]);
   });
 
   it('shared-pool: exactly the pool is given, each take under its own number, and the counter stops there', async () => {
     const racers = await players(RACERS);
     const answers = await Promise.all(racers.map((r) => take(r.cookie, 'stone-heap')));
     expect(granted(answers)).toBe(POOL);
-    // Exactly one of the winners was told it took the last one.
-    expect(answers.filter((res) => res.statusCode === 200 && res.json<{ gone: boolean }>().gone)).toHaveLength(1);
+    // Every winner is told it has left their world: a share is one take (#455).
+    expect(answers.filter((res) => res.statusCode === 200 && res.json<{ gone: boolean }>().gone)).toHaveLength(POOL);
     expect(await poolOf('stone-heap')).toBe(POOL);
     const refs = (await Promise.all(racers.map((r) => pickupRefs(r.kindledId)))).flat();
     expect([...refs].sort()).toEqual(Array.from({ length: POOL }, (_, i) => pickupPoolRef('stone-heap', CURRENT_TELLING, i + 1)));
@@ -154,6 +163,47 @@ describe.runIf(url)('racing Takes on Postgres', () => {
     const holding = await Promise.all(racers.map(async (r) => (await inv.view(r.kindledId)).pack.find((e) => e.itemId === 'black-stone')?.quantity ?? 0));
     expect(holding.filter((q) => q === 3)).toHaveLength(POOL);
     expect(holding.filter((q) => q === 0)).toHaveLength(RACERS - POOL);
+    // One share per winner, and none for the rest.
+    const winners = racers.filter((_, i) => answers[i]?.statusCode === 200).map((r) => r.kindledId);
+    expect((await sharesIn('stone-heap')).map((c) => c.kindledId).sort()).toEqual([...winners].sort());
+  });
+
+  it("a pool of 3: one Kindled's presses at once take one share, and leave the rest (#455)", async () => {
+    const { cookie, kindledId } = await player();
+    const answers = await Promise.all(Array.from({ length: RACERS }, () => take(cookie, 'deep-heap')));
+    expect(granted(answers)).toBe(1);
+    expect(await poolOf('deep-heap')).toBe(1);
+    expect(await pickupRefs(kindledId)).toEqual([pickupPoolRef('deep-heap', CURRENT_TELLING, 1)]);
+    expect(await sharesIn('deep-heap')).toMatchObject([{ kindledId }]);
+    expect((await inv.view(kindledId)).pack.find((e) => e.itemId === 'black-stone')?.quantity).toBe(3);
+  });
+
+  it('a pool of 3: four Kindled each pressing twice at once give exactly the pool, each Kindled at most once (#455)', async () => {
+    // deep-heap has given one take above: two are left for these four.
+    const racers = await players(RACERS / 2);
+    const presses = [...racers, ...racers];
+    const answers = await Promise.all(presses.map((r) => take(r.cookie, 'deep-heap')));
+    expect(granted(answers)).toBe(POOL - 1);
+    expect(await poolOf('deep-heap')).toBe(POOL);
+    const shares = await sharesIn('deep-heap');
+    expect(shares).toHaveLength(POOL);
+    expect(new Set(shares.map((c) => c.kindledId)).size).toBe(POOL);
+    const holding = await Promise.all(racers.map(async (r) => (await inv.view(r.kindledId)).pack.find((e) => e.itemId === 'black-stone')?.quantity ?? 0));
+    expect(holding.filter((q) => q === 3)).toHaveLength(POOL - 1);
+    expect(holding.filter((q) => q === 0)).toHaveLength(racers.length - (POOL - 1));
+    const refs = (await Promise.all(racers.map((r) => pickupRefs(r.kindledId)))).flat();
+    expect([...refs].sort()).toEqual([2, 3].map((n) => pickupPoolRef('deep-heap', CURRENT_TELLING, n)));
+  });
+
+  it("first-come: one Kindled's presses at once, racing another's, give it to exactly one, once (#455)", async () => {
+    const racers = await players(2);
+    const presses = Array.from({ length: RACERS }, (_, i) => racers[i % 2]).filter((r) => r !== undefined);
+    const answers = await Promise.all(presses.map((r) => take(r.cookie, 'far-sliver')));
+    expect(granted(answers)).toBe(1);
+    expect(await poolOf('far-sliver')).toBe(1);
+    expect(await sharesIn('far-sliver')).toHaveLength(1);
+    const refs = (await Promise.all(racers.map((r) => pickupRefs(r.kindledId)))).flat();
+    expect(refs).toEqual([pickupPoolRef('far-sliver', CURRENT_TELLING, 1)]);
   });
 
   it("one-per-player: one Kindled's presses at once give one item and one claim", async () => {

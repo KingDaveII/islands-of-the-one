@@ -40,6 +40,14 @@
  * slots are filled from the Rations that run left in the pack), so the two
  * move together (#483). The Take run's first `GET /api/pickups` is made to
  * fail, so the Shell shows only because the client asks again (#483).
+ * Last, after every hash is read, a session's end in the real Phaser (#506,
+ * #517): the holding is open, the session is ended behind the page (a plain
+ * `POST /api/logout`, as a log-out in another tab), the holding asks, and
+ * the sign-in form must be up alone (`__iot.scenesUp()`, the test the client
+ * stops scenes by), with the server's line and empty fields, and still alone
+ * some frames later, though the holding had just queued the start screen
+ * with Phaser (the game loop sleeps around the `401` so the order is fixed).
+ * The `401`s it causes on purpose are expected (below).
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -300,6 +308,15 @@ async function main() {
    * browser's own console line for it are expected, once each; any other failed request is still a problem.
    */
   const forced = { request: null, consoleLines: 0 };
+  /**
+   * The session-end step (the last one) ends the session on purpose: from then on `on` is true and a `401` to one of
+   * `paths` (the holding's two requests) and the browser's console line for it are expected and counted; a `401`
+   * anywhere else, or any other status, is still a problem. The list also lets through the one request of the start
+   * screen the holding had queued: its `create` runs for the one step after the loop wakes, before it is stopped,
+   * and asks `GET /api/holding` (`StartScene.create`). A new request there to another path would fail the step.
+   */
+  const ended = { on: false, paths: ['/api/holding', '/api/inventory'], refused: [] };
+  const endedSession = (url) => ended.on && own(url) && ended.paths.includes(pathOf(url));
   page.on('console', (m) => {
     if (m.type() !== 'error') return;
     const text = m.text();
@@ -308,6 +325,7 @@ async function main() {
       forced.consoleLines--;
       return;
     }
+    if (endedSession(m.location().url) && text.startsWith('Failed to load resource') && text.includes('401')) return;
     note(`console.error: ${redact(text)}`);
   });
   page.on('requestfailed', (r) => {
@@ -316,7 +334,8 @@ async function main() {
       note(`request failed: ${r.method()} ${pathOf(r.url())} (${r.failure()?.errorText ?? '?'})`);
   });
   page.on('response', (r) => {
-    if (own(r.url()) && r.status() >= 400)
+    if (r.status() === 401 && endedSession(r.url())) ended.refused.push(pathOf(r.url()));
+    else if (own(r.url()) && r.status() >= 400)
       note(`HTTP ${r.status()}: ${r.request().method()} ${pathOf(r.url())}`);
   });
 
@@ -987,6 +1006,68 @@ async function main() {
   }, takeSettle.hash);
   log('take: a second visit shows the bare cell, no prompt');
   check('the second visit');
+
+  // A session that ends under the open page, in the real Phaser (#506, #517). Every hash above is read already, and
+  // nothing here starts a run. The holding is opened and has its first answer; the session is ended behind the
+  // client's back; the holding's own refresh (what its heartbeat calls) is the next request, answered `401`.
+  // The hardest moment for it (#517): the holding has just asked Phaser for another screen (`this.scene.start`, as
+  // its Esc does), which Phaser queues until the next frame, and the `401` lands before that frame. The game loop is
+  // put to sleep around it so that this order is the same on every run; the queued start plays when it wakes, and
+  // must not come up beside the form.
+  await page.evaluate(() => window.__iot.game.scene.start('holding'));
+  // Both requests of the holding's first refresh are answered before the session ends (the holding's answer and
+  // the inventory's): one still on its way at the log-out would be answered `401` and the client would leave on its
+  // own, before the start screen is queued.
+  await until(
+    'the holding and its inventory before the session ends',
+    () => window.__iot.game.scene.isActive('holding') && window.__iot.holding()?.response != null && window.__iot.holdingScene()?.inventory != null,
+  );
+  await frames(2);
+  const before = await page.evaluate(() => window.__iot.scenesUp());
+  if (!before.includes('holding') || before.includes('account')) throw new Error(`before the session ends the scenes up are ${before.join()}`);
+  check('the holding before the session ends');
+  // The loop sleeps before the log-out, so no timer of the holding (its heartbeat, `heartbeatMs`, a Phaser timer)
+  // asks between the log-out and the refresh below, and the `401`s are expected from before the log-out is sent.
+  // What is assumed: no heartbeat is on its way at this moment; the holding opened a moment ago and the next one is
+  // `heartbeatMs` (30 s) after that, far more than the step takes up to here.
+  await page.evaluate(() => window.__iot.game.loop.sleep());
+  ended.on = true;
+  const out = await context.request.post(`${BASE}/api/logout`, { data: {}, headers: { origin: BASE, ...PROTOCOL } });
+  if (out.status() !== 204) throw new Error(`the log-out behind the page: HTTP ${out.status()}`);
+  if (ended.refused.length !== 0) throw new Error(`a request was answered 401 before the holding asked: ${ended.refused.join()}`);
+  await page.evaluate(() => {
+    const holding = window.__iot.holdingScene();
+    holding.scene.start('start');
+    holding.refresh();
+  });
+  /** The scenes up but the portrait notice, and what the form shows. */
+  const formNow = () => {
+    const account = window.__iot.game.scene.getScene('account');
+    return {
+      up: window.__iot.scenesUp().filter((key) => key !== 'portrait'),
+      active: window.__iot.game.scene.isActive('account'),
+      notice: account.notice,
+      shown: account.error?.text ?? null,
+      inputs: [...document.querySelectorAll('form input')].map((i) => i.value),
+    };
+  };
+  await until('the sign-in form after the session ended', () => window.__iot.game.scene.isActive('account'));
+  const LINE = 'Not signed in.';
+  const alone = (form, when) => {
+    if (form.up.join() !== 'account' || !form.active) throw new Error(`${when}: not the sign-in form alone: ${form.up.join()}`);
+    if (form.notice !== LINE || form.shown !== LINE) throw new Error(`${when}: the form reads "${form.shown}" (its notice "${form.notice}"), not "${LINE}"`);
+    if (form.inputs.length !== 2 || form.inputs.some((v) => v !== '')) throw new Error(`${when}: the form's inputs are ${JSON.stringify(form.inputs)}`);
+  };
+  alone(await page.evaluate(formNow), 'as the form opens');
+  // Still alone some frames on: the start screen the holding had queued did not come up beside it.
+  await page.evaluate(() => window.__iot.game.loop.wake());
+  await frames(10);
+  alone(await page.evaluate(formNow), '10 frames later');
+  if (ended.refused.length === 0) throw new Error('the session ended, but no request of the holding was answered 401');
+  const me = await context.request.get(`${BASE}/api/me`, { headers: PROTOCOL });
+  if (me.status() !== 401) throw new Error(`after the session ended the server answers /api/me with ${me.status()}`);
+  log(`session end: 401 to ${[...new Set(ended.refused)].sort().join(' and ')}; the sign-in form alone, "${LINE}", fields empty`);
+  check('the session end');
 }
 
 let failed = false;

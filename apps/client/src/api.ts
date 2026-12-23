@@ -1,4 +1,5 @@
 import {
+  ApiErrorCode,
   ApiRoute,
   HEALTH_ROUTE,
   isApiErrorBody,
@@ -13,7 +14,6 @@ import {
   isRunStartResponse,
   PROTOCOL_HEADER,
   PROTOCOL_VERSION,
-  type ApiErrorCode,
   type AwaySeenRequest,
   type CreateKindledRequest,
   type CredentialsRequest,
@@ -144,57 +144,83 @@ export interface Api {
 }
 
 export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)): Api {
+  /**
+   * Every request but the account's own (log in, register, log out) and /health: a `not-signed-in` answer to it
+   * ends the session on the client (`watched`).
+   */
+  const ask = <T>(
+    route: string,
+    method: 'GET' | 'POST',
+    body: unknown,
+    guard: ((value: unknown) => value is T) | null,
+  ): Promise<ApiResult<T>> => watched(() => request(fetchFn, route, method, body, guard));
   return {
-    me: () => request(fetchFn, ApiRoute.Me, 'GET', undefined, isMeResponse),
+    me: () => ask(ApiRoute.Me, 'GET', undefined, isMeResponse),
     register: (body) => request(fetchFn, ApiRoute.Register, 'POST', body, isMeResponse),
     login: (body) => request(fetchFn, ApiRoute.Login, 'POST', body, isMeResponse),
-    logout: () => request<undefined>(fetchFn, ApiRoute.Logout, 'POST', {}, null),
+    logout: () => {
+      // The log-out counts from the moment it is sent, not from its answer: nobody is signed in any more, so a
+      // request still on its way that is answered `not-signed-in` first is no news (`watched`), and the form opens
+      // with no line. Whatever the server answers, the screen that asked goes to the form.
+      accountStore.current = null;
+      return request<undefined>(fetchFn, ApiRoute.Logout, 'POST', {}, null);
+    },
     createKindled: async (body) => {
-      const res = await request(fetchFn, ApiRoute.Kindled, 'POST', body, isKindledResponse);
+      const res = await ask(ApiRoute.Kindled, 'POST', body, isKindledResponse);
       return res.ok ? { ok: true, value: res.value.kindled } : res;
     },
-    inventory: () => request(fetchFn, ApiRoute.Inventory, 'GET', undefined, isInventoryResponse),
-    move: (body) => request(fetchFn, ApiRoute.InventoryMove, 'POST', body, isInventoryResponse),
+    inventory: () => ask(ApiRoute.Inventory, 'GET', undefined, isInventoryResponse),
+    move: (body) => ask(ApiRoute.InventoryMove, 'POST', body, isInventoryResponse),
     health: () => request(fetchFn, HEALTH_ROUTE, 'GET', undefined, isHealthResponse),
-    holding: () => request(fetchFn, ApiRoute.Holding, 'GET', undefined, isHoldingResponse),
-    holdingWork: (body) => request(fetchFn, ApiRoute.HoldingWork, 'POST', body, isHoldingResponse),
-    holdingStop: () => request(fetchFn, ApiRoute.HoldingStop, 'POST', {}, isHoldingResponse),
-    holdingTake: (body) => request(fetchFn, ApiRoute.HoldingTake, 'POST', body, isHoldingResponse),
-    awaySeen: (body) => request<undefined>(fetchFn, ApiRoute.HoldingAwaySeen, 'POST', body, null),
-    writName: (body) => request(fetchFn, ApiRoute.WritName, 'POST', body, isHoldingResponse),
-    writFeed: (body) => request(fetchFn, ApiRoute.WritFeed, 'POST', body, isHoldingResponse),
-    keshSliver: () => request(fetchFn, ApiRoute.KeshSliver, 'POST', {}, isHoldingResponse),
-    keshWord: () => request(fetchFn, ApiRoute.KeshWord, 'POST', {}, isHoldingResponse),
-    keshSeeds: () => request(fetchFn, ApiRoute.KeshSeeds, 'POST', {}, isHoldingResponse),
-    plotsName: (body) => request(fetchFn, ApiRoute.PlotsName, 'POST', body, isHoldingResponse),
-    plotsSow: (body) => request(fetchFn, ApiRoute.PlotsSow, 'POST', body, isHoldingResponse),
-    plotsBuild: (body) => request(fetchFn, ApiRoute.PlotsBuild, 'POST', body, isHoldingResponse),
-    plotsMove: (body) => request(fetchFn, ApiRoute.PlotsMove, 'POST', body, isHoldingResponse),
-    plotsTakeDown: (body) => request(fetchFn, ApiRoute.PlotsTakeDown, 'POST', body, isHoldingResponse),
-    rackChoose: (body) => request(fetchFn, ApiRoute.RackChoose, 'POST', body, isHoldingResponse),
-    inventorySlot: (body) => request(fetchFn, ApiRoute.InventorySlot, 'POST', body, isInventoryResponse),
-    runStart: (body) => request(fetchFn, ApiRoute.RunStart, 'POST', body, isRunStartResponse),
-    runEnd: (body) => request(fetchFn, ApiRoute.RunEnd, 'POST', body, isRunEndResponse),
-    pickups: () => request(fetchFn, ApiRoute.Pickups, 'GET', undefined, isPickupsResponse),
-    pickupTake: (body) => request(fetchFn, ApiRoute.PickupTake, 'POST', body, isPickupTakeResponse),
+    holding: () => ask(ApiRoute.Holding, 'GET', undefined, isHoldingResponse),
+    holdingWork: (body) => ask(ApiRoute.HoldingWork, 'POST', body, isHoldingResponse),
+    holdingStop: () => ask(ApiRoute.HoldingStop, 'POST', {}, isHoldingResponse),
+    holdingTake: (body) => ask(ApiRoute.HoldingTake, 'POST', body, isHoldingResponse),
+    awaySeen: (body) => ask<undefined>(ApiRoute.HoldingAwaySeen, 'POST', body, null),
+    writName: (body) => ask(ApiRoute.WritName, 'POST', body, isHoldingResponse),
+    writFeed: (body) => ask(ApiRoute.WritFeed, 'POST', body, isHoldingResponse),
+    keshSliver: () => ask(ApiRoute.KeshSliver, 'POST', {}, isHoldingResponse),
+    keshWord: () => ask(ApiRoute.KeshWord, 'POST', {}, isHoldingResponse),
+    keshSeeds: () => ask(ApiRoute.KeshSeeds, 'POST', {}, isHoldingResponse),
+    plotsName: (body) => ask(ApiRoute.PlotsName, 'POST', body, isHoldingResponse),
+    plotsSow: (body) => ask(ApiRoute.PlotsSow, 'POST', body, isHoldingResponse),
+    plotsBuild: (body) => ask(ApiRoute.PlotsBuild, 'POST', body, isHoldingResponse),
+    plotsMove: (body) => ask(ApiRoute.PlotsMove, 'POST', body, isHoldingResponse),
+    plotsTakeDown: (body) => ask(ApiRoute.PlotsTakeDown, 'POST', body, isHoldingResponse),
+    rackChoose: (body) => ask(ApiRoute.RackChoose, 'POST', body, isHoldingResponse),
+    inventorySlot: (body) => ask(ApiRoute.InventorySlot, 'POST', body, isInventoryResponse),
+    runStart: (body) => ask(ApiRoute.RunStart, 'POST', body, isRunStartResponse),
+    runEnd: (body) => ask(ApiRoute.RunEnd, 'POST', body, isRunEndResponse),
+    pickups: () => ask(ApiRoute.Pickups, 'GET', undefined, isPickupsResponse),
+    pickupTake: (body) => ask(ApiRoute.PickupTake, 'POST', body, isPickupTakeResponse),
   };
 }
 
 export const api = createApi();
+
+/** The sign-in the client is in: a count that moves whenever who is signed in is set, so a request knows its own. */
+let signIn = 0;
+let signedIn: MeResponse | null = null;
 
 /**
  * Who is signed in, kept between scenes (null until /api/me answers, or after logging out), and `notice`: the one
  * line the account screen shows when it next opens (why the player is back on it), taken once.
  */
 export const accountStore = {
-  current: null as MeResponse | null,
+  get current(): MeResponse | null {
+    return signedIn;
+  },
+  set current(me: MeResponse | null) {
+    signedIn = me;
+    signIn += 1;
+  },
   notice: null as string | null,
 };
 
 /**
  * The server said the session is gone while the page stayed open (#488): nobody is signed in any more, and the
- * account screen says so with the server's line when it opens next. The caller then goes to the account screen, as
- * LOG OUT does. Nothing is sent: there is no session left to end.
+ * account screen says so with the server's line when it opens next. Nothing is sent: there is no session left to
+ * end. `watched` is its one caller in the game.
  */
 export function sessionEnded(line: string): void {
   accountStore.current = null;
@@ -206,4 +232,36 @@ export function takeAccountNotice(): string | null {
   const line = accountStore.notice;
   accountStore.notice = null;
   return line;
+}
+
+let leave: (() => void) | null = null;
+
+/**
+ * What takes the player to the account screen when the session has ended (main.ts: it stops the scenes that run and
+ * starts the account scene). Called once per ended session, after the account was forgotten, and before the request
+ * that found out resolves for its caller.
+ */
+export function onSessionEnded(go: (() => void) | null): void {
+  leave = go;
+}
+
+/**
+ * The one place a session that ended under the open page is acted on (GAME DESIGN, "A start the server refuses":
+ * one rule for every screen; #488, #506). A request sent while an account was signed in and answered
+ * `not-signed-in` (the code decides, not the words) forgets the account, leaves the server's line for the account
+ * screen and goes there, as LOG OUT would; the screen that asked is stopped before it sees the answer. Not a
+ * request sent with nobody signed in (the page's first `me()`, a signed-out run: that answer is no news), and not
+ * the answer to a request of an earlier sign-in: it arrives after a log-out was sent (`logout` forgets the account
+ * as it leaves, before its own answer), or after the session's end was already acted on, perhaps with the player
+ * signed in again, and says nothing about the sign-in there is now.
+ */
+function watched<T>(send: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  const sent = signedIn === null ? null : signIn;
+  return send().then((res) => {
+    if (!res.ok && res.error === ApiErrorCode.NotSignedIn && sent !== null && sent === signIn) {
+      sessionEnded(res.message);
+      leave?.();
+    }
+    return res;
+  });
 }

@@ -39,6 +39,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { cameraRest } from './lib/iot-page.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 
 const OUT = shotsDir(process.argv[2], import.meta.url);
@@ -137,28 +138,9 @@ async function enlarged(bench, png) {
   return Buffer.from(data, 'base64');
 }
 
-/**
- * Wait until the camera rests: it goes on easing toward the Kindled while the run is held, and a place read while it
- * moves is not where the next frame draws it.
- */
-const settled = () =>
-  page.waitForFunction(
-    () => {
-      const now = window.__iot.scene().scroll;
-      const was = window.__scroll ?? { x: NaN, y: NaN, n: 0 };
-      window.__scroll = {
-        x: now.x,
-        y: now.y,
-        n: now.x === was.x && now.y === was.y ? was.n + 1 : 0,
-      };
-      return window.__scroll.n >= 30;
-    },
-    null,
-    { polling: 'raf', timeout: WAIT_MS },
-  );
-
 async function shots(shot) {
-  await settled();
+  // The camera rests first: it eases on under a held run (tools/lib/iot-page.mjs).
+  await cameraRest(page, WAIT_MS);
   const all = await spawning(shot.kind, shot.quarters);
   // The sheet frame under the diamond, as `huskPose` picks it: four frames over the spawn.
   const frameOf = (e) => Math.min(3, Math.floor((Math.max(0, e.t) * 4) / Math.max(1, e.spawn)));

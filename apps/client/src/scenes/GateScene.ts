@@ -47,6 +47,9 @@ export class GateScene extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(Palette.hollow);
     menuCamera(this);
     this.pad = padEdgeState();
+    // A gate stopped while it asked (the session ended under it, #506) opens again asking nothing.
+    this.asking = false;
+    this.failed = false;
     place(label(this, 0, 0, 'ISLANDS OF THE ONE', Palette.uiInk, 24), UI_W / 2, 10, 0.5);
     this.status = body(this, 0, 0, '...', Palette.uiInkMuted, UI_W - 80);
     this.hint = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInkMuted });
@@ -70,11 +73,15 @@ export class GateScene extends Phaser.Scene {
     this.failed = false;
     this.show('...');
     void api.me().then((res) => {
+      // Asked again with an account still known (the creation screen's `kindled-exists`) and answered
+      // `not-signed-in`: the API client has gone to the sign-in form with the line (`watched` in api.ts, #506).
       this.asking = false;
+      if (!this.scene.isActive()) return;
       if (res.ok) {
         accountStore.current = res.value;
         this.scene.start(sceneFor(res.value));
       } else if (res.error === 'not-signed-in') {
+        // The ordinary signed-out start of a page: the form, with no line.
         accountStore.current = null;
         this.scene.start('account');
       } else {

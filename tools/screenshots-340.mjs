@@ -12,6 +12,10 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-340.mjs [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-340` (git-ignored; tools/lib/shots-dir.mjs), never to
+ * `docs/screenshots/340`: the shots there are the task's record, and a plain rerun must not overwrite them (#503). To
+ * replace the record on purpose, name that folder.
  */
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -24,12 +28,16 @@ const BASE = process.argv[3] ?? 'http://localhost:5173';
 
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: chromePath() });
-const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2 });
+const context = await browser.newContext({
+  viewport: { width: 1280, height: 720 },
+  deviceScaleFactor: 2,
+});
 const page = await context.newPage();
 page.on('pageerror', (e) => console.error('page error:', e.message));
 
 /** Two drawn frames: what the page shows is drawn from the state as it is now. */
-const frames = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+const frames = () =>
+  page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
 
 /** The marks drawn this frame, and each Husk's sprite as drawn (its origin and top row, world px) and its page box. */
 const read = () =>
@@ -40,7 +48,10 @@ const read = () =>
     const css = r.width / canvas.width;
     // World px to the page, as the scene projects it (GameScene.toUi: the world view's place and zoom, its scroll).
     const fit = scene.worldFit;
-    const toPage = (x, y) => ({ x: r.left + (fit.x + (x - scene.scroll.x) * fit.zW) * css, y: r.top + (fit.y + (y - scene.scroll.y) * fit.zW) * css });
+    const toPage = (x, y) => ({
+      x: r.left + (fit.x + (x - scene.scroll.x) * fit.zW) * css,
+      y: r.top + (fit.y + (y - scene.scroll.y) * fit.zW) * css,
+    });
     return {
       marks: scene.world.standDownMarks,
       poses: window.__iot.huskPoses(),
@@ -70,7 +81,9 @@ try {
   await page.goto(BASE);
   await page.waitForFunction(() => Boolean(window.__iot), null, { timeout: 30000 });
   await page.evaluate(() => window.__iot.startRun(7));
-  await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, { timeout: 15000 });
+  await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, {
+    timeout: 15000,
+  });
   await page.evaluate(() => window.__iot.setInputSource(() => 0));
   // Two Husks awake: every enemy stands down from that tick on.
   await page.waitForFunction(
@@ -105,13 +118,20 @@ try {
     if (h.lift === null) throw new Error("the Husk sheet's pixels could not be read");
     // §2d: on the sprite's centre line, the mark's bottom row 3 world px above the top opaque row.
     if (mark.x !== h.x || mark.y !== h.feetY - h.lift - 3)
-      throw new Error(`Husk ${h.id}: mark at (${mark.x}, ${mark.y}), sprite at x ${h.x}, top row ${h.feetY - h.lift}`);
+      throw new Error(
+        `Husk ${h.id}: mark at (${mark.x}, ${mark.y}), sprite at x ${h.x}, top row ${h.feetY - h.lift}`,
+      );
   }
-  if (before.poses.some((p) => p.anim === 'telegraph')) throw new Error('a non-hostile Husk shows the telegraph');
-  console.log(`  ${before.marks.length} marks over ${before.husks.length} non-hostile Husks, each 3 px over its sprite's top row`);
+  if (before.poses.some((p) => p.anim === 'telegraph'))
+    throw new Error('a non-hostile Husk shows the telegraph');
+  console.log(
+    `  ${before.marks.length} marks over ${before.husks.length} non-hostile Husks, each 3 px over its sprite's top row`,
+  );
   // The Husk nearest the middle of the page is hurt, so a hostile one would show its poise bar.
   // (one with room for the crop round it, if any is).
-  const far = (h) => Math.hypot(h.at.x - 640, h.at.y - 360) + (h.at.x < 100 || h.at.x > 1180 || h.at.y < 110 || h.at.y > 640 ? 10000 : 0);
+  const far = (h) =>
+    Math.hypot(h.at.x - 640, h.at.y - 360) +
+    (h.at.x < 100 || h.at.x > 1180 || h.at.y < 110 || h.at.y > 640 ? 10000 : 0);
   const hurt = [...before.husks].sort((a, b) => far(a) - far(b))[0];
   await page.evaluate((id) => {
     const h = window.__iot.scene().session.state.enemies.find((e) => e.id === id);
@@ -126,8 +146,10 @@ try {
     return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   }, hurt.id);
   const after = await read();
-  if (after.marks.some((m) => m.id === hurt.id)) throw new Error('the mark outlived the flip to hostile');
-  if (after.marks.length !== before.marks.length - 1) throw new Error('another mark changed with the flip');
+  if (after.marks.some((m) => m.id === hurt.id))
+    throw new Error('the mark outlived the flip to hostile');
+  if (after.marks.length !== before.marks.length - 1)
+    throw new Error('another mark changed with the flip');
   console.log('  hostile again: its mark gone in the next drawn frame, the others unchanged');
   await shots('hostile-again', hurt.at);
 } finally {

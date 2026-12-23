@@ -79,23 +79,125 @@ export function bodyCentre(anchor: Point): Point {
   return { x: anchor.x, y: anchor.y - worldPx(PLAYER_FEET) };
 }
 
+/**
+ * The line the pool of links covers from the start, world px: twice the Haul's reach at today's tuning
+ * (`haul.rangePx` 112 sim px is 224 world px; a hooked Husk's centre lies a body further), and what M1's 16 links
+ * covered. Not a bound on the line: the renderer makes more links when a line needs them (`LinkPool`, #517), so a
+ * longer reach set in the F2 panel is drawn to the hook.
+ */
+export const CHAIN_POOL_PX = 448;
+
+/**
+ * The longest line the renderer makes links for, world px: far past any room (a room is under 1000 world px
+ * corner to corner). It only keeps a line of no real length (a NaN or an endless end point) from making images
+ * without end; drawing only.
+ */
+export const CHAIN_MAX_PX = 4096;
+
+/**
+ * A pool that grows when asked for more than it holds (the Haul's links): `start` things made at once, another
+ * made by `make` whenever a frame needs one more than there are, never more than `limit`; `reset()` starts a frame
+ * (every thing is free again, none is thrown away). `made` hears of each thing made after the first `start`: the
+ * renderer puts it on its layer.
+ */
+export class LinkPool<T> {
+  readonly all: T[] = [];
+  private used = 0;
+  /** What to do with a thing made after the start (null: nothing). */
+  made: ((thing: T) => void) | null = null;
+
+  constructor(
+    private readonly make: () => T,
+    start: number,
+    private readonly limit: number,
+  ) {
+    for (let i = 0; i < Math.min(start, limit); i++) this.all.push(make());
+  }
+
+  /** A new frame: every thing is free again. */
+  reset(): void {
+    this.used = 0;
+  }
+
+  /** How many more things this frame can still have. */
+  get left(): number {
+    return this.limit - this.used;
+  }
+
+  /** The next free thing, made now if every one is in use; null at the limit. */
+  next(): T | null {
+    if (this.used >= this.limit) return null;
+    let thing = this.all[this.used];
+    if (thing === undefined) {
+      thing = this.make();
+      this.all.push(thing);
+      this.made?.(thing);
+    }
+    this.used += 1;
+    return thing;
+  }
+}
+
 /** How hookblade-fx draws (sprites.md "Engine sheets"): world px per sheet px, tinted or in its own colours. */
-export function hookbladeDraw(sheet: HookbladeFxSheet): { scale: number; tinted: boolean; spacing: number; clear: number } {
+export function hookbladeDraw(sheet: HookbladeFxSheet): {
+  scale: number;
+  tinted: boolean;
+  spacing: number;
+  clear: number;
+  link: number;
+  cord: boolean;
+  pool: number;
+  limit: number;
+} {
   const { pixelScale, tinted } = engineSheetMeta(sheet);
+  const spacing = sheet.chain.spacing * pixelScale;
+  const cell = sheet.cells.find((c) => c.name === sheet.chain.link);
+  const link = (cell?.w ?? 0) * pixelScale;
+  const cord = link >= spacing;
+  /** A cord's links step by as little as `spacing − √2` on a line off the axes (`chainLinks`): more links per px. */
+  const step = cord ? spacing - Math.SQRT2 : spacing;
   return {
     scale: pixelScale,
     tinted,
     /** World px between links. */
-    spacing: sheet.chain.spacing * pixelScale,
-    /** The last link stays this far (world px) short of the hook: 2 sheet px. */
+    spacing,
+    /** A regular link's centre stays this far (world px) short of the hook: 2 sheet px. */
     clear: 2 * pixelScale,
+    /** A link's length along the line, world px (the `chain.link` cell's width). */
+    link,
+    /** The links are at least as long as their spacing: `chainLinks` lays them as a cord, no centre further than a link's length from the one before. */
+    cord,
+    /**
+     * How many links the renderer starts with: enough for `CHAIN_POOL_PX`, and the one that ends on the hook. A
+     * cord's links step by as little as `spacing − √2` on a line off the axes (`chainLinks`), so it keeps more.
+     */
+    pool: Math.ceil(CHAIN_POOL_PX / step) + 1,
+    /** How many links the renderer ever makes: enough for `CHAIN_MAX_PX`, counted the same way. */
+    limit: Math.ceil(CHAIN_MAX_PX / step) + 1,
   };
 }
 
+/** Float noise in a projection onto the line, world px. */
+const EPS = 1e-9;
+
 /**
- * The chain's links from the hand (hx, hy) to the hook (ex, ey), world px:
- * one every `spacing`, the first half a spacing out from the hand, none in
- * the last `clear` px; each at a whole world px, all at the chain's angle.
+ * The line's links from the hand (hx, hy) to the hook (ex, ey), world px:
+ * one every `spacing`, the first half a spacing out from the hand, none
+ * centred in the last `clear` px; each at a whole world px, all at the
+ * line's angle.
+ *
+ * A sheet whose links are at least as long as its spacing draws a cord (#514).
+ * Measured along the line, no link's centre is further than a link's length
+ * from the one before it, after the rounding to whole px: where plain
+ * rounding would put it further (up to √2 px on a diagonal, a strip of floor
+ * across the cord), the link goes on the furthest whole px that is not, of
+ * those within half a px of the line, and the next link is counted from where
+ * this one landed. So two neighbours meet or overlap along the line, by up to
+ * √2 px (0 on a screen axis from a whole px hand), and a centre is under
+ * 0.75 px off the line, which is the sideways step between neighbours. Where
+ * the last link stops short of the hook one more is laid with its far end on
+ * the hook, over the one before it. A sheet with shorter links (M1's chain)
+ * has gaps by design: plain rounding, no such link.
  */
 export function chainLinks(
   sheet: HookbladeFxSheet,
@@ -110,10 +212,41 @@ export function chainLinks(
   const ux = (ex - hx) / len;
   const uy = (ey - hy) / len;
   const angle = Math.atan2(uy, ux);
-  const { spacing, clear } = hookbladeDraw(sheet);
+  const { spacing, clear, link, cord } = hookbladeDraw(sheet);
   const out: { x: number; y: number; angle: number }[] = [];
-  for (let d = spacing / 2; d < len - clear && out.length < max; d += spacing) {
-    out.push({ x: Math.round(hx + ux * d), y: Math.round(hy + uy * d), angle });
+  /** How far along the line a whole px lies, and how far off it. */
+  const along = (x: number, y: number): number => (x - hx) * ux + (y - hy) * uy;
+  const off = (x: number, y: number): number => Math.abs((x - hx) * uy - (y - hy) * ux);
+  /** A link centred `d` along the line, no further along than `bound`; returns where it landed along the line. */
+  const at = (d: number, bound: number): number => {
+    const px = hx + ux * d;
+    const py = hy + uy * d;
+    let x = Math.round(px);
+    let y = Math.round(py);
+    if (along(x, y) > bound + EPS) {
+      // Of the eight whole px around it: within half a px of the line if any is, then the furthest along.
+      let best: { x: number; y: number; cost: number } | null = null;
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          const a = along(x + dx, y + dy);
+          if (a > bound + EPS) continue;
+          const cost = (off(x + dx, y + dy) > 0.5 + EPS ? 100 : 0) + (bound - a);
+          if (!best || cost < best.cost) best = { x: x + dx, y: y + dy, cost };
+        }
+      }
+      if (best) ({ x, y } = best);
+    }
+    out.push({ x, y, angle });
+    return along(x, y);
+  };
+  if (!cord) {
+    for (let d = spacing / 2; d < len - clear && out.length < max; d += spacing) at(d, Infinity);
+    return out;
   }
+  let last = -Infinity;
+  for (let d = spacing / 2; d < len - clear && out.length < max; d = last + spacing) {
+    last = at(d, out.length > 0 ? last + link : Infinity);
+  }
+  if (len >= link && last + link / 2 < len && out.length < max) at(len - link / 2, out.length > 0 ? last + link : Infinity);
   return out;
 }

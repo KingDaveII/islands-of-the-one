@@ -13,7 +13,7 @@ import {
   rationLine,
   rationLineDrop,
 } from './serverRun.js';
-import { accountStore, createApi, sessionEnded, takeAccountNotice } from '../api.js';
+import { accountStore, createApi, onSessionEnded, takeAccountNotice } from '../api.js';
 import { UI_H, UI_W } from './view.js';
 
 /** The server's line for a start naming an encounter while its picker is off (docs/design/combat.md §9). */
@@ -49,26 +49,31 @@ describe("a run start's answer (#272, #351)", () => {
   });
 
   it('a session that ended under an open page ("Not signed in.") goes to the sign-in form with that line: no run plays, no stale name (#488)', async () => {
-    // The server's real answer to a start whose session is gone, through the client's API.
+    // The server's real answer to a start whose session is gone, through the client's API, with an account signed in.
+    const me: MeResponse = { account: { username: 'tester', createdAt: '2026-01-01T00:00:00.000Z' }, kindled: null };
+    accountStore.current = me;
+    accountStore.notice = null;
+    let toAccount = 0;
+    onSessionEnded(() => {
+      toAccount += 1;
+    });
     const api = createApi(() =>
       Promise.resolve(new Response(JSON.stringify({ error: 'not-signed-in', message: 'Not signed in.' }), { status: 401, headers: { 'content-type': 'application/json' } })),
     );
     const req: RunStartRequest = { seed: 1, weapon: 'hookblade' };
     const answer = beginOutcome(await api.runStart(req), req);
+    onSessionEnded(null);
     expect(answer).toEqual({ refused: 'Not signed in.', rack: false, encounter: false, signIn: true });
     // A refusal (no run plays), and the one that leaves the start screen: the sign-in form, with the server's line.
     expect(isRefusal(answer)).toBe(true);
-    const next = afterStart(answer);
-    expect(next).toEqual({ to: 'account', line: 'Not signed in.' });
+    expect(afterStart(answer)).toEqual({ to: 'account', line: 'Not signed in.' });
     for (const ch of 'Not signed in.') expect(DRAWABLE_CHARS.has(ch), ch).toBe(true);
 
-    // What the start screen then does, as LOG OUT would: nobody is signed in (no name, no LOG OUT to claim a session
-    // that ended), and the account screen takes the line once, so a later opening (LOG OUT itself) shows none.
-    const me: MeResponse = { account: { username: 'tester', createdAt: '2026-01-01T00:00:00.000Z' }, kindled: null };
-    accountStore.current = me;
-    accountStore.notice = null;
-    if (next.to === 'account') sessionEnded(next.line);
+    // The API client has done what LOG OUT would, as for every screen's request (#506): nobody is signed in (no
+    // name, no LOG OUT to claim a session that ended), the client is sent to the account screen, and that screen
+    // takes the line once, so a later opening (LOG OUT itself) shows none.
     expect(accountStore.current).toBeNull();
+    expect(toAccount).toBe(1);
     expect(takeAccountNotice()).toBe('Not signed in.');
     expect(takeAccountNotice()).toBeNull();
   });

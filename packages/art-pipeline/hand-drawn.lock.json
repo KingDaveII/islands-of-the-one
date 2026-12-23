@@ -89,17 +89,18 @@
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
         "art/clean/concepts/choirs.py": "afd593936e095e7efd0c8857ee543a51267881e71ae985b38b2a4d909be1d19e",
-        "art/clean/concepts/husks.py": "4f796f642f0078bf7d00bbdd7d08024b26fa2acac7886a38241ae692c5c10d78",
+        "art/clean/concepts/husks.py": "682c27b8067542e7ecce9bae7dcd9285441cdd1de9ef734bfb9ce753637cf6a0",
         "art/clean/concepts/unwritten.py": "00e9b469153b07bf36511208fc23d1343543276a12d38b74cf7d34651575b950",
         "packages/shared/assets/sprites/husk-nutshell.png": "b302e26a68fd4d8c6072d51fce6ee5a743a32d5e2042504cefc1c82328fa73cf",
         "packages/shared/assets/sprites/husk-peeling.png": "56dcb05f2ba6dc9be9d800e27dbc32507d0d6a3c68e24f3ed98b2ee4f796a6ee"
       },
       "writes": {
-        "docs/design-book/media/husks-cloud-husk.png": "4dbdcc3d5bc452fa649a347def8e9455b90594e3a4dcdc14659498236b2ebbfa",
-        "docs/design-book/media/husks-fire-husk.png": "85b05ee232210fdc0807cbee3ecae446c8efa1cd92cee88c902a6553ba47862f",
-        "docs/design-book/media/husks-glowing-shell.png": "995304f1500130ea8923bf06dc3d7e9101e8e0cf4eb42c6c5edc3bdf8b5a528f",
+        "docs/design-book/media/husks-cloud-husk.png": "3c3bc67e2896fa242c85cce65f587b2d6b7d59d251e1e54b9b925f2d44d7fee5",
+        "docs/design-book/media/husks-fire-husk.png": "d05d9510cba71afc3a9b9b0363b5addd4e02a5ca00c1cc8bd1b958d9e55b5e77",
+        "docs/design-book/media/husks-glowing-shell.png": "891cdb61eff4ec8f28acaa9fc2ff0de6cbd2970e5d36e232f075e7406cf42838",
         "docs/design-book/media/husks-nutshell.png": "aedb49d23a4c855765e4c3cf9c625605e92c2e0e566dfc0720a359cc0ddfa115",
         "docs/design-book/media/husks-peeling.png": "6d366bf8adcebfe8f05c98329b6a1d80a57f8810c69de6df89a54dc2c665f487",
+        "docs/design-book/media/husks-rind-eel.png": "c64a43dae073843fed8c9298bfe41dbff9c5783a2997470ef4bc93d8f374f5ca",
         "docs/design-book/media/husks-storm-husk.png": "751a669a51a709d7f2a5dae690fa781ad3175ac8290fe6e25b4d39d91543b3b6"
       }
     },
@@ -200,12 +201,12 @@
     },
     "art/clean/hookblade-fx/hookblade_fx.py": {
       "reads": {
-        "art/clean/hookblade-fx/hookblade_fx.py": "a3d1a51bd9647110166c49b04c4b8bbab981e3d493b97cae7ecab5141465fb8a",
+        "art/clean/hookblade-fx/hookblade_fx.py": "08edb8896dd9f0baa2060e0dbef06a1f7a51d8db8393e3387c152bb6e69f5e8d",
         "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
       },
       "writes": {
-        "packages/shared/assets/hookblade-fx.json": "73b6b42d30f67e169a4edfd8c34933cda85bf0d3e331b486d8e7949c946b2066",
-        "packages/shared/assets/hookblade-fx.png": "f966f9e8370bdb1b325cedf120cc11899d0c8b4bf8e21e4026199c2916232247"
+        "packages/shared/assets/hookblade-fx.json": "7588c0a67817dcac24eb65e94abf9f42446e2cd753894689a3ccb808cd64179a",
+        "packages/shared/assets/hookblade-fx.png": "f87a00bcf47f6d9a204e8e52f3c456ee1c9d6fb1eb29835b4e2d972037103e50"
       }
     },
     "art/clean/hung-weapons/hung.py": {

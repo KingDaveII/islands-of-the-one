@@ -212,23 +212,69 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   start screen: a session that ended ("Not signed in.", below). Only a start the server never answered
   (`unreachable`) plays on its own, "Not counted: …" on its results screen (`beginOutcome` in `serverRun.ts`,
   [`inventory.md`](inventory.md) → Runs). `afterStart` in `serverRun.ts` is the one place that says where a start's
-  answer sends the player: the run, the start screen with the refusal, or the sign-in form.
+  answer sends the player: the run, the start screen with the refusal, or the sign-in form (the going there is
+  the API client's, for every screen: below).
   - **The line reads once** (GAME DESIGN's ruling; #457): in the muted note under the weapon's name, and nowhere
     else. The ENCOUNTER row shows the choice and never a refusal: a start refused for the encounter it named (a
     `bad-request` to a start that named one, `StartRefusal.encounter`) with the picker still on puts the choice back
     on the default (`afterRefusedStart` in `encounter.ts`; "No such encounter." for a name the server's tuning has
     not, which the row would otherwise read back in bright ink), so the next START RUN is one the server takes. Any
     other refusal leaves the choice as it was.
-  - **A session that ended under the open page** (GAME DESIGN's ruling on #480; #488) is the one refusal that leaves
-    the start screen. The server answers `401` `not-signed-in`, "Not signed in."; no run plays, and the client goes
-    to the sign-in form (the account screen) with that line on it, as LOG OUT would: nobody is signed in any more
-    (`sessionEnded` in `api.ts` empties `accountStore.current`), so no screen shows the account's name or LOG OUT
-    for a session that has ended. The form shows the line where the server's refusals show, in LOG IN mode, until
-    the mode changes or the form is sent; the line is taken once (`takeAccountNotice`), so LOG OUT itself opens the
-    form with none. Nothing is sent to end the session: there is none. The code decides, not the words
-    (`StartRefusal.signIn`). Tested through the client's API in `serverRun.test.ts` and on the server in
-    `runs.test.ts`; `tools/screenshots-488.mjs` checks it in a browser (`docs/screenshots/488/`). Only the start
-    screen's START RUN does this so far: a `401` answered to another screen's request is shown there as before.
+  - **A session that ended under the open page** (GAME DESIGN's rulings on #480 and #500; #488, #506) is the one
+    refusal that leaves the start screen, and it leaves every other screen the same way. The server answers `401`
+    `not-signed-in`, "Not signed in."; no run plays, and the client goes to the sign-in form (the account screen)
+    with that line on it, as LOG OUT would: nobody is signed in any more (`sessionEnded` in `api.ts` empties
+    `accountStore.current`), so no screen shows the account's name or LOG OUT for a session that has ended. The
+    form shows the line where the server's refusals show, in LOG IN mode, until the mode changes or the form is
+    sent; the line is taken once (`takeAccountNotice`), so LOG OUT itself opens the form with none. Nothing is sent
+    to end the session: there is none. The code decides, not the words. After signing in the player is on the
+    start screen, as after any sign-in.
+    - **One place, for every request** (#506): `watched` in `apps/client/src/api.ts`, round every request the
+      client's API makes but the account screen's own (log in, register, log out) and `/health`. Whichever
+      request is first answered `not-signed-in` decides: START RUN, the start screen's read of the rack, the
+      holding's load and its 30 s heartbeat, a station's Work / Stop / Take all, the Writ (its Name, feeding it),
+      Kesh's gifts, a plot (its sentence, sowing, a piece built, moved or taken down), the rack's TAKE, the away
+      card seen, the inventory's load, a move, a slot, the creation screen's CONFIRM, and a run's own requests
+      (its pickups, a Take, its end). A screen the player has not touched does not wait for a press: the holding's
+      next heartbeat is such a request. The screen that asked does not show the line itself: it is stopped before
+      it sees the answer.
+    - **What the going does** (`onSessionEnded`, set in `main.ts`; `leaveForAccount` in
+      `game/sessionEndScenes.ts`): every scene that is up is stopped, the toast strip with them, and the account
+      scene started; only the portrait notice stays. Up is anything from started to asleep: running, paused under
+      another (the holding under its inventory), asleep, and still loading or creating (a scene in its `preload`
+      on its first opening, which would otherwise finish and run beside the form). A run in play is stopped like
+      any other screen. Stopping a scene stops its timers and polls (the holding's
+      heartbeat) and removes its form: text typed and not sent (a Name on the creation screen or the Name screen,
+      a plot sentence being picked) is dropped, as with LOG OUT. Nothing of the server's is lost: a request
+      answered `not-signed-in` was never applied. A second look follows at the end of the next frame's step
+      (Phaser's `poststep`, before anything is drawn): a screen another screen had just asked Phaser for
+      (`this.scene.start`, queued for the next frame, with no way to take it back) is not up when the session
+      ends, so whatever came up beside the form in that frame is stopped then (#517). Its `create` has run for
+      that one step, with nobody signed in; it is never drawn.
+    - **Which answers do not count.** A request sent while nobody was signed in (the page's first `GET /api/me`,
+      which opens the form with no line; a run played signed out): that answer is no news. And a late answer: each
+      request remembers the sign-in it was sent under (a count that moves whenever `accountStore.current` is set),
+      and a `not-signed-in` answer to a request of an earlier sign-in is ignored, so one that arrives after LOG
+      OUT, or after the form has already opened, or after the player has signed in again does not sign anyone out
+      and does not open the form a second time. LOG OUT counts from the moment it is sent: `api.logout` empties
+      `accountStore.current` before its request leaves, so a request still on its way that the server answers
+      `not-signed-in` before it answers the log-out opens no form and leaves no line, whatever the log-out's own
+      answer is. Two requests of one screen answered together (the heartbeat's
+      holding and inventory) open the form once.
+    - **Every other failure keeps the screen's own handling** (`unreachable`, `pack-full`, a station's refusal and
+      the rest): the panel's line, the toast, the inventory's header line.
+    - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, LOG OUT
+      answered after a request on its way, the exemptions, the other codes), `game/sessionEndScenes.test.ts`
+      (which scenes are stopped, a run among them and one whose start was queued for the next frame, with a
+      scene manager stood in: Phaser's own is not run by `pnpm check`), `game/sceneLife.test.ts` (an answer
+      reaches only the opening of the holding or the inventory that asked, #517) and `serverRun.test.ts`, on the
+      server in `runs.test.ts`; in the real Phaser by `pnpm test:e2e:smoke`, whose last step ends a session under
+      the open holding in the frame the holding has queued the start screen, and wants the form alone (#517);
+      in a browser against
+      a real server by `tools/screenshots-506.mjs` (the untouched holding, a station action, the inventory's load,
+      a move over the paused holding, a slot, a run whose session ends while it plays, the creation screen;
+      `docs/screenshots/506/`) and
+      `tools/screenshots-488.mjs` (START RUN; `docs/screenshots/488/`).
 
 ## 6. Touch
 

@@ -14,6 +14,10 @@
  *
  *   pnpm --filter @iot/client build && node tools/screenshots-task6.mjs [outDir] [sections]
  *
+ * Without an `outDir` the shots go to `test-results/screenshots-task6` (git-ignored; tools/lib/shots-dir.mjs), never
+ * to `docs/screenshots/m1-task6`: the shots there are the task's record, and a plain rerun must not overwrite them
+ * (#503). To replace the record on purpose, name that folder.
+ *
  * `sections` is any of C, D, E, F, W (default: all); W is the text drawn over the world and the
  * Haul guide at a wall.
  */

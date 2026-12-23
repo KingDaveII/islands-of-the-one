@@ -32,7 +32,7 @@ code. Routes are under `/api` (Caddy routes it to the server in staging; Vite pr
 | `POST /api/plots/move`     | `{ plotId, pieceId, col, row, rotation }` (needs a session) | `200` the holding · `400` unknown-plot / blocked · `409` unnamed-plot / faded / not-built ([holding](holding.md) §12) |
 | `POST /api/plots/take-down` | `{ plotId, pieceId }` (needs a session)             | `200` the holding · `400` unknown-plot · `409` unnamed-plot / faded / not-built / store-full ([holding](holding.md) §12) |
 | `POST /api/holding/away/seen` | `{ to }` (ISO 8601; needs a session)             | `204`, the away card dismissed while its `to` still matches ([holding](holding.md) §13)                                |
-| `GET /api/pickups`, `POST /api/pickups/take` | `{ pickupId }` for the Take (needs a session) | `200` `{ gone }` · `200` `{ pickupId, itemId, quantity, gone, inventory }` · `404` no-pickup · `409` already-taken / pack-full ([inventory](inventory.md) "Pickups") |
+| `GET /api/pickups`, `POST /api/pickups/take` | `{ pickupId }` for the Take (needs a session) | `200` `{ gone }` · `200` `{ pickupId, itemId, quantity, gone, inventory }` · `404` no-pickup · `409` already-taken / pack-full / stack-limit ([inventory](inventory.md) "Pickups") |
 | `POST /api/holding/rack/choose` | `{ weaponId }` (needs a session)               | `200` the holding · `409` not-owned / not-ready ([holding](holding.md) §14)                                            |
 
 Errors are `{ error, message }`: `error` a code from `ApiErrorCode`, `message` the player-facing
@@ -255,11 +255,25 @@ On load the gate scene asks `GET /api/me`: no session → the account scene (log
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
 and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
 click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
-A session can end while the page stays open (a log-out in another tab, the session's expiry): the start screen
-still shows the Kindled until the server says otherwise. When START RUN is answered `401` `not-signed-in`, the
-client goes to the account scene with the server's line, "Not signed in.", on the form, as the log-out button
-would, and no run plays (#488, [controls.md](controls.md) §5 "A start the server refuses").
-`apps/client/src/api.ts` is the typed API client.
+A session can end while the page stays open (a log-out in another tab, the session's expiry): the open screen
+still shows the Kindled until the server says otherwise. When any request the client makes while signed in is
+answered `401` `not-signed-in` (START RUN, the holding's load or heartbeat, a station, the Writ, a plot, the rack,
+the inventory's load, a move, a slot, the creation screen's CONFIRM, a run's requests), the client forgets the
+account, stops the screens that run and goes to the account scene with the server's line, "Not signed in.", on the
+form, as the log-out button would; after signing in the player is on the start screen (#488, #506,
+[controls.md](controls.md) §5 "A start the server refuses"). One place does it, `watched` in
+`apps/client/src/api.ts`, the typed API client: not for the account scene's own requests (log in, register, log
+out), not for a request sent with nobody signed in (the gate's first `GET /api/me`, which opens the form with no
+line), and not for a late answer to a request of an earlier sign-in. Such a late answer reaches no screen either:
+Phaser reuses a scene's object, so the holding and the inventory ask through `SceneLife`
+(`apps/client/src/game/sceneLife.ts`), which hands an answer only to the opening of the screen that asked; what
+comes back after that opening was stopped is dropped, also when the same screen is open again by then (#517).
+A screen another screen had just asked Phaser for (`this.scene.start`, which
+Phaser queues for the next frame and cannot take back) is not up when the session ends, so the client looks once
+more at the end of that frame's step and stops whatever came up beside the form, before it is drawn
+(`leaveForAccount` in `apps/client/src/game/sessionEndScenes.ts`; `pnpm test:e2e:smoke` ends a session under the
+open holding in exactly that frame, #517). Every other failure keeps the screen's own handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
+to the form without the line and kept the account in the store); the gate's stays, for the signed-out start.
 
 ### Creation (M2 Task 9)
 

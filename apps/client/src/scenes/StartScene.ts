@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Tuning } from '@iot/sim';
-import { accountStore, api, sessionEnded } from '../api.js';
+import { accountStore, api } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
 import {
@@ -329,8 +329,10 @@ export class StartScene extends Phaser.Scene {
   logOut(): void {
     if (this.loggingOut) return;
     this.loggingOut = true;
+    // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
     void api.logout().then(() => {
-      accountStore.current = null;
+      // Stopped meanwhile (another screen was opened): nothing to leave.
+      if (!this.scene.isActive()) return;
       this.scene.start('account');
     });
   }
@@ -399,15 +401,12 @@ export class StartScene extends Phaser.Scene {
       return serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker) });
     });
     void begin.then((serverRun) => {
+      // The session ended under this open page ("Not signed in.", #488): the API client has already forgotten the
+      // account and gone to the sign-in form with that line on it, as it does for every screen's request (`watched`
+      // in api.ts, #506), and this screen is stopped. The one refusal that leaves it.
       if (!this.scene.isActive()) return;
       const next = afterStart(serverRun);
-      // The session ended under this open page ("Not signed in.", #488): the sign-in form, with that line on it, as
-      // LOG OUT would. The one refusal that leaves this screen: its name and LOG OUT would claim a session that ended.
-      if (next.to === 'account') {
-        sessionEnded(next.line);
-        this.scene.start('account');
-        return;
-      }
+      if (next.to === 'account') return;
       // The server answered with any other refusal (the rack's, the picker turned off under this page, the limit):
       // the screen stays with its line and no run plays (#351).
       if (next.to === 'start') {

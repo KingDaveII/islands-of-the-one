@@ -464,13 +464,14 @@ export class CreationScene extends Phaser.Scene {
     this.setError('...');
     const request = { name: checked.name, remembrance: this.s.remembrance, clayTone: this.s.tone };
     void api.createKindled(request).then((res) => {
+      // The session ended under this screen (`not-signed-in`): the API client has gone to the sign-in form with the
+      // server's line (`watched` in api.ts, #506) and this screen is stopped; the Name typed here is dropped.
+      if (!this.scene.isActive()) return;
       this.busy = false;
       if (res.ok) {
         if (accountStore.current) accountStore.current.kindled = res.value;
         this.setError('');
         this.apply(close(this.s, this.time.now));
-      } else if (res.error === 'not-signed-in') {
-        this.scene.start('account');
       } else if (res.error === 'kindled-exists') {
         // Made elsewhere meanwhile: ask the server again.
         this.scene.start('gate');

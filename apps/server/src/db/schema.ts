@@ -344,7 +344,8 @@ export const pickupClaims = pgTable(
 /**
  * How many takes a `first-come` or `shared-pool` pickup has given in one
  * world (docs/design/inventory.md "Pickups"): one counter per definition id
- * and world, raised in the same transaction as the grant. `first-come` stops
+ * and world, raised in the same transaction as the grant and the taker's row
+ * of `pickup_pool_claims`. `first-come` stops
  * at 1, `shared-pool` at the definition's `pool`. `world` names the world the
  * thing stands in: the Telling's id while every Kindled shares one world.
  * Migration 0014, expand-only.
@@ -358,6 +359,28 @@ export const pickupPools = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.pickupId, t.world] })],
+);
+
+/**
+ * A counted pickup's share taken (docs/design/inventory.md "Pickups"; #455):
+ * one row per Kindled, definition id and world for a `first-come` or
+ * `shared-pool` pickup that Kindled has taken its one share of. Written in
+ * the same transaction as the counter of `pickup_pools` and the grant, only
+ * when the grant succeeds, and never given back. Its own table, not
+ * `pickup_claims`: that one's key has no world, and a counted claim is per
+ * world. Written only by the pickups module. Migration 0015, expand-only.
+ */
+export const pickupPoolClaims = pgTable(
+  'pickup_pool_claims',
+  {
+    kindledId: uuid('kindled_id')
+      .notNull()
+      .references(() => kindled.id, { onDelete: 'cascade' }),
+    pickupId: text('pickup_id').notNull(),
+    world: text('world').notNull(),
+    takenAt: timestamp('taken_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.kindledId, t.pickupId, t.world] })],
 );
 
 export type Account = typeof accounts.$inferSelect;
@@ -375,3 +398,4 @@ export type AwayCardRow = typeof awayCards.$inferSelect;
 export type RunRow = typeof runs.$inferSelect;
 export type PickupClaimRow = typeof pickupClaims.$inferSelect;
 export type PickupPoolRow = typeof pickupPools.$inferSelect;
+export type PickupPoolClaimRow = typeof pickupPoolClaims.$inferSelect;

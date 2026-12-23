@@ -17,6 +17,10 @@
  *   pnpm dev   # in another shell
  *   node tools/screenshots-422.mjs [outDir] [baseUrl]
  *
+ * Without an `outDir` the shots go to `test-results/screenshots-422` (git-ignored; tools/lib/shots-dir.mjs), never to
+ * `docs/screenshots/422`: the shots there are the task's record, and a plain rerun must not overwrite them (#503). To
+ * replace the record on purpose, name that folder.
+ *
  * #476 (docs/screenshots/476): the same run, seed and ticks after the core dot got its `hollow-deep` ring (the 13 px
  * diamond: the 5 px `husk-core` plus inside 8 px of `hollow-deep`), taken with
  * `node tools/screenshots-422.mjs docs/screenshots/476`; only the two `peeling-spawn` shots are kept there (the
@@ -26,6 +30,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { cameraRest } from './lib/iot-page.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 
 const OUT = shotsDir(process.argv[2], import.meta.url);
@@ -76,6 +81,10 @@ async function shots(name, kind) {
   const e = await picked();
   if (e.kind !== kind || e.action !== 'spawn' || !(e.f > 0.5)) throw new Error(`${name}: held on ${JSON.stringify(e)}`);
   console.log(`  tick ${e.tick}: ${e.spawning} ${kind}(s) spawning, ${Math.round(e.f * 100)}% through`);
+  // The camera rests first: it eases on under a held run, and a place read while it moves is not where the next frame
+  // draws it (tools/lib/iot-page.mjs; #511). It moves in this room too: the shots in docs/screenshots/422 and 476 were
+  // taken before this wait, so their crops have the enemy up to 15 CSS px off the middle and the floor a little along.
+  await cameraRest(page, WAIT_MS);
   const at = await where(e.id);
   await frames();
   await page.screenshot({ path: join(OUT, `${name}.png`) });

@@ -5,12 +5,17 @@ hook and the charge spark, drawn by hand as pixel maps.
   a 9 px edge with its shade row and a 2 px hook turned back over the tip, pointing right, so the hook
   that flies is visibly the one that left the hand. `hook_set` is the same head lit (husk-shell edge,
   hollow-light glint) once it has bitten.
-- The chain is small oval links along the chain (the engine rotates them to its angle), steel with a
-  dark eye; `chain_link_taut` is the same link pale and bright during the pull.
+- The line is a thin cord (lore-and-setting.md 18.13), not a chain: `chain_link` is a 7 px length of
+  twisted strand (alternating shade and edge pixels read as the lay of the twist) in steel shades; both
+  ends sit on the centre row so a length meets the next at any angle.
+  `chain_link_taut` is the same cord in spark-amber with spark-ember twist pixels during the pull (the
+  pull is the amber read; the taut cord carries it in the cell, no engine line under it). The cell names
+  and `chain.spacing` keep their names (#508).
 - The spark grows over the charge: spark-amber, then the full charge in husk-core inside its 1 px
   ring (readability.md: husk-core always gets its ring; never spark-glow).
 - Outline dream-night, the player's: the Hookblade is the player's weapon.
-- `chain.spacing` 14: the Haul reaches 224 world px and the engine draws at most 16 links.
+- `chain.spacing` 7, the cell's length, so the lengths lie end to end and the line is one cord (#514; it was 14,
+  a length and then a gap of 7 px: a dashed line in play). The engine sizes its pool of links from the spacing.
 
     python3 art/clean/hookblade-fx/hookblade_fx.py
 """
@@ -36,18 +41,18 @@ KEY = {
 
 CELLS = {
     "chain_link": [
-        ".aaaaa.",
-        "asWWWsa",
-        "asaaasa",
-        "aisssia",
-        ".aaaaa.",
+        ".......",
+        "aaaaaaa",
+        "sWsiWsW",
+        "aaaaaaa",
+        ".......",
     ],
     "chain_link_taut": [
-        ".aaaaa.",
-        "aWHHHWa",
-        "aWaaaWa",
-        "asWWWsa",
-        ".aaaaa.",
+        ".......",
+        "aaaaaaa",
+        "AeAeAeA",
+        "aaaaaaa",
+        ".......",
     ],
     # the shank end, where the chain ties on, is the left middle: origin [0, 4]
     "hook": [
@@ -137,9 +142,9 @@ def main():
         },
         "chain": {
             "link": "chain_link",
-            "spacing": 14,
+            "spacing": 7,
             "taut": "chain_link_taut",
-            "note": "one link per 14 sheet px from the hand to the hook (the Haul's 224 world px in 16 links); on a hit every link swaps to taut for the pull",
+            "note": "one link per 7 sheet px from the hand to the hook, the cell's own length, so the links lie end to end as one cord; on a hit every link swaps to taut for the pull",
         },
         "hook": {
             "flight": "hook",

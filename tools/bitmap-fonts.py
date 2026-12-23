@@ -28,6 +28,14 @@ halved (so the glyph is on the font's own pixel grid, not a rounding
 accident). A contact sheet for ART (every glyph at 4x with its character)
 goes to docs/screenshots/m1-task8/font-sheets.png.
 
+The contact sheet is written in place, unlike a screenshot script's shots,
+which go to test-results/ unless a folder is named (#503, #517): it is one
+of this generator's outputs, drawn from the same glyphs as the atlases and
+compared byte for byte by `--check` with them, so the committed sheet is
+always the atlases' own. A screenshot is the record of an issue at one
+commit and a rerun must not replace it; this sheet has to be replaced
+whenever the atlases are.
+
 Re-runnable, deterministic:
 
     pip install pillow fonttools brotli freetype-py

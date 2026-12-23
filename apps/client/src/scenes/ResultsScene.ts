@@ -38,14 +38,14 @@ export class ResultsScene extends Phaser.Scene {
     registerFonts(this);
     this.cameras.main.setBackgroundColor(Palette.hollow);
     menuCamera(this);
-    const { results: r, seed, weapon, rooms } = this.data_;
+    const { results: r, seed, weapon, rooms, keptOnDeath } = this.data_;
     const cleared = r.status === 'cleared';
     const cx = UI_W / 2;
     place(label(this, 0, 0, cleared ? 'SHARD CLEARED' : 'YOU FELL', cleared ? Palette.spark : Palette.healthLoss, 16), cx, 30, 0.5);
     place(label(this, 0, 0, `SEED ${seed} · ${weapon.toUpperCase()}`, Palette.uiInkMuted), cx, 52, 0.5);
 
     // The rows and the rule of the Sparkglass sum (readability.md §4, #491): `game/resultsRows.ts`.
-    const rows = resultRows(r, rooms);
+    const rows = resultRows(r, { keptOnDeath, ...(rooms === undefined ? {} : { rooms }) });
     const g = this.add.graphics();
     panel(g, cx - 128, 68, 256, rows.length * RESULT_ROW_PITCH + 16);
     rows.forEach(({ name, value, color }, i) => {

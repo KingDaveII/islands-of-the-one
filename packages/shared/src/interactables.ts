@@ -70,7 +70,7 @@ export interface PickupDef extends InteractableBase {
   /** How many one Take gives; 1 when the file doesn't say. */
   quantity: number;
   claim: PickupClaim;
-  /** How many takes the thing holds in all: there exactly when `claim` is `shared-pool`. */
+  /** How many takes the thing holds in all (a player takes at most one of them): there exactly when `claim` is `shared-pool`. */
   pool?: number;
 }
 

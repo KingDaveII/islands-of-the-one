@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { SLEEP_MS, SLEEP_TEXT } from '@iot/shared';
-import { accountStore, api } from '../api.js';
+import { api } from '../api.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { Palette } from '../palette.js';
 import { menuCamera } from '../render/cameras.js';
@@ -54,8 +54,10 @@ export class SleepScene extends Phaser.Scene {
   private logOut(): void {
     if (this.leaving) return;
     this.leaving = true;
+    // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
     void api.logout().then(() => {
-      accountStore.current = null;
+      // Stopped meanwhile (another screen was opened): nothing to leave.
+      if (!this.scene.isActive()) return;
       this.scene.start('account');
     });
   }

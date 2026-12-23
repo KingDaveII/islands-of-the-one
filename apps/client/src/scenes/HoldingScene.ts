@@ -26,7 +26,8 @@ import {
   type TilePoint,
 } from '@iot/shared';
 import { Button, SUB, TILE_PX, type RoamState } from '@iot/sim';
-import { accountStore, api } from '../api.js';
+import { accountStore, api, type Api } from '../api.js';
+import { SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
   buildHeader,
@@ -324,8 +325,17 @@ export class HoldingScene extends Phaser.Scene {
   private readonly levelMemory = new LevelMemory(defaultToastStorage());
   /** The last error a request answered (playtests). */
   lastError = '';
-  /** Between create and shutdown: answers that arrive after the scene is gone are dropped. */
-  private alive = false;
+  /**
+   * This opening of the holding, create to shutdown. Phaser reuses the scene object, so "is it up?" is not enough:
+   * `this.api` hands an answer only to the life that asked (game/sceneLife.ts, #517).
+   */
+  private readonly life = new SceneLife();
+  /** The server's API for this scene: a request of an earlier life is never answered into this one. */
+  private readonly api: Api = this.life.bind(api);
+  /** Between create and shutdown: what arrives after the scene is gone is dropped (API answers by `this.api`). */
+  private get alive(): boolean {
+    return this.life.alive;
+  }
   /** The touch layer (M2 Task 10): the stick, USE alone above the pack button, the gear. */
   touch!: TouchControls;
   /** The tap walk (M2 Task 10): the path being walked and what to use on arrival (null: plain ground). */
@@ -383,7 +393,7 @@ export class HoldingScene extends Phaser.Scene {
     toastStore.paused = false;
     // The toast strip: a scene over everything, the inventory included; stopped with this one.
     this.scene.launch('toasts');
-    this.alive = true;
+    this.life.begin();
     if (!this.letterSheet)
       void loadLetterSheet().then(
         (sheet) => {
@@ -615,7 +625,7 @@ export class HoldingScene extends Phaser.Scene {
       this.refresh();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.alive = false;
+      this.life.end();
       offDevice();
       this.touch.destroy();
       this.session.steer = null;
@@ -706,7 +716,7 @@ export class HoldingScene extends Phaser.Scene {
 
   // --- The server ------------------------------------------------------
 
-  private take(res: Awaited<ReturnType<typeof api.holding>>): boolean {
+  private take(res: Awaited<ReturnType<Api['holding']>>): boolean {
     if (!res.ok) {
       this.lastError = res.message;
       return false;
@@ -746,10 +756,10 @@ export class HoldingScene extends Phaser.Scene {
 
   /** The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). */
   refresh(): void {
-    void api.holding().then((res) => {
+    void this.api.holding().then((res) => {
       if (this.alive) this.take(res);
     });
-    void api.inventory().then((res) => {
+    void this.api.inventory().then((res) => {
       if (!this.alive || !res.ok) return;
       this.inventory = res.value;
       this.syncWritPanel();
@@ -759,7 +769,7 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   private request(
-    call: () => ReturnType<typeof api.holding>,
+    call: () => ReturnType<Api['holding']>,
     then?: () => void,
     refused?: (message: string) => void,
   ): void {
@@ -776,7 +786,7 @@ export class HoldingScene extends Phaser.Scene {
   /** Work here (or switch here): POST /api/holding/work. */
   work(stationId: string): void {
     this.request(
-      () => api.holdingWork({ stationId }),
+      () => this.api.holdingWork({ stationId }),
       undefined,
       (message) => {
         this.panelResult(stationId, message);
@@ -787,7 +797,7 @@ export class HoldingScene extends Phaser.Scene {
   /** Stop the action: the chip, or the panel's STOP WORKING. */
   stop(): void {
     if (!this.response?.activity) return;
-    this.request(() => api.holdingStop());
+    this.request(() => this.api.holdingStop());
   }
 
   /**
@@ -797,7 +807,7 @@ export class HoldingScene extends Phaser.Scene {
    */
   takeAll(stationId: string): void {
     this.request(
-      () => api.holdingTake({ stationId }),
+      () => this.api.holdingTake({ stationId }),
       () => {
         const take = this.response?.take;
         if (take) {
@@ -807,7 +817,7 @@ export class HoldingScene extends Phaser.Scene {
           const full = storeFullToast(take);
           if (full) toastStore.post('store-full', full.text, full.glyph);
         }
-        void api.inventory().then((res) => {
+        void this.api.inventory().then((res) => {
           if (this.alive && res.ok) this.inventory = res.value;
         });
       },
@@ -820,9 +830,9 @@ export class HoldingScene extends Phaser.Scene {
   /** Sow a named field (M2 Task 5): POST /api/plots/sow; a refusal is the panel's one line. */
   sow(plotId: string): void {
     this.request(
-      () => api.plotsSow({ plotId }),
+      () => this.api.plotsSow({ plotId }),
       () => {
-        void api.inventory().then((res) => {
+        void this.api.inventory().then((res) => {
           if (this.alive && res.ok) this.inventory = res.value;
         });
       },
@@ -1099,7 +1109,7 @@ export class HoldingScene extends Phaser.Scene {
   private nameIsland(name: string): void {
     if (this.busy) return;
     this.busy = true;
-    void api.writName({ name }).then((res) => {
+    void this.api.writName({ name }).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       const screen = this.nameScreen;
@@ -1190,7 +1200,7 @@ export class HoldingScene extends Phaser.Scene {
   /** TAKE (and the playtests): POST /api/holding/rack/choose; the rows redraw from the answer; a refusal is the panel's footer line. */
   chooseWeapon(weaponId: string): void {
     this.request(
-      () => api.rackChoose({ weaponId }),
+      () => this.api.rackChoose({ weaponId }),
       undefined,
       (message) => {
         this.rackPanel?.setResult(message);
@@ -1199,11 +1209,11 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   /** POST /api/writ/feed: the face relights from the answer, never ahead of it; a refusal is the panel's one line. */
-  private feedWrit(body: Parameters<typeof api.writFeed>[0]): void {
+  private feedWrit(body: Parameters<Api['writFeed']>[0]): void {
     if (this.busy) return;
     this.busy = true;
     const fedBefore = this.response?.writ.fedAt ?? null;
-    void api.writFeed(body).then((res) => {
+    void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       if (!res.ok) {
@@ -1211,7 +1221,7 @@ export class HoldingScene extends Phaser.Scene {
         return;
       }
       if (!this.take(res)) return;
-      void api.inventory().then((inv) => {
+      void this.api.inventory().then((inv) => {
         if (this.alive && inv.ok) {
           this.inventory = inv.value;
           this.syncWritPanel();
@@ -1342,7 +1352,7 @@ export class HoldingScene extends Phaser.Scene {
       this.build !== null ||
       this.talkBox !== null;
     this.awayDismissedTo = card.to;
-    void api.awaySeen({ to: card.to }).then((res) => {
+    void this.api.awaySeen({ to: card.to }).then((res) => {
       if (!res.ok && this.alive && this.awayDismissedTo === card.to) this.awayDismissedTo = null;
     });
   }
@@ -1411,7 +1421,7 @@ export class HoldingScene extends Phaser.Scene {
     if (this.busy) return;
     this.busy = true;
     const before = plotOf(this.response, plotId);
-    void api.plotsName({ plotId, ground: picked.ground, virtue: picked.virtue }).then((res) => {
+    void this.api.plotsName({ plotId, ground: picked.ground, virtue: picked.virtue }).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       if (!res.ok) {
@@ -1425,7 +1435,7 @@ export class HoldingScene extends Phaser.Scene {
         this.afterSeal = () => {
           this.openTalk('afterFirstPlot');
         };
-      void api.inventory().then((inv) => {
+      void this.api.inventory().then((inv) => {
         if (this.alive && inv.ok) this.inventory = inv.value;
       });
     });
@@ -1662,7 +1672,7 @@ export class HoldingScene extends Phaser.Scene {
     };
     const moving = ghost.moving;
     this.request(
-      () => (moving ? api.plotsMove(args) : api.plotsBuild(args)),
+      () => (moving ? this.api.plotsMove(args) : this.api.plotsBuild(args)),
       () => {
         this.ghost = null;
         this.selectedPiece = null;
@@ -1670,7 +1680,7 @@ export class HoldingScene extends Phaser.Scene {
         // The building moment plays on the new piece once the answer has landed, never before.
         if (!moving) this.pieces.startBuild(plot.id, ghost.pieceId);
         this.syncBuild();
-        void api.inventory().then((inv) => {
+        void this.api.inventory().then((inv) => {
           if (this.alive && inv.ok) {
             this.inventory = inv.value;
             this.syncBuild();
@@ -1689,7 +1699,7 @@ export class HoldingScene extends Phaser.Scene {
     const pieceId = this.selectedPiece;
     if (!plot || !pieceId || this.busy) return;
     this.request(
-      () => api.plotsTakeDown({ plotId: plot.id, pieceId }),
+      () => this.api.plotsTakeDown({ plotId: plot.id, pieceId }),
       () => {
         // One float per item, by its display name (LORE), stacked a line apart over the signpost.
         refundFloats(pieceId).forEach((text, i) => {
@@ -1699,7 +1709,7 @@ export class HoldingScene extends Phaser.Scene {
         this.selectedPiece = null;
         this.pieces.setSelected(null, null);
         this.syncBuild();
-        void api.inventory().then((inv) => {
+        void this.api.inventory().then((inv) => {
           if (this.alive && inv.ok) {
             this.inventory = inv.value;
             this.syncBuild();
@@ -1884,7 +1894,7 @@ export class HoldingScene extends Phaser.Scene {
       launch();
     });
     const call =
-      kind === 'sliver' ? api.keshSliver() : kind === 'word' ? api.keshWord() : api.keshSeeds();
+      kind === 'sliver' ? this.api.keshSliver() : kind === 'word' ? this.api.keshWord() : this.api.keshSeeds();
     void call.then((res) => {
       if (!this.alive) return;
       this.busy = false;
@@ -1899,7 +1909,7 @@ export class HoldingScene extends Phaser.Scene {
       if (!this.take(res)) return;
       given = true;
       launch();
-      void api.inventory().then((inv) => {
+      void this.api.inventory().then((inv) => {
         if (this.alive && inv.ok) this.inventory = inv.value;
       });
     });

@@ -13,7 +13,11 @@
  * state patched to put each animation on screen.
  *
  *   pnpm --filter @iot/client build && node tools/screenshots-task7.mjs [outDir]
- *   python3 tools/screenshot-strips.py docs/screenshots/m1-task7
+ *   python3 tools/screenshot-strips.py test-results/screenshots-task7   # the folder the run saved to
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-task7` (git-ignored; tools/lib/shots-dir.mjs), never
+ * to `docs/screenshots/m1-task7`: the shots there are the task's record, and a plain rerun must not overwrite them
+ * (#503). To replace the record on purpose, name that folder.
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';

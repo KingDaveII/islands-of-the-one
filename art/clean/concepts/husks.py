@@ -10,7 +10,7 @@ lore, not shippable sheets. Three panels:
 The Peeling and the Nutshell are NOT sketches: they are the frames of the sheets the game ships
 (packages/shared/assets/sprites/husk-peeling.png and husk-nutshell.png), cut out and shown as they are.
 The Storm-Husk, the Cloud-Husk, the Fire-Husk and the Glowing Shell are sketches from Lore 6.1, the spec
-(game-design.md, The elite Husks) and the EN-01b row of the Art file: the pale shell ramp (husk-shell,
+(game-design.md, The elite Husks and The rest of the Husks) and the EN-01b row of the Art file: the pale shell ramp (husk-shell,
 hollow-lavender, hollow-dusk), a hollow-deep outline, and one husk-core light with its hollow-deep ring.
 No shadows are drawn: a Husk's is the engine's (readability 2).
 
@@ -18,11 +18,12 @@ Sizes. Settled: the two sheets, and "medium Husks, 36-44 px" for the elites (EN-
 that band (Storm 40, Fire 44 shrinking to 30), the Cloud-Husk's core (22 px) and the Glowing Shell's 24 px are
 David's (#424, 2026-12-14: "ART is more or less right with the guesses, I approve"), no longer guesses. The Glowing
 Shell has no size in the spec: 24 px is read off "the size you carry in both arms" (CV2-I01).
-Not drawn, because the text does not settle it: the Glowing Shell's attack (it has no spec: no weight, radius,
-attack or telegraph); the Fire-Husk's 14 s clock ring (the spec says a ring fills slowly, readability 2b gives it
-no look yet); the Rind-Eel and the Mourning Husk (Lore 6.1 names them, the spec has no entry for either).
-The Cloud-Husk's bank is drawn at the text's "64 px across"; the proposed data says fogRadiusPx 64 (twice that),
-shown as a dashed circle in panel C and left open.
+#466 (2026-12-20): the Fire-Husk's clock ring is drawn as readability 2b rules it; the Glowing Shell is drawn awake
+with its Flare (a 40 px ring on itself, 800 ms); the Rind-Eel is drawn as Lore 18.7 has it (a flat ribbon, not
+jointed): surfaced, submerged (the ripple), winding up, stranded, with its Lash (56 px). The Cloud-Husk's bank is
+64 px across (radius 32, the data now says so too), so the dashed "data" circle is gone. The Rind-Eel's height and
+length above the floor are NOT ruled (not in the spec; Lore 18.7 gives only "about three people long").
+Not drawn: the Mourning Husk (it waits for Layer 8 and has no spec).
 
     python3 art/clean/concepts/husks.py
 """
@@ -86,6 +87,119 @@ def core(d, x, y, r=2):
     """The one light: husk-core with its 1 px hollow-deep ring (readability 2, Husk cores)."""
     R(d, x - r - 1, y - r - 1, x + r + 1, y + r + 1, DEEP)
     R(d, x - r, y - r, x + r, y + r, CORE)
+
+
+# ---- #466: the Fire-Husk's clock ring (readability 2b), the pink wind-up body, the Rind-Eel ------------
+
+def clock_ring(t, size=64, cx=32.0, cy=31.0):
+    """The Fire-Husk's 14 s clock ring as readability 2b rules it (world px, no alpha): 14 slots, one per second,
+    clockwise from 12 o'clock, 2 px gaps; a 2 px band (radius 27-29, 28 px out from the centre 22 px above the
+    feet) of which t seconds are filled in spark-ember; the last 3 slots are 4 px thick (radius 26-30) and fill in
+    spark-amber; unfilled slots are hollow-below; a 1 px hollow-deep outline on both sides."""
+    img = Image.new("RGBA", (size, size), CLEAR)
+    px = img.load()
+    seg = 2 * math.pi / 14
+    fill_to = min(t, 14) / 14 * 2 * math.pi
+    for y in range(size):
+        for x in range(size):
+            dx, dy = x + 0.5 - cx, y + 0.5 - cy
+            r = math.hypot(dx, dy)
+            if not 25 <= r < 31:
+                continue
+            ang = math.atan2(dx, -dy) % (2 * math.pi)
+            i = int(ang / seg)
+            off = ang - i * seg
+            if off < 1.0 / r or off > seg - 1.0 / r:
+                continue
+            thick = i >= 11
+            lo, hi = (26, 30) if thick else (27, 29)
+            if not lo <= r < hi:
+                continue
+            px[x, y] = (AMBER if thick else EMBER) if ang < fill_to else BELOW
+    return outline(img)
+
+
+def pink(img):
+    """The wind-up body: the whole sprite telegraph pink (dark pink in the shade), as the Peeling's and the
+    Nutshell's wind-up frames are (readability 2, Telegraphs). The core stays husk-core."""
+    img = img.copy()
+    px = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            c = px[x, y]
+            if c[3] == 0 or c in (DEEP, CORE):
+                continue
+            px[x, y] = PINKD if c in (DUSK, BELOW, EMBER) else PINK
+    return img
+
+
+def rind_path(t):
+    return 32 + 7 * math.sin(t * 3.4), 53 - 36 * t
+
+
+def rind_surfaced(d, img):
+    """The Rind-Eel up out of its crack (Lore 18.7): a FLAT RIBBON of mottled grey rind, not jointed and not
+    plated: fine cross-creases like a pressed ribbon, a frilled edge, a dim light down its middle. Only the part
+    above the floor is drawn; its whole length (about three people) is not ruled."""
+    L(d, [(21, 53), (26, 51), (30, 53), (35, 51), (40, 53), (44, 52)], BELOW)   # the crack it rises from
+    rng = random.Random(3)
+    n = 120
+    for k in range(n + 1):
+        t = k / n
+        x, y = rind_path(t)
+        w = 3.6 - 1.4 * t
+        lit = (k // 7) % 3 != 2                                                 # mottled: pale and grey patches
+        E(d, x - w, y - 1.6, x + w, y + 1.6, SHELL if lit else LAV)
+    for k in range(0, n, 4):                                                    # the frilled edge
+        t = k / n
+        x, y = rind_path(t)
+        w = 3.6 - 1.4 * t
+        d.point([(x - w - 1, y), (x + w + 1, y + 1)], fill=SHELL if k % 8 else LAV)
+    for k in range(3, n, 5):                                                    # the cross-creases
+        t = k / n
+        x, y = rind_path(t)
+        w = 3.6 - 1.4 * t
+        L(d, [(x - w + 1, y), (x + w - 1, y)], DUSK)
+    for k in range(2, n - 6, 3):                                                # the dim light down its middle
+        x, y = rind_path(k / n)
+        d.point([(x, y)], fill=CORE if k % 6 == 2 else LIGHT)
+    x, y = rind_path(1.0)
+    E(d, x - 2, y - 2, x + 2, y + 1, SHELL)
+    d.point([(x, y - 1)], fill=CORE)
+
+
+def rind_submerged(d, img):
+    """Submerged: untargetable and harmless; not drawn except as a faint ripple of its light at the crack."""
+    L(d, [(21, 53), (26, 51), (30, 53), (35, 51), (40, 53), (44, 52)], BELOW)
+    for rx, ry, c in ((9, 3, DUSK), (15, 5, BELOW)):                            # two broken rings, no fill
+        for k in range(20):
+            if k % 3 == 2:
+                continue
+            a = 2 * math.pi * k / 20
+            d.point([(33 + rx * math.cos(a), 52 + ry * math.sin(a))], fill=c)
+    for x, y in ((29, 51), (35, 52), (32, 50)):
+        d.point([(x, y)], fill=CORE)
+
+
+def rind_stranded(d, img):
+    """Hooked out of its crack (more than 24 px from it): lying out on the floor, no crack under it, it cannot sink."""
+    n = 120
+    for k in range(n + 1):
+        t = k / n
+        x, y = 8 + 48 * t, 44 + 4 * math.sin(t * 6.0)
+        w = 3.0
+        E(d, x - 1.6, y - w, x + 1.6, y + w, SHELL if (k // 7) % 3 != 2 else LAV)
+    for k in range(3, n, 5):
+        t = k / n
+        x, y = 8 + 48 * t, 44 + 4 * math.sin(t * 6.0)
+        L(d, [(x, y - 2), (x, y + 2)], DUSK)
+    for k in range(2, n, 3):
+        t = k / n
+        d.point([(8 + 48 * t, 44 + 4 * math.sin(t * 6.0))], fill=CORE if k % 6 == 2 else LIGHT)
+    for k in range(0, n, 4):
+        t = k / n
+        x, y = 8 + 48 * t, 44 + 4 * math.sin(t * 6.0)
+        d.point([(x, y - 4), (x + 1, y + 4)], fill=SHELL)
 
 
 # ---- the sketches (south view, light from the top left) -------------------------------------------------
@@ -285,6 +399,13 @@ def build():
     shell_m = stand_down(shell.copy(), 32, 29)
     bank_s = sprite(bank, 128, lined=False)
     fire = [sprite(fire_fn(44)), sprite(fire_fn(37, 3)), sprite(fire_fn(30, 5, True)), sprite(bare_core)]
+    ringed = []
+    for im, t in zip(fire[:3], (0.5, 7.5, 12.2)):                               # the clock ring, as 2b rules it
+        im = im.copy()
+        im.alpha_composite(clock_ring(t))
+        ringed.append(im)
+    shell_awake = sprite(glowing)                                               # the mark is gone: it is awake
+    rind = sprite(rind_surfaced)
     drawn = " This one is the game's own sheet (husk-%s.png), shown as it ships."
     concept = " The size in px is David's (#424), inside EN-01b's 36-44 px for a medium Husk."
     return {
@@ -301,17 +422,27 @@ def build():
                        [("spinning: the core cannot be hit", sprite(storm_fn(False))),
                         ("stopped to turn, 1,200 ms: the open window", sprite(storm_fn(True)))],
                        sprite(storm_fn(False)), "storm"),
-        "cloud-husk": ("Cloud-Husk", "medium, a bank 64 px across (128 world px): water; it hides the room",
-                       " The core's size (22 px) is David's (#424); the bank's is the text's (the data says twice that).",
+        "cloud-husk": ("Cloud-Husk", "medium, a bank 64 px across (radius 32; 128 world px): water; it hides the room",
+                       " The core's size (22 px) is David's (#424); the bank's, 64 px across, is the text's and the data's.",
                        [("the bank, the glint 600 ms before the Strike", sprite(bank_glint, 128, lined=False)),
                         ("shell broken: the fog blown away for 5 s", sprite(cloud_core))], bank_s, "cloud"),
         "fire-husk": ("Fire-Husk", "medium, 44 px shrinking (David, #424): fire; it bursts at 14 s if not broken",
                       concept,
-                      [("it wakes", fire[0]), ("shrinking, faster", fire[1]), ("near 14 s", fire[2]),
-                       ("after the Burst: a bare core", fire[3])], fire[0], "fire"),
+                      [("it wakes (0.5 s): the ring is nearly empty", ringed[0]),
+                       ("7.5 s: half the ring is filled", ringed[1]),
+                       ("12.2 s: the last 3 s are the thick amber slots", ringed[2]),
+                       ("shell broken or Burst done: no ring", fire[3])], fire[0], "fire"),
         "glowing-shell": ("Glowing Shell", "24 px (David, #424): slow to anger; the light shows through its whole body",
-                          " It has no spec yet: no weight, size or attack. The size, 24 px, is David's (#424).",
-                          [("unstruck: not hostile, the stand-down mark over it", shell_m)], shell_m, "shell"),
+                          " Its spec is in game-design.md (medium, one Flare). The size, 24 px, is David's (#424).",
+                          [("asleep: not hostile, the stand-down mark over it", shell_m),
+                           ("awake (struck, or you carry over 20 glass): no mark", shell_awake),
+                           ("Flare wind-up, 800 ms: the body pink", pink(shell_awake))], shell_m, "shell"),
+        "rind-eel": ("Rind-Eel", "light: a flat ribbon of mottled rind that ambushes from a crack (Lore 18.7)",
+                     " Its height above the floor and its length are not ruled; the ribbon is not jointed and not plated.",
+                     [("submerged: only a ripple of its light", sprite(rind_submerged)),
+                      ("surfaced: visible, hittable", rind),
+                      ("Lash wind-up, 450 ms: the body pink", pink(rind)),
+                      ("hooked out of its crack: it cannot sink", sprite(rind_stranded))], rind, "rind"),
     }
 
 
@@ -393,15 +524,14 @@ def panel_c(kind, spec, player):
         bx, by = 200, 210                                                       # the bank's foot
         gx, gy = bx + 10, by - 45                                               # the core inside it
         put(img, spr, bx, by, 1, 117)                                           # the fog, under the decals
-        dashed(d, bx, by - 41, 128, BELOW)                                      # fogRadiusPx 64 in the proposed data
         beam(img, d, gx, gy, gx + 180, gy, 36)                                  # the Strike: a 90 px line
         d2 = ImageDraw.Draw(img)
         glint(d2, gx, gy)
         put(img, peel, bx - 30, by + 16)                                        # a Peeling hatched from the bank
         put(img, sprite(cloud_core), gx + 180, gy + 10)                         # where the core lands, in the open
         put(img, player, gx + 230, gy + 40)
-        note = ("The bank is drawn 64 px across (128 world px), as the text says; the dashed circle is the proposed "
-                "data's fogRadiusPx 64 (256 world px across), twice that: open. Inside it the glint (a 5 px husk-core "
+        note = ("The bank is drawn 64 px across (radius 32, fogRadiusPx 32; 128 world px across), as the text and the "
+                "data say. Inside it the glint (a 5 px husk-core "
                 "plus, never white or pink) blinks for 600 ms, then the core darts out along a 90 px line (180 world "
                 "px; pink for the last 400 ms, drawn over the fog; its width is drawn as the body's, radius 9, the "
                 "spec gives none) and stands in the open for 900 ms. A Peeling hatches from the bank every 6 s, three "
@@ -419,26 +549,52 @@ def panel_c(kind, spec, player):
         for a in (-45, 45):
             d.line([(cx, cy), (cx + sr * math.cos(math.radians(a)), cy + sr * math.sin(math.radians(a)))], fill=PINKD)
         put(img, spr, cx, cy + 20 * s, s)
+        ringimg = scaled(clock_ring(12.2), s)                                   # the clock ring, over the sprite
+        img.alpha_composite(ringimg, (cx - ringimg.width // 2, cy + 20 * s - 53 * s + (31 - 32) * s))
         put(img, player, cx + 120, cy + 40, s)
         note = ("Overlaid, never at once. Scorch: a 90 degree cleave, 40 px reach (80 world px), pink, 600 ms, "
                 "follows 300 ms then locks; 14 damage. Burst, once, if the shell (34) is unbroken at 14 s: a ring of "
                 "60 px (120 world px) round it, pink, filling for 1,200 ms; 20 damage, then the core is open for "
-                "900 ms. Not drawn: the 14 s clock ring (the spec says a ring fills slowly round it the whole fight; "
-                "its look is not in readability 2b yet, and it may not be pink before the Burst's wind-up).")
+                "900 ms. The 14 s clock ring (at 12.2 s here, over the sprite): "
+                "28 px out from a point 22 px above its feet (56 world px across, under a quarter of the Burst's 240), 14 "
+                "one-second slots filling clockwise from 12 o'clock in spark-ember, the last 3 slots 4 px thick and "
+                "filling in spark-amber, unfilled slots hollow-below. Never pink, never white, never the dodge glow.")
         return img, s, note
-    # the Glowing Shell: nothing on the ground is specified
-    s = 2
-    img, d = canvas(440, 300, s)
-    put(img, spr, 110, 170, s)
-    put(img, player, 210, 190, s)
-    for x, y in ((320, 120), (350, 150), (316, 176), (352, 200)):
-        sliver(d, x, y, s)
-    note = ("No ground shape: the Glowing Shell has no attack in the spec. Settled and shown: unstruck it is not "
-            "hostile (the stand-down mark, no poise bar), it can be lifted and carried out whole, and broken it "
-            "drops 4 slivers of wild glass (right). It attacks only when struck or when you carry more than 20 "
-            "wild glass; what that attack is, its weight, its poise and its size are not written, so no wind-up "
-            "and no telegraph is drawn.")
-    return img, s, note
+    if kind == "rind":
+        s = 2
+        img, d = canvas(620, 300, s)
+        x0, y0 = 80, 170                                                        # the crack
+        rr = 24 * 2 * s                                                         # a hook beyond 24 px strands it
+        dashed(d, x0, y0, rr, BELOW, 8, 8)
+        beam(img, d, x0, y0, x0 + 56 * 2 * s, y0, 20 * s)                       # the Lash: 56 px long, 10 px wide (#513)
+        d2 = ImageDraw.Draw(img)
+        put(img, sprite(rind_submerged), 90, 250, s)
+        put(img, spr, x0, y0 + 10 * s, s)
+        put(img, player, x0 + 56 * 2 * s + 50, y0 + 22 * s, s)
+        put(img, sprite(rind_stranded), 380, 250, s)
+        note = ("Lash: a straight line of 56 px (112 world px) from the crack, 450 ms, pink (dark-pink edge, dither "
+                "filling), follows 280 ms then locks; 10 damage. It is 10 px (20 world px) wide, as ruled in #513 "
+                "after the Ophan's beam (ophan.beam.widthPx 10) and the Cherub's Eagle line (cherub.eagle.widthPx 10), "
+                "both proposed in game-design.md's Choir tuning block. The dashed circle is the 24 px a hook must pull it out of (the circle is mine, a concept "
+                "aid, not a decal). Below: submerged (the ripple at the crack, nothing to hit) and stranded, out of "
+                "its crack, lying flat on the floor, it Lashes every 1,800 ms until it dies. Whole length: about "
+                "three people (Lore 18.7), not ruled here.")
+        return img, s, note
+    if kind == "shell":
+        s = 2
+        img, d = canvas(520, 380, s)
+        cx, cy = 190, 190
+        ring(img, d, cx, cy, 40 * 2 * s, step=4)                                # the Flare: 40 px round itself
+        put(img, spr, cx, cy + 12 * s, s)
+        put(img, player, 430, 300, s)
+        for x, y in ((450, 60), (480, 95), (446, 120), (482, 150)):
+            sliver(d, x, y, s)
+        note = ("Awake and winding up: the Flare, a ring of 40 px (80 world px) centred on the Shell itself, 800 ms, "
+                "pink (dark-pink edge, dither filling; it does not track, so it never turns), 120 ms active, 10 "
+                "damage. The sprite here is the awake one (no stand-down mark); the pink body is the third state in "
+                "B. Dodging means leaving the ring or passing through it at the right moment. Broken, it drops 4 "
+                "slivers of wild glass (right). The 24 px size is David's (#424).")
+        return img, s, note
 
 
 # ---- composition ----------------------------------------------------------------------------------------

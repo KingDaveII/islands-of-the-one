@@ -352,11 +352,14 @@ export class WorldRenderer {
   }
 
   /**
-   * The Haul chain from hookblade-fx, world px: a link every `chain.spacing`
+   * The Haul's line from hookblade-fx, world px: a link every `chain.spacing`
    * from the frame's `hand` to the hook head, the hook rotated to the throw
    * angle around its shank end, at the sim's hook position (or the hooked
-   * Husk's). Once the hook lands every link goes taut over a straight
-   * spark-amber line while the husk, or the player, slides along it.
+   * Husk's). Once the hook lands every link goes taut while the husk, or the
+   * player, slides along it. A sheet whose links leave gaps (M1's chain) gets
+   * a straight spark-amber line under them then; a cord's links lie end to
+   * end and cover it, so none is drawn (it showed only as slivers beside the
+   * cord, #514).
    */
   private drawChain(g: G, session: Session, frame: PlayerFrame, huskW: Map<number, Point>): void {
     const p = session.state.player;
@@ -366,7 +369,7 @@ export class WorldRenderer {
     const end = hit ?? toWorld({ x: hk.x / SUB, y: hk.y / SUB });
     const hand = this.anchors.at(frame, 'hand');
     const set = hk.hitId >= 0;
-    if (set) {
+    if (set && !this.hookblade.cord) {
       pixelLine(g, hand.x, hand.y, end.x, end.y, Palette.chainOutline, 1, 3);
       pixelLine(g, hand.x, hand.y, end.x, end.y, Palette.chainTaut);
     }

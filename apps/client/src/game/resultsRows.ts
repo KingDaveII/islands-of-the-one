@@ -21,6 +21,7 @@ export const SUM_RULE_WIDTH = 40;
 export const SUM_RULE_ABOVE_CAPS = 2;
 
 export const STOLEN_ROW = 'SPARKGLASS STOLEN';
+export const KEPT_ROW = 'SPARKGLASS KEPT';
 
 export interface ResultRow {
   name: string;
@@ -29,13 +30,38 @@ export interface ResultRow {
   color: number;
 }
 
+/** What the rows need of the run beside its results. */
+export interface ResultRun {
+  /** The permille of the carried Sparkglass a death keeps (`Params.run.keptOnDeath`). */
+  keptOnDeath: number;
+  /** How many rooms the run's encounter has. */
+  rooms?: number;
+}
+
+/**
+ * The KEPT row's name (GAME DESIGN's ruling, #492; built in #505). On a clear it carries no percentage: the sum says
+ * it, and "(100%)" read as a share of FOUND. On a death it carries the death rule's own number, from the run's tuning
+ * and never a literal, so the label stays true when the number is tuned: 500 permille reads "(50%)", 333 "(33.3%)".
+ */
+export function keptLabel(cleared: boolean, keptOnDeath: number): string {
+  if (cleared) return KEPT_ROW;
+  const tenths = keptOnDeath % 10;
+  const percent = tenths === 0 ? `${keptOnDeath / 10}` : `${Math.trunc(keptOnDeath / 10)}.${Math.abs(tenths)}`;
+  return `${KEPT_ROW} (${percent}%)`;
+}
+
 /**
  * The rows, top to bottom. STOLEN is there only when something was taken (glass gone with a thief, or still in a
  * thief's hand at the end: UN-1, #487), between FOUND and KEPT, and its value carries a minus: FOUND counts the
- * stolen glass (#460), so the three rows are a sum, KEPT being FOUND minus STOLEN on a clear and half of that on a
- * death.
+ * stolen glass (#460), so the three rows are a sum, KEPT being FOUND minus STOLEN on a clear and the death rule's
+ * part of that on a death.
+ *
+ * `run` is the run's own numbers: `keptOnDeath`, the permille of the carried glass a death keeps (the compiled
+ * `run.sparkglassKeptOnDeath`, the number the sim worked KEPT out with), and `rooms`, how many rooms its encounter
+ * has (absent: the rooms cleared alone).
  */
-export function resultRows(r: RunResults, rooms?: number): ResultRow[] {
+export function resultRows(r: RunResults, run: ResultRun): ResultRow[] {
+  const { rooms } = run;
   const cleared = r.status === 'cleared';
   const rows: ResultRow[] = [
     { name: 'TIME', value: formatTime(r.ticks), color: Palette.uiInk },
@@ -45,7 +71,7 @@ export function resultRows(r: RunResults, rooms?: number): ResultRow[] {
     { name: 'SPARKGLASS FOUND', value: `${r.sparkglassCollected}`, color: Palette.spark },
   ];
   if (r.sparkglassStolen) rows.push({ name: STOLEN_ROW, value: `-${r.sparkglassStolen}`, color: Palette.healthLoss });
-  rows.push({ name: cleared ? 'SPARKGLASS KEPT (100%)' : 'SPARKGLASS KEPT (50%)', value: `${r.sparkglassKept}`, color: Palette.spark });
+  rows.push({ name: keptLabel(cleared, run.keptOnDeath), value: `${r.sparkglassKept}`, color: Palette.spark });
   return rows;
 }
 

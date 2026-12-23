@@ -106,6 +106,11 @@
  *   node tools/screenshots-g15.mjs --rooms [outDir] [baseUrl]
  *   node tools/screenshots-g15.mjs --sort [outDir] [baseUrl]
  *   node tools/screenshots-g15.mjs --backpedal [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-g15/<the mode's folder>` (git-ignored;
+ * tools/lib/shots-dir.mjs), never to the folders of those names under `docs/screenshots` (g15, g15g, g15h, g15i,
+ * m1-polish, m1-polish-2): the shots there are the record, and a plain rerun must not overwrite them (#503). To
+ * replace a record on purpose, name its folder.
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -234,7 +239,11 @@ async function setUpAccount() {
   const username = `wide${Date.now() % 100000}`;
   const status = await page.evaluate(async (username) => {
     const post = (url, body) =>
-      fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
     const reg = await post('/api/register', { username, password: 'correct horse battery' });
     const k = await post('/api/kindled', { name: 'Iltani', remembrance: 'ash' });
     return [reg.status, k.status];
@@ -301,8 +310,15 @@ async function checkInputs(page) {
       const a = toCss(b.x, b.y);
       const z = toCss(b.x + b.w, b.y + b.h);
       const input = document.querySelector(`#game-input-${name}`).getBoundingClientRect();
-      const inside = input.left >= a.x && input.right <= z.x && input.top >= a.y && input.bottom <= z.y;
-      return { name, inside, fontPx: parseFloat(getComputedStyle(document.querySelector(`#game-input-${name}`)).fontSize) * devicePixelRatio };
+      const inside =
+        input.left >= a.x && input.right <= z.x && input.top >= a.y && input.bottom <= z.y;
+      return {
+        name,
+        inside,
+        fontPx:
+          parseFloat(getComputedStyle(document.querySelector(`#game-input-${name}`)).fontSize) *
+          devicePixelRatio,
+      };
     });
   });
   for (const f of result) {
@@ -332,11 +348,19 @@ async function fight(page, seed = 7) {
   ]) {
     // The autopilot goes in with the start (`startRun`'s `playtest`, #346), so it plays from tick 0 and the run is
     // the same every time; turned on after the start it took over a few ticks in, a different few each time (#384).
-    await page.evaluate((seed) => window.__iot.startRun(seed, undefined, undefined, undefined, { autopilot: {} }), seed);
+    await page.evaluate(
+      (seed) => window.__iot.startRun(seed, undefined, undefined, undefined, { autopilot: {} }),
+      seed,
+    );
     await waitScene(page, 'game');
-    await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, { timeout: 10000 });
+    await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, {
+      timeout: 10000,
+    });
     if (await freezeWhen(page, moment, 60000)) {
-      if (what) console.log(`  the fight shot's own moment never showed in a frame: frozen at ${what} instead`);
+      if (what)
+        console.log(
+          `  the fight shot's own moment never showed in a frame: frozen at ${what} instead`,
+        );
       return true;
     }
   }
@@ -361,7 +385,11 @@ async function sizeShots(size, account) {
     await context.close();
   }
   // Signed in: the start screen, a fight, the inventory.
-  const context = await browser.newContext({ viewport, deviceScaleFactor: size.dpr, storageState: account.state });
+  const context = await browser.newContext({
+    viewport,
+    deviceScaleFactor: size.dpr,
+    storageState: account.state,
+  });
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
@@ -376,9 +404,14 @@ async function sizeShots(size, account) {
   // No frame of the run showed either moment: say so and keep the inventory shot rather than stop the whole
   // size, and never shoot a run that was not frozen in a fight.
   if (info) {
-    console.log(`  canvas ${fits.canvas.join('×')}: zW ${info.world.zW}, view ${info.world.w}×${info.world.h}; zU ${info.ui.zU}`);
+    console.log(
+      `  canvas ${fits.canvas.join('×')}: zW ${info.world.zW}, view ${info.world.w}×${info.world.h}; zU ${info.ui.zU}`,
+    );
     await shot(page, `${size.name}-fight`);
-  } else console.log(`  no fight shot: no moment of the fight came (active: ${(await page.evaluate(() => window.__iot.game.scene.getScenes(true).map((x) => x.scene.key))).join(', ')})`);
+  } else
+    console.log(
+      `  no fight shot: no moment of the fight came (active: ${(await page.evaluate(() => window.__iot.game.scene.getScenes(true).map((x) => x.scene.key))).join(', ')})`,
+    );
   await page.evaluate(() => {
     const game = window.__iot.game;
     game.scene.getScenes(true).forEach((s) => game.scene.stop(s.scene.key));
@@ -414,7 +447,12 @@ async function playerCropPng(page, w = 72, h = 64) {
       const { zU } = scene.fits().ui;
       const { zW } = scene.fits().world;
       const c = scene.toUi(s.player.x / 256, s.player.y / 256);
-      return { x: Math.round(c.x * zU - (w / 2) * zW), y: Math.round(c.y * zU - (h / 2 + 8) * zW), w: w * zW, h: h * zW };
+      return {
+        x: Math.round(c.x * zU - (w / 2) * zW),
+        y: Math.round(c.y * zU - (h / 2 + 8) * zW),
+        w: w * zW,
+        h: h * zW,
+      };
     },
     { w, h },
   );
@@ -456,7 +494,17 @@ async function posed(page, seed, input, until) {
       for (let c = 0; c < cols; c++) {
         if (solid(c, r)) continue;
         let d = 1;
-        while (d < 16 && ![...Array(2 * d + 1).keys()].some((i) => solid(c - d + i, r - d) || solid(c - d + i, r + d) || solid(c - d, r - d + i) || solid(c + d, r - d + i))) d++;
+        while (
+          d < 16 &&
+          ![...Array(2 * d + 1).keys()].some(
+            (i) =>
+              solid(c - d + i, r - d) ||
+              solid(c - d + i, r + d) ||
+              solid(c - d, r - d + i) ||
+              solid(c + d, r - d + i),
+          )
+        )
+          d++;
         if (d > best.d) best = { c, r, d };
       }
     }
@@ -470,7 +518,10 @@ async function posed(page, seed, input, until) {
       const scene = window.__iot.scene();
       if (!scene) return false;
       scene.session.state.enemies.length = 0;
-      const done = new Function('s', 'pose', `return (${src})(s, pose);`)(scene.session.state, window.__iot.pose());
+      const done = new Function('s', 'pose', `return (${src})(s, pose);`)(
+        scene.session.state,
+        window.__iot.pose(),
+      );
       // Frozen in the frame the pose shows up, before the next tick runs.
       if (done) window.__iot.setSpeed(0);
       return done;
@@ -495,7 +546,8 @@ async function poseShots() {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
   for (const facing of FACINGS) {
     if (only && only !== facing) continue;
     const aim = aimOf(facing);
@@ -548,7 +600,8 @@ async function runShots() {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
   // Facing and move direction (1/256 turn: 0 east, 64 south), and the opposite way to start from.
   for (const [facing, moveDir] of [
     ['E', 0],
@@ -558,7 +611,12 @@ async function runShots() {
     const aim = aimOf(facing);
     const run = (((aim & 0xfff) | (moveDir << 12) | (7 << 20)) >>> 0).toString();
     // Up to speed first: the strip starts on the cycle's first frame after the body has been running.
-    await posed(page, 21, `() => ${run}`, `(s, pose) => pose?.anim === 'run_${facing}' && pose.frame === 7`);
+    await posed(
+      page,
+      21,
+      `() => ${run}`,
+      `(s, pose) => pose?.anim === 'run_${facing}' && pose.frame === 7`,
+    );
     const crops = [];
     for (let k = 0; k < 8; k++) {
       await page.evaluate(() => window.__iot.setSpeed(0.25));
@@ -579,7 +637,9 @@ async function runShots() {
         const s = window.__iot.scene().session.state.player;
         return { x: s.x / 256, y: s.y / 256, vx: s.vx, vy: s.vy };
       });
-      console.log(`  ${facing} frame ${k}: (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) sim px, v (${p.vx}, ${p.vy})`);
+      console.log(
+        `  ${facing} frame ${k}: (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) sim px, v (${p.vx}, ${p.vy})`,
+      );
       crops.push((await playerCropPng(page, 56, 64)).toString('base64'));
     }
     const strip = await page.evaluate(async (crops) => {
@@ -623,7 +683,8 @@ async function sortShots() {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
   await openRoom(page, 'Shell Gallery', 5);
   for (const [name, feetOffset] of [
     ['front', 1],
@@ -641,7 +702,10 @@ async function sortShots() {
       s.player.vy = 0;
       s.player.x = ch.x + 8 * 256;
       s.player.y = ch.y + (feetOffset - PLAYER_FEET) * 256;
-      return { chest: { x: ch.x / 256, y: ch.y / 256 }, feet: (s.player.y + PLAYER_FEET * 256) / 256 };
+      return {
+        chest: { x: ch.x / 256, y: ch.y / 256 },
+        feet: (s.player.y + PLAYER_FEET * 256) / 256,
+      };
     }, feetOffset);
     await sleep(400);
     console.log(`  ${name}: chest base y ${at.chest.y}, the Kindled's feet y ${at.feet} (sim px)`);
@@ -690,13 +754,19 @@ async function backpedalShots() {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
   const facing = 'E';
   const moveDir = 128; // west, 1/256 turn
   const aim = aimOf(facing);
   const run = (((aim & 0xfff) | (moveDir << 12) | (7 << 20)) >>> 0).toString();
   // Up to speed first: the strip starts once the reversed cycle has shown its last frame (frame 0).
-  await posed(page, 21, `() => ${run}`, `(s, pose) => pose?.anim === 'run_${facing}' && pose.frame === 0 && s.player.vx < 0`);
+  await posed(
+    page,
+    21,
+    `() => ${run}`,
+    `(s, pose) => pose?.anim === 'run_${facing}' && pose.frame === 0 && s.player.vx < 0`,
+  );
   const crops = [];
   for (const k of [7, 6, 5, 4, 3, 2, 1, 0]) {
     await page.evaluate(() => window.__iot.setSpeed(0.25));
@@ -717,10 +787,15 @@ async function backpedalShots() {
       const s = window.__iot.scene().session.state.player;
       return { x: s.x / 256, y: s.y / 256, vx: s.vx, vy: s.vy };
     });
-    console.log(`  ${facing} facing, moving W, frame ${k}: (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) sim px, v (${p.vx}, ${p.vy})`);
+    console.log(
+      `  ${facing} facing, moving W, frame ${k}: (${p.x.toFixed(1)}, ${p.y.toFixed(1)}) sim px, v (${p.vx}, ${p.vy})`,
+    );
     crops.push((await playerCropPng(page, 56, 64)).toString('base64'));
   }
-  writeFileSync(join(OUT, `backpedal-${facing}-moving-W-strip.png`), await stripOfCrops(page, crops));
+  writeFileSync(
+    join(OUT, `backpedal-${facing}-moving-W-strip.png`),
+    await stripOfCrops(page, crops),
+  );
   console.log(`  backpedal-${facing}-moving-W-strip.png`);
   await context.close();
 }
@@ -757,16 +832,24 @@ async function polishShots() {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
 
   // The slash arc: light_1's active ticks (startup 4, active 3: t 5..7), full at t 7; the tail's checker at t 9.
   const aim = aimOf('E');
-  await posed(page, 21, `() => ${packed(aim, BUTTON.Light)}`, `(s) => s.player.action === 'light' && s.player.comboStep === 0 && s.player.t === 7`);
+  await posed(
+    page,
+    21,
+    `() => ${packed(aim, BUTTON.Light)}`,
+    `(s) => s.player.action === 'light' && s.player.comboStep === 0 && s.player.t === 7`,
+  );
   await shot(page, 'polish-arc');
   await playerCrop(page, 'polish-arc-4x', 160, 120);
   await page.evaluate(() => window.__iot.setInputSource(() => 0));
   await runUntil(page, `(s) => s.player.action === 'light' && s.player.t === 9`);
-  console.log(`  arc tail: ${await page.evaluate(() => `${window.__iot.scene().session.state.player.action} t${window.__iot.scene().session.state.player.t}`)}`);
+  console.log(
+    `  arc tail: ${await page.evaluate(() => `${window.__iot.scene().session.state.player.action} t${window.__iot.scene().session.state.player.t}`)}`,
+  );
   await shot(page, 'polish-arc-tail');
   await playerCrop(page, 'polish-arc-tail-4x', 160, 120);
 
@@ -786,7 +869,13 @@ async function polishShots() {
         s.player.vx = 0;
         s.player.vy = 0;
         const make = new Function('return ' + husk)();
-        s.enemies.push(make(s, 'nutshell', s.player.x + 48 * 256, s.player.y, { action: 'windup', t: Math.round(hp.startup * f), attackDir: 2048 }));
+        s.enemies.push(
+          make(s, 'nutshell', s.player.x + 48 * 256, s.player.y, {
+            action: 'windup',
+            t: Math.round(hp.startup * f),
+            attackDir: 2048,
+          }),
+        );
       },
       { f, husk: HUSK_STATE },
     );
@@ -807,16 +896,23 @@ async function polishShots() {
     window.__polish = { breakTick: -1, deathTick: -1 };
     window.__iot.setInputSource((st) => {
       const h = st.enemies[0];
-      if (h && h.shell[0] <= 0 && window.__polish.breakTick < 0) window.__polish.breakTick = st.tick;
+      if (h && h.shell[0] <= 0 && window.__polish.breakTick < 0)
+        window.__polish.breakTick = st.tick;
       if (!h && window.__polish.deathTick < 0) window.__polish.deathTick = st.tick;
       // A light every other tick, like the bot; the Peeling never fights back (its cooldown is huge).
       return (st.tick & 1) === 0 ? 1 << 23 : 0;
     });
   }, HUSK_STATE);
-  await runUntil(page, `(s) => window.__polish.breakTick >= 0 && s.tick >= window.__polish.breakTick + 5`);
+  await runUntil(
+    page,
+    `(s) => window.__polish.breakTick >= 0 && s.tick >= window.__polish.breakTick + 5`,
+  );
   await shot(page, 'polish-hit-ring');
   await playerCrop(page, 'polish-hit-ring-4x', 120, 80);
-  await runUntil(page, `(s) => window.__polish.deathTick >= 0 && s.tick >= window.__polish.deathTick + 6`);
+  await runUntil(
+    page,
+    `(s) => window.__polish.deathTick >= 0 && s.tick >= window.__polish.deathTick + 6`,
+  );
   await shot(page, 'polish-flare');
   await playerCrop(page, 'polish-flare-4x', 120, 80);
   await runUntil(page, `(s) => s.tick >= window.__polish.deathTick + 16`);
@@ -840,8 +936,9 @@ async function polishShots() {
       const a = Math.atan2(ch.y - p.y, ch.x - p.x);
       const aim = Math.round((((a / (2 * Math.PI)) % 1) + 1) * 4096) & 0xfff;
       // The stick 50° off the chest: pressing into the pillar, the push-out slides the body round it.
-      const move = Math.round(((((a + (Math.PI * 50) / 180) / (2 * Math.PI)) % 1) + 1) * 256) & 0xff;
-      return ((aim | (move << 12) | (7 << 20)) >>> 0);
+      const move =
+        Math.round(((((a + (Math.PI * 50) / 180) / (2 * Math.PI)) % 1) + 1) * 256) & 0xff;
+      return (aim | (move << 12) | (7 << 20)) >>> 0;
     });
   });
   const crops = [];
@@ -851,9 +948,16 @@ async function polishShots() {
     const d = await page.evaluate(() => {
       const s = window.__iot.scene().session.state;
       const c = s.chests[0];
-      return { dist: Math.hypot(s.player.x - c.x, s.player.y - c.y) / 256, opened: c.opened, x: s.player.x / 256, y: s.player.y / 256 };
+      return {
+        dist: Math.hypot(s.player.x - c.x, s.player.y - c.y) / 256,
+        opened: c.opened,
+        x: s.player.x / 256,
+        y: s.player.y / 256,
+      };
     });
-    console.log(`  circling, crop ${k}: ${d.dist.toFixed(2)} sim px from the chest's centre (14 is touching), at (${d.x.toFixed(1)}, ${d.y.toFixed(1)}), chest ${d.opened ? 'open' : 'closed'}`);
+    console.log(
+      `  circling, crop ${k}: ${d.dist.toFixed(2)} sim px from the chest's centre (14 is touching), at (${d.x.toFixed(1)}, ${d.y.toFixed(1)}), chest ${d.opened ? 'open' : 'closed'}`,
+    );
     if (k === 3) await shot(page, 'polish-chest-circle');
     crops.push((await playerCropPng(page, 96, 96)).toString('base64'));
   }
@@ -872,7 +976,8 @@ async function chestShots() {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
   for (const name of ROOMS) {
     await openRoom(page, name, 5);
     const at = await page.evaluate(() => {
@@ -886,7 +991,12 @@ async function chestShots() {
       s.player.vx = 0;
       s.player.vy = 0;
       s.player.aim = 2048;
-      return { col: Math.floor(c.x / 256 / 16), row: Math.floor(c.y / 256 / 16), x: c.x / 256, y: c.y / 256 };
+      return {
+        col: Math.floor(c.x / 256 / 16),
+        row: Math.floor(c.y / 256 / 16),
+        x: c.x / 256,
+        y: c.y / 256,
+      };
     });
     await sleep(400);
     console.log(`  ${name}: chest at cell (${at.col}, ${at.row}), sim (${at.x}, ${at.y})`);
@@ -902,9 +1012,14 @@ const slug = (name) => name.toLowerCase().replaceAll(' ', '-');
 
 /** Starts a run in one room and freezes the sim once the room is drawn. */
 async function openRoom(page, name, seed = 5) {
-  await page.evaluate(({ seed, name }) => window.__iot.startRun(seed, 'hookblade', [name]), { seed, name });
+  await page.evaluate(({ seed, name }) => window.__iot.startRun(seed, 'hookblade', [name]), {
+    seed,
+    name,
+  });
   await waitScene(page, 'game');
-  await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, { timeout: 10000 });
+  await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, {
+    timeout: 10000,
+  });
   await page.evaluate(() => window.__iot.setSpeed(0));
 }
 
@@ -995,13 +1110,20 @@ async function framesSeen(page, framesSrc, ms, crop) {
       const scene = window.__iot.scene();
       const snap = () =>
         new Promise((resolve) => {
-          window.__iot.game.renderer.snapshot((img) => resolve(img instanceof HTMLImageElement ? img.src : null));
+          window.__iot.game.renderer.snapshot((img) =>
+            resolve(img instanceof HTMLImageElement ? img.src : null),
+          );
         });
       const boxNow = () => {
         const { zU } = scene.fits().ui;
         const { zW } = scene.fits().world;
         const c = scene.toUi(crop.sim.x, crop.sim.y);
-        return { x: Math.round(c.x * zU - crop.ox * zW), y: Math.round(c.y * zU - crop.oy * zW), w: crop.w * zW, h: crop.h * zW };
+        return {
+          x: Math.round(c.x * zU - crop.ox * zW),
+          y: Math.round(c.y * zU - crop.oy * zW),
+          w: crop.w * zW,
+          h: crop.h * zW,
+        };
       };
       const seen = [];
       const until = performance.now() + ms;
@@ -1031,7 +1153,8 @@ async function roomShots() {
   const page = await context.newPage();
   page.on('pageerror', (e) => console.error('page error:', e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
   for (const name of ROOMS) {
     if (only && only !== slug(name)) continue;
     await openRoom(page, name);
@@ -1039,7 +1162,10 @@ async function roomShots() {
     await shot(page, `room-${slug(name)}`);
     const url = await page.evaluate(() => window.__iot.roomImage());
     if (!url) throw new Error(`${name}: no tile room`);
-    writeFileSync(join(OUT, `room-${slug(name)}-texture.png`), Buffer.from(url.split(',')[1], 'base64'));
+    writeFileSync(
+      join(OUT, `room-${slug(name)}-texture.png`),
+      Buffer.from(url.split(',')[1], 'base64'),
+    );
     console.log(`  room-${slug(name)}-texture.png`);
     // The fight: the bot plays; the sim freezes the frame a Husk is hurt with the player solid.
     await page.evaluate(() => window.__iot.setAutopilot({}));
@@ -1051,12 +1177,15 @@ async function roomShots() {
       // Nutshells come with the third room of a run (tuning.json `run.encounters.cave.rooms`), so this one plays on at 4×.
       ['nutshell', NUTSHELL_NEAR, 120000, 4],
     ]) {
-      if (await freezeWhen(page, until, budget, speed)) await shot(page, `room-${slug(name)}-${what}`);
+      if (await freezeWhen(page, until, budget, speed))
+        await shot(page, `room-${slug(name)}-${what}`);
       else console.log(`  ${name}: no ${what} within the budget`);
     }
     const state = await page.evaluate(() => {
       const s = window.__iot.scene()?.session.state;
-      return s ? `${s.enemies.map((h) => h.kind).join(', ') || 'no Husks'}; player ${s.player.action}` : 'the run is over';
+      return s
+        ? `${s.enemies.map((h) => h.kind).join(', ') || 'no Husks'}; player ${s.player.action}`
+        : 'the run is over';
     });
     console.log(`  ${name}: ${state}`);
   }
@@ -1092,7 +1221,11 @@ async function roomShots() {
     console.log(`  ${name} door frames seen: ${seen.map(([f]) => f).join(', ')}`);
     await shot(page, `room-${slug(name)}-open`);
     const last = seen[seen.length - 1];
-    if (last) writeFileSync(join(OUT, `room-${slug(name)}-open-texture.png`), Buffer.from(last[1].split(',')[1], 'base64'));
+    if (last)
+      writeFileSync(
+        join(OUT, `room-${slug(name)}-open-texture.png`),
+        Buffer.from(last[1].split(',')[1], 'base64'),
+      );
     // A strip of the door's frames at 4×, cropped from those images.
     const box = await page.evaluate(() => {
       const t = window.__iot.scene().session.state.room.tiles;
@@ -1100,7 +1233,12 @@ async function roomShots() {
       t.forEach((row, r) => [...row].forEach((ch, c) => ch === 'D' && cells.push([c, r])));
       const xs = cells.map(([c]) => c);
       const ys = cells.map(([, r]) => r);
-      return { x: Math.min(...xs) * 32, y: Math.min(...ys) * 32, w: (Math.max(...xs) - Math.min(...xs) + 1) * 32, h: (Math.max(...ys) - Math.min(...ys) + 1) * 32 };
+      return {
+        x: Math.min(...xs) * 32,
+        y: Math.min(...ys) * 32,
+        w: (Math.max(...xs) - Math.min(...xs) + 1) * 32,
+        h: (Math.max(...ys) - Math.min(...ys) + 1) * 32,
+      };
     });
     const strip = await page.evaluate(
       async ({ urls, box }) => {
@@ -1119,7 +1257,19 @@ async function roomShots() {
         canvas.height = box.h * k;
         const ctx = canvas.getContext('2d');
         ctx.imageSmoothingEnabled = false;
-        imgs.forEach((img, i) => ctx.drawImage(img, box.x, box.y, box.w, box.h, i * (box.w * k + gap), 0, box.w * k, box.h * k));
+        imgs.forEach((img, i) =>
+          ctx.drawImage(
+            img,
+            box.x,
+            box.y,
+            box.w,
+            box.h,
+            i * (box.w * k + gap),
+            0,
+            box.w * k,
+            box.h * k,
+          ),
+        );
         return canvas.toDataURL('image/png').split(',')[1];
       },
       { urls: seen.map(([, u]) => u), box },
@@ -1236,10 +1386,15 @@ async function roomChangeShots() {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(BASE);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
-  await page.evaluate(() => window.__iot.startRun(5, 'hookblade', ['Narrow Hollow', 'Shell Gallery']));
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
+  await page.evaluate(() =>
+    window.__iot.startRun(5, 'hookblade', ['Narrow Hollow', 'Shell Gallery']),
+  );
   await waitScene(page, 'game');
-  await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, { timeout: 10000 });
+  await page.waitForFunction(() => Boolean(window.__iot.scene()?.session), null, {
+    timeout: 10000,
+  });
   await page.evaluate(() => window.__iot.setSpeed(0));
   const order = await page.evaluate(() => {
     const { run, state } = window.__iot.scene().session;
@@ -1279,12 +1434,25 @@ async function roomChangeShots() {
         let differ = 0;
         let first = null;
         for (let p = 0; p < a.length; p += 4) {
-          if (a[p] === b[p] && a[p + 1] === b[p + 1] && a[p + 2] === b[p + 2] && a[p + 3] === b[p + 3]) continue;
+          if (
+            a[p] === b[p] &&
+            a[p + 1] === b[p + 1] &&
+            a[p + 2] === b[p + 2] &&
+            a[p + 3] === b[p + 3]
+          )
+            continue;
           differ++;
           first ??= [(p / 4) % expect.w, Math.floor(p / 4 / expect.w)];
         }
         const wrappers = window.__iot.game.renderer.glTextureWrappers;
-        return { size, image: { w: tex.width, h: tex.height }, differ, first, glTextures: wrappers ? wrappers.length : null, url };
+        return {
+          size,
+          image: { w: tex.width, h: tex.height },
+          differ,
+          first,
+          glTextures: wrappers ? wrappers.length : null,
+          url,
+        };
       },
       { roomsPng, at: room.at, expect },
     );
@@ -1293,10 +1461,13 @@ async function roomChangeShots() {
     await shot(page, tag);
     const dim = (d) => (d ? `${d.w}x${d.h}` : 'none');
     const problems = [];
-    if (!got.size || got.size.w !== expect.w || got.size.h !== expect.h) problems.push('texture size');
-    if (got.size?.target && (got.size.target.w !== expect.w || got.size.target.h !== expect.h)) problems.push('GPU target size');
+    if (!got.size || got.size.w !== expect.w || got.size.h !== expect.h)
+      problems.push('texture size');
+    if (got.size?.target && (got.size.target.w !== expect.w || got.size.target.h !== expect.h))
+      problems.push('GPU target size');
     if (got.image.w !== expect.w || got.image.h !== expect.h) problems.push('image size');
-    if (got.differ > 0) problems.push(`${got.differ} px differ from rooms.png, first at (${got.first.join(', ')})`);
+    if (got.differ > 0)
+      problems.push(`${got.differ} px differ from rooms.png, first at (${got.first.join(', ')})`);
     rows.push({ name, problems, glTextures: got.glTextures });
     console.log(
       `  ${i + 1}. ${name}: expected ${dim(expect)}, texture ${dim(got.size)}, GPU target ${dim(got.size?.target)}, image ${dim(got.image)}, ` +
@@ -1307,10 +1478,16 @@ async function roomChangeShots() {
   await context.close();
   const first = rows[0]?.glTextures;
   const last = rows[rows.length - 1]?.glTextures;
-  if (first !== null && last !== null && last > first) rows[rows.length - 1].problems.push(`GPU textures grew from ${first} to ${last}: a room texture leaked`);
+  if (first !== null && last !== null && last > first)
+    rows[rows.length - 1].problems.push(
+      `GPU textures grew from ${first} to ${last}: a room texture leaked`,
+    );
   const failed = rows.filter((r) => r.problems.length);
   if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`);
-  if (failed.length) throw new Error(`room changes failed: ${failed.map((r) => `${r.name}: ${r.problems.join('; ')}`).join(' | ')}`);
+  if (failed.length)
+    throw new Error(
+      `room changes failed: ${failed.map((r) => `${r.name}: ${r.problems.join('; ')}`).join(' | ')}`,
+    );
   console.log(`  ${rows.length} rooms, each texture its room's size and the pipeline's picture`);
 }
 
@@ -1327,7 +1504,11 @@ async function buildLabelShots() {
   const username = `build${Date.now() % 100000}`;
   const status = await page.evaluate(async (username) => {
     const post = (url, body) =>
-      fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      fetch(url, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
     const reg = await post('/api/register', { username, password: 'correct horse battery' });
     const k = await post('/api/kindled', { name: 'Iltani', remembrance: 'ash' });
     return [reg.status, k.status];
@@ -1363,7 +1544,8 @@ if (chestsMode) {
   const context = await browser.newContext({ viewport: { width: 1920, height: 912 } });
   const page = await context.newPage();
   await page.goto(m1.base);
-  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++) await sleep(100);
+  for (let i = 0; i < 100 && !(await page.evaluate(() => Boolean(window.__iot))); i++)
+    await sleep(100);
   if (await fight(page)) await shot(page, m1.name);
   else console.log('  no fight shot: no moment of the fight came');
   await context.close();

@@ -1101,9 +1101,10 @@ export interface PickupTakeRequest {
 
 /**
  * The answer to a Take that gave something: what went into the pack, whether
- * the thing has now left this Kindled's world (always for `one-per-player`
- * and `first-come`; for a `shared-pool`, once the pool is empty) and the
- * inventory after it.
+ * the thing has now left this Kindled's world (always, since #455: a Kindled
+ * takes one share of a counted pickup, so a `shared-pool` with takes left is
+ * gone for its taker too and stands for the others) and the inventory after
+ * it.
  */
 export interface PickupTakeResponse {
   pickupId: string;
@@ -1116,7 +1117,7 @@ export interface PickupTakeResponse {
 /**
  * GET /api/pickups: the pickups that are no longer in this Kindled's world
  * (a `one-per-player` it took, a `first-come` anyone took, a `shared-pool`
- * run empty), by definition id in interactables.json's order. The client
+ * it took its share of or run empty), by definition id in interactables.json's order. The client
  * draws no thing and no prompt for them.
  */
 export interface PickupsResponse {

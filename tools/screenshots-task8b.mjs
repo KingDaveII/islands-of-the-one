@@ -13,6 +13,10 @@
  * hooks; the shots are captured in device pixels.
  *
  *   pnpm --filter @iot/client build && node tools/screenshots-task8b.mjs [outDir]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-task8b` (git-ignored; tools/lib/shots-dir.mjs), never
+ * to `docs/screenshots/m1-task8b`: the shots there are the task's record, and a plain rerun must not overwrite them
+ * (#503). To replace the record on purpose, name that folder.
  */
 import { existsSync, mkdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';

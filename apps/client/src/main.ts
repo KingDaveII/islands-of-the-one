@@ -30,6 +30,8 @@ import { askFullScreenOnFirstTouch, PortraitScene } from './ui/portrait.js';
 import { buildStore } from './game/build.js';
 import { choose, encounterField, encounterPicker, startTuning } from './game/encounter.js';
 import { afterStart, isRefusal, serverRuns } from './game/serverRun.js';
+import { leaveForAccount, scenesUp, type SceneNow, type UpBounds } from './game/sessionEndScenes.js';
+import { onSessionEnded } from './api.js';
 import type { PlaytestStart } from './game/session.js';
 import { tuningStore } from './game/tuningStore.js';
 import { debugFlags } from './ui/debugFlags.js';
@@ -163,10 +165,35 @@ function startGame(): void {
     debug.update(activeGame(), game.loop.actualFps);
   });
 
+  // A session that ended under the open page (api.ts `watched`; #488, #506): whatever screen asked, every scene
+  // that is up is stopped (game/sessionEndScenes.ts: running, paused under another as the holding under its
+  // inventory, asleep, and one still loading or creating, which would otherwise finish and run beside the form), and
+  // with it its timers, its polls and the text typed into it and not sent; then the sign-in form, which shows the
+  // server's line. A run in play is no exception. The portrait notice stays: it is over every screen.
+  const upBounds: UpBounds = { START: Phaser.Scenes.START, SLEEPING: Phaser.Scenes.SLEEPING };
+  const scenesNow = (): SceneNow[] => game.scene.getScenes(false).map((s) => ({ key: s.scene.key, status: s.sys.getStatus() }));
+  onSessionEnded(() => {
+    leaveForAccount(
+      {
+        scenes: scenesNow,
+        // Phaser's stop takes a loading scene's "load complete" listener off before shutting it down.
+        stop: (key) => game.scene.stop(key),
+        start: (key) => game.scene.start(key),
+        // A start a scene had queued for the next frame is played in that frame's step: looked at right after it.
+        afterStep: (fn) => game.events.once(Phaser.Core.Events.POST_STEP, fn),
+      },
+      upBounds,
+    );
+  });
+
   /** Hooks for headless playtests and debugging from the console. */
   const hooks = {
     game,
     scene: activeGame,
+    /** Every scene that is up, by key: starting, loading, creating, running, paused or asleep (the portrait notice too). */
+    scenesUp(): string[] {
+      return scenesUp(scenesNow(), upBounds);
+    },
     /**
      * Start a run; `rooms` keeps it to those templates of rooms.json, by name (screenshots of one room), and
      * `encounter` picks one of tuning.json's `run.encounters` (EF-6; it stays the picker's choice, as on the start
