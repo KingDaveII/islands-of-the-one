@@ -150,6 +150,15 @@ const TAKE_SEED = 7;
 const TAKE_TICKS = 60 * 90;
 /** Real-time pacing of the run (presentation only, never part of the record): the session still steps at most 5 ticks a frame. */
 const SPEED = 5;
+/** A holding station's interact tile (`{ col, row }`, its first part's), from holding.json: where the Kindled stands to Use it. */
+function holdingInteractTile(stationId) {
+  const file = join(dirname(fileURLToPath(import.meta.url)), '../packages/shared/data/holding.json');
+  const stations = JSON.parse(readFileSync(file, 'utf8')).layouts[0]?.stations ?? [];
+  const tile = stations.find((s) => s.id === stationId)?.parts?.[0]?.interact;
+  if (!tile) throw new Error(`e2e-smoke: holding.json has no station "${stationId}" with an interact tile`);
+  return tile;
+}
+
 /** The whole smoke, startup to teardown. */
 const BUDGET_MS = 180_000;
 /** One wait on the page. */
@@ -443,8 +452,8 @@ async function main() {
   await sceneActive('start');
   check('the gear led back to the start screen');
 
-  // The holding a third time, with a fake standard-mapping pad: Cross on a panel (#298), then back by Options (#294),
-  // button 9. It is let go and taken away again on the start screen, where a fresh Options press would start a run.
+  // The holding a third time, with a fake standard-mapping pad: Cross as Use at the outcrop (#319), Cross on its panel
+  // (#298), then back by Options (#294), button 9. It is let go and taken away again on the start screen, where a fresh Options press would start a run.
   await click('start', 'HOLDING');
   await until('the holding answered a third time', () => window.__iot.holding()?.response != null);
   await page.evaluate(() => {
@@ -475,8 +484,32 @@ async function main() {
       await frames(2);
     }
   };
-  await page.evaluate(() => window.__iot.holdingScene().openPanel('stone-outcrop'));
-  await until('the outcrop panel', () => window.__iot.holding()?.panel === 'stone-outcrop');
+  // The panel is opened as a player opens it (#319): the Kindled walks to the outcrop and, with nothing open, the
+  // pad's Cross is Use. The walk starts where a finger's tap lands in the scene (#520): `touchTap` with the UI point of
+  // the outcrop's interact tile (holding.json), so the tap's own way runs (what is open, the UI point to the world,
+  // what the point lands on, the goal tile, the path), not `walkTo` called with the tile. It is not a finger on the
+  // canvas: this page has no touch screen, so Phaser listens for no touch events and a CDP touch reaches the scene as
+  // a mouse press, which walks nowhere; a touch context would change what every other step of the smoke plays on
+  // (the device, the touch layer), and walking by held keys would hang on frame timing. The finger itself is played
+  // in tools/screenshots-m2-10.mjs. The start and the `walking` read are one evaluate, so no frame runs between them.
+  const outcropAt = holdingInteractTile('stone-outcrop');
+  const walking = await page.evaluate((tile) => {
+    const scene = window.__iot.holdingScene();
+    const tilePx = 16;
+    const ui = scene.toUi((tile.col + 0.5) * tilePx, (tile.row + 0.5) * tilePx);
+    scene.touchTap(ui.x, ui.y);
+    return window.__iot.holding()?.walking;
+  }, outcropAt);
+  if (walking !== true) throw new Error('a tap on the tile before the outcrop started no walk');
+  await until('the Kindled walked to the outcrop', () => {
+    const h = window.__iot.holding();
+    return h != null && !h.walking && h.prompt;
+  });
+  if ((await page.evaluate(() => window.__iot.holding()?.panel)) != null)
+    throw new Error('a panel opened before the pad was pressed');
+  await padTap(0);
+  await until("the pad's Cross was Use at the outcrop", () => window.__iot.holding()?.panel === 'stone-outcrop');
+  check("with nothing open the pad's Cross was Use: the outcrop's panel opened");
   await frames(2);
   const working = () => page.evaluate(() => window.__iot.holding()?.response?.activity?.stationId === 'stone-outcrop');
   if (await working()) throw new Error('the outcrop was already being worked');

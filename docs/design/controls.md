@@ -379,8 +379,11 @@ leaves). A press on
 the gear is never a mouse button for the sim (`Controls.pointerTaken`: no LIGHT from the click), nor the scene's
 (build mode, the talk box); the away card still takes the first click. Off touch the room counter stays while the
 line shows (it is beside the gear, not on the counter's row). On the holding the mouse on the gear shows the hand
-cursor, as over the pack button (#283; `gearHand` and `CursorSwap` in `game/gearCursor.ts`, checked every frame): with
-the keyboard and mouse as the device, and only while the scene would take the click (not over the away card). In a run
+cursor, as over the pack button and the activity chip (#283; `gearHand`, `hudHand` and `CursorSwap` in
+`game/gearCursor.ts`, checked every frame): with
+the keyboard and mouse as the device, and only while the scene would take the click (not over the away card, nor
+during the sleep's sit or a seal scene, where all three show the arrow: "Nothing leaves during the sleep's sit or
+the seal" below). In a run
 it stays hidden and the reticle stays the cursor (§2; `handCursor: false`). The touch layout is unchanged.
 
 **Leaving a run: the gear, Esc and Options** (GAME DESIGN, Controls → Menu, decided 2026-12-10, #281 and #284). Until
@@ -410,7 +413,58 @@ open (the Name screen, the talk box, a panel, build mode's ghost, then build mod
 the menu until the game has another. One press does one of those: the Options that closes a panel never also leaves,
 so leaving with a panel open takes two presses. Options is never a confirm on the holding (#298 took back #294's
 narrowing, where it was the menu only while nothing was open and a confirm otherwise). The away card still closes on
-any button and does nothing else.
+any button and does nothing else. What one back press does is decided by one function, `holdingBack` in
+`game/holdingView.ts` (tested in `game/holdingView.test.ts`), from what is over the holding.
+
+**Nothing leaves during the sleep's sit or the seal** (GAME DESIGN, Holding & village → Sleep, and Controls →
+"Rebinding and what an open panel reads", ruled 2026-12-21, #521; built in #522). From SLEEP's press to the cut to the
+sleep screen, and while a plot's seal scene plays, `back()` does nothing: Esc, Circle, Options, the gear (clicked or
+tapped) neither leave the holding nor close anything, and **the press is dropped, not queued** (`holdingBack` returns
+nothing there and the scene keeps no flag; the pad's edge is read and spent that frame), so a press during the scene
+has no effect after it. The scene always finishes: the sit reaches the sleep screen and the log-out; the seal plays
+out, and after a first naming Kesh's `afterFirstPlot` talk opens when it ends (`afterSeal`). The first back press after
+the scene is an ordinary one: it leaves with nothing open, or closes Kesh's talk box. The inventory does not open
+there either (`holdingOpensInventory`, the same file: its key, the pad's Touchpad and the HUD's pack button; the
+store's Use was already stopped by `holdingUse`); that press is dropped too. **No HUD control of the holding acts
+there** (GAME DESIGN, ruled 2026-12-21, #523; built in #525; `holdingHudActs`, the same file): besides the gear and
+the pack button, a click or tap on **the activity chip**, which is stop everywhere else, is dropped and the action
+keeps running (sleeping never stops the action, so a stray click during the sit must not), while the chip still draws
+and counts. The HUD has no other control that acts: the Writ block only shows its tooltip, the purse and the toast
+strip take no press, touch's USE shows only with a prompt (none there), and no panel can be open under either scene
+(SLEEP closes the Writ panel or the Name screen, the only places it is pressed from; an accepted plot sentence closes
+its panel before the seal starts). The controls stay as drawn (ART on #524, readability.md §3: no dim, no tint); only
+the hand cursor goes: over the gear, the pack button and the chip the mouse shows the default arrow while the sit or
+the seal runs, and the hand again when it ends, under a still mouse too (`hudHand` and `gearHand` in
+`game/gearCursor.ts`; the scene's `claim`, `holdingTouchClaims`, does not take a press on the gear there, nor
+touch's USE). A control that comes back under a still mouse gets the hand too (#528): Phaser hit-tests the pointer
+only on a move or a press, so when the activity chip returns with the next action, or the scene resumes from under
+the inventory, the HUD asks it to look again for two frames (`PollOnce`). The HUD puts its own hand down when the
+scene pauses or shuts down, as the touch layer does for the gear's. **The general rule** (GAME DESIGN
+#526, ART in readability.md §3; #527): a HUD control shows the hand only where a press on it would act, asked per
+control of `holdingHudControlActs` (`game/holdingView.ts`), which is built from the presses' own decisions
+(`holdingBack` for the gear, `holdingOpensInventory` for the pack button, `holdingChipStops` for the chip), so the
+cursor and the press cannot drift. Its two other cases: **while the away card is up** the arrow over the gear, the
+pack button and the chip (the card takes the click and the press does nothing else; before #527 a click on the chip
+under the card also stopped the action, now it only closes the card); **while the Name screen is up** the arrow over
+the pack button (the inventory does not open there), and the hand still over the gear (it closes the screen) and the
+chip (it stops the action). Before #522 back left for the start screen there (during the sit
+the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
+session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
+
+**The inventory's binding on the holding: I and the Touchpad** (holding.md §6; #525). The `inventory` binding
+(`controls.json`: I on the keyboard, the Touchpad on all three presets) opens the inventory over the holding; before
+#525 only the key was read there, and the Touchpad only on the start screen. Both are one rule,
+`holdingInventoryBinding` in `game/holdingView.ts` (tested): the inventory opens with nothing open, over a station
+panel or build mode (closed by it) and over the talk box; the press does nothing, and is dropped, under the sleep's
+sit, a seal scene, the Name screen and the away card (the card closes on that press, as on any), and over the Writ
+panel, the rack panel and the plot sentence panel, where the I key has always done nothing (the pack button does
+close those and open it). The pad's press is read with the rest of the holding's pad (`holdingPadPress` in
+`game/gamepad.ts`, one action per frame): back, the confirm and Use win over it on the same frame; held when the
+scene starts or resumes (the Touchpad that closed the inventory screen) it waits for its release, so it does not
+open it again. Square is the start screen's inventory button (`MENU_BUTTONS.inventory`), not the holding's. Rebound,
+the binding follows the rule for a rebound interact below: on a button an open surface reads it is the inventory's
+only while nothing is open (a Circle or Options bound to it then no longer leaves), and on the Name screen never; a
+button bound to both interact and the inventory is Use.
 
 **Cross on the holding** (#298; holding.md §6 and §12). Every preset binds Cross as the Calm interact, and on the
 holding the scene reads it itself (`holdingPadPress` in `game/gamepad.ts`; the roam's sampler is told
@@ -424,14 +478,66 @@ while a Name is with the server or flaring), its glyph drawn 6 px right of the b
 Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
 `gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
 or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus
-(one decision per frame, from what was open before it). A button rebound as interact that is not Cross stays Use
-whatever is open, as E does (Use on an open panel closes it); Cross then confirms only while something is open. The
-keyboard's E and touch's USE are unchanged.
+(one decision per frame, from what was open before it). The keyboard's E and touch's USE are unchanged.
+
+**Use on each surface** (`holdingUse` in `game/holdingView.ts`, tested in `game/holdingView.test.ts`; #520). Use is
+the keyboard's E, touch's USE, the pad's interact with nothing open, and a rebound interact on a button outside the
+set below. One Use does one thing, by what is over the holding:
+
+| Over the holding | Use |
+| --- | --- |
+| nothing | uses the thing in reach (the prompt's): Kesh's Talk, a station, a plot |
+| the away card | closes the card, nothing else |
+| the sleep's sit (the Kindled sitting or lying by the post, before the cut) | nothing |
+| the seal (a plot's seal scene playing) | nothing |
+| the Name screen, build mode | nothing |
+| the talk box | advances it |
+| a panel (Writ, rack, plot sentence, station) | closes it |
+
+The sleep's sit and the seal are part of `modalOpen` like the rest: neither shows a prompt, a tap on the world does
+nothing under them, a tap walk that arrives there uses nothing, and the pad's Cross is the confirm, which they have no
+use for. Before #520 E (and any Use not sent by Cross) skipped that and opened the thing in reach under them: the Writ
+panel under the Kindled sitting at the post, the plot's station panel under its seal. Touch's USE shows only with the
+prompt, so it was never on screen there. Esc, Circle, Options and the gear do nothing on these two surfaces either,
+and nor does the inventory's key or button ("Nothing leaves during the sleep's sit or the seal" above; #521, #522).
+
+**A rebound interact and what an open surface reads** (GAME DESIGN, Controls → "Rebinding and what an open panel
+reads", ruled 2026-12-21, #519; #319). There is no rebinding screen yet (the client stores a preset's id, §2), and all
+three presets bind interact to Cross; this is the rule `holdingPadPress` follows for any binding, and the one a
+rebinding screen will follow. Something open over the holding is a third state beside Calm and Combat for the pad's
+menu buttons: **what the open surface reads keeps its job while it is open, and a rebound interact acts only while
+nothing is open, or on a button the open surface does not read.** The set is fixed (menu conventions, not bindings)
+and has one copy, `HOLDING_OPEN_READS` in `game/gamepad.ts`:
+
+| Open | Buttons that are the surface's, never Use |
+| --- | --- |
+| any surface (a panel, the talk box, build mode, the sleep, the seal, the Name screen) | the four D-pad directions (focus), Cross (confirm), Circle and Options (back), L1 / R1 (tabs) |
+| the Name screen, besides | Triangle (SLEEP), Square (delete, once the letter picker is built) |
+
+- Interact bound to one of those is Use with nothing open and does only the surface's job while one is open: a D-pad
+  direction moves the focus and does not also close the panel; Circle or Options closes it. One press, one effect.
+  With nothing open such a Circle or Options is Use and no longer leaves the holding (the other of the two, Esc and
+  the gear still do).
+- The set does not narrow to what the surface at hand uses: the rack and the talk box read no Left or Right, only
+  build mode reads L1 / R1 today (they turn the ghost), the sleep and the seal read only Circle and Options, and the
+  Name screen reads no D-pad and no Square yet. A button of the set that the open surface has no use for does nothing
+  there; it is still never Use.
+- Interact bound to any other button (L2, R2, L3, R3, the Touchpad, and Triangle or Square off the Name screen) stays
+  Use whatever is open, as E does: Use on an open panel closes it, in the talk box it advances, in build mode, on
+  the Name screen and under the sleep's sit or the seal it does nothing ("Use on each surface" above).
+- Cross, when it is not the interact button, confirms only while something is open and does nothing otherwise.
+- No binding is refused for this reason. The note the rebinding screen shows under a binding to a button of the set
+  comes with that screen: "Not Use while a panel is open." (only the Use meaning is dropped there: a D-pad direction
+  still moves the focus, Cross still confirms, Circle and Options still close), and for Circle or Options also "No
+  longer leaves the holding."
+
+Tested in `game/gamepad.test.ts`.
 
 All of these are edges (`padEdges`): a button already held when the scene starts or resumes (the Options that left a
 run, or came back from the inventory) counts only after its release, and a held button does not repeat. No preset
-binds Options, so the press never reaches the roam (tested in `game/gamepad.test.ts`; the smoke test presses Cross on
-the outcrop's panel, then Options twice: the first closes the panel, the second leaves). On the start screen Options
+binds Options, so the press never reaches the roam (tested in `game/gamepad.test.ts`; the smoke test walks the
+Kindled to the outcrop, where Cross with nothing open is Use and opens its panel (#319), presses Cross on the panel,
+then Options twice: the first closes the panel, the second leaves). On the start screen Options
 is START RUN ([`holding.md`](holding.md) §6), so the press that left the holding must be let go before the next one
 starts a run.
 

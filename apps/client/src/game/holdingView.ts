@@ -41,6 +41,7 @@ import {
 import { displayable } from './drawable.js';
 import { packUsed } from './inventoryView.js';
 import { bonusLine, cycleRateLine, nextInLine, plotOf, sentenceLetters } from './plotView.js';
+import type { TouchControlId } from './touchLayout.js';
 
 /**
  * The holding scene's logic (docs/design/holding.md), pure so it is tested
@@ -676,4 +677,194 @@ export function lineParts(text: string): { text: string; direction: boolean }[] 
   }
   if (at < text.length) parts.push({ text: text.slice(at), direction: false });
   return parts;
+}
+
+/** What is over the holding when Use, back or the inventory is pressed (the scene's `modalOpen` parts, one flag each). */
+export interface HoldingCover {
+  away: boolean;
+  /** Sleep's moment at the post: the Kindled sitting or lying down before the cut. */
+  sitting: boolean;
+  /** A plot's seal scene is playing. */
+  sealing: boolean;
+  nameScreen: boolean;
+  talkBox: boolean;
+  writPanel: boolean;
+  rackPanel: boolean;
+  plotPanel: boolean;
+  build: boolean;
+  panel: boolean;
+}
+
+/** What one Use does on the holding: close the away card, advance the talk box, close the open panel, use what is in reach, or nothing. */
+export type HoldingUse = 'away' | 'talk' | 'close-writ' | 'close-rack' | 'close-plot' | 'close-panel' | 'reach' | null;
+
+/**
+ * Use on the holding (controls.md §6; #520), whatever sent it: the keyboard's E, touch's USE, the pad's interact. The
+ * away card closes; under the sleep's sit or a seal scene Use does nothing (neither offers a prompt, a tap does nothing
+ * there, and the pad's Cross is not Use: nothing opens under them); on the Name screen and in build mode nothing; the
+ * talk box advances; an open panel closes; with nothing over the holding, the thing in reach is used.
+ */
+export function holdingUse(c: HoldingCover): HoldingUse {
+  if (c.away) return 'away';
+  if (c.sitting || c.sealing) return null;
+  if (c.nameScreen) return null;
+  if (c.talkBox) return 'talk';
+  if (c.writPanel) return 'close-writ';
+  if (c.rackPanel) return 'close-rack';
+  if (c.plotPanel) return 'close-plot';
+  if (c.build) return null;
+  if (c.panel) return 'close-panel';
+  return 'reach';
+}
+
+/**
+ * What one back press does on the holding: nothing, close the Name screen, the talk box or a panel, build mode's
+ * cancel (the ghost or the selection first, then build mode itself; the scene's), or leave for the start screen.
+ */
+export type HoldingBack = 'close-name' | 'close-talk' | 'close-writ' | 'close-rack' | 'close-plot' | 'build' | 'close-panel' | 'leave' | null;
+
+/**
+ * Back on the holding (controls.md §6; GAME DESIGN's ruling, #521, built in #522), whatever sent it: Esc, the pad's
+ * Circle or Options, the gear (clicked or tapped), a tap outside a panel, the right mouse button in build mode. Under
+ * the sleep's sit or a seal scene it does nothing, whatever else is up: the press is dropped (nothing is kept for
+ * after the scene), so the sit always reaches the sleep screen and the seal always plays out. The away card closes
+ * on any press by its own path (every handler yields to it), never through back. Else it closes what is open, one
+ * thing a press, in the scene's old order; with nothing over the holding it leaves for the start screen.
+ */
+export function holdingBack(c: HoldingCover): HoldingBack {
+  if (c.sitting || c.sealing) return null;
+  if (c.away) return null;
+  if (c.nameScreen) return 'close-name';
+  if (c.talkBox) return 'close-talk';
+  if (c.writPanel) return 'close-writ';
+  if (c.rackPanel) return 'close-rack';
+  if (c.plotPanel) return 'close-plot';
+  if (c.build) return 'build';
+  if (c.panel) return 'close-panel';
+  return 'leave';
+}
+
+/**
+ * Whether the inventory opens over the holding (#522), whatever asked: its key, the HUD's pack button, the store's
+ * Use. Not under the sleep's sit or a seal scene (the same ruling as back: nothing cuts into them, and the press is
+ * dropped), nor over the Name screen or the away card, as before; a panel or build mode is closed by opening it.
+ */
+export function holdingOpensInventory(c: HoldingCover): boolean {
+  return !(c.sitting || c.sealing || c.nameScreen || c.away);
+}
+
+/**
+ * Whether the inventory's binding opens it over the holding (#525): the keyboard's I and the pad's `inventory` button
+ * (the Touchpad on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
+ * not over the Writ panel, the rack panel or the plot sentence panel, where the key has always done nothing (the
+ * HUD's pack button closes them and opens it); a station panel or build mode is closed by it.
+ */
+export function holdingInventoryBinding(c: HoldingCover): boolean {
+  return holdingOpensInventory(c) && !(c.writPanel || c.rackPanel || c.plotPanel);
+}
+
+/**
+ * Whether the HUD's controls act (GAME DESIGN, Holding & village → Sleep, ruled 2026-12-21, #523; built in #525):
+ * during the sleep's sit and a seal scene no HUD control of the holding does anything, and the press is dropped, not
+ * queued. The activity chip's click or tap, which stops the action everywhere else, is one of them (a stray click
+ * during the sit must not stop what the sleep is meant to keep running); the pack button and the gear are the others
+ * (`holdingOpensInventory`, `holdingBack`). The HUD still draws as it does (ART, #524: no dim, no tint) and the chip
+ * keeps counting; only the hand cursor over its controls goes (`hudHand` in `gearCursor.ts`).
+ */
+export function holdingHudActs(c: HoldingCover): boolean {
+  return !(c.sitting || c.sealing);
+}
+
+/** The holding HUD's pressable controls: the menu gear, the pack button, the activity chip. */
+export type HudControl = 'gear' | 'pack' | 'chip';
+
+/**
+ * Whether a click or tap on the activity chip stops the action: where the HUD acts (`holdingHudActs`), and not under
+ * the away card, which closes on that press and lets it do nothing else (holding.md §6; #527: the chip's own zone
+ * used to stop the action under the card as well as closing it).
+ */
+export function holdingChipStops(c: HoldingCover): boolean {
+  return holdingHudActs(c) && !c.away;
+}
+
+/**
+ * Whether a press on one HUD control would act now (#527; GAME DESIGN, Controls, and readability.md §3: the hand
+ * cursor shows only where it would). Built from the decisions the presses themselves use, so the cursor and the press
+ * cannot drift: the gear is back (`holdingBack`), the pack button the inventory (`holdingOpensInventory`), the chip
+ * stop (`holdingChipStops`). So nothing acts under the sit, the seal or the away card; on the Name screen the pack
+ * button does not, and the gear (it closes the screen) and the chip (it stops the action) do.
+ */
+export function holdingHudControlActs(control: HudControl, c: HoldingCover): boolean {
+  if (!holdingHudActs(c)) return false;
+  if (control === 'gear') return holdingBack(c) !== null;
+  if (control === 'pack') return holdingOpensInventory(c);
+  return holdingChipStops(c);
+}
+
+/**
+ * Whether an answer's away card opens now (#525): only with nothing over the holding. The Name screen, the talk box,
+ * a panel or build mode keep it for a later answer, as before; so do the sleep's sit and a seal scene, where a
+ * heartbeat's answer used to open it (the card stays in every answer until it is dismissed, so after a seal the next
+ * answer opens it, and after the sit the next log-in's does). Never a second card over an open one.
+ */
+export function holdingOpensAway(c: HoldingCover): boolean {
+  return !(
+    c.away ||
+    c.sitting ||
+    c.sealing ||
+    c.nameScreen ||
+    c.talkBox ||
+    c.writPanel ||
+    c.rackPanel ||
+    c.plotPanel ||
+    c.build ||
+    c.panel
+  );
+}
+
+/**
+ * Whether SLEEP's press starts the sit (#525). Not twice, and not while a feed holds it back
+ * (`holdingFeedHoldsSleep`): the feed's answer may open Kesh's `afterFirstFeeding` talk (once per Kindled, told only
+ * by that answer), which would otherwise open under the sit and be cut off by the sleep screen. The press is dropped,
+ * as the Name screen's SLEEP is while a Name is with the server; once the answer has landed, or the wait for it has
+ * run out, SLEEP works again. The other way round cannot happen: SLEEP closes the Writ panel, the only place a feed is
+ * sent from.
+ */
+export function holdingSleeps(c: { sitting: boolean; feeding: boolean }): boolean {
+  return !(c.sitting || c.feeding);
+}
+
+/**
+ * Whether a feed still holds SLEEP back (#528): from the moment it was sent (`sentAt`, the scene's clock; null with
+ * no feed out) until its answer, but never longer than `waitMs` (`feedSleepWaitMs` in holding.json). A feed the
+ * server never answers (a stalled connection; the request has no timeout of its own) used to leave SLEEP dead until
+ * the scene restarted, and SLEEP is the log-out.
+ */
+export function holdingFeedHoldsSleep(sentAt: number | null, now: number, waitMs: number): boolean {
+  return sentAt !== null && now - sentAt < waitMs;
+}
+
+/**
+ * Whether a feed's answer opens Kesh's `afterFirstFeeding` talk (#528): the first feeding (`fedAt` went from null to
+ * set), and not under the sleep's sit. Once the wait has run out SLEEP is taken with the feed still out, so its
+ * answer can land during the sit: nothing opens there (holding.md §13), and the talk is not told this visit. It is
+ * told only by that answer, so it is then lost for this Kindled (the server keeps no "told" mark).
+ */
+export function holdingTellsFirstFeeding(c: { fedBefore: string | null; fedAfter: string | null; sitting: boolean }): boolean {
+  return c.fedBefore === null && c.fedAfter !== null && !c.sitting;
+}
+
+/**
+ * Whether the touch layer takes a press on the holding (#528, the scene's `claim`). `control` is the showing control
+ * it landed on, null on none. Never under the away card, which keeps every press. On the gear: where back would do
+ * something (`holdingHudControlActs`; the mouse's hand over it follows the same answer). On touch's USE: wherever the
+ * HUD acts at all, so not under the sleep's sit or a seal scene, where the press falls through and does nothing
+ * (what Use then does is `holdingUse`'s). Off the controls (the stick, a tap): unless the talk box, build mode or the
+ * Name screen is up, which keep their own touches.
+ */
+export function holdingTouchClaims(control: TouchControlId | null, c: HoldingCover): boolean {
+  if (c.away) return false;
+  if (control === 'gear') return holdingHudControlActs('gear', c);
+  if (control !== null) return holdingHudActs(c);
+  return !(c.talkBox || c.build || c.nameScreen);
 }

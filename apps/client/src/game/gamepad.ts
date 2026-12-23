@@ -126,24 +126,82 @@ export function padEdges(state: { prev: boolean[] }): number[] {
   return edges;
 }
 
-/** What one frame's pad presses do on the holding: back out, confirm what is open, Use, or nothing. */
-export type HoldingPadPress = 'back' | 'confirm' | 'use' | null;
+/** What one frame's pad presses do on the holding: back out, confirm what is open, Use, the inventory's binding, or nothing. */
+export type HoldingPadPress = 'back' | 'confirm' | 'use' | 'inventory' | null;
 
 /**
- * The holding's own reading of the pad (holding.md §6, controls.md §5 and §6; #298), one action per frame so one press
- * has one effect. Circle and Options are the holding's `back()`, as Esc and the gear: close what is open, else leave for
- * the start screen. Cross is the confirm while something is open over the holding (`open`: a panel, the Name screen,
- * the talk box, build mode, the sleep or the seal), so it presses a panel's focus and places in build mode; with nothing
- * open it is Use when the preset binds it to interact (all three do). (The Name screen reads the pad through
- * `namePadPress` instead, #351.) Another button bound to interact is Use whatever
- * is open, as E is. Options is never a confirm here. `edges` are `padEdges`' presses (a button held since the scene
- * started waits for its release, a held one never repeats); `interact` is `buttonsFor(preset, 'interact', 'calm')`.
+ * The buttons an open surface on the holding reads (GAME DESIGN, Controls → "Rebinding and what an open panel reads",
+ * ruled 2026-12-21, #519 for #319): menu conventions, not bindings, and the one copy of the set. `surface` is every
+ * open surface's (a panel, the talk box, build mode, the sleep, the seal, and the Name screen too): the four D-pad
+ * directions (focus), Cross (confirm), Circle and Options (back), L1 / R1 (tabs; today build mode's turn). `name` is
+ * what the Name screen reads besides: Triangle (SLEEP) and Square (delete, once the letter picker is built). While a
+ * surface is open, a button in its set does the surface's job only, even when the surface at hand has no use for it
+ * (the rack reads no Left or Right, only build mode reads L1 / R1): it is never Use there (`holdingPadPress`).
  */
-export function holdingPadPress(edges: readonly number[], interact: readonly number[], open: boolean): HoldingPadPress {
-  if (edges.includes(MENU_BUTTONS.back) || edges.includes(MENU_BUTTONS.options)) return 'back';
-  if (open && edges.includes(MENU_BUTTONS.select)) return 'confirm';
-  if (interact.some((b) => edges.includes(b))) return 'use';
-  return null;
+export const HOLDING_OPEN_READS: { readonly surface: readonly number[]; readonly name: readonly number[] } = {
+  surface: [
+    MENU_BUTTONS.up,
+    MENU_BUTTONS.down,
+    MENU_BUTTONS.left,
+    MENU_BUTTONS.right,
+    MENU_BUTTONS.select,
+    MENU_BUTTONS.back,
+    MENU_BUTTONS.options,
+    MENU_BUTTONS.tabPrev,
+    MENU_BUTTONS.tabNext,
+  ],
+  name: [MENU_BUTTONS.sleep, GLYPH_BUTTON.Square ?? 2],
+};
+
+/** What is open over the holding, for the pad: nothing (`false`), the Name screen (`'name'`), or any other surface (`true`). */
+export type HoldingOpen = boolean | 'name';
+
+/**
+ * The holding's own reading of the pad (holding.md §6, controls.md §5 and §6; #298, #319), one action per frame so one
+ * press has one effect. `open` is what is open over the holding: a panel, the talk box, build mode, the sleep or the
+ * seal (`true`), the Name screen (`'name'`), or nothing (`false`).
+ *
+ * With nothing open, a button bound to interact is Use (Cross on all three presets; a D-pad direction, Circle or
+ * Options too, were one bound to it), and Circle and Options, when not bound to interact, are the holding's `back()`
+ * as Esc and the gear: leave for the start screen. Cross that is not the interact button does nothing.
+ *
+ * With something open, the buttons the surface reads keep their job (`HOLDING_OPEN_READS`) whatever is bound to them:
+ * Circle and Options close it (`back()`), Cross is the confirm (it presses a panel's focus and places in build mode),
+ * and the D-pad and L1 / R1 are left to the surface, which reads them from the same edges; none of them is Use, so an
+ * interact bound to a D-pad direction moves the focus and does not also close the panel. Interact on a button the
+ * surface does not read (L2, R2, the stick clicks, Triangle or Square off the Name screen) is Use whatever is open, as
+ * E is (Use on an open panel closes it). (The Name screen's own buttons are read through `namePadPress`, #351.)
+ *
+ * The `inventory` binding (the Touchpad on all three presets; holding.md §6, #525) follows the same rule as interact,
+ * after it: with nothing open its button is the inventory's (a Circle or Options bound to it no longer leaves, as
+ * for interact); with something open it is the inventory's only on a button the surface does not read, and never on
+ * the Name screen, which reads the pad through `namePadPress` alone. Back, the confirm and Use win over it, so one
+ * press has one effect; a button bound to both interact and the inventory is Use. `'inventory'` is the binding's
+ * press, as the I key's: whether the inventory opens is the scene's `holdingInventoryBinding` (not under the sit or
+ * the seal, nor over the Writ, rack or plot sentence panel).
+ *
+ * Options is never a confirm here. `edges` are `padEdges`' presses (a button held since the scene started waits for
+ * its release, a held one never repeats); `interact` is `buttonsFor(preset, 'interact', 'calm')` and `inventory` is
+ * `buttonsFor(preset, 'inventory', 'calm')`.
+ */
+export function holdingPadPress(
+  edges: readonly number[],
+  interact: readonly number[],
+  open: HoldingOpen,
+  inventory: readonly number[] = [],
+): HoldingPadPress {
+  const pressed = (b: number): boolean => edges.includes(b);
+  const backs = [MENU_BUTTONS.back, MENU_BUTTONS.options];
+  if (open === false) {
+    if (backs.some((b) => pressed(b) && !interact.includes(b) && !inventory.includes(b))) return 'back';
+    if (interact.some(pressed)) return 'use';
+    return inventory.some(pressed) ? 'inventory' : null;
+  }
+  if (backs.some(pressed)) return 'back';
+  if (pressed(MENU_BUTTONS.select)) return 'confirm';
+  const reads = open === 'name' ? [...HOLDING_OPEN_READS.surface, ...HOLDING_OPEN_READS.name] : HOLDING_OPEN_READS.surface;
+  if (interact.some((b) => pressed(b) && !reads.includes(b))) return 'use';
+  return open !== 'name' && inventory.some((b) => pressed(b) && !reads.includes(b)) ? 'inventory' : null;
 }
 
 /** What one frame's pad presses do on the Name screen: close it, CONFIRM, SLEEP, or nothing. */

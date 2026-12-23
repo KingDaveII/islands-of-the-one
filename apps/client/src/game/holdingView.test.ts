@@ -12,6 +12,7 @@ import {
   TOAST_TEXT,
   toWritView,
   type HoldingResponse,
+  FEED_SLEEP_WAIT_MS,
 } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import {
@@ -23,7 +24,20 @@ import {
   cycleProgress,
   cyclesDone,
   directionGlyphs,
+  holdingBack,
+  holdingChipStops,
+  holdingHudActs,
+  holdingHudControlActs,
+  holdingInventoryBinding,
+  holdingOpensAway,
+  holdingOpensInventory,
+  holdingFeedHoldsSleep,
+  holdingSleeps,
+  holdingTellsFirstFeeding,
+  holdingTouchClaims,
+  holdingUse,
   hudRects,
+  type HoldingCover,
   interactPoint,
   lineParts,
   nearestPart,
@@ -771,5 +785,292 @@ describe('station panel buttons', () => {
         expect(a.x + (widths[i] ?? 0), work).toBeLessThanOrEqual(inner);
       });
     }
+  });
+});
+
+describe('Use on the holding (holdingUse, #520)', () => {
+  const NOTHING: HoldingCover = {
+    away: false,
+    sitting: false,
+    sealing: false,
+    nameScreen: false,
+    talkBox: false,
+    writPanel: false,
+    rackPanel: false,
+    plotPanel: false,
+    build: false,
+    panel: false,
+  };
+  const over = (c: Partial<HoldingCover>) => holdingUse({ ...NOTHING, ...c });
+
+  it('uses what is in reach only while nothing is over the holding', () => {
+    expect(over({})).toBe('reach');
+    for (const key of Object.keys(NOTHING) as (keyof HoldingCover)[]) expect(over({ [key]: true }), key).not.toBe('reach');
+  });
+
+  it("does nothing under the sleep's sit or a seal scene", () => {
+    expect(over({ sitting: true })).toBeNull();
+    expect(over({ sealing: true })).toBeNull();
+    // Nor does it act on a panel, were one open under them: the sit and the seal are not Use's to cut into.
+    for (const key of ['writPanel', 'rackPanel', 'plotPanel', 'panel', 'talkBox', 'nameScreen', 'build'] as const) {
+      expect(over({ sitting: true, [key]: true }), `sitting, ${key}`).toBeNull();
+      expect(over({ sealing: true, [key]: true }), `sealing, ${key}`).toBeNull();
+    }
+  });
+
+  it('closes the away card first, whatever else is up', () => {
+    expect(over({ away: true })).toBe('away');
+    expect(over({ away: true, sitting: true, sealing: true, panel: true })).toBe('away');
+  });
+
+  it('keeps what Use did on every other surface', () => {
+    expect(over({ nameScreen: true })).toBeNull();
+    expect(over({ build: true })).toBeNull();
+    expect(over({ talkBox: true })).toBe('talk');
+    expect(over({ writPanel: true })).toBe('close-writ');
+    expect(over({ rackPanel: true })).toBe('close-rack');
+    expect(over({ plotPanel: true })).toBe('close-plot');
+    expect(over({ panel: true })).toBe('close-panel');
+    // The scene's old order where two are up: the Name screen over all, the talk box over the panels, build over the station panel.
+    expect(over({ nameScreen: true, talkBox: true, panel: true })).toBeNull();
+    expect(over({ talkBox: true, writPanel: true })).toBe('talk');
+    expect(over({ build: true, panel: true })).toBeNull();
+  });
+});
+
+describe('back and the inventory on the holding (holdingBack, holdingOpensInventory; #521, #522)', () => {
+  const NOTHING: HoldingCover = {
+    away: false,
+    sitting: false,
+    sealing: false,
+    nameScreen: false,
+    talkBox: false,
+    writPanel: false,
+    rackPanel: false,
+    plotPanel: false,
+    build: false,
+    panel: false,
+  };
+  const back = (c: Partial<HoldingCover>) => holdingBack({ ...NOTHING, ...c });
+  const opens = (c: Partial<HoldingCover>) => holdingOpensInventory({ ...NOTHING, ...c });
+  const KEYS = Object.keys(NOTHING) as (keyof HoldingCover)[];
+
+  it('leaves for the start screen only while nothing is over the holding', () => {
+    expect(back({})).toBe('leave');
+    for (const key of KEYS) expect(back({ [key]: true }), key).not.toBe('leave');
+  });
+
+  it("does nothing under the sleep's sit or a seal scene: it neither leaves nor closes anything", () => {
+    expect(back({ sitting: true })).toBeNull();
+    expect(back({ sealing: true })).toBeNull();
+    // Whatever else is up under them (a feed's answer can open Kesh's talk box during the sit), the press is dropped.
+    for (const key of KEYS) {
+      expect(back({ sitting: true, [key]: true }), `sitting, ${key}`).toBeNull();
+      expect(back({ sealing: true, [key]: true }), `sealing, ${key}`).toBeNull();
+    }
+  });
+
+  it('keeps nothing of a press dropped there: the press after the scene does what it did before', () => {
+    // The decision reads only what is over the holding now, so a press under the sit or the seal leaves nothing behind.
+    const during = { ...NOTHING, sealing: true };
+    expect(holdingBack(during)).toBeNull();
+    expect(holdingBack(during)).toBeNull();
+    expect(during).toEqual({ ...NOTHING, sealing: true });
+    // The seal over: nothing open leaves; Kesh's talk after a first naming closes first, and the next press leaves.
+    expect(back({})).toBe('leave');
+    expect(back({ talkBox: true })).toBe('close-talk');
+    expect(back({ panel: true })).toBe('close-panel');
+  });
+
+  it('leaves the away card to its own path (any press closes it, and that press does nothing else)', () => {
+    expect(back({ away: true })).toBeNull();
+    expect(back({ away: true, panel: true })).toBeNull();
+  });
+
+  it('closes what is open, one thing a press, in the old order', () => {
+    expect(back({ nameScreen: true })).toBe('close-name');
+    expect(back({ talkBox: true })).toBe('close-talk');
+    expect(back({ writPanel: true })).toBe('close-writ');
+    expect(back({ rackPanel: true })).toBe('close-rack');
+    expect(back({ plotPanel: true })).toBe('close-plot');
+    expect(back({ build: true })).toBe('build');
+    expect(back({ panel: true })).toBe('close-panel');
+    expect(back({ nameScreen: true, talkBox: true, writPanel: true, panel: true })).toBe('close-name');
+    expect(back({ talkBox: true, writPanel: true, build: true })).toBe('close-talk');
+    expect(back({ writPanel: true, rackPanel: true })).toBe('close-writ');
+    expect(back({ rackPanel: true, plotPanel: true })).toBe('close-rack');
+    expect(back({ plotPanel: true, build: true })).toBe('close-plot');
+    expect(back({ build: true, panel: true })).toBe('build');
+  });
+
+  it("opens the inventory except under the sit, the seal, the Name screen and the away card", () => {
+    expect(opens({})).toBe(true);
+    for (const key of ['sitting', 'sealing', 'nameScreen', 'away'] as const) expect(opens({ [key]: true }), key).toBe(false);
+    // A panel, build mode or the talk box never stopped it (the scene closes the panels and build mode as it opens).
+    for (const key of ['talkBox', 'writPanel', 'rackPanel', 'plotPanel', 'build', 'panel'] as const) {
+      expect(opens({ [key]: true }), key).toBe(true);
+      expect(opens({ sitting: true, [key]: true }), `sitting, ${key}`).toBe(false);
+      expect(opens({ sealing: true, [key]: true }), `sealing, ${key}`).toBe(false);
+    }
+  });
+});
+
+describe("the inventory's binding, the HUD, the away card and SLEEP under the sit and the seal (#525)", () => {
+  const NOTHING: HoldingCover = {
+    away: false,
+    sitting: false,
+    sealing: false,
+    nameScreen: false,
+    talkBox: false,
+    writPanel: false,
+    rackPanel: false,
+    plotPanel: false,
+    build: false,
+    panel: false,
+  };
+  const KEYS = Object.keys(NOTHING) as (keyof HoldingCover)[];
+  const binding = (c: Partial<HoldingCover>) => holdingInventoryBinding({ ...NOTHING, ...c });
+  const acts = (c: Partial<HoldingCover>) => holdingHudActs({ ...NOTHING, ...c });
+  const card = (c: Partial<HoldingCover>) => holdingOpensAway({ ...NOTHING, ...c });
+
+  it("I or the Touchpad opens the inventory with nothing open, over a station panel, build mode or the talk box", () => {
+    expect(binding({})).toBe(true);
+    for (const key of ['panel', 'build', 'talkBox'] as const) expect(binding({ [key]: true }), key).toBe(true);
+  });
+
+  it('I or the Touchpad does nothing under the sit, the seal, the Name screen or the away card, nor over the Writ, rack or plot sentence panel', () => {
+    for (const key of ['sitting', 'sealing', 'nameScreen', 'away', 'writPanel', 'rackPanel', 'plotPanel'] as const)
+      expect(binding({ [key]: true }), key).toBe(false);
+    // The binding never opens it where the inventory does not open at all.
+    for (const a of KEYS)
+      for (const b of KEYS) {
+        const c = { ...NOTHING, [a]: true, [b]: true };
+        if (!holdingOpensInventory(c)) expect(holdingInventoryBinding(c), `${a}, ${b}`).toBe(false);
+      }
+  });
+
+  it("a chip click during the sit or the seal is dropped, so the active action keeps running; the HUD acts everywhere else", () => {
+    // The scene's chip handler: `if (holdingHudActs(cover)) stop()`.
+    let stops = 0;
+    const chipClick = (c: Partial<HoldingCover>): void => {
+      if (acts(c)) stops += 1;
+    };
+    chipClick({ sitting: true });
+    chipClick({ sealing: true });
+    for (const key of KEYS) {
+      chipClick({ sitting: true, [key]: true });
+      chipClick({ sealing: true, [key]: true });
+    }
+    expect(stops).toBe(0);
+    // Dropped, not queued: the decision keeps nothing, and the click after the scene stops as before.
+    chipClick({});
+    expect(stops).toBe(1);
+    for (const key of KEYS) expect(acts({ [key]: true }), key).toBe(key !== 'sitting' && key !== 'sealing');
+  });
+
+  it('a chip click under the away card only closes the card: it does not stop the action (#527)', () => {
+    expect(holdingChipStops({ ...NOTHING, away: true })).toBe(false);
+    for (const key of KEYS)
+      expect(holdingChipStops({ ...NOTHING, [key]: true }), key).toBe(
+        key !== 'sitting' && key !== 'sealing' && key !== 'away',
+      );
+  });
+
+  it('a HUD control acts exactly where its own press does something, so the hand cursor cannot promise more (#527)', () => {
+    const CONTROLS = ['gear', 'pack', 'chip'] as const;
+    const ctl = (control: (typeof CONTROLS)[number], c: Partial<HoldingCover>) =>
+      holdingHudControlActs(control, { ...NOTHING, ...c });
+    // Nothing open: all three act.
+    for (const control of CONTROLS) expect(ctl(control, {}), control).toBe(true);
+    // The sit, the seal and the away card (it takes the click): none acts.
+    for (const key of ['sitting', 'sealing', 'away'] as const)
+      for (const control of CONTROLS) expect(ctl(control, { [key]: true }), `${control} under ${key}`).toBe(false);
+    // The Name screen: the pack button's press is dropped; the gear closes the screen and the chip stops the action.
+    expect(ctl('pack', { nameScreen: true })).toBe(false);
+    expect(ctl('gear', { nameScreen: true })).toBe(true);
+    expect(ctl('chip', { nameScreen: true })).toBe(true);
+    // Over the talk box, a panel or build mode all three act (the pack button closes a panel and opens the inventory).
+    for (const key of ['talkBox', 'writPanel', 'rackPanel', 'plotPanel', 'build', 'panel'] as const)
+      for (const control of CONTROLS) expect(ctl(control, { [key]: true }), `${control} over ${key}`).toBe(true);
+    // The same answer as the presses' decisions, for every pair of covers.
+    for (const a of KEYS)
+      for (const b of KEYS) {
+        const c = { ...NOTHING, [a]: true, [b]: true };
+        expect(holdingHudControlActs('gear', c), `gear ${a}, ${b}`).toBe(holdingBack(c) !== null);
+        expect(holdingHudControlActs('pack', c), `pack ${a}, ${b}`).toBe(holdingHudActs(c) && holdingOpensInventory(c));
+        expect(holdingHudControlActs('chip', c), `chip ${a}, ${b}`).toBe(holdingChipStops(c));
+      }
+  });
+
+  it('the away card opens only with nothing over the holding: never under the sit or the seal', () => {
+    expect(card({})).toBe(true);
+    for (const key of KEYS) expect(card({ [key]: true }), key).toBe(false);
+    // The seal over, the next answer opens it.
+    expect(card({ sealing: false })).toBe(true);
+  });
+
+  it("SLEEP is not taken while a feed is with the server (its answer may open Kesh's first-feeding talk), nor twice", () => {
+    expect(holdingSleeps({ sitting: false, feeding: false })).toBe(true);
+    expect(holdingSleeps({ sitting: false, feeding: true })).toBe(false);
+    expect(holdingSleeps({ sitting: true, feeding: false })).toBe(false);
+    expect(holdingSleeps({ sitting: true, feeding: true })).toBe(false);
+  });
+
+  it('a feed holds SLEEP back until its answer, and never longer than the wait (#528)', () => {
+    // No feed out: nothing holds it.
+    expect(holdingFeedHoldsSleep(null, 9000, FEED_SLEEP_WAIT_MS)).toBe(false);
+    // Sent at 1000: held from that frame to the last ms of the wait, then no more, however long the answer takes.
+    expect(holdingFeedHoldsSleep(1000, 1000, FEED_SLEEP_WAIT_MS)).toBe(true);
+    expect(holdingFeedHoldsSleep(1000, 1000 + FEED_SLEEP_WAIT_MS - 1, FEED_SLEEP_WAIT_MS)).toBe(true);
+    expect(holdingFeedHoldsSleep(1000, 1000 + FEED_SLEEP_WAIT_MS, FEED_SLEEP_WAIT_MS)).toBe(false);
+    expect(holdingFeedHoldsSleep(1000, 1000 + 60 * 60 * 1000, FEED_SLEEP_WAIT_MS)).toBe(false);
+    // So SLEEP is dropped during the wait and taken after it, the feed still unanswered.
+    const sleeps = (now: number) => holdingSleeps({ sitting: false, feeding: holdingFeedHoldsSleep(1000, now, FEED_SLEEP_WAIT_MS) });
+    expect(sleeps(1500)).toBe(false);
+    expect(sleeps(1000 + FEED_SLEEP_WAIT_MS)).toBe(true);
+    // The shipped wait is longer than a slow answer and short enough to wait out at the panel.
+    expect(FEED_SLEEP_WAIT_MS).toBeGreaterThanOrEqual(2000);
+    expect(FEED_SLEEP_WAIT_MS).toBeLessThanOrEqual(10000);
+  });
+
+  it("the first feeding's answer opens Kesh's talk, but never under the sit (#528)", () => {
+    const FED = '2026-12-21T02:07:00.000Z';
+    expect(holdingTellsFirstFeeding({ fedBefore: null, fedAfter: FED, sitting: false })).toBe(true);
+    // The answer landed after the wait ran out and SLEEP was taken: nothing opens under the sit.
+    expect(holdingTellsFirstFeeding({ fedBefore: null, fedAfter: FED, sitting: true })).toBe(false);
+    // A later feeding, or an answer that fed nothing, tells nothing.
+    expect(holdingTellsFirstFeeding({ fedBefore: FED, fedAfter: FED, sitting: false })).toBe(false);
+    expect(holdingTellsFirstFeeding({ fedBefore: null, fedAfter: null, sitting: false })).toBe(false);
+  });
+
+  it("the touch layer's claim: the gear by back, touch's USE where the HUD acts, the rest by what keeps its own touches (#528)", () => {
+    const claims = (control: 'gear' | 'use' | null, c: Partial<HoldingCover>) => holdingTouchClaims(control, { ...NOTHING, ...c });
+    for (const control of ['gear', 'use', null] as const) {
+      expect(claims(control, {}), String(control)).toBe(true);
+      expect(claims(control, { away: true }), `${String(control)} under the card`).toBe(false);
+    }
+    // Under the sit or a seal scene neither control is taken; a tap or the stick still is (the scene drops it).
+    for (const key of ['sitting', 'sealing'] as const) {
+      expect(claims('gear', { [key]: true })).toBe(false);
+      expect(claims('use', { [key]: true })).toBe(false);
+      expect(claims(null, { [key]: true })).toBe(true);
+    }
+    // The talk box, build mode and the Name screen keep their own touches; the controls still work over them.
+    for (const key of ['talkBox', 'build', 'nameScreen'] as const) {
+      expect(claims(null, { [key]: true }), key).toBe(false);
+      expect(claims('gear', { [key]: true }), key).toBe(true);
+      expect(claims('use', { [key]: true }), key).toBe(true);
+    }
+    // What the scene's claim answered before it was written out (the gear's decision for every control): the same
+    // for every pair of covers, so the tidy-up changes no press.
+    for (const a of KEYS)
+      for (const b of KEYS) {
+        const c = { ...NOTHING, [a]: true, [b]: true };
+        const before = (onControl: boolean) =>
+          !c.away && (onControl ? holdingHudControlActs('gear', c) : !c.talkBox && !c.build && !c.nameScreen);
+        expect(holdingTouchClaims('gear', c), `gear ${a}, ${b}`).toBe(before(true));
+        expect(holdingTouchClaims('use', c), `use ${a}, ${b}`).toBe(before(true));
+        expect(holdingTouchClaims(null, c), `off the controls ${a}, ${b}`).toBe(before(false));
+      }
   });
 });

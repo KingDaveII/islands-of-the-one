@@ -3,6 +3,7 @@ import {
   ApiErrorCode,
   awayLines,
   BUILD_TEXT,
+  FEED_SLEEP_WAIT_MS,
   HOLDING_CAMERA_MARGIN_TILES,
   HOLDING_HEARTBEAT_MS,
   holdingLayout,
@@ -53,6 +54,17 @@ import {
   clockOffset,
   cyclesDone,
   flowButtons,
+  holdingBack,
+  holdingChipStops,
+  holdingHudControlActs,
+  holdingInventoryBinding,
+  holdingOpensAway,
+  holdingOpensInventory,
+  holdingFeedHoldsSleep,
+  holdingSleeps,
+  holdingTellsFirstFeeding,
+  holdingTouchClaims,
+  holdingUse,
   interactPoint,
   nearestStationPart,
   nearKesh,
@@ -64,6 +76,7 @@ import {
   talkSpot,
   USE_LABEL,
   workplaceDef,
+  type HoldingCover,
   type NearStation,
   type StationButton,
   type StationLines,
@@ -318,6 +331,9 @@ export class HoldingScene extends Phaser.Scene {
   private away: AwayCardPanel | null = null;
   private awayCard: AwayCard | null = null;
   private awayDismiss = false;
+  /** A feed is with the server (POST /api/writ/feed, until its answer is handled): SLEEP is not taken meanwhile (`holdingSleeps`). */
+  /** When the feed now with the server was sent (the scene's clock), null with none out: it holds SLEEP back, for `feedSleepWaitMs` at most (#528). */
+  private feedSentAt: number | null = null;
   /** The `to` of the card last dismissed: an answer already in flight may still carry it; it comes back only if the dismissal failed. */
   private awayDismissedTo: string | null = null;
   /** Which drain each Writ toast was shown for, per Kindled, in localStorage. */
@@ -389,6 +405,7 @@ export class HoldingScene extends Phaser.Scene {
     this.awayCard = null;
     this.awayDismiss = false;
     this.awayDismissedTo = null;
+    this.feedSentAt = null;
     toastStore.queue.clear();
     toastStore.paused = false;
     // The toast strip: a scene over everything, the inventory included; stopped with this one.
@@ -436,7 +453,9 @@ export class HoldingScene extends Phaser.Scene {
       this,
       this.hudLayer,
       () => {
-        this.stop();
+        // The chip's click or tap is stop, but no HUD control acts under the sleep's sit or a seal scene: the press is
+        // dropped and the action keeps running (GAME DESIGN #523). Under the away card it only closes the card (#527).
+        if (holdingChipStops(this.cover())) this.stop();
       },
       () => {
         this.openInventory();
@@ -474,7 +493,10 @@ export class HoldingScene extends Phaser.Scene {
       showing: (id) => id !== 'use' || this.prompt.container.visible,
       stickAllowed: () => !this.modalOpen(),
       // The away card, the talk box, build mode and the Name screen keep their own touches; the gear still works over them.
-      claim: (_p, onControl) => !this.away && (onControl || (!this.talkBox && !this.build && !this.nameScreen)),
+      // Under the sleep's sit or a seal scene no HUD control acts (#523): a press on the gear is taken only where back
+      // would do something, and so the mouse over it shows the hand only there (ART, #524, #527; `gearHand`'s
+      // `takes`); touch's USE is taken wherever the HUD acts (`holdingTouchClaims`, #528).
+      claim: (_p, control) => holdingTouchClaims(control, this.cover()),
       onTap: (x, y) => {
         this.touchTap(x, y);
       },
@@ -506,8 +528,7 @@ export class HoldingScene extends Phaser.Scene {
       if (this.away) this.awayDismiss = true;
     });
     bind(keyboardKeys('inventory'), () => {
-      if (this.away) return;
-      if (!this.writPanel && !this.plotPanel && !this.rackPanel) this.openInventory();
+      this.inventoryBinding();
     });
     bind(keyboardKeys('menu'), () => {
       if (this.away) return;
@@ -873,34 +894,17 @@ export class HoldingScene extends Phaser.Scene {
    * Use: the post opens the Writ panel (the Name screen first, unnamed); the store opens the inventory with the
    * store pane; the weapon rack opens the rack panel (M2 Task 8); a tree or the outcrop opens its panel; an unnamed plot the plot sentence panel, a named plot its
    * station panel; the Talk spot across the water from Kesh opens the talk box, and while it is open Use advances it.
+   * Under the sleep's sit or a seal scene it does nothing (`holdingUse`, #520).
    */
   private use(): void {
-    if (this.away) {
-      this.awayDismiss = true;
-      return;
-    }
-    if (this.nameScreen) return;
-    if (this.talkBox) {
-      this.talkAdvance();
-      return;
-    }
-    if (this.writPanel) {
-      this.closeWritPanel();
-      return;
-    }
-    if (this.rackPanel) {
-      this.closeRackPanel();
-      return;
-    }
-    if (this.plotPanel) {
-      this.closePlotPanel();
-      return;
-    }
-    if (this.build) return;
-    if (this.panel) {
-      this.closePanel();
-      return;
-    }
+    const does = holdingUse(this.cover());
+    if (does === 'away') this.awayDismiss = true;
+    else if (does === 'talk') this.talkAdvance();
+    else if (does === 'close-writ') this.closeWritPanel();
+    else if (does === 'close-rack') this.closeRackPanel();
+    else if (does === 'close-plot') this.closePlotPanel();
+    else if (does === 'close-panel') this.closePanel();
+    if (does !== 'reach') return;
     const p = this.session.position();
     if (nearKesh(p.x, p.y, tuningStore.get().juice.promptRangePx, this.session.layout)) {
       this.useTarget({ kind: 'kesh' });
@@ -934,6 +938,22 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   // --- Touch (M2 Task 10) ------------------------------------------------------
+
+  /** What is over the holding, one flag each: what Use, back and the inventory decide by (`holdingUse`, `holdingBack`, `holdingOpensInventory`). */
+  private cover(): HoldingCover {
+    return {
+      away: this.away !== null,
+      sitting: this.world.sitting !== null,
+      sealing: this.plots.sealing !== null,
+      nameScreen: this.nameScreen !== null,
+      talkBox: this.talkBox !== null,
+      writPanel: this.writPanel !== null,
+      rackPanel: this.rackPanel !== null,
+      plotPanel: this.plotPanel !== null,
+      build: this.build !== null,
+      panel: this.panel !== null,
+    };
+  }
 
   /** Whether something covers the holding: a panel, the talk box, build mode, the away card, the sleep or the seal scene. */
   private modalOpen(): boolean {
@@ -1212,10 +1232,14 @@ export class HoldingScene extends Phaser.Scene {
   private feedWrit(body: Parameters<Api['writFeed']>[0]): void {
     if (this.busy) return;
     this.busy = true;
+    // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk. Not for ever: a feed
+    // the server never answers holds it back for `feedSleepWaitMs` (`holdingFeedHoldsSleep`, #528).
+    this.feedSentAt = this.time.now;
     const fedBefore = this.response?.writ.fedAt ?? null;
     void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.feedSentAt = null;
       if (!res.ok) {
         this.writPanel?.setResult(res.message);
         return;
@@ -1242,10 +1266,15 @@ export class HoldingScene extends Phaser.Scene {
     });
   }
 
-  /** Once a feed has landed: the first time (`writ.fedAt` went from null to set), Kesh's line (LORE). */
+  /**
+   * Once a feed has landed: the first time (`writ.fedAt` went from null to set), Kesh's line (LORE). Not under the
+   * sleep's sit, where an answer can land once the wait for it has run out and SLEEP was taken (#528): nothing opens
+   * there, and the line is not told (`holdingTellsFirstFeeding`).
+   */
   private afterFeeding(fedBefore: string | null): void {
-    if (fedBefore === null && this.response?.writ.fedAt !== null)
-      this.openTalk('afterFirstFeeding');
+    if (!this.response) return;
+    const sitting = this.world.sitting !== null;
+    if (holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) this.openTalk('afterFirstFeeding');
   }
 
   /**
@@ -1253,10 +1282,13 @@ export class HoldingScene extends Phaser.Scene {
    * `sit` row when the sheet has it, else idle, held) for `sleepSitMs`, then, where the sheet has `lie_down` (#275),
    * lies down in the same facing for `sleepLieMs` (`sleepPose`), then the scene cuts, with no fade, to the sleep
    * scene, which logs out after `sleepMs`. This scene's shutdown stops the heartbeat; the active action keeps
-   * running on the server up to the cap.
+   * running on the server up to the cap. A press while a feed is with the server is dropped (`holdingSleeps`, #525):
+   * its answer may open Kesh's `afterFirstFeeding` talk, which must not open under the sit. A feed still unanswered
+   * after `feedSleepWaitMs` no longer holds it back (#528): SLEEP is the log-out and must not die with a connection.
    */
   private sleep(): void {
-    if (this.world.sitting) return;
+    const feeding = holdingFeedHoldsSleep(this.feedSentAt, this.time.now, FEED_SLEEP_WAIT_MS);
+    if (!holdingSleeps({ sitting: this.world.sitting !== null, feeding })) return;
     this.closeWritPanel();
     this.closeNameScreen();
     this.session.held = true;
@@ -1286,21 +1318,12 @@ export class HoldingScene extends Phaser.Scene {
 
   /**
    * An answer carrying an away card opens it, once nothing else is open (the Name screen first, while the island is
-   * unnamed; a panel or the talk box keeps it for the next answer) and unless this very card was just dismissed.
+   * unnamed; a panel, the talk box, the sleep's sit or a seal scene keeps it for a later answer: `holdingOpensAway`,
+   * #525) and unless this very card was just dismissed.
    */
   private syncAway(): void {
     const card = this.response?.away ?? null;
-    if (!card || this.away) return;
-    if (
-      this.nameScreen ||
-      this.talkBox ||
-      this.writPanel ||
-      this.rackPanel ||
-      this.plotPanel ||
-      this.build ||
-      this.panel
-    )
-      return;
+    if (!card || !holdingOpensAway(this.cover())) return;
     if (card.to === this.awayDismissedTo) return;
     this.awayCard = card;
     this.awayDismiss = false;
@@ -1939,8 +1962,12 @@ export class HoldingScene extends Phaser.Scene {
     return { name: hudName(view), chip: writChip(derive(view, this.serverNow())) };
   }
 
+  /**
+   * The inventory over the holding (its key, the HUD's pack button, the store's Use). Under the sleep's sit or a seal
+   * scene it does not open (`holdingOpensInventory`, #522), nor over the Name screen or the away card.
+   */
   openInventory(): void {
-    if (this.nameScreen || this.away) return;
+    if (!holdingOpensInventory(this.cover())) return;
     if (this.panel) this.closePanel();
     if (this.writPanel) this.closeWritPanel();
     if (this.rackPanel) this.closeRackPanel();
@@ -1951,39 +1978,33 @@ export class HoldingScene extends Phaser.Scene {
     this.scene.pause();
   }
 
-  /** Esc / Circle / Options / the gear: close the Name screen, the talk box or a panel, else back to the start screen. */
+  /**
+   * The inventory's binding, the keyboard's I or the pad's Touchpad (holding.md §6; #525): it opens the inventory where
+   * `holdingInventoryBinding` says so (not under the sit, the seal, the Name screen or the away card, nor over the
+   * Writ, rack or plot sentence panel); else the press is dropped.
+   */
+  private inventoryBinding(): void {
+    if (holdingInventoryBinding(this.cover())) this.openInventory();
+  }
+
+  /**
+   * Esc / Circle / Options / the gear: close the Name screen, the talk box or a panel, else back to the start screen.
+   * Under the sleep's sit or a seal scene it does nothing and keeps nothing for later (`holdingBack`; GAME DESIGN's
+   * ruling, #521, #522): the sit reaches the sleep screen, the seal plays out.
+   */
   private back(): void {
-    if (this.nameScreen) {
-      this.closeNameScreen();
-      return;
-    }
-    if (this.talkBox) {
-      this.closeTalk();
-      return;
-    }
-    if (this.writPanel) {
-      this.closeWritPanel();
-      return;
-    }
-    if (this.rackPanel) {
-      this.closeRackPanel();
-      return;
-    }
-    if (this.plotPanel) {
-      this.closePlotPanel();
-      return;
-    }
-    if (this.build) {
+    const does = holdingBack(this.cover());
+    if (does === 'close-name') this.closeNameScreen();
+    else if (does === 'close-talk') this.closeTalk();
+    else if (does === 'close-writ') this.closeWritPanel();
+    else if (does === 'close-rack') this.closeRackPanel();
+    else if (does === 'close-plot') this.closePlotPanel();
+    else if (does === 'build') {
       // Cancel drops the ghost (or the selection); a second cancel leaves build mode.
       if (this.ghost || this.selectedPiece) this.dropGhost();
       else this.closeBuild();
-      return;
-    }
-    if (this.panel) {
-      this.closePanel();
-      return;
-    }
-    this.scene.start('start');
+    } else if (does === 'close-panel') this.closePanel();
+    else if (does === 'leave') this.scene.start('start');
   }
 
   // --- The station panel -------------------------------------------------------
@@ -2552,6 +2573,16 @@ export class HoldingScene extends Phaser.Scene {
       toastStore.rect,
     );
     toastStore.dither = this.hud.toastsDithered;
+    // The hand over the pack button and the chip, only where a press on that one would act (ART, #524, #527); before
+    // the touch layer's, which does the same for the gear.
+    const pointer = this.input.activePointer;
+    const cover = this.cover();
+    this.hud.updateCursor(
+      { pack: holdingHudControlActs('pack', cover), chip: holdingHudControlActs('chip', cover) },
+      deviceStore.get(),
+      pointer.wasTouch,
+      this.uiCam.getWorldPoint(pointer.x, pointer.y),
+    );
     this.touch.update(delta);
     this.updateWritToasts();
     this.updatePrompt();
@@ -2578,12 +2609,19 @@ export class HoldingScene extends Phaser.Scene {
     )
       this.syncPanel();
 
-    // The pad (#298): Circle and Options back out as Esc does; with something open the D-pad moves the focus and Cross
-    // presses it (places, in build mode); with nothing open Cross is Use. The roam never sees the pad's interact
-    // (`padInteract: false`), so this is the one place a press is read, and it does one thing: a Cross that opens a
-    // panel here does not also press its focus. No stop binding: the chip and the panel.
+    // The pad (#298, #319): Circle and Options back out as Esc does; with something open the D-pad moves the focus and
+    // Cross presses it (places, in build mode), whatever the preset binds to them (`HOLDING_OPEN_READS`); with nothing
+    // open the interact button (Cross) is Use. The roam never sees the pad's interact (`padInteract: false`), so this is
+    // the one place a press is read, and it does one thing: a Cross that opens a panel here does not also press its
+    // focus, and a press that is Use is not read by what it opened. No stop binding: the chip and the panel.
+    // The `inventory` binding (the Touchpad, #525) is the I key's press: read here too, after back, confirm and Use.
     const edges = padEdges(this.pad);
-    const press = holdingPadPress(edges, buttonsFor(controlsStore.get(), 'interact', 'calm'), this.modalOpen());
+    const press = holdingPadPress(
+      edges,
+      buttonsFor(controlsStore.get(), 'interact', 'calm'),
+      this.nameScreen ? 'name' : this.modalOpen(),
+      buttonsFor(controlsStore.get(), 'inventory', 'calm'),
+    );
     const confirmed = (): boolean => press === 'confirm';
     if (this.away) {
       // Any pad button, or a stick pushed past the menu threshold, closes the card and does nothing else.
@@ -2601,6 +2639,7 @@ export class HoldingScene extends Phaser.Scene {
       else if (name === 'sleep') this.nameScreen.pressSleep();
     } else if (press === 'back') this.back();
     else if (press === 'use') this.use();
+    else if (press === 'inventory') this.inventoryBinding();
     else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];

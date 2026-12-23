@@ -194,6 +194,8 @@ export interface HoldingData {
   sleepLieMs: number;
   /** How long the sleep screen holds before the log-out lands on the start screen. */
   sleepMs: number;
+  /** How long a feed that has not been answered holds SLEEP back at most; after it SLEEP is taken again (#528). */
+  feedSleepWaitMs: number;
   /** How far past every edge of the layout the camera may scroll into the void (tiles), so the HUD never covers the shore or Kesh's rock. */
   cameraMarginTiles: number;
   layouts: HoldingLayout[];
@@ -646,7 +648,7 @@ export function validateHoldingData(
   if (!isObject(data)) return { ok: false, problems: ['expected an object'] };
   const problems: string[] = [];
   const extra = Object.keys(data).filter(
-    (k) => !['$comment', 'offlineCapHours', 'heartbeatMs', 'cameraMarginTiles', 'awayCardMinMs', 'toastMs', 'toastMax', 'sleepSitMs', 'sleepLieMs', 'sleepMs', 'layouts'].includes(k),
+    (k) => !['$comment', 'offlineCapHours', 'heartbeatMs', 'cameraMarginTiles', 'awayCardMinMs', 'toastMs', 'toastMax', 'sleepSitMs', 'sleepLieMs', 'sleepMs', 'feedSleepWaitMs', 'layouts'].includes(k),
   );
   if (extra.length > 0) problems.push(`unknown field(s) ${extra.join(', ')}`);
   if (!isCount(data.offlineCapHours)) problems.push('offlineCapHours must be a positive integer');
@@ -658,6 +660,7 @@ export function validateHoldingData(
   if (!isCount(data.sleepSitMs)) problems.push('sleepSitMs must be a positive integer');
   if (!isCount(data.sleepLieMs)) problems.push('sleepLieMs must be a positive integer');
   if (!isCount(data.sleepMs)) problems.push('sleepMs must be a positive integer');
+  if (!isCount(data.feedSleepWaitMs)) problems.push('feedSleepWaitMs must be a positive integer');
   const layouts: HoldingLayout[] = [];
   if (!Array.isArray(data.layouts) || data.layouts.length === 0) problems.push('layouts must be a non-empty list');
   else {
@@ -775,6 +778,7 @@ export function validateHoldingData(
       sleepSitMs: data.sleepSitMs as number,
       sleepLieMs: data.sleepLieMs as number,
       sleepMs: data.sleepMs as number,
+      feedSleepWaitMs: data.feedSleepWaitMs as number,
       cameraMarginTiles: data.cameraMarginTiles as number,
       layouts,
     },
@@ -819,6 +823,7 @@ function loadHolding(): HoldingData {
       sleepSitMs: 0,
       sleepLieMs: 0,
       sleepMs: 0,
+      feedSleepWaitMs: 0,
       cameraMarginTiles: 0,
       layouts: [],
     });
@@ -856,6 +861,8 @@ export const SLEEP_SIT_MS: number = holdingData.sleepSitMs;
 export const SLEEP_LIE_MS: number = holdingData.sleepLieMs;
 /** How long the sleep screen holds before the log-out lands on the start screen. */
 export const SLEEP_MS: number = holdingData.sleepMs;
+/** How long a feed that has not been answered holds SLEEP back at most (#528; `holdingFeedHoldsSleep` in the client). */
+export const FEED_SLEEP_WAIT_MS: number = holdingData.feedSleepWaitMs;
 /** Every Kindled's holding today: the one layout. */
 export const HOLDING_LAYOUT_ID: string = holdingData.layouts[0]?.id ?? 'first-holding';
 
