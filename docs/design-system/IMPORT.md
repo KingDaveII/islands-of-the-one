@@ -22,7 +22,7 @@ fonts and the bundle for them. Since 2026-12-14 each `components/<Name>/preview.
 (double-click it, or `file://` in any browser). `tokens.css` (the `@font-face` rules and one custom
 property per token, aliases as `var(--x)`) is generated from `tokens.json` and committed; after
 changing `tokens.json`, run `node docs/design-system/make-tokens-css.mjs` and commit both. No
-dependencies. Inside the old design-system page the links only load the same files twice.
+dependencies. `pnpm check` fails when the two disagree (`tools/tokens-css.test.mjs`); the fix is that command and committing both. Inside the old design-system page the links only load the same files twice.
 
 This folder is not linted or formatted (`eslint.config.js`, `.prettierignore`), and the game does
 not import from it: the client's own tokens are in `apps/client/src/palette.ts`.

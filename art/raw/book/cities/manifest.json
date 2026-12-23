@@ -405,8 +405,8 @@
       "generations_charged": 1,
       "size_and_options": "384x216 high top-down, highly detailed",
       "prompt": "wide view of a warm island in pale lavender haze whose land is shaped like a ribcage: long curved grassy ridges side by side like the bars of a rib cage, a long bent ridge like a knee behind them, a small town of flat-roofed mud-brick houses with clay lamps in the hollow between the ridges, a dark cave mouth in the hillside, a small harbour with black boats at a stone quay; flat pale lavender haze overhead. No text, no letters.",
-      "verdict": "Meets as land: one island, curved ridges side by side read as terraced ribs, flat-roofed mud-brick town in the hollow, a dark cave mouth, a harbour with four black boats at a stone quay, violet-grey haze round it, no creature, no fist. Flaw: the ridges read as terraces of strata more than ribs; no bent knee.",
-      "placement": "ok",
+      "verdict": "Meets as land: one island, curved ridges side by side read as terraced ribs, flat-roofed mud-brick town in the hollow, a dark cave mouth, a harbour with four black boats at a stone quay, violet-grey haze round it, no creature, no fist. Flaw: the ridges read as terraces of strata more than ribs; no bent knee. Second look 2026-12-16 (#450), every region at 4x: the ridges read as terraces of strata, not ribs; no bent knee.",
+      "placement": "check before use: the ridges read as terraces of strata, not ribs; no bent knee",
       "issue": 444,
       "date": "2026-12-14",
       "session": "2026-12-14-2000"
@@ -414,7 +414,6 @@
     {
       "file": "netzach-ribcage-land-pixen-384x216-e-r444.png",
       "item": "Netzach ribs (round 2)",
-      "round": 2,
       "tool": "create_image_pixen",
       "job_id": "0c0194ce-defe-49d0-895b-e1a1e5147835",
       "seed": 44424,
@@ -425,7 +424,8 @@
       "placement": "check before use (pitched-roof cottages; no harbour)",
       "issue": 444,
       "date": "2026-12-14",
-      "session": "2026-12-14-2000"
+      "session": "2026-12-14-2000",
+      "round": 2
     }
   ]
 }

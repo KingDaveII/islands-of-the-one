@@ -76,11 +76,14 @@ export function logToSend(inputs: readonly number[]): { inputs: number[]; cut: b
  * A run's start the server refused (GAME DESIGN, Controls → Menu screens; #272, #351): it answered with a code and a
  * line (the rack's `not-owned` / `not-taken`, the encounter picker being off, the rate limit, a session that ended).
  * The run does not play: the start screen shows the line and stays. `rack` says the rack refused the weapon, so the
- * screen reads the rack again and the next START RUN takes the weapon taken.
+ * screen reads the rack again and the next START RUN takes the weapon taken. `encounter` says the refusal was of the
+ * encounter the start named (`pickerStale`): the ENCOUNTER row then goes (the picker is off) or goes back to the
+ * default (the server does not know the name), and never shows the refusal itself (#457).
  */
 export interface StartRefusal {
   refused: string;
   rack: boolean;
+  encounter: boolean;
 }
 
 /**
@@ -98,12 +101,28 @@ const RACK_REFUSALS: ReadonlySet<string> = new Set([ApiErrorCode.NotOwned, ApiEr
 /**
  * What a run start's answer means for the client: the server's run; a refusal (any answer that is not the run: the
  * player stays on the start screen with its line, one rule whatever the reason, #351); or, only when the server did
- * not answer at all, a run played on its own with the reason.
+ * not answer at all, a run played on its own with the reason. `req` is the start that was sent (what it named).
  */
-export function beginOutcome(res: { ok: true; value: RunStartResponse } | { ok: false; error: string; message: string }): RunStartResponse | StartRefusal | Uncounted {
+export function beginOutcome(
+  res: { ok: true; value: RunStartResponse } | { ok: false; error: string; message: string },
+  req: Pick<RunStartRequest, 'encounter'> = {},
+): RunStartResponse | StartRefusal | Uncounted {
   if (res.ok) return res.value;
   if (res.error === 'unreachable') return { uncounted: res.message };
-  return { refused: res.message, rack: RACK_REFUSALS.has(res.error) };
+  return { refused: res.message, rack: RACK_REFUSALS.has(res.error), encounter: pickerStale(req, res) };
+}
+
+/**
+ * What the start screen does with a start's answer (GAME DESIGN, Controls → Menu screens; #351, #457): `null` for a
+ * refusal, whatever its reason ("Not signed in." for a session that ended under an open page included): the player
+ * stays on the start screen with the server's line and no run plays. Otherwise the run to play: the server's; one
+ * played on its own with the reason it is not counted (the server never answered); or, signed out from the start
+ * (`null` in), one on its own with nothing to say.
+ */
+export function runToPlay(answer: RunStartResponse | StartRefusal | Uncounted | null): { serverRun?: RunStartResponse; notCounted?: string } | null {
+  if (isRefusal(answer)) return null;
+  if (isUncounted(answer)) return { notCounted: answer.uncounted };
+  return answer ? { serverRun: answer } : {};
 }
 
 /**
@@ -146,7 +165,7 @@ export const serverRuns = {
       const res = await api.runStart(req);
       if (!res.ok) console.warn(`run start: ${res.message}`);
       if (pickerStale(req, res)) encounterPicker.forget();
-      return beginOutcome(res);
+      return beginOutcome(res, req);
     });
   },
   /** Send a run's input log; the server's answer (also kept as `last`), or null. */

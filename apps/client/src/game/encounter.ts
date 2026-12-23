@@ -91,6 +91,19 @@ export function startTuning(t: TuningData, picker: boolean): TuningData {
 }
 
 /**
+ * The tuning the start screen keeps after a start the server refused (GAME DESIGN, Controls → Menu screens; #457).
+ * `named` says the refusal was of the encounter the start named (`StartRefusal.encounter`). With the picker still on
+ * that is a name the server does not know (or cannot start), so the choice goes back to the default: the ENCOUNTER
+ * row shows a choice the next START RUN can play, never the refused one, and the refusal's line is shown once, under
+ * the weapon's name. Any other refusal (the rack's, the rate limit, an ended session) leaves the choice alone, the
+ * same object. With the picker off the row is gone and `startTuning` plays the default, so nothing changes here.
+ */
+export function afterRefusedStart(t: TuningData, picker: boolean, named: boolean): TuningData {
+  const fallback = currentEncounter(defaultTuning);
+  return !picker || !named || currentEncounter(t) === fallback ? t : choose(t, fallback);
+}
+
+/**
  * The encounter `by` places on from the current one (1: the next, -1: the one before), in the data's order,
  * wrapping round both ways. The row's NEXT and the pad's D-pad right step 1, the D-pad left -1 (#316).
  */
