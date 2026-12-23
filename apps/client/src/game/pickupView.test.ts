@@ -200,6 +200,44 @@ describe('asking what is gone (GET /api/pickups, #464)', () => {
     expect(count.asked).toBe(4);
     expect(world.look('glowing-shell')).toBe('bare');
   });
+
+  it('a refusal is not asked again at once (#483): 401 and 404 end the asking for the run, the rate limit waits for the next room', async () => {
+    const refusal = (error: ApiErrorCode, status: number): ApiResult<PickupsResponse> => ({ ok: false, status, error, message: '' });
+    for (const gone of [refusal(ApiErrorCode.NotSignedIn, 401), refusal(ApiErrorCode.NoKindled, 404)]) {
+      const world = new PickupWorld();
+      const { ask, count } = asker(world, [gone, answered([])]);
+      ask.want();
+      await settle();
+      expect(count.asked).toBe(1);
+      // The next rooms ask nothing: nothing in a run brings the session or the Kindled back.
+      ask.want();
+      await settle();
+      ask.want();
+      await settle();
+      expect(count.asked).toBe(1);
+      expect(world.known).toBe(false);
+      expect(placedPickups([SHELL], world)).toEqual([]);
+    }
+    const world = new PickupWorld();
+    const { ask, count } = asker(world, [refusal(ApiErrorCode.RateLimited, 429), answered([])]);
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(1);
+    expect(world.known).toBe(false);
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(2);
+    expect(world.look('glowing-shell')).toBe('standing');
+  });
+
+  it('a 5xx is a failure like no answer: asked again once, at once', async () => {
+    const world = new PickupWorld();
+    const { ask, count } = asker(world, [{ ok: false, status: 500, error: ApiErrorCode.Internal, message: '' }, answered([])]);
+    ask.want();
+    await settle();
+    expect(count.asked).toBe(2);
+    expect(world.known).toBe(true);
+  });
 });
 
 describe('the answer line of a refused Take', () => {

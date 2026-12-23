@@ -20,6 +20,10 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-266.mjs [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-266` (git-ignored), never to
+ * `docs/screenshots/266`: its seven shots there are #266's record (`results.png` shows the FOUND of that day), and a plain
+ * rerun must not overwrite them (#483). To replace the record on purpose, name that folder.
  */
 import { mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -29,7 +33,7 @@ import { chromePath } from './lib/chrome-path.mjs';
 import { activeScenes } from './lib/iot-page.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/266'));
+const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/screenshots-266'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 const SEED = 266;
 const ENCOUNTER = 'unwritten-test';

@@ -148,11 +148,18 @@ export function promptable(things: readonly Interactable[], world: PickupWorld, 
 /**
  * Asking the server what is gone (`GET /api/pickups`), for one run's `world` (#464). `want()` asks unless the answer
  * is in or a question is on its way; the scene calls it on every room entered, the first included. A question that
- * fails is asked again once, at once; if that fails too, the next room entered asks afresh. So a failure at the
- * start of a run no longer hides the pickups for the whole run, and nothing is ever asked on a timer.
+ * got no answer (the network, a 5xx, no JSON) is asked again once, at once; if that fails too, the next room entered
+ * asks afresh. So a failure at the start of a run no longer hides the pickups for the whole run, and nothing is ever
+ * asked on a timer.
+ *
+ * A refusal is not a failure (#483). The server answered, and asking again at once would get the same answer, so a
+ * 4xx is never asked twice in a row: the rate limit waits for the next room entered, and "not signed in" or "no
+ * Kindled" (`401`, `404`) ends the asking for the run, since nothing in a run brings the session or the Kindled back.
  */
 export class GoneAsk {
   private asking = false;
+  /** The server said this run has nobody to ask for: no more questions. */
+  private refused = false;
 
   constructor(
     private readonly world: PickupWorld,
@@ -160,7 +167,7 @@ export class GoneAsk {
   ) {}
 
   want(): void {
-    if (this.world.known || this.asking) return;
+    if (this.world.known || this.asking || this.refused) return;
     this.asking = true;
     void this.tryTwice().finally(() => {
       this.asking = false;
@@ -172,6 +179,10 @@ export class GoneAsk {
       const res = await this.ask().catch(() => null);
       if (res?.ok) {
         this.world.setGone(res.value.gone);
+        return;
+      }
+      if (res && res.error !== 'unreachable' && res.status >= 400 && res.status < 500) {
+        this.refused = res.error === ApiErrorCode.NotSignedIn || res.error === ApiErrorCode.NoKindled;
         return;
       }
     }

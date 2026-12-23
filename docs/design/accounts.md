@@ -172,6 +172,11 @@ What a request does when Postgres does not answer (#382). The numbers are consta
     needs packets dropped under an open socket, which takes privileges a CI machine does not
     give. The deadline bounds the same case at 20 s without it, and that is tested.
   - `migrate()`'s own connection has no deadline, like it has no statement timeout.
+  - A query object that reports through its own events (a cursor, a stream) gets no deadline:
+    `withQueryDeadline` sees the end of a promise or a callback, not of such an object, and a
+    deadline it cannot end would close a connection in use. Nothing in the server sends one today
+    (Drizzle and `pool.query` use promises and callbacks); whoever adds a cursor gives it a deadline
+    of its own, with a test (#483: left as it is, on purpose).
 - **Migrations** run on a connection of their own with the connect timeout and no statement timeout
   (`migrate()`), so a long migration is not cancelled, and a server started against a database
   that accepts no connections exits with an error after 5 s instead of waiting.
@@ -242,6 +247,10 @@ On load the gate scene asks `GET /api/me`: no session → the account scene (log
 a session without a Kindled → the creation scene, otherwise the start screen, which shows the Kindled
 and a log-out button (Esc, Circle; those two presses are dropped for `ui.startGuardMs` after the screen opens, a
 click or tap on the button never is: #343, [controls.md](controls.md) §6 "The start screen's guard").
+A session can end while the page stays open (a log-out in another tab, the session's expiry): the start screen
+still shows the Kindled until the server says otherwise. When START RUN is answered `401` `not-signed-in`, the
+client goes to the account scene with the server's line, "Not signed in.", on the form, as the log-out button
+would, and no run plays (#488, [controls.md](controls.md) §5 "A start the server refuses").
 `apps/client/src/api.ts` is the typed API client.
 
 ### Creation (M2 Task 9)

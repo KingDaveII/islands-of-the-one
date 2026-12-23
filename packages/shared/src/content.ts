@@ -1,5 +1,6 @@
 import { validateAwayScript } from './away.js';
 import { validateCreationData } from './creation.js';
+import { validateEconomyData } from './economy.js';
 import { validateGuestbookData } from './guestbook.js';
 import { PLOT_KINDS, STATIONS, validateHoldingData, validateStationsData, type PlotKindDef, type StationDef } from './holding.js';
 import { validateInteractablesData } from './interactables.js';
@@ -246,6 +247,11 @@ export const CONTENT_FILES: readonly ContentFile[] = [
       withRef(itemsFrom(read), (items) => withRef(roomsFrom(read), (rooms) => problemsOf(validateInteractablesData(data, { items, rooms })))),
   },
   { file: 'writ.json', values: 'GAME DESIGN: the numbers.', validate: (data, read) => withRef(itemsFrom(read), (items) => problemsOf(validateWritData(data, items))) },
+  {
+    file: 'economy.json',
+    values: 'GAME DESIGN: every number, and which items the counters take.',
+    validate: (data, read) => withRef(itemsFrom(read), (items) => problemsOf(validateEconomyData(data, items))),
+  },
   { file: 'tide.json', values: 'GAME DESIGN: the hour and the time zone.', validate: (data) => problemsOf(validateTideData(data)) },
   { file: 'sigil.json', values: 'LORE: the square of chambers.', validate: (data) => problemsOf(validateSigilData(data)) },
   {

@@ -80,7 +80,7 @@ describe('the content registry (CONTENT_FILES)', () => {
   });
 
   it("checks the files that name items against the set's own items.json, not the shipped items (#338)", () => {
-    const named = ['stations.json', 'pieces.json', 'inventory.json', 'writ.json', 'scaffold.json', 'kesh.json'];
+    const named = ['stations.json', 'pieces.json', 'inventory.json', 'writ.json', 'scaffold.json', 'kesh.json', 'economy.json'];
     const read = readDataFiles(DATA_DIR, ['items.json', 'words.json', ...named]);
     expect(read.problems).toEqual([]);
     const problemsOf = (set: Map<string, unknown>, file: string): string[] => checkContent(set).find((r) => r.file === file)?.problems ?? ['not in the set'];
@@ -95,6 +95,7 @@ describe('the content registry (CONTENT_FILES)', () => {
     expect(problemsOf(renamed, 'inventory.json')).toEqual(['consumables: ration is not a consumable item']);
     expect(problemsOf(renamed, 'writ.json').some((p) => p.startsWith('feeds: unknown item '))).toBe(true);
     expect(problemsOf(renamed, 'scaffold.json')).toEqual([]);
+    expect(problemsOf(renamed, 'economy.json').some((p) => p.includes('itemId must be an item of items.json'))).toBe(true);
     expect(problemsOf(new Map(renamed).set('scaffold.json', { m2Scaffold: false, kit: ['sling'] }), 'scaffold.json')).toEqual([
       'kit must be a list of weapon item ids (items.json, kind weapon)',
     ]);

@@ -1,7 +1,7 @@
 """ART DIRECTION (issue #478): mock pictures of the Name screen's letter picker for a pad, on the UI grid
 (480x270, 1x, no alpha, palette tokens only, the game's own bitmap fonts and glyph sheet). The rules are in
 docs/design-system/m2-ui-kit.md "Name screen letter picker". The WORDS here (the counter, the hints, the
-tab labels) are provisional: the wording is LORE's (#481).
+tab labels, NAME) are final as built: LORE ruled them on 2026-12-18 (#481, Lore section 16).
 
     python3 art/clean/name-picker/mock.py
 
@@ -26,6 +26,7 @@ def c(name):
 
 DEEP, BELOW, DUSK, LAV, LIGHT = (c(n) for n in ("hollow-deep", "hollow-below", "hollow-dusk", "hollow-lavender", "hollow-light"))
 NIGHT, AMBER, EMBER = c("dream-night"), c("spark-amber"), c("spark-ember")
+# Role tokens used below: ui-ink = hollow-light (LIGHT: letters, glyphs, page glyph tint), ui-rim = spark-amber (AMBER: the panel corner marks).
 
 
 class Font:
@@ -87,7 +88,6 @@ def key(im, x, y, w, label, state="rest", ctl=False, small=False):
     chamfer(im, x, y, w, 13, edge, face)
     if state == "rest":
         rect(im, x + 1, y + 1, w - 2, 1, BELOW if not ctl else DUSK)  # the bevel's lit top edge
-    f = SIL if len(label) > 1 or ctl and label not in "-'" else TINY
     f = SIL if ctl and len(label) > 1 else TINY
     lw = f.width(label) - 1 if f.g[label[-1]]["adv"] > f.g[label[-1]]["w"] else f.width(label)
     f.draw(im, x + (w - lw) // 2, y + 2 + dy, label, ink)
@@ -177,7 +177,7 @@ def screen(page, cursor, text, on_button=False, picked=False):
     im = Image.new("RGBA", (480, 270), NIGHT)
     chamfer(im, 70, 12, 340, 246, NIGHT, DEEP)
     rect(im, 71, 13, 338, 244, DEEP)
-    for cx, cy in ((71, 13), (407, 13), (71, 254), (407, 254)):  # ui-rim at the corners
+    for cx, cy in ((71, 13), (407, 13), (71, 254), (407, 254)):  # ui-rim (= spark-amber) at the corners
         rect(im, cx, cy, 2, 2, AMBER)
     SIL.draw(im, PX, 22, "NAME", DUSK)
     field(im, text)
@@ -193,7 +193,7 @@ def screen(page, cursor, text, on_button=False, picked=False):
 
 def parts():
     im = Image.new("RGBA", (480, 270), DEEP)
-    TINY.draw(im, 8, 6, "NAME PICKER PARTS (UI px, 1x; words provisional)", LIGHT)
+    TINY.draw(im, 8, 6, "NAME PICKER PARTS (UI px, 1x; words final, #481)", LIGHT)
     lab = lambda x, y, t: TINY.draw(im, x, y, t, DUSK)
     lab(8, 22, "Cell 15x13: rest")
     key(im, 8, 34, 15, "A")

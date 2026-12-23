@@ -29,6 +29,18 @@
     ]
   },
   "scripts": {
+    "art/clean/amber-floats/render.py": {
+      "reads": {
+        "art/clean/amber-floats/render.py": "4183faf2e4d69e6b3a9c02d09a800a824f667f0392913aa99756d6c43c6e06ed",
+        "packages/shared/assets/fonts/silkscreen-8px.json": "a38062f2a23e11026c5e23c2dbccfee5d0e348a56be7a3e5a029200fba7ae4cd",
+        "packages/shared/assets/fonts/silkscreen-8px.png": "6f0902e4a8a6514928df044994097306d264784be66e29939bae2e8f6ca7b547",
+        "packages/shared/data/palette.json": "217a21ef5f3dbd4d9e7a0d33a63393fc6cdc16186d5c34f3e35fa3c8a22c144f"
+      },
+      "writes": {
+        "art/review/amber-floats-4x.png": "7bc6d6d56016bbd8792a5de0ad900fecc09d99a034c84808de656ac0676896f1",
+        "art/review/amber-floats.png": "3b9c481950403986983c13695038e201b16604fc814b8ff019026824c761a240"
+      }
+    },
     "art/clean/app-icon/icon.py": {
       "reads": {
         "art/clean/app-icon/icon.py": "5b53f2bb2ff37d0cc7f8e9e957cf2d32801584296c257b772b05843dfdab8aa1",
@@ -1627,7 +1639,7 @@
     "art/clean/name-picker/mock.py": {
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
-        "art/clean/name-picker/mock.py": "abfa68d6c1e5e381183dc3d97278c9918d208acf1177bd7381317bb0884be834",
+        "art/clean/name-picker/mock.py": "20956b5df68fc28543c8a1b83e5549de392b814bf0141adb8b27c90a2abc7961",
         "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f",
         "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3",
         "packages/shared/assets/fonts/silkscreen-8px.json": "a38062f2a23e11026c5e23c2dbccfee5d0e348a56be7a3e5a029200fba7ae4cd",
@@ -1641,8 +1653,8 @@
         "docs/design-system/assets/name-picker-page1.png": "cac333a5560974ffd384a1624df31b303bfe8e80d6898bacb6a6d9460fc3ed31",
         "docs/design-system/assets/name-picker-page3-3x.png": "da4bd023316654b3b058e36a6ec95a7de57d040dda0ae74525f36542d99ab0cf",
         "docs/design-system/assets/name-picker-page3.png": "52b98c9359c8c515ad11a96bf0f31b6de2fcfdcd7a6d4ea950ce5d8438da88ca",
-        "docs/design-system/assets/name-picker-parts-3x.png": "021b115e4c78d6d887a2f2d68d4b0f3a7ebe790a9e90b76adbf3cbeaea3d2b77",
-        "docs/design-system/assets/name-picker-parts.png": "859b7fdbcb0d66d6b07d33907294dfebefc84fcfdd4757083db58afc196052a7"
+        "docs/design-system/assets/name-picker-parts-3x.png": "3168eb250cb62beabf480feeec9d95602b7d892fe761d2be718c4424edff31b2",
+        "docs/design-system/assets/name-picker-parts.png": "2d1d90de9ee4052ae2c474dc4791ca4626e47497b09fcb28e79e7fabccc16cad"
       }
     },
     "art/clean/npc-kesh/kesh.py": {

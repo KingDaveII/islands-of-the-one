@@ -8,17 +8,21 @@
  *   names an encounter the server's tuning has not, a real `400` "No such encounter.". The start screen stays and no
  *   run plays; the server's line reads once, in the muted note under the weapon's name, and the row is back on the
  *   default encounter (a choice the next START RUN can play), never the refused name.
- * - **A session that ended under the open page** (`start-not-signed-in.png`): the page steps the row to the second
- *   encounter, the session is ended behind the client's back (a plain `POST /api/logout`, as a log-out in another
- *   tab), and START RUN gets a real `401` "Not signed in.". The start screen stays with that line, no run plays, and
- *   the row keeps the choice (the refusal was not of the encounter).
+ * - **A session that ended under the open page** was this script's second case (`start-not-signed-in.png`, as built
+ *   for #457: the start screen stayed with "Not signed in."). #488 changed that: the client now goes to the sign-in
+ *   form with the line, and `tools/screenshots-488.mjs` checks it. The old shot stays as the record of #457.
  *
- * The script fails unless each holds. The page is 960 x 540 at 2 device px per CSS px, so one UI px is 4 device px.
+ * The script fails unless it holds. The page is 960 x 540 at 2 device px per CSS px, so one UI px is 4 device px.
  *
  * Needs the dev stack (`pnpm dev`; PGlite will do), the picker on.
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-457.mjs [outDir] [baseUrl]
+ *
+ * Without an `outDir` the shots go to `test-results/screenshots-457` (git-ignored), never to
+ * `docs/screenshots/457`: its shots there are #457's record (`start-not-signed-in.png` shows a state the game no
+ * longer reaches), and a plain rerun must not overwrite them (#483). To replace the record on purpose, name that
+ * folder.
  */
 import { mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -27,7 +31,7 @@ import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'docs/screenshots/457'));
+const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/screenshots-457'));
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 
 mkdirSync(OUT, { recursive: true });
@@ -113,22 +117,6 @@ try {
   rowIsAChoice(s, names[0], 'No such encounter.');
   console.log(`  stayed on the start screen: "${s.note}" once, under the weapon; the row reads ${s.row}`);
   await shot('start-refused');
-
-  // A session that ended under the open page: a real 401.
-  console.log('a start after the session ended:');
-  await page.reload();
-  await opened();
-  await page.keyboard.press('ArrowRight');
-  await frames();
-  const ended = await page.evaluate(async () => (await fetch('/api/logout', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).status);
-  if (ended !== 204) throw new Error(`the log-out behind the page answered ${ended}`);
-  await page.keyboard.press('Shift+Enter');
-  await waitFor(() => window.__iot.game.scene.getScene('start').startRefusal !== null, "the refused start's line");
-  await sleep(500);
-  s = await start();
-  rowIsAChoice(s, names[1], 'Not signed in.');
-  console.log(`  stayed on the start screen: "${s.note}"; no run plays; the row keeps ${s.row}`);
-  await shot('start-not-signed-in');
 } finally {
   await browser.close();
 }

@@ -136,7 +136,8 @@ function withQueryDeadline(
     }
     if (result instanceof Promise) result.then(answered, answered);
     // A query object that reports through its own events (a cursor, a stream): nothing here sends one, and its end
-    // cannot be seen from outside, so it gets no deadline rather than a wrong one.
+    // cannot be seen from outside, so it gets no deadline rather than a wrong one. Whoever adds one gives it a
+    // deadline of its own (docs/design/accounts.md, "What is left"; #483).
     else if (typeof callback !== 'function') answered();
     return result;
   };

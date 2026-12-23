@@ -75,15 +75,18 @@ export function logToSend(inputs: readonly number[]): { inputs: number[]; cut: b
 /**
  * A run's start the server refused (GAME DESIGN, Controls → Menu screens; #272, #351): it answered with a code and a
  * line (the rack's `not-owned` / `not-taken`, the encounter picker being off, the rate limit, a session that ended).
- * The run does not play: the start screen shows the line and stays. `rack` says the rack refused the weapon, so the
- * screen reads the rack again and the next START RUN takes the weapon taken. `encounter` says the refusal was of the
- * encounter the start named (`pickerStale`): the ENCOUNTER row then goes (the picker is off) or goes back to the
- * default (the server does not know the name), and never shows the refusal itself (#457).
+ * The run does not play. The start screen shows the line and stays, but for one refusal: `signIn` says the session
+ * ended under the open page (`not-signed-in`), and the client then goes to the sign-in form with the line on it
+ * (#488, `afterStart`). `rack` says the rack refused the weapon, so the screen reads the rack again and the next
+ * START RUN takes the weapon taken. `encounter` says the refusal was of the encounter the start named
+ * (`pickerStale`): the ENCOUNTER row then goes (the picker is off) or goes back to the default (the server does not
+ * know the name), and never shows the refusal itself (#457).
  */
 export interface StartRefusal {
   refused: string;
   rack: boolean;
   encounter: boolean;
+  signIn: boolean;
 }
 
 /**
@@ -99,9 +102,9 @@ export interface Uncounted {
 const RACK_REFUSALS: ReadonlySet<string> = new Set([ApiErrorCode.NotOwned, ApiErrorCode.NotTaken]);
 
 /**
- * What a run start's answer means for the client: the server's run; a refusal (any answer that is not the run: the
- * player stays on the start screen with its line, one rule whatever the reason, #351); or, only when the server did
- * not answer at all, a run played on its own with the reason. `req` is the start that was sent (what it named).
+ * What a run start's answer means for the client: the server's run; a refusal (any answer that is not the run: no
+ * run plays, one rule whatever the reason, #351); or, only when the server did not answer at all, a run played on
+ * its own with the reason. `req` is the start that was sent (what it named).
  */
 export function beginOutcome(
   res: { ok: true; value: RunStartResponse } | { ok: false; error: string; message: string },
@@ -109,26 +112,51 @@ export function beginOutcome(
 ): RunStartResponse | StartRefusal | Uncounted {
   if (res.ok) return res.value;
   if (res.error === 'unreachable') return { uncounted: res.message };
-  return { refused: res.message, rack: RACK_REFUSALS.has(res.error), encounter: pickerStale(req, res) };
+  return {
+    refused: res.message,
+    rack: RACK_REFUSALS.has(res.error),
+    encounter: pickerStale(req, res),
+    signIn: res.error === ApiErrorCode.NotSignedIn,
+  };
+}
+
+/** The run a start plays: the server's, or one on its own, with the reason it is not counted when there is one to give. */
+export interface RunToPlay {
+  serverRun?: RunStartResponse;
+  notCounted?: string;
 }
 
 /**
- * What the start screen does with a start's answer (GAME DESIGN, Controls → Menu screens; #351, #457): `null` for a
- * refusal, whatever its reason ("Not signed in." for a session that ended under an open page included): the player
- * stays on the start screen with the server's line and no run plays. Otherwise the run to play: the server's; one
- * played on its own with the reason it is not counted (the server never answered); or, signed out from the start
- * (`null` in), one on its own with nothing to say.
+ * Where a start's answer sends the player: into the run (`game`), back to the start screen with the refusal
+ * (`start`), or to the sign-in form with the server's line (`account`).
  */
-export function runToPlay(answer: RunStartResponse | StartRefusal | Uncounted | null): { serverRun?: RunStartResponse; notCounted?: string } | null {
-  if (isRefusal(answer)) return null;
-  if (isUncounted(answer)) return { notCounted: answer.uncounted };
-  return answer ? { serverRun: answer } : {};
+export type AfterStart = { to: 'game'; run: RunToPlay } | { to: 'start'; refusal: StartRefusal } | { to: 'account'; line: string };
+
+/**
+ * What the client does with a start's answer (GAME DESIGN, Controls → Menu screens, "A start the server refuses";
+ * #351, #457, #488), the one place that says so. A refusal plays no run. "Not signed in." (the session ended under
+ * the open page) goes to the sign-in form with that line on it, as LOG OUT would: signing in again is what the
+ * player can change, and the start screen's name and LOG OUT would claim a session that has ended. It is the one
+ * refusal that leaves the start screen; every other keeps the player on it with the server's line. Otherwise the
+ * run to play: the server's; one played on its own with the reason it is not counted (the server never answered);
+ * or, signed out from the start (`null` in), one on its own with nothing to say.
+ */
+export function afterStart(answer: RunStartResponse | StartRefusal | Uncounted | null): AfterStart {
+  if (isRefusal(answer)) return answer.signIn ? { to: 'account', line: answer.refused } : { to: 'start', refusal: answer };
+  if (isUncounted(answer)) return { to: 'game', run: { notCounted: answer.uncounted } };
+  return { to: 'game', run: answer ? { serverRun: answer } : {} };
 }
 
 /**
  * Whether a refused start means the client's idea of the encounter picker is stale: it named an encounter and the
  * server answered `bad-request` (the picker is off there, or it no longer knows the name; docs/design/combat.md §9).
  * The client then asks the server again before the next start.
+ *
+ * It is an inference, kept on purpose (#483; combat.md §9 "Why the refusal has no code of its own"): `bad-request`
+ * is also the answer to a weapon that cannot fight and to a playtest room list, so such a start that named an
+ * encounter also puts the row back on the default and asks the picker again. Neither can be sent from the game's
+ * screens (the weapon is the one taken from the rack, `rooms` comes only from `__iot.startRun`), and all it costs is
+ * a row on the default and one `GET /health`.
  */
 export function pickerStale(req: Pick<RunStartRequest, 'encounter'>, res: { ok: boolean; error?: string }): boolean {
   return !res.ok && req.encounter !== undefined && res.error === ApiErrorCode.BadRequest;

@@ -72,6 +72,10 @@ take none; `storeLimit` by kind: material 9,999, consumable 999, GAME DESIGN's p
 values. "Store: twisted logs full." reads as one stack per item; if "unlimited slots" meant several
 9,999 stacks of one item, that is a data change later.
 
+What things cost and weigh to (the Weighing's rates, Puzur-Amurri's stock, a Writ line's cost, the ring
+multipliers) is in `economy.json` ([content.md](content.md) "Economy numbers"). Nothing reads it yet: the
+counters are M4, and a run's Sparkglass is not settled through `inventory.apply` yet (Runs, below).
+
 **Pack slots are derived, not stored.** `packSlots(stacks)` splits each item, in `items.json` order,
 into full slots and then the remainder, so there is no manual arrangement to persist and the server
 and the client draw the same grid. The place guard is `isPlace`; `canMove(from, to)` says which moves
@@ -142,7 +146,10 @@ NOTHING`), so every affected row can be locked.
      either (`wrong-place`, judged before the transaction);
    - take a place below zero (`insufficient`);
    - put a purse balance past the item's `stackLimit`, a store stack past `storeLimit(kind)` or
-     the `stackLimit`, or a second of a weapon on the rack (`stack-limit`);
+     the `stackLimit`, or a second of a weapon on the rack (`stack-limit`). Like the pack's rule below, a limit
+     judges only a change that adds to its place (#483): taking from a stack that is over its limit always goes,
+     also when it stays over. A store stack gets over only by `overfillStore` (a refund, a run's settle), and the
+     player must be able to take from it, 10 off 10,050 included; adding to it is refused until it is under;
    - add to a pack stack past the item's `stackLimit` (`stack-limit`, "Pack: Glowing Shell full (1)."; #456, GAME
      DESIGN, "The first Pickup": the stack limit holds in the pack too). The rule is the general one, the item's
      limit whatever it is; with today's data only a limit of 1 can be reached (a lore item: the Glowing Shell), since
@@ -408,9 +415,10 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
 - **The client's Take** (#377; `apps/client/src/game/pickupView.ts`, `render/placedPickups.ts`, `GameScene`). The
   client decides nothing: it reads what is gone, sends the intent and shows the answer.
   - **Only in a server run.** In a server run the scene asks `GET /api/pickups` on every room entered, the first
-    included, until it has an answer (`GoneAsk`, #464): a question that fails is asked again once, at once; if that
-    fails too, the next room entered asks afresh; nothing is asked on a timer, and one question is on its way at a
-    time. Until an answer is in, and for the whole run without a server run (signed out, or a run the server did not
+    included, until it has an answer (`GoneAsk`, #464): a question that gets no answer (the network, a 5xx) is asked
+    again once, at once; if that fails too, the next room entered asks afresh; nothing is asked on a timer, and one
+    question is on its way at a time. A refusal is not asked again at once (#483): the rate limit waits for the next
+    room entered, and `401` or `404` (the session ended, no Kindled) ends the asking for the run. Until an answer is in, and for the whole run without a server run (signed out, or a run the server did not
     count: no Kindled whose world the thing stands in, no open run for a Take), nothing of a pickup shows: no thing,
     no bare cell, no prompt. So no prompt is ever shown that the server would not answer.
   - **A prompt only where a press does something** (#464): the scene has one handler per interactable type
@@ -442,7 +450,9 @@ Take is its own type" and "Claims and what the player sees"). The definitions an
     The autopilot clears the room, a scripted input in the run's record walks to the Shell, the `TAKE` prompt and
     the tooltip show, one press takes it; the bare cell and the float show, the pack holds the item,
     `GET /api/pickups` lists it, the run replays to its hash in the browser and on the server, and a second run
-    shows the bare cell with no prompt. The refusals (a full pack, a spent claim) answer 4xx, which the smoke
+    shows the bare cell with no prompt. The Take run's first `GET /api/pickups` is made to fail (aborted in the
+    browser, #483), so the Shell shows there only because the client asks again; its hash also follows the first
+    run's result, since its item slots are filled from the Rations that run left in the pack. The refusals (a full pack, a spent claim) answer 4xx, which the smoke
     treats as a failure, so they stay with the unit tests and `screenshots-377.mjs`.
 - **Not yet:** the carrier's
   slow-down and halved i-frames, and the Shell sinking into the haze-bank when the carrier dies (Game design,
@@ -545,7 +555,7 @@ backing over the icon, as the consumable slots draw theirs.
 slots (split stacks, the 20-slot edge), `canMove` and the API guards; `items.test.ts`: the texts
 against `DRAWABLE_CHARS` and the banned-name matcher. `apps/server/test/inventory.test.ts` runs on
 in-memory PGlite: changes and ledger rows by place, each refusal (the pack's stack limit among them: a second Glowing
-Shell by a grant and by a move), moves both ways and from a basket,
+Shell by a grant and by a move), an overfilled store stack that still gives (#483), moves both ways and from a basket,
 the ledger rows of a move, refs with places, `apply` inside a caller's transaction, a trade, the API's
 guards and error codes, and the CLI with and without a place; `inventory-migration.test.ts` migrates
 to 0002, seeds Task 2's rows and checks 0003 copies them into the right places. PGlite is one
