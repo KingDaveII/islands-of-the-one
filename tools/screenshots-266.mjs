@@ -26,14 +26,13 @@
  * rerun must not overwrite them (#483). To replace the record on purpose, name that folder.
  */
 import { mkdirSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { shotsDir } from './lib/shots-dir.mjs';
 import { activeScenes } from './lib/iot-page.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = resolve(process.argv[2] ?? join(ROOT, 'test-results/screenshots-266'));
+const OUT = shotsDir(process.argv[2], import.meta.url);
 const BASE = process.argv[3] ?? 'http://localhost:5173';
 const SEED = 266;
 const ENCOUNTER = 'unwritten-test';
@@ -197,8 +196,9 @@ try {
     const texts = scene.children.list.filter((o) => typeof o.text === 'string');
     const value = (prefix) => {
       const name = texts.find((o) => o.text.startsWith(prefix));
-      const drawn = name && texts.find((o) => o !== name && o.y === name.y && /^\d+$/.test(o.text));
-      return drawn ? Number(drawn.text) : null;
+      // STOLEN is drawn with a minus (the sum, #491): the amount is what is read here.
+      const drawn = name && texts.find((o) => o !== name && o.y === name.y && /^-?\d+$/.test(o.text));
+      return drawn ? Math.abs(Number(drawn.text)) : null;
     };
     return { found: value('SPARKGLASS FOUND'), stolen: value('SPARKGLASS STOLEN'), kept: value('SPARKGLASS KEPT') };
   });

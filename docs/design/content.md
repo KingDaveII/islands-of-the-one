@@ -477,21 +477,24 @@ Take".
 (#231; the book: game-design.md, Holding & village → Economy v1, The Writ and erosion, and Social
 mechanics → The city's counters and boards), read by
 [`packages/shared/src/economy.ts`](../../packages/shared/src/economy.ts) as `economyData`. GAME
-DESIGN's starting values. **Nothing reads them yet**: the Weighing, the stalls, the Writing desk and
-the settling of a run's glass are M3 and M4. The file exists so that when they are built no number
-is spelled out in `apps/` or the sim. Every price is in sealed gin, whole beads.
+DESIGN's starting values. **Two are read today** (#503): `plotRenameGin` (a plot's rename,
+`RENAME_COST_GIN` in `plots.ts`, and the panel's "Renaming: 1 sealed gin") and `lineGin` (the Writ
+panel's greyed "Line 2: certified, Writ clay, 20 gin", through `writLineCost(2)`). The rest waits: the
+Weighing, the stalls, the Writing desk and the settling of a run's glass are M3 and M4. The file
+exists so that no number is spelled out in `apps/` or the sim. Every price is in sealed gin, whole beads.
 
 ```json
 {
   "ringGlassPermille": [1000, 1250, 1500, 2000, 2500],
   "lineGin": 20, "lineGinFactor": 2, "lineClayGin": 10, "lineScribingPerLine": 5,
   "deathMaterialsKeptPermille": 500,
+  "plotRenameGin": 1,
   "weighing": {
     "certified": [{ "itemId": "wild-sliver", "items": 4, "gin": 3 }, { "itemId": "glass-chip", "items": 1, "gin": 4 }, { "itemId": "deep-glass", "items": 1, "gin": 25 }],
     "uncertified": [{ "itemId": "wild-sliver", "items": 5, "gin": 3 }]
   },
   "puzur": {
-    "buys": [{ "itemId": "wild-sliver", "gin": 1, "perTide": 10 }],
+    "buys": [{ "itemId": "wild-sliver", "gin": 1, "perTide": 10 }, { "itemId": "glowing-shell", "gin": 5 }],
     "sells": [{ "itemId": "ration", "gin": 2, "perTide": 5 }, { "itemId": "grey-seeds", "gin": 1 }]
   },
   "wetHouse": { "buys": [{ "itemId": "glowing-shell", "gin": 6 }] }
@@ -500,13 +503,14 @@ is spelled out in `apps/` or the sim. Every price is in sealed gin, whole beads.
 
 | Field | Rule |
 | --- | --- |
-| `ringGlassPermille` | what a ring multiplies an enemy's Sparkglass drop by, in permille: exactly five positive whole numbers, rings I to V (`RING_COUNT`), never falling from one ring to the next |
+| `ringGlassPermille` | what a ring multiplies an enemy's Sparkglass drop by, in permille: exactly five positive whole numbers, rings I to V (`RING_COUNT`), never falling from one ring to the next. GAME DESIGN ruled (#501) that a ring multiplies wild slivers only, in the run (not built) |
 | `lineGin`, `lineGinFactor` | the scribe's fee for Writ line 2, and what each further line multiplies the line before's fee by (2: the doubling); positive whole numbers, so a fee is always whole gin |
 | `lineClayGin` | the one Writ clay every new line needs, in gin; a positive whole number. A price only: Writ clay is not an item of `items.json` yet |
 | `lineScribingPerLine` | line n needs Scribing level this × (n − 1); a positive whole number |
-| `deathMaterialsKeptPermille` | the part of the unprocessed materials carried that a death leaves, 0 to 1000; the rest sinks to the haze-bank. Which items count as unprocessed, and the rounding, are the settlement's to fix (not built) |
+| `deathMaterialsKeptPermille` | the part of the unprocessed materials carried that a death leaves, 0 to 1000; the rest sinks to the haze-bank. GAME DESIGN ruled what it applies to (#501; `game-design.md`, Economy v1): every item of kind `material` the run picked up, each kind on its own, the kept half rounded down. The settlement that applies it is not built |
+| `plotRenameGin` | what changing an already named plot's sentence costs, in gin (the first naming is free); a positive whole number. Read by `plots.ts` (`RENAME_COST_GIN`) |
 | `weighing.certified[]` | the Concord rate at the Weigh-House: `items` of `itemId` weigh to `gin`. The item is one of `items.json`, kind `sparkglass`, listed once; both numbers positive and whole. Never empty |
-| `weighing.uncertified[]` | the same, for a Writ without its rim-band, for the items it names: each has a certified rate and never pays more than it (compared as cross products, nothing is divided). An item it leaves out has **no uncertified rate yet**: the book gives one for slivers only |
+| `weighing.uncertified[]` | the same, for a Writ without its rim-band, for the items it names: each has a certified rate and never pays more than it (compared as cross products, nothing is divided). An item it leaves out has **no uncertified rate**: GAME DESIGN ruled (#501) that the uncertified rate exists only for wild slivers |
 | `puzur.buys[]`, `puzur.sells[]` | Puzur-Amurri's stall: the price of one `itemId` in `gin` (he pays it for a buy, takes it for a sell), and `perTide`, the most per player per tide (left out: no limit). An item of `items.json`, never the currency, listed once per list; an item in both lists is never bought for more than it is sold |
 | `wetHouse.buys[]` | what the Wet House pays for one of an item, the same shape |
 
@@ -523,14 +527,15 @@ is spelled out in `apps/` or the sim. Every price is in sealed gin, whole beads.
   enemy's drop is its `sparkglassDrop` in `tuning.json` (the Glowing Shell's 4 when broken joins
   them with that Husk); a Scratcher's take is `unwritten.stealGlassMax`; the store's 999
   consumables and the 5 found Rations a tide are `inventory.json`; a sliver's 48 hours and what
-  each glass feeds are `writ.json`; a plot's rename is `RENAME_COST_GIN` in `plots.ts`.
+  each glass feeds are `writ.json`.
 - **Left out on purpose**, with no placeholder: the hands' speed-up from a tool or piece (David's
   ticket #228), the Telling's length (#229), anything of the Scratcher's that waits on #217 and
   #218, and the Eclipse's drain multiplier (the book: a key only once the Eclipse is built, and
   then in `writ.json`). Also what has no item or system to hang on yet: Veil thread (2 gin a
   letter), the map (3 gin), the rotating Ground tiles (8 gin), a cosmetic change, the ships'
-  prices, the rename of a holding at the Wet House, and what Puzur pays for a whole Glowing Shell
-  (the book's "5 gin wild" can be read two ways). Each arrives with its own task.
+  prices and the rename of a holding at the Wet House. Each arrives with its own task. (What Puzur
+  pays for a whole Glowing Shell was left out until #501 ruled it: 5 sealed gin, no tide limit, now in
+  `puzur.buys`.)
 - The items come in as refs (`items`), from the set being checked in the command and from fixtures
   in the tests, like every file that names an item.
 

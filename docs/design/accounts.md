@@ -40,6 +40,14 @@ line. Every body goes through a shared guard (unknown fields refused), then the 
 JSON, other content types and bodies over 4 KiB are refused. Answers carry `Cache-Control:
 no-store`.
 
+- **A new error code is a breaking wire change.** The client's guard, `isApiErrorBody`, checks `error`
+  against the codes it was built with, so a page opened before a deploy reads an answer with a code it
+  does not know as no answer at all (`unreachable`, "the server cannot be reached"), not as a refusal:
+  its screen takes the path for a server that is away, which for a run's start means playing it
+  uncounted ([combat.md](combat.md) §9, #483). So a new code comes with a `PROTOCOL_VERSION` bump, or
+  only on a route that no older page calls; until one is worth that, a route answers with a code that
+  already exists and the screen reads the case from the request it sent.
+
 - **Same origin only.** Mutating routes (everything but `GET`) need `Content-Type:
 application/json` (`415` otherwise) and an `Origin` whose host is the request's `Host` (`403`
   otherwise). A cross-site form or fetch can't log anyone in or out or create anything. Staging serves

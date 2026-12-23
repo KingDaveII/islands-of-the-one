@@ -513,7 +513,8 @@ export interface RunResults {
 /**
  * Sparkglass in the hands of enemies still in the room (`EnemyState.carried`): what `leaveRoom` would count in
  * `stats.stolen` if each left now. Read by `runResults` only (#487); it changes no state, so no hash moves. A sum, so
- * the list's order does not matter.
+ * the list's order does not matter. Like `leaveRoom`, it takes all of `carried` as taken from the Kindled, which holds
+ * while `steal` is its only writer (`EnemyState.carried`).
  */
 function heldByEnemies(s: RunState): number {
   let held = 0;

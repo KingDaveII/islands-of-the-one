@@ -10,6 +10,7 @@ import {
   itemDef,
   writData,
   writFromView,
+  writLineCost,
   writView,
   type FeedResult,
   type InventoryResponse,
@@ -45,7 +46,8 @@ export const NAME_CONFIRM = 'CONFIRM';
 // GAME DESIGN's panel lines.
 export const RIM_CERTIFIED = 'certified';
 export const RIM_NOT_CERTIFIED = 'not certified: the Wet House in Malkhut';
-export const NEXT_LINE_LINE = 'Line 2: certified, Writ clay, 20 gin';
+/** The next line's cost: the scribe's fee from economy.json (`writLineCost`), never spelled here (#503). */
+export const NEXT_LINE_LINE = `Line 2: certified, Writ clay, ${writLineCost(2).gin} gin`;
 export const FEED_ONE = 'FEED ONE';
 export const FEED_COUNT = 'FEED';
 export const FILL = 'FILL';

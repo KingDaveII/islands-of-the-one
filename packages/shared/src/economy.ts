@@ -10,10 +10,12 @@ import { shippedFailed } from './shipped.js';
  * stock and what the Wet House pays. GAME DESIGN's starting values, validated
  * on load like every content file.
  *
- * Nothing reads these yet: the Weighing, the stalls and the Writing desk are
- * M3 and M4, and so is settling a run's glass. This module holds the numbers
- * and the one piece of math the book states over them (`writLineCost`), so
- * that when those arrive nothing in apps or the sim spells a number out.
+ * Two are read today: `plotRenameGin` (plots.ts, a plot's rename) and line
+ * 2's fee (the Writ panel's greyed line). The rest waits: the Weighing, the
+ * stalls and the Writing desk are M3 and M4, and so is settling a run's
+ * glass. This module holds the numbers and the one piece of math the book
+ * states over them (`writLineCost`), so that nothing in apps or the sim
+ * spells a number out.
  * Every price is in sealed gin, whole beads.
  */
 
@@ -51,6 +53,8 @@ export interface EconomyData {
    * (`tuning.json` `run.sparkglassKeptOnDeath`), not this.
    */
   deathMaterialsKeptPermille: number;
+  /** What changing an already named plot's sentence costs, in gin; the first naming is free. */
+  plotRenameGin: number;
   weighing: {
     /** The Concord rate, for a certified Writ. */
     certified: readonly WeighingRate[];
@@ -71,6 +75,7 @@ const KEYS = [
   'lineClayGin',
   'lineScribingPerLine',
   'deathMaterialsKeptPermille',
+  'plotRenameGin',
   'weighing',
   'puzur',
   'wetHouse',
@@ -166,7 +171,7 @@ export function validateEconomyData(data: unknown, items: readonly ItemRef[] = S
   else if (rings.some((value: number, i) => i > 0 && value < (rings[i - 1] as number)))
     problems.push(problem('ringGlassPermille', null, 'a deeper ring gives less than the ring before', design('orders them')));
 
-  for (const key of ['lineGin', 'lineGinFactor', 'lineClayGin', 'lineScribingPerLine'])
+  for (const key of ['lineGin', 'lineGinFactor', 'lineClayGin', 'lineScribingPerLine', 'plotRenameGin'])
     if (!isCount(data[key])) problems.push(problem(key, null, 'must be a positive whole number', design('sets it')));
   const kept = data.deathMaterialsKeptPermille;
   if (typeof kept !== 'number' || !Number.isSafeInteger(kept) || kept < 0 || kept > 1000)
@@ -207,6 +212,7 @@ export function validateEconomyData(data: unknown, items: readonly ItemRef[] = S
       lineClayGin: data.lineClayGin as number,
       lineScribingPerLine: data.lineScribingPerLine as number,
       deathMaterialsKeptPermille: kept as number,
+      plotRenameGin: data.plotRenameGin as number,
       weighing: { certified: certified.map((e) => e.value), uncertified: uncertified.map((e) => e.value) },
       puzur: { buys: buys.map((e) => e.value), sells: sells.map((e) => e.value) },
       wetHouse: { buys: wetBuys.map((e) => e.value) },
@@ -224,6 +230,7 @@ function loadEconomyData(): EconomyData {
       lineClayGin: 0,
       lineScribingPerLine: 0,
       deathMaterialsKeptPermille: 0,
+      plotRenameGin: 0,
       weighing: { certified: [], uncertified: [] },
       puzur: { buys: [], sells: [] },
       wetHouse: { buys: [] },
