@@ -53,6 +53,11 @@ export type ApiResult<T> =
   | { ok: false; status: number; error: ApiErrorCode | 'unreachable'; message: string };
 
 export const UNREACHABLE = "Can't reach the server. Try again in a moment.";
+/**
+ * The waiting line (Lore §14.3, #543): a request of the player's still unanswered after `waitingLineMs` shows it
+ * where its refusal would show (game/waitingLine.ts, #544). Its neighbour above takes the place if the client gives up.
+ */
+export const STILL_WAITING = 'Still waiting for the server.';
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 

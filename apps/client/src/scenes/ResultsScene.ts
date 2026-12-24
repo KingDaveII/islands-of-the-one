@@ -9,6 +9,7 @@ import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { body, label, place, preloadFonts, registerFonts } from '../render/text.js';
 import { notCountedLine, rationLine, rationLineDrop, serverRuns } from '../game/serverRun.js';
 import { panel } from '../render/ui.js';
+import { STILL_WAITING } from '../api.js';
 import type { ResultsData } from './GameScene.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { menuCamera } from '../render/cameras.js';
@@ -83,6 +84,10 @@ export class ResultsScene extends Phaser.Scene {
       place(body(this, 0, 0, notCountedLine(reason), Palette.healthLoss, 256), cx, belowY, 0.5);
     };
     if (!runId && this.data_.notCounted !== undefined) notCounted(this.data_.notCounted);
+    // The waiting line (readability.md §4, #544), where "Not counted" goes: muted, solid, there from `waitingLineMs`
+    // after the run's end was first sent until its answer (or the second send's give-up), which takes the place in
+    // the same frame. Nothing is locked: the screen is left as always.
+    const waiting = place(body(this, 0, 0, STILL_WAITING, Palette.uiInkMuted, 256), cx, belowY, 0.5).setVisible(false);
     let answered = false;
     const step = (): void => {
       if (runId && !answered) {
@@ -101,6 +106,7 @@ export class ResultsScene extends Phaser.Scene {
           answered = true;
           notCounted(refusal);
         }
+        waiting.setVisible(!answered && serverRuns.endWaiting(runId));
       }
       const edges = padEdges(this.pad);
       if (MENU_BUTTONS.confirm.some((b) => edges.includes(b))) back();

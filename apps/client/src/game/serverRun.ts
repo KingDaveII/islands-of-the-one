@@ -8,6 +8,7 @@ import {
 } from '@iot/shared';
 import { accountStore, api, unanswered, type ApiResult } from '../api.js';
 import { encounterPicker } from './encounter.js';
+import { waitingLineShows } from './waitingLine.js';
 
 /**
  * A run as the server knows it (docs/design/inventory.md "Runs"): before a
@@ -29,6 +30,11 @@ let last: RunEndResponse | null = null;
 const refusals = new Map<string, string>();
 /** The server's settle of a run, by run id: the results screen's Rations line. */
 const settles = new Map<string, RunEndResponse>();
+/**
+ * When each run's end was first sent, by run id, on the clock `end` was given; there only while the end is out
+ * (both sends, #535). The results screen's waiting line counts from it (`endWaiting`, #544).
+ */
+const endsOut = new Map<string, number>();
 
 /**
  * The results screen's Rations line (GAME DESIGN, The Ration, "What the results screen says"):
@@ -215,12 +221,16 @@ export const serverRuns = {
   /**
    * Send a run's input log, once more if nobody answers the first (`endAnswer`); the server's answer (also kept as
    * `last`), or null. Both sends are one turn of the queue, so no start comes between them (a start would close the
-   * run as abandoned).
+   * run as abandoned). `now` is the clock the wait for it is counted on (`endWaiting`; the tests pass their own).
    */
-  end(runId: string, inputs: readonly number[]): Promise<RunEndResponse | null> {
+  end(runId: string, inputs: readonly number[], now: () => number = Date.now): Promise<RunEndResponse | null> {
     const log = logToSend(inputs).inputs;
     return inTurn(async () => {
-      const res = await endAnswer(() => api.runEnd({ runId, inputs: log }));
+      // The first send: the two sends are one wait, counted from here (GAME DESIGN, "Saying that it is waiting").
+      endsOut.set(runId, now());
+      const res = await endAnswer(() => api.runEnd({ runId, inputs: log })).finally(() => {
+        endsOut.delete(runId);
+      });
       if (!res.ok) {
         refusals.set(runId, res.message);
         return null;
@@ -229,6 +239,14 @@ export const serverRuns = {
       settles.set(runId, res.value);
       return res.value;
     });
+  },
+  /**
+   * Whether the results screen says "Still waiting for the server." for this run at `now` (#544): its end was first
+   * sent `waitingLineMs` ago or more and neither send has been answered or given up. Never before the first send,
+   * and never once the settle or the refusal is there to show instead.
+   */
+  endWaiting(runId: string, now: number = Date.now()): boolean {
+    return waitingLineShows(endsOut.get(runId) ?? null, now);
   },
   /** The server's settle of a run, or null before it answered (or when it refused). */
   settle(runId: string): RunEndResponse | null {

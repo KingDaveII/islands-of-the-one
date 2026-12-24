@@ -17,6 +17,7 @@ import {
   tabletStates,
 } from '../game/writView.js';
 import { Palette } from '../palette.js';
+import { STILL_WAITING } from '../api.js';
 import { button, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
 import { FIELD_H, FieldFrame } from '../render/field.js';
@@ -78,6 +79,8 @@ export class NameScreen {
   private readonly title: Text;
   private readonly bodyText: Text;
   private readonly error: Text;
+  /** The waiting line holds the error line's place (`setWaiting`). */
+  private waiting = false;
   private readonly tip: Text;
   private readonly tipG: Phaser.GameObjects.Graphics;
   private readonly tabletZone: Phaser.GameObjects.Zone;
@@ -166,13 +169,28 @@ export class NameScreen {
    * nothing over it.
    */
   setError(message: string): void {
-    if (this.gate.refuse()) this.error.setText(message);
+    this.waiting = false;
+    if (this.gate.refuse()) this.error.setText(message).setTint(Palette.uiError);
+    else if (this.error.text === STILL_WAITING) this.error.setText('');
+  }
+
+  /**
+   * The waiting line in the error line's place (readability.md §4, "The waiting line", #544): in `uiInkMuted`, there
+   * from the call with `true` to the call with `false`. Called every frame while a Name is with the server. Not once
+   * a Name is accepted: the flare has the screen.
+   */
+  setWaiting(on: boolean): void {
+    if (on === this.waiting) return;
+    this.waiting = on;
+    if (on && this.gate.accepted === null) this.error.setText(STILL_WAITING).setTint(Palette.uiInkMuted);
+    else if (this.error.text === STILL_WAITING) this.error.setText('');
   }
 
   /** The server accepted the Name: flare each letter ember, settle lit, then `done`. Once: a second word of it changes nothing. */
   accept(letters: string): void {
     if (!this.gate.accept(letters)) return;
     this.acceptedAt = this.host.scene.time.now;
+    this.waiting = false;
     this.error.setText('');
     this.form.input('island-name').blur();
   }

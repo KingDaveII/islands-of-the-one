@@ -27,7 +27,8 @@ import {
   type TilePoint,
 } from '@iot/shared';
 import { Button, SUB, TILE_PX, type RoamState } from '@iot/sim';
-import { accountStore, api, unanswered, type Api } from '../api.js';
+import { accountStore, api, STILL_WAITING, unanswered, type Api } from '../api.js';
+import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
 import { SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
@@ -225,6 +226,8 @@ interface StationPanel {
   focus: number;
   result: Text;
   resultAt: number;
+  /** The waiting line holds the result's row (`panelWaiting`, #544). */
+  waiting: boolean;
   /** The lines shown, from the latest answer (null until the station's data is known). */
   lines: StationLines | null;
   /** Where it was last laid out (UI px): a tap outside it closes it (M2 Task 10). */
@@ -299,6 +302,13 @@ export class HoldingScene extends Phaser.Scene {
   busy = false;
   /** The read after a feed nobody answered is out: no feed until it is answered (`holdingFeeds`, #535). */
   feedReread = false;
+  /**
+   * The wait of the request that is out (`busy`): after `waitingLineMs` its refusal's place says "Still waiting for
+   * the server." until its answer or its timeout (game/waitingLine.ts, #544). `readWait` is the same for the read
+   * after a feed nobody answered, a wait of its own (FEED and FILL are held through it).
+   */
+  private readonly wait = new WaitingLine();
+  private readonly readWait = new WaitingLine();
   private panel: StationPanel | null = null;
   /** The Writ panel and the Name screen (M2 Task 4a), one at a time, over the post. */
   private writPanel: WritPanel | null = null;
@@ -407,6 +417,8 @@ export class HoldingScene extends Phaser.Scene {
     this.inventory = null;
     this.busy = false;
     this.feedReread = false;
+    this.wait.drop();
+    this.readWait.drop();
     this.panel = null;
     this.writPanel = null;
     this.rackPanel = null;
@@ -843,12 +855,16 @@ export class HoldingScene extends Phaser.Scene {
     call: () => ReturnType<Api['holding']>,
     then?: () => void,
     refused?: (message: string) => void,
+    waiting?: WaitingPlace,
   ): void {
     if (this.busy) return;
     this.busy = true;
+    // The waiting line goes where `refused` puts its line; a request with no such place shows none (#544).
+    this.wait.begin(this.time.now, waiting ?? null);
     void call().then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       if (this.take(res)) then?.();
       else {
         refused?.(this.lastError);
@@ -880,10 +896,17 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.panelResult(stationId, message);
       },
+      (on) => {
+        this.panelWaiting(stationId, on);
+      },
     );
   }
 
-  /** Stop the action: the chip, or the panel's STOP WORKING. */
+  /**
+   * Stop the action: the chip, or the panel's STOP WORKING. Its refusal shows nowhere (the chip has no line of its
+   * own, and the panel's STOP passes none either), so an unanswered stop shows no waiting line: no place, no line
+   * (readability.md §4, #544).
+   */
   stop(): void {
     if (!this.response?.activity) return;
     this.request(() => this.api.holdingStop());
@@ -913,6 +936,9 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.panelResult(stationId, message);
       },
+      (on) => {
+        this.panelWaiting(stationId, on);
+      },
     );
   }
 
@@ -928,15 +954,35 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.panelResult(plotId, message);
       },
+      (on) => {
+        this.panelWaiting(plotId, on);
+      },
     );
   }
 
   /** The station panel's one line (a refusal or the full-store line), with the inventory's blink-and-hold timing. */
   private panelResult(stationId: string, line: string): void {
     if (this.panel?.id !== stationId) return;
-    this.panel.result.setText(line).setVisible(true);
+    this.panel.waiting = false;
+    this.panel.result.setText(line).setTint(Palette.uiInk).setVisible(true);
     this.panel.resultAt = this.time.now;
     this.placePanel(this.panel);
+  }
+
+  /**
+   * The waiting line in the station panel's result row (readability.md §4, "The waiting line", #544): in
+   * `uiInkMuted`, solid, there while `on`; the row comes and goes with it. Called every frame while the panel's
+   * request is out; a panel opened on another station meanwhile shows nothing.
+   */
+  private panelWaiting(stationId: string, on: boolean): void {
+    const p = this.panel;
+    if (p?.id !== stationId || p.waiting === on) return;
+    p.waiting = on;
+    if (on) {
+      p.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+      p.resultAt = -1;
+    } else p.result.setVisible(false);
+    this.placePanel(p);
   }
 
   // --- Interaction -------------------------------------------------------
@@ -1204,9 +1250,13 @@ export class HoldingScene extends Phaser.Scene {
   private nameIsland(name: string): boolean {
     if (this.busy) return false;
     this.busy = true;
+    this.wait.begin(this.time.now, (on) => {
+      this.nameScreen?.setWaiting(on);
+    });
     void this.api.writName({ name }).then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       const screen = this.nameScreen;
       if (!screen) {
         // SLEEP closed the screen meanwhile: the HUD still takes what the server said.
@@ -1319,6 +1369,9 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.rackPanel?.setResult(message);
       },
+      (on) => {
+        this.rackPanel?.setWaiting(on);
+      },
     );
   }
 
@@ -1332,15 +1385,20 @@ export class HoldingScene extends Phaser.Scene {
     // the server never answers holds it back for `feedSleepWaitMs` (`holdingFeedHoldsSleep`, #528).
     // The request's own timeout (`requestTimeoutMs`, longer) answers such a feed in the end and frees FEED (#530).
     this.feedSentAt = this.time.now;
+    const waitingPlace: WaitingPlace = (on) => {
+      this.writPanel?.setWaiting(on);
+    };
+    this.wait.begin(this.time.now, waitingPlace);
     const fedBefore = this.response?.writ.fedAt ?? null;
     const emptyBefore = this.response?.writ.emptyAt ?? null;
     void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       this.feedSentAt = null;
+      this.wait.end();
       if (!res.ok) {
         const panel = this.writPanel;
-        const line = panel?.setResult(res.message) ?? null;
+        let line = panel?.setResult(res.message) ?? null;
         // Nobody answered: the Writ may be fed all the same. The read after it relights the face and the counts,
         // and tells a first feeding as its own answer would have (#530). FEED is held until that read is answered
         // (#535). If it shows the feed landed, this feed's "can't reach the server" line goes at once: beside a fed
@@ -1355,8 +1413,14 @@ export class HoldingScene extends Phaser.Scene {
           },
           () => {
             this.feedReread = false;
+            // The read's own wait is over. If its waiting line had taken the row from "can't reach the server",
+            // that line returns for its usual time (GAME DESIGN, #539); `then` above still takes it away at once,
+            // in this same frame, when the read shows the feed landed.
+            if (this.readWait.end() && panel !== null && panel === this.writPanel) line = panel.setResult(res.message);
           },
         );
+        // The read is a wait of its own, counted from its sending: FEED and FILL are held through it (#544).
+        if (this.feedReread) this.readWait.begin(this.time.now, waitingPlace);
         return;
       }
       if (!this.take(res)) return;
@@ -1560,10 +1624,14 @@ export class HoldingScene extends Phaser.Scene {
   private namePlot(plotId: string, picked: Picked): void {
     if (this.busy) return;
     this.busy = true;
+    this.wait.begin(this.time.now, (on) => {
+      if (this.plotPanelFor === plotId) this.plotPanel?.setWaiting(on);
+    });
     const before = plotOf(this.response, plotId);
     void this.api.plotsName({ plotId, ground: picked.ground, virtue: picked.virtue }).then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       if (!res.ok) {
         this.plotPanel?.setResult(res.message);
         // Nobody answered: the plot may be named all the same; the read after it shows it (no seal scene then).
@@ -1878,6 +1946,9 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.build?.setResult(message);
       },
+      (on) => {
+        this.build?.setWaiting(on);
+      },
     );
   }
 
@@ -1906,6 +1977,9 @@ export class HoldingScene extends Phaser.Scene {
       },
       (message) => {
         this.build?.setResult(message);
+      },
+      (on) => {
+        this.build?.setWaiting(on);
       },
     );
   }
@@ -2067,6 +2141,9 @@ export class HoldingScene extends Phaser.Scene {
   private askToss(kind: TossKind): void {
     if (this.busy) return;
     this.busy = true;
+    this.wait.begin(this.time.now, (on) => {
+      this.talkBox?.setWaiting(on);
+    });
     let given = false;
     let released = false;
     const launch = (): void => {
@@ -2092,6 +2169,7 @@ export class HoldingScene extends Phaser.Scene {
     void call.then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       if (!res.ok) {
         // A full pack is a toast (M2 Task 7); any other refusal stays the box's note.
         if (res.error === ApiErrorCode.PackFull) {
@@ -2217,6 +2295,7 @@ export class HoldingScene extends Phaser.Scene {
       focus: 0,
       result,
       resultAt: -1,
+      waiting: false,
       lines: null,
       rect: { x: 0, y: 0, w: 0, h: 0 },
     };
@@ -2362,7 +2441,7 @@ export class HoldingScene extends Phaser.Scene {
     );
     const buttonsH = flow.rows > 0 ? 6 + 1 + 6 + flow.rows * 15 + (flow.rows - 1) * 4 : 0;
     const rest = PANEL_PAD + 10 + 2 + lettersH + rowsH + buttonsH + PANEL_PAD;
-    const footer = p.resultAt >= 0;
+    const footer = p.resultAt >= 0 || p.waiting;
     const h = rest + (footer ? PANEL_FOOTER : 0);
     const y = footerPanelTop(this.frame, rest, PANEL_FOOTER);
     p.rect = { x, y, w: PANEL_W, h: h + 1 };
@@ -2682,7 +2761,7 @@ export class HoldingScene extends Phaser.Scene {
       panel: this.panel?.id ?? null,
       panelLines: this.panel?.lines ?? null,
       result: this.panel?.result.visible ? this.panel.result.text : '',
-      panelBox: this.panel ? { footer: this.panel.resultAt >= 0, height: this.panel.rect.h - 1 } : null,
+      panelBox: this.panel ? { footer: this.panel.resultAt >= 0 || this.panel.waiting, height: this.panel.rect.h - 1 } : null,
       floats: this.floaters.map((f) => f.text.text),
       prompt: this.prompt.container.visible,
       chip: chipState(this.response, this.serverNow()),
@@ -2767,6 +2846,9 @@ export class HoldingScene extends Phaser.Scene {
     this.updatePrompt();
     this.updatePlotTip();
     this.updateFloaters(delta);
+    // Before the panels' own updates, so a waiting line and its row are laid out in the frame they come (#544).
+    this.wait.tick(this.time.now);
+    this.readWait.tick(this.time.now);
     this.updatePanelResult();
     if (this.nameScreen) {
       this.nameScreen.update(this.game.canvas);

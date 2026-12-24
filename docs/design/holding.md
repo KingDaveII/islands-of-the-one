@@ -313,6 +313,41 @@ the panels, the HUD and the counts show what the server says. What that read can
   applies the first only after that read: the panel then shows the Writ unfed with the line, and nothing on the
   client can tell. The routes take no idempotency key.
 
+**Saying that it is waiting** (#544; GAME DESIGN, Holding & village, "A server that does not answer" → "Saying
+that it is waiting"; the rule for every screen is [accounts.md](accounts.md) → "Saying that it is waiting"; how the
+line is drawn is ART's, [readability.md](readability.md) §4 "The waiting line"). A request that is still out
+`waitingLineMs` (5 s, `api.json`) after it was sent shows "Still waiting for the server." in the place its refusal
+would show, in `uiInkMuted`, solid; it goes in the frame the request is answered (by the server, or by the timeout,
+whose "Can't reach the server…" then takes the same row). Under 5 s nothing shows, and no button is redrawn or
+dimmed: a press while a request is out is dropped as before. The scene holds one `WaitingLine`
+(`game/waitingLine.ts`) beside `busy`: begun where `busy` is set, ended where it is cleared, ticked every frame.
+
+| Request | Where the line shows |
+|---|---|
+| Work, Take all, Sow | the station panel's result row (`panelWaiting`), only while that station's panel is the one open |
+| The rack's TAKE | the rack panel's footer row |
+| FEED, FILL | the Writ panel's refusal row |
+| CONFIRM on the Name screen | the error line's place under the field (not once a Name is accepted: the flare has the screen) |
+| A plot's sentence | the plot panel's refusal row, while the panel is open on that plot |
+| Build, move, take down | build mode's footer line |
+| Kesh's toss | the talk box's note, under his line |
+| STOP (the chip, and the panel's STOP WORKING) | nowhere: its refusal shows nowhere either (`stop()` passes no refusal handler), and a press with no refusal place has no waiting line (readability.md §4, "No place, no line"). After 25 s `busy` clears and the holding is read again, as before. |
+
+A panel with a refusal row grows by that row while the line shows and shrinks in the frame it goes (each panel's
+`setWaiting`; `footer` in its snapshot). A panel closed while its request is out shows nothing; opened again, it
+shows the line again while the request is still out and over its 5 s.
+
+**The read after an unanswered feed is a wait of its own** (`readWait`): it is counted from the read's sending, and
+FEED and FILL are held through it (`feedReread`, above). The feed's "Can't reach the server…" shows when the feed is
+given up; 5 s into the read the waiting line takes the row; when the read is answered, "Can't reach the server…"
+returns for its usual time, unless the read shows the feed landed, in which case the row goes at once, as above
+(`holdingFeedLineGoes`). A read answered within 5 s changes nothing of what is described above. The heartbeat and
+the other reads show no line: nothing the player did is waiting on them.
+
+Checked in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`): the Writ panel through all four
+steps of a feed nobody answers, and the rack panel. The station panel, the plot panel, build mode, the Name screen
+and the talk box use the same `WaitingLine` and the same `setWaiting`, and have not been played in a browser yet.
+
 `requestTimeoutMs` is over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s), so a server that is up but
 stuck on its database answers its own failure first, rolled back; under `heartbeatMs`, so heartbeats nobody
 answers never pile up; and over `feedSleepWaitMs` (5 s, §13), which gives SLEEP back while a feed is still out.

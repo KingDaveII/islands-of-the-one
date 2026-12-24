@@ -321,6 +321,45 @@ is out" flags are cleared, and a run's start plays uncounted as for any server t
 - Tested in `apps/client/src/api.test.ts` ("a request that is never answered": the timeout to the millisecond with
   the abort, every kind of request, a body that never arrives, the late answer, no timer left behind).
 
+### Saying that it is waiting (#544)
+
+GAME DESIGN's rule (Holding & village, "A server that does not answer" → "Saying that it is waiting", #539): if
+something the player did is still unanswered after `waitingLineMs` (5 s; `packages/shared/data/api.json`, validated
+by `validateApiData`: a positive integer under `requestTimeoutMs`, or the line could never show), one line, "Still
+waiting for the server." (`STILL_WAITING` in `apps/client/src/api.ts`, beside `UNREACHABLE`; Lore §14.3), shows
+where that request's refusal would show, and goes when the answer comes or the client gives the request up. Under
+5 s nothing is said. No button is redrawn or dimmed, and nothing is locked. How it is drawn (`uiInkMuted`, a Tiny5
+`body` line, in one frame and out in one frame, no blink) is ART's: [readability.md](readability.md) §4, "The
+waiting line".
+
+- **The rule is one pure function**, `waitingLineShows(sentAt, now, waitMs)` in
+  `apps/client/src/game/waitingLine.ts`, and `WaitingLine`, one request's wait for a screen that has one request
+  out at a time (`begin` at the sending, `tick` every frame, `end` at the answer). No clock of its own: the caller
+  passes `now`.
+- **What is covered:** the holding's requests ([holding.md](holding.md) §5, "Saying that it is waiting", with the
+  place of each); the inventory's move and slot; START RUN; a run's end.
+  - **The inventory** (both ways in): the line sits in the header row of the pane that request's refusal would go
+    to (a move: the pane it went to; a slot: the pack's), right-aligned, in the refusal's own text object; over the
+    store it hides the page counter as a refusal does.
+  - **START RUN:** the start screen's note line under the weapon's name, counted from the press, so the time the
+    start spends queued behind a run's end counts. What the note said before (LORE's rack line, an earlier refusal)
+    returns in the frame the line goes; the answer then starts the run or puts its refusal there.
+  - **A run's end:** on the results screen, under the panel where "Not counted: …" and the Rations row go, counted
+    from the first send and through the second (`endAnswer`: both sends are one wait, so the line does not go and
+    come back between them; `serverRuns.endWaiting`). An end still queued behind another has not been sent and is
+    not waiting yet. The answer puts the Rations row, "Not counted: …" or nothing in its place. The screen is left
+    as always, before the answer too.
+- **What is not:** heartbeats and other reads the player did not ask for (one exception, the read after an
+  unanswered feed, holding.md §5); the account form and the creation screen; SLEEP and LOG OUT themselves; a run's
+  pickup Take; and a request whose refusal shows nowhere (the holding's STOP).
+- Tested in `apps/client/src/game/waitingLine.test.ts` (nothing before the wait, the line at it, gone on the answer
+  and on the give-up, a second wait counted from its own sending), `apps/client/src/game/serverRun.test.ts` ("a
+  run's end still unanswered": both sends one wait, on the test's own clock) and
+  `packages/shared/test/api-data.test.ts` (the number and its check). The places themselves are scene code: they
+  are played in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`), which fails if a line shows
+  before 5 s, does not show at 5 s, or stays after the answer, on the Writ panel, the rack panel, the inventory,
+  the start screen and the results screen.
+
 ### Creation (M2 Task 9)
 
 LORE's scene (Lore §14.0), every line word for word in `creation.json` (`CREATION_TEXT` in
