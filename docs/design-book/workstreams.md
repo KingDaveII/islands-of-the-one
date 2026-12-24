@@ -255,6 +255,10 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-24 | An unanswered run end may wait 50 s (it is sent twice), with a START RUN pressed meanwhile waiting behind it; the results screen is never locked and may be left before the answer (#539). | server answers / runs | GAME DESIGN & COMBAT |
+| 2026-12-24 | A request of the player's still unanswered after 5 s shows one line, "Still waiting for the server.", where its refusal would show; no button is redrawn or dimmed. Proposed number `waitingLineMs` 5000 in `api.json`. Written, not built yet (#539). | UI feedback | GAME DESIGN & COMBAT |
+| 2026-12-24 | While Kesh's seeds are due and no grey seed is held, the unsown field's panel adds "Kesh has seeds for you."; his talk still does not open late. Written, not built yet (#539). | holding | GAME DESIGN & COMBAT |
+| 2026-12-24 | In a run only what is pressable on the HUD (the gear, touch's controls) takes a press; a click on a panel that only shows something is an attack, as built (#539). | controls | GAME DESIGN & COMBAT |
 | 2026-12-22 | The Name screen waits only for a Name the scene actually sent (`nameIsland` answers whether it sent; `NameGate` in `game/writView.ts`), and shows no error line once a Name is accepted. A CONFIRM pressed while another request is out is dropped like any press. Review repair of #530. | Holding / client | MAIN |
 | 2026-12-22 | A run's end nobody answers is sent once more, at once, in the same turn of the run queue; the second answer stands. Safe because the server settles a run once and answers later ends with the stored result, also two at once (held by `runs.test.ts` and `runs.postgres.test.ts`); no server change (#535). | runs / client API | MAIN |
 | 2026-12-22 | FEED and FILL are held while the read after an unanswered feed is out; only feeds, since only a feed spends when sent twice. The routes still take no idempotency key (#535). | holding / Writ | MAIN |
