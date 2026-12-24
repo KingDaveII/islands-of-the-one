@@ -201,7 +201,8 @@ export type StationButton = 'work' | 'take' | 'rename' | 'sow' | 'build';
 /**
  * The lines of the station panel (GAME DESIGN's screen, M2 Task 5 for the
  * plots). The post has none: Use opens the inventory with the store. A field
- * not sown yet shows only "Not sown yet." and SOW; a faded plot its faded
+ * not sown yet shows only "Not sown yet." and SOW (and, under the note, where
+ * its seeds are while Kesh still holds them, #545); a faded plot its faded
  * line and no buttons.
  */
 export interface StationLines {
@@ -233,6 +234,12 @@ export interface StationLines {
   skill: string | null;
   /** "Not sown yet.", or the faded line; null otherwise. */
   note: string | null;
+  /**
+   * "Kesh has seeds for you." under the note of a field not sown (#545; GAME DESIGN 2026-12-24, LORE §14.3): while his
+   * seeds are due (`kesh.seedsDue`) and neither the pack nor the store holds the field's seed. Null otherwise, and
+   * while the inventory isn't known yet: the panel never says so on a guess.
+   */
+  waiting: string | null;
   /** The first button: WORK HERE, or STOP WORKING while working here. */
   work: 'WORK HERE' | 'STOP WORKING';
   take: 'TAKE ALL';
@@ -246,10 +253,20 @@ export interface StationLines {
 export const BY_ITSELF: string = BUILD_TEXT.BY_ITSELF;
 export const BY_HAND: string = BUILD_TEXT.BY_HAND;
 
+/**
+ * Whether the pack or the store holds any of an item, from the inventory's answer; null while it isn't known. The
+ * baskets don't count: a seed is sown from the store or the pack (§11).
+ */
+export function holdsItem(inventory: InventoryResponse | null, itemId: string): boolean | null {
+  if (!inventory) return null;
+  return [...inventory.pack, ...inventory.store].some((e) => e.itemId === itemId && e.quantity > 0);
+}
+
 export function stationLines(
   stationId: string,
   r: HoldingResponse | null,
   serverMs: number = r ? Date.parse(r.now) : 0,
+  inventory: InventoryResponse | null = null,
 ): StationLines | null {
   const place = workplaceDef(stationId, r);
   const action = place?.action;
@@ -285,14 +302,21 @@ export function stationLines(
     next: null,
     you: null,
     skill: null,
+    waiting: null,
   };
   // A faded plot: frozen with its basket, the one line, no buttons.
   if (plot?.state === 'faded')
     return { ...base, ...empty, basket: basketLine, note: PLOT_TEXT.FADED_PANEL, buttons: [] };
   // A field not sown yet: only the note and SOW (GAME DESIGN).
   const kind = plot?.kind === null || plot?.kind === undefined ? undefined : plotKindDef(plot.kind);
-  if (plot && kind?.sow && plot.sownAt === null)
-    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, buttons: ['sow'] };
+  if (plot && kind?.sow && plot.sownAt === null) {
+    // Kesh still holds its seeds and the Kindled has none: the panel says where they are, without a press (#545).
+    const waiting =
+      r?.kesh.seedsDue === true && holdsItem(inventory, kind.sow.itemId) === false
+        ? PLOT_TEXT.SEEDS_WAITING
+        : null;
+    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, waiting, buttons: ['sow'] };
+  }
   const clock = r?.cycles[stationId];
   const dark = r !== null && r.writ.chargeMs === 0;
   const next =
@@ -312,6 +336,7 @@ export function stationLines(
     you: working ? `You: ${rate}` : null,
     skill,
     note: null,
+    waiting: null,
     buttons: plot ? ['work', 'take', 'build', 'rename'] : ['work', 'take'],
   };
 }

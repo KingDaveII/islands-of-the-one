@@ -831,6 +831,8 @@ export class HoldingScene extends Phaser.Scene {
     void this.api.inventory().then((res) => {
       if (!this.alive || !res.ok) return;
       this.inventory = res.value;
+      // An unsown field's panel reads the pack and the store (whether a seed is held, #545).
+      this.syncPanel();
       this.syncWritPanel();
       // Build mode's list counts the store: the holding's answer may land first and sync it with the old counts.
       this.syncBuild();
@@ -2189,7 +2191,8 @@ export class HoldingScene extends Phaser.Scene {
     const face = this.add.graphics();
     const title = label(this, 0, 0, '', Palette.uiInk);
     // One text per line `stationLines` may give, in the panel's order (GAME DESIGN 2026-10-18): level, By itself (the
-    // cycle), its bonus, By hand, or the highlighted You line in its place while working, basket, next, skill, note.
+    // cycle), its bonus, By hand, or the highlighted You line in its place while working, basket, next, skill, note,
+    // and under an unsown field's note the line that says Kesh holds its seeds (#545).
     const rows = [
       body(this, 0, 0, '', Palette.uiInkMuted),
       body(this, 0, 0, '', Palette.uiInk),
@@ -2201,6 +2204,7 @@ export class HoldingScene extends Phaser.Scene {
       body(this, 0, 0, '', Palette.uiInkMuted),
       // The note (a faded plot's line) wraps to the panel's width.
       body(this, 0, 0, '', Palette.uiInk, PANEL_W - 2 * PANEL_PAD),
+      body(this, 0, 0, '', Palette.uiInkMuted, PANEL_W - 2 * PANEL_PAD),
     ];
     const result = body(this, 0, 0, '', Palette.uiInk).setVisible(false);
     const p: StationPanel = {
@@ -2292,7 +2296,7 @@ export class HoldingScene extends Phaser.Scene {
   private syncPanel(): void {
     const p = this.panel;
     if (!p) return;
-    const lines = stationLines(p.id, this.response, this.serverNow());
+    const lines = stationLines(p.id, this.response, this.serverNow(), this.inventory);
     p.lines = lines;
     if (!lines) return;
     p.title.setText(lines.title);
@@ -2306,6 +2310,7 @@ export class HoldingScene extends Phaser.Scene {
       lines.next,
       lines.skill,
       lines.note,
+      lines.waiting,
     ];
     texts.forEach((t, i) => {
       p.rows[i]?.setText(t ?? '').setVisible(t !== null);

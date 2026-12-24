@@ -882,7 +882,12 @@ sealed gin" (tooltip "A name is paid for."); the level ("Level 2", 1 plus the pi
 by name ("Pieces: Clay channel, Seed jars", or LORE's "Pieces: none yet"); CONFIRM, greyed while the
 sentence is unchanged or has no Ground; a refusal in one line. Inputs as the Writ panel's. **The field's
 station panel** (`stationLines`): until sown, only "Not sown yet." and SOW (without a seed, "You don't have
-that many."); once sown, "FIELD" with the sentence's letters, "Level 2" (the real level), "By itself: 1 pale grain
+that many."), and under the note **"Kesh has seeds for you."** (`PLOT_TEXT.SEEDS_WAITING`, LORE §14.3; GAME DESIGN
+2026-12-24, #539/#545) while his seeds are due (`kesh.seedsDue`) and neither the pack nor the store holds the
+kind's `sow` item (`holdsItem` on the inventory's answer the scene already reads; the baskets don't count). It
+shows without a press, however his talk was missed, in muted ink on its own row, and goes with the answer that
+gives the seeds or shows one held; while the inventory has not been read yet it is not shown. Nothing else
+changes: SOW's refusal is the same line, and Kesh's talk does not open late (§5). Once sown, "FIELD" with the sentence's letters, "Level 2" (the real level), "By itself: 1 pale grain
 every 12 min" (the cycle at its real length, §12; with ישן, "+3% for keeping its name" under it, the bonus so far),
 "By hand: 1 pale grain every 20 s" (the action, which the pieces never speed; the highlighted "You: 1 pale grain
 every 20 s" in its place while working here), the basket count, "Next in 12 min" (`nextInLine`, rounded up to the
@@ -909,7 +914,8 @@ one log every 20 min and nothing for the outcrop, ישן's bonus with the faded 
 the CLIs, migration 0007) and `holding.postgres.test.ts` (settles racing credit each cycle once; two names
 racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts` (with the unnamed outline), `packages/shared/test/sheets.test.ts` (the
 plot-looks sheet), `holdingView.test.ts` (the
-field's lines lit, dark and faded; "Next in …"), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
+field's lines lit, dark and faded; "Next in …"; the unsown field's "Kesh has seeds for you." with the seeds due and
+none held, and not once they are given, a seed is in the pack or the store, or the inventory is unread), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
 and `inventoryView.test.ts` (the Words tab). `tools/screenshots-m2-5.mjs` runs it end to end; shots:
 `docs/screenshots/m2-5/`.
 

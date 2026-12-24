@@ -12,6 +12,7 @@ import {
   TOAST_TEXT,
   toWritView,
   type HoldingResponse,
+  type InventoryResponse,
   FEED_SLEEP_WAIT_MS,
 } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
@@ -62,6 +63,7 @@ import {
   standsOnGround,
   stationIconCell,
   stationInitials,
+  holdsItem,
   stationLines,
   takeFloat,
   takeResultLine,
@@ -294,6 +296,7 @@ describe('the station panel', () => {
       you: 'You: 1 twisted log every 4 s',
       skill: 'Woodcutting 2 · 1099 XP to next',
       note: null,
+      waiting: null,
       work: 'STOP WORKING',
       take: 'TAKE ALL',
       working: true,
@@ -313,6 +316,7 @@ describe('the station panel', () => {
       you: null,
       skill: 'Mining 1 · 40 XP to next',
       note: null,
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
@@ -350,6 +354,7 @@ describe('the station panel', () => {
       you: null,
       skill: 'Farming 2 · 1083 XP to next',
       note: null,
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
@@ -407,11 +412,47 @@ describe('the station panel', () => {
       you: null,
       skill: null,
       note: 'Not sown yet.',
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
       buttons: ['sow'],
     });
+    // Kesh's seeds are due and none is held (#545): his line under the note, with no press; SOW stays.
+    const inv = (pack: InventoryResponse['pack'], store: InventoryResponse['store'] = []): InventoryResponse => ({
+      purse: [],
+      pack,
+      store,
+      baskets: {},
+      slots: [null, null],
+    });
+    const due = { ...fields, kesh: { ...fields.kesh, seedsDue: true } };
+    const seed = [{ itemId: 'grey-seeds', quantity: 1 }];
+    const other = [{ itemId: 'pale-grain', quantity: 5 }];
+    expect(PLOT_TEXT.SEEDS_WAITING).toBe('Kesh has seeds for you.');
+    expect(stationLines('plot-2', due, now, inv([]))).toMatchObject({
+      note: 'Not sown yet.',
+      waiting: 'Kesh has seeds for you.',
+      buttons: ['sow'],
+    });
+    // Something else in the pack and the store is not a seed.
+    expect(stationLines('plot-2', due, now, inv(other, other))?.waiting).toBe('Kesh has seeds for you.');
+    // Once they are given (no longer due) the line goes, held or not.
+    expect(stationLines('plot-2', fields, now, inv([]))?.waiting).toBeNull();
+    expect(stationLines('plot-2', fields, now, inv(seed))?.waiting).toBeNull();
+    // A seed held, in the pack or in the store, while his are still due: no line.
+    expect(stationLines('plot-2', due, now, inv(seed))?.waiting).toBeNull();
+    expect(stationLines('plot-2', due, now, inv([], seed))?.waiting).toBeNull();
+    // The inventory not read yet: nothing is said on a guess.
+    expect(stationLines('plot-2', due, now, null)?.waiting).toBeNull();
+    expect(stationLines('plot-2', due, now)?.waiting).toBeNull();
+    // Only the unsown field says it: a sown field, a faded one and the trees never do.
+    expect(stationLines('plot-1', due, now, inv([]))?.waiting).toBeNull();
+    expect(stationLines('plot-3', due, now, inv([]))?.waiting).toBeNull();
+    expect(stationLines('twisted-trees', due, now, inv([]))?.waiting).toBeNull();
+    expect(holdsItem(null, 'grey-seeds')).toBeNull();
+    expect(holdsItem(inv([{ itemId: 'grey-seeds', quantity: 0 }]), 'grey-seeds')).toBe(false);
+    expect(holdsItem(inv([], seed), 'grey-seeds')).toBe(true);
     // Faded, with ישן: the sentence with its divider, the faded line, the basket kept, no buttons.
     expect(stationLines('plot-3', fields, now)).toEqual({
       title: 'OLD FIELD',
@@ -425,6 +466,7 @@ describe('the station panel', () => {
       you: null,
       skill: null,
       note: "Faded into the haze with your Writ's first line. Feed your Writ and it will remember.",
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
