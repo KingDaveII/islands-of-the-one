@@ -496,6 +496,31 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   hint panel too: the "items" and "encounter" pairs). A variable-length name beside a control never moves the glyphs.
 - **Rarity** also shows as tier pips, never by color alone.
 
+### The waiting line, "Still waiting for the server." (#546)
+
+(Not built yet: #544.) When it shows and goes is GAME DESIGN's ([`game-design.md`](../design-book/game-design.md),
+"A server that does not answer"). **Its ink is `hollow-dusk` (`Palette.uiInkMuted`) in every place**, whatever ink
+the refusal beside it has: nothing has failed, so it is neither the error colour nor the loss colour. It is a Tiny5
+`body` line, no glyph, no chip, no rim, no new art. It **appears solid in one frame and goes in one frame**: no
+2-blink, no alpha, no animated dots. The blink stays the mark of an answer (a refusal).
+
+| Place                                 | Where the line sits                                                                       | The refusal or "Can't reach the server" that may replace it |
+| ------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Writ panel, station panel, rack panel | the refusal's row, right-aligned                                                          | `hollow-light` (`uiInk`), blinks in                         |
+| Plot panel, build mode's list         | the refusal's row, aligned as the refusal is                                              | `choir-flame` (`uiError`), blinks in                        |
+| Name screen, talk box                 | the error line's place, the note's place under Kesh's line                                | `choir-flame` (`uiError`)                                   |
+| Inventory (both ways in)              | the header row of the pane that press's refusal would go to, right-aligned                | `hollow-light` (`uiInk`), blinks in                         |
+| Start screen                          | the weapon note's place (under the weapon's name), centred                                | a refusal, also `hollow-dusk`: only the words differ        |
+| Results screen                        | under the panel where "Not counted: …" goes, centred, on the `hollow-deep` ground (5.9:1) | "Not counted: …", `spark-ember` (`healthLoss`)              |
+
+- **The row is the refusal's.** A panel with a refusal row grows by that one row while the line shows and shrinks in
+  the frame it goes (#301). When the answer is a refusal or "Can't reach the server", that line takes the row in the
+  same frame, so the panel does not move twice. A refusal that arrives in the slot takes it for its own life.
+- **What it covers comes back.** In the inventory's store pane the page counter hides while the line is there, as it
+  does under a refusal. On the start screen the weapon note returns when the line goes. On the results screen the
+  answer puts the Rations row, "Not counted: …" or nothing in its place, in one frame.
+- **No place, no line.** A press whose refusal shows nowhere today has no waiting line either.
+
 ## 5. Start screen
 
 Pad glyphs beside a control on this screen follow the rule in section 4 ("Pad glyphs beside a control"); #373 and an earlier decision-log row cite it as section 5, and it is not repeated here.

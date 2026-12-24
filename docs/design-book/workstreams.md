@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-24 | "Still waiting for the server." is drawn in `hollow-dusk` (`uiInkMuted`) wherever it shows, in the refusal's place, appearing and going in one frame with no blink; no new art. Chosen without seeing it in the engine: #544 shows ART pictures (#546). | art / UI | ART DIRECTION |
 | 2026-12-24 | "Still waiting for the server." and "Kesh has seeds for you." are confirmed as GAME DESIGN wrote them (Lore §14.3, #543). | UI text | LORE |
 | 2026-12-24 | An unanswered run end may wait 50 s (it is sent twice), with a START RUN pressed meanwhile waiting behind it; the results screen is never locked and may be left before the answer (#539). | server answers / runs | GAME DESIGN & COMBAT |
 | 2026-12-24 | A request of the player's still unanswered after 5 s shows one line, "Still waiting for the server.", where its refusal would show; no button is redrawn or dimmed. Proposed number `waitingLineMs` 5000 in `api.json`. Written, not built yet (#539). | UI feedback | GAME DESIGN & COMBAT |
