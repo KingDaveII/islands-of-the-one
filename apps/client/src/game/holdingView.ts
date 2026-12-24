@@ -969,7 +969,11 @@ export interface WorldTipContext {
   pointer: { x: number; y: number } | null;
   /** The active pointer is a touch. */
   wasTouch: boolean;
-  /** The whole screen on the UI grid (UI px): a tapped spot the camera has scrolled out of it shows no tip. */
+  /**
+   * The world view on the UI grid (UI px; `viewInUi` in `game/view.ts`, the rectangle the world is drawn in and the
+   * HUD's corners are of), not the whole screen: the margin around it is the Hollow, where no ground is drawn. A point
+   * outside it shows no tip, the mouse's and a finger's tapped spot alike (#547, built in #548).
+   */
   view: UiRect;
   /**
    * Every HUD element as drawn this frame (UI px): the Writ block, the purse, the chip, the pack button and the toast
@@ -990,10 +994,16 @@ export interface WorldTipContext {
  * A finger has no hover (#536): its tip is the tapped ground's. The scene keeps the world point of a tap on the
  * world (controls.md §6's still, short touch, where it walks or uses) until the next touch and passes where that
  * ground is on screen now, so the tip moves with the camera and never reads what scrolls under the finger's old
- * place. It hides while that place is outside the view or inside an element, and comes back when it is neither. Any
+ * place. It hides while that place is outside the world view or inside an element, and comes back when it is neither. Any
  * other touch leaves no point and so no tip: one on a HUD element (even if its press took the element away: a tap on
  * the chip stops the action and the chip goes), the stick's, a drag, a tap that closed the away card or a panel or
  * advanced the talk box.
+ *
+ * The view is the world view (ART's re-ruling #547, readability.md §3 "The view is the world view"; built in #548),
+ * for the mouse and a finger alike: in a window larger than the world view the margin around it is the Hollow, and
+ * the world camera would still put ground under a point there that it does not draw. So a mouse in the margin shows
+ * no tip, nor does a tapped spot there or one the camera has scrolled into it. Only the point is asked: a tip whose
+ * point is inside the view may draw its box across the view's edge.
  *
  * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
  * card, the sleep's sit, a plot's seal scene), before the island is named, or in pad mode.
@@ -1003,6 +1013,6 @@ export function holdingWorldTipShows(c: WorldTipContext): boolean {
   const covered =
     v.away || v.sitting || v.sealing || v.nameScreen || v.talkBox || v.writPanel || v.rackPanel || v.plotPanel || v.build || v.panel;
   if (covered || !c.named || c.device === 'gamepad' || c.pointer === null) return false;
-  if (c.wasTouch && !pointInRects(c.pointer, [c.view])) return false;
+  if (!pointInRects(c.pointer, [c.view])) return false;
   return !pointInRects(c.pointer, c.hud);
 }

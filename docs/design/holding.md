@@ -899,7 +899,14 @@ The scene keeps that tap's world point (`tipSpot`) until the next touch and asks
 stays on the ground tapped while the walk scrolls the camera and never reads what scrolls under the finger's old
 place on screen; it hides while that ground is outside the view or inside a drawn element, and is back when it is
 neither. Any other touch leaves none: one on a HUD element (even when its press took the element away), the stick's,
-a drag, a tap that closed the away card or a panel or advanced the talk box. The mouse is unchanged. **The seal scene** plays from a naming's
+a drag, a tap that closed the away card or a panel or advanced the talk box. **The view is the world view** (ART's
+re-ruling #547, readability.md §3; built in #548), for the mouse and a finger alike: the rectangle the world is drawn
+in (`viewInUi` in `game/view.ts`, the scene's `frame`, passed as `view`), not the whole screen. In a window larger
+than the world view (1280 × 720: 960 × 540 of world, 160 px of the Hollow left and right, 90 above and below) the
+world camera would still put ground under a point in that margin without drawing it, and before #548 the mouse got
+a plot's tip there, and so did a finger's tap or tapped ground scrolled there. Now a point in the margin shows no
+tip; a tapped spot the camera scrolls into it loses its tip and has it back when it returns. Only the point is
+asked: a tip whose point is inside the view is unchanged, and its box may reach across the view's edge. **The seal scene** plays from a naming's
 answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed by `tuning.json` `plots`:
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground
@@ -1096,7 +1103,8 @@ lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.
 `tools/screenshots-m2-6.mjs` runs it end to end; shots: `docs/screenshots/m2-6/`. The HUD in build mode, a press on the
 HUD and a finger's tip (#538): `holdingView.test.ts` (`holdingPressOnHud`, `holdingTouchEndsWalk`,
 `holdingWorldTipShows`), `buildView.test.ts` (`ghostFollowTile`, `ghostPointerOnHud`) and `tools/screenshots-538.mjs`
-with the mouse and touch; shots: `docs/screenshots/538/`.
+with the mouse and touch; shots: `docs/screenshots/538/`. The tip's view is the world view (#548): the same test, both
+devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshots/548/`.
 
 ## 13. Sleep, the away card and toasts
 

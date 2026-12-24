@@ -463,7 +463,9 @@ still, short touch of "The zones" above, where it walks or uses). The scene keep
 until the next touch and asks the tip there, so it moves with the camera and hides while that ground is outside the
 view or inside a drawn element; a touch on an element (even one its press took away: a tap on the chip stops the
 action and the chip goes), the stick's, a drag and a tap that closed the away card or a panel or advanced the talk
-box leave none ([`holding.md`](holding.md) §11). **A press on the HUD never reaches the ground** (GAME DESIGN,
+box leave none ([`holding.md`](holding.md) §11). The view is the world view, for the mouse too (ART, #547; built in
+#548): in the margin of the Hollow around it, in a window larger than the world view, neither the mouse nor a tapped
+spot shows a tip. **A press on the HUD never reaches the ground** (GAME DESIGN,
 ruled 2026-12-22, #537; built in #538; the holding, mouse and touch): on every `pointerdown`, before the touch layer
 or the scene acts, the press point in UI px is tested against the rectangles as drawn (`holdingPressOnHud` in
 `game/holdingView.ts`: `hudDrawnRects()`, and in build mode the side list's rectangle and TURN), by rectangle and

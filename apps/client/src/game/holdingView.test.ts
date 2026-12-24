@@ -1184,8 +1184,8 @@ describe("the HUD covers the world's hover tips (readability.md §3, #531, #536;
     gear,
   ];
   const mid = (q: { x: number; y: number; w: number; h: number }) => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 });
-  /** The whole screen on the UI grid (the frame sits inside it). */
-  const VIEW = { x: 0, y: 0, w: 396, h: 270 };
+  /** The world view on the UI grid (#548): the frame the HUD's corners are of, inside a larger screen whose margin is the Hollow. */
+  const VIEW = frame;
   const shows = (c: Partial<WorldTipContext>) =>
     holdingWorldTipShows({
       cover: NOTHING,
@@ -1256,19 +1256,44 @@ describe("the HUD covers the world's hover tips (readability.md §3, #531, #536;
     expect(shows({ device: 'keyboard', wasTouch: false, pointer: mid(r.chip), hud: drawn({ chip: false }) })).toBe(true);
   });
 
-  it("a finger's tip hides while the tapped ground is outside the view or under a drawn element, and comes back", () => {
+  it('the view is the world view, for the mouse and a finger alike: in the margin around it there is no tip, and it comes back', () => {
+    const R = VIEW.x + VIEW.w;
+    const B = VIEW.y + VIEW.h;
+    for (const [name, device] of [
+      ['mouse', { device: 'keyboard', wasTouch: false }],
+      ['finger', { device: 'touch', wasTouch: true }],
+    ] as const) {
+      // In the margin on each side of the world view, on the screen (the right and bottom edges are outside), and
+      // off the screen altogether: the mouse where it is, a finger's tapped ground where the camera has scrolled it.
+      for (const pointer of [
+        { x: VIEW.x - 1, y: 120 },
+        { x: 200, y: VIEW.y - 0.5 },
+        { x: R, y: 120 },
+        { x: 200, y: B },
+        { x: 5, y: 5 },
+        { x: R + 40, y: B + 20 },
+        { x: -1, y: 120 },
+        { x: 200, y: -30 },
+      ])
+        expect(shows({ ...device, pointer, hud: [] }), `${name} ${JSON.stringify(pointer)}`).toBe(false);
+      // Just inside each corner: the tip, also where its box would reach across the edge (only the point is asked).
+      expect(shows({ ...device, pointer: { x: VIEW.x, y: VIEW.y }, hud: [] }), name).toBe(true);
+      expect(shows({ ...device, pointer: { x: R - 1, y: B - 1 }, hud: [] }), name).toBe(true);
+      expect(shows({ ...device, pointer: { x: 200, y: VIEW.y + 3 } }), name).toBe(true);
+      // Out into the margin and back in: gone, then back.
+      expect(shows({ ...device, pointer: { x: 200, y: VIEW.y - 6 } }), name).toBe(false);
+      expect(shows({ ...device, pointer: { x: 200, y: VIEW.y + 6 } }), name).toBe(true);
+      // An empty view (no window yet) holds no point.
+      expect(shows({ ...device, view: { ...VIEW, w: 0 } }), name).toBe(false);
+    }
+  });
+
+  it("a finger's tip hides while the tapped ground is under a drawn element, and comes back", () => {
     const touch = { device: 'touch', wasTouch: true } as const;
-    // Scrolled off each edge of the screen (the right and bottom edges are outside).
-    for (const pointer of [{ x: -1, y: 120 }, { x: 200, y: -0.5 }, { x: VIEW.w, y: 120 }, { x: 200, y: VIEW.h }])
-      expect(shows({ ...touch, pointer }), JSON.stringify(pointer)).toBe(false);
-    expect(shows({ ...touch, pointer: { x: 0, y: 0 }, hud: [] })).toBe(true);
-    expect(shows({ ...touch, pointer: { x: VIEW.w - 1, y: VIEW.h - 1 }, hud: [] })).toBe(true);
     // The camera put the ground under the purse, then the chip came up over it: no tip; off them again, the tip.
     expect(shows({ ...touch, pointer: mid(r.purse) })).toBe(false);
     expect(shows({ ...touch, pointer: mid(r.chip) })).toBe(false);
     expect(shows({ ...touch, pointer: mid(r.chip), hud: drawn({ chip: false }) })).toBe(true);
-    // The mouse off the screen's rectangle is the browser's business, not this rule's.
-    expect(shows({ pointer: { x: 200, y: VIEW.h + 5 } })).toBe(true);
   });
 
   it('nothing while anything is over the holding (the seal scene with the sit), before the island is named, or in pad mode', () => {

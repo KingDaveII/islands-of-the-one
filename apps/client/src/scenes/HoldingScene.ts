@@ -1667,21 +1667,21 @@ export class HoldingScene extends Phaser.Scene {
    * A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while
    * nothing is over the holding and the point is on the world, not inside a drawn HUD element (ART, readability.md
    * §3, #531, #536; `holdingWorldTipShows`). The mouse's point is where it is; a finger's is the ground it last
-   * tapped (`tipSpot`), wherever the camera has since put it, and none after any other touch.
+   * tapped (`tipSpot`), wherever the camera has since put it, and none after any other touch. Either only inside
+   * the world view (`frame`, #548): in the margin around it no ground is drawn.
    */
   private updatePlotTip(): void {
     const pointer = this.input.activePointer;
     const spot = pointer.wasTouch ? this.tipSpot : this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const at =
       spot === null ? null : pointer.wasTouch ? this.worldToUi(spot.x, spot.y) : this.uiCam.getWorldPoint(pointer.x, pointer.y);
-    const z = this.uiFit.zU;
     const hovers = holdingWorldTipShows({
       cover: this.cover(),
       named: this.named,
       device: deviceStore.get(),
       pointer: at,
       wasTouch: pointer.wasTouch,
-      view: { x: 0, y: 0, w: this.scale.width / z, h: this.scale.height / z },
+      view: this.frame,
       hud: this.hudDrawnRects(),
     });
     const w = spot ?? { x: 0, y: 0 };
