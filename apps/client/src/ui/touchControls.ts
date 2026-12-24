@@ -3,7 +3,7 @@ import { TOUCH_GLYPH_LARGE_CELLS } from '@iot/shared';
 import { deviceStore } from '../game/activeDevice.js';
 import { CursorSwap, gearHand } from '../game/gearCursor.js';
 import { TouchInput, type TouchRelease } from '../game/touchInput.js';
-import { controlAt, notePlace, pointerLayout, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
+import { controlAt, drawnControlRects, notePlace, pointerLayout, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
 import type { Rect } from '../game/view.js';
 import { Palette } from '../palette.js';
 import { DEPTH } from '../render/depth.js';
@@ -72,8 +72,8 @@ export interface TouchControlsOptions {
   stickAllowed?: () => boolean;
   /** Whether the layer takes this touch at all (`control`: the showing control it landed on, null on none); false leaves it to the scene (the away card, the talk box, build mode). */
   claim?: (pointer: Phaser.Input.Pointer, control: TouchControlId | null) => boolean;
-  /** A tap on the world (UI px): down and up, short and still, on nothing else. */
-  onTap?: (x: number, y: number) => void;
+  /** A tap (UI px, where it went down): down and up, short and still, on no control or zone. `pointerId`: the finger's (Phaser's pointer id), so the scene can match the tap to its landing. */
+  onTap?: (x: number, y: number, pointerId: number) => void;
   /** The gear or USE let go on itself (USE also presses interact for the sampler); `via`: a finger or the mouse (the gear's line follows it, #281). */
   onControl?: (id: TouchControlId, via: 'touch' | 'mouse') => void;
   /** A finger landed on the stick or a button: the scene drops what a tap started (the tap walk). */
@@ -195,7 +195,7 @@ export class TouchControls {
         return;
       }
       const at = this.toUi(p);
-      this.released(this.input.up(p.id, at.x, at.y, p.upTime));
+      this.released(this.input.up(p.id, at.x, at.y, p.upTime), p.id);
     };
     // A paused scene (the inventory over the holding, the portrait line) never hears its fingers lift: let them all go.
     const letGo = (): void => {
@@ -217,8 +217,8 @@ export class TouchControls {
     this.handlers.push([event, fn]);
   }
 
-  private released(r: TouchRelease): void {
-    if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y);
+  private released(r: TouchRelease, pointerId: number): void {
+    if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y, pointerId);
     else if (r.kind === 'control') this.opts.onControl?.(r.id, 'touch');
   }
 
@@ -252,6 +252,16 @@ export class TouchControls {
   /** The layout as drawn (playtests and screenshots read it). */
   get layout(): TouchLayout {
     return this.input.layout;
+  }
+
+  /**
+   * The controls drawn this frame as rectangles (UI px), after `update`: the gear on every device; with touch the
+   * buttons that show and the stick while a finger holds it (`drawnControlRects`). The scene shows no world hover
+   * tip while the pointer is inside one (readability.md §3, #533).
+   */
+  drawnRects(): Rect[] {
+    const stick = this.visible ? this.input.stick() : null;
+    return drawnControlRects(this.input.layout, (id) => this.showing(id), stick?.anchor ?? null);
   }
 
   /** Whether the layer shows (touch is the active device). */

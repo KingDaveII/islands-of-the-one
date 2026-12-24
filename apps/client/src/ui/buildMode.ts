@@ -5,6 +5,7 @@ import { displayable } from '../game/drawable.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
 import type { Rect as ViewRect } from '../game/view.js';
 import { Palette } from '../palette.js';
+import { STILL_WAITING } from '../api.js';
 import { button, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
 import { body, label, place, type Text } from '../render/text.js';
@@ -80,6 +81,8 @@ export class BuildMode {
   private focus: FocusItem = { row: 0 };
   private hoverRow: number | null = null;
   private resultAt = -1;
+  /** The waiting line holds the refusal's row (`setWaiting`). */
+  private waiting = false;
   private ghostUi: { x: number; y: number } | null = null;
   private placed = '';
 
@@ -175,9 +178,26 @@ export class BuildMode {
     this.placed = '';
   }
 
+  /**
+   * The waiting line in the refusal's row (readability.md §4, "The waiting line", #544): "Still waiting for the
+   * server." in `uiInkMuted`, solid, there from the call with `true` to the call with `false`, one frame each way,
+   * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out.
+   */
+  setWaiting(on: boolean): void {
+    if (on === this.waiting) return;
+    this.waiting = on;
+    this.placed = '';
+    if (on) {
+      this.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+      this.resultAt = -1;
+    } else this.result.setVisible(false);
+  }
+
   /** A refusal's line from the server, with the inventory's blink-and-hold timing. */
   setResult(line: string): void {
-    this.result.setText(line).setVisible(true);
+    this.waiting = false;
+    this.placed = '';
+    this.result.setText(line).setTint(Palette.uiError).setVisible(true);
     this.resultAt = this.host.scene.time.now;
     this.placed = '';
   }
@@ -242,6 +262,16 @@ export class BuildMode {
     return { x: frame.x + frame.w - INSET - W, y: frame.y + INSET, w: W, h: this.height() };
   }
 
+  /**
+   * The TURN button as drawn beside the ghost (UI px, its drop shadow's row included), null while it is not up: a
+   * press or the pointer inside it is on the HUD, not on the ground under it (#538).
+   */
+  turnRect(): ViewRect | null {
+    const c = this.turnButton.container;
+    if (!c.visible) return null;
+    return { x: c.x, y: c.y, w: this.turnButton.width, h: this.turnButton.height + 1 };
+  }
+
   private rowHeight(l: PieceRowLines): number {
     const textRows = 10 + ROW * (l.materials.length + (l.needs ? 1 : 0) + 1);
     return Math.max(PICTURE, textRows) + BUILD_ROW_GAP;
@@ -257,7 +287,7 @@ export class BuildMode {
 
   /** Whether the refusal's row is there: from a refusal's arrival until its line has gone (#301). */
   private footer(): boolean {
-    return this.resultAt >= 0;
+    return this.resultAt >= 0 || this.waiting;
   }
 
   private layout(): void {

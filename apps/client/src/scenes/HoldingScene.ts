@@ -27,7 +27,8 @@ import {
   type TilePoint,
 } from '@iot/shared';
 import { Button, SUB, TILE_PX, type RoamState } from '@iot/sim';
-import { accountStore, api, type Api } from '../api.js';
+import { accountStore, api, STILL_WAITING, unanswered, type Api } from '../api.js';
+import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
 import { SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
@@ -35,6 +36,8 @@ import {
   cursorStart,
   ghostAt,
   ghostFit,
+  ghostFollowTile,
+  ghostPointerOnHud,
   pieceAt,
   pieceRows,
   pieceWorldRect,
@@ -61,10 +64,15 @@ import {
   holdingOpensAway,
   holdingOpensInventory,
   holdingFeedHoldsSleep,
+  holdingFeedLineGoes,
+  holdingFeeds,
   holdingSleeps,
   holdingTellsFirstFeeding,
   holdingTouchClaims,
   holdingUse,
+  holdingPressOnHud,
+  holdingTouchEndsWalk,
+  holdingWorldTipShows,
   interactPoint,
   nearestStationPart,
   nearKesh,
@@ -218,6 +226,8 @@ interface StationPanel {
   focus: number;
   result: Text;
   resultAt: number;
+  /** The waiting line holds the result's row (`panelWaiting`, #544). */
+  waiting: boolean;
   /** The lines shown, from the latest answer (null until the station's data is known). */
   lines: StationLines | null;
   /** Where it was last laid out (UI px): a tap outside it closes it (M2 Task 10). */
@@ -290,6 +300,15 @@ export class HoldingScene extends Phaser.Scene {
   private offset = 0;
   /** A request is in flight: no other holding request until it answers. */
   busy = false;
+  /** The read after a feed nobody answered is out: no feed until it is answered (`holdingFeeds`, #535). */
+  feedReread = false;
+  /**
+   * The wait of the request that is out (`busy`): after `waitingLineMs` its refusal's place says "Still waiting for
+   * the server." until its answer or its timeout (game/waitingLine.ts, #544). `readWait` is the same for the read
+   * after a feed nobody answered, a wait of its own (FEED and FILL are held through it).
+   */
+  private readonly wait = new WaitingLine();
+  private readonly readWait = new WaitingLine();
   private panel: StationPanel | null = null;
   /** The Writ panel and the Name screen (M2 Task 4a), one at a time, over the post. */
   private writPanel: WritPanel | null = null;
@@ -309,6 +328,8 @@ export class HoldingScene extends Phaser.Scene {
   private selectedPiece: string | null = null;
   /** The last tile a touch tap put the ghost on: a second tap there confirms. */
   private tapTile: TilePoint | null = null;
+  /** The last tile the pointer gave this ghost on the world, null with none yet: where it stays while the pointer is on the HUD (`ghostFollowTile`, #538). */
+  private ghostLast: TilePoint | null = null;
   /** The cycles each clock had landed when last looked, for the "+1" floats over the signposts and the trees. */
   private lastLanded: Record<string, number> = {};
   /** The talk box (M2 Task 4b): Kesh's lines, one at a time, and the menu of topics. */
@@ -324,6 +345,15 @@ export class HoldingScene extends Phaser.Scene {
   /** The cycles the ring had completed when last looked, for the "+1" prediction. */
   private lastCycles = -1;
   private heartbeat: Phaser.Time.TimerEvent | null = null;
+  /**
+   * The press being handled went down inside a drawn HUD element, build mode's side list or TURN (`holdingPressOnHud`,
+   * told by rectangle before any handler acts on it): it never reaches the ground (#537, #538).
+   */
+  private pressOnHud = false;
+  /** The same answer per pointer (Phaser's pointer id: the mouse and each finger) with where it went down (canvas px), kept until its next press. */
+  private readonly downs = new Map<number, { onHud: boolean; x: number; y: number }>();
+  /** The ground a finger last tapped (world px), null when the last touch was no tap on the world: a finger's tip is that spot's (#536). */
+  private tipSpot: { x: number; y: number } | null = null;
   /** The seal's tooltip while the pointer is over a named plot (LORE's line), on the UI layer. */
   private plotTipG!: Phaser.GameObjects.Graphics;
   private plotTip!: Text;
@@ -334,6 +364,11 @@ export class HoldingScene extends Phaser.Scene {
   /** A feed is with the server (POST /api/writ/feed, until its answer is handled): SLEEP is not taken meanwhile (`holdingSleeps`). */
   /** When the feed now with the server was sent (the scene's clock), null with none out: it holds SLEEP back, for `feedSleepWaitMs` at most (#528). */
   private feedSentAt: number | null = null;
+  /**
+   * Kesh's first-feeding talk was opened in this opening of the holding: once. A feed nobody answered and the feed
+   * sent again after it can both come back saying "first" (#530).
+   */
+  private firstFeedingTold = false;
   /** The `to` of the card last dismissed: an answer already in flight may still carry it; it comes back only if the dismissal failed. */
   private awayDismissedTo: string | null = null;
   /** Which drain each Writ toast was shown for, per Kindled, in localStorage. */
@@ -381,6 +416,9 @@ export class HoldingScene extends Phaser.Scene {
     this.response = null;
     this.inventory = null;
     this.busy = false;
+    this.feedReread = false;
+    this.wait.drop();
+    this.readWait.drop();
     this.panel = null;
     this.writPanel = null;
     this.rackPanel = null;
@@ -388,6 +426,10 @@ export class HoldingScene extends Phaser.Scene {
     this.plotPanel = null;
     this.plotPanelFor = null;
     this.afterSeal = null;
+    this.pressOnHud = false;
+    this.downs.clear();
+    this.tipSpot = null;
+    this.ghostLast = null;
     this.build = null;
     this.buildPlot = null;
     this.ghost = null;
@@ -406,6 +448,7 @@ export class HoldingScene extends Phaser.Scene {
     this.awayDismiss = false;
     this.awayDismissedTo = null;
     this.feedSentAt = null;
+    this.firstFeedingTold = false;
     toastStore.queue.clear();
     toastStore.paused = false;
     // The toast strip: a scene over everything, the inventory included; stopped with this one.
@@ -479,6 +522,14 @@ export class HoldingScene extends Phaser.Scene {
     this.fitCameras();
     menuCursor(this);
 
+    // Where a press landed, by the rectangles as drawn, before the touch layer or any handler below acts on it (the
+    // stick this very touch anchors is not drawn yet): a press on the HUD never reaches the ground (#537), and any
+    // touch takes the last tap's tip away (#536).
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects());
+      this.downs.set(p.id, { onHud: this.pressOnHud, x: p.x, y: p.y });
+      if (p.wasTouch) this.tipSpot = null;
+    });
     // The touch layer, before the scene's own pointer handler (it reads what is open before a tap changes it).
     this.walk = null;
     this.arrived = null;
@@ -497,15 +548,15 @@ export class HoldingScene extends Phaser.Scene {
       // would do something, and so the mouse over it shows the hand only there (ART, #524, #527; `gearHand`'s
       // `takes`); touch's USE is taken wherever the HUD acts (`holdingTouchClaims`, #528).
       claim: (_p, control) => holdingTouchClaims(control, this.cover()),
-      onTap: (x, y) => {
-        this.touchTap(x, y);
+      onTap: (x, y, pointerId) => {
+        this.touchTap(x, y, pointerId);
       },
       onControl: (id) => {
         // The gear (a tap, or a click on every device) is the menu binding (Esc): it closes what is open, else leaves for the start screen.
         if (id === 'gear') this.back();
       },
-      onTouch: () => {
-        this.walk = null;
+      onTouch: (zone) => {
+        if (holdingTouchEndsWalk(zone, this.pressOnHud)) this.walk = null;
       },
     });
     this.controls.touch = this.touch.input;
@@ -625,7 +676,7 @@ export class HoldingScene extends Phaser.Scene {
           return;
         }
         if (this.build) {
-          if (over.length === 0) this.buildPointer(p);
+          if (over.length === 0) this.buildPointer(p, this.pressOnHud);
           return;
         }
         // A tap on the world walks there and uses what it lands on: the touch layer's tap (touchTap).
@@ -641,7 +692,9 @@ export class HoldingScene extends Phaser.Scene {
         this.refresh();
       },
     });
-    this.events.on(Phaser.Scenes.Events.RESUME, () => {
+    // For this opening only (`life.end()` on shutdown takes it off): Phaser keeps the scene's emitter between
+    // starts, so a plain `on` here added one more refresh per resume with every start of the scene (#530).
+    this.life.listen(this.events, Phaser.Scenes.Events.RESUME, () => {
       this.pad = padEdgeState();
       this.refresh();
     });
@@ -757,6 +810,7 @@ export class HoldingScene extends Phaser.Scene {
     this.session.setSolidPlots(namedPlotIds(res.value), plotPieceTiles(res.value.plots));
     this.syncPanel();
     this.syncWritPanel();
+    this.syncNameScreen();
     this.syncRackPanel();
     // The weapons owned and not taken hang on the rack's pegs (#256).
     this.world.setRack(res.value.rack);
@@ -775,14 +829,22 @@ export class HoldingScene extends Phaser.Scene {
     return true;
   }
 
-  /** The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). */
-  refresh(): void {
+  /**
+   * The heartbeat: GET /api/holding (settles) and the inventory (the pack's fill, the purse). Also the read after a
+   * request nobody answered (`reread`); `then` runs once the holding's answer has been taken.
+   */
+  refresh(then?: () => void, answered?: () => void): void {
     void this.api.holding().then((res) => {
-      if (this.alive) this.take(res);
+      if (!this.alive) return;
+      // Answered, whatever it says (the server, or the request's timeout).
+      answered?.();
+      if (this.take(res)) then?.();
     });
     void this.api.inventory().then((res) => {
       if (!this.alive || !res.ok) return;
       this.inventory = res.value;
+      // An unsown field's panel reads the pack and the store (whether a seed is held, #545).
+      this.syncPanel();
       this.syncWritPanel();
       // Build mode's list counts the store: the holding's answer may land first and sync it with the old counts.
       this.syncBuild();
@@ -793,15 +855,37 @@ export class HoldingScene extends Phaser.Scene {
     call: () => ReturnType<Api['holding']>,
     then?: () => void,
     refused?: (message: string) => void,
+    waiting?: WaitingPlace,
   ): void {
     if (this.busy) return;
     this.busy = true;
+    // The waiting line goes where `refused` puts its line; a request with no such place shows none (#544).
+    this.wait.begin(this.time.now, waiting ?? null);
     void call().then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       if (this.take(res)) then?.();
-      else refused?.(this.lastError);
+      else {
+        refused?.(this.lastError);
+        this.reread(res);
+      }
     });
+  }
+
+  /**
+   * After a request that changes something: if nobody answered it (`unanswered`: a network error, the request's
+   * timeout, an answer that is not the API's), the server may have applied it all the same, so the holding and the
+   * inventory are read again and the screen shows what is true, under the "can't reach the server" line the caller
+   * has shown (#530). A refusal in the server's words needs none: nothing was done. `then` runs once that read has
+   * landed. If the read is not answered either, or the server applies the request only after it, the heartbeat's
+   * next answer brings it. `answered` runs when the read is answered at all (also by its timeout), before `then`.
+   * Answers whether a read was sent.
+   */
+  private reread(res: Awaited<ReturnType<Api['holding']>>, then?: () => void, answered?: () => void): boolean {
+    if (!unanswered(res)) return false;
+    this.refresh(then, answered);
+    return true;
   }
 
   /** Work here (or switch here): POST /api/holding/work. */
@@ -812,10 +896,17 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.panelResult(stationId, message);
       },
+      (on) => {
+        this.panelWaiting(stationId, on);
+      },
     );
   }
 
-  /** Stop the action: the chip, or the panel's STOP WORKING. */
+  /**
+   * Stop the action: the chip, or the panel's STOP WORKING. Its refusal shows nowhere (the chip has no line of its
+   * own, and the panel's STOP passes none either), so an unanswered stop shows no waiting line: no place, no line
+   * (readability.md §4, #544).
+   */
   stop(): void {
     if (!this.response?.activity) return;
     this.request(() => this.api.holdingStop());
@@ -845,6 +936,9 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.panelResult(stationId, message);
       },
+      (on) => {
+        this.panelWaiting(stationId, on);
+      },
     );
   }
 
@@ -860,15 +954,35 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.panelResult(plotId, message);
       },
+      (on) => {
+        this.panelWaiting(plotId, on);
+      },
     );
   }
 
   /** The station panel's one line (a refusal or the full-store line), with the inventory's blink-and-hold timing. */
   private panelResult(stationId: string, line: string): void {
     if (this.panel?.id !== stationId) return;
-    this.panel.result.setText(line).setVisible(true);
+    this.panel.waiting = false;
+    this.panel.result.setText(line).setTint(Palette.uiInk).setVisible(true);
     this.panel.resultAt = this.time.now;
     this.placePanel(this.panel);
+  }
+
+  /**
+   * The waiting line in the station panel's result row (readability.md §4, "The waiting line", #544): in
+   * `uiInkMuted`, solid, there while `on`; the row comes and goes with it. Called every frame while the panel's
+   * request is out; a panel opened on another station meanwhile shows nothing.
+   */
+  private panelWaiting(stationId: string, on: boolean): void {
+    const p = this.panel;
+    if (p?.id !== stationId || p.waiting === on) return;
+    p.waiting = on;
+    if (on) {
+      p.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+      p.resultAt = -1;
+    } else p.result.setVisible(false);
+    this.placePanel(p);
   }
 
   // --- Interaction -------------------------------------------------------
@@ -979,11 +1093,14 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   /**
-   * A touch tap (UI px, on nothing the HUD or a panel takes): with a panel
-   * open, a tap outside it closes it (Circle's meaning); else tap to walk and
-   * use (holding.md §6).
+   * A touch tap (UI px, where it went down; on nothing a zone or a panel
+   * takes): with a panel open, a tap outside it closes it (Circle's meaning,
+   * on the HUD too); else tap to walk and use (holding.md §6), unless it went
+   * down inside a drawn HUD element (the purse, the toast strip: #537), which
+   * walks nowhere, uses nothing and leaves a walk under way alone. A tap that
+   * reaches the ground is the one a finger's tip comes from (#536).
    */
-  private touchTap(x: number, y: number): void {
+  private touchTap(x: number, y: number, pointerId: number): void {
     if (this.away || this.talkBox || this.build || this.nameScreen) return;
     const open = this.panel?.rect ?? this.writPanel?.rect() ?? this.rackPanel?.rect() ?? this.plotPanel?.rect() ?? null;
     if (open) {
@@ -991,6 +1108,8 @@ export class HoldingScene extends Phaser.Scene {
       return;
     }
     if (this.modalOpen()) return;
+    if (this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects())) return;
+    this.tipSpot = this.uiToWorld(x, y);
     this.tapWorld(x, y);
   }
 
@@ -1103,9 +1222,7 @@ export class HoldingScene extends Phaser.Scene {
       cssMap: () => this.cssMap(),
       sheet: () => this.letterSheet,
       showFocus: () => this.showFocus(),
-      submit: (name) => {
-        this.nameIsland(name);
-      },
+      submit: (name) => this.nameIsland(name),
       sleep: () => {
         this.sleep();
       },
@@ -1125,23 +1242,50 @@ export class HoldingScene extends Phaser.Scene {
     this.session.held = false;
   }
 
-  /** POST /api/writ/name: the server's answer decides; a refusal shows its message in one line; an accepted Name flares, then the panel opens. */
-  private nameIsland(name: string): void {
-    if (this.busy) return;
+  /**
+   * POST /api/writ/name: the server's answer decides; a refusal shows its message in one line; an accepted Name flares, then the panel opens.
+   * Answers whether the Name was sent: not while another request is out (the chip's STOP, pressed on the Name screen),
+   * and the screen then does not wait for an answer (`NameGate`).
+   */
+  private nameIsland(name: string): boolean {
+    if (this.busy) return false;
     this.busy = true;
+    this.wait.begin(this.time.now, (on) => {
+      this.nameScreen?.setWaiting(on);
+    });
     void this.api.writName({ name }).then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       const screen = this.nameScreen;
-      if (!screen) return;
-      if (!res.ok) {
-        screen.setError(res.message);
+      if (!screen) {
+        // SLEEP closed the screen meanwhile: the HUD still takes what the server said.
+        if (res.ok) this.take(res);
         return;
       }
-      const letters = this.take(res) ? this.response?.writ.letters : null;
-      if (letters) screen.accept(letters);
-      else screen.setError('');
+      if (!res.ok) {
+        // Shown only while no Name is accepted: a heartbeat may have shown the island named, and started the flare,
+        // before this answer (its timeout) came (`NameGate.refuse`).
+        screen.setError(res.message);
+        // Nobody answered: the island may be named all the same. The read after it says so, and the screen flares
+        // then (`syncNameScreen`) instead of sending the Name again into `already-named`.
+        this.reread(res);
+        return;
+      }
+      // The answer names the island: `take` flares the screen (`syncNameScreen`).
+      if (!this.take(res) || !this.response?.writ.letters) screen.setError('');
     });
+    return true;
+  }
+
+  /**
+   * The Name screen is open only while the island has no Name. Once an answer says it has one (the naming's own
+   * answer; the read after a naming nobody answered, #530; a heartbeat, when it was named from another page), the
+   * screen flares it and goes on as after its own naming.
+   */
+  private syncNameScreen(): void {
+    const letters = this.response?.writ.letters;
+    if (this.nameScreen && letters) this.nameScreen.accept(letters);
   }
 
   private openWritPanel(): void {
@@ -1225,23 +1369,58 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.rackPanel?.setResult(message);
       },
+      (on) => {
+        this.rackPanel?.setWaiting(on);
+      },
     );
   }
 
   /** POST /api/writ/feed: the face relights from the answer, never ahead of it; a refusal is the panel's one line. */
   private feedWrit(body: Parameters<Api['writFeed']>[0]): void {
-    if (this.busy) return;
+    // Nor while the read after a feed nobody answered is out: the panel still shows the Writ unfed, and a second
+    // feed would feed again (`holdingFeeds`, #535).
+    if (!holdingFeeds({ busy: this.busy, rereading: this.feedReread })) return;
     this.busy = true;
     // SLEEP waits for this answer (`holdingSleeps`, #525): it may open Kesh's first-feeding talk. Not for ever: a feed
     // the server never answers holds it back for `feedSleepWaitMs` (`holdingFeedHoldsSleep`, #528).
+    // The request's own timeout (`requestTimeoutMs`, longer) answers such a feed in the end and frees FEED (#530).
     this.feedSentAt = this.time.now;
+    const waitingPlace: WaitingPlace = (on) => {
+      this.writPanel?.setWaiting(on);
+    };
+    this.wait.begin(this.time.now, waitingPlace);
     const fedBefore = this.response?.writ.fedAt ?? null;
+    const emptyBefore = this.response?.writ.emptyAt ?? null;
     void this.api.writFeed(body).then((res) => {
       if (!this.alive) return;
       this.busy = false;
       this.feedSentAt = null;
+      this.wait.end();
       if (!res.ok) {
-        this.writPanel?.setResult(res.message);
+        const panel = this.writPanel;
+        let line = panel?.setResult(res.message) ?? null;
+        // Nobody answered: the Writ may be fed all the same. The read after it relights the face and the counts,
+        // and tells a first feeding as its own answer would have (#530). FEED is held until that read is answered
+        // (#535). If it shows the feed landed, this feed's "can't reach the server" line goes at once: beside a fed
+        // Writ its "Try again" would have the player feed twice (`holdingFeedLineGoes`, #534).
+        this.feedReread = this.reread(
+          res,
+          () => {
+            const showing = panel !== null && panel === this.writPanel ? panel.shownResult : null;
+            if (panel && line !== null && this.response && holdingFeedLineGoes({ emptyBefore, emptyAfter: this.response.writ.emptyAt, line, showing }))
+              panel.clearResult(line);
+            this.afterFeeding(fedBefore);
+          },
+          () => {
+            this.feedReread = false;
+            // The read's own wait is over. If its waiting line had taken the row from "can't reach the server",
+            // that line returns for its usual time (GAME DESIGN, #539); `then` above still takes it away at once,
+            // in this same frame, when the read shows the feed landed.
+            if (this.readWait.end() && panel !== null && panel === this.writPanel) line = panel.setResult(res.message);
+          },
+        );
+        // The read is a wait of its own, counted from its sending: FEED and FILL are held through it (#544).
+        if (this.feedReread) this.readWait.begin(this.time.now, waitingPlace);
         return;
       }
       if (!this.take(res)) return;
@@ -1272,9 +1451,11 @@ export class HoldingScene extends Phaser.Scene {
    * there, and the line is not told (`holdingTellsFirstFeeding`).
    */
   private afterFeeding(fedBefore: string | null): void {
-    if (!this.response) return;
+    if (!this.response || this.firstFeedingTold) return;
     const sitting = this.world.sitting !== null;
-    if (holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) this.openTalk('afterFirstFeeding');
+    if (!holdingTellsFirstFeeding({ fedBefore, fedAfter: this.response.writ.fedAt, sitting })) return;
+    this.firstFeedingTold = true;
+    this.openTalk('afterFirstFeeding');
   }
 
   /**
@@ -1443,12 +1624,18 @@ export class HoldingScene extends Phaser.Scene {
   private namePlot(plotId: string, picked: Picked): void {
     if (this.busy) return;
     this.busy = true;
+    this.wait.begin(this.time.now, (on) => {
+      if (this.plotPanelFor === plotId) this.plotPanel?.setWaiting(on);
+    });
     const before = plotOf(this.response, plotId);
     void this.api.plotsName({ plotId, ground: picked.ground, virtue: picked.virtue }).then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       if (!res.ok) {
         this.plotPanel?.setResult(res.message);
+        // Nobody answered: the plot may be named all the same; the read after it shows it (no seal scene then).
+        this.reread(res);
         return;
       }
       if (!this.take(res)) return;
@@ -1464,28 +1651,46 @@ export class HoldingScene extends Phaser.Scene {
     });
   }
 
-  /** A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while no panel is open. */
+  /** Every HUD element as drawn this frame (UI px): the HUD's panels, the gear and the touch layer's other controls. After `hud.draw` and `touch.update`. */
+  private hudDrawnRects(): UiRect[] {
+    return [...this.hud.panelRects(), ...this.touch.drawnRects()];
+  }
+
+  /** Build mode's own rectangles a press or the pointer can be inside (UI px): the side list and, while a ghost is up, TURN; none outside build mode. */
+  private buildRects(): UiRect[] {
+    if (!this.build) return [];
+    const turn = this.build.turnRect();
+    return turn ? [this.build.rect(), turn] : [this.build.rect()];
+  }
+
+  /**
+   * A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while
+   * nothing is over the holding and the point is on the world, not inside a drawn HUD element (ART, readability.md
+   * §3, #531, #536; `holdingWorldTipShows`). The mouse's point is where it is; a finger's is the ground it last
+   * tapped (`tipSpot`), wherever the camera has since put it, and none after any other touch. Either only inside
+   * the world view (`frame`, #548): in the margin around it no ground is drawn.
+   */
   private updatePlotTip(): void {
-    const open =
-      this.panel !== null ||
-      this.writPanel !== null ||
-      this.rackPanel !== null ||
-      this.nameScreen !== null ||
-      this.talkBox !== null ||
-      this.plotPanel !== null ||
-      this.build !== null ||
-      this.away !== null ||
-      this.world.sitting !== null;
     const pointer = this.input.activePointer;
-    const w = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const plot =
-      !open && this.named && deviceStore.get() !== 'gamepad'
-        ? plotAtWorld(w.x, w.y, this.session.layout)
-        : undefined;
+    const spot = pointer.wasTouch ? this.tipSpot : this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const at =
+      spot === null ? null : pointer.wasTouch ? this.worldToUi(spot.x, spot.y) : this.uiCam.getWorldPoint(pointer.x, pointer.y);
+    const hovers = holdingWorldTipShows({
+      cover: this.cover(),
+      named: this.named,
+      device: deviceStore.get(),
+      pointer: at,
+      wasTouch: pointer.wasTouch,
+      view: this.frame,
+      hud: this.hudDrawnRects(),
+    });
+    const w = spot ?? { x: 0, y: 0 };
+    const plot = hovers ? plotAtWorld(w.x, w.y, this.session.layout) : undefined;
     const view = plot ? plotOf(this.response, plot.id) : undefined;
     const show = view !== undefined;
     this.plotTipG.setVisible(show);
     this.plotTip.setVisible(show);
+    this.plotTipAt = null;
     if (!show) return;
     // LORE's lines: the unnamed plot's over one without a word yet; over a named plot the signpost's on its signpost,
     // else the seal's.
@@ -1505,7 +1710,11 @@ export class HoldingScene extends Phaser.Scene {
     this.plotTipG.clear();
     panel(this.plotTipG, x, y, tw, 11 + 4, { plain: true });
     place(this.plotTip, x + 4, y + 2);
+    this.plotTipAt = { x, y, text: this.plotTip.text, world: { x: w.x, y: w.y } };
   }
+
+  /** The plot tip as drawn this frame (playtests): its panel's corner (UI px), its line and the world point it is asked at; null while hidden. */
+  private plotTipAt: { x: number; y: number; text: string; world: { x: number; y: number } } | null = null;
 
   /** Whether the seal's tooltip shows (playtests). */
   get plotTipVisible(): boolean {
@@ -1602,6 +1811,8 @@ export class HoldingScene extends Phaser.Scene {
     this.selectedPiece = null;
     this.pieces.setSelected(null, null);
     this.tapTile = null;
+    // A new ghost has had no tile of its own on the world yet: with the pointer on the list it starts on the plot's start tile.
+    this.ghostLast = null;
     this.ghost = ghostAt({ pieceId, col: 0, row: 0, rotation: 0, moving: false }, this.ghostTile());
     this.syncBuild();
   }
@@ -1625,6 +1836,8 @@ export class HoldingScene extends Phaser.Scene {
     this.ghost = { ...standing, moving: true };
     this.tapTile = null;
     this.cursor = { col: standing.col, row: standing.row };
+    // MOVE is pressed on the list: the ghost starts where the piece stands until the pointer is back on the world.
+    this.ghostLast = { col: standing.col, row: standing.row };
   }
 
   /** The ghost dropped (or the selection cleared); build mode stays open. */
@@ -1640,13 +1853,33 @@ export class HoldingScene extends Phaser.Scene {
     if (this.ghost) this.ghost = rotateGhost(this.ghost, step);
   }
 
-  /** The tile the ghost follows: the pad's cursor in pad mode, the last touch tap, else the pointer's tile through the world camera. */
+  /**
+   * The tile the ghost follows (`ghostFollowTile`): the pad's cursor in pad mode, the last touch tap, else the
+   * pointer's tile through the world camera; with the pointer inside a drawn HUD element, the side list or TURN, the
+   * last tile it had on the world (ART, #536), which is remembered here. TURN stands beside the ghost and moves when
+   * the footprint turns, so the pointer that pressed it is still on the HUD though TURN has left it
+   * (`ghostPointerOnHud`).
+   */
   private ghostTile(): TilePoint {
-    if (deviceStore.get() === 'gamepad') return this.cursor;
-    if (this.tapTile) return this.tapTile;
     const pointer = this.input.activePointer;
     const w = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    return tileOfWorld(w.x, w.y);
+    const down = this.downs.get(pointer.id);
+    const at = ghostFollowTile({
+      pad: deviceStore.get() === 'gamepad',
+      cursor: this.cursor,
+      tapTile: this.tapTile,
+      pointerTile: tileOfWorld(w.x, w.y),
+      onHud: ghostPointerOnHud({
+        inside: holdingPressOnHud(this.uiCam.getWorldPoint(pointer.x, pointer.y), this.hudDrawnRects(), this.buildRects()),
+        wasTouch: pointer.wasTouch,
+        downOnHud: down?.onHud ?? false,
+        moved: down !== undefined && (pointer.x !== down.x || pointer.y !== down.y),
+      }),
+      last: this.ghostLast,
+      start: this.buildPlot ? cursorStart(this.buildPlot) : this.cursor,
+    });
+    if (at.followed) this.ghostLast = at.tile;
+    return at.tile;
   }
 
   /** Every frame: the ghost under the pointer or the cursor, its colour from the shared placement rule and the Kindled's tile. */
@@ -1713,6 +1946,9 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.build?.setResult(message);
       },
+      (on) => {
+        this.build?.setWaiting(on);
+      },
     );
   }
 
@@ -1742,17 +1978,26 @@ export class HoldingScene extends Phaser.Scene {
       (message) => {
         this.build?.setResult(message);
       },
+      (on) => {
+        this.build?.setWaiting(on);
+      },
     );
   }
 
-  /** A click or tap on the world in build mode: LMB confirms the ghost or selects a standing piece; RMB cancels; a tap places, a second tap there confirms. */
-  private buildPointer(p: Phaser.Input.Pointer): void {
+  /**
+   * A click or tap in build mode on nothing with a zone of its own: RMB cancels, wherever it is. On the world, LMB
+   * confirms the ghost or selects a standing piece; a tap places, a second tap there confirms. A left click or a tap
+   * that went down inside a drawn HUD element, the side list (its header and padding) or TURN (`onHud`) is not the
+   * ground's (#537): the ghost, an earlier first tap, the footer's line and the selection stay as they were.
+   */
+  private buildPointer(p: Phaser.Input.Pointer, onHud: boolean): void {
     const plot = this.buildPlot;
     if (!plot) return;
     if (p.rightButtonDown()) {
       this.back();
       return;
     }
+    if (onHud) return;
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
     const tile = tileOfWorld(w.x, w.y);
     if (this.ghost) {
@@ -1896,6 +2141,9 @@ export class HoldingScene extends Phaser.Scene {
   private askToss(kind: TossKind): void {
     if (this.busy) return;
     this.busy = true;
+    this.wait.begin(this.time.now, (on) => {
+      this.talkBox?.setWaiting(on);
+    });
     let given = false;
     let released = false;
     const launch = (): void => {
@@ -1921,12 +2169,15 @@ export class HoldingScene extends Phaser.Scene {
     void call.then((res) => {
       if (!this.alive) return;
       this.busy = false;
+      this.wait.end();
       if (!res.ok) {
         // A full pack is a toast (M2 Task 7); any other refusal stays the box's note.
         if (res.error === ApiErrorCode.PackFull) {
           const toast = packFullToast();
           toastStore.post('pack-full', toast.text, toast.glyph);
         } else this.talkBox?.setNote(res.message);
+        // Nobody answered: the thing may be in the pack all the same; the read after it counts it (nothing flies).
+        this.reread(res);
         return;
       }
       if (!this.take(res)) return;
@@ -2018,7 +2269,8 @@ export class HoldingScene extends Phaser.Scene {
     const face = this.add.graphics();
     const title = label(this, 0, 0, '', Palette.uiInk);
     // One text per line `stationLines` may give, in the panel's order (GAME DESIGN 2026-10-18): level, By itself (the
-    // cycle), its bonus, By hand, or the highlighted You line in its place while working, basket, next, skill, note.
+    // cycle), its bonus, By hand, or the highlighted You line in its place while working, basket, next, skill, note,
+    // and under an unsown field's note the line that says Kesh holds its seeds (#545).
     const rows = [
       body(this, 0, 0, '', Palette.uiInkMuted),
       body(this, 0, 0, '', Palette.uiInk),
@@ -2030,6 +2282,7 @@ export class HoldingScene extends Phaser.Scene {
       body(this, 0, 0, '', Palette.uiInkMuted),
       // The note (a faded plot's line) wraps to the panel's width.
       body(this, 0, 0, '', Palette.uiInk, PANEL_W - 2 * PANEL_PAD),
+      body(this, 0, 0, '', Palette.uiInkMuted, PANEL_W - 2 * PANEL_PAD),
     ];
     const result = body(this, 0, 0, '', Palette.uiInk).setVisible(false);
     const p: StationPanel = {
@@ -2042,6 +2295,7 @@ export class HoldingScene extends Phaser.Scene {
       focus: 0,
       result,
       resultAt: -1,
+      waiting: false,
       lines: null,
       rect: { x: 0, y: 0, w: 0, h: 0 },
     };
@@ -2121,7 +2375,7 @@ export class HoldingScene extends Phaser.Scene {
   private syncPanel(): void {
     const p = this.panel;
     if (!p) return;
-    const lines = stationLines(p.id, this.response, this.serverNow());
+    const lines = stationLines(p.id, this.response, this.serverNow(), this.inventory);
     p.lines = lines;
     if (!lines) return;
     p.title.setText(lines.title);
@@ -2135,6 +2389,7 @@ export class HoldingScene extends Phaser.Scene {
       lines.next,
       lines.skill,
       lines.note,
+      lines.waiting,
     ];
     texts.forEach((t, i) => {
       p.rows[i]?.setText(t ?? '').setVisible(t !== null);
@@ -2186,7 +2441,7 @@ export class HoldingScene extends Phaser.Scene {
     );
     const buttonsH = flow.rows > 0 ? 6 + 1 + 6 + flow.rows * 15 + (flow.rows - 1) * 4 : 0;
     const rest = PANEL_PAD + 10 + 2 + lettersH + rowsH + buttonsH + PANEL_PAD;
-    const footer = p.resultAt >= 0;
+    const footer = p.resultAt >= 0 || p.waiting;
     const h = rest + (footer ? PANEL_FOOTER : 0);
     const y = footerPanelTop(this.frame, rest, PANEL_FOOTER);
     p.rect = { x, y, w: PANEL_W, h: h + 1 };
@@ -2480,6 +2735,8 @@ export class HoldingScene extends Phaser.Scene {
     sealing: string | null;
     plotPanel: ReturnType<PlotPanel['snapshot']> | null;
     plotTip: boolean;
+    /** The tip as drawn: its panel's corner (UI px), its line and the world point it is asked at; null while hidden. */
+    plotTipAt: { x: number; y: number; text: string; world: { x: number; y: number } } | null;
     /** Build mode (M2 Task 6): the side list, the pieces as drawn with the ghost and the building moment, the ghost's placement. */
     build: ReturnType<BuildMode['snapshot']> | null;
     pieces: ReturnType<PiecesLayer['snapshot']>;
@@ -2504,7 +2761,7 @@ export class HoldingScene extends Phaser.Scene {
       panel: this.panel?.id ?? null,
       panelLines: this.panel?.lines ?? null,
       result: this.panel?.result.visible ? this.panel.result.text : '',
-      panelBox: this.panel ? { footer: this.panel.resultAt >= 0, height: this.panel.rect.h - 1 } : null,
+      panelBox: this.panel ? { footer: this.panel.resultAt >= 0 || this.panel.waiting, height: this.panel.rect.h - 1 } : null,
       floats: this.floaters.map((f) => f.text.text),
       prompt: this.prompt.container.visible,
       chip: chipState(this.response, this.serverNow()),
@@ -2527,6 +2784,7 @@ export class HoldingScene extends Phaser.Scene {
       sealing: this.plots.sealing,
       plotPanel: this.plotPanel?.snapshot() ?? null,
       plotTip: this.plotTipVisible,
+      plotTipAt: this.plotTipAt,
       build: this.build?.snapshot() ?? null,
       pieces: this.pieces.snapshot(),
       ghost: this.ghost,
@@ -2588,6 +2846,9 @@ export class HoldingScene extends Phaser.Scene {
     this.updatePrompt();
     this.updatePlotTip();
     this.updateFloaters(delta);
+    // Before the panels' own updates, so a waiting line and its row are laid out in the frame they come (#544).
+    this.wait.tick(this.time.now);
+    this.readWait.tick(this.time.now);
     this.updatePanelResult();
     if (this.nameScreen) {
       this.nameScreen.update(this.game.canvas);
