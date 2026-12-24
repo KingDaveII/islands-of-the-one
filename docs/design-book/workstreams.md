@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-24 | Built ART's #547 re-ruling (#548): a world hover tip's view is the world view (`viewInUi`, the scene's `frame`), for the mouse and a finger alike; a point in the Hollow margin shows no tip. Only the tip's point is tested: its box is not moved or cut and may draw into the margin. | holding / tip | MAIN |
 | 2026-12-24 | Built the waiting line (#544): `waitingLineMs` 5000 in `api.json`, checked on load to be under `requestTimeoutMs`; the rule is `waitingLineShows` in `game/waitingLine.ts`. The Name screen, the plot panel, build mode and the talk box count as "a press on the holding" and show it; only the account and creation screens are out. | UI feedback | MAIN |
 | 2026-12-24 | START RUN's wait ends at the start's own answer (the reads after a refusal show no line); a run's end counts from its first send, both sends one wait, and an end queued behind another is not waiting yet (#544). | start and results screens | MAIN |
 | 2026-12-24 | In the read after an unanswered feed, "Can't reach the server" returns whenever the read ends after its waiting line showed, also when the read itself timed out. The waiting line takes the row from a refusal still in its 2.3 s life (only there); a refusal always takes the row from the waiting line. A panel reopened while its request is out shows the line again once over 5 s (#544). | holding / panels | MAIN |
