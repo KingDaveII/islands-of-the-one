@@ -364,15 +364,24 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   - **A finger** has no hover: a tip comes only from a tap on the world ([`controls.md`](controls.md) §6's still, short
     touch), and is that spot's. It stays on the ground tapped, moving with the camera, until the next touch; it does not
     read whatever scrolls under the finger's old place on screen. It hides while the spot is outside the view or inside a
-    drawn element. A touch on an element leaves none, even if the element then goes (a tap on the chip stops the action);
-    nor does the stick, a drag, or a tap that did something else (closed the away card or a panel, advanced the talk
-    box). (Not built yet: #538, except that a touch on an element leaves no tip, built in #533.)
-- **Build mode's ghost under the HUD** (#536; the look only, what a press does is `game-design.md`, Controls). A ghost
-  that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow it into a drawn
-  HUD element, the side list or TURN: it stays drawn, tint and outline as ever, on the last tile the pointer had on the
-  world, so a confirm from a key never builds on ground the player cannot see. A ghost that has had no such tile starts
-  on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their own tile and are
-  unchanged. (Not built yet: #538.)
+    drawn element, and comes back with it. A touch on an element leaves none, even if the element then goes (a tap on the
+    chip stops the action); nor does the stick, a drag, or a tap that did something else (closed the away card or a
+    panel, advanced the talk box). Built (#533, #538; `docs/screenshots/538/`, `12-` and `13-`), except the next point.
+  - **The view is the world view**, the rectangle the world is drawn in (the one the HUD's corners are of, above), not
+    the whole screen: in a window larger than the world view the margin around it is the Hollow, and a tip over it would
+    speak of ground that is not drawn there (re-ruled, #547; in `12-` the world is cut 160 px in from the left of a
+    1280 × 720 window). The same for a mouse in the margin: no tip. (Not built yet: as built the test is against the
+    whole screen, `view` in `HoldingScene`'s call of `holdingWorldTipShows`, and is made for a finger only.)
+- **Build mode's ghost under the HUD** (#536, amended by #547; the look only, what a press does is `game-design.md`,
+  Controls). A ghost that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow
+  it into a drawn HUD element, the side list or TURN: it stays drawn, tint and outline as ever, on the last tile the
+  pointer had on the world, so a confirm from a key never builds on ground the player cannot see. A ghost that has had no
+  such tile starts on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their
+  own tile and are unchanged.
+  - **A press that went down on the HUD keeps the pointer "on the HUD"** after the element has left it: a finger until
+    its next touch (a lifted finger points at nothing), the mouse until it moves off the place it pressed. TURN moves
+    when a turn changes the footprint, and without this the ghost would jump to the bare ground under the pointer instead
+    of turning where it stands. Built (#538; `ghostPointerOnHud`).
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys

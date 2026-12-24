@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-24 | #547: the build ghost's "a press on the HUD keeps the pointer on the HUD (a finger until its next touch, the mouse until it moves)" is confirmed as built; the view that hides a world tip is re-ruled from the whole screen to the world view, for mouse and finger (not built: #548). | readability / holding | ART DIRECTION |
 | 2026-12-24 | Built #537's and #536's rules (#538): a press on the holding is judged by rectangle where it went down, in one early `pointerdown` handler before the touch layer (`holdingPressOnHud`), so the stick ring that the same touch anchors does not count against it. | holding / input | MAIN |
 | 2026-12-24 | A pointer whose last press went down on the HUD, the side list or TURN stays "on the HUD" for the build ghost: a finger until its next touch, the mouse until it moves (`ghostPointerOnHud`). ART's wording said only "while the pointer is inside"; TURN moves when a turn changes the footprint, and the ghost jumped under the finger without this (#538; ART confirms or re-rules in #547). | holding / build mode | MAIN |
 | 2026-12-24 | A touch that goes down on a HUD element without a zone on the left half still anchors the stick but no longer ends a tap walk on landing; only its push does (`holdingTouchEndsWalk`), so a walk under way is left alone (#538). | holding / touch | MAIN |
