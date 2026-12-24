@@ -35,6 +35,8 @@ import {
   cursorStart,
   ghostAt,
   ghostFit,
+  ghostFollowTile,
+  ghostPointerOnHud,
   pieceAt,
   pieceRows,
   pieceWorldRect,
@@ -67,12 +69,13 @@ import {
   holdingTellsFirstFeeding,
   holdingTouchClaims,
   holdingUse,
+  holdingPressOnHud,
+  holdingTouchEndsWalk,
   holdingWorldTipShows,
   interactPoint,
   nearestStationPart,
   nearKesh,
   packFill,
-  pointInRects,
   purseGin,
   serverTime,
   stationLines,
@@ -315,6 +318,8 @@ export class HoldingScene extends Phaser.Scene {
   private selectedPiece: string | null = null;
   /** The last tile a touch tap put the ghost on: a second tap there confirms. */
   private tapTile: TilePoint | null = null;
+  /** The last tile the pointer gave this ghost on the world, null with none yet: where it stays while the pointer is on the HUD (`ghostFollowTile`, #538). */
+  private ghostLast: TilePoint | null = null;
   /** The cycles each clock had landed when last looked, for the "+1" floats over the signposts and the trees. */
   private lastLanded: Record<string, number> = {};
   /** The talk box (M2 Task 4b): Kesh's lines, one at a time, and the menu of topics. */
@@ -330,8 +335,15 @@ export class HoldingScene extends Phaser.Scene {
   /** The cycles the ring had completed when last looked, for the "+1" prediction. */
   private lastCycles = -1;
   private heartbeat: Phaser.Time.TimerEvent | null = null;
-  /** The last touch went down inside a drawn HUD element: no world tip shows until the next touch (#533). */
-  private touchOnHud = false;
+  /**
+   * The press being handled went down inside a drawn HUD element, build mode's side list or TURN (`holdingPressOnHud`,
+   * told by rectangle before any handler acts on it): it never reaches the ground (#537, #538).
+   */
+  private pressOnHud = false;
+  /** The same answer per pointer (Phaser's pointer id: the mouse and each finger) with where it went down (canvas px), kept until its next press. */
+  private readonly downs = new Map<number, { onHud: boolean; x: number; y: number }>();
+  /** The ground a finger last tapped (world px), null when the last touch was no tap on the world: a finger's tip is that spot's (#536). */
+  private tipSpot: { x: number; y: number } | null = null;
   /** The seal's tooltip while the pointer is over a named plot (LORE's line), on the UI layer. */
   private plotTipG!: Phaser.GameObjects.Graphics;
   private plotTip!: Text;
@@ -402,7 +414,10 @@ export class HoldingScene extends Phaser.Scene {
     this.plotPanel = null;
     this.plotPanelFor = null;
     this.afterSeal = null;
-    this.touchOnHud = false;
+    this.pressOnHud = false;
+    this.downs.clear();
+    this.tipSpot = null;
+    this.ghostLast = null;
     this.build = null;
     this.buildPlot = null;
     this.ghost = null;
@@ -495,6 +510,14 @@ export class HoldingScene extends Phaser.Scene {
     this.fitCameras();
     menuCursor(this);
 
+    // Where a press landed, by the rectangles as drawn, before the touch layer or any handler below acts on it (the
+    // stick this very touch anchors is not drawn yet): a press on the HUD never reaches the ground (#537), and any
+    // touch takes the last tap's tip away (#536).
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
+      this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects());
+      this.downs.set(p.id, { onHud: this.pressOnHud, x: p.x, y: p.y });
+      if (p.wasTouch) this.tipSpot = null;
+    });
     // The touch layer, before the scene's own pointer handler (it reads what is open before a tap changes it).
     this.walk = null;
     this.arrived = null;
@@ -513,15 +536,15 @@ export class HoldingScene extends Phaser.Scene {
       // would do something, and so the mouse over it shows the hand only there (ART, #524, #527; `gearHand`'s
       // `takes`); touch's USE is taken wherever the HUD acts (`holdingTouchClaims`, #528).
       claim: (_p, control) => holdingTouchClaims(control, this.cover()),
-      onTap: (x, y) => {
-        this.touchTap(x, y);
+      onTap: (x, y, pointerId) => {
+        this.touchTap(x, y, pointerId);
       },
       onControl: (id) => {
         // The gear (a tap, or a click on every device) is the menu binding (Esc): it closes what is open, else leaves for the start screen.
         if (id === 'gear') this.back();
       },
-      onTouch: () => {
-        this.walk = null;
+      onTouch: (zone) => {
+        if (holdingTouchEndsWalk(zone, this.pressOnHud)) this.walk = null;
       },
     });
     this.controls.touch = this.touch.input;
@@ -629,9 +652,6 @@ export class HoldingScene extends Phaser.Scene {
     this.input.on(
       'pointerdown',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-        // Where a touch landed, by the HUD's rectangles as drawn (before anything below returns): a touch on a HUD
-        // element leaves no world tip behind, whatever its press does (readability.md §3, #533).
-        if (p.wasTouch) this.touchOnHud = pointInRects(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects());
         // A mouse button or a touch closes the away card and does nothing else.
         if (this.away) {
           this.awayDismiss = true;
@@ -644,7 +664,7 @@ export class HoldingScene extends Phaser.Scene {
           return;
         }
         if (this.build) {
-          if (over.length === 0) this.buildPointer(p);
+          if (over.length === 0) this.buildPointer(p, this.pressOnHud);
           return;
         }
         // A tap on the world walks there and uses what it lands on: the touch layer's tap (touchTap).
@@ -1025,11 +1045,14 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   /**
-   * A touch tap (UI px, on nothing the HUD or a panel takes): with a panel
-   * open, a tap outside it closes it (Circle's meaning); else tap to walk and
-   * use (holding.md §6).
+   * A touch tap (UI px, where it went down; on nothing a zone or a panel
+   * takes): with a panel open, a tap outside it closes it (Circle's meaning,
+   * on the HUD too); else tap to walk and use (holding.md §6), unless it went
+   * down inside a drawn HUD element (the purse, the toast strip: #537), which
+   * walks nowhere, uses nothing and leaves a walk under way alone. A tap that
+   * reaches the ground is the one a finger's tip comes from (#536).
    */
-  private touchTap(x: number, y: number): void {
+  private touchTap(x: number, y: number, pointerId: number): void {
     if (this.away || this.talkBox || this.build || this.nameScreen) return;
     const open = this.panel?.rect ?? this.writPanel?.rect() ?? this.rackPanel?.rect() ?? this.plotPanel?.rect() ?? null;
     if (open) {
@@ -1037,6 +1060,8 @@ export class HoldingScene extends Phaser.Scene {
       return;
     }
     if (this.modalOpen()) return;
+    if (this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects())) return;
+    this.tipSpot = this.uiToWorld(x, y);
     this.tapWorld(x, y);
   }
 
@@ -1561,28 +1586,41 @@ export class HoldingScene extends Phaser.Scene {
     return [...this.hud.panelRects(), ...this.touch.drawnRects()];
   }
 
+  /** Build mode's own rectangles a press or the pointer can be inside (UI px): the side list and, while a ghost is up, TURN; none outside build mode. */
+  private buildRects(): UiRect[] {
+    if (!this.build) return [];
+    const turn = this.build.turnRect();
+    return turn ? [this.build.rect(), turn] : [this.build.rect()];
+  }
+
   /**
    * A plot's tooltip (LORE): the seal's over a named plot, the unnamed plot's line over one without a word, while
-   * nothing is over the holding and the pointer is on the world, not inside a drawn HUD element (ART, readability.md
-   * §3, #531; `holdingWorldTipShows`).
+   * nothing is over the holding and the point is on the world, not inside a drawn HUD element (ART, readability.md
+   * §3, #531, #536; `holdingWorldTipShows`). The mouse's point is where it is; a finger's is the ground it last
+   * tapped (`tipSpot`), wherever the camera has since put it, and none after any other touch.
    */
   private updatePlotTip(): void {
     const pointer = this.input.activePointer;
-    const w = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const spot = pointer.wasTouch ? this.tipSpot : this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const at =
+      spot === null ? null : pointer.wasTouch ? this.worldToUi(spot.x, spot.y) : this.uiCam.getWorldPoint(pointer.x, pointer.y);
+    const z = this.uiFit.zU;
     const hovers = holdingWorldTipShows({
       cover: this.cover(),
       named: this.named,
       device: deviceStore.get(),
-      pointer: this.uiCam.getWorldPoint(pointer.x, pointer.y),
+      pointer: at,
       wasTouch: pointer.wasTouch,
-      touchOnHud: this.touchOnHud,
+      view: { x: 0, y: 0, w: this.scale.width / z, h: this.scale.height / z },
       hud: this.hudDrawnRects(),
     });
+    const w = spot ?? { x: 0, y: 0 };
     const plot = hovers ? plotAtWorld(w.x, w.y, this.session.layout) : undefined;
     const view = plot ? plotOf(this.response, plot.id) : undefined;
     const show = view !== undefined;
     this.plotTipG.setVisible(show);
     this.plotTip.setVisible(show);
+    this.plotTipAt = null;
     if (!show) return;
     // LORE's lines: the unnamed plot's over one without a word yet; over a named plot the signpost's on its signpost,
     // else the seal's.
@@ -1602,7 +1640,11 @@ export class HoldingScene extends Phaser.Scene {
     this.plotTipG.clear();
     panel(this.plotTipG, x, y, tw, 11 + 4, { plain: true });
     place(this.plotTip, x + 4, y + 2);
+    this.plotTipAt = { x, y, text: this.plotTip.text, world: { x: w.x, y: w.y } };
   }
+
+  /** The plot tip as drawn this frame (playtests): its panel's corner (UI px), its line and the world point it is asked at; null while hidden. */
+  private plotTipAt: { x: number; y: number; text: string; world: { x: number; y: number } } | null = null;
 
   /** Whether the seal's tooltip shows (playtests). */
   get plotTipVisible(): boolean {
@@ -1699,6 +1741,8 @@ export class HoldingScene extends Phaser.Scene {
     this.selectedPiece = null;
     this.pieces.setSelected(null, null);
     this.tapTile = null;
+    // A new ghost has had no tile of its own on the world yet: with the pointer on the list it starts on the plot's start tile.
+    this.ghostLast = null;
     this.ghost = ghostAt({ pieceId, col: 0, row: 0, rotation: 0, moving: false }, this.ghostTile());
     this.syncBuild();
   }
@@ -1722,6 +1766,8 @@ export class HoldingScene extends Phaser.Scene {
     this.ghost = { ...standing, moving: true };
     this.tapTile = null;
     this.cursor = { col: standing.col, row: standing.row };
+    // MOVE is pressed on the list: the ghost starts where the piece stands until the pointer is back on the world.
+    this.ghostLast = { col: standing.col, row: standing.row };
   }
 
   /** The ghost dropped (or the selection cleared); build mode stays open. */
@@ -1737,13 +1783,33 @@ export class HoldingScene extends Phaser.Scene {
     if (this.ghost) this.ghost = rotateGhost(this.ghost, step);
   }
 
-  /** The tile the ghost follows: the pad's cursor in pad mode, the last touch tap, else the pointer's tile through the world camera. */
+  /**
+   * The tile the ghost follows (`ghostFollowTile`): the pad's cursor in pad mode, the last touch tap, else the
+   * pointer's tile through the world camera; with the pointer inside a drawn HUD element, the side list or TURN, the
+   * last tile it had on the world (ART, #536), which is remembered here. TURN stands beside the ghost and moves when
+   * the footprint turns, so the pointer that pressed it is still on the HUD though TURN has left it
+   * (`ghostPointerOnHud`).
+   */
   private ghostTile(): TilePoint {
-    if (deviceStore.get() === 'gamepad') return this.cursor;
-    if (this.tapTile) return this.tapTile;
     const pointer = this.input.activePointer;
     const w = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    return tileOfWorld(w.x, w.y);
+    const down = this.downs.get(pointer.id);
+    const at = ghostFollowTile({
+      pad: deviceStore.get() === 'gamepad',
+      cursor: this.cursor,
+      tapTile: this.tapTile,
+      pointerTile: tileOfWorld(w.x, w.y),
+      onHud: ghostPointerOnHud({
+        inside: holdingPressOnHud(this.uiCam.getWorldPoint(pointer.x, pointer.y), this.hudDrawnRects(), this.buildRects()),
+        wasTouch: pointer.wasTouch,
+        downOnHud: down?.onHud ?? false,
+        moved: down !== undefined && (pointer.x !== down.x || pointer.y !== down.y),
+      }),
+      last: this.ghostLast,
+      start: this.buildPlot ? cursorStart(this.buildPlot) : this.cursor,
+    });
+    if (at.followed) this.ghostLast = at.tile;
+    return at.tile;
   }
 
   /** Every frame: the ghost under the pointer or the cursor, its colour from the shared placement rule and the Kindled's tile. */
@@ -1842,14 +1908,20 @@ export class HoldingScene extends Phaser.Scene {
     );
   }
 
-  /** A click or tap on the world in build mode: LMB confirms the ghost or selects a standing piece; RMB cancels; a tap places, a second tap there confirms. */
-  private buildPointer(p: Phaser.Input.Pointer): void {
+  /**
+   * A click or tap in build mode on nothing with a zone of its own: RMB cancels, wherever it is. On the world, LMB
+   * confirms the ghost or selects a standing piece; a tap places, a second tap there confirms. A left click or a tap
+   * that went down inside a drawn HUD element, the side list (its header and padding) or TURN (`onHud`) is not the
+   * ground's (#537): the ghost, an earlier first tap, the footer's line and the selection stay as they were.
+   */
+  private buildPointer(p: Phaser.Input.Pointer, onHud: boolean): void {
     const plot = this.buildPlot;
     if (!plot) return;
     if (p.rightButtonDown()) {
       this.back();
       return;
     }
+    if (onHud) return;
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
     const tile = tileOfWorld(w.x, w.y);
     if (this.ghost) {
@@ -2579,6 +2651,8 @@ export class HoldingScene extends Phaser.Scene {
     sealing: string | null;
     plotPanel: ReturnType<PlotPanel['snapshot']> | null;
     plotTip: boolean;
+    /** The tip as drawn: its panel's corner (UI px), its line and the world point it is asked at; null while hidden. */
+    plotTipAt: { x: number; y: number; text: string; world: { x: number; y: number } } | null;
     /** Build mode (M2 Task 6): the side list, the pieces as drawn with the ghost and the building moment, the ghost's placement. */
     build: ReturnType<BuildMode['snapshot']> | null;
     pieces: ReturnType<PiecesLayer['snapshot']>;
@@ -2626,6 +2700,7 @@ export class HoldingScene extends Phaser.Scene {
       sealing: this.plots.sealing,
       plotPanel: this.plotPanel?.snapshot() ?? null,
       plotTip: this.plotTipVisible,
+      plotTipAt: this.plotTipAt,
       build: this.build?.snapshot() ?? null,
       pieces: this.pieces.snapshot(),
       ghost: this.ghost,

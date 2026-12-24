@@ -14,6 +14,8 @@ import {
   cursorStart,
   ghostAt,
   ghostFit,
+  ghostFollowTile,
+  ghostPointerOnHud,
   ghostRect,
   inStore,
   materialLines,
@@ -220,6 +222,69 @@ describe('the ghost', () => {
     expect(
       ghostFit(layout, plot1, [channel], { ...ghost, pieceId: 'seed-jars', col: 7, row: 8 }, null),
     ).toMatchObject({ fits: false, problems: ['overlaps'] });
+  });
+
+  describe("the ghost's tile under the HUD (readability.md §3, #536; built in #538)", () => {
+    const start = cursorStart(plot1);
+    const base = {
+      pad: false,
+      cursor: { col: 9, row: 9 },
+      tapTile: null,
+      pointerTile: { col: 11, row: 10 },
+      onHud: false,
+      last: null,
+      start,
+    };
+
+    it('follows the pointer over the world, and that tile is the one to remember', () => {
+      expect(ghostFollowTile(base)).toEqual({ tile: { col: 11, row: 10 }, followed: true });
+      // An older tile does not hold it back.
+      expect(ghostFollowTile({ ...base, last: { col: 8, row: 8 } })).toEqual({ tile: { col: 11, row: 10 }, followed: true });
+    });
+
+    it('with the pointer on the purse, the side list, the gear or TURN it stays on the last world tile, not the tile under the pointer', () => {
+      const last = { col: 10, row: 11 };
+      const at = ghostFollowTile({ ...base, onHud: true, last, pointerTile: { col: 20, row: 3 } });
+      expect(at).toEqual({ tile: last, followed: false });
+      // Frame after frame on the element: the same tile, so Enter builds exactly there.
+      expect(ghostFollowTile({ ...base, onHud: true, last: at.tile, pointerTile: { col: 21, row: 3 } }).tile).toEqual(last);
+      // Back on the world it follows again.
+      expect(ghostFollowTile({ ...base, last, pointerTile: { col: 12, row: 12 } })).toEqual({ tile: { col: 12, row: 12 }, followed: true });
+    });
+
+    it("a newly picked piece that has had no world tile starts on the plot's start tile; MOVE starts where the piece stands", () => {
+      // The row was clicked or tapped: the pointer is on the list.
+      expect(ghostFollowTile({ ...base, onHud: true, last: null })).toEqual({ tile: start, followed: false });
+      // Touch, TURN before the first ground tap: the finger is on TURN, the ghost turns where it stands.
+      expect(ghostFollowTile({ ...base, onHud: true, last: null, pointerTile: { col: 9, row: 7 } }).tile).toEqual(start);
+      // MOVE: the scene gives the standing piece's tile as the last one.
+      expect(ghostFollowTile({ ...base, onHud: true, last: { col: channel.col, row: channel.row } }).tile).toEqual({ col: channel.col, row: channel.row });
+    });
+
+    it('the pointer that pressed TURN stays on the HUD when TURN moves away with the turned footprint', () => {
+      const off = { inside: false, wasTouch: false, downOnHud: false, moved: false };
+      // Inside an element this frame: on the HUD, whatever came before.
+      expect(ghostPointerOnHud({ ...off, inside: true })).toBe(true);
+      expect(ghostPointerOnHud({ ...off, inside: true, moved: true })).toBe(true);
+      // On the world, its last press on the world too (or none yet): the ghost follows it.
+      expect(ghostPointerOnHud(off)).toBe(false);
+      expect(ghostPointerOnHud({ ...off, wasTouch: true })).toBe(false);
+      // A finger tapped TURN (or a row) and lifted; TURN has moved from under it: still the HUD's, until the next touch.
+      expect(ghostPointerOnHud({ ...off, wasTouch: true, downOnHud: true })).toBe(true);
+      expect(ghostPointerOnHud({ ...off, wasTouch: true, downOnHud: true, moved: true })).toBe(true);
+      // The mouse clicked TURN and has not moved: the ghost turns where it stands; once it moves onto the world, it follows.
+      expect(ghostPointerOnHud({ ...off, downOnHud: true })).toBe(true);
+      expect(ghostPointerOnHud({ ...off, downOnHud: true, moved: true })).toBe(false);
+    });
+
+    it("the pad's and a tapped ghost keep their own tile, on the HUD or off it", () => {
+      for (const onHud of [false, true]) {
+        expect(ghostFollowTile({ ...base, pad: true, onHud, last: { col: 8, row: 8 } })).toEqual({ tile: { col: 9, row: 9 }, followed: false });
+        expect(ghostFollowTile({ ...base, tapTile: { col: 12, row: 9 }, onHud, last: { col: 8, row: 8 } })).toEqual({ tile: { col: 12, row: 9 }, followed: false });
+      }
+      // The pad wins over an old tap.
+      expect(ghostFollowTile({ ...base, pad: true, tapTile: { col: 12, row: 9 } }).tile).toEqual({ col: 9, row: 9 });
+    });
   });
 
   it("steps the pad's cursor inside the plot, and finds the standing piece under a tile", () => {

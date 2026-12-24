@@ -284,6 +284,43 @@ export function cursorStart(plot: LayoutPlot): TilePoint {
   return { col: plot.rect.col + 1, row: plot.rect.row + 1 };
 }
 
+/**
+ * The tile the ghost stands on this frame (#538; ART, readability.md §3 "Build mode's ghost under the HUD", #536).
+ * The pad's ghost is on the pad's `cursor` and a tapped one on its `tapTile`, as before. Otherwise it follows the
+ * pointer (the mouse, or a finger before its first tap on the ground) over the world: `pointerTile` is the tile
+ * under it. While the pointer is `onHud` (inside a drawn HUD element, the side list or TURN) the ghost does not
+ * follow it there: it stays on `last`, the last tile the pointer gave this ghost on the world, so a confirm from a
+ * key never builds on ground the player cannot see. A ghost that has had no such tile (`last` null: a row just
+ * picked from the list) stands on `start`, the plot's `cursorStart`; MOVE's ghost starts with `last` where the piece
+ * stands. `followed` says the tile came from the pointer on the world: the scene keeps it as the next `last`.
+ */
+export function ghostFollowTile(c: {
+  pad: boolean;
+  cursor: TilePoint;
+  tapTile: TilePoint | null;
+  pointerTile: TilePoint;
+  onHud: boolean;
+  last: TilePoint | null;
+  start: TilePoint;
+}): { tile: TilePoint; followed: boolean } {
+  if (c.pad) return { tile: c.cursor, followed: false };
+  if (c.tapTile) return { tile: c.tapTile, followed: false };
+  if (c.onHud) return { tile: c.last ?? c.start, followed: false };
+  return { tile: c.pointerTile, followed: true };
+}
+
+/**
+ * Whether the pointer counts as on the HUD for the ghost (`ghostFollowTile`'s `onHud`; #538). `inside`: it is inside
+ * a drawn HUD element, the side list or TURN this frame. That alone is not enough for TURN, which stands beside the
+ * ghost: a turn changes the footprint, TURN moves with it and leaves the pointer that pressed it on bare ground,
+ * where the ghost would jump to. So a pointer whose last press went down on the HUD (`downOnHud`, told by rectangle
+ * when it landed) stays on the HUD: a finger until its next touch (a lifted finger points at nothing, and a touch on
+ * the ground gives the ghost its tapped tile anyway), the mouse until it moves (`moved`: off the place it pressed).
+ */
+export function ghostPointerOnHud(c: { inside: boolean; wasTouch: boolean; downOnHud: boolean; moved: boolean }): boolean {
+  return c.inside || (c.downOnHud && (c.wasTouch || !c.moved));
+}
+
 /** The cursor stepped by the D-pad or the stick, kept inside the plot's square. */
 export function stepCursor(cursor: TilePoint, dc: number, dr: number, plot: LayoutPlot): TilePoint {
   const { rect } = plot;

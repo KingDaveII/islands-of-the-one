@@ -242,6 +242,16 @@ export class BuildMode {
     return { x: frame.x + frame.w - INSET - W, y: frame.y + INSET, w: W, h: this.height() };
   }
 
+  /**
+   * The TURN button as drawn beside the ghost (UI px, its drop shadow's row included), null while it is not up: a
+   * press or the pointer inside it is on the HUD, not on the ground under it (#538).
+   */
+  turnRect(): ViewRect | null {
+    const c = this.turnButton.container;
+    if (!c.visible) return null;
+    return { x: c.x, y: c.y, w: this.turnButton.width, h: this.turnButton.height + 1 };
+  }
+
   private rowHeight(l: PieceRowLines): number {
     const textRows = 10 + ROW * (l.materials.length + (l.needs ? 1 : 0) + 1);
     return Math.max(PICTURE, textRows) + BUILD_ROW_GAP;

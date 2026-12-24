@@ -901,18 +901,51 @@ export function pointInRects(at: { x: number; y: number }, rects: readonly UiRec
   return rects.some((r) => r.w > 0 && r.h > 0 && at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h);
 }
 
+/**
+ * Whether a click or tap is the HUD's and so never reaches the ground (GAME DESIGN, Controls, "A press on the HUD
+ * never reaches the ground", #537; built in #538). `at` is where the press went down (UI px); `hud` every HUD element
+ * as drawn when it went down (`WorldTipContext.hud`'s list: the Writ block, the purse, the chip, the pack button, the
+ * toast strip, the gear, touch's controls); `build` build mode's side list and, while a ghost is up, its TURN button
+ * (empty outside build mode). By rectangle, never by Phaser's over flags: the purse, the toast strip and the list's
+ * header and padding have no zone, and a press on them used to go through to the tile under them. An element that is
+ * not drawn is not in the lists (or is empty) and covers nothing.
+ *
+ * What the scene does with the answer: such a press does not walk the Kindled or use a thing, leaves a tap walk
+ * under way alone, leaves no tip, and in build mode does not move the ghost, confirm, count toward "Tap again to
+ * build" or select a piece. The element's own press (the chip's stop, the pack button, a list row, TURN, the gear)
+ * is the element's and is not decided here; nor is a right click (it cancels build mode wherever it lands), a key or
+ * the pad, the talk box, the away card, a tap outside an open panel (it closes the panel, on the HUD too) or a run.
+ */
+export function holdingPressOnHud(at: { x: number; y: number }, hud: readonly UiRect[], build: readonly UiRect[] = []): boolean {
+  return pointInRects(at, hud) || pointInRects(at, build);
+}
+
+/**
+ * Whether a finger landing ends the tap walk under way (the touch layer's `onTouch`; #538). A finger on a control
+ * (USE, the gear) or anchoring the stick ends it at once, as before; but a touch that went down inside a drawn HUD
+ * element with no zone of its own (the purse, the toast strip) on the left half also anchors the stick, and a tap
+ * there must leave the walk alone (#537). If that thumb then drags, the stick's push ends the walk as any does.
+ */
+export function holdingTouchEndsWalk(zone: 'stick' | 'control', downOnHud: boolean): boolean {
+  return zone === 'control' || !downOnHud;
+}
+
 /** What the scene knows when it decides whether a world thing's hover tip may show (`holdingWorldTipShows`). */
 export interface WorldTipContext {
   cover: HoldingCover;
   /** The island is named (no tip before). */
   named: boolean;
   device: Device;
-  /** The active pointer on the UI grid (UI px): the mouse where it is, or where the last touch was. */
-  pointer: { x: number; y: number };
+  /**
+   * Where the tip is asked, on the UI grid (UI px). The mouse: where it is. A finger (`wasTouch`): where the ground
+   * it last tapped is on screen this frame (`holdingTipSpot` keeps that ground), null when the last touch was no tap
+   * on the world.
+   */
+  pointer: { x: number; y: number } | null;
   /** The active pointer is a touch. */
   wasTouch: boolean;
-  /** That touch went down inside a drawn HUD element (told by rectangle when it landed). */
-  touchOnHud: boolean;
+  /** The whole screen on the UI grid (UI px): a tapped spot the camera has scrolled out of it shows no tip. */
+  view: UiRect;
   /**
    * Every HUD element as drawn this frame (UI px): the Writ block, the purse, the chip, the pack button and the toast
    * strip (`HoldingHud.panelRects()`), the gear and the touch layer's other controls (`TouchControls.drawnRects()`).
@@ -923,29 +956,28 @@ export interface WorldTipContext {
 
 /**
  * Whether the hover tip of a thing in the world may show (today a plot's and its signpost's lines; the scene then
- * looks up what is under the pointer). ART's ruling, readability.md §3 "The HUD covers the world's hover tips", as
- * #531 ruled it (built in #533): while the pointer is inside a drawn HUD element the world under it is not hovered. By rectangle
- * and by the pointer's place, never by Phaser's over flags, so a mouse that does not move loses the tip when an
- * element comes up under it and gets it when the element goes; every element counts, pressable or not. A touch that
- * landed on an element shows no tip until the next touch, even if its press took the element away (a tap on the chip
- * stops the action and the chip goes: nothing is left where the finger was). With the pointer off every element the
- * tip shows as before, and may draw across one.
+ * looks up what is under the point). ART's ruling, readability.md §3 "The HUD covers the world's hover tips" (#531,
+ * built in #533; amended by #536, built in #538): while the point is inside a drawn HUD element the world under it is
+ * not hovered. By rectangle and by the point's place, never by Phaser's over flags, so a mouse that does not move
+ * loses the tip when an element comes up under it and gets it when the element goes; every element counts, pressable
+ * or not. With the point off every element the tip shows, and may draw across one.
  *
- * Not built yet (#538): ART's amendment #536 of that rule and GAME DESIGN's #537. A finger's tip is still asked at the
- * last touch's place on screen (`pointer`), whatever that touch was (a drag, the stick, a tap that did something
- * else), so it reads what scrolls under that place; it does not stay on the ground tapped, nor hide when that ground
- * is out of view or under an element. Build mode's ghost under the HUD and "a press on the HUD never reaches the
- * ground" are not decided here at all.
+ * A finger has no hover (#536): its tip is the tapped ground's. The scene keeps the world point of a tap on the
+ * world (controls.md §6's still, short touch, where it walks or uses) until the next touch and passes where that
+ * ground is on screen now, so the tip moves with the camera and never reads what scrolls under the finger's old
+ * place. It hides while that place is outside the view or inside an element, and comes back when it is neither. Any
+ * other touch leaves no point and so no tip: one on a HUD element (even if its press took the element away: a tap on
+ * the chip stops the action and the chip goes), the stick's, a drag, a tap that closed the away card or a panel or
+ * advanced the talk box.
  *
  * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
- * card, the sleep's sit), before the island is named, or in pad mode. A plot's seal scene now counts with the sit
- * (#533: a tip used to show over the plot being sealed).
+ * card, the sleep's sit, a plot's seal scene), before the island is named, or in pad mode.
  */
 export function holdingWorldTipShows(c: WorldTipContext): boolean {
   const v = c.cover;
   const covered =
     v.away || v.sitting || v.sealing || v.nameScreen || v.talkBox || v.writPanel || v.rackPanel || v.plotPanel || v.build || v.panel;
-  if (covered || !c.named || c.device === 'gamepad') return false;
-  if (c.wasTouch && c.touchOnHud) return false;
+  if (covered || !c.named || c.device === 'gamepad' || c.pointer === null) return false;
+  if (c.wasTouch && !pointInRects(c.pointer, [c.view])) return false;
   return !pointInRects(c.pointer, c.hud);
 }
