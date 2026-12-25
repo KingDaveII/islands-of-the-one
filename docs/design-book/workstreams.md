@@ -255,6 +255,9 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-25 | Build mode's turn hint stands flush right on the side list's count row (R, or L1 R1, and "turn"; glyphs uiInk, word uiInkMuted), so the list never changes size for it; up only with a ghost and not on touch. Not built (#554) (#556). | readability / build mode | ART DIRECTION |
+| 2026-12-25 | The margin round the world view counts as HUD for the build ghost: a following ghost keeps its last tile. Not built (#554) (#556). | readability / build mode | ART DIRECTION |
+| 2026-12-25 | TURN never stands on the side list: within 4 UI px of its left edge it goes to the ghost's left, the side chosen when the ghost changes tile and held through a turn; a wider turned footprint may then run partly under TURN. Not built (#554) (#556). | readability / build mode | ART DIRECTION |
 | 2026-12-25 | Build mode's row card: with touch it shows only while a finger rests on the row (after 300 ms) and goes on lift; with the mouse it shows while the pointer is on the row and may cover the ghost, TURN and the plot; with keys and pad the focused row's card shows only with no ghost up, and after a place or drop waits for the focus to move. Not built (#555) (#550). | readability / build mode | ART DIRECTION |
 | 2026-12-25 | "Kesh has seeds for you." stays in uiInkMuted on its own row under "Not sown yet." (confirms MAIN's pick of #545) (#550). | holding / station panel | ART DIRECTION |
 | 2026-12-25 | The waiting line's ink and place are confirmed on #544's pictures; the Writ panel losing and regaining its row between "Can't reach the server" and the read's waiting line is accepted (#550). | art / UI | ART DIRECTION |
