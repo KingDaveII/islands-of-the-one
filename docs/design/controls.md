@@ -478,6 +478,11 @@ element that is not drawn covers nothing. Unchanged: a right click cancels build
 confirm the ghost where it stands, a tap outside an open panel closes it when it lands on the HUD too, the talk box
 and the away card take a press anywhere, a thumb that drags from over the toast strip moves the stick (its tap, the
 still and short one, is what does nothing), and a run, where a click is an attack.
+
+**A row's card in build mode** (ART, [readability.md](readability.md) §3; #555): a finger resting on a row of the
+side list shows the row's card after `ui.cardHoldMs` (300, `controls.json`; a client number, in the `ui` block with
+the other menu timings), and it goes in the frame the finger lifts or slides off the row; a shorter tap shows none,
+and the press picks on the way down either way. The mouse's and the focused row's card: holding.md §12.
 Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.

@@ -1,5 +1,6 @@
 import {
   BUILD_TEXT,
+  controlsData,
   isAvailablePiece,
   itemDef,
   needsSkillLine,
@@ -319,6 +320,48 @@ export function ghostFollowTile(c: {
  */
 export function ghostPointerOnHud(c: { inside: boolean; wasTouch: boolean; downOnHud: boolean; moved: boolean }): boolean {
   return c.inside || (c.downOnHud && (c.wasTouch || !c.moved));
+}
+
+/** How long a finger rests on a row before its card shows, ms (controls.json `ui.cardHoldMs`; a client number). */
+export const CARD_HOLD_MS: number = controlsData.ui.cardHoldMs;
+
+/**
+ * The row whose card (LORE's text, beside the side list) shows this frame, null for none (ART, readability.md §3
+ * "A row's card in build mode", #555). The card is for reading on the list, never while the player aims.
+ * - A finger: only the row it went down on, once it has rested there `holdMs` (`fingerRow`, `fingerMs`; the screen
+ *   drops the finger in the frame it lifts or leaves the row). A shorter tap shows nothing.
+ * - The mouse: the row it is on (`hoverRow`), ghost or not.
+ * - Keys and pad: the focused row (`focusRow`, null while the focus ring is not shown or is on a button), only with
+ *   no ghost up, and not from a ghost being placed or dropped until the focus moves (`focusAway`).
+ * - While the device is touch, a finger's is the only card: no focused row's, even if the keys were used earlier,
+ *   and none from a mouse left parked on a row.
+ */
+export function buildCardRow(c: {
+  touch: boolean;
+  fingerRow: number | null;
+  fingerMs: number;
+  hoverRow: number | null;
+  focusRow: number | null;
+  ghost: boolean;
+  focusAway: boolean;
+  holdMs?: number;
+}): number | null {
+  if (c.fingerRow !== null && c.fingerMs >= (c.holdMs ?? CARD_HOLD_MS)) return c.fingerRow;
+  if (c.touch) return null;
+  if (c.hoverRow !== null) return c.hoverRow;
+  if (c.ghost || c.focusAway) return null;
+  return c.focusRow;
+}
+
+/**
+ * Whether the focused row's card is away until the focus moves (`buildCardRow`'s `focusAway`), after this frame: it
+ * goes away in the frame a ghost that was up is gone (placed or dropped), so the card does not land on the piece as
+ * it rises, and comes back when the focus moves (`moved`: this call is the move, which comes after any ghost's end
+ * it finds).
+ */
+export function buildFocusAway(c: { away: boolean; hadGhost: boolean; ghost: boolean; moved: boolean }): boolean {
+  if (c.moved) return false;
+  return (c.hadGhost && !c.ghost) || c.away;
 }
 
 /** The cursor stepped by the D-pad or the stick, kept inside the plot's square. */

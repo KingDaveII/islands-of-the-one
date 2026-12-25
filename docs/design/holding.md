@@ -1058,7 +1058,13 @@ heads "Field, level 2" (LORE: a comma, keeping the dot for the plot sentence's d
 row per piece the station can take, each with a placeholder picture (its footprint as tiles, with its initials),
 its name, its materials by display name against the store ("Twisted log 340/300", a short one in the warning
 token), what it needs ("Needs Writ line 2", "Needs Farming 5") and its effect line apart from the card ("+25% work
-speed"); LORE's card is the row's tooltip. A piece already standing in the plot shows "Standing" in place of its
+speed"); LORE's card is the row's tooltip, shown by ART's rule ([readability.md](readability.md) §3, "A row's card
+in build mode"; #555; `buildCardRow` and `buildFocusAway` in `game/buildView.ts`): under the mouse while it is on the
+row, ghost or not; under a finger only once it has rested on the row it went down on for `ui.cardHoldMs` (300,
+`controls.json`), gone in the frame it lifts or is off the row (the list checks the finger's place itself each
+frame), so a tap that picks shows nothing; and for the keys and the pad the focused row's, only with no ghost up and,
+after a ghost is placed or dropped, not until the focus moves. While touch is the device a finger's is the only card.
+A piece already standing in the plot shows "Standing" in place of its
 cost, and picking its row selects it, outlined in the world in the focus token (GAME DESIGN 2026-10-19). Picking a row makes a **ghost** of the footprint follow the pointer (on
 a pad, a tile cursor moved by the D-pad or the left stick; on touch, a tap places it and the footer says "Tap again
 to build"), snapped to the tile grid and
@@ -1124,7 +1130,9 @@ lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.
 HUD and a finger's tip (#538): `holdingView.test.ts` (`holdingPressOnHud`, `holdingTouchEndsWalk`,
 `holdingWorldTipShows`), `buildView.test.ts` (`ghostFollowTile`, `ghostPointerOnHud`) and `tools/screenshots-538.mjs`
 with the mouse and touch; shots: `docs/screenshots/538/`. The tip's view is the world view (#548): the same test, both
-devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshots/548/`.
+devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshots/548/`. A row's card (#555):
+`game/buildCard.test.ts` (`buildCardRow`, `buildFocusAway`, the hold's number) and `tools/screenshots-555.mjs` with the
+keys, the mouse and touch; shots: `docs/screenshots/555/`.
 
 ## 13. Sleep, the away card and toasts
 

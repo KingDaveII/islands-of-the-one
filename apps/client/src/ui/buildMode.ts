@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { BUILD_TEXT, pieceDef } from '@iot/shared';
-import { BUILD_LINE, BUILD_PAD, BUILD_ROW_GAP, buildListHeight, type PieceRowLines } from '../game/buildView.js';
+import { BUILD_LINE, BUILD_PAD, BUILD_ROW_GAP, buildCardRow, buildFocusAway, buildListHeight, type PieceRowLines } from '../game/buildView.js';
 import { displayable } from '../game/drawable.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
 import type { Rect as ViewRect } from '../game/view.js';
@@ -27,6 +27,12 @@ export interface BuildModeHost {
   frame(): Readonly<ViewRect>;
   /** The pad or the keys moved the focus (the focus ring shows). */
   showFocus(): boolean;
+  /** The device is touch (no focused row's card, readability.md §3). */
+  touch(): boolean;
+  /** A ghost is up (the focused row's card is away while the keys or the pad aim it). */
+  ghostUp(): boolean;
+  /** A pointer's place on the UI grid, where the list is laid out (UI px). */
+  pointerUi(pointer: Phaser.Input.Pointer): { x: number; y: number };
   /** A piece's row pressed: it becomes the ghost. */
   pick(pieceId: string): void;
   /** A standing piece's row pressed: it is selected and highlighted in the world (GAME DESIGN 2026-10-19). */
@@ -48,8 +54,9 @@ type FocusItem = { row: number } | { button: 'move' | 'take-down' };
  * until ART's kit: the header ("Field, level 2", "Pieces 1/2"), a row per
  * piece this station can take (its placeholder picture, its name, its
  * materials against the store with short ones in the warning token, what it
- * needs, its effect line apart from the card, and LORE's card as its
- * tooltip), the selected standing piece's MOVE and TAKE DOWN, the one
+ * needs, its effect line apart from the card, and LORE's card beside the
+ * list: under the mouse, under a resting finger, or the focused row's with
+ * no ghost up, `buildCardRow`, readability.md §3), the selected standing piece's MOVE and TAKE DOWN, the one
  * refusal line in the footer, and the turn button beside the ghost for
  * touch. Mouse, keys, pad and touch; the scene feeds the key and pad events
  * in and sends the routes. Nothing here decides a placement: the server's
@@ -79,7 +86,13 @@ export class BuildMode {
   private lines: PieceRowLines[] = [];
   private selected: string | null = null;
   private focus: FocusItem = { row: 0 };
+  /** The row the mouse is on (a finger never sets it: its card is `finger`'s). */
   private hoverRow: number | null = null;
+  /** A finger down on a row since `at` (scene time), until the frame it lifts or leaves the row (#555). */
+  private finger: { row: number; pointer: Phaser.Input.Pointer; at: number } | null = null;
+  /** The focused row's card is away since a ghost was placed or dropped, until the focus moves. */
+  private focusAway = false;
+  private hadGhost = false;
   private resultAt = -1;
   /** The waiting line holds the refusal's row (`setWaiting`). */
   private waiting = false;
@@ -135,11 +148,15 @@ export class BuildMode {
     while (this.rows.length < lines.length) {
       const i = this.rows.length;
       const zone = this.host.scene.add.zone(0, 0, INNER, ROW).setOrigin(0, 0).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => {
+      zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
         this.focus = { row: i };
+        // A finger's card waits for the finger to rest here; the pick is on the way down as ever.
+        if (pointer.wasTouch) this.finger = { row: i, pointer, at: this.host.scene.time.now };
         this.pressRow(i);
       });
-      zone.on('pointerover', () => {
+      zone.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+        // Phaser sends a finger's touch as an over too (and an out when it lifts): only the mouse hovers.
+        if (pointer.wasTouch) return;
         this.hoverRow = i;
         this.placed = '';
       });
@@ -226,6 +243,7 @@ export class BuildMode {
     const at = items.findIndex((it) => JSON.stringify(it) === JSON.stringify(this.focus));
     const next = items[(((Math.max(0, at) + delta) % items.length) + items.length) % items.length];
     if (next) this.focus = next;
+    this.trackGhost(true);
     this.placed = '';
   }
 
@@ -290,11 +308,43 @@ export class BuildMode {
     return this.resultAt >= 0 || this.waiting;
   }
 
+  /** The focused row's card goes away when a ghost that was up is gone, and comes back when the focus moves (`moved`). */
+  private trackGhost(moved: boolean): void {
+    const ghost = this.host.ghostUp();
+    this.focusAway = buildFocusAway({ away: this.focusAway, hadGhost: this.hadGhost, ghost, moved });
+    this.hadGhost = ghost;
+  }
+
+  /** The resting finger is dropped in the frame it lifts or is no longer on its row. */
+  private trackFinger(): void {
+    const f = this.finger;
+    if (!f) return;
+    const zone = this.rows[f.row]?.zone;
+    const at = this.host.pointerUi(f.pointer);
+    const on =
+      zone !== undefined && this.lines[f.row] !== undefined && at.x >= zone.x && at.x < zone.x + zone.width && at.y >= zone.y && at.y < zone.y + zone.height;
+    if (!f.pointer.isDown || !on) this.finger = null;
+  }
+
+  /** The row whose card shows this frame (`buildCardRow`). */
+  private cardRow(focused: boolean): number | null {
+    return buildCardRow({
+      touch: this.host.touch(),
+      fingerRow: this.finger?.row ?? null,
+      fingerMs: this.finger ? this.host.scene.time.now - this.finger.at : 0,
+      hoverRow: this.hoverRow,
+      focusRow: focused && 'row' in this.focus ? this.focus.row : null,
+      ghost: this.hadGhost,
+      focusAway: this.focusAway,
+    });
+  }
+
   private layout(): void {
     const r = this.rect();
     const focused = this.host.showFocus();
     const footer = this.footer();
-    const key = JSON.stringify([r, this.header, this.lines, this.selected, this.focus, focused, this.hoverRow, this.ghostUi, footer]);
+    const tipRow = this.cardRow(focused);
+    const key = JSON.stringify([r, this.header, this.lines, this.selected, this.focus, focused, tipRow, this.ghostUi, footer]);
     if (key === this.placed) return;
     this.placed = key;
     const g = this.g;
@@ -381,8 +431,7 @@ export class BuildMode {
       ly += 15 + 6;
     }
     if (footer) place(this.result, x, ly);
-    // The card (LORE) as the tooltip of the hovered row, or the focused one on the pad and the keys.
-    const tipRow = this.hoverRow ?? (focused && 'row' in this.focus ? this.focus.row : null);
+    // The card (LORE) beside the row `buildCardRow` names: the mouse's, a resting finger's, or the focused one's.
     const card = tipRow === null ? null : (this.lines[tipRow]?.card ?? null);
     this.tipG.clear();
     if (card !== null) {
@@ -410,6 +459,8 @@ export class BuildMode {
         this.resultAt = -1;
       } else this.result.setVisible(refusalVisible(elapsed));
     }
+    this.trackGhost(false);
+    this.trackFinger();
     this.layout();
   }
 

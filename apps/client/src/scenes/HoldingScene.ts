@@ -1747,6 +1747,9 @@ export class HoldingScene extends Phaser.Scene {
       layer: this.hudLayer,
       frame: () => this.frame,
       showFocus: () => this.showFocus(),
+      touch: () => deviceStore.get() === 'touch',
+      ghostUp: () => this.ghost !== null,
+      pointerUi: (pointer) => this.uiCam.getWorldPoint(pointer.x, pointer.y),
       pick: (pieceId) => {
         this.pickPiece(pieceId);
       },
