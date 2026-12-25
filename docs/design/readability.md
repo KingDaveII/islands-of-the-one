@@ -373,14 +373,34 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     1280 × 720 window). The same for a mouse in the margin: no tip. Built (#548; `docs/screenshots/548/`).
 - **Build mode's ghost under the HUD** (#536, amended by #547; the look only, what a press does is `game-design.md`,
   Controls). A ghost that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow
-  it into a drawn HUD element, the side list or TURN: it stays drawn, tint and outline as ever, on the last tile the
-  pointer had on the world, so a confirm from a key never builds on ground the player cannot see. A ghost that has had no
-  such tile starts on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their
-  own tile and are unchanged.
+  it into a drawn HUD element, the side list, TURN or **the margin round the world view** (the dark band a larger window
+  leaves, where no ground is drawn; a pointer there is on the HUD, GAME DESIGN, 2026-12-25): it stays drawn, tint and
+  outline as ever, on the last tile the pointer had on the world view, so a confirm from a key never builds on ground the
+  player cannot see. It follows again the frame the pointer is back over the world. A ghost that has had no such tile
+  starts on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their own tile
+  and are unchanged. (The margin not built yet: #554.)
   - **A press that went down on the HUD keeps the pointer "on the HUD"** after the element has left it: a finger until
-    its next touch (a lifted finger points at nothing), the mouse until it moves off the place it pressed. TURN moves
-    when a turn changes the footprint, and without this the ghost would jump to the bare ground under the pointer instead
-    of turning where it stands. Built (#538; `ghostPointerOnHud`).
+    its next touch (a lifted finger points at nothing), the mouse until it moves off the place it pressed, so a press on
+    a control that then moves or goes never makes the ghost jump to the bare ground under the pointer. Built (#538;
+    `ghostPointerOnHud`).
+- **The turn hint** (#556; GAME DESIGN ruled that TURN is touch's alone, so mouse, keys and pad read this). It stands on
+  the side list's **count row** ("Pieces 1/2"), flush with the right edge of the list's inner width, so **the list never
+  grows or shrinks for it** and no row moves under a pointer.
+  - Keys and mouse: the `key_r` glyph, then "turn". Pad: the L1 glyph, the R1 glyph, then "turn" (back, then clockwise,
+    in the order the buttons sit; `ps_l1` `ps_r1`, or `xb_lb` `xb_rb` on an Xbox pad). All are cells of the glyph sheet.
+  - The key hints' style: a 1x `HintRow` without a backdrop, glyphs in `uiInk`, the word in the body font in
+    `uiInkMuted`, the word's top level with the count's (the row's top 2 UI px above it). Solid; no blink, no fade.
+  - It is there while a ghost is up and the device is not touch: it comes and goes in the frame the ghost does, and its
+    glyphs change in the frame the device does. It is not a control: a press on it is a press on the list.
+  - (Not built yet: #554.)
+- **TURN and the side list** (#556; touch; seen on `docs/screenshots/538/02-` and `08-`). **TURN never stands on the
+  list or its padding.** It stands right of the ghost, at its top, as built; where its right edge would come within
+  4 UI px of the list's left edge (or past it), it stands **left of the ghost** instead, at the same height: its right
+  edge 3 UI px left of the footprint, or 4 UI px left of the list where that is farther left (a ghost partly under the
+  list). The test is the list's left edge alone, whatever the list's height, so a footer line coming or going never moves
+  TURN. The side is chosen when the ghost goes to a tile and held through a turn, as GAME DESIGN's rule holds TURN's
+  place; a turned footprint may then lie partly under TURN, which is drawn over it. Same button, same ink.
+  (Not built yet: #554.)
 - **A row's card in build mode** (#550; LORE's text about a piece, beside the side list; seen on
   `docs/screenshots/538/01-`, `07-` and `08-`). It is for reading while the player is on the list, never while they aim.
   It appears and goes in one frame, looks as built, and nothing else about the row changes (a press still picks on the
