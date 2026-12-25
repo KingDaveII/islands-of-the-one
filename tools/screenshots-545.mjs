@@ -4,7 +4,7 @@
  * Kesh's seeds are due and no grey seed is held. A new account and Kindled name the island, take Kesh's word and
  * name plot-1 a field through the API, so the seeds are due and his talk never opened (the page is reloaded: the
  * case of a talk that was missed). The field's panel is opened as a player opens it (walk up, Use): the line is
- * there without a press, checked through the scene's snapshot (`panelLines.waiting`) and in the drawn rows, and
+ * there without a press, checked through the scene's snapshot (`panelLines.seeds`) and in the drawn rows, and
  * shot. SOW is pressed: its refusal is the line it always was, and Kesh's line stays. Then the seeds are asked for
  * (`POST /api/kesh/seeds`), the scene reads again, and the line is gone with SOW still there. Shots at 1280 x 720,
  * deviceScaleFactor 2.
@@ -180,7 +180,7 @@ console.log("the unsown field's panel, the seeds due:");
 await walkTo(fieldUse.x, fieldUse.y);
 await until((x) => x.promptLabel === 'USE', 'the USE prompt at the field');
 await page.keyboard.press('KeyE');
-h = await until((x) => x.panel === field.id && x.panelLines?.waiting === WAITING, "Kesh's line in the field's panel");
+h = await until((x) => x.panel === field.id && x.panelLines?.seeds === WAITING, "Kesh's line in the field's panel");
 expectEq('the note', h.panelLines.note, 'Not sown yet.');
 expectEq('the buttons', h.panelLines.buttons, ['sow']);
 expectEq('no refusal line', h.result, '');
@@ -198,7 +198,7 @@ await until((x) => x.panelBox?.footer === true, "SOW's refusal row");
 await sleep(400);
 h = await until((x) => x.result !== '', "SOW's refusal held", 20, 50);
 expectEq("SOW's refusal is unchanged", h.result, "You don't have that many.");
-expectEq("Kesh's line still shows", h.panelLines.waiting, WAITING);
+expectEq("Kesh's line still shows", h.panelLines.seeds, WAITING);
 expectEq('no talk opened', (await scenes()).includes('talk') || h.talk != null, false);
 await shot('02-sow-refused-as-before', 0);
 await until((x) => x.panelBox?.footer === false, 'the refusal gone');
@@ -210,7 +210,7 @@ const given = await page.evaluate(async () => {
 });
 expectEq('the seeds given', given, 200);
 await scene('s.refresh()');
-h = await until((x) => x.response.kesh.seedsDue === false && x.panelLines?.waiting === null, 'the line gone once the seeds are given');
+h = await until((x) => x.response.kesh.seedsDue === false && x.panelLines?.seeds === null, 'the line gone once the seeds are given');
 expectEq('the note stays', h.panelLines.note, 'Not sown yet.');
 expectEq('the buttons stay', h.panelLines.buttons, ['sow']);
 rows = await drawn();

@@ -239,7 +239,7 @@ export interface StationLines {
    * seeds are due (`kesh.seedsDue`) and neither the pack nor the store holds the field's seed. Null otherwise, and
    * while the inventory isn't known yet: the panel never says so on a guess.
    */
-  waiting: string | null;
+  seeds: string | null;
   /** The first button: WORK HERE, or STOP WORKING while working here. */
   work: 'WORK HERE' | 'STOP WORKING';
   take: 'TAKE ALL';
@@ -302,7 +302,7 @@ export function stationLines(
     next: null,
     you: null,
     skill: null,
-    waiting: null,
+    seeds: null,
   };
   // A faded plot: frozen with its basket, the one line, no buttons.
   if (plot?.state === 'faded')
@@ -311,11 +311,11 @@ export function stationLines(
   const kind = plot?.kind === null || plot?.kind === undefined ? undefined : plotKindDef(plot.kind);
   if (plot && kind?.sow && plot.sownAt === null) {
     // Kesh still holds its seeds and the Kindled has none: the panel says where they are, without a press (#545).
-    const waiting =
+    const seeds =
       r?.kesh.seedsDue === true && holdsItem(inventory, kind.sow.itemId) === false
         ? PLOT_TEXT.SEEDS_WAITING
         : null;
-    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, waiting, buttons: ['sow'] };
+    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, seeds, buttons: ['sow'] };
   }
   const clock = r?.cycles[stationId];
   const dark = r !== null && r.writ.chargeMs === 0;
@@ -336,7 +336,7 @@ export function stationLines(
     you: working ? `You: ${rate}` : null,
     skill,
     note: null,
-    waiting: null,
+    seeds: null,
     buttons: plot ? ['work', 'take', 'build', 'rename'] : ['work', 'take'],
   };
 }
@@ -955,6 +955,44 @@ export function holdingTouchEndsWalk(zone: 'stick' | 'control', downOnHud: boole
   return zone === 'control' || !downOnHud;
 }
 
+/** What a touch tap on the holding does: nothing, close the open panel, or land on the ground (walk there, or use what is there). */
+export type HoldingTouchTap = 'nothing' | 'close' | 'ground';
+
+/**
+ * What a touch tap does (the touch layer's `onTap`: a still, short touch on nothing a zone or the stick took;
+ * controls.md §6, holding.md §6). The away card, the talk box, build mode and the Name screen keep their own
+ * touches: nothing here. With a panel open (`panel`: the tap is inside or outside its rectangle; null with none), a
+ * tap outside closes it, on the HUD too, and one inside is the panel's. Under the sleep's sit or a seal scene
+ * nothing. Else a tap that went down inside a drawn HUD element (`onHud`, `holdingPressOnHud`: the purse, the toast
+ * strip, #537) does nothing, and any other reaches the ground.
+ */
+export function holdingTouchTap(c: { cover: HoldingCover; panel: 'inside' | 'outside' | null; onHud: boolean }): HoldingTouchTap {
+  const v = c.cover;
+  if (v.away || v.talkBox || v.build || v.nameScreen) return 'nothing';
+  if (c.panel !== null) return c.panel === 'outside' ? 'close' : 'nothing';
+  if (v.sitting || v.sealing || v.panel || v.writPanel || v.rackPanel || v.plotPanel) return 'nothing';
+  return c.onHud ? 'nothing' : 'ground';
+}
+
+/** What happened to a pointer, as far as a finger's tip goes (`holdingTipSpot`). */
+export type TipTouch =
+  /** A press went down (every `pointerdown`); `touch`: it is a finger's. */
+  | { kind: 'down'; touch: boolean }
+  /** A touch tap, with what it does (`holdingTouchTap`) and the ground under it (world px). */
+  | { kind: 'tap'; does: HoldingTouchTap; at: { x: number; y: number } };
+
+/**
+ * The ground a finger's tip is asked at (world px; null: none), after `e` (ART's amendment #536, built in #538;
+ * readability.md §3). Every finger going down takes the spot away; only a tap that reaches the ground sets one, at
+ * that ground. So a touch on a HUD element, the stick's, a drag (neither is a tap) and a tap that closed a panel or
+ * the away card or advanced the talk box leave none, and the spot of a tap on the world stays until the next finger
+ * lands. The mouse changes nothing: its tip is asked where it is.
+ */
+export function holdingTipSpot(spot: { x: number; y: number } | null, e: TipTouch): { x: number; y: number } | null {
+  if (e.kind === 'down') return e.touch ? null : spot;
+  return e.does === 'ground' ? { x: e.at.x, y: e.at.y } : spot;
+}
+
 /** What the scene knows when it decides whether a world thing's hover tip may show (`holdingWorldTipShows`). */
 export interface WorldTipContext {
   cover: HoldingCover;
@@ -962,13 +1000,11 @@ export interface WorldTipContext {
   named: boolean;
   device: Device;
   /**
-   * Where the tip is asked, on the UI grid (UI px). The mouse: where it is. A finger (`wasTouch`): where the ground
+   * Where the tip is asked, on the UI grid (UI px). The mouse: where it is. A finger: where the ground
    * it last tapped is on screen this frame (`holdingTipSpot` keeps that ground), null when the last touch was no tap
    * on the world.
    */
   pointer: { x: number; y: number } | null;
-  /** The active pointer is a touch. */
-  wasTouch: boolean;
   /**
    * The world view on the UI grid (UI px; `viewInUi` in `game/view.ts`, the rectangle the world is drawn in and the
    * HUD's corners are of), not the whole screen: the margin around it is the Hollow, where no ground is drawn. A point

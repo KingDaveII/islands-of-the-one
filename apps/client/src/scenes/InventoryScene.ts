@@ -589,7 +589,9 @@ export class InventoryScene extends Phaser.Scene {
   /**
    * The waiting line's place for a request whose refusal would go to `pane`'s header (readability.md §4, "The
    * waiting line", #544): the same row and text object, in `uiInkMuted`, solid; over the store it hides the page
-   * counter as a refusal does. It goes with the answer, in the frame a refusal (or nothing) takes the row.
+   * counter as a refusal does. It goes with the answer, in the frame a refusal (or nothing) takes the row. Nothing
+   * sets `refusal` by itself while a move or slot is out today; a line that ever does must also call
+   * `this.wait.yieldRow(now, REFUSAL_LIFE_MS)`, or this place takes the row back on the next frame (#552).
    */
   private waitingIn(pane: Pane): WaitingPlace {
     return (on) => {

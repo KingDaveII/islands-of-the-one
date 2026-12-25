@@ -337,6 +337,13 @@ A panel with a refusal row grows by that row while the line shows and shrinks in
 `setWaiting`; `footer` in its snapshot). A panel closed while its request is out shows nothing; opened again, it
 shows the line again while the request is still out and over its 5 s.
 
+**A line of the screen's own keeps its row** (#552; the rule is [accounts.md](accounts.md) → "Saying that it is
+waiting", "Who has the row"). On touch in build mode, a tap on a new tile while a build, move or take-down is still
+out writes "Tap again to build" in the footer: it stays for its usual life (`REFUSAL_LIFE_MS`) though the request
+is over 5 s out, then "Still waiting for the server." is back while the request is still out (`buildPointer` calls
+`wait.yieldRow`). The request's answer takes the row at any time. The second tap is dropped while the request is
+out, as any press is. No other place on the holding writes a line of its own while its request is out.
+
 **The read after an unanswered feed is a wait of its own** (`readWait`): it is counted from the read's sending, and
 FEED and FILL are held through it (`feedReread`, above). The feed's "Can't reach the server…" shows when the feed is
 given up; 5 s into the read the waiting line takes the row; when the read is answered, "Can't reach the server…"
@@ -455,7 +462,10 @@ that went down inside a HUD element as drawn (the Writ block, the purse, the act
 toast strip, the gear, touch's controls; `hudDrawnRects()`, each with its drop shadow's row) walks nowhere, uses
 nothing and leaves a walk under way alone (`holdingTouchEndsWalk`: on the left half such a touch still anchors the
 stick, and only its push ends the walk). It is told by rectangle and where the press went down, on every
-`pointerdown` before any handler acts, never by Phaser's over flags: the purse and the toast strip have no zone, and
+`pointerdown` before the touch layer and the scene's own handlers act (not before an element's own press: Phaser
+emits a game object's `pointerdown`, `render/button.ts`, ahead of the scene's, so inside a row's, TURN's, the chip's
+or the pack button's handler `pressOnHud` and `downs` still hold the press before; none of them reads either),
+never by Phaser's over flags: the purse and the toast strip have no zone, and
 a tap on them used to walk to the ground under them or use the station there. An element that is not drawn covers
 nothing (with the chip gone, a tap where it was is on the world). The elements' own presses are untouched (the
 chip's stop, the pack button, the Writ block's tooltip, the gear), and so are the stick, a tap outside an open panel
@@ -895,7 +905,8 @@ plot being sealed), never in pad mode, and never while the pointer is inside a d
 up under it and gets it back when the chip goes; [controls.md](controls.md) §6). With the pointer on the world a tip
 may still draw across an element. **A finger's tip is the tapped ground's** (ART's amendment #536; built in #538): a
 finger has no hover, so the tip comes only from a tap on the world (the still, short touch that walks or uses, §6).
-The scene keeps that tap's world point (`tipSpot`) until the next touch and asks the tip there every frame, so it
+The scene keeps that tap's world point (`tipSpot`; what a tap does and which touches leave a spot are
+`holdingTouchTap` and `holdingTipSpot` in `game/holdingView.ts`, tested) until the next touch and asks the tip there every frame, so it
 stays on the ground tapped while the walk scrolls the camera and never reads what scrolls under the finger's old
 place on screen; it hides while that ground is outside the view or inside a drawn element, and is back when it is
 neither. Any other touch leaves none: one on a HUD element (even when its press took the element away), the stick's,

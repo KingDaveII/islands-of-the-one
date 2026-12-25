@@ -8,6 +8,11 @@ import { API_WAITING_LINE_MS } from '@iot/shared';
  * comes or the client gives the request up (`requestTimeoutMs`). Under the wait nothing is said. No button is
  * redrawn or dimmed for it.
  *
+ * The row is shared with the lines the screen says by itself. The request's own answer always takes the row (the
+ * wait ends first). A line the screen puts there while the request is still out (build mode's "Tap again to build")
+ * keeps the row for its own life: the waiting line stands back until that life is over, then returns if the request
+ * is still out (`waitingLineHasRow`, `WaitingLine.yieldRow`, #552).
+ *
  * No Phaser and no clock here: the caller passes its own `now` (a scene's `time.now`, `Date.now()` for a request
  * that outlives a scene), so the rule is tested without waiting.
  */
@@ -18,6 +23,20 @@ import { API_WAITING_LINE_MS } from '@iot/shared';
  */
 export function waitingLineShows(sentAt: number | null, now: number, waitMs: number = API_WAITING_LINE_MS): boolean {
   return sentAt !== null && now - sentAt >= waitMs;
+}
+
+/**
+ * Whether the waiting line has the row on this frame: it shows (`waitingLineShows`) and no line the screen put there
+ * by itself is still in its life. `localUntil` is when that local line's life ends (null: there is none); at that
+ * moment exactly the row is the waiting line's again, the frame the local line goes.
+ */
+export function waitingLineHasRow(
+  sentAt: number | null,
+  now: number,
+  localUntil: number | null,
+  waitMs: number = API_WAITING_LINE_MS,
+): boolean {
+  return waitingLineShows(sentAt, now, waitMs) && (localUntil === null || now >= localUntil);
 }
 
 /**
@@ -36,6 +55,8 @@ export class WaitingLine {
   private sentAt: number | null = null;
   private place: WaitingPlace | null = null;
   private on = false;
+  /** When the local line that took the row goes (`yieldRow`); null with none. */
+  private localUntil: number | null = null;
 
   constructor(private readonly waitMs: number = API_WAITING_LINE_MS) {}
 
@@ -46,11 +67,24 @@ export class WaitingLine {
     this.place = place;
   }
 
+  /**
+   * The screen put a line of its own in this request's place at `now`, to live `lifeMs` (a line that is not the
+   * request's answer: "Tap again to build" while a build is out). It keeps the row for that life, whether the
+   * waiting line was showing yet or not; after it the waiting line is back while the request is still out. The
+   * caller has written its line already, so the place is not touched here. Nothing when no request is out: a line
+   * shown then is nobody's to take. A later local line replaces the earlier one's life.
+   */
+  yieldRow(now: number, lifeMs: number): void {
+    if (this.sentAt === null) return;
+    this.localUntil = now + lifeMs;
+  }
+
   /** Every frame while the screen is up. */
   tick(now: number): void {
     if (this.sentAt === null) return;
     this.on = waitingLineShows(this.sentAt, now, this.waitMs);
-    this.place?.(this.on);
+    if (this.localUntil !== null && now >= this.localUntil) this.localUntil = null;
+    this.place?.(waitingLineHasRow(this.sentAt, now, this.localUntil, this.waitMs));
   }
 
   /** The answer came, or the client gave up: the line goes now. Answers whether it was showing (had reached its wait). */
@@ -60,6 +94,7 @@ export class WaitingLine {
     this.sentAt = null;
     this.place = null;
     this.on = false;
+    this.localUntil = null;
     return shown;
   }
 
@@ -68,6 +103,7 @@ export class WaitingLine {
     this.sentAt = null;
     this.place = null;
     this.on = false;
+    this.localUntil = null;
   }
 
   /** Whether a request is out. */
@@ -75,7 +111,7 @@ export class WaitingLine {
     return this.sentAt !== null;
   }
 
-  /** Whether the line shows as of the last `tick`. */
+  /** Whether the request had reached its wait as of the last `tick` (the line shows, unless a local line has the row). */
   get showing(): boolean {
     return this.on;
   }

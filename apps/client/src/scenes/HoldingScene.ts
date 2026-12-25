@@ -71,7 +71,9 @@ import {
   holdingTouchClaims,
   holdingUse,
   holdingPressOnHud,
+  holdingTipSpot,
   holdingTouchEndsWalk,
+  holdingTouchTap,
   holdingWorldTipShows,
   interactPoint,
   nearestStationPart,
@@ -347,10 +349,12 @@ export class HoldingScene extends Phaser.Scene {
   private heartbeat: Phaser.Time.TimerEvent | null = null;
   /**
    * The press being handled went down inside a drawn HUD element, build mode's side list or TURN (`holdingPressOnHud`,
-   * told by rectangle before any handler acts on it): it never reaches the ground (#537, #538).
+   * told by rectangle before the touch layer and the scene's own handlers act on it): it never reaches the ground
+   * (#537, #538). Stale inside a game object's own `pointerdown` (a row, TURN, the chip, the pack button: Phaser
+   * emits those before the scene's), where it still holds the press before; none of them reads it.
    */
   private pressOnHud = false;
-  /** The same answer per pointer (Phaser's pointer id: the mouse and each finger) with where it went down (canvas px), kept until its next press. */
+  /** The same answer per pointer (Phaser's pointer id: the mouse and each finger) with where it went down (canvas px), kept until its next press; stale in a game object's own `pointerdown`, as `pressOnHud` is. */
   private readonly downs = new Map<number, { onHud: boolean; x: number; y: number }>();
   /** The ground a finger last tapped (world px), null when the last touch was no tap on the world: a finger's tip is that spot's (#536). */
   private tipSpot: { x: number; y: number } | null = null;
@@ -522,13 +526,15 @@ export class HoldingScene extends Phaser.Scene {
     this.fitCameras();
     menuCursor(this);
 
-    // Where a press landed, by the rectangles as drawn, before the touch layer or any handler below acts on it (the
-    // stick this very touch anchors is not drawn yet): a press on the HUD never reaches the ground (#537), and any
-    // touch takes the last tap's tip away (#536).
+    // Where a press landed, by the rectangles as drawn, before the touch layer and the scene's handlers below act on
+    // it (the stick this very touch anchors is not drawn yet): a press on the HUD never reaches the ground (#537),
+    // and any touch takes the last tap's tip away (#536). Not before everything: Phaser emits each game object's own
+    // `pointerdown` (render/button.ts: a row, TURN, the chip, the pack button) ahead of the scene's, so inside those
+    // `pressOnHud` and `downs` still hold the press before this one. None of them reads either (#552).
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects());
       this.downs.set(p.id, { onHud: this.pressOnHud, x: p.x, y: p.y });
-      if (p.wasTouch) this.tipSpot = null;
+      this.tipSpot = holdingTipSpot(this.tipSpot, { kind: 'down', touch: p.wasTouch });
     });
     // The touch layer, before the scene's own pointer handler (it reads what is open before a tap changes it).
     this.walk = null;
@@ -1098,19 +1104,19 @@ export class HoldingScene extends Phaser.Scene {
    * on the HUD too); else tap to walk and use (holding.md §6), unless it went
    * down inside a drawn HUD element (the purse, the toast strip: #537), which
    * walks nowhere, uses nothing and leaves a walk under way alone. A tap that
-   * reaches the ground is the one a finger's tip comes from (#536).
+   * reaches the ground is the one a finger's tip comes from (#536). Decided by `holdingTouchTap` and
+   * `holdingTipSpot` (game/holdingView.ts, tested).
    */
   private touchTap(x: number, y: number, pointerId: number): void {
-    if (this.away || this.talkBox || this.build || this.nameScreen) return;
     const open = this.panel?.rect ?? this.writPanel?.rect() ?? this.rackPanel?.rect() ?? this.plotPanel?.rect() ?? null;
-    if (open) {
-      if (!inside(open, x, y)) this.back();
-      return;
-    }
-    if (this.modalOpen()) return;
-    if (this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects())) return;
-    this.tipSpot = this.uiToWorld(x, y);
-    this.tapWorld(x, y);
+    const does = holdingTouchTap({
+      cover: this.cover(),
+      panel: open ? (inside(open, x, y) ? 'inside' : 'outside') : null,
+      onHud: this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects()),
+    });
+    this.tipSpot = holdingTipSpot(this.tipSpot, { kind: 'tap', does, at: this.uiToWorld(x, y) });
+    if (does === 'close') this.back();
+    else if (does === 'ground') this.tapWorld(x, y);
   }
 
   /** What a tap on the world (world px) lands on: a station's prop, Kesh or his rock, a plot once the island is named; or nothing. */
@@ -1680,7 +1686,6 @@ export class HoldingScene extends Phaser.Scene {
       named: this.named,
       device: deviceStore.get(),
       pointer: at,
-      wasTouch: pointer.wasTouch,
       view: this.frame,
       hud: this.hudDrawnRects(),
     });
@@ -2008,6 +2013,9 @@ export class HoldingScene extends Phaser.Scene {
         this.ghost = ghostAt(this.ghost, tile);
         if (!same) {
           this.build?.setResult(BUILD_TEXT.TAP_AGAIN);
+          // A line of the screen's own: with a build still out it keeps the footer's row for its life, and the
+          // waiting line stands back until then (#552).
+          this.wait.yieldRow(this.time.now, REFUSAL_LIFE_MS);
           return;
         }
       }
@@ -2389,7 +2397,7 @@ export class HoldingScene extends Phaser.Scene {
       lines.next,
       lines.skill,
       lines.note,
-      lines.waiting,
+      lines.seeds,
     ];
     texts.forEach((t, i) => {
       p.rows[i]?.setText(t ?? '').setVisible(t !== null);
