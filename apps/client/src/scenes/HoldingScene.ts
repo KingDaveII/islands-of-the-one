@@ -37,6 +37,7 @@ import {
   ghostAt,
   ghostFit,
   ghostFollowTile,
+  buildZoneTakes,
   ghostPointerOnHud,
   pieceAt,
   pieceRows,
@@ -332,6 +333,8 @@ export class HoldingScene extends Phaser.Scene {
   private tapTile: TilePoint | null = null;
   /** The last tile the pointer gave this ghost on the world, null with none yet: where it stays while the pointer is on the HUD (`ghostFollowTile`, #538). */
   private ghostLast: TilePoint | null = null;
+  /** The ghost's footprint (world px) as it was when the ghost came to its tile, named by piece and tile: where TURN is anchored through a turn (#554). */
+  private turnAnchor: { anchor: string; rect: { x: number; y: number; w: number; h: number } } | null = null;
   /** The cycles each clock had landed when last looked, for the "+1" floats over the signposts and the trees. */
   private lastLanded: Record<string, number> = {};
   /** The talk box (M2 Task 4b): Kesh's lines, one at a time, and the menu of topics. */
@@ -499,12 +502,15 @@ export class HoldingScene extends Phaser.Scene {
     this.hud = new HoldingHud(
       this,
       this.hudLayer,
-      () => {
+      (pointer) => {
         // The chip's click or tap is stop, but no HUD control acts under the sleep's sit or a seal scene: the press is
         // dropped and the action keeps running (GAME DESIGN #523). Under the away card it only closes the card (#527).
+        // In build mode a right click is cancel, the scene's, never the chip's stop (#554).
+        if (!this.zoneTakes(pointer)) return;
         if (holdingChipStops(this.cover())) this.stop();
       },
-      () => {
+      (pointer) => {
+        if (!this.zoneTakes(pointer)) return;
         this.openInventory();
       },
     );
@@ -528,11 +534,12 @@ export class HoldingScene extends Phaser.Scene {
 
     // Where a press landed, by the rectangles as drawn, before the touch layer and the scene's handlers below act on
     // it (the stick this very touch anchors is not drawn yet): a press on the HUD never reaches the ground (#537),
+    // nor does one in the margin round the world view, where no ground is drawn (#554),
     // and any touch takes the last tap's tip away (#536). Not before everything: Phaser emits each game object's own
     // `pointerdown` (render/button.ts: a row, TURN, the chip, the pack button) ahead of the scene's, so inside those
     // `pressOnHud` and `downs` still hold the press before this one. None of them reads either (#552).
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects());
+      this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects(), this.frame);
       this.downs.set(p.id, { onHud: this.pressOnHud, x: p.x, y: p.y });
       this.tipSpot = holdingTipSpot(this.tipSpot, { kind: 'down', touch: p.wasTouch });
     });
@@ -673,6 +680,13 @@ export class HoldingScene extends Phaser.Scene {
         // A mouse button or a touch closes the away card and does nothing else.
         if (this.away) {
           this.awayDismiss = true;
+          return;
+        }
+        // In build mode the right button cancels once wherever it lands: on the ground, the list, a row, MOVE, TAKE
+        // DOWN, the chip, the pack button or the gear (their own zones let it be, `buildZoneTakes`; the gear acts on
+        // the left button only). This is the one place that cancels for it (GAME DESIGN 2026-12-25, #554).
+        if (this.build && !this.zoneTakes(p)) {
+          this.back();
           return;
         }
         // A touch on the gear or USE, or a click on the gear, is the touch layer's alone.
@@ -1112,7 +1126,7 @@ export class HoldingScene extends Phaser.Scene {
     const does = holdingTouchTap({
       cover: this.cover(),
       panel: open ? (inside(open, x, y) ? 'inside' : 'outside') : null,
-      onHud: this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects()),
+      onHud: this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects(), [], this.frame),
     });
     this.tipSpot = holdingTipSpot(this.tipSpot, { kind: 'tap', does, at: this.uiToWorld(x, y) });
     if (does === 'close') this.back();
@@ -1662,6 +1676,11 @@ export class HoldingScene extends Phaser.Scene {
     return [...this.hud.panelRects(), ...this.touch.drawnRects()];
   }
 
+  /** Whether a press on a control that stays pressable in build mode is that control's: not the right button while build mode is open (`buildZoneTakes`). */
+  private zoneTakes(pointer: Phaser.Input.Pointer): boolean {
+    return buildZoneTakes({ build: this.build !== null, right: pointer.button === 2 });
+  }
+
   /** Build mode's own rectangles a press or the pointer can be inside (UI px): the side list and, while a ghost is up, TURN; none outside build mode. */
   private buildRects(): UiRect[] {
     if (!this.build) return [];
@@ -1748,6 +1767,7 @@ export class HoldingScene extends Phaser.Scene {
       frame: () => this.frame,
       showFocus: () => this.showFocus(),
       touch: () => deviceStore.get() === 'touch',
+      device: () => deviceStore.get(),
       ghostUp: () => this.ghost !== null,
       pointerUi: (pointer) => this.uiCam.getWorldPoint(pointer.x, pointer.y),
       pick: (pieceId) => {
@@ -1821,6 +1841,7 @@ export class HoldingScene extends Phaser.Scene {
     this.tapTile = null;
     // A new ghost has had no tile of its own on the world yet: with the pointer on the list it starts on the plot's start tile.
     this.ghostLast = null;
+    this.turnAnchor = null;
     this.ghost = ghostAt({ pieceId, col: 0, row: 0, rotation: 0, moving: false }, this.ghostTile());
     this.syncBuild();
   }
@@ -1842,6 +1863,7 @@ export class HoldingScene extends Phaser.Scene {
       plot && id ? this.pieces.piecesIn(plot.id).find((p) => p.pieceId === id) : undefined;
     if (!standing) return;
     this.ghost = { ...standing, moving: true };
+    this.turnAnchor = null;
     this.tapTile = null;
     this.cursor = { col: standing.col, row: standing.row };
     // MOVE is pressed on the list: the ghost starts where the piece stands until the pointer is back on the world.
@@ -1863,9 +1885,9 @@ export class HoldingScene extends Phaser.Scene {
 
   /**
    * The tile the ghost follows (`ghostFollowTile`): the pad's cursor in pad mode, the last touch tap, else the
-   * pointer's tile through the world camera; with the pointer inside a drawn HUD element, the side list or TURN, the
-   * last tile it had on the world (ART, #536), which is remembered here. TURN stands beside the ghost and moves when
-   * the footprint turns, so the pointer that pressed it is still on the HUD though TURN has left it
+   * pointer's tile through the world camera; with the pointer inside a drawn HUD element, the side list or TURN, or
+   * outside the world view (the margin, #554), the last tile it had on the world (ART, #536), which is remembered
+   * here. A pointer whose press went down on the HUD stays on it though the element has since gone
    * (`ghostPointerOnHud`).
    */
   private ghostTile(): TilePoint {
@@ -1878,7 +1900,7 @@ export class HoldingScene extends Phaser.Scene {
       tapTile: this.tapTile,
       pointerTile: tileOfWorld(w.x, w.y),
       onHud: ghostPointerOnHud({
-        inside: holdingPressOnHud(this.uiCam.getWorldPoint(pointer.x, pointer.y), this.hudDrawnRects(), this.buildRects()),
+        inside: holdingPressOnHud(this.uiCam.getWorldPoint(pointer.x, pointer.y), this.hudDrawnRects(), this.buildRects(), this.frame),
         wasTouch: pointer.wasTouch,
         downOnHud: down?.onHud ?? false,
         moved: down !== undefined && (pointer.x !== down.x || pointer.y !== down.y),
@@ -1898,7 +1920,8 @@ export class HoldingScene extends Phaser.Scene {
       return;
     }
     if (this.ghost) {
-      const moved = ghostAt(this.ghost, this.ghostTile());
+      const tile = this.ghostTile();
+      const moved = ghostAt(this.ghost, tile);
       this.ghost = { ...moved, rotation: this.ghost.rotation };
       const kindled = this.session.position();
       const fit = ghostFit(
@@ -1915,9 +1938,20 @@ export class HoldingScene extends Phaser.Scene {
         row: this.ghost.row,
         rotation: this.ghost.rotation,
       });
-      this.build.setGhostUi(rect ? this.worldToUi(rect.x + rect.w, rect.y - 10) : null);
+      // TURN is anchored to the footprint as it was when the ghost came to this tile (or a new ghost started), not
+      // to the turned one: a second tap on the same spot turns again (GAME DESIGN 2026-12-25, #554). The anchor is
+      // kept on the world, so it still follows the camera.
+      const anchor = `${this.ghost.pieceId}:${tile.col},${tile.row}`;
+      if (rect && this.turnAnchor?.anchor !== anchor) this.turnAnchor = { anchor, rect };
+      const held = rect ? this.turnAnchor : null;
+      if (held) {
+        const a = this.worldToUi(held.rect.x, held.rect.y - 10);
+        const b = this.worldToUi(held.rect.x + held.rect.w, held.rect.y - 10);
+        this.build.setGhostUi({ left: a.x, right: b.x, top: a.y, anchor });
+      } else this.build.setGhostUi(null);
     } else {
       this.pieces.setGhost(null);
+      this.turnAnchor = null;
       this.build.setGhostUi(null);
     }
   }
@@ -1935,6 +1969,9 @@ export class HoldingScene extends Phaser.Scene {
       rotation: ghost.rotation,
     };
     const moving = ghost.moving;
+    // The second tap sends: "Tap again to build" goes now, in this frame, not after its own life (it would invite a
+    // third tap, which is dropped while the request is out; GAME DESIGN, #557). A refusal's line stays.
+    this.build?.dropResult(BUILD_TEXT.TAP_AGAIN);
     this.request(
       () => (moving ? this.api.plotsMove(args) : this.api.plotsBuild(args)),
       () => {
@@ -1993,18 +2030,17 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   /**
-   * A click or tap in build mode on nothing with a zone of its own: RMB cancels, wherever it is. On the world, LMB
-   * confirms the ghost or selects a standing piece; a tap places, a second tap there confirms. A left click or a tap
-   * that went down inside a drawn HUD element, the side list (its header and padding) or TURN (`onHud`) is not the
-   * ground's (#537): the ghost, an earlier first tap, the footer's line and the selection stay as they were.
+   * A click or tap in build mode on nothing with a zone of its own (the right button never comes here: it cancels
+   * in the scene's `pointerdown`, wherever it lands). On the world, LMB confirms the ghost or selects a standing
+   * piece; a tap places, a second tap there confirms. A left click or a tap that went down inside a drawn HUD
+   * element, the side list (its header and padding), TURN or the margin round the world view (`onHud`) is not the
+   * ground's (#537, #554): the ghost, an earlier first tap, the footer's line and the selection stay as they were.
+   * With a request still out, a tap on a new tile moves the ghost and says nothing: "Tap again to build" would
+   * invite a tap that is dropped, and the footer is the request's (GAME DESIGN, #557).
    */
   private buildPointer(p: Phaser.Input.Pointer, onHud: boolean): void {
     const plot = this.buildPlot;
     if (!plot) return;
-    if (p.rightButtonDown()) {
-      this.back();
-      return;
-    }
     if (onHud) return;
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
     const tile = tileOfWorld(w.x, w.y);
@@ -2015,10 +2051,7 @@ export class HoldingScene extends Phaser.Scene {
         this.tapTile = tile;
         this.ghost = ghostAt(this.ghost, tile);
         if (!same) {
-          this.build?.setResult(BUILD_TEXT.TAP_AGAIN);
-          // A line of the screen's own: with a build still out it keeps the footer's row for its life, and the
-          // waiting line stands back until then (#552).
-          this.wait.yieldRow(this.time.now, REFUSAL_LIFE_MS);
+          if (!this.busy) this.build?.setResult(BUILD_TEXT.TAP_AGAIN);
           return;
         }
       }

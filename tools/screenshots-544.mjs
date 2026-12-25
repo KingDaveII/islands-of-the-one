@@ -32,9 +32,9 @@
  * 3b. The inventory again: the store has pages, and the page counter is hidden while the line of part 3 has the
  *     header and back with the answer. A slot key (Q on a Ration): the line in the pack pane's header.
  * E. Build mode's footer, on that field: a build, a move and a take-down, each answered 7 s late.
- * F. #552, with touch: a build held back about 11 s. The waiting line has the footer from 5 s; a tap on another tile
- *    writes "Tap again to build" there, which keeps the row for its usual life (`REFUSAL_LIFE_MS`, 2.3 s); then the
- *    waiting line is back until the answer.
+ * F. With touch (#557, built in #554; #552's rule before it): a build held back about 8.5 s. The waiting line has
+ *    the footer from 5 s; a tap on another tile moves the ghost and writes no "Tap again to build": the waiting line
+ *    stays through it, until the answer.
  * 6. The results screen when nobody answers either send of a run's end (the request never leaves the page): the line
  *    from 5 s after the first send, through the second send, until the client gives the second up (50 s); then
  *    "Not counted: …" in its place.
@@ -232,8 +232,6 @@ const WAIT_MS = apiData.waitingLineMs;
 const UNREACHABLE = "Can't reach the server. Try again in a moment.";
 const WAITING = 'Still waiting for the server.';
 const TAP_AGAIN = 'Tap again to build';
-/** A refusal line's life (REFUSAL_LIFE_MS, apps/client/src/game/inventoryView.ts): "Tap again to build" keeps the footer this long. */
-const LINE_LIFE_MS = 2300;
 /** How late the script lets an answer come: over the wait, far under the timeout. */
 const LATE_MS = WAIT_MS + 2000;
 /** How long before the wait is up the "nothing yet" check is made. */
@@ -689,15 +687,15 @@ if (listOverPack > 0) found.push(`build mode's list with a piece selected and th
 await until((x) => piecesOf(x).length === 0 && x.build?.selected === null, 'the channel taken down');
 await until((x) => x.floats.length === 0, 'the refund floats gone', 100, 50);
 
-// F. #552, touch: "Tap again to build" keeps the footer's row from the waiting line for its life.
-console.log('build mode, touch, a tap while a build is out (#552):');
+// F. Touch: with a build out, a tap on another tile writes no "Tap again to build"; the waiting line keeps the row (#557).
+console.log('build mode, touch, a tap while a build is out (#557):');
 await tap(await textAt('Seed jars'));
 await until((x) => x.ghost?.pieceId === 'seed-jars' && x.touch.shown, "the jars' ghost, by a tap on its row");
 const first = { col: plot1.rect.col + 1, row: plot1.rect.row + 4 };
 const other = { col: plot1.rect.col + 3, row: plot1.rect.row + 1 };
 await tap(await tileToPage(first.col, first.row));
 await until((x) => x.build.result === TAP_AGAIN, 'the first tap: "Tap again to build"', 30, 50);
-const HELD_MS = WAIT_MS + LINE_LIFE_MS + 3500;
+const HELD_MS = WAIT_MS + 3500;
 const held = await late('/api/plots/build', HELD_MS);
 await tap(await tileToPage(first.col, first.row));
 await untilOf(() => Promise.resolve(held), (x) => x.reached >= 1, 'the second tap sent the build', 100, 20);
@@ -707,7 +705,8 @@ if (heldShown < WAIT_MS - 100 || heldShown > WAIT_MS + 800) throw new Error(`the
 console.log(`  ok: the waiting line showed ${heldShown} ms after the build left`);
 await frames(3);
 await shot('22-touch-build-out-waiting');
-// A tap on another tile: the ghost goes there and the footer says so, though the build is over 5 s out.
+// A tap on another tile: the ghost goes there and the footer keeps the waiting line through the tap. No "Tap again
+// to build" while a request is out (GAME DESIGN #557, built in #554; #552 had the line take the row here).
 const otherAt = await tileToPage(other.col, other.row);
 const tappedAt = Date.now();
 await tap(otherAt);
@@ -715,27 +714,13 @@ h = await holding();
 expectEq('the tap moved the ghost and sent nothing', `${h.ghost?.col !== undefined && h.build.footer},${held.reached}`, 'true,1');
 /** What the footer said at each look, with the time since the tap. */
 const looks = [];
-let back = 0;
-while (Date.now() - tappedAt < LINE_LIFE_MS + 1500) {
-  const said = (await holding()).build?.result ?? null;
-  const t = Date.now() - tappedAt;
-  looks.push({ t, said });
-  if (said === WAITING) {
-    back = t;
-    break;
-  }
-  if (looks.filter((l) => l.said === TAP_AGAIN).length === 12) {
-    await shot('23-touch-tap-again-keeps-the-row');
-  }
+while (Date.now() - tappedAt < 1500) {
+  looks.push({ t: Date.now() - tappedAt, said: (await holding()).build?.result ?? null });
   await sleep(20);
 }
-const others = [...new Set(looks.map((l) => l.said))].filter((x) => x !== TAP_AGAIN && x !== WAITING && x !== '');
-expectEq('the footer said only "Tap again to build" (blinking in) until the waiting line', others.join('|'), '');
-expectEq('"Tap again to build" was read', looks.some((l) => l.said === TAP_AGAIN), true);
-if (back < LINE_LIFE_MS - 150 || back > LINE_LIFE_MS + 600) throw new Error(`the waiting line came back ${back} ms after the tap, not about ${LINE_LIFE_MS} (${JSON.stringify(looks.slice(-5))})`);
-console.log(`  ok: "Tap again to build" kept the row; the waiting line was back ${back} ms after the tap (its life ${LINE_LIFE_MS}), ${Date.now() - held.sentAt} ms after the build left`);
+expectEq('the footer said only the waiting line through the tap and after it', [...new Set(looks.map((l) => l.said))].join('|'), WAITING);
 await frames(3);
-await shot('24-touch-waiting-line-back');
+await shot('23-touch-tap-moves-ghost-waiting-line-stays');
 // A second tap on that tile is dropped while the build is out.
 await tap(await tileToPage(other.col, other.row));
 await sleep(200);
@@ -745,7 +730,7 @@ const heldGone = Date.now() - held.sentAt;
 if (heldGone < HELD_MS - 150 || heldGone > HELD_MS + 1500) throw new Error(`the line went after ${heldGone} ms, not with the answer at ${HELD_MS}`);
 h = await holding();
 expectEq('built where the second tap confirmed, not where the later tap went', `${piecesOf(h)[0].pieceId},${piecesOf(h)[0].col},${piecesOf(h)[0].row}`, `seed-jars,${first.col},${first.row}`);
-found.push(`#552, touch: the waiting line ${heldShown} ms after the build left; "Tap again to build" kept the row, the waiting line back ${back} ms after the tap; gone with the answer at ${heldGone} ms`);
+found.push(`#557, touch: the waiting line ${heldShown} ms after the build left; it stayed through a tap on another tile (no "Tap again to build"); gone with the answer at ${heldGone} ms`);
 await page.unroute('**/api/plots/build');
 await page.mouse.move(640, 300);
 for (let n = 0; n < 4 && (await holding()).build !== null; n++) {

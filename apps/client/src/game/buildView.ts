@@ -312,14 +312,59 @@ export function ghostFollowTile(c: {
 
 /**
  * Whether the pointer counts as on the HUD for the ghost (`ghostFollowTile`'s `onHud`; #538). `inside`: it is inside
- * a drawn HUD element, the side list or TURN this frame. That alone is not enough for TURN, which stands beside the
- * ghost: a turn changes the footprint, TURN moves with it and leaves the pointer that pressed it on bare ground,
- * where the ghost would jump to. So a pointer whose last press went down on the HUD (`downOnHud`, told by rectangle
- * when it landed) stays on the HUD: a finger until its next touch (a lifted finger points at nothing, and a touch on
- * the ground gives the ghost its tapped tile anyway), the mouse until it moves (`moved`: off the place it pressed).
+ * a drawn HUD element, the side list or TURN this frame, or outside the world view, in the margin a larger window
+ * leaves (`holdingPressOnHud` with its `view`; ART, readability.md §3, #554). A pointer whose last press went down
+ * on the HUD (`downOnHud`, told by rectangle when it landed) also stays on the HUD though the element has since left
+ * it (the chip after a stop): a finger until its next touch (a lifted finger points at nothing, and a touch on the
+ * ground gives the ghost its tapped tile anyway), the mouse until it moves (`moved`: off the place it pressed).
  */
 export function ghostPointerOnHud(c: { inside: boolean; wasTouch: boolean; downOnHud: boolean; moved: boolean }): boolean {
   return c.inside || (c.downOnHud && (c.wasTouch || !c.moved));
+}
+
+/**
+ * Whether a press on one of the controls that stay pressable in build mode (a list row, MOVE, TAKE DOWN, TURN, the
+ * activity chip, the pack button) is that control's (GAME DESIGN, Controls, "In build mode a right click is cancel
+ * wherever it lands", 2026-12-25, #549; built in #554). In build mode the right button is never a control's: the
+ * scene cancels once for it, wherever it landed, and nothing is picked, moved, taken down, stopped or opened.
+ * Outside build mode nothing changes: a control takes any button, as before.
+ */
+export function buildZoneTakes(c: { build: boolean; right: boolean }): boolean {
+  return !(c.build && c.right);
+}
+
+/** TURN's room (UI px): beside the footprint, and clear of the side list's left edge (ART, readability.md §3, #556). */
+export const TURN_GAP = 3;
+export const TURN_LIST_GAP = 4;
+
+/**
+ * Which side of the ghost TURN stands on (ART, readability.md §3 "TURN and the side list", #556; touch): right of
+ * the footprint, unless its right edge would then come within `TURN_LIST_GAP` of the list's left edge or past it;
+ * then left. `right` is the footprint's right edge, `turnW` the button's width, `listX` the list's left edge (UI px).
+ * The list's left edge alone decides, whatever its height. The screen asks only when the ghost goes to a tile and
+ * holds the answer through a turn.
+ */
+export function turnSide(c: { right: number; turnW: number; listX: number }): 'right' | 'left' {
+  return c.right + TURN_GAP + c.turnW > c.listX - TURN_LIST_GAP ? 'left' : 'right';
+}
+
+/**
+ * TURN's left edge (UI px) on its side: `TURN_GAP` right of the footprint; or its right edge `TURN_GAP` left of the
+ * footprint, or `TURN_LIST_GAP` left of the list where that is farther left (a ghost partly under the list).
+ */
+export function turnX(side: 'right' | 'left', c: { left: number; right: number; turnW: number; listX: number }): number {
+  if (side === 'right') return c.right + TURN_GAP;
+  return Math.min(c.left - TURN_GAP, c.listX - TURN_LIST_GAP) - c.turnW;
+}
+
+/**
+ * What the turn hint on the side list's count row is made of (ART, readability.md §3 "The turn hint", #556): none
+ * without a ghost or on touch (TURN is touch's); the R key for keys and mouse; L1 then R1 (back, then clockwise, as
+ * the buttons sit) for the pad. The screen adds the word and draws the glyphs in the pad's family.
+ */
+export function turnHintGlyphs(c: { ghost: boolean; device: 'keyboard' | 'gamepad' | 'touch' }): { labels: string[]; pad: boolean } | null {
+  if (!c.ghost || c.device === 'touch') return null;
+  return c.device === 'gamepad' ? { labels: ['L1', 'R1'], pad: true } : { labels: ['R'], pad: false };
 }
 
 /** How long a finger rests on a row before its card shows, ms (controls.json `ui.cardHoldMs`; a client number). */

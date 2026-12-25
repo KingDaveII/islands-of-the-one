@@ -935,13 +935,25 @@ export function pointInRects(at: { x: number; y: number }, rects: readonly UiRec
  * header and padding have no zone, and a press on them used to go through to the tile under them. An element that is
  * not drawn is not in the lists (or is empty) and covers nothing.
  *
+ * `view` is the world view (the rectangle the world is drawn in, UI px): a point outside it is in the margin a larger
+ * window leaves, where no ground is drawn, and counts as on the HUD too (GAME DESIGN 2026-12-25, #549; built in
+ * #554). The view's right and bottom edges are outside it, as a rectangle's are. Without `view` nothing is margin.
+ *
  * What the scene does with the answer: such a press does not walk the Kindled or use a thing, leaves a tap walk
  * under way alone, leaves no tip, and in build mode does not move the ghost, confirm, count toward "Tap again to
- * build" or select a piece. The element's own press (the chip's stop, the pack button, a list row, TURN, the gear)
- * is the element's and is not decided here; nor is a right click (it cancels build mode wherever it lands), a key or
- * the pad, the talk box, the away card, a tap outside an open panel (it closes the panel, on the HUD too) or a run.
+ * build" or select a piece; a ghost that follows the pointer does not follow it there. The element's own press (the
+ * chip's stop, the pack button, a list row, TURN, the gear) is the element's and is not decided here, and a control
+ * drawn in the margin still works; nor is a right click decided here (in build mode it cancels once wherever it
+ * lands, `buildZoneTakes`), a key or the pad, the talk box, the away card, a tap outside an open panel (it closes
+ * the panel, on the HUD and in the margin too) or a run.
  */
-export function holdingPressOnHud(at: { x: number; y: number }, hud: readonly UiRect[], build: readonly UiRect[] = []): boolean {
+export function holdingPressOnHud(
+  at: { x: number; y: number },
+  hud: readonly UiRect[],
+  build: readonly UiRect[] = [],
+  view: Readonly<UiRect> | null = null,
+): boolean {
+  if (view !== null && !pointInRects(at, [view])) return true;
   return pointInRects(at, hud) || pointInRects(at, build);
 }
 

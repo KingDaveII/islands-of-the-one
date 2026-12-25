@@ -1360,6 +1360,53 @@ describe('a press on the HUD never reaches the ground (GAME DESIGN #537; built i
     expect(holdingPressOnHud({ x: list.x - 1, y: list.y + 60 }, drawn(), [list, turn])).toBe(false);
   });
 
+  it('the margin round the world view is the HUD too: a press where no ground is drawn never reaches the ground (#549; built in #554)', () => {
+    // A 1280 x 720 window: the world view stands 60 UI px in from the left and 34 down, the dark band all round it.
+    const view = frame;
+    for (const at of [
+      { x: 10, y: 120 }, // the left band
+      { x: view.x - 1, y: 120 },
+      { x: view.x + view.w, y: 120 }, // the right edge is outside, as a rectangle's is
+      { x: 200, y: view.y - 1 }, // above
+      { x: 200, y: view.y + view.h }, // below
+      { x: 0, y: 0 }, // a corner
+    ])
+      expect(holdingPressOnHud(at, drawn(), [], view), JSON.stringify(at)).toBe(true);
+    // With nothing drawn at all the margin is still not the ground.
+    expect(holdingPressOnHud({ x: 10, y: 120 }, [], [], view)).toBe(true);
+    // Inside the view, off every element: the ground, to its very first and last pixel.
+    expect(holdingPressOnHud({ x: 200, y: 120 }, drawn(), [], view)).toBe(false);
+    expect(holdingPressOnHud({ x: view.x, y: 130 }, [], [], view)).toBe(false);
+    expect(holdingPressOnHud({ x: view.x + view.w - 1, y: view.y + view.h - 1 }, [], [], view)).toBe(false);
+    // Inside the view an element still covers its own ground, and the side list with it.
+    expect(holdingPressOnHud(mid(r.purse), drawn(), [], view)).toBe(true);
+    expect(holdingPressOnHud(mid(list), drawn(), [list], view)).toBe(true);
+    // A window no larger than the world view has no margin; nor has a caller that names no view.
+    expect(holdingPressOnHud({ x: 10, y: 120 }, [], [], { x: 0, y: 0, w: 480, h: 270 })).toBe(false);
+    expect(holdingPressOnHud({ x: 10, y: 120 }, [])).toBe(false);
+  });
+
+  it('a tap in the margin walks nowhere and uses nothing, but still closes an open panel', () => {
+    const view = frame;
+    const onHud = holdingPressOnHud({ x: 10, y: 120 }, drawn(), [], view);
+    const NOTHING: HoldingCover = {
+      away: false,
+      nameScreen: false,
+      talkBox: false,
+      writPanel: false,
+      rackPanel: false,
+      plotPanel: false,
+      build: false,
+      panel: false,
+      sitting: false,
+      sealing: false,
+    };
+    expect(holdingTouchTap({ cover: NOTHING, panel: null, onHud })).toBe('nothing');
+    expect(holdingTouchTap({ cover: { ...NOTHING, panel: true }, panel: 'outside', onHud })).toBe('close');
+    // A finger that lands there and anchors the stick leaves a walk under way alone, as one on the purse does.
+    expect(holdingTouchEndsWalk('stick', onHud)).toBe(false);
+  });
+
   it('a finger landing ends the tap walk, except one that went down on a HUD element and only anchored the stick', () => {
     // The stick on the world, and a control (USE, the gear): as before.
     expect(holdingTouchEndsWalk('stick', false)).toBe(true);

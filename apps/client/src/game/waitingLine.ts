@@ -9,9 +9,11 @@ import { API_WAITING_LINE_MS } from '@iot/shared';
  * redrawn or dimmed for it.
  *
  * The row is shared with the lines the screen says by itself. The request's own answer always takes the row (the
- * wait ends first). A line the screen puts there while the request is still out (build mode's "Tap again to build")
- * keeps the row for its own life: the waiting line stands back until that life is over, then returns if the request
- * is still out (`waitingLineHasRow`, `WaitingLine.yieldRow`, #552).
+ * wait ends first). A line the screen puts there while the request is still out keeps the row for its own life: the
+ * waiting line stands back until that life is over, then returns if the request is still out (`waitingLineHasRow`,
+ * `WaitingLine.yieldRow`, #552). No screen writes such a line today: build mode's "Tap again to build" was the one,
+ * and it is no longer written while a request is out (GAME DESIGN #557, built in #554). The rule is kept, tested,
+ * for the next line that would.
  *
  * No Phaser and no clock here: the caller passes its own `now` (a scene's `time.now`, `Date.now()` for a request
  * that outlives a scene), so the rule is tested without waiting.
@@ -69,7 +71,7 @@ export class WaitingLine {
 
   /**
    * The screen put a line of its own in this request's place at `now`, to live `lifeMs` (a line that is not the
-   * request's answer: "Tap again to build" while a build is out). It keeps the row for that life, whether the
+   * request's answer; no caller today, #554). It keeps the row for that life, whether the
    * waiting line was showing yet or not; after it the waiting line is back while the request is still out. The
    * caller has written its line already, so the place is not touched here. Nothing when no request is out: a line
    * shown then is nobody's to take. A later local line replaces the earlier one's life.

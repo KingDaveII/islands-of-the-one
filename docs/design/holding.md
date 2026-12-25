@@ -337,12 +337,15 @@ A panel with a refusal row grows by that row while the line shows and shrinks in
 `setWaiting`; `footer` in its snapshot). A panel closed while its request is out shows nothing; opened again, it
 shows the line again while the request is still out and over its 5 s.
 
-**A line of the screen's own keeps its row** (#552; the rule is [accounts.md](accounts.md) → "Saying that it is
-waiting", "Who has the row"). On touch in build mode, a tap on a new tile while a build, move or take-down is still
-out writes "Tap again to build" in the footer: it stays for its usual life (`REFUSAL_LIFE_MS`) though the request
-is over 5 s out, then "Still waiting for the server." is back while the request is still out (`buildPointer` calls
-`wait.yieldRow`). The request's answer takes the row at any time. The second tap is dropped while the request is
-out, as any press is. No other place on the holding writes a line of its own while its request is out.
+**No place on the holding writes a line of its own while its request is out** (GAME DESIGN's ruling, #557; built
+in #554; it replaces #552's "Tap again to build" keeping the row). On touch in build mode, a tap on a new tile while
+a build, move or take-down is still out moves the ghost and writes nothing (`buildPointer`): under 5 s the footer
+stays empty, past them "Still waiting for the server." stays through the tap. A second tap there is dropped while
+the request is out, as any press is. With nothing out the first tap writes "Tap again to build" as before, and the
+second tap, which sends the build, takes that line away in the same frame (`confirmGhost` → `BuildMode.dropResult`;
+a refusal's line is left alone), so it never outlives the send to invite a third tap. The rule for a local line
+that would share the row ([accounts.md](accounts.md) → "Who has the row", `WaitingLine.yieldRow`) stays in the code
+and its tests with no caller today.
 
 **The read after an unanswered feed is a wait of its own** (`readWait`): it is counted from the read's sending, and
 FEED and FILL are held through it (`feedReread`, above). The feed's "Can't reach the server…" shows when the feed is
@@ -357,9 +360,10 @@ rack panel, the Name screen (CONFIRM), the talk box (Kesh's tile and his seeds),
 the station panel on a field (SOW, WORK HERE, TAKE ALL) and build mode's footer (a build, a move, a take-down). For
 each the script fails if anything is said 3.8 s after the request left, if the line is not there at 5 s, or if it
 stays after the answer. The line is one row in every one of them (92 UI px wide; the narrowest place, build mode's
-list, has 144): it does not wrap. It also plays the #552 case with touch (a build held back 11 s, a tap on another
-tile at about 5 s: "Tap again to build" has the footer for 2.3 s, then the waiting line is back until the answer,
-and the piece is built where the second tap confirmed it). Two things the shots show that are ART's to rule, not
+list, has 144): it does not wrap. It also plays the #557 case with touch (a build held back 8.5 s, a tap on another
+tile past 5 s: the ghost moves, the waiting line stays in the footer until the answer, and the piece is built where
+the second tap confirmed it; `tools/screenshots-554.mjs` plays the same before the 5 s and the line going with the
+send; the shots `23-` and `24-` in `docs/screenshots/544/` are #552's, of the rule before). Two things the shots show that are ART's to rule, not
 changed here: with a standing piece selected and a line in the footer, build mode's list is tall enough to cover
 the top 7 UI px of the HUD's pack button (shot `21-`; the same under a refusal); the inventory's pack header is in
 [accounts.md](accounts.md).
@@ -468,8 +472,10 @@ headway gives up. Any stick or key, a new tap or anything opening stops the walk
 reach is still used. The server is never asked where the Kindled is. **A press on the HUD never reaches the ground**
 (GAME DESIGN, ruled 2026-12-22, #537; built in #538; `holdingPressOnHud` in `game/holdingView.ts`, tested): a tap
 that went down inside a HUD element as drawn (the Writ block, the purse, the activity chip, the pack button, the
-toast strip, the gear, touch's controls; `hudDrawnRects()`, each with its drop shadow's row) walks nowhere, uses
-nothing and leaves a walk under way alone (`holdingTouchEndsWalk`: on the left half such a touch still anchors the
+toast strip, the gear, touch's controls; `hudDrawnRects()`, each with its drop shadow's row), or **in the margin
+round the world view** (ruled 2026-12-25, #549; built in #554: a point outside the scene's `frame`, the dark band a
+window larger than the world view leaves, where no ground is drawn; the same function, given the view), walks
+nowhere, uses nothing and leaves a walk under way alone (`holdingTouchEndsWalk`: on the left half such a touch still anchors the
 stick, and only its push ends the walk). It is told by rectangle and where the press went down, on every
 `pointerdown` before the touch layer and the scene's own handlers act (not before an element's own press: Phaser
 emits a game object's `pointerdown`, `render/button.ts`, ahead of the scene's, so inside a row's, TURN's, the chip's
@@ -1073,8 +1079,20 @@ it isn't (and over the Kindled's own tile, which only the client knows), drawn a
 piece's pixels and a 1 px outline round its tiles, never an alpha fade and never a signal colour. **Rotate**: R on
 the keyboard (the `rotate` action of `controls.json`); on the pad build mode has its own buttons like a menu, the
 same on every preset (GAME DESIGN 2026-10-19): R1 turns the ghost clockwise and L1 back, Cross places, Circle leaves,
-nothing attacks or dodges ([controls.md](controls.md)); on touch a TURN button beside the ghost. **Confirm** (LMB, Enter, Cross;
-a second tap on the same tile) sends the route; **cancel** (RMB, Esc, Circle, the gear on touch) drops the ghost, a second cancel leaves
+nothing attacks or dodges ([controls.md](controls.md)); on touch a TURN button beside the ghost, touch's alone
+(GAME DESIGN 2026-12-25; built in #554). With the mouse, the keys or the pad no TURN is drawn; the count row
+("Pieces 1/2") carries **the turn hint** instead while a ghost is up (ART, [readability.md](readability.md) §3,
+#556): a 1x `HintRow` without a backdrop, flush right on the list's inner width, its top 2 UI px above the count's,
+the `key_r` glyph (or L1 then R1 in the pad's family) in `uiInk`, then "turn" (`BUILD_TEXT.TURN_HINT`) in
+`uiInkMuted`; it is not a control and the list never changes size for it (`turnHintGlyphs` in `game/buildView.ts`,
+tested; the device and the pad's family are part of `layout()`'s key). **TURN holds its place through a turn**: it
+is anchored to the footprint as it was when the ghost came to its tile or a new ghost started (`turnAnchor` in the
+scene, kept on the world so it follows the camera), not to the turned one, so a second tap on the same spot turns
+again. **TURN never stands on the side list** (ART, #556): right of the footprint by 3 UI px at its top, or, where
+its right edge would come within 4 UI px of the list's left edge, left of it (its right edge 3 px left of the
+footprint, or 4 px left of the list where that is farther left); the side is chosen with the anchor and held
+through a turn and a footer change (`turnSide`, `turnX`, tested; `turnRect()` is the drawn place). **Confirm** (LMB, Enter, Cross;
+a second tap on the same tile) sends the route; **cancel** (RMB wherever it lands, Esc, Circle, the gear) drops the ghost, a second cancel leaves
 build mode. When the answer lands, **the building moment** plays on the new piece, whole frames timed by
 `tuning.json` `plots.buildMs` (400): a few dust pixels round its base for the first quarter, then the piece's art
 rising from its base a tile (32 world px) at a time (`riseCrop` in `render/pieceArt.ts`); nothing draws before the
@@ -1099,21 +1117,31 @@ touch layer keeps the gear clear of the side list.
 **The HUD in build mode** (GAME DESIGN #537 and ART #536, [readability.md](readability.md) §3; built in #538).
 *A press on the HUD is never the ground's*: a left click or a tap that went down inside a drawn HUD element
 (`hudDrawnRects()`), the side list's rectangle (`BuildMode.rect()`: its header and padding, which have no zone) or
-TURN (`BuildMode.turnRect()`) does not move the ghost, confirm, count as a tap toward "Tap again to build" (an
+TURN (`BuildMode.turnRect()`), or in the margin round the world view (a point outside `frame`; ruled 2026-12-25,
+#549; built in #554), does not move the ghost, confirm, count as a tap toward "Tap again to build" (an
 earlier first tap and the footer's line stay) or select a standing piece (`buildPointer`, by `holdingPressOnHud`,
 told where the press went down). Before #538 a click on the purse or the list's header sent the build for the tile
-under it. A right click still cancels wherever it lands on no zone; Enter and Cross still confirm the ghost where it
-stands; the rows, MOVE, TAKE DOWN and TURN take their own presses as before. *The ghost does not follow the pointer
+under it. *A right click is cancel wherever it lands* (GAME DESIGN, ruled 2026-12-25, #549; built in #554): on the
+ground, the margin, the list's header, a row, MOVE, TAKE DOWN, the activity chip, the pack button or the gear, a
+right button press cancels exactly once (the ghost or the selection first, then build mode), in the scene's own
+`pointerdown`, and the control under it does nothing: no piece is picked, moved or taken down, the work is not
+stopped, the inventory does not open (`buildZoneTakes` in `game/buildView.ts`, tested; each zone asks it, and
+`render/button.ts` hands its press the pointer). The gear acts on the left button only, so neither button steps
+back twice. Outside build mode the chip and the pack button take any button, as before. Enter and Cross still
+confirm the ghost where it stands; the rows, MOVE, TAKE DOWN and TURN take their own left presses and taps as
+before. *The ghost does not follow the pointer
 under the HUD* (`ghostFollowTile` in `game/buildView.ts`, tested): while its tile comes from the pointer (the mouse,
 or a finger before its first tap on the ground) and the pointer is inside a drawn HUD element, the side list or
-TURN, it stays drawn, tint and outline as ever, on the last tile the pointer gave it on the world (`ghostLast`), so
+TURN, or outside the world view in the margin (#554), it stays drawn, tint and outline as ever, on the last tile the pointer gave it on the world (`ghostLast`), so
 Enter builds exactly there and never on ground the player cannot see. A ghost that has had no such tile (a row just
 clicked or tapped: the pointer is on the list) starts on the plot's `cursorStart` tile; MOVE's starts where the piece
-stands. The pad's ghost (the cursor) and a tapped one (`tapTile`) are unchanged. TURN stands beside the ghost and
-moves when a turn changes the footprint, which would leave the pointer that pressed it on bare ground and pull the
-ghost there; so a pointer whose last press went down on the HUD stays on the HUD for the ghost, a finger until its
-next touch and the mouse until it moves (`ghostPointerOnHud`, MAIN's addition in #538): TURN turns the ghost in
-place, also before a finger's first ground tap.
+stands. The pad's ghost (the cursor) and a tapped one (`tapTile`) are unchanged. A pointer whose last press went
+down on the HUD stays on the HUD for the ghost though the element has since left it (the chip after a stop), a
+finger until its next touch and the mouse until it moves (`ghostPointerOnHud`, MAIN's addition in #538): TURN
+turns the ghost in place, also before a finger's first ground tap. Checked in a browser by
+`tools/screenshots-554.mjs` (`docs/screenshots/554/`): the margin, the right click on every control, TURN on touch
+only and twice on one spot, TURN left of a ghost on the east column, the hint with the keys (the pad's hint is not
+played: a headless browser has no pad).
 
 **Tests:** `packages/shared/test/pieces.test.ts` (the validator, LORE's cards, the level and the speed at 0, 1 and 2
 pieces, the limit, every placement reason at each rotation, a moved piece not blocking itself, two pieces walling

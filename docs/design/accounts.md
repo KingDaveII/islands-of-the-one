@@ -338,13 +338,15 @@ waiting line".
   passes `now`.
 - **Who has the row** (#552). The request's own answer always takes the row from the waiting line: the wait ends
   first, then the refusal is written. A line the screen puts in that row by itself while the request is still out
-  (not an answer; today only build mode's "Tap again to build") keeps the row for its own life (`REFUSAL_LIFE_MS`),
+  (not an answer; none does today: build mode's "Tap again to build" did until #557 ruled that it is not written
+  while a request is out, built in #554) keeps the row for its own life (`REFUSAL_LIFE_MS`),
   whether the waiting line was showing yet or not; when that life ends and the request is still out, the waiting
   line is back in the same frame, and the answer still takes the row at any time. The screen says so with
   `WaitingLine.yieldRow(now, lifeMs)` right after writing its line (nothing when no request is out); the rule is
   `waitingLineHasRow(sentAt, now, localUntil, waitMs)`. Without it the place is called with `true` on the next
   frame and the local line lasts one frame. A new place that writes a line of its own while its request can be out
-  must call it (the inventory writes none today).
+  must call it (neither the holding nor the inventory writes one today, so `yieldRow` has no caller; it and its
+  tests in `waitingLine.test.ts` are kept as the rule for the next such line).
 - **What is covered:** the holding's requests ([holding.md](holding.md) §5, "Saying that it is waiting", with the
   place of each); the inventory's move and slot; START RUN; a run's end.
   - **The inventory** (both ways in): the line sits in the header row of the pane that request's refusal would go

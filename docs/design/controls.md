@@ -84,7 +84,9 @@ and interaction. In Faces, Cross is the dodge in Combat and interact in Calm; L3
 build mode has its own buttons like a menu, the same on every preset (GAME DESIGN 2026-10-19): R1 turns the
 ghost clockwise and L1 back (`MENU_BUTTONS.tabNext`/`tabPrev`), Cross places, Circle leaves, nothing attacks
 or dodges; so no preset binds `rotate` (Triangle in Calm clashed with Faces' heavy). On touch, the TURN button
-beside the ghost.
+beside the ghost, which is touch's alone (GAME DESIGN 2026-12-25; built in #554): with the mouse, the keys or the pad
+no TURN is drawn, and the side list's count row shows the turn hint instead (the R key, or L1 and R1, then "turn";
+[`holding.md`](holding.md) §12).
 Playtest 2 moved Triggers and Left-stick to light R1, heavy R2 (hold), Haul L2, dodge L1: the
 attacks on the right hand, the hook and the roll on the left. Faces is unchanged.
 
@@ -468,13 +470,20 @@ box leave none ([`holding.md`](holding.md) §11). The view is the world view, fo
 spot shows a tip. **A press on the HUD never reaches the ground** (GAME DESIGN,
 ruled 2026-12-22, #537; built in #538; the holding, mouse and touch): on every `pointerdown`, before the touch layer
 or the scene acts, the press point in UI px is tested against the rectangles as drawn (`holdingPressOnHud` in
-`game/holdingView.ts`: `hudDrawnRects()`, and in build mode the side list's rectangle and TURN), by rectangle and
-where the press went down, never by Phaser's over flags. A press inside one is that element's: a pressable one does
+`game/holdingView.ts`: `hudDrawnRects()`, in build mode the side list's rectangle and TURN, and the world view), by
+rectangle and where the press went down, never by Phaser's over flags. **The margin round the world view is the
+same** (GAME DESIGN, ruled 2026-12-25, #549; built in #554): in a window larger than the world view, a tap or a left
+click on the dark band outside it (a point outside the scene's `frame`) is a press on the HUD in all of what
+follows; controls drawn in the margin still work. A press inside one is that element's: a pressable one does
 its own job through its zone or the touch layer as before, any other (the purse, the toast strip, the list's header
 and padding) does nothing. It never walks the Kindled or uses a thing and leaves a tap walk under way alone
 (holding.md §6), and in build mode it never moves the ghost, confirms, counts toward "Tap again to build" or selects
 a piece (holding.md §12, with the ghost that keeps its last world tile while the pointer is on the HUD, #536). An
-element that is not drawn covers nothing. Unchanged: a right click cancels build mode over the HUD, Enter and Cross
+element that is not drawn covers nothing. **In build mode a right click is cancel wherever it lands** (GAME DESIGN,
+ruled 2026-12-25, #549; built in #554): on the ground, the margin, the list, a row, MOVE, TAKE DOWN, the activity
+chip, the pack button or the gear it cancels once (the ghost or the selection first, then build mode) and never
+does that control's left-click job (`buildZoneTakes` in `game/buildView.ts`; the scene's one `pointerdown` cancels,
+the zones let the right button be). Outside build mode a right click does what it did. Unchanged: Enter and Cross
 confirm the ghost where it stands, a tap outside an open panel closes it when it lands on the HUD too, the talk box
 and the away card take a press anywhere, a thumb that drags from over the toast strip moves the stick (its tap, the
 still and short one, is what does nothing), and a run, where a click is an attack.
