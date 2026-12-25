@@ -580,6 +580,8 @@ export const BUILD_TEXT = {
   TAKE_DOWN: 'TAKE DOWN',
   /** The turn button beside the ghost on touch (LORE). */
   TURN: 'TURN',
+  /** The word after the turn glyphs on the side list's count row, for keys, mouse and pad (ART, #556). */
+  TURN_HINT: 'turn',
   /** The side list's line for a piece already standing in this plot, in place of its cost (GAME DESIGN 2026-10-19). */
   STANDING: 'Standing',
   /** Touch: after the first tap places the ghost, the footer says how to build it (GAME DESIGN 2026-10-19). */

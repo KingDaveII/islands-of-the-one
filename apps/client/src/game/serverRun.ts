@@ -6,8 +6,9 @@ import {
   type RunStartRequest,
   type RunStartResponse,
 } from '@iot/shared';
-import { accountStore, api } from '../api.js';
+import { accountStore, api, unanswered, type ApiResult } from '../api.js';
 import { encounterPicker } from './encounter.js';
+import { waitingLineShows } from './waitingLine.js';
 
 /**
  * A run as the server knows it (docs/design/inventory.md "Runs"): before a
@@ -29,6 +30,11 @@ let last: RunEndResponse | null = null;
 const refusals = new Map<string, string>();
 /** The server's settle of a run, by run id: the results screen's Rations line. */
 const settles = new Map<string, RunEndResponse>();
+/**
+ * When each run's end was first sent, by run id, on the clock `end` was given; there only while the end is out
+ * (both sends, #535). The results screen's waiting line counts from it (`endWaiting`, #544).
+ */
+const endsOut = new Map<string, number>();
 
 /**
  * The results screen's Rations line (GAME DESIGN, The Ration, "What the results screen says"):
@@ -177,6 +183,20 @@ export function isUncounted(value: RunStartResponse | StartRefusal | Uncounted |
   return value !== null && 'uncounted' in value;
 }
 
+/**
+ * A run's end, sent a second time when the first is never answered (`unanswered`: a network error, the request's
+ * timeout, an answer that is not the API's), and only then; the second answer stands, whatever it is (#535). The
+ * server may have settled the run on the first: it settles a run once and answers every later end of it with the
+ * stored result, also when both are with it at the same moment (docs/design/inventory.md "Runs";
+ * apps/server/test/runs.test.ts and runs.postgres.test.ts hold it), so the second end can only tell the screen what
+ * is true. A refusal in the server's words is never sent again: nothing was done, and the same log would be refused
+ * the same. One retry, not more: a server that is away stays away, and the next start waits behind this end.
+ */
+export async function endAnswer<T>(send: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  const first = await send();
+  return unanswered(first) ? send() : first;
+}
+
 function inTurn<T>(job: () => Promise<T>): Promise<T> {
   const next = queue.then(job, job);
   queue = next.catch(() => undefined);
@@ -198,11 +218,19 @@ export const serverRuns = {
       return beginOutcome(res, req);
     });
   },
-  /** Send a run's input log; the server's answer (also kept as `last`), or null. */
-  end(runId: string, inputs: readonly number[]): Promise<RunEndResponse | null> {
+  /**
+   * Send a run's input log, once more if nobody answers the first (`endAnswer`); the server's answer (also kept as
+   * `last`), or null. Both sends are one turn of the queue, so no start comes between them (a start would close the
+   * run as abandoned). `now` is the clock the wait for it is counted on (`endWaiting`; the tests pass their own).
+   */
+  end(runId: string, inputs: readonly number[], now: () => number = Date.now): Promise<RunEndResponse | null> {
     const log = logToSend(inputs).inputs;
     return inTurn(async () => {
-      const res = await api.runEnd({ runId, inputs: log });
+      // The first send: the two sends are one wait, counted from here (GAME DESIGN, "Saying that it is waiting").
+      endsOut.set(runId, now());
+      const res = await endAnswer(() => api.runEnd({ runId, inputs: log })).finally(() => {
+        endsOut.delete(runId);
+      });
       if (!res.ok) {
         refusals.set(runId, res.message);
         return null;
@@ -211,6 +239,14 @@ export const serverRuns = {
       settles.set(runId, res.value);
       return res.value;
     });
+  },
+  /**
+   * Whether the results screen says "Still waiting for the server." for this run at `now` (#544): its end was first
+   * sent `waitingLineMs` ago or more and neither send has been answered or given up. Never before the first send,
+   * and never once the settle or the refusal is there to show instead.
+   */
+  endWaiting(runId: string, now: number = Date.now()): boolean {
+    return waitingLineShows(endsOut.get(runId) ?? null, now);
   },
   /** The server's settle of a run, or null before it answered (or when it refused). */
   settle(runId: string): RunEndResponse | null {

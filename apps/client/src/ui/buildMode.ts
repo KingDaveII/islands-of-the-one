@@ -1,12 +1,28 @@
 import Phaser from 'phaser';
 import { BUILD_TEXT, pieceDef } from '@iot/shared';
-import { BUILD_LINE, BUILD_PAD, BUILD_ROW_GAP, buildListHeight, type PieceRowLines } from '../game/buildView.js';
+import type { Device } from '../game/activeDevice.js';
+import {
+  BUILD_LINE,
+  BUILD_PAD,
+  BUILD_ROW_GAP,
+  buildCardRow,
+  buildFocusAway,
+  buildListHeight,
+  buildZoneTakes,
+  turnHintGlyphs,
+  turnSide,
+  turnX,
+  type PieceRowLines,
+} from '../game/buildView.js';
 import { displayable } from '../game/drawable.js';
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
 import type { Rect as ViewRect } from '../game/view.js';
 import { Palette } from '../palette.js';
+import { STILL_WAITING } from '../api.js';
 import { button, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
+import { glyphs, HintRow, word } from '../render/hint.js';
+import { padFamilyNow } from '../render/menus.js';
 import { body, label, place, type Text } from '../render/text.js';
 import { divider, panel } from '../render/ui.js';
 
@@ -26,6 +42,14 @@ export interface BuildModeHost {
   frame(): Readonly<ViewRect>;
   /** The pad or the keys moved the focus (the focus ring shows). */
   showFocus(): boolean;
+  /** The device is touch (no focused row's card, readability.md §3). */
+  touch(): boolean;
+  /** The active device: TURN is touch's alone, the turn hint the others' (readability.md §3). */
+  device(): Device;
+  /** A ghost is up (the focused row's card is away while the keys or the pad aim it). */
+  ghostUp(): boolean;
+  /** A pointer's place on the UI grid, where the list is laid out (UI px). */
+  pointerUi(pointer: Phaser.Input.Pointer): { x: number; y: number };
   /** A piece's row pressed: it becomes the ghost. */
   pick(pieceId: string): void;
   /** A standing piece's row pressed: it is selected and highlighted in the world (GAME DESIGN 2026-10-19). */
@@ -47,10 +71,13 @@ type FocusItem = { row: number } | { button: 'move' | 'take-down' };
  * until ART's kit: the header ("Field, level 2", "Pieces 1/2"), a row per
  * piece this station can take (its placeholder picture, its name, its
  * materials against the store with short ones in the warning token, what it
- * needs, its effect line apart from the card, and LORE's card as its
- * tooltip), the selected standing piece's MOVE and TAKE DOWN, the one
- * refusal line in the footer, and the turn button beside the ghost for
- * touch. Mouse, keys, pad and touch; the scene feeds the key and pad events
+ * needs, its effect line apart from the card, and LORE's card beside the
+ * list: under the mouse, under a resting finger, or the focused row's with
+ * no ghost up, `buildCardRow`, readability.md §3), the selected standing piece's MOVE and TAKE DOWN, the one
+ * refusal line in the footer, the turn button beside the ghost for touch
+ * and, for the others, the turn hint on the count row. A right button press
+ * is never a row's or a button's here: the scene cancels for it
+ * (`buildZoneTakes`). Mouse, keys, pad and touch; the scene feeds the key and pad events
  * in and sends the routes. Nothing here decides a placement: the server's
  * answer does.
  */
@@ -78,9 +105,21 @@ export class BuildMode {
   private lines: PieceRowLines[] = [];
   private selected: string | null = null;
   private focus: FocusItem = { row: 0 };
+  /** The row the mouse is on (a finger never sets it: its card is `finger`'s). */
   private hoverRow: number | null = null;
+  /** A finger down on a row since `at` (scene time), until the frame it lifts or leaves the row (#555). */
+  private finger: { row: number; pointer: Phaser.Input.Pointer; at: number } | null = null;
+  /** The focused row's card is away since a ghost was placed or dropped, until the focus moves. */
+  private focusAway = false;
+  private hadGhost = false;
   private resultAt = -1;
-  private ghostUi: { x: number; y: number } | null = null;
+  /** The waiting line holds the refusal's row (`setWaiting`). */
+  private waiting = false;
+  private readonly turnHint: HintRow;
+  /** The anchored footprint on the UI grid (its left and right edges and TURN's top), with the anchor's name; null without a ghost. */
+  private ghostUi: { left: number; right: number; top: number; anchor: string } | null = null;
+  /** The side TURN stands on, chosen for `turnAnchor` and held until the anchor changes. */
+  private turnAt: { anchor: string; side: 'right' | 'left' } | null = null;
   private placed = '';
 
   constructor(private readonly host: BuildModeHost) {
@@ -92,15 +131,18 @@ export class BuildMode {
     this.result = body(scene, 0, 0, '', Palette.uiError, INNER).setVisible(false);
     this.tipG = scene.add.graphics().setVisible(false);
     this.tip = body(scene, 0, 0, '', Palette.uiInkMuted, INNER - 8).setVisible(false);
-    this.moveButton = button(scene, 0, 0, BUILD_TEXT.MOVE, true, () => {
-      host.move();
+    // In build mode the right button is cancel wherever it lands, never a control's press (`buildZoneTakes`).
+    const takes = (pointer: Phaser.Input.Pointer): boolean => buildZoneTakes({ build: true, right: pointer.button === 2 });
+    this.moveButton = button(scene, 0, 0, BUILD_TEXT.MOVE, true, (pointer) => {
+      if (takes(pointer)) host.move();
     });
-    this.takeDownButton = button(scene, 0, 0, BUILD_TEXT.TAKE_DOWN, false, () => {
-      host.takeDown();
+    this.takeDownButton = button(scene, 0, 0, BUILD_TEXT.TAKE_DOWN, false, (pointer) => {
+      if (takes(pointer)) host.takeDown();
     });
-    this.turnButton = button(scene, 0, 0, BUILD_TEXT.TURN, false, () => {
-      host.turn();
+    this.turnButton = button(scene, 0, 0, BUILD_TEXT.TURN, false, (pointer) => {
+      if (takes(pointer)) host.turn();
     });
+    this.turnHint = new HintRow(scene, { tint: Palette.uiInk, wordColor: Palette.uiInkMuted }).setVisible(false);
     const objects: (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Depth)[] = [
       this.g,
       this.title,
@@ -110,6 +152,7 @@ export class BuildMode {
       this.moveButton.container,
       this.takeDownButton.container,
       this.turnButton.container,
+      this.turnHint.container,
       this.tipG,
       this.tip,
     ];
@@ -132,11 +175,17 @@ export class BuildMode {
     while (this.rows.length < lines.length) {
       const i = this.rows.length;
       const zone = this.host.scene.add.zone(0, 0, INNER, ROW).setOrigin(0, 0).setInteractive({ useHandCursor: true });
-      zone.on('pointerdown', () => {
+      zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+        // The right button is cancel (the scene's), not this row's press.
+        if (!buildZoneTakes({ build: true, right: pointer.button === 2 })) return;
         this.focus = { row: i };
+        // A finger's card waits for the finger to rest here; the pick is on the way down as ever.
+        if (pointer.wasTouch) this.finger = { row: i, pointer, at: this.host.scene.time.now };
         this.pressRow(i);
       });
-      zone.on('pointerover', () => {
+      zone.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+        // Phaser sends a finger's touch as an over too (and an out when it lifts): only the mouse hovers.
+        if (pointer.wasTouch) return;
         this.hoverRow = i;
         this.placed = '';
       });
@@ -175,18 +224,50 @@ export class BuildMode {
     this.placed = '';
   }
 
+  /**
+   * The waiting line in the refusal's row (readability.md §4, "The waiting line", #544): "Still waiting for the
+   * server." in `uiInkMuted`, solid, there from the call with `true` to the call with `false`, one frame each way,
+   * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out.
+   */
+  setWaiting(on: boolean): void {
+    if (on === this.waiting) return;
+    this.waiting = on;
+    this.placed = '';
+    if (on) {
+      this.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+      this.resultAt = -1;
+    } else this.result.setVisible(false);
+  }
+
   /** A refusal's line from the server, with the inventory's blink-and-hold timing. */
   setResult(line: string): void {
-    this.result.setText(line).setVisible(true);
+    this.waiting = false;
+    this.placed = '';
+    this.result.setText(line).setTint(Palette.uiError).setVisible(true);
     this.resultAt = this.host.scene.time.now;
     this.placed = '';
   }
 
-  /** Where the ghost is on the UI grid this frame (its top-right corner), for the turn button; null without a ghost. */
-  setGhostUi(at: { x: number; y: number } | null): void {
-    const key = at ? `${Math.round(at.x)},${Math.round(at.y)}` : '';
-    const old = this.ghostUi ? `${Math.round(this.ghostUi.x)},${Math.round(this.ghostUi.y)}` : '';
-    if (key === old) return;
+  /**
+   * Drop the footer's line if it is `line` (the scene's own "Tap again to build" when the second tap sends the
+   * build: it must not outlive the send and invite a third tap, #557). Any other line, a refusal's, stays.
+   */
+  dropResult(line: string): void {
+    if (this.resultAt < 0 || this.result.text !== line) return;
+    this.result.setVisible(false);
+    this.resultAt = -1;
+    this.placed = '';
+  }
+
+  /**
+   * Where TURN is anchored on the UI grid this frame, null without a ghost: the footprint's left and right edges and
+   * TURN's top, as they were when the ghost came to its tile, and that anchor's name (`anchor`: it changes when the
+   * ghost gets a new tile or a new ghost starts, never on a turn). The scene keeps the anchor; here the side is
+   * chosen once per anchor (`turnSide`) and held, so TURN keeps its place through a turn (GAME DESIGN, #549; ART, #556).
+   */
+  setGhostUi(at: { left: number; right: number; top: number; anchor: string } | null): void {
+    const name = (g: typeof at): string => (g ? `${Math.round(g.left)},${Math.round(g.right)},${Math.round(g.top)},${g.anchor}` : '');
+    if (name(at) === name(this.ghostUi)) return;
     this.ghostUi = at;
     this.placed = '';
   }
@@ -206,6 +287,7 @@ export class BuildMode {
     const at = items.findIndex((it) => JSON.stringify(it) === JSON.stringify(this.focus));
     const next = items[(((Math.max(0, at) + delta) % items.length) + items.length) % items.length];
     if (next) this.focus = next;
+    this.trackGhost(true);
     this.placed = '';
   }
 
@@ -242,6 +324,16 @@ export class BuildMode {
     return { x: frame.x + frame.w - INSET - W, y: frame.y + INSET, w: W, h: this.height() };
   }
 
+  /**
+   * The TURN button as drawn beside the ghost (UI px, its drop shadow's row included), null while it is not up: a
+   * press or the pointer inside it is on the HUD, not on the ground under it (#538).
+   */
+  turnRect(): ViewRect | null {
+    const c = this.turnButton.container;
+    if (!c.visible) return null;
+    return { x: c.x, y: c.y, w: this.turnButton.width, h: this.turnButton.height + 1 };
+  }
+
   private rowHeight(l: PieceRowLines): number {
     const textRows = 10 + ROW * (l.materials.length + (l.needs ? 1 : 0) + 1);
     return Math.max(PICTURE, textRows) + BUILD_ROW_GAP;
@@ -257,14 +349,50 @@ export class BuildMode {
 
   /** Whether the refusal's row is there: from a refusal's arrival until its line has gone (#301). */
   private footer(): boolean {
-    return this.resultAt >= 0;
+    return this.resultAt >= 0 || this.waiting;
+  }
+
+  /** The focused row's card goes away when a ghost that was up is gone, and comes back when the focus moves (`moved`). */
+  private trackGhost(moved: boolean): void {
+    const ghost = this.host.ghostUp();
+    this.focusAway = buildFocusAway({ away: this.focusAway, hadGhost: this.hadGhost, ghost, moved });
+    this.hadGhost = ghost;
+  }
+
+  /** The resting finger is dropped in the frame it lifts or is no longer on its row. */
+  private trackFinger(): void {
+    const f = this.finger;
+    if (!f) return;
+    const zone = this.rows[f.row]?.zone;
+    const at = this.host.pointerUi(f.pointer);
+    const on =
+      zone !== undefined && this.lines[f.row] !== undefined && at.x >= zone.x && at.x < zone.x + zone.width && at.y >= zone.y && at.y < zone.y + zone.height;
+    if (!f.pointer.isDown || !on) this.finger = null;
+  }
+
+  /** The row whose card shows this frame (`buildCardRow`). */
+  private cardRow(focused: boolean): number | null {
+    return buildCardRow({
+      touch: this.host.touch(),
+      fingerRow: this.finger?.row ?? null,
+      fingerMs: this.finger ? this.host.scene.time.now - this.finger.at : 0,
+      hoverRow: this.hoverRow,
+      focusRow: focused && 'row' in this.focus ? this.focus.row : null,
+      ghost: this.hadGhost,
+      focusAway: this.focusAway,
+    });
   }
 
   private layout(): void {
     const r = this.rect();
     const focused = this.host.showFocus();
     const footer = this.footer();
-    const key = JSON.stringify([r, this.header, this.lines, this.selected, this.focus, focused, this.hoverRow, this.ghostUi, footer]);
+    const tipRow = this.cardRow(focused);
+    const device = this.host.device();
+    const hint = turnHintGlyphs({ ghost: this.ghostUi !== null, device });
+    // The pad's family is part of the key: another pad's glyphs come in the frame the pad does.
+    const family = hint?.pad ? padFamilyNow() : 'keyboard';
+    const key = JSON.stringify([r, this.header, this.lines, this.selected, this.focus, focused, tipRow, this.ghostUi, footer, device, hint && family]);
     if (key === this.placed) return;
     this.placed = key;
     const g = this.g;
@@ -275,6 +403,9 @@ export class BuildMode {
     place(this.title, x, ly);
     ly += 10;
     place(this.count, x, ly);
+    // The turn hint on the count row, flush right, its top 2 px above the count's: the list never changes size for it.
+    this.turnHint.setVisible(hint !== null);
+    if (hint) this.turnHint.setItems([...glyphs(hint.labels, family), word(BUILD_TEXT.TURN_HINT)]).place(x + INNER, ly - 2, 1, 0);
     ly += ROW + 4;
     divider(g, x, ly, INNER);
     ly += 1 + 4;
@@ -351,8 +482,7 @@ export class BuildMode {
       ly += 15 + 6;
     }
     if (footer) place(this.result, x, ly);
-    // The card (LORE) as the tooltip of the hovered row, or the focused one on the pad and the keys.
-    const tipRow = this.hoverRow ?? (focused && 'row' in this.focus ? this.focus.row : null);
+    // The card (LORE) beside the row `buildCardRow` names: the mouse's, a resting finger's, or the focused one's.
     const card = tipRow === null ? null : (this.lines[tipRow]?.card ?? null);
     this.tipG.clear();
     if (card !== null) {
@@ -366,9 +496,18 @@ export class BuildMode {
     }
     this.tipG.setVisible(card !== null);
     this.tip.setVisible(card !== null);
-    // The turn button beside the ghost (touch): to its right, at its top.
-    this.turnButton.container.setVisible(this.ghostUi !== null);
-    if (this.ghostUi) this.turnButton.container.setPosition(Math.round(this.ghostUi.x + 3), Math.round(this.ghostUi.y));
+    // The turn button beside the ghost, touch's alone: right of it at its top, or left of it where the list is in the
+    // way; the side is chosen when the anchor changes (a new tile, a new ghost, another view) and held through a turn.
+    const ghost = this.ghostUi;
+    const turn = ghost !== null && device === 'touch';
+    this.turnButton.container.setVisible(turn);
+    if (!ghost) this.turnAt = null;
+    else if (turn) {
+      const c = { left: ghost.left, right: ghost.right, turnW: this.turnButton.width, listX: r.x };
+      const anchor = `${ghost.anchor}|${r.x}`;
+      if (this.turnAt?.anchor !== anchor) this.turnAt = { anchor, side: turnSide(c) };
+      this.turnButton.container.setPosition(Math.round(turnX(this.turnAt.side, c)), Math.round(ghost.top));
+    }
   }
 
   /** Every frame: the result line's timing, then the layout (so the line's row leaves in the frame the line does). */
@@ -380,6 +519,8 @@ export class BuildMode {
         this.resultAt = -1;
       } else this.result.setVisible(refusalVisible(elapsed));
     }
+    this.trackGhost(false);
+    this.trackFinger();
     this.layout();
   }
 
@@ -396,6 +537,10 @@ export class BuildMode {
     height: number;
     tip: string | null;
     turn: boolean;
+    /** The turn hint as drawn: its rectangle (UI px) and what it holds, null while it is away. */
+    turnHint: { x: number; y: number; w: number; h: number } | null;
+    /** The count text's corner (UI px), for the hint's place against it. */
+    countAt: { x: number; y: number };
   } {
     return {
       title: this.header.title,
@@ -408,6 +553,10 @@ export class BuildMode {
       height: this.height(),
       tip: this.tip.visible ? this.tip.text : null,
       turn: this.turnButton.container.visible,
+      turnHint: this.turnHint.container.visible
+        ? { x: this.turnHint.container.x, y: this.turnHint.container.y, w: this.turnHint.width, h: this.turnHint.height }
+        : null,
+      countAt: { x: this.count.x, y: this.count.y },
     };
   }
 
@@ -417,5 +566,6 @@ export class BuildMode {
     this.moveButton.container.destroy(true);
     this.takeDownButton.container.destroy(true);
     this.turnButton.container.destroy(true);
+    this.turnHint.destroy();
   }
 }

@@ -349,6 +349,74 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   the hand stays on the gear and the chip (a press acts there). That is the browser cursor, not drawing: no art, no
   token. A press is still dropped, never queued ([`holding.md`](holding.md) §6). Build mode's own rules (above) are
   untouched.
+- **The HUD covers the world's hover tips** (#531, 2026-12-22, amended by #536; seen on
+  `docs/screenshots/525/02-chip-working.png`, where an unsealed plot's line lies across the activity chip under the
+  mouse). What is drawn on top is what the player points at: while the mouse is inside a drawn HUD element, no tip of a
+  thing in the world (today a plot's and its signpost's lines) shows.
+  - **Every element counts**, pressable or not (the Writ block, the purse, the activity chip, the pack button, the toast
+    strip, the gear, the touch layer's controls, the stick's ring while it is held), solid or dithered. Its rectangle is
+    the drawn one, the 1 px drop shadow's row included; a disc counts by its bounding square. The corners are a few UI px
+    and nobody reads a tip through them.
+  - **One frame**, no fade, nothing drawn differently; a mouse that does not move loses or gets the tip when an element
+    comes or goes under it. A HUD element's own tip (the Writ block's exact time) is the HUD's and is untouched. With the
+    pointer off every element, a tip that reaches across one draws over it, not moved or cut (as the pickup's prompt does
+    over the banner, section 2f).
+  - **A finger** has no hover: a tip comes only from a tap on the world ([`controls.md`](controls.md) §6's still, short
+    touch), and is that spot's. It stays on the ground tapped, moving with the camera, until the next touch; it does not
+    read whatever scrolls under the finger's old place on screen. It hides while the spot is outside the view or inside a
+    drawn element, and comes back with it. A touch on an element leaves none, even if the element then goes (a tap on the
+    chip stops the action); nor does the stick, a drag, or a tap that did something else (closed the away card or a
+    panel, advanced the talk box). Built (#533, #538; `docs/screenshots/538/`, `12-` and `13-`).
+  - **The view is the world view**, the rectangle the world is drawn in (the one the HUD's corners are of, above), not
+    the whole screen: in a window larger than the world view the margin around it is the Hollow, and a tip over it would
+    speak of ground that is not drawn there (re-ruled, #547; in `12-` the world is cut 160 px in from the left of a
+    1280 × 720 window). The same for a mouse in the margin: no tip. Built (#548; `docs/screenshots/548/`).
+- **Build mode's ghost under the HUD** (#536, amended by #547; the look only, what a press does is `game-design.md`,
+  Controls). A ghost that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow
+  it into a drawn HUD element, the side list, TURN or **the margin round the world view** (the dark band a larger window
+  leaves, where no ground is drawn; a pointer there is on the HUD, GAME DESIGN, 2026-12-25): it stays drawn, tint and
+  outline as ever, on the last tile the pointer had on the world view, so a confirm from a key never builds on ground the
+  player cannot see. It follows again the frame the pointer is back over the world. A ghost that has had no such tile
+  starts on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their own tile
+  and are unchanged. (The margin not built yet: #554.)
+  - **A press that went down on the HUD keeps the pointer "on the HUD"** after the element has left it: a finger until
+    its next touch (a lifted finger points at nothing), the mouse until it moves off the place it pressed, so a press on
+    a control that then moves or goes never makes the ghost jump to the bare ground under the pointer. Built (#538;
+    `ghostPointerOnHud`).
+- **The turn hint** (#556; GAME DESIGN ruled that TURN is touch's alone, so mouse, keys and pad read this). It stands on
+  the side list's **count row** ("Pieces 1/2"), flush with the right edge of the list's inner width, so **the list never
+  grows or shrinks for it** and no row moves under a pointer.
+  - Keys and mouse: the `key_r` glyph, then "turn". Pad: the L1 glyph, the R1 glyph, then "turn" (back, then clockwise,
+    in the order the buttons sit; `ps_l1` `ps_r1`, or `xb_lb` `xb_rb` on an Xbox pad). All are cells of the glyph sheet.
+  - The key hints' style: a 1x `HintRow` without a backdrop, glyphs in `uiInk`, the word in the body font in
+    `uiInkMuted`, the word's top level with the count's (the row's top 2 UI px above it). Solid; no blink, no fade.
+  - It is there while a ghost is up and the device is not touch: it comes and goes in the frame the ghost does, and its
+    glyphs change in the frame the device does. It is not a control: a press on it is a press on the list.
+  - (Not built yet: #554.)
+- **TURN and the side list** (#556; touch; seen on `docs/screenshots/538/02-` and `08-`). **TURN never stands on the
+  list or its padding.** It stands right of the ghost, at its top, as built; where its right edge would come within
+  4 UI px of the list's left edge (or past it), it stands **left of the ghost** instead, at the same height: its right
+  edge 3 UI px left of the footprint, or 4 UI px left of the list where that is farther left (a ghost partly under the
+  list). The test is the list's left edge alone, whatever the list's height, so a footer line coming or going never moves
+  TURN. The side is chosen when the ghost goes to a tile and held through a turn, as GAME DESIGN's rule holds TURN's
+  place; a turned footprint may then lie partly under TURN, which is drawn over it. Same button, same ink.
+  (Not built yet: #554.)
+- **A row's card in build mode** (#550; LORE's text about a piece, beside the side list; seen on
+  `docs/screenshots/538/01-`, `07-` and `08-`). It is for reading while the player is on the list, never while they aim.
+  It appears and goes in one frame, looks as built, and nothing else about the row changes (a press still picks on the
+  way down). (Not built yet: #555. As built a finger's card stays after the finger lifts, and the focused row's
+  card stays while a ghost is up.)
+  - **Touch: only while the finger rests on the row.** It shows once the finger has been down on that row for 300 ms
+    (`ui.cardHoldMs` in `controls.json`, proposed) and goes in the frame the finger lifts or slides off the row. A tap
+    shorter than that never shows it, so picking a piece flashes nothing; a locked or standing row's card is read the
+    same way. So no card is ever up while a finger aims the ghost, taps TURN or reads "Tap again to build". A focused
+    row shows no card while the device is touch.
+  - **Mouse: while the pointer is on the row**, as built, and there it **may cover** the ghost, TURN and the plot: the
+    player is pointing at the list, not at them, the ghost holds its tile, and the card goes the frame the pointer
+    leaves the row. It is not moved, shrunk or dithered to make room.
+  - **Keys and pad: the focused row's card only with no ghost up.** With a ghost, the arrows and the D-pad aim it, so
+    the card is away. After a ghost is placed or dropped it stays away until the focus moves again, so it does not land
+    on the piece as it rises. A mouse on a row still shows that row's card.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys
@@ -470,7 +538,41 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   (a 1 px offset against the text's cap line is fine). Two D-pad glyphs for left and right must differ: the left
   one has its left arm filled, the right one its right arm, otherwise they read as one shape twice (this holds in a
   hint panel too: the "items" and "encounter" pairs). A variable-length name beside a control never moves the glyphs.
+- **Kesh's seeds line, "Kesh has seeds for you."** (#545; confirmed #550 on `docs/screenshots/545/01-`): a Tiny5 line
+  in `hollow-dusk` (`uiInkMuted`) on its own row under "Not sown yet.", no glyph. The state is the bright line; this is
+  a note on where to go, not a refusal, a reward or an effect, so it takes no warning, error or `spark-amber` ink.
 - **Rarity** also shows as tier pips, never by color alone.
+
+### The waiting line, "Still waiting for the server." (#546)
+
+When it shows and goes is GAME DESIGN's ([`game-design.md`](../design-book/game-design.md),
+"A server that does not answer"). **Its ink is `hollow-dusk` (`Palette.uiInkMuted`) in every place**, whatever ink
+the refusal beside it has: nothing has failed, so it is neither the error colour nor the loss colour. It is a Tiny5
+`body` line, no glyph, no chip, no rim, no new art. It **appears solid in one frame and goes in one frame**: no
+2-blink, no alpha, no animated dots. The blink stays the mark of an answer (a refusal). Built (#544). **Seen and
+confirmed, ink and place (#550)**, on `docs/screenshots/544/`: the Writ panel (`01-`, `03-`), the rack panel (`05-`),
+the store pane's header (`06-`), the start screen (`07-`) and the results screen (`08-`). The station panel, the plot
+panel, build mode's footer, the Name screen and the talk box are not in a shot.
+
+| Place                                 | Where the line sits                                                                       | The refusal or "Can't reach the server" that may replace it |
+| ------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Writ panel, station panel, rack panel | the refusal's row, right-aligned                                                          | `hollow-light` (`uiInk`), blinks in                         |
+| Plot panel, build mode's list         | the refusal's row, aligned as the refusal is                                              | `choir-flame` (`uiError`), blinks in                        |
+| Name screen, talk box                 | the error line's place, the note's place under Kesh's line                                | `choir-flame` (`uiError`)                                   |
+| Inventory (both ways in)              | the header row of the pane that press's refusal would go to, right-aligned                | `hollow-light` (`uiInk`), blinks in                         |
+| Start screen                          | the weapon note's place (under the weapon's name), centred                                | a refusal, also `hollow-dusk`: only the words differ        |
+| Results screen                        | under the panel where "Not counted: …" goes, centred, on the `hollow-deep` ground (5.9:1) | "Not counted: …", `spark-ember` (`healthLoss`)              |
+
+- **The row is the refusal's.** A panel with a refusal row grows by that one row while the line shows and shrinks in
+  the frame it goes (#301). When the answer is a refusal or "Can't reach the server", that line takes the row in the
+  same frame, so the panel does not move twice. A refusal that arrives in the slot takes it for its own life. One case
+  moves a panel twice and is accepted (#550): after an unanswered feed, "Can't reach the server" has gone (2.3 s) before
+  the read that follows has its own waiting line (5 s), so the Writ panel loses the row and gets it back. It takes a
+  server silent for 30 s, and each step goes with a line that left or came; no empty row is held open for it.
+- **What it covers comes back.** In the inventory's store pane the page counter hides while the line is there, as it
+  does under a refusal. On the start screen the weapon note returns when the line goes. On the results screen the
+  answer puts the Rations row, "Not counted: …" or nothing in its place, in one frame.
+- **No place, no line.** A press whose refusal shows nowhere today has no waiting line either.
 
 ## 5. Start screen
 

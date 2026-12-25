@@ -84,7 +84,9 @@ and interaction. In Faces, Cross is the dodge in Combat and interact in Calm; L3
 build mode has its own buttons like a menu, the same on every preset (GAME DESIGN 2026-10-19): R1 turns the
 ghost clockwise and L1 back (`MENU_BUTTONS.tabNext`/`tabPrev`), Cross places, Circle leaves, nothing attacks
 or dodges; so no preset binds `rotate` (Triangle in Calm clashed with Faces' heavy). On touch, the TURN button
-beside the ghost.
+beside the ghost, which is touch's alone (GAME DESIGN 2026-12-25; built in #554): with the mouse, the keys or the pad
+no TURN is drawn, and the side list's count row shows the turn hint instead (the R key, or L1 and R1, then "turn";
+[`holding.md`](holding.md) §12).
 Playtest 2 moved Triggers and Left-stick to light R1, heavy R2 (hold), Haul L2, dodge L1: the
 attacks on the right hand, the hook and the roll on the left. Faces is unchanged.
 
@@ -262,7 +264,10 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       answer is. Two requests of one screen answered together (the heartbeat's
       holding and inventory) open the form once.
     - **Every other failure keeps the screen's own handling** (`unreachable`, `pack-full`, a station's refusal and
-      the rest): the panel's line, the toast, the inventory's header line.
+      the rest): the panel's line, the toast, the inventory's header line. `unreachable` includes a request the
+      server never answered: the client gives up on it after `requestTimeoutMs` (25 s) and, where the request
+      changed something, reads the state again ([accounts.md](accounts.md) → "A request that is never answered",
+      #530).
     - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, LOG OUT
       answered after a request on its way, the exemptions, the other codes), `game/sessionEndScenes.test.ts`
       (which scenes are stopped, a run among them and one whose start was queued for the next frame, with a
@@ -314,7 +319,8 @@ off; on a HUD zone (an interactive object under it: the pack, the chip, the Writ
 anywhere else on the left half it anchors the stick (the base stays, the knob clamps at the travel); anywhere else
 on the right half it is a tap or nothing. A still, short touch (within `touch.tapMaxMs` and `touch.tapMaxCssPx`,
 timed by the browser's event times) is a tap wherever it started, so tap to walk works on the whole island
-(holding.md §6). One finger owns one control until it lifts; three touch pointers are on (`activePointers`). A
+(holding.md §6); the layer hands the scene the tap with its finger's pointer id, and on the holding a tap that went
+down inside a drawn HUD element is not the ground's ("A press on the HUD never reaches the ground", below; #538). One finger owns one control until it lifts; three touch pointers are on (`activePointers`). A
 paused scene lets every finger go.
 
 **The layer** (`ui/touchControls.ts`, on the UI camera; its layout pure in `game/touchLayout.ts`): shown only while
@@ -447,7 +453,46 @@ cursor and the press cannot drift. Its two other cases: **while the away card is
 pack button and the chip (the card takes the click and the press does nothing else; before #527 a click on the chip
 under the card also stopped the action, now it only closes the card); **while the Name screen is up** the arrow over
 the pack button (the inventory does not open there), and the hand still over the gear (it closes the screen) and the
-chip (it stops the action). Before #522 back left for the start screen there (during the sit
+chip (it stops the action). **The HUD covers the world's hover tips** (ART, readability.md §3, #531, built in #533; amended by #536, built in #538):
+while the pointer is inside a drawn HUD element (the Writ block, the purse, the chip, the pack button, the toast
+strip, the gear, with touch its other controls and the stick while held) no hover tip of a thing in the world shows,
+today a plot's and its signpost's ([`holding.md`](holding.md) §11). It is asked every frame of
+`holdingWorldTipShows` (`game/holdingView.ts`) with the pointer in UI px against the rectangles as drawn that frame
+(`HoldingHud.panelRects()`, `TouchControls.drawnRects()`), never of Phaser's over flags, so a still mouse loses the
+tip when the chip comes up under it and gets it when the chip goes. The Writ block's own tooltip is the HUD's and
+still shows. **A finger's tip** (#536): a finger has no hover, so its tip comes only from a tap on the world (the
+still, short touch of "The zones" above, where it walks or uses). The scene keeps the tapped ground (a world point)
+until the next touch and asks the tip there, so it moves with the camera and hides while that ground is outside the
+view or inside a drawn element; a touch on an element (even one its press took away: a tap on the chip stops the
+action and the chip goes), the stick's, a drag and a tap that closed the away card or a panel or advanced the talk
+box leave none ([`holding.md`](holding.md) §11). The view is the world view, for the mouse too (ART, #547; built in
+#548): in the margin of the Hollow around it, in a window larger than the world view, neither the mouse nor a tapped
+spot shows a tip. **A press on the HUD never reaches the ground** (GAME DESIGN,
+ruled 2026-12-22, #537; built in #538; the holding, mouse and touch): on every `pointerdown`, before the touch layer
+or the scene acts, the press point in UI px is tested against the rectangles as drawn (`holdingPressOnHud` in
+`game/holdingView.ts`: `hudDrawnRects()`, in build mode the side list's rectangle and TURN, and the world view), by
+rectangle and where the press went down, never by Phaser's over flags. **The margin round the world view is the
+same** (GAME DESIGN, ruled 2026-12-25, #549; built in #554): in a window larger than the world view, a tap or a left
+click on the dark band outside it (a point outside the scene's `frame`) is a press on the HUD in all of what
+follows; controls drawn in the margin still work. A press inside one is that element's: a pressable one does
+its own job through its zone or the touch layer as before, any other (the purse, the toast strip, the list's header
+and padding) does nothing. It never walks the Kindled or uses a thing and leaves a tap walk under way alone
+(holding.md §6), and in build mode it never moves the ghost, confirms, counts toward "Tap again to build" or selects
+a piece (holding.md §12, with the ghost that keeps its last world tile while the pointer is on the HUD, #536). An
+element that is not drawn covers nothing. **In build mode a right click is cancel wherever it lands** (GAME DESIGN,
+ruled 2026-12-25, #549; built in #554): on the ground, the margin, the list, a row, MOVE, TAKE DOWN, the activity
+chip, the pack button or the gear it cancels once (the ghost or the selection first, then build mode) and never
+does that control's left-click job (`buildZoneTakes` in `game/buildView.ts`; the scene's one `pointerdown` cancels,
+the zones let the right button be). Outside build mode a right click does what it did. Unchanged: Enter and Cross
+confirm the ghost where it stands, a tap outside an open panel closes it when it lands on the HUD too, the talk box
+and the away card take a press anywhere, a thumb that drags from over the toast strip moves the stick (its tap, the
+still and short one, is what does nothing), and a run, where a click is an attack.
+
+**A row's card in build mode** (ART, [readability.md](readability.md) §3; #555): a finger resting on a row of the
+side list shows the row's card after `ui.cardHoldMs` (300, `controls.json`; a client number, in the `ui` block with
+the other menu timings), and it goes in the frame the finger lifts or slides off the row; a shorter tap shows none,
+and the press picks on the way down either way. The mouse's and the focused row's card: holding.md §12.
+Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
 
@@ -473,8 +518,12 @@ holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build 
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
 with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
 its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
-focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; not
-while a Name is with the server or flaring), its glyph drawn 6 px right of the button while the pad is the device.
+focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; neither
+while a Name is with the server or flaring, #530), its glyph drawn 6 px right of the button while the pad is the device.
+A Name is with the server only if the scene sent it: a CONFIRM pressed while another of the scene's requests is out
+(the chip's STOP, which acts on the Name screen) is dropped like any press then, and the screen does not wait for an
+answer to it, so CONFIRM and SLEEP stay live; once a Name is accepted (the flare), no later answer writes an error
+line over it (`NameGate` in `game/writView.ts`; review of session 2026-12-22-0207).
 Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
 `gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
 or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus

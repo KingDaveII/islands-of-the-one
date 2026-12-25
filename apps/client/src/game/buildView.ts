@@ -1,5 +1,6 @@
 import {
   BUILD_TEXT,
+  controlsData,
   isAvailablePiece,
   itemDef,
   needsSkillLine,
@@ -282,6 +283,130 @@ export function ghostFit(
 /** Where the pad's tile cursor starts: the plot's top-left tile (the ghost is centred on the cursor, so a 1 × 4 starts a row in). */
 export function cursorStart(plot: LayoutPlot): TilePoint {
   return { col: plot.rect.col + 1, row: plot.rect.row + 1 };
+}
+
+/**
+ * The tile the ghost stands on this frame (#538; ART, readability.md §3 "Build mode's ghost under the HUD", #536).
+ * The pad's ghost is on the pad's `cursor` and a tapped one on its `tapTile`, as before. Otherwise it follows the
+ * pointer (the mouse, or a finger before its first tap on the ground) over the world: `pointerTile` is the tile
+ * under it. While the pointer is `onHud` (inside a drawn HUD element, the side list or TURN) the ghost does not
+ * follow it there: it stays on `last`, the last tile the pointer gave this ghost on the world, so a confirm from a
+ * key never builds on ground the player cannot see. A ghost that has had no such tile (`last` null: a row just
+ * picked from the list) stands on `start`, the plot's `cursorStart`; MOVE's ghost starts with `last` where the piece
+ * stands. `followed` says the tile came from the pointer on the world: the scene keeps it as the next `last`.
+ */
+export function ghostFollowTile(c: {
+  pad: boolean;
+  cursor: TilePoint;
+  tapTile: TilePoint | null;
+  pointerTile: TilePoint;
+  onHud: boolean;
+  last: TilePoint | null;
+  start: TilePoint;
+}): { tile: TilePoint; followed: boolean } {
+  if (c.pad) return { tile: c.cursor, followed: false };
+  if (c.tapTile) return { tile: c.tapTile, followed: false };
+  if (c.onHud) return { tile: c.last ?? c.start, followed: false };
+  return { tile: c.pointerTile, followed: true };
+}
+
+/**
+ * Whether the pointer counts as on the HUD for the ghost (`ghostFollowTile`'s `onHud`; #538). `inside`: it is inside
+ * a drawn HUD element, the side list or TURN this frame, or outside the world view, in the margin a larger window
+ * leaves (`holdingPressOnHud` with its `view`; ART, readability.md §3, #554). A pointer whose last press went down
+ * on the HUD (`downOnHud`, told by rectangle when it landed) also stays on the HUD though the element has since left
+ * it (the chip after a stop): a finger until its next touch (a lifted finger points at nothing, and a touch on the
+ * ground gives the ghost its tapped tile anyway), the mouse until it moves (`moved`: off the place it pressed).
+ */
+export function ghostPointerOnHud(c: { inside: boolean; wasTouch: boolean; downOnHud: boolean; moved: boolean }): boolean {
+  return c.inside || (c.downOnHud && (c.wasTouch || !c.moved));
+}
+
+/**
+ * Whether a press on one of the controls that stay pressable in build mode (a list row, MOVE, TAKE DOWN, TURN, the
+ * activity chip, the pack button) is that control's (GAME DESIGN, Controls, "In build mode a right click is cancel
+ * wherever it lands", 2026-12-25, #549; built in #554). In build mode the right button is never a control's: the
+ * scene cancels once for it, wherever it landed, and nothing is picked, moved, taken down, stopped or opened.
+ * Outside build mode nothing changes: a control takes any button, as before.
+ */
+export function buildZoneTakes(c: { build: boolean; right: boolean }): boolean {
+  return !(c.build && c.right);
+}
+
+/** TURN's room (UI px): beside the footprint, and clear of the side list's left edge (ART, readability.md §3, #556). */
+export const TURN_GAP = 3;
+export const TURN_LIST_GAP = 4;
+
+/**
+ * Which side of the ghost TURN stands on (ART, readability.md §3 "TURN and the side list", #556; touch): right of
+ * the footprint, unless its right edge would then come within `TURN_LIST_GAP` of the list's left edge or past it;
+ * then left. `right` is the footprint's right edge, `turnW` the button's width, `listX` the list's left edge (UI px).
+ * The list's left edge alone decides, whatever its height. The screen asks only when the ghost goes to a tile and
+ * holds the answer through a turn.
+ */
+export function turnSide(c: { right: number; turnW: number; listX: number }): 'right' | 'left' {
+  return c.right + TURN_GAP + c.turnW > c.listX - TURN_LIST_GAP ? 'left' : 'right';
+}
+
+/**
+ * TURN's left edge (UI px) on its side: `TURN_GAP` right of the footprint; or its right edge `TURN_GAP` left of the
+ * footprint, or `TURN_LIST_GAP` left of the list where that is farther left (a ghost partly under the list).
+ */
+export function turnX(side: 'right' | 'left', c: { left: number; right: number; turnW: number; listX: number }): number {
+  if (side === 'right') return c.right + TURN_GAP;
+  return Math.min(c.left - TURN_GAP, c.listX - TURN_LIST_GAP) - c.turnW;
+}
+
+/**
+ * What the turn hint on the side list's count row is made of (ART, readability.md §3 "The turn hint", #556): none
+ * without a ghost or on touch (TURN is touch's); the R key for keys and mouse; L1 then R1 (back, then clockwise, as
+ * the buttons sit) for the pad. The screen adds the word and draws the glyphs in the pad's family.
+ */
+export function turnHintGlyphs(c: { ghost: boolean; device: 'keyboard' | 'gamepad' | 'touch' }): { labels: string[]; pad: boolean } | null {
+  if (!c.ghost || c.device === 'touch') return null;
+  return c.device === 'gamepad' ? { labels: ['L1', 'R1'], pad: true } : { labels: ['R'], pad: false };
+}
+
+/** How long a finger rests on a row before its card shows, ms (controls.json `ui.cardHoldMs`; a client number). */
+export const CARD_HOLD_MS: number = controlsData.ui.cardHoldMs;
+
+/**
+ * The row whose card (LORE's text, beside the side list) shows this frame, null for none (ART, readability.md §3
+ * "A row's card in build mode", #555). The card is for reading on the list, never while the player aims.
+ * - A finger: only the row it went down on, once it has rested there `holdMs` (`fingerRow`, `fingerMs`; the screen
+ *   drops the finger in the frame it lifts or leaves the row). A shorter tap shows nothing.
+ * - The mouse: the row it is on (`hoverRow`), ghost or not.
+ * - Keys and pad: the focused row (`focusRow`, null while the focus ring is not shown or is on a button), only with
+ *   no ghost up, and not from a ghost being placed or dropped until the focus moves (`focusAway`).
+ * - While the device is touch, a finger's is the only card: no focused row's, even if the keys were used earlier,
+ *   and none from a mouse left parked on a row.
+ */
+export function buildCardRow(c: {
+  touch: boolean;
+  fingerRow: number | null;
+  fingerMs: number;
+  hoverRow: number | null;
+  focusRow: number | null;
+  ghost: boolean;
+  focusAway: boolean;
+  holdMs?: number;
+}): number | null {
+  if (c.fingerRow !== null && c.fingerMs >= (c.holdMs ?? CARD_HOLD_MS)) return c.fingerRow;
+  if (c.touch) return null;
+  if (c.hoverRow !== null) return c.hoverRow;
+  if (c.ghost || c.focusAway) return null;
+  return c.focusRow;
+}
+
+/**
+ * Whether the focused row's card is away until the focus moves (`buildCardRow`'s `focusAway`), after this frame: it
+ * goes away in the frame a ghost that was up is gone (placed or dropped), so the card does not land on the piece as
+ * it rises, and comes back when the focus moves (`moved`: this call is the move, which comes after any ghost's end
+ * it finds).
+ */
+export function buildFocusAway(c: { away: boolean; hadGhost: boolean; ghost: boolean; moved: boolean }): boolean {
+  if (c.moved) return false;
+  return (c.hadGhost && !c.ghost) || c.away;
 }
 
 /** The cursor stepped by the D-pad or the stick, kept inside the plot's square. */

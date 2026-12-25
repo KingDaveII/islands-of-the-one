@@ -270,7 +270,111 @@ the plots (Task 5) 5, the pieces (Task 6) 6, the away card (Task 7) 7, and the r
 back from the inventory), so `last_seen_at` stays fresh and the counts stay true. The start screen fetches it once,
 when it opens, for the run's weapon (§14). The inventory routes
 (`GET /api/inventory`, `POST /api/inventory/move`) settle first too (`Holding.settle`), so every route sees the
-same absence (§13).
+same absence (§13). "Coming back" is the scene's `RESUME`; its listener is added for one opening of the holding
+and taken off on shutdown (`SceneLife.listen`, `game/sceneLife.ts`), since Phaser keeps a scene's emitter between
+starts and a plain `on` in `create` sent one more heartbeat per resume with every start of the scene (#530).
+
+**A request nobody answers** (#530; the rule for every screen is [accounts.md](accounts.md) → "A request that is
+never answered"). One request is out at a time (`busy`: Work, STOP, Take all, Sow, the rack's TAKE, FEED and FILL,
+CONFIRM on the Name screen, a plot's sentence, build, move, take down, Kesh's toss), and nothing else is sent until
+it is answered. Every request is answered: by the server, or after `requestTimeoutMs` (25 s, `api.json`) by the
+client itself, as a network error is ("Can't reach the server. Try again in a moment.", in the place that
+request's refusal shows), so `busy` never stays set for the visit. After such an answer (a network error, the
+timeout, an answer that is not the API's: `unanswered` in `api.ts`) the client does not know whether the server did
+it, so it does not assume it failed: it reads `GET /api/holding` and the inventory again at once (`reread`), and
+the panels, the HUD and the counts show what the server says. What that read can and cannot make good:
+
+- **The Name.** If the island turns out to be named, the Name screen flares it and goes on to Kesh's lines as after
+  its own answer (`syncNameScreen`, on every answer while the screen is open, so also when it was named from another
+  page), instead of sending the Name again into `already-named`.
+- **A feed.** The face and the counts relight from the read, and a first feeding is told as its own answer would have
+  told it (`afterFirstFeeding`, once per opening of the holding). Two things more, because a feed is the one
+  request here that spends something when it is sent twice (#535):
+  - **FEED and FILL are held until that read is answered** (`holdingFeeds`: the scene's `feedReread`, beside
+    `busy`). Until then the panel still shows the Writ as it was, and a press would feed again; it is dropped, as
+    it is while the feed itself is out. The read is answered by its own timeout at the latest, and FEED is back
+    then whatever it said. Only feeds are held: the other requests go on, since sending them again spends nothing.
+  - **If the read shows the feed landed, the panel's "Can't reach the server" line goes at once**, in one frame
+    (GAME DESIGN, Holding & village, "A server that does not answer", #534): beside a fed Writ its "Try again"
+    would have the player spend glass twice. Landed means the read's `writ.emptyAt` is later than it was when the
+    feed was sent (`holdingFeedLineGoes`; every feed moves it later, a dark Writ's too). Only that feed's line
+    goes (`setResult` answers the line's mark and `clearResult` takes a mark), never a later message and nothing
+    on another opening of the panel. If the read shows no change, or is not answered, the line stays for its usual
+    time. No other request's line changes.
+- **A plot's sentence, build, move, take down, Take all, Kesh's toss.** The state is right after the read; the
+  moment that plays on the answer (the seal scene, the building moment, the floats, the thing flying from Kesh's
+  hand) does not play, and Kesh's `afterFirstPlot` lines do not open by themselves (his seeds stay due, and he
+  gives them when talked to).
+- **Not made good:** a server that applies the request only after the read has answered (the heartbeat's next
+  answer shows it, 30 s at most; a first feeding is then not told, as in §13), and a player who presses the same
+  thing again before the read lands, which sends it a second time (the others than a feed
+  change nothing or are refused by the server: `already-named`, `already-built`, `not-due`, `unchanged`; a feed is
+  held, above). A feed can still be sent twice when the read after it is not answered either, or when the server
+  applies the first only after that read: the panel then shows the Writ unfed with the line, and nothing on the
+  client can tell. The routes take no idempotency key.
+
+**Saying that it is waiting** (#544; GAME DESIGN, Holding & village, "A server that does not answer" → "Saying
+that it is waiting"; the rule for every screen is [accounts.md](accounts.md) → "Saying that it is waiting"; how the
+line is drawn is ART's, [readability.md](readability.md) §4 "The waiting line"). A request that is still out
+`waitingLineMs` (5 s, `api.json`) after it was sent shows "Still waiting for the server." in the place its refusal
+would show, in `uiInkMuted`, solid; it goes in the frame the request is answered (by the server, or by the timeout,
+whose "Can't reach the server…" then takes the same row). Under 5 s nothing shows, and no button is redrawn or
+dimmed: a press while a request is out is dropped as before. The scene holds one `WaitingLine`
+(`game/waitingLine.ts`) beside `busy`: begun where `busy` is set, ended where it is cleared, ticked every frame.
+
+| Request | Where the line shows |
+|---|---|
+| Work, Take all, Sow | the station panel's result row (`panelWaiting`), only while that station's panel is the one open |
+| The rack's TAKE | the rack panel's footer row |
+| FEED, FILL | the Writ panel's refusal row |
+| CONFIRM on the Name screen | the error line's place under the field (not once a Name is accepted: the flare has the screen) |
+| A plot's sentence | the plot panel's refusal row, while the panel is open on that plot |
+| Build, move, take down | build mode's footer line |
+| Kesh's toss | the talk box's note, under his line |
+| STOP (the chip, and the panel's STOP WORKING) | nowhere: its refusal shows nowhere either (`stop()` passes no refusal handler), and a press with no refusal place has no waiting line (readability.md §4, "No place, no line"). After 25 s `busy` clears and the holding is read again, as before. |
+
+A panel with a refusal row grows by that row while the line shows and shrinks in the frame it goes (each panel's
+`setWaiting`; `footer` in its snapshot). A panel closed while its request is out shows nothing; opened again, it
+shows the line again while the request is still out and over its 5 s.
+
+**No place on the holding writes a line of its own while its request is out** (GAME DESIGN's ruling, #557; built
+in #554; it replaces #552's "Tap again to build" keeping the row). On touch in build mode, a tap on a new tile while
+a build, move or take-down is still out moves the ghost and writes nothing (`buildPointer`): under 5 s the footer
+stays empty, past them "Still waiting for the server." stays through the tap. A second tap there is dropped while
+the request is out, as any press is. With nothing out the first tap writes "Tap again to build" as before, and the
+second tap, which sends the build, takes that line away in the same frame (`confirmGhost` → `BuildMode.dropResult`;
+a refusal's line is left alone), so it never outlives the send to invite a third tap. The rule for a local line
+that would share the row ([accounts.md](accounts.md) → "Who has the row", `WaitingLine.yieldRow`) stays in the code
+and its tests with no caller today.
+
+**The read after an unanswered feed is a wait of its own** (`readWait`): it is counted from the read's sending, and
+FEED and FILL are held through it (`feedReread`, above). The feed's "Can't reach the server…" shows when the feed is
+given up; 5 s into the read the waiting line takes the row; when the read is answered, "Can't reach the server…"
+returns for its usual time, unless the read shows the feed landed, in which case the row goes at once, as above
+(`holdingFeedLineGoes`). A read answered within 5 s changes nothing of what is described above. The heartbeat and
+the other reads show no line: nothing the player did is waiting on them.
+
+Checked in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`), every place in the table above
+(#551): the Writ panel through all four steps of a feed nobody answers; and, each with its answer held back 7 s, the
+rack panel, the Name screen (CONFIRM), the talk box (Kesh's tile and his seeds), the plot panel (a first sentence),
+the station panel on a field (SOW, WORK HERE, TAKE ALL) and build mode's footer (a build, a move, a take-down). For
+each the script fails if anything is said 3.8 s after the request left, if the line is not there at 5 s, or if it
+stays after the answer. The line is one row in every one of them (92 UI px wide; the narrowest place, build mode's
+list, has 144): it does not wrap. It also plays the #557 case with touch (a build held back 8.5 s, a tap on another
+tile past 5 s: the ghost moves, the waiting line stays in the footer until the answer, and the piece is built where
+the second tap confirmed it; `tools/screenshots-554.mjs` plays the same before the 5 s and the line going with the
+send; the shots `23-` and `24-` in `docs/screenshots/544/` are #552's, of the rule before). Two things the shots show that are ART's to rule, not
+changed here: with a standing piece selected and a line in the footer, build mode's list is tall enough to cover
+the top 7 UI px of the HUD's pack button (shot `21-`; the same under a refusal); the inventory's pack header is in
+[accounts.md](accounts.md).
+
+`requestTimeoutMs` is over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s), so a server that is up but
+stuck on its database answers its own failure first, rolled back; under `heartbeatMs`, so heartbeats nobody
+answers never pile up; and over `feedSleepWaitMs` (5 s, §13), which gives SLEEP back while a feed is still out.
+Tests hold all three (`packages/shared/test/api-data.test.ts`, `apps/server/test/db-timeouts.test.ts`).
+`tools/screenshots-530.mjs` plays a feed and a Name the server applied and nobody answered (the feed's re-read held
+back for 3 s: FEED pressed meanwhile sends nothing, and the line goes when the read lands), and counts the resume
+listeners over three openings; shots: `docs/screenshots/530/`.
 
 **The away hook** (playtests only): `pnpm --filter @iot/server holding:away <username> <hours>` moves
 the active action's `started_at` and `last_seen_at`, the holding-wide last seen and every basket cycle's
@@ -365,7 +469,23 @@ the named plots' signposts and the pieces as `setSolidPlots` rebuilds it), 8 dir
 with the octile distance; `PathWalk` steers the roam (`RoamSession.steer`) toward each turning point at full
 deflection, so it walks, then runs, as the stick does, easing off over the last few px; a walk that stops making
 headway gives up. Any stick or key, a new tap or anything opening stops the walk. No path: no walk, and a thing in
-reach is still used. The server is never asked where the Kindled is.
+reach is still used. The server is never asked where the Kindled is. **A press on the HUD never reaches the ground**
+(GAME DESIGN, ruled 2026-12-22, #537; built in #538; `holdingPressOnHud` in `game/holdingView.ts`, tested): a tap
+that went down inside a HUD element as drawn (the Writ block, the purse, the activity chip, the pack button, the
+toast strip, the gear, touch's controls; `hudDrawnRects()`, each with its drop shadow's row), or **in the margin
+round the world view** (ruled 2026-12-25, #549; built in #554: a point outside the scene's `frame`, the dark band a
+window larger than the world view leaves, where no ground is drawn; the same function, given the view), walks
+nowhere, uses nothing and leaves a walk under way alone (`holdingTouchEndsWalk`: on the left half such a touch still anchors the
+stick, and only its push ends the walk). It is told by rectangle and where the press went down, on every
+`pointerdown` before the touch layer and the scene's own handlers act (not before an element's own press: Phaser
+emits a game object's `pointerdown`, `render/button.ts`, ahead of the scene's, so inside a row's, TURN's, the chip's
+or the pack button's handler `pressOnHud` and `downs` still hold the press before; none of them reads either),
+never by Phaser's over flags: the purse and the toast strip have no zone, and
+a tap on them used to walk to the ground under them or use the station there. An element that is not drawn covers
+nothing (with the chip gone, a tap where it was is on the world). The elements' own presses are untouched (the
+chip's stop, the pack button, the Writ block's tooltip, the gear), and so are the stick, a tap outside an open panel
+(it closes the panel when it lands on the HUD too), the talk box, the away card, keys and the pad. Build mode's side
+of the rule is in §12; a run is not covered (a click there is an attack).
 
 **Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
 the inventory, the key and the Touchpad by one rule, `holdingInventoryBinding`, [controls.md](controls.md) §6; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
@@ -791,7 +911,28 @@ segment by segment while the plot's Writ line is dark, from the moment the Writ 
 the circle staying last (`sigilSegmentsLeft`); a faded plot in hollow-dusk (`plotFaded`: ring, knots, letters
 and divider), on `prop-signpost-faded` with its board blank. Hovering a named
 plot shows LORE's seal tooltip (§14.3; its two-word line once the plot has a Virtue), and hovering its signpost
-the signpost's, "The plot's two words, drawn as one line." (`onSignpost`). **The seal scene** plays from a naming's
+the signpost's, "The plot's two words, drawn as one line." (`onSignpost`). A plot's tip (the unnamed plot's line
+too) is a hover tip of the world: it shows only with nothing over the holding (no panel, Name screen, talk box, build
+mode or away card, not during the sleep's sit, and since #533 not during a seal scene, where it used to show over the
+plot being sealed), never in pad mode, and never while the pointer is inside a drawn HUD element (ART,
+[readability.md](readability.md) §3 "The HUD covers the world's hover tips", #531; `holdingWorldTipShows` in
+`game/holdingView.ts`, by the rectangles as drawn that frame, so a still mouse loses it when the activity chip comes
+up under it and gets it back when the chip goes; [controls.md](controls.md) §6). With the pointer on the world a tip
+may still draw across an element. **A finger's tip is the tapped ground's** (ART's amendment #536; built in #538): a
+finger has no hover, so the tip comes only from a tap on the world (the still, short touch that walks or uses, §6).
+The scene keeps that tap's world point (`tipSpot`; what a tap does and which touches leave a spot are
+`holdingTouchTap` and `holdingTipSpot` in `game/holdingView.ts`, tested) until the next touch and asks the tip there every frame, so it
+stays on the ground tapped while the walk scrolls the camera and never reads what scrolls under the finger's old
+place on screen; it hides while that ground is outside the view or inside a drawn element, and is back when it is
+neither. Any other touch leaves none: one on a HUD element (even when its press took the element away), the stick's,
+a drag, a tap that closed the away card or a panel or advanced the talk box. **The view is the world view** (ART's
+re-ruling #547, readability.md §3; built in #548), for the mouse and a finger alike: the rectangle the world is drawn
+in (`viewInUi` in `game/view.ts`, the scene's `frame`, passed as `view`), not the whole screen. In a window larger
+than the world view (1280 × 720: 960 × 540 of world, 160 px of the Hollow left and right, 90 above and below) the
+world camera would still put ground under a point in that margin without drawing it, and before #548 the mouse got
+a plot's tip there, and so did a finger's tap or tapped ground scrolled there. Now a point in the margin shows no
+tip; a tapped spot the camera scrolls into it loses its tip and has it back when it returns. Only the point is
+asked: a tip whose point is inside the view is unchanged, and its box may reach across the view's edge. **The seal scene** plays from a naming's
 answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed by `tuning.json` `plots`:
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground
@@ -809,7 +950,12 @@ sealed gin" (tooltip "A name is paid for."); the level ("Level 2", 1 plus the pi
 by name ("Pieces: Clay channel, Seed jars", or LORE's "Pieces: none yet"); CONFIRM, greyed while the
 sentence is unchanged or has no Ground; a refusal in one line. Inputs as the Writ panel's. **The field's
 station panel** (`stationLines`): until sown, only "Not sown yet." and SOW (without a seed, "You don't have
-that many."); once sown, "FIELD" with the sentence's letters, "Level 2" (the real level), "By itself: 1 pale grain
+that many."), and under the note **"Kesh has seeds for you."** (`PLOT_TEXT.SEEDS_WAITING`, LORE §14.3; GAME DESIGN
+2026-12-24, #539/#545) while his seeds are due (`kesh.seedsDue`) and neither the pack nor the store holds the
+kind's `sow` item (`holdsItem` on the inventory's answer the scene already reads; the baskets don't count). It
+shows without a press, however his talk was missed, in muted ink on its own row, and goes with the answer that
+gives the seeds or shows one held; while the inventory has not been read yet it is not shown. Nothing else
+changes: SOW's refusal is the same line, and Kesh's talk does not open late (§5). Once sown, "FIELD" with the sentence's letters, "Level 2" (the real level), "By itself: 1 pale grain
 every 12 min" (the cycle at its real length, §12; with ישן, "+3% for keeping its name" under it, the bonus so far),
 "By hand: 1 pale grain every 20 s" (the action, which the pieces never speed; the highlighted "You: 1 pale grain
 every 20 s" in its place while working here), the basket count, "Next in 12 min" (`nextInLine`, rounded up to the
@@ -836,7 +982,8 @@ one log every 20 min and nothing for the outcrop, ישן's bonus with the faded 
 the CLIs, migration 0007) and `holding.postgres.test.ts` (settles racing credit each cycle once; two names
 racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts` (with the unnamed outline), `packages/shared/test/sheets.test.ts` (the
 plot-looks sheet), `holdingView.test.ts` (the
-field's lines lit, dark and faded; "Next in …"), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
+field's lines lit, dark and faded; "Next in …"; the unsown field's "Kesh has seeds for you." with the seeds due and
+none held, and not once they are given, a seed is in the pack or the store, or the inventory is unread), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
 and `inventoryView.test.ts` (the Words tab). `tools/screenshots-m2-5.mjs` runs it end to end; shots:
 `docs/screenshots/m2-5/`.
 
@@ -917,7 +1064,13 @@ heads "Field, level 2" (LORE: a comma, keeping the dot for the plot sentence's d
 row per piece the station can take, each with a placeholder picture (its footprint as tiles, with its initials),
 its name, its materials by display name against the store ("Twisted log 340/300", a short one in the warning
 token), what it needs ("Needs Writ line 2", "Needs Farming 5") and its effect line apart from the card ("+25% work
-speed"); LORE's card is the row's tooltip. A piece already standing in the plot shows "Standing" in place of its
+speed"); LORE's card is the row's tooltip, shown by ART's rule ([readability.md](readability.md) §3, "A row's card
+in build mode"; #555; `buildCardRow` and `buildFocusAway` in `game/buildView.ts`): under the mouse while it is on the
+row, ghost or not; under a finger only once it has rested on the row it went down on for `ui.cardHoldMs` (300,
+`controls.json`), gone in the frame it lifts or is off the row (the list checks the finger's place itself each
+frame), so a tap that picks shows nothing; and for the keys and the pad the focused row's, only with no ghost up and,
+after a ghost is placed or dropped, not until the focus moves. While touch is the device a finger's is the only card.
+A piece already standing in the plot shows "Standing" in place of its
 cost, and picking its row selects it, outlined in the world in the focus token (GAME DESIGN 2026-10-19). Picking a row makes a **ghost** of the footprint follow the pointer (on
 a pad, a tile cursor moved by the D-pad or the left stick; on touch, a tap places it and the footer says "Tap again
 to build"), snapped to the tile grid and
@@ -926,8 +1079,20 @@ it isn't (and over the Kindled's own tile, which only the client knows), drawn a
 piece's pixels and a 1 px outline round its tiles, never an alpha fade and never a signal colour. **Rotate**: R on
 the keyboard (the `rotate` action of `controls.json`); on the pad build mode has its own buttons like a menu, the
 same on every preset (GAME DESIGN 2026-10-19): R1 turns the ghost clockwise and L1 back, Cross places, Circle leaves,
-nothing attacks or dodges ([controls.md](controls.md)); on touch a TURN button beside the ghost. **Confirm** (LMB, Enter, Cross;
-a second tap on the same tile) sends the route; **cancel** (RMB, Esc, Circle, the gear on touch) drops the ghost, a second cancel leaves
+nothing attacks or dodges ([controls.md](controls.md)); on touch a TURN button beside the ghost, touch's alone
+(GAME DESIGN 2026-12-25; built in #554). With the mouse, the keys or the pad no TURN is drawn; the count row
+("Pieces 1/2") carries **the turn hint** instead while a ghost is up (ART, [readability.md](readability.md) §3,
+#556): a 1x `HintRow` without a backdrop, flush right on the list's inner width, its top 2 UI px above the count's,
+the `key_r` glyph (or L1 then R1 in the pad's family) in `uiInk`, then "turn" (`BUILD_TEXT.TURN_HINT`) in
+`uiInkMuted`; it is not a control and the list never changes size for it (`turnHintGlyphs` in `game/buildView.ts`,
+tested; the device and the pad's family are part of `layout()`'s key). **TURN holds its place through a turn**: it
+is anchored to the footprint as it was when the ghost came to its tile or a new ghost started (`turnAnchor` in the
+scene, kept on the world so it follows the camera), not to the turned one, so a second tap on the same spot turns
+again. **TURN never stands on the side list** (ART, #556): right of the footprint by 3 UI px at its top, or, where
+its right edge would come within 4 UI px of the list's left edge, left of it (its right edge 3 px left of the
+footprint, or 4 px left of the list where that is farther left); the side is chosen with the anchor and held
+through a turn and a footer change (`turnSide`, `turnX`, tested; `turnRect()` is the drawn place). **Confirm** (LMB, Enter, Cross;
+a second tap on the same tile) sends the route; **cancel** (RMB wherever it lands, Esc, Circle, the gear) drops the ghost, a second cancel leaves
 build mode. When the answer lands, **the building moment** plays on the new piece, whole frames timed by
 `tuning.json` `plots.buildMs` (400): a few dust pixels round its base for the first quarter, then the piece's art
 rising from its base a tile (32 world px) at a time (`riseCrop` in `render/pieceArt.ts`); nothing draws before the
@@ -949,6 +1114,35 @@ On touch (M2 Task 10) the gear is cancel, and a tap on the world is build mode's
 piece), so a tap outside the side list never leaves build mode the way a tap outside a panel closes it (§6); the
 touch layer keeps the gear clear of the side list.
 
+**The HUD in build mode** (GAME DESIGN #537 and ART #536, [readability.md](readability.md) §3; built in #538).
+*A press on the HUD is never the ground's*: a left click or a tap that went down inside a drawn HUD element
+(`hudDrawnRects()`), the side list's rectangle (`BuildMode.rect()`: its header and padding, which have no zone) or
+TURN (`BuildMode.turnRect()`), or in the margin round the world view (a point outside `frame`; ruled 2026-12-25,
+#549; built in #554), does not move the ghost, confirm, count as a tap toward "Tap again to build" (an
+earlier first tap and the footer's line stay) or select a standing piece (`buildPointer`, by `holdingPressOnHud`,
+told where the press went down). Before #538 a click on the purse or the list's header sent the build for the tile
+under it. *A right click is cancel wherever it lands* (GAME DESIGN, ruled 2026-12-25, #549; built in #554): on the
+ground, the margin, the list's header, a row, MOVE, TAKE DOWN, the activity chip, the pack button or the gear, a
+right button press cancels exactly once (the ghost or the selection first, then build mode), in the scene's own
+`pointerdown`, and the control under it does nothing: no piece is picked, moved or taken down, the work is not
+stopped, the inventory does not open (`buildZoneTakes` in `game/buildView.ts`, tested; each zone asks it, and
+`render/button.ts` hands its press the pointer). The gear acts on the left button only, so neither button steps
+back twice. Outside build mode the chip and the pack button take any button, as before. Enter and Cross still
+confirm the ghost where it stands; the rows, MOVE, TAKE DOWN and TURN take their own left presses and taps as
+before. *The ghost does not follow the pointer
+under the HUD* (`ghostFollowTile` in `game/buildView.ts`, tested): while its tile comes from the pointer (the mouse,
+or a finger before its first tap on the ground) and the pointer is inside a drawn HUD element, the side list or
+TURN, or outside the world view in the margin (#554), it stays drawn, tint and outline as ever, on the last tile the pointer gave it on the world (`ghostLast`), so
+Enter builds exactly there and never on ground the player cannot see. A ghost that has had no such tile (a row just
+clicked or tapped: the pointer is on the list) starts on the plot's `cursorStart` tile; MOVE's starts where the piece
+stands. The pad's ghost (the cursor) and a tapped one (`tapTile`) are unchanged. A pointer whose last press went
+down on the HUD stays on the HUD for the ghost though the element has since left it (the chip after a stop), a
+finger until its next touch and the mouse until it moves (`ghostPointerOnHud`, MAIN's addition in #538): TURN
+turns the ghost in place, also before a finger's first ground tap. Checked in a browser by
+`tools/screenshots-554.mjs` (`docs/screenshots/554/`): the margin, the right click on every control, TURN on touch
+only and twice on one spot, TURN left of a ghost on the east column, the hint with the keys (the pad's hint is not
+played: a headless browser has no pad).
+
 **Tests:** `packages/shared/test/pieces.test.ts` (the validator, LORE's cards, the level and the speed at 0, 1 and 2
 pieces, the limit, every placement reason at each rotation, a moved piece not blocking itself, two pieces walling
 the signpost off, the wire), `controls.test.ts` (rotate); `apps/server/test/pieces.test.ts` on PGlite (every
@@ -960,7 +1154,13 @@ routes' guards and codes), `holding.test.ts` (migration 0008) and `holding.postg
 rotation, the cursor, the building moment's phases, the roam's pillars), `holdingView.test.ts` (the panel's level,
 lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.test.ts` (the R key cap),
 `render/pieceArt.test.ts` (the ghost's checkerboard, the silhouette outline and the rise, on ART's sheets).
-`tools/screenshots-m2-6.mjs` runs it end to end; shots: `docs/screenshots/m2-6/`.
+`tools/screenshots-m2-6.mjs` runs it end to end; shots: `docs/screenshots/m2-6/`. The HUD in build mode, a press on the
+HUD and a finger's tip (#538): `holdingView.test.ts` (`holdingPressOnHud`, `holdingTouchEndsWalk`,
+`holdingWorldTipShows`), `buildView.test.ts` (`ghostFollowTile`, `ghostPointerOnHud`) and `tools/screenshots-538.mjs`
+with the mouse and touch; shots: `docs/screenshots/538/`. The tip's view is the world view (#548): the same test, both
+devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshots/548/`. A row's card (#555):
+`game/buildCard.test.ts` (`buildCardRow`, `buildFocusAway`, the hold's number) and `tools/screenshots-555.mjs` with the
+keys, the mouse and touch; shots: `docs/screenshots/555/`.
 
 ## 13. Sleep, the away card and toasts
 
@@ -993,11 +1193,13 @@ is dropped, never queued for after the cut (`holdingBack`, `holdingOpensInventor
 `game/holdingView.ts`; [controls.md](controls.md) §6), so the sleep screen and the log-out always follow, and the
 action the Kindled sleeps on is still running. Nothing opens under the sit either: an answer's away card waits
 (`holdingOpensAway`, below), and **SLEEP is not taken while a feed is with the server** (`holdingSleeps`; the press is
-dropped, as the Name screen's is while a Name is with the server), since that feed's answer may open Kesh's
+dropped, as the Name screen's is, click or Triangle, while a Name is with the server or flaring), since that feed's answer may open Kesh's
 `afterFirstFeeding` talk (§10), which the sit would otherwise carry to the cut; once the answer has landed SLEEP works
 again. **The wait is bounded** (#528): a feed the server has not answered holds SLEEP back for `feedSleepWaitMs` (5 s)
-at most (`holdingFeedHoldsSleep`), since the request has no timeout of its own and SLEEP, the log-out, must not die
-with a stalled connection. After that SLEEP is taken with the feed still out; if its answer lands during the sit, the
+at most (`holdingFeedHoldsSleep`), since SLEEP, the log-out, must not die with a stalled connection. The request's
+own timeout (`requestTimeoutMs`, 25 s, `api.json`; §5 "A request nobody answers", #530) is the longer of the two on
+purpose: it answers such a feed in the end and gives FEED back, and until then SLEEP is already there. The Name
+screen has no shorter wait of its own: its SLEEP is back when the Name is answered, by that timeout at the latest. After that SLEEP is taken with the feed still out; if its answer lands during the sit, the
 HUD takes it (the Writ shows fed) and the talk does not open (`holdingTellsFirstFeeding`: nothing opens under the
 sit). The talk is told only by that answer, so in that one case it is not told at all: the server keeps no mark of
 it, and the next visit does not open it. A feed cannot be sent after SLEEP: it closes the Writ panel, the only place one is sent from. Pressing it closes the panel; the Kindled sits down with its back to the post (the sheathed sheet's
