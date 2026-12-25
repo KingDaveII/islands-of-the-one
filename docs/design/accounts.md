@@ -367,8 +367,15 @@ waiting line".
   run's end still unanswered": both sends one wait, on the test's own clock) and
   `packages/shared/test/api-data.test.ts` (the number and its check). The places themselves are scene code: they
   are played in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`), which fails if a line shows
-  before 5 s, does not show at 5 s, or stays after the answer, on the Writ panel, the rack panel, the inventory,
-  the start screen and the results screen.
+  before 5 s, does not show at 5 s, or stays after the answer, in every covered place (#551): the holding's
+  (holding.md §5), the inventory (a move into a store with pages: the page counter hidden under the line and back
+  with the answer; a slot key: the pack's header), the start screen and the results screen, the last also with
+  neither send of the run's end answered (the line from 5 s through the second send at 25 s, then "Not counted: …"
+  in its place at 50 s, and no third send).
+- **Open, ART's to rule (#551):** the pack pane's header has no room for its title and the line side by side. The
+  pane is five cells wide and the line 92 UI px, so after a slot key that waits 5 s the line lies over the last
+  15 UI px of "PACK 2/20" (`docs/screenshots/544/18-`). A refusal in that header ("Can't reach the server…" after
+  a slot or a move into the pack) is wider and has lain over the title the same way since #530. Nothing was changed.
 
 ### Creation (M2 Task 9)
 

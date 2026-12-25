@@ -351,9 +351,18 @@ returns for its usual time, unless the read shows the feed landed, in which case
 (`holdingFeedLineGoes`). A read answered within 5 s changes nothing of what is described above. The heartbeat and
 the other reads show no line: nothing the player did is waiting on them.
 
-Checked in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`): the Writ panel through all four
-steps of a feed nobody answers, and the rack panel. The station panel, the plot panel, build mode, the Name screen
-and the talk box use the same `WaitingLine` and the same `setWaiting`, and have not been played in a browser yet.
+Checked in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`), every place in the table above
+(#551): the Writ panel through all four steps of a feed nobody answers; and, each with its answer held back 7 s, the
+rack panel, the Name screen (CONFIRM), the talk box (Kesh's tile and his seeds), the plot panel (a first sentence),
+the station panel on a field (SOW, WORK HERE, TAKE ALL) and build mode's footer (a build, a move, a take-down). For
+each the script fails if anything is said 3.8 s after the request left, if the line is not there at 5 s, or if it
+stays after the answer. The line is one row in every one of them (92 UI px wide; the narrowest place, build mode's
+list, has 144): it does not wrap. It also plays the #552 case with touch (a build held back 11 s, a tap on another
+tile at about 5 s: "Tap again to build" has the footer for 2.3 s, then the waiting line is back until the answer,
+and the piece is built where the second tap confirmed it). Two things the shots show that are ART's to rule, not
+changed here: with a standing piece selected and a line in the footer, build mode's list is tall enough to cover
+the top 7 UI px of the HUD's pack button (shot `21-`; the same under a refusal); the inventory's pack header is in
+[accounts.md](accounts.md).
 
 `requestTimeoutMs` is over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s), so a server that is up but
 stuck on its database answers its own failure first, rolled back; under `heartbeatMs`, so heartbeats nobody

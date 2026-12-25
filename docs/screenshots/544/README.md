@@ -22,6 +22,43 @@ line, in the refusal's row.
 | `08-results-waiting` | That run played to its end by the autopilot; its end answered 7 s late: the line under the panel, where "Not counted: …" goes. |
 | `09-results-answered` | The answer: the line is gone and the server's settle is shown (a Rations row only when something moved). |
 
-Not in these shots: the station panel, the plot panel, build mode's footer, the Name screen and the talk box. The
-line is built there on the same code (`setWaiting` on each, `docs/design/holding.md` §5) and has not been played in
-a browser; in build mode's footer and the talk box it may wrap.
+## The other places (#551) and the build-mode tap (#552)
+
+Shots `10-` to `26-` were added in session 2026-12-25-0207 by the same script, extended: one new account with an Ash
+Kindled, the island **not** named at the start, three wild slivers and two Rations in the pack, slivers, 1000 twisted
+logs, 40 pale grain and 5000 black stone in the store (the stone gives the store 12 rows, three pages). Shots `01-` to
+`09-` above are the earlier session's and were not replaced; the script still plays and checks them on every run. It
+now waits out the real timeout three times and runs for about six minutes.
+
+For each place the script fails if anything is said 3.8 s after the request left the page, if the line is not there
+about 5 s after it, or if it is still there once the answer (held back 7 s) has landed. The times below are the
+script's own, in ms after the request left. **The line took one row in every place** (92 x 8 UI px, ink
+`Palette.uiInkMuted`): it does not wrap in the talk box (308 px inside) or in build mode's list (144 px inside).
+
+| Shot | What it shows | Line at | Gone at |
+|---|---|---|---|
+| `10-name-screen-waiting` | The Name screen, CONFIRM pressed 5 s ago: the line in the error line's place under the field, left-aligned. The answer flares the Name. | 5020 | 7065 |
+| `11-talk-box-tile-waiting` | The talk box on the last of Kesh's lines after the Name, his tile's toss with the server: the line in the note's place under his line. A confirm meanwhile leaves his line up. | 5055 | 7095 |
+| `12-plot-panel-waiting` | The plot panel, a first sentence (the Ground word) confirmed: the refusal's row is there, right-aligned, the panel one row taller. The answer closes the panel and plays the seal. | 5060 | 7067 |
+| `13-talk-box-seeds-waiting` | The talk box after the seal, Kesh's seeds with the server: the note's place again. | 5004 | 7084 |
+| `14-station-panel-sow-waiting` | The new field's panel, SOW: the line in the result's row, the panel one row taller. | 5020 | 7073 |
+| `15-station-panel-work-waiting` | The sown field's panel, WORK HERE: the same row. | 5035 | 7089 |
+| `16-station-panel-take-all-waiting` | The same panel while working, TAKE ALL: the same row; it goes with the line. | 5031 | 7072 |
+| `17-inventory-store-pages-counter-hidden` | The move of `06-`, into a store with pages: the page counter ("1-4 of 12" with its glyphs) is hidden while the line has the store's header, and is back in the frame of the answer. | 4973 | with the answer |
+| `18-inventory-pack-header-slot-waiting` | Q on a Ration (a slot): the line in the pack pane's header. **It lies over the pane's title**: the title ends at x 68, the line starts at x 53, 15 UI px of "PACK 2/20" under it. The store keeps its page counter. (The card over the store is the focused Ration's tooltip.) | 5043 | with the answer |
+| `19-build-footer-build-waiting` | Build mode with the mouse, a clay channel confirmed on the field's east column: the footer row is there with the line, left-aligned, the list one row taller. | 5032 | 7085 |
+| `20-build-footer-move-waiting` | The standing channel selected, MOVE, confirmed on the west side: the line under the selected piece's name and its two buttons. | 5025 | 7067 |
+| `21-build-footer-take-down-waiting` | The moved channel selected, TAKE DOWN: the same. **The list is at its tallest here and covers the top 7 UI px of the HUD's pack button** (the list ends at y 298, the button starts at y 291). | 5037 | 7079 |
+| `22-touch-build-out-waiting` | #552, touch. Seed jars tapped onto a tile and tapped again there: the build is out, its answer held back 10.8 s, and the waiting line has the footer. | 5036 | |
+| `23-touch-tap-again-keeps-the-row` | A tap on another tile while that build is out: the ghost goes there and the footer says "Tap again to build" (`uiError`, blinking in), though the request is over 5 s out. Nothing is sent. | | |
+| `24-touch-waiting-line-back` | 2.4 s after that tap (the line's life is 2.3 s; the script's clock starts before the tap is delivered): the waiting line is back. A second tap on that tile sends nothing. The answer takes the row and the jars stand where the second tap of `22-` confirmed them. | back 2372 after the tap | 10864 |
+| `25-results-second-send-still-waiting` | A second run whose end never leaves the page. The line showed 4998 ms after the first send; the first send was given up and the second left at 24983 ms; here, 26.5 s in, the line still stands and nothing else is under the panel. | 4998 | |
+| `26-results-not-counted` | 50014 ms after the first send the second was given up: "Not counted: Can't reach the server. Try again in a moment." (`healthLoss`) took the place in the same look, one row. No third send follows. | | 50014 |
+
+For ART, two things these shots show that nobody has ruled on (nothing was changed for them):
+
+- `18-`: the pack pane's header cannot hold its title and the line side by side (the pane is five cells wide). A
+  refusal there overlaps the same way and wider ("Can't reach the server…" after a slot or a move into the pack).
+- `21-`: build mode's list with a standing piece selected and any line in its footer reaches the pack button.
+
+`19-` also shows TURN beside the ghost with the mouse as the device: that is #549's ruling, not built yet (#554).
