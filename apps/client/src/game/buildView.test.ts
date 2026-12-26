@@ -30,6 +30,9 @@ import {
   ghostAt,
   ghostFit,
   ghostFollowTile,
+  ghostKeyHolds,
+  ghostKeyStep,
+  moveGhostStart,
   ghostPointerOnHud,
   ghostRect,
   inStore,
@@ -277,8 +280,106 @@ describe('the ghost', () => {
       expect(ghostFollowTile({ ...base, onHud: true, last: null })).toEqual({ tile: start, followed: false });
       // Touch, TURN before the first ground tap: the finger is on TURN, the ghost turns where it stands.
       expect(ghostFollowTile({ ...base, onHud: true, last: null, pointerTile: { col: 9, row: 7 } }).tile).toEqual(start);
-      // MOVE: the scene gives the standing piece's tile as the last one.
-      expect(ghostFollowTile({ ...base, onHud: true, last: { col: channel.col, row: channel.row } }).tile).toEqual({ col: channel.col, row: channel.row });
+      // MOVE: the scene gives the tile the standing piece is centred on as the last one (`moveGhostStart`, #566).
+      expect(ghostFollowTile({ ...base, onHud: true, last: moveGhostStart(channel) }).tile).toEqual(moveGhostStart(channel));
+    });
+
+    it("MOVE's ghost starts on the piece: its start tile is the one the footprint is centred on, not the piece's top-left (#566)", () => {
+      const moving = (p: StandingPiece): Ghost => ({ ...p, moving: true });
+      const floor: StandingPiece = { pieceId: 'threshing-floor', col: 9, row: 8, rotation: 0 };
+      const turned: StandingPiece = { ...channel, rotation: 90 };
+      // The bug as it was: the ghost centred on the top-left tile stood a tile above a 1 x 4, and up and left of a 3 x 3.
+      expect(ghostAt(moving(channel), { col: channel.col, row: channel.row })).toMatchObject({ col: 7, row: 6 });
+      expect(ghostAt(moving(floor), { col: floor.col, row: floor.row })).toMatchObject({ col: 8, row: 7 });
+      // The start tile puts the ghost exactly where the piece stands, whatever the footprint and the turn.
+      expect(moveGhostStart(channel)).toEqual({ col: 7, row: 8 });
+      expect(moveGhostStart(floor)).toEqual({ col: 10, row: 9 });
+      expect(moveGhostStart(jars)).toEqual({ col: 11, row: 12 });
+      for (const piece of [channel, jars, floor, turned, { ...jars, rotation: 270 as const }, { ...floor, rotation: 180 as const }]) {
+        const at = ghostAt(moving(piece), moveGhostStart(piece));
+        expect({ col: at.col, row: at.row, rotation: at.rotation }, piece.pieceId).toEqual({ col: piece.col, row: piece.row, rotation: piece.rotation });
+        // The pad's cursor and the pointer on the list both start there.
+        expect(ghostFollowTile({ ...base, pad: true, cursor: moveGhostStart(piece) }).tile).toEqual(moveGhostStart(piece));
+        expect(ghostFollowTile({ ...base, onHud: true, last: moveGhostStart(piece) }).tile).toEqual(moveGhostStart(piece));
+      }
+      // A piece this build does not know starts on its own tile.
+      expect(moveGhostStart({ pieceId: 'no-such-piece', col: 3, row: 4, rotation: 0 })).toEqual({ col: 3, row: 4 });
+    });
+
+    describe('aiming the ghost with keys (GAME DESIGN, Controls, #565; built in #566)', () => {
+      it('W A S D and the arrows each step one tile; a held key repeating, and every other key, step nothing', () => {
+        expect(ghostKeyStep('W')).toEqual({ dc: 0, dr: -1 });
+        expect(ghostKeyStep('UP')).toEqual({ dc: 0, dr: -1 });
+        expect(ghostKeyStep('S')).toEqual({ dc: 0, dr: 1 });
+        expect(ghostKeyStep('DOWN')).toEqual({ dc: 0, dr: 1 });
+        expect(ghostKeyStep('A')).toEqual({ dc: -1, dr: 0 });
+        expect(ghostKeyStep('LEFT')).toEqual({ dc: -1, dr: 0 });
+        expect(ghostKeyStep('D')).toEqual({ dc: 1, dr: 0 });
+        expect(ghostKeyStep('RIGHT')).toEqual({ dc: 1, dr: 0 });
+        for (const key of ['W', 'A', 'S', 'D', 'UP', 'DOWN', 'LEFT', 'RIGHT']) expect(ghostKeyStep(key, true), key).toBeNull();
+        for (const key of ['TAB', 'ENTER', 'R', 'ESC', 'E', 'Q', 'SPACE']) expect(ghostKeyStep(key), key).toBeNull();
+      });
+
+      it('a step starts from the tile the ghost is on and ends inside the plot: every tile can be reached, an edge holds, a ghost left outside comes in', () => {
+        const step = (from: { col: number; row: number }, key: string) => {
+          const d = ghostKeyStep(key);
+          if (!d) throw new Error(key);
+          return stepCursor(from, d.dc, d.dr, plot1);
+        };
+        expect(step({ col: 9, row: 9 }, 'D')).toEqual({ col: 10, row: 9 });
+        expect(step({ col: 9, row: 9 }, 'UP')).toEqual({ col: 9, row: 8 });
+        // The clamp: at each edge of the plot's square a further press stays.
+        const { rect } = plot1;
+        const right = rect.col + rect.cols - 1;
+        const bottom = rect.row + rect.rows - 1;
+        expect(step({ col: right, row: 9 }, 'RIGHT')).toEqual({ col: right, row: 9 });
+        expect(step({ col: rect.col, row: 9 }, 'A')).toEqual({ col: rect.col, row: 9 });
+        expect(step({ col: 9, row: rect.row }, 'W')).toEqual({ col: 9, row: rect.row });
+        expect(step({ col: 9, row: bottom }, 'DOWN')).toEqual({ col: 9, row: bottom });
+        // Corner to corner: every tile of the plot is some number of presses away.
+        let at = { col: rect.col, row: rect.row };
+        const seen = new Set<string>();
+        for (let r = 0; r < rect.rows; r++) {
+          for (let c = 0; c < rect.cols; c++) {
+            seen.add(`${at.col},${at.row}`);
+            at = step(at, r % 2 === 0 ? 'D' : 'A');
+          }
+          at = step(at, 'S');
+        }
+        expect(seen.size).toBe(rect.cols * rect.rows);
+        // The mouse had left the ghost outside the plot: the first press brings it in.
+        expect(step({ col: 30, row: 2 }, 'LEFT')).toEqual({ col: right, row: rect.row });
+        expect(step({ col: 0, row: 30 }, 'UP')).toEqual({ col: rect.col, row: bottom });
+      });
+
+      it("the key's tile holds over the pointer, on the world or on the HUD, and over an earlier first tap; the pad's cursor still comes first", () => {
+        const keyTile = { col: 8, row: 12 };
+        expect(ghostFollowTile({ ...base, keyTile })).toEqual({ tile: keyTile, followed: false });
+        expect(ghostFollowTile({ ...base, keyTile, onHud: true, last: { col: 10, row: 10 } }).tile).toEqual(keyTile);
+        expect(ghostFollowTile({ ...base, keyTile, tapTile: { col: 12, row: 7 } }).tile).toEqual(keyTile);
+        expect(ghostFollowTile({ ...base, keyTile, pad: true }).tile).toEqual(base.cursor);
+        // No key's tile: as before.
+        expect(ghostFollowTile({ ...base, keyTile: null })).toEqual({ tile: base.pointerTile, followed: true });
+      });
+
+      it('the handover to the mouse: the hold ends when the mouse moves or a button is pressed, and the ghost is on the pointer before the click is handled', () => {
+        const at = { x: 400, y: 300 };
+        // The pointer rests where it was at the step, frame after frame: the key's tile holds.
+        expect(ghostKeyHolds({ at, pointer: { x: 400, y: 300 }, pressed: false })).toBe(true);
+        // It moves, by a pixel on either axis: the pointer's again.
+        expect(ghostKeyHolds({ at, pointer: { x: 401, y: 300 }, pressed: false })).toBe(false);
+        expect(ghostKeyHolds({ at, pointer: { x: 400, y: 299 }, pressed: false })).toBe(false);
+        // A press without a move: the pointer's again, at the press.
+        expect(ghostKeyHolds({ at, pointer: { x: 400, y: 300 }, pressed: true })).toBe(false);
+        // What the scene does with it: the hold released, the ghost follows the pointer's tile, so the click builds under the pointer.
+        const keyTile = { col: 8, row: 12 };
+        const held = (pointer: { x: number; y: number }, pressed: boolean) => (ghostKeyHolds({ at, pointer, pressed }) ? keyTile : null);
+        expect(ghostFollowTile({ ...base, keyTile: held(at, false) }).tile).toEqual(keyTile);
+        expect(ghostFollowTile({ ...base, keyTile: held(at, true) })).toEqual({ tile: base.pointerTile, followed: true });
+        expect(ghostFollowTile({ ...base, keyTile: held({ x: 380, y: 300 }, false) })).toEqual({ tile: base.pointerTile, followed: true });
+        // Released with the pointer on the list (a click on its header): the ghost stays on the key's tile, kept as the last one.
+        expect(ghostFollowTile({ ...base, keyTile: held(at, true), onHud: true, last: keyTile }).tile).toEqual(keyTile);
+      });
     });
 
     it('a pointer whose press went down on the HUD stays on the HUD though the element has since left it', () => {

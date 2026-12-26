@@ -305,17 +305,21 @@ export function cursorStart(plot: LayoutPlot): TilePoint {
 
 /**
  * The tile the ghost stands on this frame (#538; ART, readability.md §3 "Build mode's ghost under the HUD", #536).
- * The pad's ghost is on the pad's `cursor` and a tapped one on its `tapTile`, as before. Otherwise it follows the
+ * The pad's ghost is on the pad's `cursor`. A ghost stepped by a key stands on its `keyTile` wherever the pointer
+ * rests, until the mouse moves or a button is pressed (the scene then clears it; GAME DESIGN, Controls, "Aiming the
+ * ghost with keys", #565, #566). A tapped one is on its `tapTile`, as before. Otherwise it follows the
  * pointer (the mouse, or a finger before its first tap on the ground) over the world: `pointerTile` is the tile
  * under it. While the pointer is `onHud` (inside a drawn HUD element, the side list or TURN) the ghost does not
- * follow it there: it stays on `last`, the last tile the pointer gave this ghost on the world, so a confirm from a
- * key never builds on ground the player cannot see. A ghost that has had no such tile (`last` null: a row just
+ * follow it there: it stays on `last`, the last tile the pointer or a key gave this ghost on the world, so a confirm
+ * from a key never builds on ground the player cannot see. A ghost that has had no such tile (`last` null: a row just
  * picked from the list) stands on `start`, the plot's `cursorStart`; MOVE's ghost starts with `last` where the piece
- * stands. `followed` says the tile came from the pointer on the world: the scene keeps it as the next `last`.
+ * stands (`moveGhostStart`). `followed` says the tile came from the pointer on the world: the scene keeps it as the
+ * next `last`.
  */
 export function ghostFollowTile(c: {
   pad: boolean;
   cursor: TilePoint;
+  keyTile?: TilePoint | null;
   tapTile: TilePoint | null;
   pointerTile: TilePoint;
   onHud: boolean;
@@ -323,9 +327,56 @@ export function ghostFollowTile(c: {
   start: TilePoint;
 }): { tile: TilePoint; followed: boolean } {
   if (c.pad) return { tile: c.cursor, followed: false };
+  if (c.keyTile) return { tile: c.keyTile, followed: false };
   if (c.tapTile) return { tile: c.tapTile, followed: false };
   if (c.onHud) return { tile: c.last ?? c.start, followed: false };
   return { tile: c.pointerTile, followed: true };
+}
+
+/**
+ * The step a key gives the ghost, one tile a press, null for any other key (GAME DESIGN, Controls, "Aiming the ghost
+ * with keys", #565): W A S D and the arrows, move's fixed keys (docs/design/controls.md §1: move is not an action
+ * and is not rebound), by Phaser's key names. A held key's repeats give nothing (`repeat`: the event's own flag).
+ */
+export function ghostKeyStep(key: string, repeat = false): { dc: number; dr: number } | null {
+  if (repeat) return null;
+  switch (key) {
+    case 'W':
+    case 'UP':
+      return { dc: 0, dr: -1 };
+    case 'S':
+    case 'DOWN':
+      return { dc: 0, dr: 1 };
+    case 'A':
+    case 'LEFT':
+      return { dc: -1, dr: 0 };
+    case 'D':
+    case 'RIGHT':
+      return { dc: 1, dr: 0 };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Whether the tile a key step gave the ghost still holds over the pointer (`ghostFollowTile`'s `keyTile`; "the last
+ * one used aims", #565): until the mouse moves off the place it was at when the key stepped (`at`, `pointer`: canvas
+ * px), or a mouse button or a finger is pressed (`pressed`; the scene asks at the press, before the click is
+ * handled, so a click never builds away from the pointer). A pointer that has not moved keeps the key's tile.
+ */
+export function ghostKeyHolds(c: { at: { x: number; y: number }; pointer: { x: number; y: number }; pressed: boolean }): boolean {
+  return !c.pressed && c.pointer.x === c.at.x && c.pointer.y === c.at.y;
+}
+
+/**
+ * The tile MOVE's ghost starts on: the one its footprint is centred on where the piece stands, so `ghostAt` puts the
+ * ghost exactly on the piece (the inverse of `ghostAt`; #566: the piece's top-left tile started a 1 x 4 one tile off
+ * and a 3 x 3 one up and one left). A piece this build does not know starts on its own tile.
+ */
+export function moveGhostStart(standing: Pick<Ghost, 'pieceId' | 'col' | 'row' | 'rotation'>): TilePoint {
+  const rect = ghostRect(standing);
+  if (!rect) return { col: standing.col, row: standing.row };
+  return { col: rect.col + Math.floor((rect.cols - 1) / 2), row: rect.row + Math.floor((rect.rows - 1) / 2) };
 }
 
 /**
@@ -536,7 +587,7 @@ export function buildFocusAway(c: { away: boolean; hadGhost: boolean; ghost: boo
   return (c.hadGhost && !c.ghost) || c.away;
 }
 
-/** The cursor stepped by the D-pad or the stick, kept inside the plot's square. */
+/** The cursor stepped by the D-pad, the stick or a key (`ghostKeyStep`), kept inside the plot's square: a tile outside it comes in. */
 export function stepCursor(cursor: TilePoint, dc: number, dr: number, plot: LayoutPlot): TilePoint {
   const { rect } = plot;
   return {
