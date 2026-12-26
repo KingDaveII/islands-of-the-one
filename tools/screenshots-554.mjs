@@ -656,7 +656,15 @@ const ghostUi = await page.evaluate(() => window.__iot.holdingScene().build.ghos
 const t = (await turnRect()).split(',').map(Number);
 console.log(`  the footprint is x ${Math.round(ghostUi.left)}..${Math.round(ghostUi.right)}, the list starts at x ${list.x}, TURN is x ${t[0]}..${t[0] + t[2]}`);
 expectEq("TURN's right edge keeps 4 px from the list", t[0] + t[2] <= list.x - 4, true);
-expectEq('TURN stands left of the ghost: 3 px off it, or 4 px off the list where that is farther left', t[0] + t[2], Math.round(Math.min(ghostUi.left - 3, list.x - 4)));
+// Since #564 TURN keeps off the gear too: where the place left of the ghost would be on the gear or within 4 px of it
+// in TURN's row, its right edge is 4 px left of the gear (shot `10-` is from before that: x 263 to 301, under the gear).
+const gearBox = await page.evaluate(() => {
+  const g = window.__iot.holdingScene().touch.drawnRect('gear');
+  return g ? { x: g.x, y: g.y, w: g.w, h: g.h } : null;
+});
+const leftEdge = Math.round(Math.min(ghostUi.left - 3, list.x - 4));
+const meetsGear = gearBox !== null && t[1] < gearBox.y + gearBox.h && gearBox.y < t[1] + t[3] && leftEdge - t[2] < gearBox.x + gearBox.w + 4 && leftEdge > gearBox.x - 4;
+expectEq('TURN stands left of the ghost: 3 px off it, or 4 px off the list where that is farther left, or 4 px off the gear where that place meets it', t[0] + t[2], meetsGear ? gearBox.x - 4 : leftEdge);
 await shot('10-touch-ghost-on-the-east-column-turn-left-of-it');
 const eastTurn = await turnRect();
 const eastSpot = await turnAt();
