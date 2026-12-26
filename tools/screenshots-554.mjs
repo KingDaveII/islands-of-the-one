@@ -13,6 +13,9 @@
  *    and a click there sends nothing. A right click on a row, MOVE, TAKE DOWN, the chip, the pack button and the gear
  *    cancels one step each time and nothing is picked, moved, taken down, stopped or opened; a left click on the gear
  *    is one step too. Outside build mode a right click on the pack button still opens the inventory.
+ * 2b. Build mode with the pad (#561; shots 15 and 16). The D-pad and Cross pick a piece; no TURN; the turn hint is
+ *    L1 then R1 in the pad's family, then "turn", placed as the keys' is; R1 turns clockwise and L1 back; an Xbox
+ *    pad's glyphs come when the pad does; Circle cancels a step at a time.
  * 3. Touch, 480 x 270. TURN is up and the hint is away. Two taps on TURN's spot turn the ghost 180 degrees: TURN and
  *    the ghost have not moved. With the ghost on the east column, under the side list, TURN stands left of it and
  *    4 px clear of the list, and holds there through two more turns and the footer line's going.
@@ -21,9 +24,9 @@
  *    5 s and after them (the waiting line stays through the tap); a second tap there is dropped.
  *
  * Every state is checked through the scene's snapshot (`window.__iot.holding()`); it fails on the first that is not
- * as described (`SOFT=1` goes on past a failed check). Shots are whole-page. The pad is not played: a headless
- * browser has none and the client gives a script no way to set the device (the hint's glyphs for it are
- * `turnHintGlyphs`, tested in `game/buildView.test.ts`).
+ * as described (`SOFT=1` goes on past a failed check). Shots are whole-page. A headless browser has no pad: the
+ * script puts a fake standard-mapping one on `navigator.getGamepads` in the page, which is the one place the client
+ * reads a pad from (`connectedPad()`), and presses its buttons.
  *
  * Needs the dev stack running on Postgres (`pnpm dev` with DATABASE_URL set: the grants go through the `inv:grant`
  * CLI).
@@ -513,6 +516,110 @@ if (invOpen) {
   await page.keyboard.press('Escape');
   await sleep(400);
 }
+await until((x) => x.response !== null && !x.walking, 'the holding again');
+
+// 2b. The pad (#561). A headless browser has none: a fake standard-mapping pad on navigator.getGamepads, which is
+// all the client reads a pad through (`connectedPad()`), as tools/screenshots-task6.mjs and -522.mjs do.
+console.log('build mode, the pad, 1280 x 720:');
+const PAD_IDS = {
+  ps: 'DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)',
+  xb: 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b12)',
+};
+const PAD = { cross: 0, circle: 1, l1: 4, r1: 5, down: 13 };
+const realPads = await page.evaluate(() => navigator.getGamepads().filter((g) => g !== null).length);
+expectEq('the browser has no pad of its own', realPads, 0);
+const addPad = (id) =>
+  page.evaluate((id) => {
+    const pad = {
+      id,
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })),
+      timestamp: 0,
+    };
+    window.__pad554 = pad;
+    window.__getGamepads554 = navigator.getGamepads;
+    navigator.getGamepads = () => [window.__pad554];
+  }, id);
+const removePad = () =>
+  page.evaluate(() => {
+    navigator.getGamepads = window.__getGamepads554;
+  });
+/** One press of a pad button: down for two frames, up for two. */
+const padPress = async (button) => {
+  await page.evaluate((b) => {
+    window.__pad554.buttons[b] = { pressed: true, touched: true, value: 1 };
+  }, button);
+  await frames(2);
+  await page.evaluate((b) => {
+    window.__pad554.buttons[b] = { pressed: false, touched: false, value: 0 };
+  }, button);
+  await frames(2);
+};
+const device = () => page.evaluate(() => window.__iot.device());
+const hintNow = () =>
+  page.evaluate(() => window.__iot.holdingScene().build.turnHint.container.list.filter((o) => o.visible).map((o) => (o.type === 'Image' ? o.frame.name : o.text)));
+await openBuild();
+await addPad(PAD_IDS.ps);
+await frames(3);
+expectEq('a pad that is only plugged in changes nothing: the mouse and the keys are still the device', await device(), 'keyboard');
+// Down to the Seed jars' row (the channel stands: its row would be selected, not picked), then Cross.
+h = await holding();
+const jarsRow = h.build.rows.findIndex((r) => r.pieceId === 'seed-jars');
+for (let i = 0; i < h.build.rows.length && (await holding()).build.focus.row !== jarsRow; i++) await padPress(PAD.down);
+h = await holding();
+expectEq('the D-pad makes the pad the device', await device(), 'gamepad');
+expectEq("the D-pad moved the focus to the Seed jars' row", h.build.focus.row, jarsRow);
+expectEq('the pad, no ghost: no TURN and no hint', `${h.build.turn},${h.build.turnHint}`, 'false,null');
+const padBare = h.build.height;
+await padPress(PAD.cross);
+await until((x) => x.ghost?.pieceId === 'seed-jars', "the jars' ghost, by Cross on its row");
+await frames(3);
+h = await holding();
+expectEq('the pad: no TURN beside the ghost', h.build.turn, false);
+expectEq('the turn hint is up', h.build.turnHint !== null, true);
+list = (await hud()).list.rect;
+expectEq("the pad's hint: its right edge is the list's inner right edge", h.build.turnHint.x + h.build.turnHint.w, list.x + LIST_W - LIST_PAD);
+expectEq("the pad's hint: its top is 2 px above the count's", h.build.turnHint.y, h.build.countAt.y - 2);
+expectEq("the list is no taller for the pad's hint", h.build.height, padBare);
+const psHint = await hintNow();
+console.log(`  the hint's items, DualSense: ${psHint.join(' ')}`);
+expectEq('the hint is two glyphs (L1, then R1), then "turn"', `${psHint.length},${psHint.at(-1)}`, '3,turn');
+expectEq('L1 stands before R1, in the DualSense family', /l1/i.test(psHint[0]) && /r1/i.test(psHint[1]) && psHint.slice(0, 2).every((n) => /ps/i.test(n)), true);
+const padAt = `${h.ghost.col},${h.ghost.row}`;
+await padPress(PAD.r1);
+h = await holding();
+expectEq('R1 turns the ghost clockwise', h.ghost?.rotation, 90);
+await padPress(PAD.l1);
+h = await holding();
+expectEq('L1 turns it back', h.ghost?.rotation, 0);
+await padPress(PAD.r1);
+h = await holding();
+expectEq('the ghost has not moved, and the hint is still up', `${h.ghost.col},${h.ghost.row},${h.ghost.rotation},${h.build.turnHint !== null}`, `${padAt},90,true`);
+await shot('15-pad-turn-hint-l1-r1-dualsense');
+// Another pad's family comes in the frame the pad does.
+await page.evaluate((id) => {
+  window.__pad554.id = id;
+}, PAD_IDS.xb);
+await frames(3);
+const xbHint = await hintNow();
+console.log(`  the hint's items, Xbox: ${xbHint.join(' ')}`);
+expectEq('an Xbox pad: the same two buttons in its own family, then "turn"', xbHint.length === 3 && xbHint.at(-1) === 'turn' && xbHint.slice(0, 2).every((n) => /xb/i.test(n)) && xbHint[0] !== psHint[0] && xbHint[1] !== psHint[1], true);
+h = await holding();
+expectEq("the Xbox hint: its right edge is the list's inner right edge", h.build.turnHint.x + h.build.turnHint.w, list.x + LIST_W - LIST_PAD);
+await shot('16-pad-turn-hint-xbox');
+before = sent;
+await padPress(PAD.circle);
+h = await holding();
+expectEq('Circle drops the ghost, build mode stays, the hint goes', `${h.ghost},${h.build !== null},${h.build?.turnHint}`, 'null,true,null');
+await padPress(PAD.circle);
+await until((x) => x.build === null, 'a second Circle leaves build mode');
+expectEq('the pad sent nothing', sent - before, 0);
+await removePad();
+await frames(3);
+expectEq('the pad gone: the keys are the device again', await device(), 'keyboard');
 await until((x) => x.response !== null && !x.walking, 'the holding again');
 
 // 3. Touch.
