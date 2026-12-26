@@ -588,3 +588,38 @@ Kindled standing beside it on the floor (the ink would be under 2:1 on the floor
 "Left-stick aim" line with the picker on, 409 px wide with its left edge at x 69, which lay over the blade tip; the
 Kindled now stands at x 51 and `startHints.test.ts` pins the 4 px, so the rule is held by a test, not by a look.) A refusal line ("No such encounter.") takes the
 weapon note's muted ink and its place.
+
+## 6. Controls screen
+
+### TURN PIECE, the row for `rotate` (ART on #557, #558, 2026-12-26; built by #559)
+
+GAME DESIGN's ruling is in [`game-design.md`](../design-book/game-design.md) → Controls, "Turning a piece on the
+controls screen". All numbers are UI px on the 480×270 grid.
+
+**The TUNING row makes way, so TURN PIECE is added and the screen still has fourteen rows.** It keeps two
+groups of seven at the 26 px pitch from y 64: nothing shrinks, and the divider (y 246) and footer (y 254) do not move.
+An eighth row would not fit: at this pitch it stands at y 246 to 270, over both, and a pitch small enough to clear the
+divider (under 23) is less than the 24 px glyph. F2 still opens the tuning panel; its binding stays in `controls.json`.
+
+The right group (x 250), top to bottom: ITEM 2, INTERACT, **TURN PIECE**, CHART PEEK, JOURNAL, INVENTORY, MENU. It
+stands under INTERACT, with the other thing done on the holding, and MENU stays last. The left group is unchanged.
+
+| TURN PIECE, row y 116 | at | what |
+| --- | --- | --- |
+| name | (250, 118) | `TURN PIECE`, Silkscreen, UI ink (53 wide) |
+| note | (250, 129) | `build mode`, Tiny5, muted ink (36 wide) |
+| KEYS | (338, 116) | the `rotate` binding's glyph (R), from the data like every key |
+| PAD | (374, 116) | the L1 cell, then the R1 cell at x 402 |
+| TOUCH | (432, 124) | the word `TURN`, Silkscreen, UI ink (24 wide): the sheet has no glyph for it |
+
+- **The pad cell** is two glyphs at 2×, L1 then R1 (as they sit on the pad: back on the left, clockwise on the
+  right), left-aligned in the PAD column with the glyph row's usual 4 px gap and nothing between them: no slash, no
+  dot, no word. It is the same two-glyph cell the Faces preset already draws for heavy, the Haul and the dodge. It
+  comes from build mode's fixed buttons (`MENU_BUTTONS.tabPrev` / `tabNext`), not from the preset (`rotate` is empty
+  in all three), so it reads the same on every preset; an Xbox pad shows LB and RB. It is drawn in the UI ink like
+  the rest: the screen rebinds nothing today, so there is nothing to mark as fixed.
+- **The Touch column moves 4 px right in both groups** (offset 178 → 182 from the group's x, its header with it). A
+  two-glyph pad cell ends at offset 176, so at 178 the word stood 2 px from R1 and read as part of it; 6 px is wider
+  than the 4 px inside the cell. The widest touch entry, `SLOT 2` (32 wide) on ITEM 2, then ends at x 464, 4 px past
+  the divider's end (460) and 16 px inside the screen.
+- **Clearances:** the last row (MENU) ends at y 244, 2 px above the divider; TURN PIECE's cells span x 338 to 456.
