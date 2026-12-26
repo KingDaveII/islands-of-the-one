@@ -363,9 +363,10 @@ stays after the answer. The line is one row in every one of them (92 UI px wide;
 list, has 144): it does not wrap. It also plays the #557 case with touch (a build held back 8.5 s, a tap on another
 tile past 5 s: the ghost moves, the waiting line stays in the footer until the answer, and the piece is built where
 the second tap confirmed it; `tools/screenshots-554.mjs` plays the same before the 5 s and the line going with the
-send; the shots `23-` and `24-` in `docs/screenshots/544/` are #552's, of the rule before). Two things the shots show that are ART's to rule, not
-changed here: with a standing piece selected and a line in the footer, build mode's list is tall enough to cover
-the top 7 UI px of the HUD's pack button (shot `21-`; the same under a refusal); the inventory's pack header is in
+send; the shots `23-` and `24-` in `docs/screenshots/544/` are #552's, of the rule before). Two things those shots
+show were ART's to rule (#560) and are built since (#564): with a standing piece selected and a line in the footer,
+build mode's list covered the top 7 UI px of the HUD's pack button (shot `21-`, 245 UI px; the same under a
+refusal), and now ends above it (§6, "Build mode's side list"; §11); the inventory's pack header is in
 [accounts.md](accounts.md).
 
 `requestTimeoutMs` is over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s), so a server that is up but
@@ -519,8 +520,16 @@ Writ panel it stays under FEED, so only the foot (SLEEP and its hint) moves down
 only ever answers FEED or FILL; SLEEP closes the panel). The Writ panel's row is one text row, 11 UI px, where the
 other panels' is 15 (#321): at its tallest the panel is 258 px, and 258 + 11 and its 1 px drop shadow are the 270 px
 of the smallest frame (`writPanelRestHeight` and `WRIT_RESULT_ROW` in `game/writView.ts`, tested). Build mode's side list hangs from the frame's top: the
-divider under its rows opens the part with the selected piece's buttons and the refusal's line, there only while one
-of them is (`buildListHeight` in `game/buildView.ts`, tested). The Name screen keeps its error line's row: that line
+divider under its rows opens the part with the selected piece's buttons and the footer's line, there only while one
+of them is (`buildListHeight` in `game/buildView.ts`, tested). **It stays clear of the pack button** (ART,
+[readability.md](readability.md) §3, #560; built in #564): the divider is 4 px under the last row (the row's 6 px
+gap is dropped); with a standing piece selected the footer's line (a refusal, the waiting line, "Tap again to
+build") stands in the piece name's row, above MOVE and TAKE DOWN, the name away for the line's whole life and back
+in the frame it goes, so a one-row line neither grows the list nor moves a button; and the height counts the line's
+wrapped rows, 11 UI px each at the list's 144 px inner width (`buildFooterRows`: "Can't reach the server…", the
+plot-limit refusal and the placement refusals are two rows), a second row pushing the buttons down 11. The field's
+tallest list is 222 UI px with a one-row line and 233 with two, 16 and 5 px above the pack button in the 270-high
+frame (`tools/screenshots-564.mjs`, `docs/screenshots/564/04-` to `07-` and `11-`). The Name screen keeps its error line's row: that line
 sits above CONFIRM and stays until the next try, so growing it would move the button just pressed. The toast strip's rectangle is the fifth of `hudRects` (bottom left, sized for two lines at the widest
 M2 toast; above the chip's band where the frame is too narrow for both, `toastStripBottom`), counted in
 `panelsBehind` like the others; `render/keshFraming.test.ts` checks it meets neither the chip nor the pack
@@ -1100,7 +1109,13 @@ scene, kept on the world so it follows the camera), not to the turned one, so a 
 again. **TURN never stands on the side list** (ART, #556): right of the footprint by 3 UI px at its top, or, where
 its right edge would come within 4 UI px of the list's left edge, left of it (its right edge 3 px left of the
 footprint, or 4 px left of the list where that is farther left); the side is chosen with the anchor and held
-through a turn and a footer change (`turnSide`, `turnX`, tested; `turnRect()` is the drawn place). **Confirm** (LMB, Enter, Cross;
+through a turn and a footer change (`turnSide`, `turnX`, tested; `turnRect()` is the drawn place). **Nor on the
+gear** (ART, #560; built in #564): where the touch gear's drawn rectangle (`TouchControls.drawnRect('gear')`, its
+shadow row included) meets TURN's row (`gearInTurnRow`), the place right of the ghost also fails if TURN would be
+on the gear or within 4 UI px of it, and where the place left of the ghost meets it the same way TURN's right edge
+goes 4 UI px left of the gear. The side is chosen again only when the anchor, the list's left edge or the gear in
+the row changes, never on a turn (`tools/screenshots-564.mjs` puts the ghost on every tile of the field at
+480 x 270: TURN meets neither; `docs/screenshots/564/08-` to `10-`). **Confirm** (LMB, Enter, Cross;
 a second tap on the same tile) sends the route; **cancel** (RMB wherever it lands, Esc, Circle, the gear) drops the ghost, a second cancel leaves
 build mode. When the answer lands, **the building moment** plays on the new piece, whole frames timed by
 `tuning.json` `plots.buildMs` (400): a few dust pixels round its base for the first quarter, then the piece's art
@@ -1116,7 +1131,8 @@ are pillars in the roam
 (`setSolidPlots(plotIds, pieceTiles)`). In build mode a standing piece selected (a click on it; the cursor on it
 and Cross) offers **MOVE** (it becomes the ghost; confirming sends `move`) and **TAKE DOWN** (sends `take-down`;
 one float per item rises over the signpost with its count and items.json's `plural`, lowercase, "+300 twisted logs"
-then "+150 black stone", "+1 twisted log" at one, never a bare total (LORE §16.8; `BUILD_TEXT.REFUND`, `itemCount`). A refusal is one line in the list's footer,
+then "+150 black stone", "+1 twisted log" at one, never a bare total (LORE §16.8; `BUILD_TEXT.REFUND`, `itemCount`). A refusal is one line in the list's footer
+(under the rows; in the selected piece's name row while one is selected, §6),
 with the inventory's blink-and-hold timing (not a toast: §7, §13). The field's panel shows the real level and
 the real cycle ("By itself: 1 pale grain every 12 min"); the plot sentence panel lists the pieces by name (§11).
 On touch (M2 Task 10) the gear is cancel, and a tap on the world is build mode's own (it places the ghost or selects a
