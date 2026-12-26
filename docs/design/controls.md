@@ -102,6 +102,19 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   cells (`ps_*`); a pad whose id contains "Xbox" or "xinput" switches to the Xbox family (`xb_*`;
   the D-pad and stick cells serve both). A binding the sheet has no cell for (Select, F3) falls back
   to its text label. The mapping is `apps/client/src/render/glyphCells.ts`.
+- **The controls screen's table** (ART's layout, [`readability.md`](readability.md) §6; `render/controlsScreen.ts`,
+  drawn by `ControlsScene`): fourteen rows in two groups of seven, each with the action's keys (the `keyboard`
+  block), the active preset's buttons in the connected pad's family, and the Touch column (§6). Every key and pad
+  cell is the binding from `controls.json`, with one exception, **TURN PIECE** (the `rotate` action, noted "build
+  mode"; GAME DESIGN's ruling on #557, built in #559): its key is the `rotate` binding like any other (R, and
+  whatever it is rebound to), but its pad cell is build mode's fixed buttons, `MENU_BUTTONS.tabPrev` then `tabNext`
+  (L1 then R1; LB then RB on an Xbox pad), the same on every preset and not a binding (`controlsPadHint`; `rotate`
+  stays empty in the presets, \*\* above), and its touch entry is the word TURN, build mode's button beside the
+  ghost. The row stands under INTERACT. The dev tuning panel has no row any more (it made way for this one): F2
+  still opens it and `tuning` stays in the `keyboard` block. The Touch column stands at offset 182 from each group's
+  x (178 before #559), 6 px right of a two-glyph pad cell. `render/controlsScreen.test.ts` holds the rows, the
+  row's place and its three cells on every preset in both families; `tools/screenshots-559.mjs` reads them off the
+  drawn screen with the keys, a pad of each family and touch (`docs/screenshots/559/`).
 - Chart peek and journal are bound in data but do nothing yet. Interact reaches the sim (Calm only)
   but nothing in M1 needs it: chests, loot and traces open on contact with no prompt in both
   contexts. The **interact prompt** (the interact glyph and a word over the target,
@@ -364,7 +377,7 @@ shows its verb alone. Where a hint was the only way to learn an action a touch l
 continue" on the results screen (GAME DESIGN's), "tap  <  >  to switch" on the controls screen, the inventory's
 "tap move · hold one · drag between panes · tap a tab". A screen whose only way back was a key gets a BACK button
 on touch (the inventory, the controls screen: `touchBackButton`, render/menus.ts). The controls screen has a third
-column, Touch, from the table above (the button's glyph, or a word). In a run the gear leaves for the start screen
+column, Touch, from the table above (the button's glyph, or a word; TURN for turning a piece in build mode, §2). In a run the gear leaves for the start screen
 (a run has no pause yet), but only on a second tap within `ui.leaveConfirmMs` (2000): the first shows "Tap again
 to leave the run." (the line for a finger; a click and Esc / Options have their own, below) on a plain panel on the gear's own row, its right edge against the gear (the ROOM readout
 hides for those 2 s and comes back on the same frame as the line leaves, never a control covered; centred on that row when it doesn't fit there; `notePlace`, ART on #136), and after the window the gear resets (GAME DESIGN, 2026-10-21; `TapAgain`,
