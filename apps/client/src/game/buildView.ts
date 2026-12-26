@@ -1,5 +1,6 @@
 import {
   BUILD_TEXT,
+  controlsData,
   isAvailablePiece,
   itemDef,
   needsSkillLine,
@@ -13,6 +14,8 @@ import {
   standingRect,
   standingTiles,
   TILE_SIZE_PX,
+  tiny5Font,
+  wrapText,
   type AvailablePieceDef,
   type HoldingLayout,
   type InventoryResponse,
@@ -87,25 +90,41 @@ export interface PieceRowLines {
   affordable: boolean;
 }
 
-/** The side list's padding, one line of body text, and the gap under each piece's row (UI px). */
+/** The side list's width, its padding, one line of body text, and the gap under each piece's row (UI px). */
+export const BUILD_LIST_W = 156;
 export const BUILD_PAD = 6;
 export const BUILD_LINE = 11;
 export const BUILD_ROW_GAP = 6;
 
 /**
- * The side list's height (UI px) from each row's height (its gap included), whether a standing piece is selected
- * (its line and MOVE and TAKE DOWN) and whether a refusal shows. Under the rows a divider opens the part with the
- * buttons and the refusal's line, each there only while it has something to show (#301): with neither, the list
- * ends its padding under the last row, with no blank strip. The list hangs from the frame's top, so a refusal's row
- * grows it downward and nothing above moves.
+ * How many rows the footer's line takes as drawn: body text wrapped at the list's inner width (144 UI px), by
+ * Phaser's own wrap (`wrapText`). The waiting line and "Tap again to build" are one row; "Can't reach the server…",
+ * the plot-limit refusal and the placement refusals are two (ART, readability.md §3, #560).
  */
-export function buildListHeight(rowHeights: readonly number[], selected: boolean, footer: boolean): number {
-  const rows = rowHeights.reduce((h, r) => h + r, 0);
+export function buildFooterRows(line: string): number {
+  return wrapText(tiny5Font, line, BUILD_LIST_W - 2 * BUILD_PAD).split('\n').length;
+}
+
+/**
+ * The side list's height (UI px) from each row's height (its gap included), whether a standing piece is selected
+ * (its line and MOVE and TAKE DOWN) and how many rows the footer's line takes as drawn (`buildFooterRows`; 0 for no
+ * line). Under the rows a divider opens the part with the buttons and the footer's line, each there only while it
+ * has something to show (#301): with neither, the list ends its padding under the last row, with no blank strip.
+ * The list hangs from the frame's top, so what is added grows it downward and nothing above moves.
+ *
+ * Clear of the pack button (ART, readability.md §3 "Build mode's list stays clear of the pack button", #560):
+ * - the last row's gap is dropped in every case, so a divider is 4 px under the last row as the header's is over
+ *   the first;
+ * - with a piece selected the footer's line stands in the piece name's row, above the buttons (the name is away
+ *   while it is up): a one-row line adds nothing, and each further row pushes the buttons down a line;
+ * - without a selection the line is the part under the divider, a line per wrapped row.
+ */
+export function buildListHeight(rowHeights: readonly number[], selected: boolean, footerRows: number): number {
+  const rows = Math.max(0, rowHeights.reduce((h, r) => h + r, 0) - BUILD_ROW_GAP);
   const head = BUILD_PAD + 10 + BUILD_LINE + 4 + 1 + 4;
-  if (!selected && !footer) return head + Math.max(0, rows - BUILD_ROW_GAP) + BUILD_PAD;
-  const buttons = selected ? BUILD_LINE + 4 + 15 : 0;
-  const line = footer ? (selected ? 6 : 0) + BUILD_LINE : 0;
-  return head + rows + 4 + 1 + 4 + buttons + line + BUILD_PAD;
+  if (!selected && footerRows <= 0) return head + rows + BUILD_PAD;
+  const under = selected ? Math.max(1, footerRows) * BUILD_LINE + 4 + 15 : footerRows * BUILD_LINE;
+  return head + rows + 4 + 1 + 4 + under + BUILD_PAD;
 }
 
 /** What the store holds of an item. */
@@ -284,7 +303,291 @@ export function cursorStart(plot: LayoutPlot): TilePoint {
   return { col: plot.rect.col + 1, row: plot.rect.row + 1 };
 }
 
-/** The cursor stepped by the D-pad or the stick, kept inside the plot's square. */
+/**
+ * The tile the ghost stands on this frame (#538; ART, readability.md §3 "Build mode's ghost under the HUD", #536).
+ * The pad's ghost is on the pad's `cursor`. A ghost stepped by a key stands on its `keyTile` wherever the pointer
+ * rests, until the mouse moves or a button is pressed (the scene then clears it; GAME DESIGN, Controls, "Aiming the
+ * ghost with keys", #565, #566). A tapped one is on its `tapTile`, as before. Otherwise it follows the
+ * pointer (the mouse, or a finger before its first tap on the ground) over the world: `pointerTile` is the tile
+ * under it. While the pointer is `onHud` (inside a drawn HUD element, the side list or TURN) the ghost does not
+ * follow it there: it stays on `last`, the last tile the pointer or a key gave this ghost on the world, so a confirm
+ * from a key never builds on ground the player cannot see. A ghost that has had no such tile (`last` null: a row just
+ * picked from the list) stands on `start`, the plot's `cursorStart`; MOVE's ghost starts with `last` where the piece
+ * stands (`moveGhostStart`). `followed` says the tile came from the pointer on the world: the scene keeps it as the
+ * next `last`.
+ */
+export function ghostFollowTile(c: {
+  pad: boolean;
+  cursor: TilePoint;
+  keyTile?: TilePoint | null;
+  tapTile: TilePoint | null;
+  pointerTile: TilePoint;
+  onHud: boolean;
+  last: TilePoint | null;
+  start: TilePoint;
+}): { tile: TilePoint; followed: boolean } {
+  if (c.pad) return { tile: c.cursor, followed: false };
+  if (c.keyTile) return { tile: c.keyTile, followed: false };
+  if (c.tapTile) return { tile: c.tapTile, followed: false };
+  if (c.onHud) return { tile: c.last ?? c.start, followed: false };
+  return { tile: c.pointerTile, followed: true };
+}
+
+/**
+ * The step a key gives the ghost, one tile a press, null for any other key (GAME DESIGN, Controls, "Aiming the ghost
+ * with keys", #565): W A S D and the arrows, move's fixed keys (docs/design/controls.md §1: move is not an action
+ * and is not rebound), by Phaser's key names. A held key's repeats give nothing (`repeat`: the event's own flag).
+ */
+export function ghostKeyStep(key: string, repeat = false): { dc: number; dr: number } | null {
+  if (repeat) return null;
+  switch (key) {
+    case 'W':
+    case 'UP':
+      return { dc: 0, dr: -1 };
+    case 'S':
+    case 'DOWN':
+      return { dc: 0, dr: 1 };
+    case 'A':
+    case 'LEFT':
+      return { dc: -1, dr: 0 };
+    case 'D':
+    case 'RIGHT':
+      return { dc: 1, dr: 0 };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Whether the tile a key step gave the ghost still holds over the pointer (`ghostFollowTile`'s `keyTile`; "the last
+ * one used aims", #565): until the mouse moves off the place it was at when the key stepped (`at`, `pointer`: canvas
+ * px), or a mouse button or a finger is pressed (`pressed`; the scene asks at the press, before the click is
+ * handled, so a click never builds away from the pointer). A pointer that has not moved keeps the key's tile.
+ */
+export function ghostKeyHolds(c: { at: { x: number; y: number }; pointer: { x: number; y: number }; pressed: boolean }): boolean {
+  return !c.pressed && c.pointer.x === c.at.x && c.pointer.y === c.at.y;
+}
+
+/**
+ * The tile MOVE's ghost starts on: the one its footprint is centred on where the piece stands, so `ghostAt` puts the
+ * ghost exactly on the piece (the inverse of `ghostAt`; #566: the piece's top-left tile started a 1 x 4 one tile off
+ * and a 3 x 3 one up and one left). A piece this build does not know starts on its own tile.
+ */
+export function moveGhostStart(standing: Pick<Ghost, 'pieceId' | 'col' | 'row' | 'rotation'>): TilePoint {
+  const rect = ghostRect(standing);
+  if (!rect) return { col: standing.col, row: standing.row };
+  return { col: rect.col + Math.floor((rect.cols - 1) / 2), row: rect.row + Math.floor((rect.rows - 1) / 2) };
+}
+
+/**
+ * Whether the pointer counts as on the HUD for the ghost (`ghostFollowTile`'s `onHud`; #538). `inside`: it is inside
+ * a drawn HUD element, the side list or TURN this frame, or outside the world view, in the margin a larger window
+ * leaves (`holdingPressOnHud` with its `view`; ART, readability.md §3, #554). A pointer whose last press went down
+ * on the HUD (`downOnHud`, told by rectangle when it landed) also stays on the HUD though the element has since left
+ * it (the chip after a stop): a finger until its next touch (a lifted finger points at nothing, and a touch on the
+ * ground gives the ghost its tapped tile anyway), the mouse until it moves (`moved`: off the place it pressed).
+ */
+export function ghostPointerOnHud(c: { inside: boolean; wasTouch: boolean; downOnHud: boolean; moved: boolean }): boolean {
+  return c.inside || (c.downOnHud && (c.wasTouch || !c.moved));
+}
+
+/**
+ * Whether a press on one of the controls that stay pressable in build mode (a list row, MOVE, TAKE DOWN, TURN, the
+ * activity chip, the pack button) is that control's (GAME DESIGN, Controls, "In build mode a right click is cancel
+ * wherever it lands", 2026-12-25, #549; built in #554). In build mode the right button is never a control's: the
+ * scene cancels once for it, wherever it landed, and nothing is picked, moved, taken down, stopped or opened.
+ * Outside build mode nothing changes: a control takes any button, as before.
+ */
+export function buildZoneTakes(c: { build: boolean; right: boolean }): boolean {
+  return !(c.build && c.right);
+}
+
+/** What a press on the ground does in build mode (`buildPressDoes`). */
+export type BuildPress =
+  | 'nothing'
+  /** Touch, a new tile: the ghost goes there and the footer says "Tap again to build". */
+  | 'place-say'
+  /** Touch, a new tile, with a request still out: the ghost goes there and nothing is said. */
+  | 'place'
+  /** The ghost is confirmed where the press is (the scene's confirm sends it, or drops it while a request is out). */
+  | 'confirm'
+  /** No ghost, a standing piece under the press: it is selected. */
+  | 'select';
+
+/**
+ * What a left click or a tap in build mode does on nothing with a zone of its own (the scene's `buildPointer`; the
+ * right button never comes here, `holdingPointerDown`). `onHud`: the press went down inside a drawn HUD element, the
+ * side list, TURN or the margin round the world view (`holdingPressOnHud`): not the ground's, so the ghost, an
+ * earlier first tap, the footer's line and the selection stay (#537, #554). With a ghost up, the mouse confirms it;
+ * a tap puts it on the tapped tile, and confirms only as the second tap on that tile (`sameTile`). The first tap
+ * says "Tap again to build", unless a request is still out (`busy`): the line would invite a tap that is dropped,
+ * and the footer is the request's (GAME DESIGN, #557). With no ghost, a standing piece under the press is selected.
+ */
+export function buildPressDoes(c: { onHud: boolean; ghost: boolean; touch: boolean; sameTile: boolean; busy: boolean; standing: boolean }): BuildPress {
+  if (c.onHud) return 'nothing';
+  if (!c.ghost) return c.standing ? 'select' : 'nothing';
+  if (c.touch && !c.sameTile) return c.busy ? 'place' : 'place-say';
+  return 'confirm';
+}
+
+/**
+ * The side list's footer row (the scene's and the server's one line under the rows): empty, the waiting line while
+ * a request is out past its wait, or a line said at `at` (a refusal, or "Tap again to build") with the inventory's
+ * blink-and-hold timing. Never two at once.
+ */
+export type BuildFooter = { kind: 'none' } | { kind: 'waiting' } | { kind: 'line'; line: string; at: number };
+
+export const NO_FOOTER: BuildFooter = { kind: 'none' };
+
+/** The waiting line comes (`on`: it takes the row from a line) or goes (a line said since stays: it took the row). */
+export function footerWaiting(f: BuildFooter, on: boolean): BuildFooter {
+  if (on) return f.kind === 'waiting' ? f : { kind: 'waiting' };
+  return f.kind === 'waiting' ? NO_FOOTER : f;
+}
+
+/** A line said at `now` (the scene's clock, ms): it takes the row, from the waiting line too. */
+export function footerSays(line: string, now: number): BuildFooter {
+  return { kind: 'line', line, at: now };
+}
+
+/**
+ * The footer without `line`, if that is the line it holds: the scene's own "Tap again to build" goes in the frame
+ * the second tap sends the build (it must not outlive the send and invite a third tap, #557). Any other line, a
+ * refusal's, stays, and so does the waiting line.
+ */
+export function footerDrops(f: BuildFooter, line: string): BuildFooter {
+  return f.kind === 'line' && f.line === line ? NO_FOOTER : f;
+}
+
+/** The footer at `now`: a line that has lived `lifeMs` is gone, and its row with it. */
+export function footerAt(f: BuildFooter, now: number, lifeMs: number): BuildFooter {
+  return f.kind === 'line' && now - f.at >= lifeMs ? NO_FOOTER : f;
+}
+
+/**
+ * Whether a finger still rests on the row it went down on (the screen drops it in the frame this turns false, and
+ * its card with it; `buildCardRow`, #555): it is still down, the row is still there (`zone`: its rectangle as laid
+ * out, UI px; null once the list has no such row) and the finger is inside it, the right and bottom edges outside.
+ */
+export function buildFingerRests(c: { down: boolean; at: { x: number; y: number }; zone: { x: number; y: number; w: number; h: number } | null }): boolean {
+  const z = c.zone;
+  return c.down && z !== null && c.at.x >= z.x && c.at.x < z.x + z.w && c.at.y >= z.y && c.at.y < z.y + z.h;
+}
+
+/** TURN's room (UI px): beside the footprint, and clear of the side list's left edge and of the gear (ART, readability.md §3, #556, #560). */
+export const TURN_GAP = 3;
+export const TURN_LIST_GAP = 4;
+
+/** A rectangle on the UI grid (UI px). */
+interface UiBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * The gear's drawn rectangle where it meets TURN's row, null where it does not (or there is no gear): TURN's row is
+ * `top` to `top + turnH` (its drop shadow's row included), and rows that only touch do not meet. Only then does the
+ * gear take part in TURN's place (`turnSide`, `turnX`; ART, readability.md §3 "TURN never stands on the gear either",
+ * #560).
+ */
+export function gearInTurnRow(gear: UiBox | null, top: number, turnH: number): UiBox | null {
+  return gear !== null && gear.w > 0 && gear.h > 0 && top < gear.y + gear.h && gear.y < top + turnH ? gear : null;
+}
+
+/** What TURN's place is worked out from (UI px): the anchored footprint's edges, the button's width, the list's left edge and the gear in TURN's row (`gearInTurnRow`; absent or null: none). */
+export interface TurnRoom {
+  left: number;
+  right: number;
+  turnW: number;
+  listX: number;
+  gear?: UiBox | null;
+}
+
+/** Whether TURN with its left edge at `x` would meet the gear: on it, or within `TURN_LIST_GAP` of either side of it (the gear is avoided as the list is). */
+function turnMeetsGear(x: number, c: Pick<TurnRoom, 'turnW' | 'gear'>): boolean {
+  const g = c.gear;
+  return g !== null && g !== undefined && x < g.x + g.w + TURN_LIST_GAP && x + c.turnW > g.x - TURN_LIST_GAP;
+}
+
+/**
+ * Which side of the ghost TURN stands on (ART, readability.md §3 "TURN and the side list", #556, and "TURN never
+ * stands on the gear either", #560; touch): right of the footprint, unless its right edge would then come within
+ * `TURN_LIST_GAP` of the list's left edge or past it, or it would meet the gear in its row; then left. `right` is
+ * the footprint's right edge, `turnW` the button's width, `listX` the list's left edge (UI px). The list's left edge
+ * decides whatever its height. The screen asks only when the ghost goes to a tile (or the gear moves) and holds the
+ * answer through a turn.
+ */
+export function turnSide(c: Pick<TurnRoom, 'right' | 'turnW' | 'listX' | 'gear'>): 'right' | 'left' {
+  const x = c.right + TURN_GAP;
+  return x + c.turnW > c.listX - TURN_LIST_GAP || turnMeetsGear(x, c) ? 'left' : 'right';
+}
+
+/**
+ * TURN's left edge (UI px) on its side: `TURN_GAP` right of the footprint; or its right edge `TURN_GAP` left of the
+ * footprint, or `TURN_LIST_GAP` left of the list where that is farther left (a ghost partly under the list). Where
+ * the place left of the ghost still meets the gear, its right edge goes `TURN_LIST_GAP` left of the gear.
+ */
+export function turnX(side: 'right' | 'left', c: TurnRoom): number {
+  if (side === 'right') return c.right + TURN_GAP;
+  const x = Math.min(c.left - TURN_GAP, c.listX - TURN_LIST_GAP) - c.turnW;
+  return c.gear && turnMeetsGear(x, c) ? c.gear.x - TURN_LIST_GAP - c.turnW : x;
+}
+
+/**
+ * What the turn hint on the side list's count row is made of (ART, readability.md §3 "The turn hint", #556): none
+ * without a ghost or on touch (TURN is touch's); the R key for keys and mouse; L1 then R1 (back, then clockwise, as
+ * the buttons sit) for the pad. The screen adds the word and draws the glyphs in the pad's family.
+ */
+export function turnHintGlyphs(c: { ghost: boolean; device: 'keyboard' | 'gamepad' | 'touch' }): { labels: string[]; pad: boolean } | null {
+  if (!c.ghost || c.device === 'touch') return null;
+  return c.device === 'gamepad' ? { labels: ['L1', 'R1'], pad: true } : { labels: ['R'], pad: false };
+}
+
+/** How long a finger rests on a row before its card shows, ms (controls.json `ui.cardHoldMs`; a client number). */
+export const CARD_HOLD_MS: number = controlsData.ui.cardHoldMs;
+
+/**
+ * The row whose card (LORE's text, beside the side list) shows this frame, null for none (ART, readability.md §3
+ * "A row's card in build mode", #555). The card is for reading on the list, never while the player aims.
+ * - A finger: only the row it went down on, once it has rested there `holdMs` (`fingerRow`, `fingerMs`; the screen
+ *   drops the finger in the frame it lifts or leaves the row). A shorter tap shows nothing.
+ * - The mouse: the row it is on (`hoverRow`), ghost or not.
+ * - Keys and pad: the focused row (`focusRow`, null while the focus ring is not shown or is on a button), only with
+ *   no ghost up, and not from a ghost being placed or dropped until the focus moves (`focusAway`).
+ * - While the device is touch, a finger's is the only card: no focused row's, even if the keys were used earlier,
+ *   and none from a mouse left parked on a row.
+ */
+export function buildCardRow(c: {
+  touch: boolean;
+  fingerRow: number | null;
+  fingerMs: number;
+  hoverRow: number | null;
+  focusRow: number | null;
+  ghost: boolean;
+  focusAway: boolean;
+  holdMs?: number;
+}): number | null {
+  if (c.fingerRow !== null && c.fingerMs >= (c.holdMs ?? CARD_HOLD_MS)) return c.fingerRow;
+  if (c.touch) return null;
+  if (c.hoverRow !== null) return c.hoverRow;
+  if (c.ghost || c.focusAway) return null;
+  return c.focusRow;
+}
+
+/**
+ * Whether the focused row's card is away until the focus moves (`buildCardRow`'s `focusAway`), after this frame: it
+ * goes away in the frame a ghost that was up is gone (placed or dropped), so the card does not land on the piece as
+ * it rises, and comes back when the focus moves (`moved`: this call is the move, which comes after any ghost's end
+ * it finds).
+ */
+export function buildFocusAway(c: { away: boolean; hadGhost: boolean; ghost: boolean; moved: boolean }): boolean {
+  if (c.moved) return false;
+  return (c.hadGhost && !c.ghost) || c.away;
+}
+
+/** The cursor stepped by the D-pad, the stick or a key (`ghostKeyStep`), kept inside the plot's square: a tile outside it comes in. */
 export function stepCursor(cursor: TilePoint, dc: number, dr: number, plot: LayoutPlot): TilePoint {
   const { rect } = plot;
   return {

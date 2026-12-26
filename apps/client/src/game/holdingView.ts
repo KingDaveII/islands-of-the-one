@@ -41,6 +41,7 @@ import {
 import { displayable } from './drawable.js';
 import { packUsed } from './inventoryView.js';
 import { bonusLine, cycleRateLine, nextInLine, plotOf, sentenceLetters } from './plotView.js';
+import type { Device } from './activeDevice.js';
 import type { TouchControlId } from './touchLayout.js';
 
 /**
@@ -200,7 +201,8 @@ export type StationButton = 'work' | 'take' | 'rename' | 'sow' | 'build';
 /**
  * The lines of the station panel (GAME DESIGN's screen, M2 Task 5 for the
  * plots). The post has none: Use opens the inventory with the store. A field
- * not sown yet shows only "Not sown yet." and SOW; a faded plot its faded
+ * not sown yet shows only "Not sown yet." and SOW (and, under the note, where
+ * its seeds are while Kesh still holds them, #545); a faded plot its faded
  * line and no buttons.
  */
 export interface StationLines {
@@ -232,6 +234,12 @@ export interface StationLines {
   skill: string | null;
   /** "Not sown yet.", or the faded line; null otherwise. */
   note: string | null;
+  /**
+   * "Kesh has seeds for you." under the note of a field not sown (#545; GAME DESIGN 2026-12-24, LORE §14.3): while his
+   * seeds are due (`kesh.seedsDue`) and neither the pack nor the store holds the field's seed. Null otherwise, and
+   * while the inventory isn't known yet: the panel never says so on a guess.
+   */
+  seeds: string | null;
   /** The first button: WORK HERE, or STOP WORKING while working here. */
   work: 'WORK HERE' | 'STOP WORKING';
   take: 'TAKE ALL';
@@ -245,10 +253,20 @@ export interface StationLines {
 export const BY_ITSELF: string = BUILD_TEXT.BY_ITSELF;
 export const BY_HAND: string = BUILD_TEXT.BY_HAND;
 
+/**
+ * Whether the pack or the store holds any of an item, from the inventory's answer; null while it isn't known. The
+ * baskets don't count: a seed is sown from the store or the pack (§11).
+ */
+export function holdsItem(inventory: InventoryResponse | null, itemId: string): boolean | null {
+  if (!inventory) return null;
+  return [...inventory.pack, ...inventory.store].some((e) => e.itemId === itemId && e.quantity > 0);
+}
+
 export function stationLines(
   stationId: string,
   r: HoldingResponse | null,
   serverMs: number = r ? Date.parse(r.now) : 0,
+  inventory: InventoryResponse | null = null,
 ): StationLines | null {
   const place = workplaceDef(stationId, r);
   const action = place?.action;
@@ -284,14 +302,21 @@ export function stationLines(
     next: null,
     you: null,
     skill: null,
+    seeds: null,
   };
   // A faded plot: frozen with its basket, the one line, no buttons.
   if (plot?.state === 'faded')
     return { ...base, ...empty, basket: basketLine, note: PLOT_TEXT.FADED_PANEL, buttons: [] };
   // A field not sown yet: only the note and SOW (GAME DESIGN).
   const kind = plot?.kind === null || plot?.kind === undefined ? undefined : plotKindDef(plot.kind);
-  if (plot && kind?.sow && plot.sownAt === null)
-    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, buttons: ['sow'] };
+  if (plot && kind?.sow && plot.sownAt === null) {
+    // Kesh still holds its seeds and the Kindled has none: the panel says where they are, without a press (#545).
+    const seeds =
+      r?.kesh.seedsDue === true && holdsItem(inventory, kind.sow.itemId) === false
+        ? PLOT_TEXT.SEEDS_WAITING
+        : null;
+    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, seeds, buttons: ['sow'] };
+  }
   const clock = r?.cycles[stationId];
   const dark = r !== null && r.writ.chargeMs === 0;
   const next =
@@ -311,6 +336,7 @@ export function stationLines(
     you: working ? `You: ${rate}` : null,
     skill,
     note: null,
+    seeds: null,
     buttons: plot ? ['work', 'take', 'build', 'rename'] : ['work', 'take'],
   };
 }
@@ -837,8 +863,9 @@ export function holdingSleeps(c: { sitting: boolean; feeding: boolean }): boolea
 /**
  * Whether a feed still holds SLEEP back (#528): from the moment it was sent (`sentAt`, the scene's clock; null with
  * no feed out) until its answer, but never longer than `waitMs` (`feedSleepWaitMs` in holding.json). A feed the
- * server never answers (a stalled connection; the request has no timeout of its own) used to leave SLEEP dead until
- * the scene restarted, and SLEEP is the log-out.
+ * server never answers (a stalled connection) used to leave SLEEP dead until the scene restarted, and SLEEP is the
+ * log-out. The request's own timeout (`requestTimeoutMs` in api.json, #530) answers such a feed in the end and frees
+ * FEED with it; it is the longer of the two on purpose (held by a test), so SLEEP comes back first.
  */
 export function holdingFeedHoldsSleep(sentAt: number | null, now: number, waitMs: number): boolean {
   return sentAt !== null && now - sentAt < waitMs;
@@ -855,6 +882,31 @@ export function holdingTellsFirstFeeding(c: { fedBefore: string | null; fedAfter
 }
 
 /**
+ * Whether a feed is sent (#535). Not while a request is out (`busy`, as for every request), and not while the read
+ * after a feed nobody answered is still out (`rereading`): until it lands the panel shows the Writ as it was before
+ * that feed, and FEED pressed again would feed a second time if the server applied the first (the routes take no
+ * idempotency key). The press is dropped, as it is while the feed itself is out. The read is a request like any
+ * other, so it is answered, by its own timeout at the latest, and FEED comes back then whatever it said.
+ */
+export function holdingFeeds(c: { busy: boolean; rereading: boolean }): boolean {
+  return !(c.busy || c.rereading);
+}
+
+/**
+ * Whether the Writ panel's "can't reach the server" line of a feed nobody answered goes, once the read after it has
+ * landed (GAME DESIGN, Holding & village, "A server that does not answer", #534; built in #535): only if that read
+ * shows the feed landed, which is the Writ's `emptyAt` later than it was when the feed was sent (every feed moves
+ * it later, a dark Writ's too). Beside a fed Writ the line's "Try again" would have the player spend glass twice.
+ * Only that feed's line: `line` is the mark of the line the feed showed, `showing` the mark of the latest line of
+ * the panel open now (null: no panel, or another opening of it), so a later message is never taken away. A read
+ * that shows no change keeps the line; a read nobody answered never gets here.
+ */
+export function holdingFeedLineGoes(c: { emptyBefore: string | null; emptyAfter: string; line: number | null; showing: number | null }): boolean {
+  if (c.emptyBefore === null || c.line === null || c.line !== c.showing) return false;
+  return Date.parse(c.emptyAfter) > Date.parse(c.emptyBefore);
+}
+
+/**
  * Whether the touch layer takes a press on the holding (#528, the scene's `claim`). `control` is the showing control
  * it landed on, null on none. Never under the away card, which keeps every press. On the gear: where back would do
  * something (`holdingHudControlActs`; the mouse's hand over it follows the same answer). On touch's USE: wherever the
@@ -867,4 +919,196 @@ export function holdingTouchClaims(control: TouchControlId | null, c: HoldingCov
   if (control === 'gear') return holdingHudControlActs('gear', c);
   if (control !== null) return holdingHudActs(c);
   return !(c.talkBox || c.build || c.nameScreen);
+}
+
+/** Whether a point (UI px) is inside any of the rectangles (the right and bottom edges are outside; an empty one holds nothing). */
+export function pointInRects(at: { x: number; y: number }, rects: readonly UiRect[]): boolean {
+  return rects.some((r) => r.w > 0 && r.h > 0 && at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h);
+}
+
+/**
+ * Whether a click or tap is the HUD's and so never reaches the ground (GAME DESIGN, Controls, "A press on the HUD
+ * never reaches the ground", #537; built in #538). `at` is where the press went down (UI px); `hud` every HUD element
+ * as drawn when it went down (`WorldTipContext.hud`'s list: the Writ block, the purse, the chip, the pack button, the
+ * toast strip, the gear, touch's controls); `build` build mode's side list and, while a ghost is up, its TURN button
+ * (empty outside build mode). By rectangle, never by Phaser's over flags: the purse, the toast strip and the list's
+ * header and padding have no zone, and a press on them used to go through to the tile under them. An element that is
+ * not drawn is not in the lists (or is empty) and covers nothing.
+ *
+ * `view` is the world view (the rectangle the world is drawn in, UI px): a point outside it is in the margin a larger
+ * window leaves, where no ground is drawn, and counts as on the HUD too (GAME DESIGN 2026-12-25, #549; built in
+ * #554). The view's right and bottom edges are outside it, as a rectangle's are. Without `view` nothing is margin,
+ * and nothing is with an empty one (no width or no height: a canvas with no size yet has no margin to tell from the
+ * ground, and every press must not turn into the HUD's; #561). The scene passes the view as drawn, not rounded
+ * (`viewInUiExact` in `game/view.ts`): the HUD's `frame` is rounded inwards, and where the view's edge is not on a
+ * whole UI px the strip between the two is ground, not margin (#561).
+ *
+ * What the scene does with the answer: such a press does not walk the Kindled or use a thing, leaves a tap walk
+ * under way alone, leaves no tip, and in build mode does not move the ghost, confirm, count toward "Tap again to
+ * build" or select a piece; a ghost that follows the pointer does not follow it there. The element's own press (the
+ * chip's stop, the pack button, a list row, TURN, the gear) is the element's and is not decided here, and a control
+ * drawn in the margin still works; nor is a right click decided here (in build mode it cancels once wherever it
+ * lands, `buildZoneTakes`), a key or the pad, the talk box, the away card, a tap outside an open panel (it closes
+ * the panel, on the HUD and in the margin too) or a run.
+ */
+export function holdingPressOnHud(
+  at: { x: number; y: number },
+  hud: readonly UiRect[],
+  build: readonly UiRect[] = [],
+  view: Readonly<UiRect> | null = null,
+): boolean {
+  if (view !== null && view.w > 0 && view.h > 0 && !pointInRects(at, [view])) return true;
+  return pointInRects(at, hud) || pointInRects(at, build);
+}
+
+/**
+ * Whether a finger landing ends the tap walk under way (the touch layer's `onTouch`; #538). A finger on a control
+ * (USE, the gear) or anchoring the stick ends it at once, as before; but a touch that went down inside a drawn HUD
+ * element with no zone of its own (the purse, the toast strip) on the left half also anchors the stick, and a tap
+ * there must leave the walk alone (#537). If that thumb then drags, the stick's push ends the walk as any does.
+ * The margin round the world view is the HUD (`holdingPressOnHud` with its `view`, #554), so the same holds there: a
+ * stick anchored in the margin does not end the walk on landing, only once it is pushed (#561).
+ */
+export function holdingTouchEndsWalk(zone: 'stick' | 'control', downOnHud: boolean): boolean {
+  return zone === 'control' || !downOnHud;
+}
+
+/** What the scene's own `pointerdown` does with a press on the holding (`holdingPointerDown`). */
+export type HoldingPointerDown =
+  /** The away card is up: the press closes it and does nothing else. */
+  | 'dismiss-away'
+  /** Build mode, the right button: cancel one step (`back()`), wherever it landed. */
+  | 'cancel'
+  /** The talk box shows a line and the press is on no game object: the next line. */
+  | 'talk-advance'
+  /** Build mode, on no game object: the ground's press (`buildPressDoes`). */
+  | 'build'
+  | 'nothing';
+
+/**
+ * What a press does in the scene's own `pointerdown`, after any game object under it has had its own (#561: the
+ * order was the scene's alone, held only by the screenshot scripts). In this order:
+ * 1. the away card up: the press closes it, whatever button and wherever;
+ * 2. build mode and the right button: cancel, once, wherever it lands, a control too (GAME DESIGN 2026-12-25, #554;
+ *    the controls' own zones let it be, `buildZoneTakes`), and so before the touch layer's gear is asked;
+ * 3. a press the touch layer takes (`touchHit`: a touch on the gear or USE, a click on the gear): the layer's alone;
+ * 4. the talk box: a press on no game object (`overObject` false) while it shows a line (`talkLine`) advances it;
+ *    the menu's rows take their own, and nothing else is pressed under the box;
+ * 5. build mode: a press on no game object is build mode's ground press; one on a row or a button is that
+ *    control's;
+ * 6. else nothing here (a tap on the world is the touch layer's `onTap`).
+ */
+export function holdingPointerDown(c: {
+  away: boolean;
+  build: boolean;
+  right: boolean;
+  touchHit: boolean;
+  talkBox: boolean;
+  talkLine: boolean;
+  overObject: boolean;
+}): HoldingPointerDown {
+  if (c.away) return 'dismiss-away';
+  if (c.build && c.right) return 'cancel';
+  if (c.touchHit) return 'nothing';
+  if (c.talkBox) return !c.overObject && c.talkLine ? 'talk-advance' : 'nothing';
+  if (c.build) return c.overObject ? 'nothing' : 'build';
+  return 'nothing';
+}
+
+/** What a touch tap on the holding does: nothing, close the open panel, or land on the ground (walk there, or use what is there). */
+export type HoldingTouchTap = 'nothing' | 'close' | 'ground';
+
+/**
+ * What a touch tap does (the touch layer's `onTap`: a still, short touch on nothing a zone or the stick took;
+ * controls.md §6, holding.md §6). The away card, the talk box, build mode and the Name screen keep their own
+ * touches: nothing here. With a panel open (`panel`: the tap is inside or outside its rectangle; null with none), a
+ * tap outside closes it, on the HUD too, and one inside is the panel's. Under the sleep's sit or a seal scene
+ * nothing. Else a tap that went down inside a drawn HUD element (`onHud`, `holdingPressOnHud`: the purse, the toast
+ * strip, #537) does nothing, and any other reaches the ground.
+ */
+export function holdingTouchTap(c: { cover: HoldingCover; panel: 'inside' | 'outside' | null; onHud: boolean }): HoldingTouchTap {
+  const v = c.cover;
+  if (v.away || v.talkBox || v.build || v.nameScreen) return 'nothing';
+  if (c.panel !== null) return c.panel === 'outside' ? 'close' : 'nothing';
+  if (v.sitting || v.sealing || v.panel || v.writPanel || v.rackPanel || v.plotPanel) return 'nothing';
+  return c.onHud ? 'nothing' : 'ground';
+}
+
+/** What happened to a pointer, as far as a finger's tip goes (`holdingTipSpot`). */
+export type TipTouch =
+  /** A press went down (every `pointerdown`); `touch`: it is a finger's. */
+  | { kind: 'down'; touch: boolean }
+  /** A touch tap, with what it does (`holdingTouchTap`) and the ground under it (world px). */
+  | { kind: 'tap'; does: HoldingTouchTap; at: { x: number; y: number } };
+
+/**
+ * The ground a finger's tip is asked at (world px; null: none), after `e` (ART's amendment #536, built in #538;
+ * readability.md §3). Every finger going down takes the spot away; only a tap that reaches the ground sets one, at
+ * that ground. So a touch on a HUD element, the stick's, a drag (neither is a tap) and a tap that closed a panel or
+ * the away card or advanced the talk box leave none, and the spot of a tap on the world stays until the next finger
+ * lands. The mouse changes nothing: its tip is asked where it is.
+ */
+export function holdingTipSpot(spot: { x: number; y: number } | null, e: TipTouch): { x: number; y: number } | null {
+  if (e.kind === 'down') return e.touch ? null : spot;
+  return e.does === 'ground' ? { x: e.at.x, y: e.at.y } : spot;
+}
+
+/** What the scene knows when it decides whether a world thing's hover tip may show (`holdingWorldTipShows`). */
+export interface WorldTipContext {
+  cover: HoldingCover;
+  /** The island is named (no tip before). */
+  named: boolean;
+  device: Device;
+  /**
+   * Where the tip is asked, on the UI grid (UI px). The mouse: where it is. A finger: where the ground
+   * it last tapped is on screen this frame (`holdingTipSpot` keeps that ground), null when the last touch was no tap
+   * on the world.
+   */
+  pointer: { x: number; y: number } | null;
+  /**
+   * The world view on the UI grid (UI px; `viewInUi` in `game/view.ts`, the rectangle the world is drawn in and the
+   * HUD's corners are of), not the whole screen: the margin around it is the Hollow, where no ground is drawn. A point
+   * outside it shows no tip, the mouse's and a finger's tapped spot alike (#547, built in #548).
+   */
+  view: UiRect;
+  /**
+   * Every HUD element as drawn this frame (UI px): the Writ block, the purse, the chip, the pack button and the toast
+   * strip (`HoldingHud.panelRects()`), the gear and the touch layer's other controls (`TouchControls.drawnRects()`).
+   * One that is not drawn is not in the list (or is empty).
+   */
+  hud: readonly UiRect[];
+}
+
+/**
+ * Whether the hover tip of a thing in the world may show (today a plot's and its signpost's lines; the scene then
+ * looks up what is under the point). ART's ruling, readability.md §3 "The HUD covers the world's hover tips" (#531,
+ * built in #533; amended by #536, built in #538): while the point is inside a drawn HUD element the world under it is
+ * not hovered. By rectangle and by the point's place, never by Phaser's over flags, so a mouse that does not move
+ * loses the tip when an element comes up under it and gets it when the element goes; every element counts, pressable
+ * or not. With the point off every element the tip shows, and may draw across one.
+ *
+ * A finger has no hover (#536): its tip is the tapped ground's. The scene keeps the world point of a tap on the
+ * world (controls.md §6's still, short touch, where it walks or uses) until the next touch and passes where that
+ * ground is on screen now, so the tip moves with the camera and never reads what scrolls under the finger's old
+ * place. It hides while that place is outside the world view or inside an element, and comes back when it is neither. Any
+ * other touch leaves no point and so no tip: one on a HUD element (even if its press took the element away: a tap on
+ * the chip stops the action and the chip goes), the stick's, a drag, a tap that closed the away card or a panel or
+ * advanced the talk box.
+ *
+ * The view is the world view (ART's re-ruling #547, readability.md §3 "The view is the world view"; built in #548),
+ * for the mouse and a finger alike: in a window larger than the world view the margin around it is the Hollow, and
+ * the world camera would still put ground under a point there that it does not draw. So a mouse in the margin shows
+ * no tip, nor does a tapped spot there or one the camera has scrolled into it. Only the point is asked: a tip whose
+ * point is inside the view may draw its box across the view's edge.
+ *
+ * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
+ * card, the sleep's sit, a plot's seal scene), before the island is named, or in pad mode.
+ */
+export function holdingWorldTipShows(c: WorldTipContext): boolean {
+  const v = c.cover;
+  const covered =
+    v.away || v.sitting || v.sealing || v.nameScreen || v.talkBox || v.writPanel || v.rackPanel || v.plotPanel || v.build || v.panel;
+  if (covered || !c.named || c.device === 'gamepad' || c.pointer === null) return false;
+  if (!pointInRects(c.pointer, [c.view])) return false;
+  return !pointInRects(c.pointer, c.hud);
 }

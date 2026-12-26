@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Tuning } from '@iot/sim';
-import { accountStore, api } from '../api.js';
+import { accountStore, api, STILL_WAITING } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
 import {
@@ -16,6 +16,7 @@ import {
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { guardStartPress, StartGuard } from '../game/startGuard.js';
+import { WaitingLine } from '../game/waitingLine.js';
 import { afterStart, serverRuns, type StartRefusal } from '../game/serverRun.js';
 import { displayable } from '../game/drawable.js';
 import { encounterRowLayout, hintPanelCentre } from '../game/encounterRow.js';
@@ -76,6 +77,12 @@ export class StartScene extends Phaser.Scene {
   seedText = '';
   /** A run start is with the server: the screen waits for it and takes no second one. */
   private starting = false;
+  /** The wait of that start, from the press (the time queued behind a run's end counts): after `waitingLineMs` the note line says so (#544). */
+  private readonly wait = new WaitingLine();
+  /** What the note line says under the waiting line: LORE's rack line, the last refusal, or nothing. */
+  private note = '';
+  /** Whether the note line shows the waiting line now (playtests read it). */
+  waitingShown = false;
   weapon = 'hookblade';
   /** The line under the weapon's name: LORE's when it came from the rack, else nothing (playtests read it). */
   weaponLine: string | null = null;
@@ -121,6 +128,9 @@ export class StartScene extends Phaser.Scene {
 
   create(): void {
     this.starting = false;
+    this.wait.drop();
+    this.note = '';
+    this.waitingShown = false;
     this.startRefusal = null;
     registerSheetFrames(this);
     registerFonts(this);
@@ -319,10 +329,19 @@ export class StartScene extends Phaser.Scene {
     this.weapon = w.weapon;
     this.weaponLine = w.line;
     this.weaponName.setText(w.name.toUpperCase());
-    this.weaponNote.setText(w.line ?? '');
-    const cx = UI_W / 2;
-    place(this.weaponName, cx, WEAPON_Y + 10, 0.5);
-    place(this.weaponNote, cx, WEAPON_Y + 24, 0.5);
+    this.note = w.line ?? '';
+    place(this.weaponName, UI_W / 2, WEAPON_Y + 10, 0.5);
+    this.drawNote();
+  }
+
+  /**
+   * The note line under the weapon's name: the waiting line while a START RUN has been unanswered for
+   * `waitingLineMs` (readability.md §4, "The waiting line", #544; the same muted ink), else what it said before,
+   * which returns in the frame the waiting line goes.
+   */
+  private drawNote(): void {
+    this.weaponNote.setText(this.waitingShown ? STILL_WAITING : this.note);
+    place(this.weaponNote, UI_W / 2, WEAPON_Y + 24, 0.5);
   }
 
   /** End the session on the server and go back to the account screen. */
@@ -388,6 +407,11 @@ export class StartScene extends Phaser.Scene {
   startRun(): void {
     if (this.starting) return;
     this.starting = true;
+    this.wait.begin(this.time.now, (on) => {
+      if (on === this.waitingShown) return;
+      this.waitingShown = on;
+      this.drawNote();
+    });
     const seed = parseSeed(this.seedText || '0');
     const weapon = this.weapon;
     // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
@@ -405,6 +429,8 @@ export class StartScene extends Phaser.Scene {
       // account and gone to the sign-in form with that line on it, as it does for every screen's request (`watched`
       // in api.ts, #506), and this screen is stopped. The one refusal that leaves it.
       if (!this.scene.isActive()) return;
+      // Answered, or given up (`requestTimeoutMs`): the waiting line goes, and the note it covered returns.
+      this.wait.end();
       const next = afterStart(serverRun);
       if (next.to === 'account') return;
       // The server answered with any other refusal (the rack's, the picker turned off under this page, the limit):
@@ -440,8 +466,8 @@ export class StartScene extends Phaser.Scene {
       const tuning = afterRefusedStart(tuningStore.get(), encounterPicker.on(), refusal.encounter);
       if (tuning !== tuningStore.get()) tuningStore.set(tuning);
       this.startRefusal = refusal.refused;
-      this.weaponNote.setText(displayable(refusal.refused));
-      place(this.weaponNote, UI_W / 2, WEAPON_Y + 24, 0.5);
+      this.note = displayable(refusal.refused);
+      this.drawNote();
       this.starting = false;
     });
   }
@@ -467,6 +493,7 @@ export class StartScene extends Phaser.Scene {
       this.syncHints();
     }
     this.field.setText(this.seedText);
+    this.wait.tick(this.time.now);
     this.encounterName?.setText(displayable(encounterLabel(currentEncounter(tuningStore.get()))));
     this.caret.setX(Math.round(this.field.x + this.field.width + 1));
     this.press(

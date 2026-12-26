@@ -7,10 +7,11 @@ import {
   validatePassword,
   validateUsername,
 } from '@iot/shared';
-import { accountStore, api, takeAccountNotice } from '../api.js';
+import { accountStore, api, takeAccountNotice, type Api } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { displayable } from '../game/drawable.js';
 import { MENU_BUTTONS, padEdges, padEdgeState, type PadFamily } from '../game/gamepad.js';
+import { SceneLife } from '../game/sceneLife.js';
 import { Palette } from '../palette.js';
 import { button, type Button } from '../render/button.js';
 import { FIELD_H, FieldFrame } from '../render/field.js';
@@ -60,6 +61,15 @@ export class AccountScene extends Phaser.Scene {
   /** The line this opening began with (why the player is back on the form), or null (playtests read it). */
   notice: string | null = null;
   private busy = false;
+  /**
+   * One opening of the form (#535, the #506 and #517 rule): Phaser reuses this object, so a log-in or a register
+   * sent from one opening could be answered into the next (the form left and opened again before the answer came)
+   * and sign that form's player in, or write its line there. `this.api` hands an answer only to the life that asked
+   * (game/sceneLife.ts). A session the dropped answer made is still the server's: the next page load signs in
+   * (docs/design/accounts.md, "A request that is never answered").
+   */
+  private readonly life = new SceneLife();
+  private readonly api: Api = this.life.bind(api);
   private frames!: Record<Field, FieldFrame>;
   private form!: DomForm;
   /** Where the 480 × 270 layout sits on the canvas (the DOM inputs line up with it). */
@@ -84,6 +94,7 @@ export class AccountScene extends Phaser.Scene {
     this.layout = menuCamera(this);
     this.mode = 'login';
     this.busy = false;
+    this.life.begin();
     this.pad = padEdgeState();
     place(label(this, 0, 0, 'ISLANDS OF THE ONE', Palette.uiInk, 24), UI_W / 2, 10, 0.5);
 
@@ -181,6 +192,7 @@ export class AccountScene extends Phaser.Scene {
     };
     window.addEventListener('keydown', onKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.life.end();
       window.removeEventListener('keydown', onKey);
       this.form.destroy();
     });
@@ -265,7 +277,8 @@ export class AccountScene extends Phaser.Scene {
     this.busy = true;
     this.error.setText('...');
     const body = { username, password };
-    const pending = this.mode === 'login' ? api.login(body) : api.register(body);
+    const pending = this.mode === 'login' ? this.api.login(body) : this.api.register(body);
+    // Only in the opening that asked (`life`): a later opening of the form never gets this answer.
     void pending.then((res) => {
       this.busy = false;
       if (!res.ok) {

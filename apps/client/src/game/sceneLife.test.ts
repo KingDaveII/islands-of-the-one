@@ -1,4 +1,5 @@
 import { ApiErrorCode, type MeResponse } from '@iot/shared';
+import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { accountStore, createApi, onSessionEnded } from '../api.js';
 import { SceneLife } from './sceneLife.js';
@@ -153,5 +154,127 @@ describe("a scene's life (#517)", () => {
       accountStore.current = null;
       accountStore.notice = null;
     }
+  });
+});
+
+/**
+ * The account form (#535): its log-in and register handler took whatever answer came, in whatever opening of the
+ * form it came, so a log-in sent from one opening signed the next opening's player in and left the form under them.
+ * `AccountScene` now asks through `life.bind(api)`; this plays its handler against the real API client.
+ */
+describe("the account form's answer (#535)", () => {
+  it('a log-in answered after the form was left and opened again reaches nobody: no account set, no line, no leaving', async () => {
+    const answers: ((res: Response) => void)[] = [];
+    const api = createApi(() => new Promise<Response>((resolve) => answers.push(resolve)));
+    const me = (): Response => new Response(JSON.stringify(ME), { status: 200 });
+    const refusal = (): Response =>
+      new Response(JSON.stringify({ error: ApiErrorCode.WrongCredentials, message: 'Wrong username or password.' }), { status: 401 });
+    const life = new SceneLife();
+    const form = life.bind(api);
+    // The form's handler, as AccountScene.send has it.
+    const seen = { busy: false, error: '', left: 0 };
+    const send = (mode: 'login' | 'register'): void => {
+      seen.busy = true;
+      seen.error = '...';
+      const body = { username: 'mira', password: 'correct horse' };
+      void (mode === 'login' ? form.login(body) : form.register(body)).then((res) => {
+        seen.busy = false;
+        if (!res.ok) {
+          seen.error = res.message;
+          return;
+        }
+        accountStore.current = res.value;
+        seen.left += 1;
+      });
+    };
+    /** The scene's `create`: a new opening, its fields as new. */
+    const open = (): void => {
+      life.begin();
+      seen.busy = false;
+      seen.error = '';
+    };
+    try {
+      accountStore.current = null;
+      open();
+      send('login');
+      send('register');
+      // The form is left (shutdown) and opened again before either is answered.
+      life.end();
+      open();
+      answers[0]?.(me());
+      answers[1]?.(refusal());
+      await settled();
+      expect(accountStore.current).toBeNull();
+      expect(seen).toEqual({ busy: false, error: '', left: 0 });
+      // The new opening's own log-in is answered as ever, a refusal and then the account.
+      send('login');
+      answers[2]?.(refusal());
+      await settled();
+      expect(seen).toEqual({ busy: false, error: 'Wrong username or password.', left: 0 });
+      send('login');
+      answers[3]?.(me());
+      await settled();
+      expect(accountStore.current).toEqual(ME);
+      expect(seen.left).toBe(1);
+    } finally {
+      accountStore.current = null;
+    }
+  });
+});
+
+/**
+ * The holding's RESUME listener (#530): `create` added it with `events.on` on every start of the scene and nothing
+ * took it off, so the Nth opening of the holding sent N heartbeats on each resume. Phaser keeps a scene's emitter
+ * for the scene object's whole life; Node's stands in for it here.
+ */
+describe("a scene's listeners (#530)", () => {
+  it('the plain `on` in create piles up, one more with every start of the scene', () => {
+    const events = new EventEmitter();
+    let refreshed = 0;
+    for (let start = 0; start < 3; start += 1)
+      events.on('resume', () => {
+        refreshed += 1;
+      });
+    events.emit('resume');
+    expect(events.listenerCount('resume')).toBe(3);
+    expect(refreshed).toBe(3);
+  });
+
+  it('`listen` is for one life: the end takes it off, so a restarted scene hears an event once', () => {
+    const events = new EventEmitter();
+    const life = new SceneLife();
+    let refreshed = 0;
+    for (let start = 0; start < 3; start += 1) {
+      life.begin();
+      life.listen(events, 'resume', () => {
+        refreshed += 1;
+      });
+      expect(events.listenerCount('resume')).toBe(1);
+      if (start < 2) {
+        life.end();
+        expect(events.listenerCount('resume')).toBe(0);
+      }
+    }
+    events.emit('resume');
+    expect(refreshed).toBe(1);
+    life.end();
+    events.emit('resume');
+    expect(refreshed).toBe(1);
+    expect(events.listenerCount('resume')).toBe(0);
+  });
+
+  it('takes off every listener of the life and nobody else\'s, and ending twice is harmless', () => {
+    const events = new EventEmitter();
+    const life = new SceneLife();
+    const heard: string[] = [];
+    events.on('resume', () => heard.push('other'));
+    life.begin();
+    life.listen(events, 'resume', () => heard.push('resume'));
+    life.listen(events, 'pause', () => heard.push('pause'));
+    life.end();
+    life.end();
+    events.emit('resume');
+    events.emit('pause');
+    expect(heard).toEqual(['other']);
   });
 });

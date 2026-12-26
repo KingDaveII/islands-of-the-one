@@ -1,6 +1,6 @@
 import { defaultTuning } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
-import { deviceSize, fitUi, fitWorldView, menuOrigin, viewInUi } from './view.js';
+import { deviceSize, fitUi, fitWorldView, menuOrigin, viewInUi, viewInUiExact } from './view.js';
 
 const VIEW = defaultTuning.view;
 
@@ -116,6 +116,47 @@ describe('viewInUi', () => {
     expect(fitWorldView(600, 1301, VIEW)).toEqual({ zW: 1, w: 600, h: 540, x: 0, y: 380 });
     // 1617 × 1728: z 4 by height, 404 then 539 too narrow, z 2 is 808 wide.
     expect(fitWorldView(1617, 1728, VIEW)).toMatchObject({ zW: 2, w: 808, h: 540 });
+  });
+});
+
+describe('viewInUiExact', () => {
+  it('is the world view in UI px as drawn: the same as viewInUi where the device px divide, wider by the strip where they do not (#561)', () => {
+    // 1080p in a browser window: 1920 x 912 device px at zU 3, whole both ways.
+    expect(viewInUiExact(fitWorldView(1920, 912, VIEW), 3)).toEqual(viewInUi(fitWorldView(1920, 912, VIEW), 3));
+    // 1600 x 1000: the world at z 2 fills the canvas, the UI is at zU 3, and neither side divides by 3.
+    const world = fitWorldView(1600, 1000, VIEW);
+    expect(world).toEqual({ zW: 2, w: 800, h: 500, x: 0, y: 0 });
+    expect(fitUi(1600, 1000).zU).toBe(3);
+    expect(viewInUi(world, 3)).toEqual({ x: 0, y: 0, w: 533, h: 333 });
+    const exact = viewInUiExact(world, 3);
+    expect(exact.w).toBeCloseTo(1600 / 3, 9);
+    expect(exact.h).toBeCloseTo(1000 / 3, 9);
+    // A centred view with an odd offset: its left edge is half a UI px in from the rounded one's.
+    expect(viewInUiExact(fitWorldView(1366, 650, VIEW), 2)).toEqual({ x: 101.5, y: 27.5, w: 480, h: 270 });
+  });
+
+  it('never lies inside the rounded frame, and is under one UI px larger on each side', () => {
+    for (const [w, h] of [[1600, 1000], [1366, 650], [2532, 1170], [1921, 913], [1617, 1728], [600, 1301], [1280, 720]] as const) {
+      const world = fitWorldView(w, h, VIEW);
+      const zU = fitUi(w, h).zU;
+      const exact = viewInUiExact(world, zU);
+      const rounded = viewInUi(world, zU);
+      const name = `${w}x${h}`;
+      for (const [outer, inner] of [
+        [rounded.x - exact.x, 0],
+        [rounded.y - exact.y, 0],
+        [exact.x + exact.w - (rounded.x + rounded.w), 0],
+        [exact.y + exact.h - (rounded.y + rounded.h), 0],
+      ] as const) {
+        expect(outer, name).toBeGreaterThanOrEqual(inner - 1e-9);
+        expect(outer, name).toBeLessThan(1);
+      }
+    }
+  });
+
+  it('a canvas with no size has an empty view', () => {
+    expect(viewInUiExact(fitWorldView(0, 0, VIEW), 1)).toEqual({ x: 0, y: 0, w: 0, h: 0 });
+    expect(viewInUi(fitWorldView(0, 0, VIEW), 1)).toEqual({ x: 0, y: 0, w: 0, h: 0 });
   });
 });
 

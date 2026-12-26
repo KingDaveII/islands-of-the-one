@@ -22,6 +22,7 @@ import {
   REFUSAL_HOLD_MS,
   REFUSAL_LIFE_MS,
   refusalPane,
+  refusalRow,
   refusalVisible,
   readSort,
   scrollToShow,
@@ -268,10 +269,15 @@ describe('the inventory screen layout', () => {
     expect(litPane({ pane: 'store', index: 0 }, false)).toBeNull();
   });
 
-  it("shows a refused move's line in the header of the pane it went to", () => {
+  it("shows a refused move's line for the pane it went to", () => {
     // Pack full: a move into the pack; the store's limit: a move into the store.
     expect(refusalPane('pack')).toBe('pack');
     expect(refusalPane('store')).toBe('store');
+  });
+
+  it("the store's line stands in its header, the pack's on the ITEMS row (ART, readability.md §4, #560)", () => {
+    expect(refusalRow('store')).toBe('header');
+    expect(refusalRow('pack')).toBe('items');
   });
 
   it('blinks the refusal line twice, holds it 2 s, then drops it in one frame', () => {
