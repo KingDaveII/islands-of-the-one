@@ -31,7 +31,7 @@ The `keyboard` block, one key per action. Move and aim are not actions and stay 
 
 | Action                 | Key                                     |
 | ---------------------- | --------------------------------------- |
-| Move                   | WASD / arrows (8 directions)            |
+| Move                   | WASD / arrows (8 directions); in build mode with a ghost up, one tile a press (below) |
 | Aim                    | mouse, 360°                             |
 | Light                  | LMB                                     |
 | Hook-thrust (heavy)    | hold RMB                                |
@@ -47,6 +47,14 @@ The `keyboard` block, one key per action. Move and aim are not actions and stay 
 | Menu                   | Esc (back, on the controls screen; in a run, press again to leave, §6), or a click on the gear (§6) |
 | Tuning / debug         | F2 / F3 (`tuning`, `debug`)             |
 | Controls screen        | C on the start screen (`controls`)      |
+
+**Build mode's ghost** (GAME DESIGN's ruling on #565; built in #566; [`holding.md`](holding.md) §12, "Aiming the
+ghost with keys"). While a ghost is up, W A S D and the arrows move it one tile a press inside the plot, as the
+pad's D-pad does; a held key does not repeat. They are move's fixed keys, not an action: nothing in `controls.json`,
+nothing to rebind, no row on the controls screen. Enter places, R turns (`rotate`), Esc drops. After a key's step
+the ghost stays on its tile wherever the pointer rests, until the mouse moves or a button is pressed; then it
+follows the pointer again. With a ghost up Up and Down do not move the side list's focus (Tab still does); with no
+ghost up they do, and W A S D do nothing.
 
 The Haul's 1 is the only alternate (the middle button first: hints show its glyph); the old J/K
 attacks and Shift dodge are gone. The menu keys (`menu`, `controls`, `tuning`, `debug`) are in the

@@ -1091,7 +1091,7 @@ after a ghost is placed or dropped, not until the focus moves. While touch is th
 A piece already standing in the plot shows "Standing" in place of its
 cost, and picking its row selects it, outlined in the world in the focus token (GAME DESIGN 2026-10-19). Picking a row makes a **ghost** of the footprint follow the pointer (on
 a pad, a tile cursor moved by the D-pad or the left stick; on touch, a tap places it and the footer says "Tap again
-to build"), snapped to the tile grid and
+to build"; W A S D and the arrows step it a tile, "Aiming the ghost with keys" below, #566), snapped to the tile grid and
 centred on it: ART's tints (#102), `wheel-patina` where `placementProblems` is empty and `choir-flame-deep` where
 it isn't (and over the Kindled's own tile, which only the client knows), drawn as a 50 % checkerboard over the
 piece's pixels and a 1 px outline round its tiles, never an alpha fade and never a signal colour. **Rotate**: R on
@@ -1162,7 +1162,7 @@ or a finger before its first tap on the ground) and the pointer is inside a draw
 TURN, or outside the world view in the margin (#554), it stays drawn, tint and outline as ever, on the last tile the pointer gave it on the world (`ghostLast`), so
 Enter builds exactly there and never on ground the player cannot see. A ghost that has had no such tile (a row just
 clicked or tapped: the pointer is on the list) starts on the plot's `cursorStart` tile; MOVE's starts where the piece
-stands. The pad's ghost (the cursor) and a tapped one (`tapTile`) are unchanged. A pointer whose last press went
+stands (on the tile its footprint is centred on, `moveGhostStart`, #566). The pad's ghost (the cursor) and a tapped one (`tapTile`) are unchanged. A pointer whose last press went
 down on the HUD stays on the HUD for the ghost though the element has since left it (the chip after a stop), a
 finger until its next touch and the mouse until it moves (`ghostPointerOnHud`, MAIN's addition in #538): TURN
 turns the ghost in place, also before a finger's first ground tap. Checked in a browser by
@@ -1176,6 +1176,47 @@ dropped with the send, a refusal kept) is `BuildFooter` and `footerWaiting`/`foo
 in `game/buildView.ts`, and the resting finger's drop `buildFingerRests` there, all tested (#561); `BuildMode` only
 draws them. `turnAnchor` is cleared wherever a ghost starts or ends, and with the scene's `create()` and
 `closeBuild()` (#561).
+
+**Aiming the ghost with keys** (GAME DESIGN's ruling on #565, the book's Controls, "Aiming the ghost with keys"; built
+in #566). While a ghost is up, W A S D and the four arrows move it one tile a press, as the pad's D-pad does: move's
+fixed keys (`controls.md` §1: move is not an action, so nothing is bound and the controls screen lists nothing new),
+`ghostKeyStep` in `game/buildView.ts`. A held key does not repeat (the event's own `repeat` flag). Enter, R and Esc
+are unchanged. The rules, all in `game/buildView.ts` and tested there:
+
+- **The step** starts from the tile the ghost is centred on (the scene's `ghostOn`, what `ghostTile()` last gave)
+  and ends inside the plot's square (`stepCursor`, the pad's own clamp): a ghost the mouse had left outside comes in
+  on the first press, to the nearest tile of the plot. Every tile of the plot can be reached; the ghost may still
+  be red there (a 1 × 4 on the bottom row hangs out of the plot), as with the pad.
+- **The last one used aims.** After a key's step the ghost stays on that tile (`keyTile`, ahead of the pointer and
+  of an earlier first tap in `ghostFollowTile`) wherever the pointer rests, on the world or on the HUD, until the
+  mouse moves off the place it was at when the key stepped, or a mouse button or a finger is pressed
+  (`ghostKeyHolds`). The press's release is applied in the scene's first `pointerdown` handler, which also puts the
+  ghost where the pointer now has it, before the click is handled: a click never builds away from the pointer. A
+  release with the pointer on the HUD (a click on the list's header) leaves the ghost on the key's tile, which the
+  step also kept as `ghostLast`, and builds nothing.
+- A step **forgets an earlier first tap** (`tapTile`), and takes the pad's `cursor` with it, so the pad carries on
+  from the key's tile and a key from the pad's.
+- **With a ghost up the arrows no longer move the list's focus** (Up and Down stop calling `build.moveFocus`); Tab
+  still moves it, as before. To pick another piece, Esc drops the ghost and Up and Down are the list's again. With
+  no ghost up nothing changes: Up and Down move the focus and W A S D do nothing.
+- A new ghost picked by Enter still starts where it did: under the pointer if that is on the world (wherever the
+  mouse was left), else on the plot's `cursorStart`; the first key press brings it into the plot.
+
+**MOVE's ghost starts on the piece** (#566). The ghost is drawn centred on its tile (`ghostAt`), so MOVE seeds the
+pad's `cursor`, `ghostLast` and `ghostOn` with the tile the standing footprint is centred on (`moveGhostStart`, the
+inverse of `ghostAt`), not with the piece's top-left tile as before, which started a 1 × 4 one tile off the piece
+and a 3 × 3 one up and one left, on the pad and with the pointer on the list (seen in a browser: a channel turned to
+4 × 1 started one tile left of itself). **MOVE pressed by Enter** holds that tile as a key's step does (`keyTile`),
+so the ghost starts on the piece though the pointer rests on the world, until the mouse moves (MAIN's addition: the
+last one used aims, and "starts where the piece stands" would otherwise be true only with the pointer on the list).
+**On the pad, Cross on the piece under the cursor selects it once**; with it selected already Cross presses the
+focus (MOVE or TAKE DOWN). Before, Cross selected it again each time while the cursor stood on it, so MOVE could not
+be pressed there (found in #566: MOVE leaves the cursor on the piece).
+
+Checked in a browser by `tools/screenshots-566.mjs` (`docs/screenshots/566/`): keys alone from the walk to a built,
+turned piece with the game seeing no pointer move and no press; the clamp at the plot's corner; a held key; the
+focus put under the arrows; the mouse taking the ghost back, a click on the header, and a click building under the
+pointer; MOVE by keys and by the pad starting on the piece; the D-pad stepping and clamped as before.
 
 **Tests:** `packages/shared/test/pieces.test.ts` (the validator, LORE's cards, the level and the speed at 0, 1 and 2
 pieces, the limit, every placement reason at each rotation, a moved piece not blocking itself, two pieces walling
@@ -1191,7 +1232,9 @@ lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.
 `tools/screenshots-m2-6.mjs` runs it end to end; shots: `docs/screenshots/m2-6/`. The HUD in build mode, a press on the
 HUD and a finger's tip (#538): `holdingView.test.ts` (`holdingPressOnHud`, `holdingTouchEndsWalk`,
 `holdingWorldTipShows`), `buildView.test.ts` (`ghostFollowTile`, `ghostPointerOnHud`) and `tools/screenshots-538.mjs`
-with the mouse and touch; shots: `docs/screenshots/538/`. The tip's view is the world view (#548): the same test, both
+with the mouse and touch; shots: `docs/screenshots/538/`. The ghost aimed with keys and MOVE's start (#566):
+`buildView.test.ts` (`ghostKeyStep`, the step and its clamp with `stepCursor`, `ghostFollowTile`'s `keyTile`,
+`ghostKeyHolds`, `moveGhostStart`) and `tools/screenshots-566.mjs`; shots: `docs/screenshots/566/`. The tip's view is the world view (#548): the same test, both
 devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshots/548/`. A row's card (#555):
 `game/buildCard.test.ts` (`buildCardRow`, `buildFocusAway`, the hold's number) and `tools/screenshots-555.mjs` with the
 keys, the mouse and touch; shots: `docs/screenshots/555/`.
