@@ -14,6 +14,8 @@ import {
   standingRect,
   standingTiles,
   TILE_SIZE_PX,
+  tiny5Font,
+  wrapText,
   type AvailablePieceDef,
   type HoldingLayout,
   type InventoryResponse,
@@ -88,25 +90,41 @@ export interface PieceRowLines {
   affordable: boolean;
 }
 
-/** The side list's padding, one line of body text, and the gap under each piece's row (UI px). */
+/** The side list's width, its padding, one line of body text, and the gap under each piece's row (UI px). */
+export const BUILD_LIST_W = 156;
 export const BUILD_PAD = 6;
 export const BUILD_LINE = 11;
 export const BUILD_ROW_GAP = 6;
 
 /**
- * The side list's height (UI px) from each row's height (its gap included), whether a standing piece is selected
- * (its line and MOVE and TAKE DOWN) and whether a refusal shows. Under the rows a divider opens the part with the
- * buttons and the refusal's line, each there only while it has something to show (#301): with neither, the list
- * ends its padding under the last row, with no blank strip. The list hangs from the frame's top, so a refusal's row
- * grows it downward and nothing above moves.
+ * How many rows the footer's line takes as drawn: body text wrapped at the list's inner width (144 UI px), by
+ * Phaser's own wrap (`wrapText`). The waiting line and "Tap again to build" are one row; "Can't reach the server…",
+ * the plot-limit refusal and the placement refusals are two (ART, readability.md §3, #560).
  */
-export function buildListHeight(rowHeights: readonly number[], selected: boolean, footer: boolean): number {
-  const rows = rowHeights.reduce((h, r) => h + r, 0);
+export function buildFooterRows(line: string): number {
+  return wrapText(tiny5Font, line, BUILD_LIST_W - 2 * BUILD_PAD).split('\n').length;
+}
+
+/**
+ * The side list's height (UI px) from each row's height (its gap included), whether a standing piece is selected
+ * (its line and MOVE and TAKE DOWN) and how many rows the footer's line takes as drawn (`buildFooterRows`; 0 for no
+ * line). Under the rows a divider opens the part with the buttons and the footer's line, each there only while it
+ * has something to show (#301): with neither, the list ends its padding under the last row, with no blank strip.
+ * The list hangs from the frame's top, so what is added grows it downward and nothing above moves.
+ *
+ * Clear of the pack button (ART, readability.md §3 "Build mode's list stays clear of the pack button", #560):
+ * - the last row's gap is dropped in every case, so a divider is 4 px under the last row as the header's is over
+ *   the first;
+ * - with a piece selected the footer's line stands in the piece name's row, above the buttons (the name is away
+ *   while it is up): a one-row line adds nothing, and each further row pushes the buttons down a line;
+ * - without a selection the line is the part under the divider, a line per wrapped row.
+ */
+export function buildListHeight(rowHeights: readonly number[], selected: boolean, footerRows: number): number {
+  const rows = Math.max(0, rowHeights.reduce((h, r) => h + r, 0) - BUILD_ROW_GAP);
   const head = BUILD_PAD + 10 + BUILD_LINE + 4 + 1 + 4;
-  if (!selected && !footer) return head + Math.max(0, rows - BUILD_ROW_GAP) + BUILD_PAD;
-  const buttons = selected ? BUILD_LINE + 4 + 15 : 0;
-  const line = footer ? (selected ? 6 : 0) + BUILD_LINE : 0;
-  return head + rows + 4 + 1 + 4 + buttons + line + BUILD_PAD;
+  if (!selected && footerRows <= 0) return head + rows + BUILD_PAD;
+  const under = selected ? Math.max(1, footerRows) * BUILD_LINE + 4 + 15 : footerRows * BUILD_LINE;
+  return head + rows + 4 + 1 + 4 + under + BUILD_PAD;
 }
 
 /** What the store holds of an item. */
@@ -405,28 +423,65 @@ export function buildFingerRests(c: { down: boolean; at: { x: number; y: number 
   return c.down && z !== null && c.at.x >= z.x && c.at.x < z.x + z.w && c.at.y >= z.y && c.at.y < z.y + z.h;
 }
 
-/** TURN's room (UI px): beside the footprint, and clear of the side list's left edge (ART, readability.md §3, #556). */
+/** TURN's room (UI px): beside the footprint, and clear of the side list's left edge and of the gear (ART, readability.md §3, #556, #560). */
 export const TURN_GAP = 3;
 export const TURN_LIST_GAP = 4;
 
+/** A rectangle on the UI grid (UI px). */
+interface UiBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /**
- * Which side of the ghost TURN stands on (ART, readability.md §3 "TURN and the side list", #556; touch): right of
- * the footprint, unless its right edge would then come within `TURN_LIST_GAP` of the list's left edge or past it;
- * then left. `right` is the footprint's right edge, `turnW` the button's width, `listX` the list's left edge (UI px).
- * The list's left edge alone decides, whatever its height. The screen asks only when the ghost goes to a tile and
- * holds the answer through a turn.
+ * The gear's drawn rectangle where it meets TURN's row, null where it does not (or there is no gear): TURN's row is
+ * `top` to `top + turnH` (its drop shadow's row included), and rows that only touch do not meet. Only then does the
+ * gear take part in TURN's place (`turnSide`, `turnX`; ART, readability.md §3 "TURN never stands on the gear either",
+ * #560).
  */
-export function turnSide(c: { right: number; turnW: number; listX: number }): 'right' | 'left' {
-  return c.right + TURN_GAP + c.turnW > c.listX - TURN_LIST_GAP ? 'left' : 'right';
+export function gearInTurnRow(gear: UiBox | null, top: number, turnH: number): UiBox | null {
+  return gear !== null && gear.w > 0 && gear.h > 0 && top < gear.y + gear.h && gear.y < top + turnH ? gear : null;
+}
+
+/** What TURN's place is worked out from (UI px): the anchored footprint's edges, the button's width, the list's left edge and the gear in TURN's row (`gearInTurnRow`; absent or null: none). */
+export interface TurnRoom {
+  left: number;
+  right: number;
+  turnW: number;
+  listX: number;
+  gear?: UiBox | null;
+}
+
+/** Whether TURN with its left edge at `x` would meet the gear: on it, or within `TURN_LIST_GAP` of either side of it (the gear is avoided as the list is). */
+function turnMeetsGear(x: number, c: Pick<TurnRoom, 'turnW' | 'gear'>): boolean {
+  const g = c.gear;
+  return g !== null && g !== undefined && x < g.x + g.w + TURN_LIST_GAP && x + c.turnW > g.x - TURN_LIST_GAP;
+}
+
+/**
+ * Which side of the ghost TURN stands on (ART, readability.md §3 "TURN and the side list", #556, and "TURN never
+ * stands on the gear either", #560; touch): right of the footprint, unless its right edge would then come within
+ * `TURN_LIST_GAP` of the list's left edge or past it, or it would meet the gear in its row; then left. `right` is
+ * the footprint's right edge, `turnW` the button's width, `listX` the list's left edge (UI px). The list's left edge
+ * decides whatever its height. The screen asks only when the ghost goes to a tile (or the gear moves) and holds the
+ * answer through a turn.
+ */
+export function turnSide(c: Pick<TurnRoom, 'right' | 'turnW' | 'listX' | 'gear'>): 'right' | 'left' {
+  const x = c.right + TURN_GAP;
+  return x + c.turnW > c.listX - TURN_LIST_GAP || turnMeetsGear(x, c) ? 'left' : 'right';
 }
 
 /**
  * TURN's left edge (UI px) on its side: `TURN_GAP` right of the footprint; or its right edge `TURN_GAP` left of the
- * footprint, or `TURN_LIST_GAP` left of the list where that is farther left (a ghost partly under the list).
+ * footprint, or `TURN_LIST_GAP` left of the list where that is farther left (a ghost partly under the list). Where
+ * the place left of the ghost still meets the gear, its right edge goes `TURN_LIST_GAP` left of the gear.
  */
-export function turnX(side: 'right' | 'left', c: { left: number; right: number; turnW: number; listX: number }): number {
+export function turnX(side: 'right' | 'left', c: TurnRoom): number {
   if (side === 'right') return c.right + TURN_GAP;
-  return Math.min(c.left - TURN_GAP, c.listX - TURN_LIST_GAP) - c.turnW;
+  const x = Math.min(c.left - TURN_GAP, c.listX - TURN_LIST_GAP) - c.turnW;
+  return c.gear && turnMeetsGear(x, c) ? c.gear.x - TURN_LIST_GAP - c.turnW : x;
 }
 
 /**

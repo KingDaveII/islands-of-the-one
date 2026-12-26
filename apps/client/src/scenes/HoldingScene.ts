@@ -1785,6 +1785,7 @@ export class HoldingScene extends Phaser.Scene {
       touch: () => deviceStore.get() === 'touch',
       device: () => deviceStore.get(),
       ghostUp: () => this.ghost !== null,
+      gearRect: () => this.touch.drawnRect('gear'),
       pointerUi: (pointer) => this.uiCam.getWorldPoint(pointer.x, pointer.y),
       pick: (pieceId) => {
         this.pickPiece(pieceId);

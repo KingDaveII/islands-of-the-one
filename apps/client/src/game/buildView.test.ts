@@ -16,6 +16,7 @@ import { holdingPressOnHud } from './holdingView.js';
 import {
   BUILD_PAD,
   buildHeader,
+  buildFooterRows,
   buildListHeight,
   buildFingerRests,
   buildPhase,
@@ -48,6 +49,7 @@ import {
   tileOfWorld,
   tileRectWorld,
   turnHintGlyphs,
+  gearInTurnRow,
   turnSide,
   turnX,
   type Ghost,
@@ -382,19 +384,59 @@ describe('buildListHeight', () => {
   // The header: padding, title, count line, gap, divider, gap.
   const head = 6 + 10 + 11 + 4 + 1 + 4;
   const rows = [38, 49];
+  // The rows without the last one's gap: a divider or the padding follows 4 px or 6 px under the last row's content.
+  const body = 38 + 49 - 6;
 
-  it('with nothing selected and no refusal, ends its padding under the last row: no divider, no blank strip (#301)', () => {
-    expect(buildListHeight(rows, false, false)).toBe(head + 38 + 49 - 6 + 6);
-    expect(buildListHeight([], false, false)).toBe(head + 6);
+  it('with nothing selected and no line, ends its padding under the last row: no divider, no blank strip (#301)', () => {
+    expect(buildListHeight(rows, false, 0)).toBe(head + body + 6);
+    expect(buildListHeight([], false, 0)).toBe(head + 6);
   });
 
-  it("a selected piece: a divider, its line and MOVE / TAKE DOWN, then the padding", () => {
-    expect(buildListHeight(rows, true, false)).toBe(head + 87 + 4 + 1 + 4 + 11 + 4 + 15 + 6);
+  it("a selected piece: a divider 4 px under the last row (its gap dropped, #560), its name's row and MOVE / TAKE DOWN, then the padding", () => {
+    expect(buildListHeight(rows, true, 0)).toBe(head + body + 4 + 1 + 4 + 11 + 4 + 15 + 6);
   });
 
-  it("a refusal adds its line under the buttons, or opens the divider for it alone", () => {
-    expect(buildListHeight(rows, true, true) - buildListHeight(rows, true, false)).toBe(6 + 11);
-    expect(buildListHeight(rows, false, true)).toBe(head + 87 + 4 + 1 + 4 + 11 + 6);
+  it("with a selection a one-row line stands in the name's row: the list is no taller and no button moves (#560)", () => {
+    expect(buildListHeight(rows, true, 1)).toBe(buildListHeight(rows, true, 0));
+  });
+
+  it('with a selection each further wrapped row adds a line of 11 (#560)', () => {
+    expect(buildListHeight(rows, true, 2) - buildListHeight(rows, true, 1)).toBe(11);
+    expect(buildListHeight(rows, true, 3) - buildListHeight(rows, true, 1)).toBe(22);
+  });
+
+  it('without a selection the line opens the divider for itself, a line of 11 per wrapped row', () => {
+    expect(buildListHeight(rows, false, 1)).toBe(head + body + 4 + 1 + 4 + 11 + 6);
+    expect(buildListHeight(rows, false, 2)).toBe(head + body + 4 + 1 + 4 + 22 + 6);
+    expect(buildListHeight([], false, 1)).toBe(head + 4 + 1 + 4 + 11 + 6);
+  });
+
+  it("the field's tallest list ends above the pack button in the 270-high frame: 222 with a one-row line, 233 with two (ART, #560)", () => {
+    // The field's three rows as the screen lays them out (`BuildMode.rowHeight`: the name's 10, then 11 a line): a
+    // standing piece ("Standing" and its effect, 32), a piece with two materials (43) and one with two materials and
+    // a need (54), each with its 6 px gap: 147 in all, the list `docs/screenshots/544/21-` shows at 245.
+    const field = [32 + 6, 43 + 6, 54 + 6];
+    expect(field.reduce((a, b) => a + b, 0)).toBe(147);
+    expect(buildListHeight(field, true, 1)).toBe(222);
+    expect(buildListHeight(field, true, 2)).toBe(233);
+    // The list hangs 8 px under the frame's top; the pack button's top is at 246 there (5 px under the two-row list).
+    expect(8 + buildListHeight(field, true, 2)).toBeLessThanOrEqual(246 - 5);
+  });
+});
+
+describe("the footer line's wrapped rows (buildFooterRows; ART, readability.md §3, #560)", () => {
+  it('the waiting line and "Tap again to build" are one row', () => {
+    expect(buildFooterRows('Still waiting for the server.')).toBe(1);
+    expect(buildFooterRows(BUILD_TEXT.TAP_AGAIN)).toBe(1);
+  });
+
+  it('"Can\'t reach the server…" is two rows at the list\'s inner width', () => {
+    expect(buildFooterRows("Can't reach the server. Try again in a moment.")).toBe(2);
+  });
+
+  it('counts what the screen draws: a line per row of the wrapped text', () => {
+    expect(buildFooterRows('')).toBe(1);
+    expect(buildFooterRows('a\nb\nc')).toBe(3);
   });
 });
 
@@ -446,6 +488,70 @@ describe('TURN keeps off the side list (ART, readability.md §3, #556)', () => {
     const c = { left: 200, right: 232, turnW, listX };
     const side = turnSide(c);
     expect(turnX(side, c)).toBe(turnX(side, { ...c }));
+  });
+});
+
+describe('TURN keeps off the gear (ART, readability.md §3 "TURN never stands on the gear either", #560)', () => {
+  const turnW = 34;
+  const turnH = 16;
+  const listX = 316;
+  // The touch gear at 480 x 270 in build mode: left of the list, under the top-centre band (as on `554/13-`).
+  const gear = { x: 254, y: 82, w: 56, h: 57 };
+
+  it("the gear takes part only where its drawn rectangle meets TURN's row", () => {
+    expect(gearInTurnRow(gear, 100, turnH)).toBe(gear);
+    // TURN's last row is the gear's first; one higher and they only touch.
+    expect(gearInTurnRow(gear, 82 - turnH + 1, turnH)).toBe(gear);
+    expect(gearInTurnRow(gear, 82 - turnH, turnH)).toBeNull();
+    expect(gearInTurnRow(gear, 82 + 57 - 1, turnH)).toBe(gear);
+    expect(gearInTurnRow(gear, 82 + 57, turnH)).toBeNull();
+    expect(gearInTurnRow(null, 100, turnH)).toBeNull();
+  });
+
+  it('a gear that is not in the row changes nothing', () => {
+    const c = { left: 190, right: 222, turnW, listX };
+    expect(turnSide({ ...c, gear: null })).toBe(turnSide(c));
+    expect(turnX('right', { ...c, gear: null })).toBe(turnX('right', c));
+    expect(turnX('left', { ...c, gear: null })).toBe(turnX('left', c));
+  });
+
+  it('the place right of the ghost fails where it would meet the gear, or come within 4 px of it', () => {
+    // right + 3 + 34 = 250 = gear.x - 4: exactly at the limit is still right.
+    expect(turnSide({ right: 213, turnW, listX, gear })).toBe('right');
+    expect(turnSide({ right: 214, turnW, listX, gear })).toBe('left');
+    // Clear of the list by the list's own test (222 + 37 = 259 <= 312), but on the gear.
+    expect(turnSide({ right: 222, turnW, listX })).toBe('right');
+    expect(turnSide({ right: 222, turnW, listX, gear })).toBe('left');
+  });
+
+  it('left of the ghost where that is clear of the gear: 3 px off the footprint, as without one', () => {
+    const c = { left: 190, right: 222, turnW, listX, gear };
+    expect(turnX('left', c)).toBe(190 - 3 - turnW);
+  });
+
+  it("where the place left of the ghost still meets the gear, TURN's right edge goes 4 px left of the gear", () => {
+    // `554/13-`: the ghost under the gear, the footprint x 240 to 272; left of it TURN would be x 203 to 237, clear.
+    // A ghost farther right (x 272 to 304): left of it TURN would be x 235 to 269, on the gear.
+    const c = { left: 272, right: 304, turnW, listX, gear };
+    expect(turnSide(c)).toBe('left');
+    expect(turnX('left', c)).toBe(gear.x - 4 - turnW);
+    // And a ghost partly under the list, whose left place is 4 px off the list: on the gear too.
+    const under = { left: 330, right: 362, turnW, listX, gear };
+    expect(turnX(turnSide(under), under)).toBe(gear.x - 4 - turnW);
+  });
+
+  it('for any ghost, in any row, TURN meets neither the list nor the gear', () => {
+    for (let top = 20; top <= 200; top += 3)
+      for (let left = 60; left <= 420; left += 5)
+        for (const w of [16, 32, 48, 64]) {
+          const inRow = gearInTurnRow(gear, top, turnH);
+          const c = { left, right: left + w, turnW, listX, gear: inRow };
+          const x = turnX(turnSide(c), c);
+          const what = JSON.stringify({ top, left, w, x });
+          expect(x + turnW, what).toBeLessThanOrEqual(listX - 4);
+          const onGear = x < gear.x + gear.w && gear.x < x + turnW && top < gear.y + gear.h && gear.y < top + turnH;
+          expect(onGear, what).toBe(false);
+        }
   });
 });
 
