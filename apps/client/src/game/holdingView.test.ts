@@ -1,5 +1,6 @@
 import {
   BUILD_TEXT,
+  defaultTuning,
   holdingLayout,
   holdingTemplate,
   measureText,
@@ -16,6 +17,8 @@ import {
   FEED_SLEEP_WAIT_MS,
 } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
+import { buildZoneTakes } from './buildView.js';
+import { fitUi, fitWorldView, viewInUi, viewInUiExact } from './view.js';
 import {
   chipState,
   flowButtons,
@@ -32,6 +35,7 @@ import {
   holdingInventoryBinding,
   holdingOpensAway,
   holdingOpensInventory,
+  holdingPointerDown,
   holdingPressOnHud,
   holdingFeedHoldsSleep,
   holdingFeedLineGoes,
@@ -1386,6 +1390,63 @@ describe('a press on the HUD never reaches the ground (GAME DESIGN #537; built i
     expect(holdingPressOnHud({ x: 10, y: 120 }, [])).toBe(false);
   });
 
+  it("the view's last strip is ground: where its edge is not on a whole UI px, a press between the rounded frame and the edge reaches the ground (#561)", () => {
+    // 1600 x 1000 device px: the world at z 2 fills the canvas, the UI is at zU 3, so the canvas is 533 1/3 x 333 1/3 UI px.
+    const world = fitWorldView(1600, 1000, defaultTuning.view);
+    const zU = fitUi(1600, 1000).zU;
+    expect([world.x, world.y, world.w * world.zW, world.h * world.zW, zU]).toEqual([0, 0, 1600, 1000, 3]);
+    const rounded = viewInUi(world, zU);
+    const drawnView = viewInUiExact(world, zU);
+    /** A device pixel's place on the UI grid, as the UI camera gives it. */
+    const ui = (dx: number, dy: number) => ({ x: dx / zU, y: dy / zU });
+    // The last device pixel of the canvas, right and bottom (1600 and 1000 are one more than a multiple of 3): the
+    // world is drawn there.
+    for (const at of [ui(1599, 500), ui(800, 999), ui(1599, 999)]) {
+      // Against the HUD's rounded frame these were margin: the strip the review found.
+      expect(holdingPressOnHud(at, [], [], rounded), JSON.stringify(at)).toBe(true);
+      expect(holdingPressOnHud(at, [], [], drawnView), JSON.stringify(at)).toBe(false);
+    }
+    // The pixels inside the rounded frame are ground by both, and its first pixel too.
+    for (const at of [ui(1598, 500), ui(0, 0), ui(800, 998)]) {
+      expect(holdingPressOnHud(at, [], [], rounded), JSON.stringify(at)).toBe(false);
+      expect(holdingPressOnHud(at, [], [], drawnView), JSON.stringify(at)).toBe(false);
+    }
+    // A centred view with a half-pixel offset (1366 x 650 at zU 2: the view starts at device px 203, 55): the device
+    // pixel on its left edge and the one on its top edge are ground, the ones before them margin.
+    const centred = fitWorldView(1366, 650, defaultTuning.view);
+    expect([centred.x, centred.y, fitUi(1366, 650).zU]).toEqual([203, 55, 2]);
+    const exact = viewInUiExact(centred, 2);
+    const half = (dx: number, dy: number) => ({ x: dx / 2, y: dy / 2 });
+    expect(holdingPressOnHud(half(203, 300), [], [], viewInUi(centred, 2))).toBe(true);
+    expect(holdingPressOnHud(half(203, 300), [], [], exact)).toBe(false);
+    expect(holdingPressOnHud(half(600, 55), [], [], exact)).toBe(false);
+    expect(holdingPressOnHud(half(202, 300), [], [], exact)).toBe(true);
+    expect(holdingPressOnHud(half(600, 54), [], [], exact)).toBe(true);
+    // Its last device pixels (203 + 960 - 1, 55 + 540 - 1) are ground and the next ones margin.
+    expect(holdingPressOnHud(half(1162, 594), [], [], exact)).toBe(false);
+    expect(holdingPressOnHud(half(1163, 300), [], [], exact)).toBe(true);
+    expect(holdingPressOnHud(half(600, 595), [], [], exact)).toBe(true);
+    // An element drawn over the strip still covers it.
+    const edge = { x: 520, y: 100, w: 14, h: 20 };
+    expect(holdingPressOnHud(ui(1599, 330), [edge], [], drawnView)).toBe(true);
+  });
+
+  it('an empty view makes nothing margin: a canvas with no size yet must not turn every press into the HUD\'s (#561)', () => {
+    const at = { x: 200, y: 120 };
+    for (const view of [
+      { x: 0, y: 0, w: 0, h: 0 },
+      { x: 60, y: 34, w: 0, h: 202 },
+      { x: 60, y: 34, w: 276, h: 0 },
+      viewInUi(fitWorldView(0, 0, defaultTuning.view), 1),
+      viewInUiExact(fitWorldView(0, 0, defaultTuning.view), 1),
+    ]) {
+      expect(holdingPressOnHud(at, [], [], view), JSON.stringify(view)).toBe(false);
+      // The elements still count, as with no view named.
+      expect(holdingPressOnHud(mid(r.purse), drawn(), [], view), JSON.stringify(view)).toBe(true);
+      expect(holdingPressOnHud(mid(list), drawn(), [list], view), JSON.stringify(view)).toBe(true);
+    }
+  });
+
   it('a tap in the margin walks nowhere and uses nothing, but still closes an open panel', () => {
     const view = frame;
     const onHud = holdingPressOnHud({ x: 10, y: 120 }, drawn(), [], view);
@@ -1403,8 +1464,12 @@ describe('a press on the HUD never reaches the ground (GAME DESIGN #537; built i
     };
     expect(holdingTouchTap({ cover: NOTHING, panel: null, onHud })).toBe('nothing');
     expect(holdingTouchTap({ cover: { ...NOTHING, panel: true }, panel: 'outside', onHud })).toBe('close');
-    // A finger that lands there and anchors the stick leaves a walk under way alone, as one on the purse does.
+    // A finger that lands there and anchors the stick leaves a walk under way alone, as one on the purse does
+    // (the margin is the HUD: only the stick's push ends the walk, holding.md §6, #561).
     expect(holdingTouchEndsWalk('stick', onHud)).toBe(false);
+    // A stick anchored on the ground inside the view ends it on landing, and a control does wherever it is.
+    expect(holdingTouchEndsWalk('stick', holdingPressOnHud({ x: 100, y: 200 }, drawn(), [], view))).toBe(true);
+    expect(holdingTouchEndsWalk('control', onHud)).toBe(true);
   });
 
   it('a finger landing ends the tap walk, except one that went down on a HUD element and only anchored the stick', () => {
@@ -1481,5 +1546,49 @@ describe('a press on the HUD never reaches the ground (GAME DESIGN #537; built i
       for (const does of [tap({ cover: { panel: true }, panel: 'outside' }), tap({ cover: { panel: true }, panel: 'inside' }), tap({ cover: { away: true } }), tap({ cover: { talkBox: true } }), tap({ cover: { sealing: true } })])
         expect(holdingTipSpot(landed, { kind: 'tap', does, at: GROUND }), does).toBeNull();
     });
+  });
+});
+
+describe("the scene's own pointerdown (holdingPointerDown, #561)", () => {
+  const idle = { away: false, build: false, right: false, touchHit: false, talkBox: false, talkLine: false, overObject: false };
+
+  it('the away card takes every press, whatever else is up', () => {
+    for (const more of [{}, { build: true, right: true }, { touchHit: true }, { talkBox: true, talkLine: true }, { overObject: true }])
+      expect(holdingPointerDown({ ...idle, ...more, away: true }), JSON.stringify(more)).toBe('dismiss-away');
+  });
+
+  it('in build mode the right button cancels wherever it lands: on a row or a button, on the gear, under the talk box', () => {
+    for (const more of [{}, { overObject: true }, { touchHit: true }, { touchHit: true, overObject: true }, { talkBox: true, talkLine: true }])
+      expect(holdingPointerDown({ ...idle, ...more, build: true, right: true }), JSON.stringify(more)).toBe('cancel');
+    // It is the press no control of build mode takes, by the same rule the controls ask.
+    for (const build of [false, true])
+      for (const right of [false, true])
+        expect(holdingPointerDown({ ...idle, build, right }) === 'cancel', `${build},${right}`).toBe(!buildZoneTakes({ build, right }));
+    // Outside build mode the right button cancels nothing.
+    expect(holdingPointerDown({ ...idle, right: true })).toBe('nothing');
+  });
+
+  it("a press the touch layer takes (the gear, USE) is the layer's alone", () => {
+    expect(holdingPointerDown({ ...idle, touchHit: true })).toBe('nothing');
+    expect(holdingPointerDown({ ...idle, touchHit: true, build: true })).toBe('nothing');
+    expect(holdingPointerDown({ ...idle, touchHit: true, talkBox: true, talkLine: true })).toBe('nothing');
+  });
+
+  it('the talk box: a press on nothing advances a line; a menu row takes its own, and build mode under it gets nothing', () => {
+    expect(holdingPointerDown({ ...idle, talkBox: true, talkLine: true })).toBe('talk-advance');
+    expect(holdingPointerDown({ ...idle, talkBox: true, talkLine: true, overObject: true })).toBe('nothing');
+    expect(holdingPointerDown({ ...idle, talkBox: true, talkLine: false })).toBe('nothing');
+    expect(holdingPointerDown({ ...idle, talkBox: true, talkLine: true, build: true })).toBe('talk-advance');
+    expect(holdingPointerDown({ ...idle, talkBox: true, talkLine: false, build: true })).toBe('nothing');
+  });
+
+  it("build mode: a left press on no game object is the ground press; one on a row or a button is the control's", () => {
+    expect(holdingPointerDown({ ...idle, build: true })).toBe('build');
+    expect(holdingPointerDown({ ...idle, build: true, overObject: true })).toBe('nothing');
+  });
+
+  it('with nothing open the handler does nothing: a tap on the world is the touch layer\'s', () => {
+    expect(holdingPointerDown(idle)).toBe('nothing');
+    expect(holdingPointerDown({ ...idle, overObject: true })).toBe('nothing');
   });
 });

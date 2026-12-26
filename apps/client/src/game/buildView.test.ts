@@ -17,15 +17,22 @@ import {
   BUILD_PAD,
   buildHeader,
   buildListHeight,
+  buildFingerRests,
   buildPhase,
+  buildPressDoes,
   buildZoneTakes,
   cursorStart,
+  footerAt,
+  footerDrops,
+  footerSays,
+  footerWaiting,
   ghostAt,
   ghostFit,
   ghostFollowTile,
   ghostPointerOnHud,
   ghostRect,
   inStore,
+  NO_FOOTER,
   materialLines,
   needsLine,
   pieceAt,
@@ -462,5 +469,116 @@ describe('the turn hint on the count row (ART, readability.md §3, #556)', () =>
     // It fits the count row beside the longest count the limit gives ("Pieces 12/12"), inside the list's inner width.
     const hint = hintRowWidth([...glyphs(['L1', 'R1'], 'ps'), word(BUILD_TEXT.TURN_HINT)]);
     expect(measureText(tiny5Font, BUILD_TEXT.PIECES_COUNT(12, 12)) + 4 + hint).toBeLessThanOrEqual(156 - 2 * BUILD_PAD);
+  });
+});
+
+describe("a press on the ground in build mode (buildPressDoes; the scene's buildPointer, #561)", () => {
+  const press = { onHud: false, ghost: false, touch: false, sameTile: false, busy: false, standing: false };
+
+  it("a press that went down on the HUD or in the margin is never the ground's, whatever is up", () => {
+    for (const ghost of [false, true])
+      for (const touch of [false, true])
+        for (const sameTile of [false, true])
+          for (const busy of [false, true])
+            for (const standing of [false, true])
+              expect(buildPressDoes({ onHud: true, ghost, touch, sameTile, busy, standing })).toBe('nothing');
+  });
+
+  it('with a ghost up the mouse confirms it; a tap places it and only the second tap on that tile confirms', () => {
+    expect(buildPressDoes({ ...press, ghost: true })).toBe('confirm');
+    expect(buildPressDoes({ ...press, ghost: true, touch: true })).toBe('place-say');
+    expect(buildPressDoes({ ...press, ghost: true, touch: true, sameTile: true })).toBe('confirm');
+    // A standing piece under the ghost is not selected: the press is the ghost's.
+    expect(buildPressDoes({ ...press, ghost: true, standing: true })).toBe('confirm');
+    expect(buildPressDoes({ ...press, ghost: true, touch: true, standing: true })).toBe('place-say');
+  });
+
+  it('with a request still out a first tap moves the ghost and says nothing: "Tap again to build" would invite a dropped tap (#557)', () => {
+    expect(buildPressDoes({ ...press, ghost: true, touch: true, busy: true })).toBe('place');
+    // The second tap there is still a confirm: the scene's confirm drops it while the request is out.
+    expect(buildPressDoes({ ...press, ghost: true, touch: true, sameTile: true, busy: true })).toBe('confirm');
+    expect(buildPressDoes({ ...press, ghost: true, busy: true })).toBe('confirm');
+  });
+
+  it('with no ghost a standing piece under the press is selected, by the mouse or a tap; bare ground does nothing', () => {
+    for (const touch of [false, true]) {
+      expect(buildPressDoes({ ...press, touch, standing: true })).toBe('select');
+      expect(buildPressDoes({ ...press, touch })).toBe('nothing');
+      // No ghost: an old tapped tile counts for nothing.
+      expect(buildPressDoes({ ...press, touch, sameTile: true })).toBe('nothing');
+    }
+  });
+});
+
+describe("the side list's footer row (#557, #561)", () => {
+  const LIFE = 2000;
+  const tapAgain = footerSays(BUILD_TEXT.TAP_AGAIN, 100);
+  const refusal = footerSays('Not enough twisted logs.', 100);
+
+  it('"Tap again to build" goes in the frame the second tap sends; a refusal and the waiting line stay', () => {
+    expect(footerDrops(tapAgain, BUILD_TEXT.TAP_AGAIN)).toEqual(NO_FOOTER);
+    expect(footerDrops(refusal, BUILD_TEXT.TAP_AGAIN)).toBe(refusal);
+    expect(footerDrops({ kind: 'waiting' }, BUILD_TEXT.TAP_AGAIN)).toEqual({ kind: 'waiting' });
+    expect(footerDrops(NO_FOOTER, BUILD_TEXT.TAP_AGAIN)).toEqual(NO_FOOTER);
+  });
+
+  it('the waiting line takes the row from a line and gives it back empty; a line said since keeps it', () => {
+    expect(footerWaiting(NO_FOOTER, true)).toEqual({ kind: 'waiting' });
+    expect(footerWaiting(refusal, true)).toEqual({ kind: 'waiting' });
+    expect(footerWaiting({ kind: 'waiting' }, false)).toEqual(NO_FOOTER);
+    // Asked every frame while a request is out: the same state, the same object (the list is not laid out again).
+    const waiting = footerWaiting(NO_FOOTER, true);
+    expect(footerWaiting(waiting, true)).toBe(waiting);
+    // The refusal took the row from the waiting line; the request's end does not take it away.
+    expect(footerWaiting(refusal, false)).toBe(refusal);
+    expect(footerWaiting(NO_FOOTER, false)).toBe(NO_FOOTER);
+  });
+
+  it('a line takes the row from the waiting line, and a newer line from an older', () => {
+    expect(footerSays('No.', 700)).toEqual({ kind: 'line', line: 'No.', at: 700 });
+  });
+
+  it('a line lives its life from when it was said, then its row goes; the waiting line has no life', () => {
+    expect(footerAt(refusal, 100, LIFE)).toBe(refusal);
+    expect(footerAt(refusal, 100 + LIFE - 1, LIFE)).toBe(refusal);
+    expect(footerAt(refusal, 100 + LIFE, LIFE)).toEqual(NO_FOOTER);
+    expect(footerAt({ kind: 'waiting' }, 1e9, LIFE)).toEqual({ kind: 'waiting' });
+    expect(footerAt(NO_FOOTER, 1e9, LIFE)).toEqual(NO_FOOTER);
+  });
+
+  it('the second tap while nothing is out: said, dropped with the send, then the waiting line, then the refusal', () => {
+    let f = footerSays(BUILD_TEXT.TAP_AGAIN, 0);
+    f = footerDrops(f, BUILD_TEXT.TAP_AGAIN);
+    expect(f.kind).toBe('none');
+    f = footerWaiting(f, true);
+    expect(f.kind).toBe('waiting');
+    f = footerSays('The plot is full.', 6000);
+    f = footerWaiting(f, false);
+    expect(f).toEqual({ kind: 'line', line: 'The plot is full.', at: 6000 });
+    // The send of the next build does not drop a refusal.
+    expect(footerDrops(f, BUILD_TEXT.TAP_AGAIN)).toBe(f);
+  });
+});
+
+describe("a finger resting on a row (the card's finger, #555; buildFingerRests, #561)", () => {
+  const zone = { x: 330, y: 60, w: 144, h: 40 };
+  const on = { x: 400, y: 80 };
+
+  it('rests while it is down inside the row it went down on', () => {
+    expect(buildFingerRests({ down: true, at: on, zone })).toBe(true);
+    expect(buildFingerRests({ down: true, at: { x: zone.x, y: zone.y }, zone })).toBe(true);
+    expect(buildFingerRests({ down: true, at: { x: zone.x + zone.w - 1, y: zone.y + zone.h - 1 }, zone })).toBe(true);
+  });
+
+  it('is dropped in the frame it lifts, slides off the row, or the row goes', () => {
+    expect(buildFingerRests({ down: false, at: on, zone })).toBe(false);
+    for (const at of [
+      { x: zone.x - 1, y: 80 },
+      { x: zone.x + zone.w, y: 80 },
+      { x: 400, y: zone.y - 1 },
+      { x: 400, y: zone.y + zone.h },
+    ])
+      expect(buildFingerRests({ down: true, at, zone }), JSON.stringify(at)).toBe(false);
+    expect(buildFingerRests({ down: true, at: on, zone: null })).toBe(false);
   });
 });

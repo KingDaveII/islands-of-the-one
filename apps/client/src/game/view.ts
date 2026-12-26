@@ -96,7 +96,7 @@ export function deviceSize(
   };
 }
 
-/** A rectangle in whole pixels. */
+/** A rectangle in pixels: whole ones, but for `viewInUiExact`'s. */
 export interface Rect {
   x: number;
   y: number;
@@ -114,6 +114,16 @@ export function viewInUi(world: WorldFit, zU: number): Rect {
   const right = Math.floor((world.x + world.w * world.zW) / zU);
   const bottom = Math.floor((world.y + world.h * world.zW) / zU);
   return { x: left, y: top, w: Math.max(0, right - left), h: Math.max(0, bottom - top) };
+}
+
+/**
+ * The world view's rectangle in UI px as it is drawn, not rounded (its numbers are whole only where the device px
+ * divide by `zU`): what a pointer's place is asked against (#561). `viewInUi` rounds inwards for laying the HUD out
+ * on whole UI px, and so leaves a strip under one UI px wide at an edge that does not divide (a 1600 px wide view at
+ * `zU` 3 ends at 533 1/3 UI px, its `viewInUi` at 533): ground is drawn there, and a press there is on the world.
+ */
+export function viewInUiExact(world: WorldFit, zU: number): Rect {
+  return { x: world.x / zU, y: world.y / zU, w: (world.w * world.zW) / zU, h: (world.h * world.zW) / zU };
 }
 
 /** Where the 480 × 270 menu layout's top left sits in the UI area (UI px): centred, whole pixels. */

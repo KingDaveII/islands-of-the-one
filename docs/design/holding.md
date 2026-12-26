@@ -473,13 +473,22 @@ reach is still used. The server is never asked where the Kindled is. **A press o
 (GAME DESIGN, ruled 2026-12-22, #537; built in #538; `holdingPressOnHud` in `game/holdingView.ts`, tested): a tap
 that went down inside a HUD element as drawn (the Writ block, the purse, the activity chip, the pack button, the
 toast strip, the gear, touch's controls; `hudDrawnRects()`, each with its drop shadow's row), or **in the margin
-round the world view** (ruled 2026-12-25, #549; built in #554: a point outside the scene's `frame`, the dark band a
+round the world view** (ruled 2026-12-25, #549; built in #554: a point outside the world view, the dark band a
 window larger than the world view leaves, where no ground is drawn; the same function, given the view), walks
 nowhere, uses nothing and leaves a walk under way alone (`holdingTouchEndsWalk`: on the left half such a touch still anchors the
-stick, and only its push ends the walk). It is told by rectangle and where the press went down, on every
+stick, and only its push ends the walk; so a stick anchored in the margin, like one anchored on the purse, does not
+end a tap walk when the thumb lands, only once it pushes: the margin is the HUD, #561). The view a press is asked
+against is the world view as drawn, not rounded (the scene's `pressView`, `viewInUiExact` in `game/view.ts`), not
+the HUD's `frame`: `frame` is rounded inwards to whole UI px, and where the view's edge is not on one (a view that
+fills a 1600 px wide canvas at a UI zoom of 3 ends at 533 1/3 UI px) the strip between the two, under one UI px, is
+drawn ground and a press there reaches it; a view with no width or no height (a canvas with no size yet) makes
+nothing margin, instead of every press the HUD's (#561, both tested in `game/holdingView.test.ts`). It is told by
+rectangle and where the press went down, on every
 `pointerdown` before the touch layer and the scene's own handlers act (not before an element's own press: Phaser
 emits a game object's `pointerdown`, `render/button.ts`, ahead of the scene's, so inside a row's, TURN's, the chip's
-or the pack button's handler `pressOnHud` and `downs` still hold the press before; none of them reads either),
+or the pack button's handler `pressOnHud` and `downs` still hold the press before. None of them depends on either:
+none reads `pressOnHud`, and the one that reads `downs`, a row's pick, whose new ghost asks `ghostTile()` for its
+first tile, has its pointer inside the side list's rectangle, which decides that answer alone, #561),
 never by Phaser's over flags: the purse and the toast strip have no zone, and
 a tap on them used to walk to the ground under them or use the station there. An element that is not drawn covers
 nothing (with the chip gone, a tap where it was is on the world). The elements' own presses are untouched (the
@@ -1117,14 +1126,16 @@ touch layer keeps the gear clear of the side list.
 **The HUD in build mode** (GAME DESIGN #537 and ART #536, [readability.md](readability.md) §3; built in #538).
 *A press on the HUD is never the ground's*: a left click or a tap that went down inside a drawn HUD element
 (`hudDrawnRects()`), the side list's rectangle (`BuildMode.rect()`: its header and padding, which have no zone) or
-TURN (`BuildMode.turnRect()`), or in the margin round the world view (a point outside `frame`; ruled 2026-12-25,
-#549; built in #554), does not move the ghost, confirm, count as a tap toward "Tap again to build" (an
+TURN (`BuildMode.turnRect()`), or in the margin round the world view (a point outside the view as drawn,
+`pressView`, §6; ruled 2026-12-25, #549; built in #554), does not move the ghost, confirm, count as a tap toward "Tap again to build" (an
 earlier first tap and the footer's line stay) or select a standing piece (`buildPointer`, by `holdingPressOnHud`,
-told where the press went down). Before #538 a click on the purse or the list's header sent the build for the tile
+told where the press went down; what a ground press then does, confirm, place and say "Tap again to build", place
+and say nothing while a request is out, or select, is `buildPressDoes` in `game/buildView.ts`, tested, #561). Before #538 a click on the purse or the list's header sent the build for the tile
 under it. *A right click is cancel wherever it lands* (GAME DESIGN, ruled 2026-12-25, #549; built in #554): on the
 ground, the margin, the list's header, a row, MOVE, TAKE DOWN, the activity chip, the pack button or the gear, a
 right button press cancels exactly once (the ghost or the selection first, then build mode), in the scene's own
-`pointerdown`, and the control under it does nothing: no piece is picked, moved or taken down, the work is not
+`pointerdown` (its order, the away card, then this cancel, then the touch layer's controls, the talk box and build
+mode's ground press, is `holdingPointerDown` in `game/holdingView.ts`, tested, #561), and the control under it does nothing: no piece is picked, moved or taken down, the work is not
 stopped, the inventory does not open (`buildZoneTakes` in `game/buildView.ts`, tested; each zone asks it, and
 `render/button.ts` hands its press the pointer). The gear acts on the left button only, so neither button steps
 back twice. Outside build mode the chip and the pack button take any button, as before. Enter and Cross still
@@ -1140,8 +1151,15 @@ down on the HUD stays on the HUD for the ghost though the element has since left
 finger until its next touch and the mouse until it moves (`ghostPointerOnHud`, MAIN's addition in #538): TURN
 turns the ghost in place, also before a finger's first ground tap. Checked in a browser by
 `tools/screenshots-554.mjs` (`docs/screenshots/554/`): the margin, the right click on every control, TURN on touch
-only and twice on one spot, TURN left of a ghost on the east column, the hint with the keys (the pad's hint is not
-played: a headless browser has no pad).
+only and twice on one spot, TURN left of a ghost on the east column, the hint with the keys, and the hint with the
+pad in both families (shots `15-` and `16-`, #561: a headless browser has no pad, so the script puts a fake
+standard-mapping one on `navigator.getGamepads` in the page, as `tools/screenshots-task6.mjs` and `-522.mjs` do,
+and presses its buttons; the client needs no hook for it, and nothing in the client reads a pad any other way than
+`connectedPad()`). The footer row's state (empty, the waiting line, a line with its life; "Tap again to build"
+dropped with the send, a refusal kept) is `BuildFooter` and `footerWaiting`/`footerSays`/`footerDrops`/`footerAt`
+in `game/buildView.ts`, and the resting finger's drop `buildFingerRests` there, all tested (#561); `BuildMode` only
+draws them. `turnAnchor` is cleared wherever a ghost starts or ends, and with the scene's `create()` and
+`closeBuild()` (#561).
 
 **Tests:** `packages/shared/test/pieces.test.ts` (the validator, LORE's cards, the level and the speed at 0, 1 and 2
 pieces, the limit, every placement reason at each rotation, a moved piece not blocking itself, two pieces walling

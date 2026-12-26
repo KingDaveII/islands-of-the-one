@@ -37,6 +37,7 @@ import {
   ghostAt,
   ghostFit,
   ghostFollowTile,
+  buildPressDoes,
   buildZoneTakes,
   ghostPointerOnHud,
   pieceAt,
@@ -71,6 +72,7 @@ import {
   holdingTellsFirstFeeding,
   holdingTouchClaims,
   holdingUse,
+  holdingPointerDown,
   holdingPressOnHud,
   holdingTipSpot,
   holdingTouchEndsWalk,
@@ -130,6 +132,7 @@ import {
   fitUi,
   fitWorldView,
   viewInUi,
+  viewInUiExact,
   type Rect as ViewRect,
   type UiFit,
   type WorldFit,
@@ -289,6 +292,11 @@ export class HoldingScene extends Phaser.Scene {
   private worldFit: WorldFit = { zW: 1, w: 960, h: 540, x: 0, y: 0 };
   private uiFit: UiFit = { zU: 1, w: 480, h: 270 };
   private frame: ViewRect = { x: 0, y: 0, w: 480, h: 270 };
+  /**
+   * The world view in UI px as drawn, not rounded (`viewInUiExact`): what a press and the ghost's pointer are asked
+   * against for the margin. `frame` is rounded inwards for the HUD's layout, and the strip between the two is ground (#561).
+   */
+  private pressView: ViewRect = { x: 0, y: 0, w: 480, h: 270 };
   private fitKey = '';
   private scroll = { x: 0, y: 0 };
   private camX = 0;
@@ -354,10 +362,17 @@ export class HoldingScene extends Phaser.Scene {
    * The press being handled went down inside a drawn HUD element, build mode's side list or TURN (`holdingPressOnHud`,
    * told by rectangle before the touch layer and the scene's own handlers act on it): it never reaches the ground
    * (#537, #538). Stale inside a game object's own `pointerdown` (a row, TURN, the chip, the pack button: Phaser
-   * emits those before the scene's), where it still holds the press before; none of them reads it.
+   * emits those before the scene's), where it still holds the press before; none of them reads it. Told against
+   * `pressView`, the world view as drawn, not the rounded `frame` (#561).
    */
   private pressOnHud = false;
-  /** The same answer per pointer (Phaser's pointer id: the mouse and each finger) with where it went down (canvas px), kept until its next press; stale in a game object's own `pointerdown`, as `pressOnHud` is. */
+  /**
+   * The same answer per pointer (Phaser's pointer id: the mouse and each finger) with where it went down (canvas px),
+   * kept until its next press; stale in a game object's own `pointerdown`, as `pressOnHud` is. One of those does read
+   * it: a row's press picks its piece, and the new ghost's first tile (`pickPiece` → `ghostTile()`) looks up this
+   * pointer's entry, which is still the press before. Nothing depends on it: the pointer is inside the side list's
+   * rectangle, which alone makes it "on the HUD" there, whatever the entry says (#561).
+   */
   private readonly downs = new Map<number, { onHud: boolean; x: number; y: number }>();
   /** The ground a finger last tapped (world px), null when the last touch was no tap on the world: a finger's tip is that spot's (#536). */
   private tipSpot: { x: number; y: number } | null = null;
@@ -437,6 +452,7 @@ export class HoldingScene extends Phaser.Scene {
     this.downs.clear();
     this.tipSpot = null;
     this.ghostLast = null;
+    this.turnAnchor = null;
     this.build = null;
     this.buildPlot = null;
     this.ghost = null;
@@ -537,9 +553,11 @@ export class HoldingScene extends Phaser.Scene {
     // nor does one in the margin round the world view, where no ground is drawn (#554),
     // and any touch takes the last tap's tip away (#536). Not before everything: Phaser emits each game object's own
     // `pointerdown` (render/button.ts: a row, TURN, the chip, the pack button) ahead of the scene's, so inside those
-    // `pressOnHud` and `downs` still hold the press before this one. None of them reads either (#552).
+    // `pressOnHud` and `downs` still hold the press before this one. None of them depends on either: none reads
+    // `pressOnHud`, and the one that reads `downs` (a row's pick, through `ghostTile()`) is inside the side list's
+    // rectangle, which decides its answer alone (#552, #561).
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects(), this.frame);
+      this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects(), this.pressView);
       this.downs.set(p.id, { onHud: this.pressOnHud, x: p.x, y: p.y });
       this.tipSpot = holdingTipSpot(this.tipSpot, { kind: 'down', touch: p.wasTouch });
     });
@@ -677,29 +695,26 @@ export class HoldingScene extends Phaser.Scene {
     this.input.on(
       'pointerdown',
       (p: Phaser.Input.Pointer, over: Phaser.GameObjects.GameObject[]) => {
-        // A mouse button or a touch closes the away card and does nothing else.
-        if (this.away) {
-          this.awayDismiss = true;
-          return;
-        }
-        // In build mode the right button cancels once wherever it lands: on the ground, the list, a row, MOVE, TAKE
-        // DOWN, the chip, the pack button or the gear (their own zones let it be, `buildZoneTakes`; the gear acts on
-        // the left button only). This is the one place that cancels for it (GAME DESIGN 2026-12-25, #554).
-        if (this.build && !this.zoneTakes(p)) {
-          this.back();
-          return;
-        }
-        // A touch on the gear or USE, or a click on the gear, is the touch layer's alone.
-        if (this.touch.hits(p)) return;
-        if (this.talkBox) {
-          if (over.length === 0 && this.talk.step.kind === 'line') this.talkAdvance();
-          return;
-        }
-        if (this.build) {
-          if (over.length === 0) this.buildPointer(p, this.pressOnHud);
-          return;
-        }
-        // A tap on the world walks there and uses what it lands on: the touch layer's tap (touchTap).
+        // Which of these, and in what order, is `holdingPointerDown`'s (game/holdingView.ts, tested): a mouse button
+        // or a touch closes the away card and does nothing else. In build mode the right button cancels once wherever
+        // it lands: on the ground, the list, a row, MOVE, TAKE DOWN, the chip, the pack button or the gear (their own
+        // zones let it be, `buildZoneTakes`; the gear acts on the left button only); this is the one place that
+        // cancels for it (GAME DESIGN 2026-12-25, #554). A touch on the gear or USE, or a click on the gear, is the
+        // touch layer's alone. A tap on the world walks there and uses what it lands on: the touch layer's tap
+        // (touchTap), not this handler.
+        const does = holdingPointerDown({
+          away: this.away !== null,
+          build: this.build !== null,
+          right: p.button === 2,
+          touchHit: this.touch.hits(p),
+          talkBox: this.talkBox !== null,
+          talkLine: this.talk.step.kind === 'line',
+          overObject: over.length > 0,
+        });
+        if (does === 'dismiss-away') this.awayDismiss = true;
+        else if (does === 'cancel') this.back();
+        else if (does === 'talk-advance') this.talkAdvance();
+        else if (does === 'build') this.buildPointer(p, this.pressOnHud);
       },
     );
     const offDevice = deviceStore.subscribe(() => {
@@ -753,6 +768,7 @@ export class HoldingScene extends Phaser.Scene {
     this.worldFit = w;
     this.uiFit = fitUi(Wd, Hd);
     this.frame = viewInUi(w, this.uiFit.zU);
+    this.pressView = viewInUiExact(w, this.uiFit.zU);
     this.cameras.main.setViewport(w.x, w.y, w.w * w.zW, w.h * w.zW).setZoom(w.zW);
     this.uiCam.setViewport(0, 0, Wd, Hd).setZoom(this.uiFit.zU).setScroll(0, 0);
     this.hud.setFrame(this.frame);
@@ -1126,7 +1142,7 @@ export class HoldingScene extends Phaser.Scene {
     const does = holdingTouchTap({
       cover: this.cover(),
       panel: open ? (inside(open, x, y) ? 'inside' : 'outside') : null,
-      onHud: this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects(), [], this.frame),
+      onHud: this.downs.get(pointerId)?.onHud ?? holdingPressOnHud({ x, y }, this.hudDrawnRects(), [], this.pressView),
     });
     this.tipSpot = holdingTipSpot(this.tipSpot, { kind: 'tap', does, at: this.uiToWorld(x, y) });
     if (does === 'close') this.back();
@@ -1797,6 +1813,7 @@ export class HoldingScene extends Phaser.Scene {
     this.build = null;
     this.buildPlot = null;
     this.ghost = null;
+    this.turnAnchor = null;
     this.selectedPiece = null;
     this.tapTile = null;
     this.pieces.setBuildPlot(null);
@@ -1900,7 +1917,7 @@ export class HoldingScene extends Phaser.Scene {
       tapTile: this.tapTile,
       pointerTile: tileOfWorld(w.x, w.y),
       onHud: ghostPointerOnHud({
-        inside: holdingPressOnHud(this.uiCam.getWorldPoint(pointer.x, pointer.y), this.hudDrawnRects(), this.buildRects(), this.frame),
+        inside: holdingPressOnHud(this.uiCam.getWorldPoint(pointer.x, pointer.y), this.hudDrawnRects(), this.buildRects(), this.pressView),
         wasTouch: pointer.wasTouch,
         downOnHud: down?.onHud ?? false,
         moved: down !== undefined && (pointer.x !== down.x || pointer.y !== down.y),
@@ -2041,25 +2058,30 @@ export class HoldingScene extends Phaser.Scene {
   private buildPointer(p: Phaser.Input.Pointer, onHud: boolean): void {
     const plot = this.buildPlot;
     if (!plot) return;
-    if (onHud) return;
     const w = this.cameras.main.getWorldPoint(p.x, p.y);
     const tile = tileOfWorld(w.x, w.y);
-    if (this.ghost) {
-      if (p.wasTouch) {
-        const same =
-          this.tapTile !== null && this.tapTile.col === tile.col && this.tapTile.row === tile.row;
-        this.tapTile = tile;
-        this.ghost = ghostAt(this.ghost, tile);
-        if (!same) {
-          if (!this.busy) this.build?.setResult(BUILD_TEXT.TAP_AGAIN);
-          return;
-        }
-      }
-      this.confirmGhost();
+    const standing = this.ghost ? undefined : pieceAt(this.pieces.piecesIn(plot.id), tile);
+    // What the press does is `buildPressDoes`'s (game/buildView.ts, tested); here it is done.
+    const does = buildPressDoes({
+      onHud,
+      ghost: this.ghost !== null,
+      touch: p.wasTouch,
+      sameTile: this.tapTile !== null && this.tapTile.col === tile.col && this.tapTile.row === tile.row,
+      busy: this.busy,
+      standing: standing !== undefined,
+    });
+    if (does === 'nothing') return;
+    if (does === 'select') {
+      if (standing) this.selectStanding(standing.pieceId);
       return;
     }
-    const standing = pieceAt(this.pieces.piecesIn(plot.id), tile);
-    if (standing) this.selectStanding(standing.pieceId);
+    // A tap puts the ghost on its tile, the first tap and the confirming one alike.
+    if (this.ghost && p.wasTouch) {
+      this.tapTile = tile;
+      this.ghost = ghostAt(this.ghost, tile);
+    }
+    if (does === 'place-say') this.build?.setResult(BUILD_TEXT.TAP_AGAIN);
+    else if (does === 'confirm') this.confirmGhost();
   }
 
   /**

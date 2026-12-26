@@ -333,6 +333,78 @@ export function buildZoneTakes(c: { build: boolean; right: boolean }): boolean {
   return !(c.build && c.right);
 }
 
+/** What a press on the ground does in build mode (`buildPressDoes`). */
+export type BuildPress =
+  | 'nothing'
+  /** Touch, a new tile: the ghost goes there and the footer says "Tap again to build". */
+  | 'place-say'
+  /** Touch, a new tile, with a request still out: the ghost goes there and nothing is said. */
+  | 'place'
+  /** The ghost is confirmed where the press is (the scene's confirm sends it, or drops it while a request is out). */
+  | 'confirm'
+  /** No ghost, a standing piece under the press: it is selected. */
+  | 'select';
+
+/**
+ * What a left click or a tap in build mode does on nothing with a zone of its own (the scene's `buildPointer`; the
+ * right button never comes here, `holdingPointerDown`). `onHud`: the press went down inside a drawn HUD element, the
+ * side list, TURN or the margin round the world view (`holdingPressOnHud`): not the ground's, so the ghost, an
+ * earlier first tap, the footer's line and the selection stay (#537, #554). With a ghost up, the mouse confirms it;
+ * a tap puts it on the tapped tile, and confirms only as the second tap on that tile (`sameTile`). The first tap
+ * says "Tap again to build", unless a request is still out (`busy`): the line would invite a tap that is dropped,
+ * and the footer is the request's (GAME DESIGN, #557). With no ghost, a standing piece under the press is selected.
+ */
+export function buildPressDoes(c: { onHud: boolean; ghost: boolean; touch: boolean; sameTile: boolean; busy: boolean; standing: boolean }): BuildPress {
+  if (c.onHud) return 'nothing';
+  if (!c.ghost) return c.standing ? 'select' : 'nothing';
+  if (c.touch && !c.sameTile) return c.busy ? 'place' : 'place-say';
+  return 'confirm';
+}
+
+/**
+ * The side list's footer row (the scene's and the server's one line under the rows): empty, the waiting line while
+ * a request is out past its wait, or a line said at `at` (a refusal, or "Tap again to build") with the inventory's
+ * blink-and-hold timing. Never two at once.
+ */
+export type BuildFooter = { kind: 'none' } | { kind: 'waiting' } | { kind: 'line'; line: string; at: number };
+
+export const NO_FOOTER: BuildFooter = { kind: 'none' };
+
+/** The waiting line comes (`on`: it takes the row from a line) or goes (a line said since stays: it took the row). */
+export function footerWaiting(f: BuildFooter, on: boolean): BuildFooter {
+  if (on) return f.kind === 'waiting' ? f : { kind: 'waiting' };
+  return f.kind === 'waiting' ? NO_FOOTER : f;
+}
+
+/** A line said at `now` (the scene's clock, ms): it takes the row, from the waiting line too. */
+export function footerSays(line: string, now: number): BuildFooter {
+  return { kind: 'line', line, at: now };
+}
+
+/**
+ * The footer without `line`, if that is the line it holds: the scene's own "Tap again to build" goes in the frame
+ * the second tap sends the build (it must not outlive the send and invite a third tap, #557). Any other line, a
+ * refusal's, stays, and so does the waiting line.
+ */
+export function footerDrops(f: BuildFooter, line: string): BuildFooter {
+  return f.kind === 'line' && f.line === line ? NO_FOOTER : f;
+}
+
+/** The footer at `now`: a line that has lived `lifeMs` is gone, and its row with it. */
+export function footerAt(f: BuildFooter, now: number, lifeMs: number): BuildFooter {
+  return f.kind === 'line' && now - f.at >= lifeMs ? NO_FOOTER : f;
+}
+
+/**
+ * Whether a finger still rests on the row it went down on (the screen drops it in the frame this turns false, and
+ * its card with it; `buildCardRow`, #555): it is still down, the row is still there (`zone`: its rectangle as laid
+ * out, UI px; null once the list has no such row) and the finger is inside it, the right and bottom edges outside.
+ */
+export function buildFingerRests(c: { down: boolean; at: { x: number; y: number }; zone: { x: number; y: number; w: number; h: number } | null }): boolean {
+  const z = c.zone;
+  return c.down && z !== null && c.at.x >= z.x && c.at.x < z.x + z.w && c.at.y >= z.y && c.at.y < z.y + z.h;
+}
+
 /** TURN's room (UI px): beside the footprint, and clear of the side list's left edge (ART, readability.md §3, #556). */
 export const TURN_GAP = 3;
 export const TURN_LIST_GAP = 4;

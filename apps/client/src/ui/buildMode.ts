@@ -6,12 +6,19 @@ import {
   BUILD_PAD,
   BUILD_ROW_GAP,
   buildCardRow,
+  buildFingerRests,
   buildFocusAway,
   buildListHeight,
   buildZoneTakes,
+  footerAt,
+  footerDrops,
+  footerSays,
+  footerWaiting,
+  NO_FOOTER,
   turnHintGlyphs,
   turnSide,
   turnX,
+  type BuildFooter,
   type PieceRowLines,
 } from '../game/buildView.js';
 import { displayable } from '../game/drawable.js';
@@ -112,9 +119,8 @@ export class BuildMode {
   /** The focused row's card is away since a ghost was placed or dropped, until the focus moves. */
   private focusAway = false;
   private hadGhost = false;
-  private resultAt = -1;
-  /** The waiting line holds the refusal's row (`setWaiting`). */
-  private waiting = false;
+  /** The footer row: empty, the waiting line (`setWaiting`) or a line with its time (`setResult`); `game/buildView.ts`. */
+  private foot: BuildFooter = NO_FOOTER;
   private readonly turnHint: HintRow;
   /** The anchored footprint on the UI grid (its left and right edges and TURN's top), with the anchor's name; null without a ghost. */
   private ghostUi: { left: number; right: number; top: number; anchor: string } | null = null;
@@ -230,22 +236,22 @@ export class BuildMode {
    * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out.
    */
   setWaiting(on: boolean): void {
-    if (on === this.waiting) return;
-    this.waiting = on;
+    this.setFoot(footerWaiting(this.foot, on));
+  }
+
+  /** The footer's new state, drawn at once: the waiting line muted and solid, a line in the error ink on its blink. */
+  private setFoot(next: BuildFooter): void {
+    if (next === this.foot) return;
+    this.foot = next;
     this.placed = '';
-    if (on) {
-      this.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
-      this.resultAt = -1;
-    } else this.result.setVisible(false);
+    if (next.kind === 'waiting') this.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+    else if (next.kind === 'line') this.result.setText(next.line).setTint(Palette.uiError).setVisible(true);
+    else this.result.setVisible(false);
   }
 
   /** A refusal's line from the server, with the inventory's blink-and-hold timing. */
   setResult(line: string): void {
-    this.waiting = false;
-    this.placed = '';
-    this.result.setText(line).setTint(Palette.uiError).setVisible(true);
-    this.resultAt = this.host.scene.time.now;
-    this.placed = '';
+    this.setFoot(footerSays(line, this.host.scene.time.now));
   }
 
   /**
@@ -253,10 +259,7 @@ export class BuildMode {
    * build: it must not outlive the send and invite a third tap, #557). Any other line, a refusal's, stays.
    */
   dropResult(line: string): void {
-    if (this.resultAt < 0 || this.result.text !== line) return;
-    this.result.setVisible(false);
-    this.resultAt = -1;
-    this.placed = '';
+    this.setFoot(footerDrops(this.foot, line));
   }
 
   /**
@@ -349,7 +352,7 @@ export class BuildMode {
 
   /** Whether the refusal's row is there: from a refusal's arrival until its line has gone (#301). */
   private footer(): boolean {
-    return this.resultAt >= 0 || this.waiting;
+    return this.foot.kind !== 'none';
   }
 
   /** The focused row's card goes away when a ghost that was up is gone, and comes back when the focus moves (`moved`). */
@@ -364,10 +367,8 @@ export class BuildMode {
     const f = this.finger;
     if (!f) return;
     const zone = this.rows[f.row]?.zone;
-    const at = this.host.pointerUi(f.pointer);
-    const on =
-      zone !== undefined && this.lines[f.row] !== undefined && at.x >= zone.x && at.x < zone.x + zone.width && at.y >= zone.y && at.y < zone.y + zone.height;
-    if (!f.pointer.isDown || !on) this.finger = null;
+    const there = zone !== undefined && this.lines[f.row] !== undefined ? { x: zone.x, y: zone.y, w: zone.width, h: zone.height } : null;
+    if (!buildFingerRests({ down: f.pointer.isDown, at: this.host.pointerUi(f.pointer), zone: there })) this.finger = null;
   }
 
   /** The row whose card shows this frame (`buildCardRow`). */
@@ -512,13 +513,9 @@ export class BuildMode {
 
   /** Every frame: the result line's timing, then the layout (so the line's row leaves in the frame the line does). */
   update(): void {
-    if (this.resultAt >= 0) {
-      const elapsed = this.host.scene.time.now - this.resultAt;
-      if (elapsed >= REFUSAL_LIFE_MS) {
-        this.result.setVisible(false);
-        this.resultAt = -1;
-      } else this.result.setVisible(refusalVisible(elapsed));
-    }
+    const now = this.host.scene.time.now;
+    this.setFoot(footerAt(this.foot, now, REFUSAL_LIFE_MS));
+    if (this.foot.kind === 'line') this.result.setVisible(refusalVisible(now - this.foot.at));
     this.trackGhost(false);
     this.trackFinger();
     this.layout();
