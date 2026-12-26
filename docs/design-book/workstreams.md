@@ -255,6 +255,8 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-26 | Built ART's #560 rulings (#564): the pack pane's lines on the ITEMS row (UI x 130, y 197); build mode's footer line in the selected piece's name row, wrapped rows counted, last row's gap dropped (222 / 233 px, clear of the pack button); TURN keeps off the touch gear. | Inventory, build mode | MAIN |
+| 2026-12-26 | TURN "meets" the gear when it is on it or within 4 UI px horizontally, in rows that overlap (touching rows do not meet); the side is re-chosen if the gear in TURN's row moves, never on a turn. For ART to confirm (#567). | Build mode (touch) | MAIN |
 | 2026-12-26 | The controls screen lists TURN PIECE ("build mode") under INTERACT: the `rotate` key from the data, the pad cell build mode's fixed L1 R1 (`MENU_BUTTONS.tabPrev`/`tabNext`, the same on every preset, not a binding), TURN under Touch; the TUNING row made way (F2 and its binding stay) and the Touch column moved to offset 182, as ART ruled in #558. Built in #559. | Controls / client | MAIN |
 | 2026-12-26 | The controls screen's rows, Touch column, layout and pad cells live in `render/controlsScreen.ts` (no Phaser, unit-tested); `ControlsScene` only draws them (#559). | Engineering / client | MAIN |
 | 2026-12-26 | A press and the build ghost's pointer are asked for the margin against the world view as drawn (`viewInUiExact`, the scene's `pressView`), not the HUD's inward-rounded `frame`: the strip under one UI px at an edge that does not divide by the UI zoom is ground. An empty view makes nothing margin (#561). | Holding, controls | MAIN |
