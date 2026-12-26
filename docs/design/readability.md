@@ -378,7 +378,7 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   outline as ever, on the last tile the pointer had on the world view, so a confirm from a key never builds on ground the
   player cannot see. It follows again the frame the pointer is back over the world. A ghost that has had no such tile
   starts on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their own tile
-  and are unchanged. (The margin not built yet: #554.)
+  and are unchanged. Built (#554; seen on `docs/screenshots/554/03-`).
   - **A press that went down on the HUD keeps the pointer "on the HUD"** after the element has left it: a finger until
     its next touch (a lifted finger points at nothing), the mouse until it moves off the place it pressed, so a press on
     a control that then moves or goes never makes the ghost jump to the bare ground under the pointer. Built (#538;
@@ -392,31 +392,51 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     `uiInkMuted`, the word's top level with the count's (the row's top 2 UI px above it). Solid; no blink, no fade.
   - It is there while a ghost is up and the device is not touch: it comes and goes in the frame the ghost does, and its
     glyphs change in the frame the device does. It is not a control: a press on it is a press on the list.
-  - (Not built yet: #554.)
+  - Built (#554). Seen with keys and mouse (`docs/screenshots/554/02-`, `03-`): as ruled. The pad's glyphs are not on a
+    shot (headless Chrome has no pad).
 - **TURN and the side list** (#556; touch; seen on `docs/screenshots/538/02-` and `08-`). **TURN never stands on the
   list or its padding.** It stands right of the ghost, at its top, as built; where its right edge would come within
   4 UI px of the list's left edge (or past it), it stands **left of the ghost** instead, at the same height: its right
   edge 3 UI px left of the footprint, or 4 UI px left of the list where that is farther left (a ghost partly under the
   list). The test is the list's left edge alone, whatever the list's height, so a footer line coming or going never moves
   TURN. The side is chosen when the ghost goes to a tile and held through a turn, as GAME DESIGN's rule holds TURN's
-  place; a turned footprint may then lie partly under TURN, which is drawn over it. Same button, same ink.
-  (Not built yet: #554.)
+  place; a turned footprint may then lie partly under TURN, which is drawn over it. Same button, same ink. Built
+  (#554; seen on `docs/screenshots/554/08-` to `11-`: beside the ghost, and left of it clear of the list, as ruled).
+- **TURN never stands on the gear either** (#560; `554/13-` shows the touch gear, drawn left of the list, lying over
+  TURN so only its "T" shows). The gear's drawn rectangle is avoided as the list is, where it meets TURN's row: if the
+  place right of the ghost would meet it, TURN stands left of the ghost; if the place left of the ghost still meets it,
+  TURN's right edge goes to 4 UI px left of the gear. The side is chosen with the anchor and held through a turn, as
+  above. Neither the gear nor TURN changes its look. (Not built yet.)
+- **Build mode's list stays clear of the pack button** (#560; `docs/screenshots/544/21-`: a standing piece selected
+  and a line in the footer make the list 245 UI px, over the button's top 7). Three changes, none to a row's content:
+  1. With a piece selected, a footer line (refusal, waiting line, "Tap again to build") **stands in the piece name's
+     row**, above MOVE and TAKE DOWN; the name is away while the line is up and back in the frame it goes. So a
+     one-row line neither grows the list nor moves a button.
+  2. The list's height counts the line's **wrapped rows** (11 UI px each; 144 wide). "Can't reach the server…", the
+     plot-limit refusal and the placement refusals are two rows, and a second row pushes what is under it down 11.
+  3. Where a divider follows the rows (a selection or a line), the last row's 6 px gap is dropped: the divider is
+     4 px under the last row, as the one under the header is over the first.
+  The field's tallest list is then 222 UI px with a one-row line and 233 with two, which leaves 5 px above the pack
+  button in the smallest (270 high) frame. (Not built yet.)
 - **A row's card in build mode** (#550; LORE's text about a piece, beside the side list; seen on
   `docs/screenshots/538/01-`, `07-` and `08-`). It is for reading while the player is on the list, never while they aim.
   It appears and goes in one frame, looks as built, and nothing else about the row changes (a press still picks on the
-  way down). (Not built yet: #555. As built a finger's card stays after the finger lifts, and the focused row's
-  card stays while a ghost is up.)
+  way down). Built (#555; seen on `docs/screenshots/555/05-` and `09-`).
   - **Touch: only while the finger rests on the row.** It shows once the finger has been down on that row for 300 ms
-    (`ui.cardHoldMs` in `controls.json`, proposed) and goes in the frame the finger lifts or slides off the row. A tap
+    (`ui.cardHoldMs` in `controls.json`) and goes in the frame the finger lifts or slides off the row. A tap
     shorter than that never shows it, so picking a piece flashes nothing; a locked or standing row's card is read the
     same way. So no card is ever up while a finger aims the ghost, taps TURN or reads "Tap again to build". A focused
-    row shows no card while the device is touch.
+    row shows no card while the device is touch, and neither does a mouse left on a row (confirmed, #560: on touch a
+    card means a finger resting). The hold counts only on the row the finger went down on: a finger that slides onto
+    another row, or off and back, without lifting shows no card (confirmed, #560: a sliding finger is not resting on
+    anything it chose).
   - **Mouse: while the pointer is on the row**, as built, and there it **may cover** the ghost, TURN and the plot: the
     player is pointing at the list, not at them, the ghost holds its tile, and the card goes the frame the pointer
     leaves the row. It is not moved, shrunk or dithered to make room.
-  - **Keys and pad: the focused row's card only with no ghost up.** With a ghost, the arrows and the D-pad aim it, so
-    the card is away. After a ghost is placed or dropped it stays away until the focus moves again, so it does not land
-    on the piece as it rises. A mouse on a row still shows that row's card.
+  - **Keys and pad: the focused row's card only with no ghost up.** With a ghost the card is away, whether the D-pad is
+    aiming the ghost or the keyboard's Up/Down are moving the list's focus under it (what the arrows do there is GAME
+    DESIGN's, not a look). After a ghost is placed or dropped it stays away until the focus moves again, so it does
+    not land on the piece as it rises. A mouse on a row still shows that row's card.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys
@@ -549,26 +569,37 @@ When it shows and goes is GAME DESIGN's ([`game-design.md`](../design-book/game-
 "A server that does not answer"). **Its ink is `hollow-dusk` (`Palette.uiInkMuted`) in every place**, whatever ink
 the refusal beside it has: nothing has failed, so it is neither the error colour nor the loss colour. It is a Tiny5
 `body` line, no glyph, no chip, no rim, no new art. It **appears solid in one frame and goes in one frame**: no
-2-blink, no alpha, no animated dots. The blink stays the mark of an answer (a refusal). Built (#544). **Seen and
-confirmed, ink and place (#550)**, on `docs/screenshots/544/`: the Writ panel (`01-`, `03-`), the rack panel (`05-`),
-the store pane's header (`06-`), the start screen (`07-`) and the results screen (`08-`). The station panel, the plot
-panel, build mode's footer, the Name screen and the talk box are not in a shot.
+2-blink, no alpha, no animated dots. The blink stays the mark of an answer (a refusal). Built (#544, #551). **Seen and
+confirmed, ink and place** (#550, #560), on `docs/screenshots/544/`: the Writ panel (`01-`, `03-`), the rack panel
+(`05-`), the store pane's header (`06-`, `17-`), the start screen (`07-`), the results screen (`08-`), the Name screen
+(`10-`), the talk box (`11-`, `13-`), the plot panel (`12-`), the station panel (`14-` to `16-`) and build mode's
+footer (`19-` to `21-`): one muted row each, no wrap, in the place the table gives. `18-` (the pack pane's header) and
+the height of `21-` are ruled below and in section 3. (`23-` and `24-` show #552's "Tap again to build" rule, since
+replaced; `554/13-` is the rule that stands.)
 
 | Place                                 | Where the line sits                                                                       | The refusal or "Can't reach the server" that may replace it |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Writ panel, station panel, rack panel | the refusal's row, right-aligned                                                          | `hollow-light` (`uiInk`), blinks in                         |
-| Plot panel, build mode's list         | the refusal's row, aligned as the refusal is                                              | `choir-flame` (`uiError`), blinks in                        |
+| Plot panel, build mode's list         | the refusal's row, aligned as the refusal is (build mode with a selection: section 3)     | `choir-flame` (`uiError`), blinks in                        |
 | Name screen, talk box                 | the error line's place, the note's place under Kesh's line                                | `choir-flame` (`uiError`)                                   |
-| Inventory (both ways in)              | the header row of the pane that press's refusal would go to, right-aligned                | `hollow-light` (`uiInk`), blinks in                         |
+| Inventory (both ways in)              | the store: its header row, right-aligned. The pack: the ITEMS row (below)                 | `hollow-light` (`uiInk`), blinks in                         |
 | Start screen                          | the weapon note's place (under the weapon's name), centred                                | a refusal, also `hollow-dusk`: only the words differ        |
 | Results screen                        | under the panel where "Not counted: …" goes, centred, on the `hollow-deep` ground (5.9:1) | "Not counted: …", `spark-ember` (`healthLoss`)              |
 
 - **The row is the refusal's.** A panel with a refusal row grows by that one row while the line shows and shrinks in
-  the frame it goes (#301). When the answer is a refusal or "Can't reach the server", that line takes the row in the
-  same frame, so the panel does not move twice. A refusal that arrives in the slot takes it for its own life. One case
+  the frame it goes (#301); build mode's list with a selection is the exception (section 3, "Build mode's list").
+  When the answer is a refusal or "Can't reach the server", that line takes the row in the same frame, so the panel
+  does not move twice. A refusal that arrives in the slot takes it for its own life. One case
   moves a panel twice and is accepted (#550): after an unanswered feed, "Can't reach the server" has gone (2.3 s) before
   the read that follows has its own waiting line (5 s), so the Writ panel loses the row and gets it back. It takes a
   server silent for 30 s, and each step goes with a line that left or came; no empty row is held open for it.
+- **The pack pane's lines stand on the ITEMS row, not in its header** (#560; `18-`: the line is 92 UI px, the header
+  has 69 free beside "PACK 2/20", and "Can't reach the server…" at 156 is wider than the pane). Every line for the pack
+  pane (the waiting line, a refusal, "Can't reach the server", after a move into the pack or a slot) is drawn
+  left-aligned at UI x 130, 12 px right of the second item slot, level with the word ITEMS (y 197), on the screen's
+  `hollow-deep` ground, one row, same inks and blink. The pack's title is never covered or hidden. The store's lines
+  stay in its header. One place each, no width test. A tooltip card may lie over the line, as over anything. (Not built
+  yet.)
 - **What it covers comes back.** In the inventory's store pane the page counter hides while the line is there, as it
   does under a refusal. On the start screen the weapon note returns when the line goes. On the results screen the
   answer puts the Rations row, "Not counted: …" or nothing in its place, in one frame.
