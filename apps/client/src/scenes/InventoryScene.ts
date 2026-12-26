@@ -40,6 +40,7 @@ import {
   readSort,
   REFUSAL_LIFE_MS,
   refusalPane,
+  refusalRow,
   refusalVisible,
   scrollToShow,
   slotViews,
@@ -95,8 +96,11 @@ const ITEMS_Y = PANE_Y + PANE_H + 8;
 /** The consumable slots (render/ui.ts `itemSlot`, 20 px, as the HUD's); their key glyphs sit centred under them, as the HUD shows its key hints. */
 const ITEM_SLOT_X = PACK_X + 44;
 const ITEM_SLOT_GAP = 44;
-/** The pane header row: the pane's title left, the refusal line or the store's page counter right. */
+/** The pane header row: the pane's title left; in the store's, the refusal line or the page counter right. */
 const HEADER_ROW_Y = PANE_Y + 6;
+/** The word ITEMS, and the pack pane's lines level with it, 12 px right of the last item slot (UI x 130, y 197; readability.md §4, #560). */
+const ITEMS_LABEL_Y = ITEMS_Y + Math.floor((ITEM_SLOT - 8) / 2);
+const PACK_LINE_X = ITEM_SLOT_X + (CONSUMABLE_SLOTS.length - 1) * ITEM_SLOT_GAP + ITEM_SLOT + 12;
 const TOOLTIP_W = 150;
 const TIP_DEPTH = 10;
 /** The consumable slots' counts and their backing sit over the slots' icons. */
@@ -329,7 +333,7 @@ export class InventoryScene extends Phaser.Scene {
     // The consumable slots (Q / F): a choice saved on the profile. A click or tap cycles a slot through the consumables
     // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it
     // (which is why SORT is R3 on the pad, not Triangle).
-    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + Math.floor((ITEM_SLOT - 8) / 2));
+    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_LABEL_Y);
     this.itemHints = CONSUMABLE_SLOTS.map(() => new HintRow(this));
     CONSUMABLE_SLOTS.forEach((_action, i) => {
       this.add
@@ -838,17 +842,18 @@ export class InventoryScene extends Phaser.Scene {
   }
 
   /**
-   * The right side of the pane header rows: a refused move's line in the
-   * header of the pane it went to while it lives, and the store's page
-   * counter (with the page glyphs on either side) while it has pages and no
-   * refusal line is over it.
+   * The one line of the pane a move or a slot went to, while it lives (the waiting line, a refusal, "Can't reach the
+   * server"), and the right side of the store's header row. The store's line is in its header, right-aligned, and
+   * the page counter (with the page glyphs on either side) shows while the store has pages and no line is over it.
+   * The pack's line is on the ITEMS row, left-aligned right of the item slots, same ink and blink: its header has
+   * no room beside "PACK n/20" (`refusalRow`; readability.md §4, #560).
    */
   private syncHeaderRows(maxScrollRow: number): void {
     const refusal = this.refusal;
     if (refusal) {
-      const right = refusal.pane === 'pack' ? PACK_X + PACK_W : STORE_X + STORE_W;
-      this.refusalText.setTint(refusal.waiting ? Palette.uiInkMuted : Palette.uiInk);
-      place(this.refusalText.setText(refusal.text), right - PANE_PAD, HEADER_ROW_Y + 1, 1);
+      this.refusalText.setTint(refusal.waiting ? Palette.uiInkMuted : Palette.uiInk).setText(refusal.text);
+      if (refusalRow(refusal.pane) === 'items') place(this.refusalText, PACK_LINE_X, ITEMS_LABEL_Y);
+      else place(this.refusalText, STORE_X + STORE_W - PANE_PAD, HEADER_ROW_Y + 1, 1);
       this.refusalText.setVisible(refusal.waiting === true || refusalVisible(this.time.now - refusal.at));
     } else this.refusalText.setVisible(false);
     const pages = maxScrollRow > 0 && !(refusal && refusal.pane === 'store');
