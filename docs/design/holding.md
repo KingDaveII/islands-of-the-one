@@ -1189,11 +1189,17 @@ are unchanged. The rules, all in `game/buildView.ts` and tested there:
   be red there (a 1 × 4 on the bottom row hangs out of the plot), as with the pad.
 - **The last one used aims.** After a key's step the ghost stays on that tile (`keyTile`, ahead of the pointer and
   of an earlier first tap in `ghostFollowTile`) wherever the pointer rests, on the world or on the HUD, until the
-  mouse moves off the place it was at when the key stepped, or a mouse button or a finger is pressed
-  (`ghostKeyHolds`). The press's release is applied in the scene's first `pointerdown` handler, which also puts the
-  ghost where the pointer now has it, before the click is handled: a click never builds away from the pointer. A
+  mouse moves off the place it was at when the key stepped (`ghostKeyHolds`), or a mouse button or a finger is
+  pressed. The press's release is applied in the scene's first `pointerdown` handler, before the click is handled,
+  and the click's confirm then asks where the ghost stands (below): a click never builds away from the pointer. A
   release with the pointer on the HUD (a click on the list's header) leaves the ghost on the key's tile, which the
   step also kept as `ghostLast`, and builds nothing.
+- **A confirm builds where the ghost stands as it is handled** (`ghostConfirm`, #569): Enter, the click and the
+  pad's Cross ask `ghostTile()` at that moment and put the ghost there, and the second tap names its own tile; none
+  reads the place the last frame drew the ghost at. So a key's step and Enter between two frames (a script, a fast
+  hand) build on the stepped-to tile, not on the one the ghost had left, and a mouse's move and click between two
+  frames build under the pointer. The pad cannot make the case: a D-pad step and Cross in one frame are the step
+  alone (`buildPadDoes`), and the frame's `updateGhost()` runs before the next frame's Cross is read.
 - A step **forgets an earlier first tap** (`tapTile`), and takes the pad's `cursor` with it, so the pad carries on
   from the key's tile and a key from the pad's.
 - **With a ghost up the arrows no longer move the list's focus** (Up and Down stop calling `build.moveFocus`); Tab

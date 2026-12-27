@@ -259,6 +259,17 @@ export function ghostAt(ghost: Ghost, tile: TilePoint): Ghost {
   };
 }
 
+/**
+ * What a confirm sends (LMB, Enter, Cross, the second tap): the piece on `tile`, the tile the ghost stands on as the
+ * confirm is handled (the scene's `ghostTile()`, or the tapped tile), with the ghost's turn. Never the ghost's own
+ * `col` and `row`: those are where the last frame drew it, and a key's step and Enter between two frames would build
+ * on the tile the ghost had left (#569). The scene puts the ghost there too (`ghostAt`), so what is drawn next is
+ * what was sent.
+ */
+export function ghostConfirm(ghost: Ghost, tile: TilePoint): Ghost {
+  return ghostAt(ghost, tile);
+}
+
 /** The ghost turned a step about the same top-left tile: clockwise (R, R1, TURN), or back with -1 (L1; GAME DESIGN 2026-10-19). */
 export function rotateGhost(ghost: Ghost, step: 1 | -1 = 1): Ghost {
   return {
@@ -365,18 +376,19 @@ export function ghostKeyStep(key: string, repeat = false): { dc: number; dr: num
 /**
  * Whether the tile a key step gave the ghost still holds over the pointer (`ghostFollowTile`'s `keyTile`; "the last
  * one used aims", #565): until the mouse moves off the place it was at when the key stepped (`at`, `pointer`: canvas
- * px), or a mouse button or a finger is pressed (`pressed`; the scene asks at the press, before the click is
- * handled, so a click never builds away from the pointer). A pointer that has not moved keeps the key's tile.
+ * px). A pointer that has not moved keeps the key's tile. A mouse button or a finger pressed ends the hold too, but
+ * that is not asked here: the scene drops the hold in its first `pointerdown` handler, before the click is handled,
+ * so a click never builds away from the pointer (#566, #569).
  */
-export function ghostKeyHolds(c: { at: { x: number; y: number }; pointer: { x: number; y: number }; pressed: boolean }): boolean {
-  return !c.pressed && c.pointer.x === c.at.x && c.pointer.y === c.at.y;
+export function ghostKeyHolds(c: { at: { x: number; y: number }; pointer: { x: number; y: number } }): boolean {
+  return c.pointer.x === c.at.x && c.pointer.y === c.at.y;
 }
 
 /**
  * The hold a ghost started by a key gets (the scene's `keyTile`), null when it was started any other way: a row or
  * MOVE pressed with Enter puts the ghost on `tile` (a new piece: the plot's `cursorStart`; MOVE: the piece's own
  * tile, `moveGhostStart`) and keeps it there, wherever the pointer rests or if it has never moved, until the mouse
- * moves off `pointer` (canvas px, where it is now) or a button is pressed (`ghostKeyHolds`). The pointer of a player
+ * moves off `pointer` (canvas px, where it is now; `ghostKeyHolds`) or a button is pressed. The pointer of a player
  * on keys is nowhere in particular (GAME DESIGN, Controls, "A piece picked with Enter starts inside the plot", ruled
  * 2026-12-27, #568; built in #571). A pick by the pad, a click or a tap gets none and starts as before.
  */

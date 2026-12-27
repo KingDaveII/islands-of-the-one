@@ -241,7 +241,12 @@ export class BuildMode {
   /**
    * The waiting line in the refusal's row (readability.md §4, "The waiting line", #544): "Still waiting for the
    * server." in `uiInkMuted`, solid, there from the call with `true` to the call with `false`, one frame each way,
-   * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out.
+   * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out and never
+   * after that request's answer: the scene ends the wait (the call with `false`) before it writes the refusal, and
+   * with no request out nothing calls this (`HoldingScene.request`, `WaitingLine.tick`), so the waiting line cannot
+   * take the row back from the refusal of the request it waited for. No line of the screen's own is written while a
+   * request is out either ("Tap again to build" is not said then, #557). The next request's waiting line, 5 s into
+   * that request, does take the row from a refusal still up (pinned in game/waitingLine.test.ts, #569).
    */
   setWaiting(on: boolean): void {
     this.setFoot(footerWaiting(this.foot, on));

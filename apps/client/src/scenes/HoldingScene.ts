@@ -38,6 +38,7 @@ import {
   ghostAt,
   ghostFit,
   ghostFollowTile,
+  ghostConfirm,
   ghostKeyHolds,
   ghostKeyStart,
   ghostKeyStep,
@@ -349,7 +350,7 @@ export class HoldingScene extends Phaser.Scene {
   private ghostLast: TilePoint | null = null;
   /**
    * The tile a key step put the ghost on and where the pointer was then (canvas px), null with none: the ghost
-   * stays there, wherever the pointer rests, until the mouse moves or a button is pressed (`ghostKeyHolds`; GAME
+   * stays there, wherever the pointer rests, until the mouse moves (`ghostKeyHolds`) or a button is pressed (GAME
    * DESIGN, Controls, "Aiming the ghost with keys", #566). MOVE pressed by a key holds the piece's tile the same way.
    */
   private keyTile: { tile: TilePoint; at: { x: number; y: number } } | null = null;
@@ -580,11 +581,8 @@ export class HoldingScene extends Phaser.Scene {
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       this.pressOnHud = holdingPressOnHud(this.uiCam.getWorldPoint(p.x, p.y), this.hudDrawnRects(), this.buildRects(), this.pressView);
       this.downs.set(p.id, { onHud: this.pressOnHud, x: p.x, y: p.y });
-      if (this.keyTile) {
-        this.keyTile = null;
-        // The ghost goes where the pointer puts it now, not at the next frame: the click below confirms this ghost.
-        if (this.ghost) this.ghost = { ...ghostAt(this.ghost, this.ghostTile()), rotation: this.ghost.rotation };
-      }
+      // The hold is dropped here; where the ghost then stands is asked by the confirm itself (`confirmGhost`, #569).
+      this.keyTile = null;
       this.tipSpot = holdingTipSpot(this.tipSpot, { kind: 'down', touch: p.wasTouch });
     });
     // The touch layer, before the scene's own pointer handler (it reads what is open before a tap changes it).
@@ -1997,7 +1995,7 @@ export class HoldingScene extends Phaser.Scene {
     const w = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
     const down = this.downs.get(pointer.id);
     // A key's tile holds until the mouse has moved off the place it was at when the key stepped (#566).
-    if (this.keyTile && !ghostKeyHolds({ at: this.keyTile.at, pointer: { x: pointer.x, y: pointer.y }, pressed: false })) this.keyTile = null;
+    if (this.keyTile && !ghostKeyHolds({ at: this.keyTile.at, pointer: { x: pointer.x, y: pointer.y } })) this.keyTile = null;
     const at = ghostFollowTile({
       pad: deviceStore.get() === 'gamepad',
       cursor: this.cursor,
@@ -2062,11 +2060,17 @@ export class HoldingScene extends Phaser.Scene {
     }
   }
 
-  /** Confirm (LMB, Enter, Cross): the build or the move, at the ghost's place; the server's answer decides. */
-  private confirmGhost(): void {
-    const ghost = this.ghost;
+  /**
+   * Confirm (LMB, Enter, Cross, the second tap): the build or the move, on the tile the ghost stands on now; the
+   * server's answer decides. The ghost is put on that tile here (`ghostConfirm`), not read from where the last
+   * frame drew it: a key's step and Enter between two frames, or a mouse's move and click, built on the tile the
+   * ghost had left (#569). A tap names its own tile (`at`); every other confirm asks `ghostTile()`.
+   */
+  private confirmGhost(at?: TilePoint): void {
     const plot = this.buildPlot;
-    if (!ghost || !plot || this.busy) return;
+    if (!this.ghost || !plot || this.busy) return;
+    const ghost = ghostConfirm(this.ghost, at ?? this.ghostTile());
+    this.ghost = ghost;
     const args = {
       plotId: plot.id,
       pieceId: ghost.pieceId,
@@ -2170,7 +2174,7 @@ export class HoldingScene extends Phaser.Scene {
       this.ghost = ghostAt(this.ghost, tile);
     }
     if (does === 'place-say') this.build?.setResult(BUILD_TEXT.TAP_AGAIN);
-    else if (does === 'confirm') this.confirmGhost();
+    else if (does === 'confirm') this.confirmGhost(p.wasTouch ? tile : undefined);
   }
 
   /**

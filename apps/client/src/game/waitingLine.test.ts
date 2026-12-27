@@ -1,6 +1,7 @@
 import { API_REQUEST_TIMEOUT_MS, API_WAITING_LINE_MS, DRAWABLE_CHARS } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import { STILL_WAITING, UNREACHABLE } from '../api.js';
+import { type BuildFooter, footerSays, footerWaiting, NO_FOOTER } from './buildView.js';
 import { REFUSAL_LIFE_MS } from './inventoryView.js';
 import { WaitingLine, waitingLineHasRow, waitingLineShows } from './waitingLine.js';
 
@@ -280,5 +281,77 @@ describe("a line of the screen's own in the waiting line's row (#552)", () => {
     wait.begin(6_000, row.setWaiting);
     wait.tick(11_000);
     expect(row.shows()).toBe(STILL_WAITING);
+  });
+});
+
+/**
+ * Build mode's footer (`BuildMode.setWaiting` / `setResult`, by the real footer rules) under the scene's `request`:
+ * the wait begins with the send and is ticked every frame; the answer ends the wait first, then writes the refusal.
+ * Whether `setWaiting(true)` can come after a refusal while that request is still out, and take the row back (#569).
+ */
+describe("build mode's footer: the waiting line never takes the row back from its own request's refusal (#569)", () => {
+  const footer = (): { calls: boolean[]; setWaiting: (on: boolean) => void; setResult: (line: string, now: number) => void; foot: () => BuildFooter } => {
+    let foot: BuildFooter = NO_FOOTER;
+    const calls: boolean[] = [];
+    return {
+      calls,
+      setWaiting: (on) => {
+        calls.push(on);
+        foot = footerWaiting(foot, on);
+      },
+      setResult: (line, now) => {
+        foot = footerSays(line, now);
+      },
+      foot: () => foot,
+    };
+  };
+  /** The scene's `request` when the answer comes: the wait ends, then the refusal is written. */
+  const refuse = (wait: WaitingLine, row: ReturnType<typeof footer>, line: string, now: number): void => {
+    wait.end();
+    row.setResult(line, now);
+  };
+
+  it('a refusal is written only after the wait has ended, and no frame after it calls the place again', () => {
+    const wait = new WaitingLine();
+    const row = footer();
+    wait.begin(0, row.setWaiting);
+    for (const now of [16, 4_999, 5_000, 6_000]) wait.tick(now);
+    expect(row.foot()).toEqual({ kind: 'waiting' });
+    refuse(wait, row, 'The plot is full.', 6_500);
+    const refusal = row.foot();
+    expect(refusal).toEqual({ kind: 'line', line: 'The plot is full.', at: 6_500 });
+    // The scene ticks the wait every frame, request or none: with none out the place is not called at all.
+    const before = row.calls.length;
+    expect(row.calls[before - 1]).toBe(false);
+    for (const now of [6_516, 8_000, 20_000, 60_000]) wait.tick(now);
+    expect(row.calls.length).toBe(before);
+    expect(row.foot()).toBe(refusal);
+    expect(wait.out).toBe(false);
+  });
+
+  it('answered before the 5 s: the place was only ever called with false', () => {
+    const wait = new WaitingLine();
+    const row = footer();
+    wait.begin(0, row.setWaiting);
+    for (const now of [16, 1_000]) wait.tick(now);
+    refuse(wait, row, UNREACHABLE, 1_200);
+    for (const now of [1_216, 9_000]) wait.tick(now);
+    expect(row.calls).not.toContain(true);
+    expect(row.foot()).toEqual({ kind: 'line', line: UNREACHABLE, at: 1_200 });
+  });
+
+  it("the next request's waiting line does take the row, 5 s into that request, from a refusal still up", () => {
+    const wait = new WaitingLine();
+    const row = footer();
+    wait.begin(0, row.setWaiting);
+    refuse(wait, row, 'The plot is full.', 1_000);
+    // The next confirm, a second later: its send leaves the refusal up...
+    wait.begin(2_000, row.setWaiting);
+    wait.tick(2_016);
+    wait.tick(6_999);
+    expect(row.foot()).toEqual({ kind: 'line', line: 'The plot is full.', at: 1_000 });
+    // ...and its own wait, once reached, has the row.
+    wait.tick(7_000);
+    expect(row.foot()).toEqual({ kind: 'waiting' });
   });
 });
