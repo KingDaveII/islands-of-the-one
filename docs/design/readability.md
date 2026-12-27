@@ -306,10 +306,20 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
 - **Consumable slots** (Q and F, and the inventory's item slots) are 20 × 20 with a 16 px item icon
   drawn 1:1 inside, in full colour: lit `hollow-below` (frame `hollow-dusk`) while holding some,
   sunken `hollow-deep` when empty. The frame turns the focus colour while a Ration heals.
-- **Ability slots** (20 × 20; the dodge slot is 14 × 14, bottom-aligned): the cooldown sweep darkens the remaining
+- **Ability slots** (20 × 20; the dodge slot is 14 × 14, bottom-aligned): the cooldown sweep covers the remaining
   time clockwise from 12 o'clock, with whole seconds on top. Locked slots show a lock in
   `hollow-dusk` in a sunken frame, with no key hint. A slot's frame lights briefly when it comes
   back.
+- **The sweep is solid `ui-panel`** (ART on #581, 2026-12-27; not built). The wedge is filled at alpha 1 over the
+  cooling icon, so the icon comes back clockwise, in `hollow-below`, as the time runs out; at the start of a cooldown
+  the slot's inside is bare under its seconds. Nothing else in the slot changes. Today's fill is the same colour at
+  0.8, which blends the covered icon off-palette to about 1.14:1 on the panel (all but gone already). No dither: a
+  50 % checker over 1 px strokes breaks the icons, and on the dodge chevrons, whose diagonals share one phase, it can
+  erase the covered half altogether. The touch discs' sweep is a solid `dream-night` and stays: their face is
+  a dither over the world, the HUD slot's is solid.
+  - **Dev point:** `abilitySlot` in `apps/client/src/render/ui.ts`: `fillStyle(Palette.uiPanel, 0.8)` becomes
+    `fillStyle(Palette.uiPanel, 1)`; the points, the order of drawing and the seconds chip stay. The lint rule of
+    #580 does not see a `fillStyle` alpha, and no exception to it is needed.
 - **The HUD never hides the room** (Playtest 2). The camera may scroll past the room's edges by
   the panels' extents (their safe margins, read from the panels the HUD drew), so a player
   standing in a room corner is always drawn in the clear area between them; a room that fits the
@@ -497,7 +507,18 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   even with the shadow; the loot floats above (a Ration or Sparkglass that flew to you) stay amber. **Ruled 2026-12-18 (#489): the amber floats stay as built.** The `dream-night` shadow copy sits one font pixel below the ink, so the bars of E, S, G, H alternate amber and dark rows (Silkscreen's counters are 1 px, so any dark edge fills them). Judged on `art/review/amber-floats-4x.png` (made by `art/clean/amber-floats/render.py`: the 8 px Silkscreen atlas, ink plus the shadow copy at (0,1), on `hollow-lavender`, 1x, 3x and 4x): `+1 RATION`, `PERFECT +5`, `-3 SPARKGLASS` and `2 STOLEN` all read at 2x, because the dark rows carry the letter's shape and the amber rows only colour it; the words are short and the number is the point. The two fixes tried are worse: a diagonal copy at (1,1) thickens every stem by a dark column so E, S and G start to read as B, 8 and 6, and a second copy at (1,0) does the same on both sides. A dark outline pass is the rim this section bans ("Words over the world") for the same reason. So the rule: **amber stays on the loot and damage floats (it is what says Sparkglass or Ration), the shadow stays at (0,1), and no float is lengthened past about 14 characters** (a longer amber word loses the shape: that is why the Take float is a name in dark ink). If David finds them hard on the pale floor, the one change is to make them dark ink like the Take float and lose the colour; that is his taste, not a defect. The judgement is on a render, not on a game shot, which differs only by the device scale (whole numbers).
 - **No alpha fades on text.** An alpha fade blends the ink off-palette. Floaters and banners
   stay solid and leave in whole steps: a 2-blink pop over the last 200 ms of a floater's life
-  and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had.
+  and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had. Nothing that holds
+  text pulses either: the results screen's "continue" hint, the controls footer and the start screen's HOLDING button
+  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses alpha tweens, `setAlpha` and `.alpha =` in the
+  client; the F3 hitbox overlay, a developer's view, is the one exception.
+- **No attention cue replaced the pulses, and solid is right** (ART on #581, 2026-12-27; seen on
+  `docs/screenshots/580/`). A way on is found by its place and its key, not by motion:
+  - the results hint is the only thing under the table, centred on clear ground, with the Enter or Cross glyph first;
+  - the controls footer is the only line under the divider, centred, and names its keys;
+  - HOLDING is the one amber-faced button on the start screen, in the middle of the row, and the hint panel reads
+    "holding" after the Enter key (section 5).
+
+  No blink, bounce or new colour is added. The blink stays the mark of an answer (a refusal) and of a thing leaving.
 - **Toasts and the away card** ([`holding.md`](holding.md) §13, M2 Task 7). A toast is one body
   line on a plain panel bottom left of the view, ART's 12 px glyph for its kind before it (the
   toast glyph sheet, drawn untinted at 1 UI px per px, vertically centred on a line as tall as
@@ -635,6 +656,11 @@ Kindled standing beside it on the floor (the ink would be under 2:1 on the floor
 Kindled now stands at x 51 and `startHints.test.ts` pins the 4 px, so the rule is held by a test, not by a look.) A refusal line ("No such encounter.") takes the
 weapon note's muted ink and its place.
 
+**The main action and the caret** (ART on #581, 2026-12-27; built, #580; `docs/screenshots/580/01-` and `02-`).
+HOLDING's `spark-amber` face alone marks it as the main action; it does not pulse or blink. The seed field's caret
+(1 × 8 UI px, `spark-amber`) blinks in whole steps, 400 ms on and 400 off, never faded: confirmed as built. It is a
+text cursor, so its blink is not the answer's blink and asks for nothing.
+
 ## 6. Controls screen
 
 All numbers are UI px on the 480×270 grid.
@@ -667,12 +693,12 @@ word ever runs into the next.** Nothing shrinks, no binding is dropped, and the 
   HAUL's row with a trigger (Triggers, Left-stick aim) the ink between the 1 key and LT is 8 px, less than the 10 px
   between the narrow mouse glyph and the 1 key, so that row alone reads as three in a line. It is accepted: LT stands
   in the pad glyphs' column under the lit or unlit PAD header, and nothing moves.
-- **The footer is solid** (section 4, "No alpha fades on text"). Not built: it pulses to 30% opacity, so
-  `575/01-`, `02-` and `572/08-`, `09-` catch it at four different inks.
+- **The footer is solid** (section 4, "No alpha fades on text"). Built (#580; `docs/screenshots/580/03-` to `06-`).
+  The older shots (`575/01-`, `02-` and `572/08-`, `09-`) catch its former pulse at four different inks.
 - **The keyboard footer keeps the words "LEFT RIGHT".** The sheet has no arrow-key cells, and a binding without a cell
   is written out (section 3, "Key hints"). Arrow-key cells would be new cells on the glyph sheet; none are briefed. On
   `572/01-` the gap from RIGHT to "switch" is 3 px, less than the 4 between LEFT and RIGHT: a written key should stand
-  the glyph row's 4 px clear of its verb (not built).
+  the glyph row's 4 px clear of its verb (built, #580; `580/04-`).
 
 ### TURN PIECE, the row for `rotate` (ART on #557, #558, 2026-12-26; built by #559)
 

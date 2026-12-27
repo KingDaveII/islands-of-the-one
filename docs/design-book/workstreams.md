@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-27 | #581: the results hint, the controls footer and the start screen's HOLDING button stay solid with no replacement cue; the seed caret's 400 ms on/off blink is confirmed; the ability slot's cooldown sweep becomes solid `ui-panel` at alpha 1, no dither (the build is #582). | Art, readability | ART DIRECTION |
 | 2026-12-27 | #580: no text or thing holding text pulses by alpha: the controls footer, the results hint and the start screen's HOLDING button are solid, with no replacement cue (`readability.md` names none; ART rules in #581). ESLint refuses alpha tweens, `setAlpha` and `.alpha =` in the client; the F3 debug overlay is the one exception. The seed caret blinks in whole steps (400 ms) instead of fading, pending ART. | Client, readability | MAIN |
 | 2026-12-27 | #580: a hint row gives a written-out key followed by a plain word 4 px ink to ink (`hintItemGap`); every other pair keeps 2 px. Only the controls screen's keyboard footer moved. | Client, hint rows | MAIN |
 | 2026-12-27 | #569: a confirm in build mode (Enter, click, Cross, second tap) builds on the tile the ghost stands on as the confirm is handled (`ghostConfirm`), never on where the last frame drew it; a key step and Enter in one frame build on the stepped-to tile. Build mode's waiting line cannot take the footer back from the refusal of its own request; the next request's may. Both pinned by tests. | Holding, build mode | MAIN |
