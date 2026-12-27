@@ -15,6 +15,7 @@ import {
 } from '../game/plotView.js';
 import type { Rect as ViewRect } from '../game/view.js';
 import { Palette } from '../palette.js';
+import { STILL_WAITING } from '../api.js';
 import { button, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
 import { plotLetters, type LetterSheet } from '../render/letters.js';
@@ -97,6 +98,8 @@ export class PlotPanel {
   private focus: FocusItem = { slot: true };
   private lines: PlotPanelLines | null = null;
   private resultAt = -1;
+  /** The waiting line holds the refusal's row (`setWaiting`). */
+  private waiting = false;
   private tipOver: 'cost' | 'preview' | null = null;
   private placed = '';
   private sigilBox = { x: 0, y: 0 };
@@ -195,9 +198,26 @@ export class PlotPanel {
     this.rebuild();
   }
 
+  /**
+   * The waiting line in the refusal's row (readability.md §4, "The waiting line", #544): "Still waiting for the
+   * server." in `uiInkMuted`, solid, there from the call with `true` to the call with `false`, one frame each way,
+   * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out.
+   */
+  setWaiting(on: boolean): void {
+    if (on === this.waiting) return;
+    this.waiting = on;
+    this.placed = '';
+    if (on) {
+      this.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+      this.resultAt = -1;
+    } else this.result.setVisible(false);
+  }
+
   /** A refusal's line from the server, with the inventory's blink-and-hold timing. */
   setResult(line: string): void {
-    this.result.setText(line).setVisible(true);
+    this.waiting = false;
+    this.placed = '';
+    this.result.setText(line).setTint(Palette.uiError).setVisible(true);
     this.resultAt = this.host.scene.time.now;
   }
 
@@ -542,7 +562,7 @@ export class PlotPanel {
 
   /** Whether the refusal's row is there: from a refusal's arrival until its line has gone. */
   private footer(): boolean {
-    return this.resultAt >= 0;
+    return this.resultAt >= 0 || this.waiting;
   }
 
   /** Every frame: the result line's timing, then the layout (so its row leaves in the frame the line does) and the sheet once it loads. */

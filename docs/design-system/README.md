@@ -29,7 +29,7 @@ Islands of the One is top-down 2D pixel art: quiet, luminous, eerie and holy rat
 ## Surfaces and shape
 
 - Every panel is a fired dark-clay tablet: `ui-panel` face, 1 game px `ui-outline`, a raised top-left `ui-bevel`, a hard 1 game px drop shadow (`shadow-drop`) and a glowing `ui-rim` cracked open at each corner. Use `Panel` and never rebuild it by hand.
-- No smooth corners (`radius-none`): cut one pixel from each corner (`chamfer`). No blur, no gradients, no anti-aliasing, no transparency except the cooldown sweep and dithered Husk shells.
+- No smooth corners (`radius-none`): cut one pixel from each corner (`chamfer`). No blur, no gradients, no anti-aliasing, no transparency (dithered Husk shells and panels are whole pixels left out, not alpha).
 - Space in game pixels: `gp-1` through `gp-8`, and `tile` (16 game px). Inset the HUD `gp-8` from the screen edge; keep `gp-6` between HUD clusters.
 - Keep the HUD small and at the edges: enemies and the player must stay the focus. Use `plain` panels for HUD clusters.
 

@@ -21,10 +21,10 @@ export function plot(g: G, pixels: readonly Px[], ox: number, oy: number, color:
   for (const [x, y] of pixels) g.fillRect(x0 + x, y0 + y, 1, 1);
 }
 
-export function disc(g: G, cx: number, cy: number, r: number, color: number, alpha = 1): void {
+export function disc(g: G, cx: number, cy: number, r: number, color: number): void {
   const x = Math.round(cx);
   const y = Math.round(cy);
-  g.fillStyle(color, alpha);
+  g.fillStyle(color, 1);
   for (let dy = -r; dy <= r; dy++) {
     const h = span(r, dy);
     g.fillRect(x - h, y + dy, h * 2 + 1, 1);
@@ -32,10 +32,10 @@ export function disc(g: G, cx: number, cy: number, r: number, color: number, alp
 }
 
 /** A 1 px circle outline. */
-export function ring(g: G, cx: number, cy: number, r: number, color: number, alpha = 1): void {
+export function ring(g: G, cx: number, cy: number, r: number, color: number): void {
   const x = Math.round(cx);
   const y = Math.round(cy);
-  g.fillStyle(color, alpha);
+  g.fillStyle(color, 1);
   for (let dy = -r; dy <= r; dy++) {
     const ho = span(r, dy);
     const hi = Math.abs(dy) <= r - 1 ? span(r - 1, dy) : -1;

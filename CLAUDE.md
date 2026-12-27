@@ -11,8 +11,9 @@ Browser multiplayer game (idle / co-op / action MMORPG). pnpm monorepo, TypeScri
 | `apps/steering`        | David's control panel for the sessions (Fastify + Preact; localhost, or `steer.<staging>` behind a login). Protected. |
 | `packages/shared`      | Wire protocol (types/guards) and game data. No runtime deps.                   |
 | `packages/shared/data` | `tuning.json` (every balance/feel number), `rooms.json` (room templates),      |
-|                        | `economy.json` (Economy v1: prices, rates, a Writ line's cost) and the other   |
-|                        | content files (`docs/design/content.md`).                                      |
+|                        | `economy.json` (prices, rates), `holding.json` and `stations.json` (the        |
+|                        | holding), `items.json`, `api.json` (the client's request timeout) and the rest: |
+|                        | `docs/design/content.md` lists every file with its validator and its owner.    |
 | `packages/sim`         | Deterministic combat sim: 60 Hz integer ticks, seeded RNG, replayable runs.    |
 | `packages/art-pipeline` | Raw generated frames + an ART recipe (`art/sheets/`) → v2 sheets and reviews. |
 | `docs/design`          | Design rules: `combat.md`, `readability.md` (how it's drawn), `glossary.md`,   |

@@ -1428,6 +1428,10 @@ While the player types, the letters are cut on the tablet as the Name sounds (§
   - The field's panel: titled FIELD in the station-panel style, with the plot sentence's letters under it, divider included (אדמה · ישן).
   - The signpost: no words. It carries the plot's sigil on its board, the one line in the Ground's element style (§4.5), and loses the line segment by segment as the plot fades. Tooltip: Signpost: The plot's two words, drawn as one line.
 
+  Waiting lines (confirmed 2026-12-24, #539). Plain system voice, one sentence each; when they show is GAME DESIGN's (Holding & village).
+  - An unsown field's panel, under Not sown yet., while Kesh's seeds are due and no grey seed is held: Kesh has seeds for you.
+  - A request still unanswered, on any screen, where its refusal would show: Still waiting for the server. (Its neighbor: Can't reach the server. Try again in a moment.)
+
 ### 14.4 The first voyage
 
 **Building the boat.** Use: the raft at the water's edge opens the build card Patch-skiff (§16.4). With no cloth in the pack: Hint: A boat needs a Veil, and a Veil needs cloth. You're wearing some. The player tears a strip from their Remembrance clothing (Ash: the singed hem, still smelling of smoke), drags the raft up the sand, splits the logs and lashes them along both sides so the shell plates become a narrow hull, winds part of the strip round the bow like a bandage, raises the straightest log as a mast and hangs the rest of the strip from it as a sail no bigger than a cloak.
