@@ -1076,6 +1076,16 @@ A ring multiplies the wild slivers its enemies drop: I 1.0, II 1.25, III 1.5, IV
 
 The doubling is the Telling's clock: a casual Kindled ends around line 8 (32 plots), a committed one at 9 or 10 (36–40), and line 11 is out of reach for anyone. The other sinks (the leaves, 63 gin in all; tiles; ships, 20 to 200 gin and gated by letters more than money; inscriptions; the Beacon's glass) take another 10–15% and do not move this. The Writ's own upkeep is the 100 gin of section 2.
 
+**What bounds a run's glass.** There is no per-tide cap on glass and no first-clear rule. The bound is the voyage: glass comes only from voyages (above), and an encounter belongs to a place that the Kindled sails to (Encounters & dungeons, Who picks the encounter). The income of section 4 assumes that road, with the sailing between the caves. In M2 there are no voyages, so a run's glass is shown on the results screen and granted nowhere (M2 numbers, Sparkglass in M2). A run from the start screen has no place and no sailing, so nothing bounds how often it is played: one cleared cave is 33 slivers, about 66 days of a Writ's charge, against the 0.5 sliver a day it drains. Not ruled: what bounds repeat clears of one cave once the map exists (a wild rock runs out by gathering, not by fighting); GAME DESIGN rules it with the map.
+
+**Proposal, waiting on David (#576): does a run's glass count before the Hollow map exists?** Nothing below is decided. M3 builds the settlement before the map.
+
+| Option | What counts before the map | What follows |
+| --- | --- | --- |
+| A (recommended) | Nothing. Glass counts from the first run entered at a place on the map | The economy and the Writ's clock stay as they are; Kesh's tide sliver (`m2Scaffold`) stays until then; the settlement can be built and tested with the grant switched off |
+| B | Every run, up to 66 wild slivers a tide (one day): section 4's session. The surplus shows on the results screen and is not granted | Glass is playable at once; one evening's cave or two feeds the Writ for months, so fading is seen only by those who do not fight; a player who fills the cap every day banks about 350 gin a week for M4, a committed Kindled's pace; the cap goes when the map arrives |
+| C | The first cleared cave of each Kindled, once | A single taste (33 slivers, plus 1 a perfect dodge); the Writ's clock stops for about two months, once |
+
 **5. Materials and recipes.** Rates of hands per hour: logs 900, stone 600, grain 180 (a Ration is 4 grain and 20 s of cooking, 100 s of hands; or 2 gin). A recipe's materials are priced in **hours of the base material's hands**, so counts follow the rate: a Plain piece of gear 0.25–0.5 h, a Marked one about 2 h plus its bone-ore, a Sealed one about 6 h plus its Choir core or deep glass, a station piece 20–40 minutes (the field's three pieces cost 27–50 minutes, as shipped), a ship tier 5–10 minutes of logs. Pieces and Virtues raise only the trickle, and +25% of a field's 4 grain an hour is 1 grain an hour, so their worth is the station's level and the look, not yield; piece effects are worked out with the recipes. A wild rock's 30 logs are two minutes of hands: its worth is the shared thing and its rare node, never the wood.
 
 **Differences from `packages/shared/data`** (data is not edited here; each row is for `lead-dev`):
