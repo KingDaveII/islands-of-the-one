@@ -701,7 +701,7 @@ GAME DESIGN's combat pass after playtest 1 (2026-10-12): the Hookblade heavy as 
 
 ![The controller glyph sheet at 6×: keyboard caps, mouse, DualSense, Xbox](media/art-47-the-controller-glyph-sheet-at-6-keyboard-caps-mo.png)
 
-**Engine sheet: `controller-glyphs-12px.png` + `.json`.** 44 cells of 12×12, white on transparent, in the design system's pixel style: `key_` W A S D, Space, Q, F, E, 1 2 3, Tab, J, Esc, Enter, F2; `mouse`, `mouse_left`, `mouse_right`; `ps_` R1 R2 L1 L2, Cross Circle Square Triangle, D-pad neutral and four directions, Options; `stick_left`, `stick_right`; `xb_` RB RT LB LT, A B X Y, Menu. Every cell is in the JSON (name, x, y, w, h). ×1 in the interact prompt, ×2 on the controls screen.
+**Engine sheet: `controller-glyphs-12px.png` + `.json`.** 51 cells of 12×12, white on transparent, in the design system's pixel style: `key_` W A S D, Space, Q, F, E, C, I, R, 1 2 3, Tab, J, Esc, Enter, F2, F3; `mouse`, `mouse_left`, `mouse_right`, `mouse_middle`; `ps_` R1 R2 L1 L2, Cross Circle Square Triangle, D-pad neutral and four directions, Options, Touchpad; `stick_left`, `stick_right`; `xb_` RB RT LB LT, A B X Y, Menu, View (the Xbox pad's inventory button: two overlapping rectangles where Menu is three bars; no DualSense Create cell, it is never drawn). Every cell is in the JSON (name, x, y, w, h). ×1 in the interact prompt, ×2 on the controls screen.
 
 ![The Hookblade effect sheet at 10×: chain link, taut link, hook, set hook, three spark frames](media/art-48-the-hookblade-effect-sheet-at-10-chain-link-taut.png)
 
