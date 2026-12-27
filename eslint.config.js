@@ -106,6 +106,22 @@ export default tseslint.config(
           selector: "NewExpression[callee.property.name=/^(Text|BitmapText)$/][callee.object.property.name='GameObjects']",
           message: 'Create text through label()/body() in render/text.ts, the one text path.',
         },
+        // Nothing pulses or fades by alpha: it blends the ink off-palette (readability.md §4, #580). A rule cannot
+        // tell a text from a sprite, so it bans the three ways to set an alpha on any object; a thing that leaves
+        // uses blinkOut() (render/text.ts) or goes in one frame, and a thing that stays is solid.
+        {
+          selector:
+            "CallExpression[callee.property.name=/^(add|addMultiple|addCounter|chain|create)$/][callee.object.property.name='tweens'] Property[key.name=/^alpha/]",
+          message: 'No alpha tween: text and what holds it stay solid; use blinkOut() from render/text.ts where it leaves.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='setAlpha']",
+          message: 'No setAlpha: an alpha blends off-palette. Solid, setVisible(), a dither or blinkOut() instead.',
+        },
+        {
+          selector: "AssignmentExpression[left.property.name='alpha'][left.object.type!='ThisExpression']",
+          message: 'No alpha on a game object: an alpha blends off-palette. Solid, setVisible(), a dither or blinkOut() instead.',
+        },
       ],
     },
   },

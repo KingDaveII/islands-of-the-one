@@ -183,7 +183,14 @@ export class StartScene extends Phaser.Scene {
     panel(g, cx - 84, seedY, 128, 16, { plain: true });
     this.field = label(this, cx - 79, seedY + 4, '', Palette.spark);
     this.caret = this.add.rectangle(0, seedY + 4, 1, 8, Palette.spark).setOrigin(0, 0);
-    this.tweens.add({ targets: this.caret, alpha: 0, duration: 400, yoyo: true, repeat: -1 });
+    // The caret blinks in whole steps, on and off at the pace its fade had: nothing fades by alpha (#580).
+    this.time.addEvent({
+      delay: 400,
+      loop: true,
+      callback: () => {
+        this.caret.setVisible(!this.caret.visible);
+      },
+    });
     button(this, cx + 50, seedY, 'NEW SEED', false, () => {
       this.seedText = String(randomSeed());
     });
@@ -193,8 +200,8 @@ export class StartScene extends Phaser.Scene {
     const holding = button(this, 0, seedY + 26, 'HOLDING', true, () => {
       this.startHolding();
     });
+    // Solid, like every button: the amber primary face is what says it is the main action (#580).
     holding.container.setX(Math.round(cx - holding.width / 2));
-    this.tweens.add({ targets: holding.container, alpha: 0.75, duration: 700, yoyo: true, repeat: -1 });
     button(this, Math.round(cx + holding.width / 2) + 10, seedY + 26, 'START RUN', false, () => {
       this.startRun();
     });

@@ -152,6 +152,8 @@ export class WorldRenderer {
   ) {
     this.floor = scene.add.graphics().setDepth(DEPTH.floor);
     this.gfx = scene.add.graphics().setDepth(DEPTH.overlay);
+    // The one alpha in the client: F3's hitbox shapes, a developer's overlay that must show the sprite under it.
+    // eslint-disable-next-line no-restricted-syntax -- a debug overlay with no text, not part of the game's look
     this.debug = simGraphics(scene).setDepth(DEPTH.debug).setAlpha(DEBUG_ALPHA);
     layer.add([this.floor, this.gfx, this.debug]);
     // Chain links go under the bodies, the hook head and charge spark over them.

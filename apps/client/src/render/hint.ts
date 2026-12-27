@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Hint } from '../game/gamepad.js';
 import { Palette } from '../palette.js';
 import { GLYPH_SIZE } from './glyphCells.js';
-import { hintItems, HINT_ITEM_GAP, type HintItem } from './hintItems.js';
+import { hintItemGap, hintItems, type HintItem } from './hintItems.js';
 import { GLYPH_TEXTURE } from './sheets.js';
 import { body, label, type FontSize, type Text } from './text.js';
 import { panel } from './ui.js';
@@ -83,10 +83,11 @@ export class HintRow {
     const pad = this.backdrop ? BACKDROP_PAD : 0;
     const glyph = GLYPH_SIZE * s;
     let x = pad;
-    let first = true;
+    let prev: HintItem | null = null;
     for (const item of items) {
-      if (!first) x += HINT_ITEM_GAP * s;
-      first = false;
+      // 2 px between neighbours; a written-out key stands 4 px of ink clear of its verb (hintItems.ts).
+      if (prev) x += hintItemGap(prev, item) * s;
+      prev = item;
       let obj: Phaser.GameObjects.Image | Text;
       if ('cell' in item) {
         obj = this.scene.add.image(x, pad, GLYPH_TEXTURE, item.cell).setOrigin(0, 0).setScale(s).setTint(this.tint);

@@ -98,8 +98,8 @@ export class ControlsScene extends Phaser.Scene {
       if (touch && 'glyph' in touch) this.add.image(gx + touchX, y + 4, TOUCH_GLYPH_TEXTURE, touch.glyph).setOrigin(0, 0);
       else if (touch) place(label(this, 0, 0, touch.text, Palette.uiInk), gx + touchX, y + wordY);
     });
+    // Solid: text never pulses or fades by alpha (readability.md §4, §6; #580).
     this.footer = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInk });
-    this.tweens.add({ targets: this.footer.container, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
 
     const back = () => {
       this.scene.start('start');
