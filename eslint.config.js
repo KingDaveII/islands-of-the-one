@@ -122,6 +122,16 @@ export default tseslint.config(
           selector: "AssignmentExpression[left.property.name='alpha'][left.object.type!='ThisExpression']",
           message: 'No alpha on a game object: an alpha blends off-palette. Solid, setVisible(), a dither or blinkOut() instead.',
         },
+        // The same for what a Graphics draws (#582, readability.md §3 "The sweep is solid"): the alpha of a fill or a
+        // line style is the literal 1 (or left out, which is 1), never a lower number or a value a rule cannot read.
+        {
+          selector: "CallExpression[callee.property.name='fillStyle'] > .arguments:nth-child(2):not(Literal[value=1])",
+          message: 'No fill alpha: fillStyle(color, 1). An alpha blends off-palette; solid or a dither instead.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='lineStyle'] > .arguments:nth-child(3):not(Literal[value=1])",
+          message: 'No line alpha: lineStyle(width, color, 1). An alpha blends off-palette; solid or a dither instead.',
+        },
       ],
     },
   },
