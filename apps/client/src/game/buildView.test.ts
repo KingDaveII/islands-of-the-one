@@ -20,6 +20,7 @@ import {
   buildListHeight,
   buildFingerRests,
   buildPhase,
+  buildPadDoes,
   buildPressDoes,
   buildZoneTakes,
   cursorStart,
@@ -31,6 +32,7 @@ import {
   ghostFit,
   ghostFollowTile,
   ghostKeyHolds,
+  ghostKeyStart,
   ghostKeyStep,
   moveGhostStart,
   ghostPointerOnHud,
@@ -439,6 +441,96 @@ describe('the ghost', () => {
 });
 
 describe('the world', () => {
+  describe("the pad in build mode (GAME DESIGN, Controls, ruled 2026-12-27, #568; #571)", () => {
+    const idle = { ghost: false, turn: 0 as const, dx: 0, dy: 0, confirm: false };
+
+    it('with no ghost up Cross presses what has the focus and nothing else: the cursor is no input, so the piece it stands on is never selected', () => {
+      // The cursor on standing piece A with the focus on an unbuilt row, or B selected from its row and the cursor
+      // on A: what Cross does is the same one answer, the focus's press (the row's pick; B's MOVE). Nothing about
+      // the cursor or the pieces is asked.
+      expect(buildPadDoes({ ...idle, confirm: true })).toEqual({ do: 'press' });
+    });
+
+    it('with no ghost up Up and Down move the focus, Left and Right do nothing', () => {
+      expect(buildPadDoes({ ...idle, dy: 1 })).toEqual({ do: 'focus', delta: 1 });
+      expect(buildPadDoes({ ...idle, dy: -1 })).toEqual({ do: 'focus', delta: -1 });
+      expect(buildPadDoes({ ...idle, dx: 1 })).toEqual({ do: 'nothing' });
+      expect(buildPadDoes({ ...idle, dx: -1 })).toEqual({ do: 'nothing' });
+      // A diagonal push is its Up or Down; Left or Right in the frame of a Cross does not take the press from the focus.
+      expect(buildPadDoes({ ...idle, dx: 1, dy: -1 })).toEqual({ do: 'focus', delta: -1 });
+      expect(buildPadDoes({ ...idle, dx: -1, confirm: true })).toEqual({ do: 'press' });
+      // Up or Down in the frame of a Cross moves the focus and presses nothing, as before.
+      expect(buildPadDoes({ ...idle, dy: 1, confirm: true })).toEqual({ do: 'focus', delta: 1 });
+      expect(buildPadDoes(idle)).toEqual({ do: 'nothing' });
+    });
+
+    it('with a ghost up nothing changed: the D-pad steps the cursor, Cross confirms where it stands', () => {
+      const up = { ...idle, ghost: true };
+      expect(buildPadDoes({ ...up, dx: 1 })).toEqual({ do: 'step', dc: 1, dr: 0 });
+      expect(buildPadDoes({ ...up, dy: -1 })).toEqual({ do: 'step', dc: 0, dr: -1 });
+      expect(buildPadDoes({ ...up, dx: -1, dy: 1 })).toEqual({ do: 'step', dc: -1, dr: 1 });
+      expect(buildPadDoes({ ...up, dx: 1, confirm: true })).toEqual({ do: 'step', dc: 1, dr: 0 });
+      expect(buildPadDoes({ ...up, confirm: true })).toEqual({ do: 'confirm' });
+      expect(buildPadDoes(up)).toEqual({ do: 'nothing' });
+    });
+
+    it('R1 and L1 turn and take the frame, with a ghost or without', () => {
+      for (const ghost of [true, false]) {
+        expect(buildPadDoes({ ...idle, ghost, turn: 1, dx: 1, dy: 1, confirm: true })).toEqual({ do: 'turn', step: 1 });
+        expect(buildPadDoes({ ...idle, ghost, turn: -1 })).toEqual({ do: 'turn', step: -1 });
+      }
+    });
+  });
+
+  describe('a piece picked with Enter starts inside the plot (GAME DESIGN, Controls, ruled 2026-12-27, #568; #571)', () => {
+    const start = cursorStart(plot1);
+    const follow = { pad: false, cursor: { col: 9, row: 9 }, tapTile: null, last: null, start };
+    /** The ghost's tile as the scene asks it: the hold released once the pointer is off where it was. */
+    const tile = (hold: ReturnType<typeof ghostKeyStart>, pointer: { x: number; y: number }, pointerTile: { col: number; row: number }, onHud = false) => {
+      const held = hold && ghostKeyHolds({ at: hold.at, pointer, pressed: false }) ? hold.tile : null;
+      return ghostFollowTile({ ...follow, keyTile: held, pointerTile, onHud, last: hold ? hold.tile : null }).tile;
+    };
+
+    it('a pointer that never moved (the page corner, ground outside the plot): the ghost is on the start tile', () => {
+      const corner = { x: 0, y: 0 };
+      const hold = ghostKeyStart(true, start, corner);
+      expect(hold).toEqual({ tile: start, at: corner });
+      expect(tile(hold, corner, { col: 0, row: 0 })).toEqual(start);
+      expect(start).toEqual({ col: 8, row: 8 });
+    });
+
+    it('a pointer resting on the world, inside the plot or out of it: still the start tile, until the mouse moves', () => {
+      const rest = { x: 400, y: 300 };
+      const hold = ghostKeyStart(true, start, rest);
+      expect(tile(hold, rest, { col: 11, row: 12 })).toEqual(start);
+      expect(tile(hold, rest, { col: 20, row: 3 })).toEqual(start);
+      // The mouse moves a pixel: the ghost follows the pointer again.
+      expect(tile(hold, { x: 401, y: 300 }, { col: 11, row: 12 })).toEqual({ col: 11, row: 12 });
+      // Moved onto the list: the start tile is the last one it had on the world.
+      expect(tile(hold, { x: 900, y: 40 }, { col: 30, row: 1 }, true)).toEqual(start);
+    });
+
+    it('a button pressed ends the hold though the mouse has not moved', () => {
+      const rest = { x: 400, y: 300 };
+      const hold = ghostKeyStart(true, start, rest);
+      expect(hold && ghostKeyHolds({ at: hold.at, pointer: rest, pressed: true })).toBe(false);
+    });
+
+    it('the hold keeps its own copy of where the pointer was', () => {
+      const pointer = { x: 10, y: 20 };
+      const hold = ghostKeyStart(true, start, pointer);
+      pointer.x = 50;
+      expect(hold?.at).toEqual({ x: 10, y: 20 });
+    });
+
+    it('a pick by the pad, a click or a tap gets no hold: it starts as before', () => {
+      expect(ghostKeyStart(false, start, { x: 400, y: 300 })).toBeNull();
+      // A clicked row (the pointer on the list, no tile yet) starts on the start tile; a pad's on its cursor.
+      expect(tile(null, { x: 900, y: 40 }, { col: 30, row: 1 }, true)).toEqual(start);
+      expect(ghostFollowTile({ ...follow, pad: true, keyTile: null, pointerTile: { col: 30, row: 1 }, onHud: false }).tile).toEqual({ col: 9, row: 9 });
+    });
+  });
+
   it('places a piece in world px, and makes its tiles pillars for the roam beside the named signposts', () => {
     expect(tileRectWorld({ col: 7, row: 7, cols: 1, rows: 4 })).toEqual({
       x: 224,

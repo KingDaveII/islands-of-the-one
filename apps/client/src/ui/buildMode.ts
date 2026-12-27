@@ -323,11 +323,6 @@ export class BuildMode {
     else if (!l.locked) this.host.pick(l.pieceId);
   }
 
-  /** Whether the focus is on a row (the pad's Up/Down move it; with a ghost they move the cursor instead). */
-  get focusOnRow(): boolean {
-    return 'row' in this.focus;
-  }
-
   // --- Drawing ---------------------------------------------------------------
 
   /** The list's rectangle (UI px). */

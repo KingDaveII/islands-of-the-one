@@ -1128,8 +1128,8 @@ On a faded plot a piece is frozen on its first frame under a 50 % checkerboard o
 #106). The ghost is the piece's own pixels as the tint's checkerboard. A piece whose sheet isn't on disk keeps the
 placeholder box (`pieceFace`, a shaded front, a 1 px outline, its initials as a word over the world). Their tiles
 are pillars in the roam
-(`setSolidPlots(plotIds, pieceTiles)`). In build mode a standing piece selected (a click on it; the cursor on it
-and Cross) offers **MOVE** (it becomes the ghost; confirming sends `move`) and **TAKE DOWN** (sends `take-down`;
+(`setSolidPlots(plotIds, pieceTiles)`). In build mode a standing piece selected (a click or a tap on it; its row
+in the list by Enter, Cross or a click) offers **MOVE** (it becomes the ghost; confirming sends `move`) and **TAKE DOWN** (sends `take-down`;
 one float per item rises over the signpost with its count and items.json's `plural`, lowercase, "+300 twisted logs"
 then "+150 black stone", "+1 twisted log" at one, never a bare total (LORE §16.8; `BUILD_TEXT.REFUND`, `itemCount`). A refusal is one line in the list's footer
 (under the rows; in the selected piece's name row while one is selected, §6),
@@ -1199,8 +1199,12 @@ are unchanged. The rules, all in `game/buildView.ts` and tested there:
 - **With a ghost up the arrows no longer move the list's focus** (Up and Down stop calling `build.moveFocus`); Tab
   still moves it, as before. To pick another piece, Esc drops the ghost and Up and Down are the list's again. With
   no ghost up nothing changes: Up and Down move the focus and W A S D do nothing.
-- A new ghost picked by Enter still starts where it did: under the pointer if that is on the world (wherever the
-  mouse was left), else on the plot's `cursorStart`; the first key press brings it into the plot.
+- **A piece picked with Enter starts inside the plot** (GAME DESIGN, ruled 2026-12-27, #568; built in #571): on
+  the plot's `cursorStart` tile, where a row clicked with the mouse puts it while the pointer is on the list, and it
+  holds there as after a key's step (`keyTile`, by `ghostKeyStart`) wherever the pointer rests, on the world, on the
+  HUD or never moved, until the mouse moves or a button is pressed; then it follows the pointer. The start tile is
+  also its `ghostLast` and the pad's `cursor`. Before, it started under the pointer where that was on the world, so
+  with an untouched mouse a red ghost stood in the screen's corner. A pick by the pad, a click or a tap is unchanged.
 
 **MOVE's ghost starts on the piece** (#566). The ghost is drawn centred on its tile (`ghostAt`), so MOVE seeds the
 pad's `cursor`, `ghostLast` and `ghostOn` with the tile the standing footprint is centred on (`moveGhostStart`, the
@@ -1209,14 +1213,26 @@ and a 3 × 3 one up and one left, on the pad and with the pointer on the list (s
 4 × 1 started one tile left of itself). **MOVE pressed by Enter** holds that tile as a key's step does (`keyTile`),
 so the ghost starts on the piece though the pointer rests on the world, until the mouse moves (MAIN's addition: the
 last one used aims, and "starts where the piece stands" would otherwise be true only with the pointer on the list).
-**On the pad, Cross on the piece under the cursor selects it once**; with it selected already Cross presses the
-focus (MOVE or TAKE DOWN). Before, Cross selected it again each time while the cursor stood on it, so MOVE could not
-be pressed there (found in #566: MOVE leaves the cursor on the piece).
+
+**On the pad, Cross with no ghost up presses what has the focus** (GAME DESIGN's ruling on #568, the book's
+Controls, "Cross in build mode with no ghost up presses what has the focus"; built in #571): the focused row, MOVE
+or TAKE DOWN, and nothing else. Up and Down move the focus; Left and Right do nothing until a ghost is up. A
+standing piece is selected on the pad by its row, which puts the focus on MOVE. The pad's tile cursor aims only a
+ghost: with none up it is not drawn, does not move and never selects the piece it stands on (the mouse and touch
+still select by pressing the piece). Cross three times from a standing piece's row (select, MOVE, confirm where it
+stands) is allowed and changes nothing; TAKE DOWN is reached only by moving the focus to it. What a frame of the
+pad does in build mode is one function, `buildPadDoes` in `game/buildView.ts`, tested; the scene's `buildPad` only
+does it. Before (#566 and earlier), Cross selected the piece under the unseen cursor first, which took the press
+from a focused row or from another piece's MOVE, and Left and Right moved that cursor.
 
 Checked in a browser by `tools/screenshots-566.mjs` (`docs/screenshots/566/`): keys alone from the walk to a built,
 turned piece with the game seeing no pointer move and no press; the clamp at the plot's corner; a held key; the
 focus put under the arrows; the mouse taking the ghost back, a click on the header, and a click building under the
-pointer; MOVE by keys and by the pad starting on the piece; the D-pad stepping and clamped as before.
+pointer; MOVE by keys and by the pad starting on the piece; the D-pad stepping and clamped as before. And by
+`tools/screenshots-571.mjs` (`docs/screenshots/571/`): Enter on a row with a never-moved pointer and with one
+resting on the world puts the ghost on the start tile, and it follows the mouse once it moves; on the pad, Cross
+with the cursor on a standing piece picks the focused row's ghost or presses another piece's MOVE, and Left and
+Right with no ghost change nothing.
 
 **Tests:** `packages/shared/test/pieces.test.ts` (the validator, LORE's cards, the level and the speed at 0, 1 and 2
 pieces, the limit, every placement reason at each rotation, a moved piece not blocking itself, two pieces walling

@@ -33,11 +33,13 @@ import { SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
   buildHeader,
+  buildPadDoes,
   cursorStart,
   ghostAt,
   ghostFit,
   ghostFollowTile,
   ghostKeyHolds,
+  ghostKeyStart,
   ghostKeyStep,
   buildPressDoes,
   buildZoneTakes,
@@ -1889,23 +1891,34 @@ export class HoldingScene extends Phaser.Scene {
     );
   }
 
-  /** A row of the list picked: its ghost follows the pointer (or the cursor) from here on. */
+  /**
+   * A row of the list picked: its ghost follows the pointer (or the pad's cursor) from here on. Picked with Enter it
+   * starts on the plot's start tile and holds there, wherever the pointer rests or if it never moved, until the mouse
+   * moves or a button is pressed (`ghostKeyStart`; GAME DESIGN, Controls, ruled 2026-12-27, #568; #571).
+   */
   private pickPiece(pieceId: string): void {
     const plot = this.buildPlot;
     if (!plot) return;
     this.selectedPiece = null;
     this.pieces.setSelected(null, null);
     this.tapTile = null;
-    // A new ghost has had no tile of its own on the world yet: with the pointer on the list it starts on the plot's start tile.
-    this.ghostLast = null;
-    this.keyTile = null;
     this.ghostOn = null;
     this.turnAnchor = null;
+    const start = cursorStart(plot);
+    this.keyTile = ghostKeyStart(this.keyPress, start, this.input.activePointer);
+    if (this.keyTile) {
+      // As after a key's step: the tile is also the last one this ghost had on the world, and the pad's cursor goes with it.
+      this.ghostLast = start;
+      this.cursor = start;
+    } else {
+      // A new ghost has had no tile of its own on the world yet: with the pointer on the list it starts on the plot's start tile.
+      this.ghostLast = null;
+    }
     this.ghost = ghostAt({ pieceId, col: 0, row: 0, rotation: 0, moving: false }, this.ghostTile());
     this.syncBuild();
   }
 
-  /** A standing piece selected (a click on it, or the cursor on it and Cross): MOVE and TAKE DOWN in the list. */
+  /** A standing piece selected (a click or a tap on it, or its row pressed: Enter, Cross, a click): MOVE and TAKE DOWN in the list, the focus on MOVE. */
   private selectStanding(pieceId: string): void {
     this.ghost = null;
     this.selectedPiece = pieceId;
@@ -1932,8 +1945,7 @@ export class HoldingScene extends Phaser.Scene {
     this.ghostLast = start;
     this.ghostOn = start;
     // Pressed by a key, the pointer may rest anywhere: the piece's tile holds until the mouse moves, as after a key's step.
-    const pointer = this.input.activePointer;
-    this.keyTile = this.keyPress ? { tile: start, at: { x: pointer.x, y: pointer.y } } : null;
+    this.keyTile = ghostKeyStart(this.keyPress, start, this.input.activePointer);
   }
 
   /**
@@ -2158,9 +2170,10 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   /**
-   * The pad in build mode, its own buttons like a menu on every preset (GAME DESIGN 2026-10-19): the D-pad or the stick
-   * moves the cursor (the list's focus while no ghost is up), Cross confirms or picks, Circle leaves, R1 turns the ghost
-   * clockwise and L1 back.
+   * The pad in build mode, its own buttons like a menu on every preset (GAME DESIGN 2026-10-19): what a frame's
+   * buttons do is `buildPadDoes` (game/buildView.ts, tested); here it is done. With a ghost up the D-pad or the stick
+   * moves the cursor, Cross confirms, R1 turns the ghost clockwise and L1 back; with none, Up and Down move the list's
+   * focus and Cross presses it, and the cursor neither moves nor selects a piece (#568, #571). Circle leaves (`back`).
    */
   private buildPad(edges: number[], confirmed: () => boolean): void {
     const b = this.build;
@@ -2184,27 +2197,32 @@ export class HoldingScene extends Phaser.Scene {
         : edges.includes(MENU_BUTTONS.up) || pushedY < 0
           ? -1
           : 0;
-    if (edges.includes(MENU_BUTTONS.tabNext) || edges.includes(MENU_BUTTONS.tabPrev)) {
-      this.turnGhost(edges.includes(MENU_BUTTONS.tabNext) ? 1 : -1);
-      return;
-    }
-    if (this.ghost) {
-      if (dx !== 0 || dy !== 0) {
-        this.cursor = stepCursor(this.cursor, dx, dy, plot);
+    const does = buildPadDoes({
+      ghost: this.ghost !== null,
+      turn: edges.includes(MENU_BUTTONS.tabNext) ? 1 : edges.includes(MENU_BUTTONS.tabPrev) ? -1 : 0,
+      dx,
+      dy,
+      confirm: confirmed(),
+    });
+    switch (does.do) {
+      case 'turn':
+        this.turnGhost(does.step);
+        break;
+      case 'step':
+        this.cursor = stepCursor(this.cursor, does.dc, does.dr, plot);
         this.keyTile = null;
-      } else if (confirmed()) this.confirmGhost();
-      return;
-    }
-    // No ghost: Up and Down move the list's focus, Left and Right the cursor; Cross selects the piece under the cursor, else presses the focus.
-    if (dy !== 0 && b.focusOnRow) b.moveFocus(dy);
-    else if (dy !== 0 && !b.focusOnRow) b.moveFocus(dy);
-    else if (dx !== 0) this.cursor = stepCursor(this.cursor, dx, 0, plot);
-    else if (confirmed()) {
-      // The piece under the cursor is selected once: with it selected already, Cross presses the focus (MOVE or TAKE
-      // DOWN), which selecting it again would never let it reach (#566).
-      const standing = pieceAt(this.pieces.piecesIn(plot.id), this.cursor);
-      if (standing && standing.pieceId !== this.selectedPiece) this.selectStanding(standing.pieceId);
-      else b.press();
+        break;
+      case 'confirm':
+        this.confirmGhost();
+        break;
+      case 'focus':
+        b.moveFocus(does.delta);
+        break;
+      case 'press':
+        b.press();
+        break;
+      case 'nothing':
+        break;
     }
   }
 

@@ -298,7 +298,11 @@ export function ghostFit(
 
 // --- The pad's cursor ---------------------------------------------------------------
 
-/** Where the pad's tile cursor starts: the plot's top-left tile (the ghost is centred on the cursor, so a 1 × 4 starts a row in). */
+/**
+ * Where the pad's tile cursor starts, and a ghost picked from the list with the pointer on the list or with Enter:
+ * the plot's top-left tile (the ghost is centred on the cursor, so a 1 × 4 starts a row in). The cursor aims only a
+ * ghost: with none up it is not drawn and selects nothing (GAME DESIGN, Controls, ruled 2026-12-27, #568).
+ */
 export function cursorStart(plot: LayoutPlot): TilePoint {
   return { col: plot.rect.col + 1, row: plot.rect.row + 1 };
 }
@@ -366,6 +370,50 @@ export function ghostKeyStep(key: string, repeat = false): { dc: number; dr: num
  */
 export function ghostKeyHolds(c: { at: { x: number; y: number }; pointer: { x: number; y: number }; pressed: boolean }): boolean {
   return !c.pressed && c.pointer.x === c.at.x && c.pointer.y === c.at.y;
+}
+
+/**
+ * The hold a ghost started by a key gets (the scene's `keyTile`), null when it was started any other way: a row or
+ * MOVE pressed with Enter puts the ghost on `tile` (a new piece: the plot's `cursorStart`; MOVE: the piece's own
+ * tile, `moveGhostStart`) and keeps it there, wherever the pointer rests or if it has never moved, until the mouse
+ * moves off `pointer` (canvas px, where it is now) or a button is pressed (`ghostKeyHolds`). The pointer of a player
+ * on keys is nowhere in particular (GAME DESIGN, Controls, "A piece picked with Enter starts inside the plot", ruled
+ * 2026-12-27, #568; built in #571). A pick by the pad, a click or a tap gets none and starts as before.
+ */
+export function ghostKeyStart(
+  byKey: boolean,
+  tile: TilePoint,
+  pointer: { x: number; y: number },
+): { tile: TilePoint; at: { x: number; y: number } } | null {
+  return byKey ? { tile, at: { x: pointer.x, y: pointer.y } } : null;
+}
+
+/**
+ * What the pad does in build mode this frame, its own buttons like a menu on every preset (GAME DESIGN 2026-10-19).
+ * `turn` is R1 (1) or L1 (-1), `dx` and `dy` the D-pad's or the stick's edge, `confirm` Cross.
+ * - R1 and L1 turn the ghost and take the frame (with no ghost the scene's turn does nothing).
+ * - With a ghost up the D-pad steps the cursor a tile (`stepCursor`), else Cross confirms the ghost where it stands.
+ * - With no ghost up (GAME DESIGN, Controls, "Cross in build mode with no ghost up presses what has the focus", ruled
+ *   2026-12-27, #568; built in #571): Up and Down move the list's focus, Cross presses what has the focus (the
+ *   focused row, MOVE or TAKE DOWN) and nothing else, Left and Right do nothing. The cursor is not drawn then, so it
+ *   neither moves nor selects the piece it stands on; a standing piece is selected by its row.
+ */
+export type BuildPadDoes =
+  | { do: 'turn'; step: 1 | -1 }
+  | { do: 'step'; dc: number; dr: number }
+  | { do: 'confirm' }
+  | { do: 'focus'; delta: number }
+  | { do: 'press' }
+  | { do: 'nothing' };
+
+export function buildPadDoes(c: { ghost: boolean; turn: 1 | -1 | 0; dx: number; dy: number; confirm: boolean }): BuildPadDoes {
+  if (c.turn !== 0) return { do: 'turn', step: c.turn };
+  if (c.ghost) {
+    if (c.dx !== 0 || c.dy !== 0) return { do: 'step', dc: c.dx, dr: c.dy };
+    return c.confirm ? { do: 'confirm' } : { do: 'nothing' };
+  }
+  if (c.dy !== 0) return { do: 'focus', delta: c.dy };
+  return c.confirm ? { do: 'press' } : { do: 'nothing' };
 }
 
 /**
@@ -596,7 +644,10 @@ export function stepCursor(cursor: TilePoint, dc: number, dr: number, plot: Layo
   };
 }
 
-/** The standing piece under a tile, if any (clicking it, or the cursor on it, selects it). */
+/**
+ * The standing piece under a tile, if any: a click or a tap on it selects it. The pad's cursor never does (#568,
+ * #571): on the pad a standing piece is selected by its row.
+ */
 export function pieceAt(
   pieces: readonly StandingPiece[],
   tile: TilePoint,
