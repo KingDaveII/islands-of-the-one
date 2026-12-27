@@ -20,6 +20,10 @@
  * first also at 480 x 270. A headless browser has no pad: the script puts a fake standard-mapping one on
  * `navigator.getGamepads` in the page, which is the one place the client reads a pad from (`connectedPad()`).
  *
+ * The x numbers are the columns as #572 moved them (ART on #567: groups at 8 and 246, KEYS 78, PAD 136, TOUCH 194),
+ * so the script still passes on the screen as it is; the pictures in docs/screenshots/559 are #559's record, with the
+ * columns as that task built them, and are not remade. The columns' own check is tools/screenshots-572.mjs.
+ *
  * Needs the dev stack running (`pnpm dev`).
  *
  *   pnpm dev   # in another shell
@@ -114,13 +118,14 @@ const textOf = (d, text) => d.texts.filter((t) => t.text === text).map((t) => ({
 const rowAt = (d, x, y) => d.rows.find((r) => r.x === x && r.y === y);
 const cellOf = (d, x, y) => (rowAt(d, x, y)?.items ?? []).map((i) => `${i.what}@${i.x}`).join(' ');
 
-const GROUP_X = [20, 250];
-const KEYS_X = 88;
-const PAD_X = 124;
-const TOUCH_X = 182;
+// The columns as #572 moved them (ART on #567); as #559 built them: groups 20 and 250, offsets 88, 124 and 182.
+const GROUP_X = [8, 246];
+const KEYS_X = 78;
+const PAD_X = 136;
+const TOUCH_X = 194;
 const ROW_Y = 64;
 const PITCH = 26;
-const TURN = { x: 250, y: 116 };
+const TURN = { x: 246, y: 116 };
 
 /** The row names of a group, top to bottom, read off the screen. */
 const names = (d, gx) =>
@@ -153,15 +158,15 @@ function overruns(d) {
 
 /** The TURN PIECE row and the table round it, as ART rules them. `pad` is the two frames the family draws. */
 function checkRow(d, what, pad) {
-  expectEq(`${what}: TURN PIECE at (250, 118), 53 wide`, textOf(d, 'TURN PIECE'), [{ x: 250, y: 118, w: 53 }]);
-  expectEq(`${what}: "build mode" at (250, 129), 36 wide`, textOf(d, 'build mode'), [{ x: 250, y: 129, w: 36 }]);
-  expectEq(`${what}: the R key at (338, 116)`, cellOf(d, TURN.x + KEYS_X, TURN.y), 'key_r@0');
-  expectEq(`${what}: ${pad.join(' then ')} at (374, 116) and x 402`, cellOf(d, TURN.x + PAD_X, TURN.y), `${pad[0]}@0 ${pad[1]}@28`);
-  expectEq(`${what}: the word TURN at (432, 124), 24 wide`, textOf(d, 'TURN'), [{ x: 432, y: 124, w: 24 }]);
-  expectEq(`${what}: the TOUCH headers at x 202 and 432`, textOf(d, 'TOUCH').map((t) => `${t.x},${t.y}`), ['202,52', '432,52']);
+  expectEq(`${what}: TURN PIECE at (246, 118), 53 wide`, textOf(d, 'TURN PIECE'), [{ x: 246, y: 118, w: 53 }]);
+  expectEq(`${what}: "build mode" at (246, 129), 36 wide`, textOf(d, 'build mode'), [{ x: 246, y: 129, w: 36 }]);
+  expectEq(`${what}: the R key at (324, 116)`, cellOf(d, TURN.x + KEYS_X, TURN.y), 'key_r@0');
+  expectEq(`${what}: ${pad.join(' then ')} at (382, 116) and x 410`, cellOf(d, TURN.x + PAD_X, TURN.y), `${pad[0]}@0 ${pad[1]}@28`);
+  expectEq(`${what}: the word TURN at (440, 124), 24 wide`, textOf(d, 'TURN'), [{ x: 440, y: 124, w: 24 }]);
+  expectEq(`${what}: the TOUCH headers at x 202 and 440`, textOf(d, 'TOUCH').map((t) => `${t.x},${t.y}`), ['202,52', '440,52']);
   expectEq(`${what}: no TUNING row`, textOf(d, 'TUNING').length, 0);
-  expectEq(`${what}: the right group`, names(d, 250), ['ITEM 2', 'INTERACT', 'TURN PIECE', 'CHART PEEK', 'JOURNAL', 'INVENTORY', 'MENU']);
-  expectEq(`${what}: the left group`, names(d, 20), ['LIGHT', 'HOOK-THRUST', 'DODGE', 'HAUL', 'THE CATCH', 'TURNING BLADE', 'ITEM 1']);
+  expectEq(`${what}: the right group`, names(d, 246), ['ITEM 2', 'INTERACT', 'TURN PIECE', 'CHART PEEK', 'JOURNAL', 'INVENTORY', 'MENU']);
+  expectEq(`${what}: the left group`, names(d, 8), ['LIGHT', 'HOOK-THRUST', 'DODGE', 'HAUL', 'THE CATCH', 'TURNING BLADE', 'ITEM 1']);
   const all = overruns(d);
   expectEq(`${what}: nothing of TURN PIECE's runs into the next column`, all.filter((l) => l.startsWith('TURN PIECE')), []);
   for (const line of all) console.log(`  note, not this task's: ${what}: ${line}`);
@@ -206,7 +211,7 @@ expectEq('the lit header', await lit(), 'KEYS');
   const d = await drawn();
   for (const l of checkRow(d, 'keys, Triggers', ['ps_l1', 'ps_r1'])) notes.add(l);
   // The last row's glyphs end at y 244; the divider is at 246 and the footer row at 254.
-  const menuKeys = rowAt(d, 250 + KEYS_X, ROW_Y + 6 * PITCH);
+  const menuKeys = rowAt(d, 246 + KEYS_X, ROW_Y + 6 * PITCH);
   expectEq('MENU, the last row, is at y 220 (its 24 px glyph ends at 244, the divider is at 246)', menuKeys?.y, 220);
   const footer = d.rows.find((r) => r.items.some((i) => i.what === 'back'));
   expectEq('the footer row at y 254', footer?.y, 254);

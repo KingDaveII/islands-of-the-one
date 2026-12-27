@@ -657,7 +657,8 @@ const t = (await turnRect()).split(',').map(Number);
 console.log(`  the footprint is x ${Math.round(ghostUi.left)}..${Math.round(ghostUi.right)}, the list starts at x ${list.x}, TURN is x ${t[0]}..${t[0] + t[2]}`);
 expectEq("TURN's right edge keeps 4 px from the list", t[0] + t[2] <= list.x - 4, true);
 // Since #564 TURN keeps off the gear too: where the place left of the ghost would be on the gear or within 4 px of it
-// in TURN's row, its right edge is 4 px left of the gear (shot `10-` is from before that: x 263 to 301, under the gear).
+// in TURN's row, its right edge is 4 px left of the gear. Shot `10-` (TURN at x 263 to 301) meets no gear: none is
+// drawn on or beside TURN there. The shot from before #564 with the gear over TURN is `13-`.
 const gearBox = await page.evaluate(() => {
   const g = window.__iot.holdingScene().touch.drawnRect('gear');
   return g ? { x: g.x, y: g.y, w: g.w, h: g.h } : null;
