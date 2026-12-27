@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-27 | #573: the pad's inventory is the Touchpad or View / Create (button 8) on all three presets, since an Xbox pad has no Touchpad and button 8 carries nothing else. A hint draws the Touchpad on a DualSense and View on an Xbox pad. Follow-ups: the `xb_view` cell (ART, #574), the presets and the hints (lead-dev, #575). | Controls | GAME DESIGN |
 | 2026-12-27 | #567: the controls screen's columns move (KEYS 78, PAD 136, TOUCH 194, the groups at x 8 and 246) so HAUL's two keys clear the pad cell; a binding with no glyph cell is written at 1× (TOUCHPAD on an Xbox pad); the footer's "LEFT RIGHT" stays as words. The build is #572; which button an Xbox pad uses for the inventory is GAME DESIGN's (#573). | Art, controls screen | ART DIRECTION |
 | 2026-12-27 | #567: the plot's hover tip takes the world view as drawn, as a press does (build: #572); no on-screen hint for moving the ghost with keys; the row card's Up/Down clause is dropped. | Art, holding HUD | ART DIRECTION |
 | 2026-12-27 | #567: lead-dev's three readings for TURN and the gear are confirmed (within 4 px on either side counts as meeting; rows that only touch do not; the side is re-chosen only when the gear moves against TURN's row, never on a turn); #564's three items are marked built. | Art, build mode | ART DIRECTION |
