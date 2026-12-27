@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-27 | #574: the Xbox pad's inventory glyph is a new cell, `xb_view` (12×12, hand-drawn): View's two overlapping rectangles in a button outline two rows taller than `xb_menu`'s, so it reads apart from Menu's three bars. No DualSense Create cell: it is never drawn. | Art (controller glyphs) | ART DIRECTION |
 | 2026-12-27 | #571 builds #568's rulings: on the pad with no ghost up, Cross presses only the focus and Left/Right do nothing; the cursor aims only a ghost. What a pad frame does in build mode is one pure function, `buildPadDoes`, with unit tests (it also removes the doubled branch #569 named). | Holding, build mode | MAIN |
 | 2026-12-27 | #571: a row picked with Enter starts its ghost on the plot's `cursorStart` tile and holds it by the key-tile rule (`ghostKeyStart`, shared with MOVE by Enter). MAIN's additions: the start tile also becomes the pad's cursor, as after a key step; Left or Right in the same frame as Cross (no ghost) does not take the press from the focus. | Holding, build mode | MAIN |
 | 2026-12-27 | #573: the pad's inventory is the Touchpad or View / Create (button 8) on all three presets, since an Xbox pad has no Touchpad and button 8 carries nothing else. A hint draws the Touchpad on a DualSense and View on an Xbox pad. Follow-ups: the `xb_view` cell (ART, #574), the presets and the hints (lead-dev, #575). | Controls | GAME DESIGN |
