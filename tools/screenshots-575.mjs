@@ -24,6 +24,7 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-575.mjs [outDir] [baseUrl]
+ *   ACCOUNT=<username> node tools/screenshots-575.mjs   # on an account an earlier run of this script made (tools/lib/account.mjs)
  *
  * Without an `outDir` the shots go to `test-results/screenshots-575` (git-ignored; tools/lib/shots-dir.mjs).
  */
@@ -31,6 +32,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { accountFor, openAccount, NAMED_ISLAND } from './lib/account.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 
 const OUT = shotsDir(process.argv[2], import.meta.url);
@@ -117,18 +119,10 @@ const where = () =>
     return `${scene.isActive('start') ? 'start ' : ''}${scene.isActive('holding') ? 'holding ' : ''}${scene.isPaused('holding') ? 'holding(paused) ' : ''}${scene.isActive('inventory') ? 'inventory' : ''}`.trim();
   });
 
-const username = `view${Date.now() % 100000}`;
+// A new account, or with `ACCOUNT=<username>` the one an earlier run made (tools/lib/account.mjs).
 await page.goto(BASE);
 await waitScene('account');
-const setup = await page.evaluate(async (username) => {
-  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const reg = await post('/api/register', { username, password: 'correct horse battery' });
-  const k = await post('/api/kindled', { name: 'Iltani', remembrance: 'ash' });
-  const name = await post('/api/writ/name', { name: 'Black Rock' });
-  const word = await post('/api/kesh/word', {});
-  return [reg.status, k.status, name.status, word.status];
-}, username);
-if (setup.join() !== '201,201,200,200') throw new Error(`setup failed: ${setup.join()}`);
+await openAccount(page, accountFor('view'), NAMED_ISLAND);
 await page.reload();
 await waitScene('start');
 await sleep(800);

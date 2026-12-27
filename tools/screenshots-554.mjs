@@ -33,6 +33,7 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-554.mjs [outDir] [baseUrl]
+ *   ACCOUNT=<username> node tools/screenshots-554.mjs   # on an account an earlier run of this, -555, -566 or -571 made (tools/lib/account.mjs)
  *
  * Without an `outDir` the shots go to `test-results/screenshots-554` (git-ignored; tools/lib/shots-dir.mjs).
  */
@@ -42,6 +43,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { accountFor, openAccount, SOWN_FIELD } from './lib/account.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -253,7 +255,10 @@ const resize = async (width, height) => {
   await frames(10);
 };
 
-const username = `turn${Date.now() % 100000}`;
+// A new account, or with `ACCOUNT=<username>` the one an earlier run made (tools/lib/account.mjs: the dev server takes
+// ten new accounts an hour): that one logs in, has what stands in the field taken down, and is granted nothing more.
+const account = accountFor('turn');
+const username = account.username;
 const cli = (script, ...args) => {
   const out = execFileSync('pnpm', ['--silent', '--filter', '@iot/server', script, '--', username, ...args], { cwd: ROOT, encoding: 'utf8' });
   console.log(`  ${out.trim()}`);
@@ -261,21 +266,11 @@ const cli = (script, ...args) => {
 
 await page.goto(BASE);
 await waitScene('account');
-const setup = await page.evaluate(async (username) => {
-  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const reg = await post('/api/register', { username, password: 'correct horse battery' });
-  const k = await post('/api/kindled', { name: 'Iltani', remembrance: 'ash' });
-  const name = await post('/api/writ/name', { name: 'Black Rock' });
-  const word = await post('/api/kesh/word', {});
-  const plot = await post('/api/plots/name', { plotId: 'plot-1', ground: 'adamah', virtue: null });
-  const seeds = await post('/api/kesh/seeds', {});
-  const sown = await post('/api/plots/sow', { plotId: 'plot-1' });
-  return [reg.status, k.status, name.status, word.status, plot.status, seeds.status, sown.status];
-}, username);
-if (setup.join() !== '201,201,200,200,200,200,200') throw new Error(`setup failed: ${setup.join()}`);
-cli('inv:grant', 'twisted-log', '1000');
-cli('inv:grant', 'black-stone', '150');
-cli('inv:grant', 'pale-grain', '40');
+if (await openAccount(page, account, SOWN_FIELD)) {
+  cli('inv:grant', 'twisted-log', '1000');
+  cli('inv:grant', 'black-stone', '150');
+  cli('inv:grant', 'pale-grain', '40');
+}
 await page.reload();
 await waitScene('start');
 await page.keyboard.press('Enter');

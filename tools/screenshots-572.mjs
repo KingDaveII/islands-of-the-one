@@ -25,6 +25,7 @@
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-572.mjs [outDir] [baseUrl]
+ *   ACCOUNT=<username> node tools/screenshots-572.mjs   # on an account an earlier run of this or of -559 made (tools/lib/account.mjs)
  *
  * Without an `outDir` the shots go to `test-results/screenshots-572` (git-ignored; tools/lib/shots-dir.mjs).
  */
@@ -33,6 +34,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { accountFor, openAccount, KINDLED } from './lib/account.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 
 const OUT = shotsDir(process.argv[2], import.meta.url);
@@ -229,16 +231,10 @@ const lit = async () => {
   return ['KEYS', 'PAD', 'TOUCH'].filter((h) => tint(h) !== muted).join();
 };
 
-const username = `cols${Date.now() % 100000}`;
+// A new account, or with `ACCOUNT=<username>` the one an earlier run made (tools/lib/account.mjs).
 await page.goto(BASE);
 await waitScene('account');
-const setup = await page.evaluate(async (username) => {
-  const post = (url, body) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  const reg = await post('/api/register', { username, password: 'correct horse battery' });
-  const k = await post('/api/kindled', { name: 'Iltani', remembrance: 'ash' });
-  return [reg.status, k.status];
-}, username);
-if (setup.join() !== '201,201') throw new Error(`setup failed: ${setup.join()}`);
+const fresh = await openAccount(page, accountFor('cols'), [KINDLED]);
 await page.reload();
 await waitScene('start');
 await sleep(800);
@@ -408,7 +404,8 @@ const named = await page.evaluate(async () => {
   const word = await post('/api/kesh/word', {});
   return [name.status, word.status];
 });
-if (named.join() !== '200,200') throw new Error(`naming the island failed: ${named.join()}`);
+// An account played on again (ACCOUNT=) has its island named by the first run: both answer 409 then.
+if (named.join() !== (fresh ? '200,200' : '409,409')) throw new Error(`naming the island failed: ${named.join()}`);
 await page.reload();
 await waitScene('start');
 await sleep(800);
