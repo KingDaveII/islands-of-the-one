@@ -119,10 +119,17 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   (L1 then R1; LB then RB on an Xbox pad), the same on every preset and not a binding (`controlsPadHint`; `rotate`
   stays empty in the presets, \*\* above), and its touch entry is the word TURN, build mode's button beside the
   ghost. The row stands under INTERACT. The dev tuning panel has no row any more (it made way for this one): F2
-  still opens it and `tuning` stays in the `keyboard` block. The Touch column stands at offset 182 from each group's
-  x (178 before #559), 6 px right of a two-glyph pad cell. `render/controlsScreen.test.ts` holds the rows, the
-  row's place and its three cells on every preset in both families; `tools/screenshots-559.mjs` reads them off the
-  drawn screen with the keys, a pad of each family and touch (`docs/screenshots/559/`).
+  still opens it and `tuning` stays in the `keyboard` block. **The columns** (ART on #567, built in #572):
+  the groups stand at x 8 and 246, and from a group's x the keys are at offset 78, the pad cell at 136 and the
+  Touch column at 194, so every column holds its widest entry (a name or note 72 px, a two-glyph cell 52, `SLOT 2`
+  32) and ends at least 6 px before the next: HAUL's two keys end at x 138 and its pad cell starts at 144; the
+  divider spans x 8 to 472. (Before #572: groups at 20 and 250, offsets 88, 124 and 182, and HAUL's second key lay
+  under its first pad glyph.) **A key or pad binding the sheet has no cell for** is written at 1× (Silkscreen 8, UI
+  ink), left-aligned in its column on the Touch words' line (row y + 8), never at the glyphs' 2× (`HintRow`'s
+  `labelY`; `controlsCellWidth` measures it so): TOUCHPAD on an Xbox pad spans x 382 to 429 and PACK starts at 440.
+  `render/controlsScreen.test.ts` holds the rows, the columns, the 6 px on every preset in both families, and the
+  row's place and three cells; `tools/screenshots-572.mjs` reads them off the drawn screen with the keys, a pad of
+  each family and touch (`docs/screenshots/572/`; `docs/screenshots/559/` is the screen as #559 built it).
 - Chart peek and journal are bound in data but do nothing yet. Interact reaches the sim (Calm only)
   but nothing in M1 needs it: chests, loot and traces open on contact with no prompt in both
   contexts. The **interact prompt** (the interact glyph and a word over the target,

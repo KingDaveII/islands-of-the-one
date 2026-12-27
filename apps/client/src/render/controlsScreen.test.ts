@@ -5,6 +5,7 @@ import { hintFrom, PRESETS, type PadFamily } from '../game/gamepad.js';
 import { KEYBOARD, keyboardBinding } from '../game/keyboard.js';
 import { UI_H, UI_W } from '../game/view.js';
 import {
+  CONTROLS_COLUMN_GAP,
   CONTROLS_DIVIDER_Y,
   CONTROLS_LAYOUT,
   CONTROLS_ROWS,
@@ -35,7 +36,7 @@ describe('the controls screen: TURN PIECE, the row for rotate (#559; readability
     expect(CONTROLS_ROWS.slice(7).map(([, name]) => name)).toEqual(['ITEM 2', 'INTERACT', 'TURN PIECE', 'CHART PEEK', 'JOURNAL', 'INVENTORY', 'MENU']);
     expect(CONTROLS_ROWS.slice(0, 7).map(([a]) => a)).toEqual(['light', 'heavy', 'dodge', 'ability1', 'ability2', 'ability3', 'item1']);
     expect(CONTROLS_ROWS[rowOf('rotate')]).toEqual(['rotate', 'TURN PIECE', 'build mode']);
-    expect(controlsRowAt(rowOf('rotate'))).toEqual({ x: 250, y: 116 });
+    expect(controlsRowAt(rowOf('rotate'))).toEqual({ x: 246, y: 116 });
     // ART's widths for the two new strings.
     expect(measureText(silkscreenFont, 'TURN PIECE')).toBe(53);
     expect(measureText(tiny5Font, 'build mode')).toBe(36);
@@ -47,7 +48,7 @@ describe('the controls screen: TURN PIECE, the row for rotate (#559; readability
     expect(FOOTER_Y).toBe(254);
     CONTROLS_ROWS.forEach(([action], i) => {
       const { x, y } = controlsRowAt(i);
-      expect(x, action).toBe(i < 7 ? 20 : 250);
+      expect(x, action).toBe(i < 7 ? 8 : 246);
       expect(y, action).toBe(64 + (i % 7) * 26);
       // A row is its 24 px glyphs: 2 px above the divider at the lowest.
       expect(y + GLYPH, action).toBeLessThanOrEqual(CONTROLS_DIVIDER_Y - 2);
@@ -59,7 +60,7 @@ describe('the controls screen: TURN PIECE, the row for rotate (#559; readability
     const hint = hintFrom('keyboard', 'rotate');
     expect(hint.labels).toEqual([keyboardBinding('rotate')]);
     expect(hintItems(hint)).toEqual([{ cell: 'key_r' }]);
-    expect(controlsRowAt(rowOf('rotate')).x + CONTROLS_LAYOUT.keysX).toBe(338);
+    expect(controlsRowAt(rowOf('rotate')).x + CONTROLS_LAYOUT.keysX).toBe(324);
   });
 
   it('draws L1 then R1 under PAD on every preset, in the pad family, though no preset binds rotate', () => {
@@ -83,45 +84,146 @@ describe('the controls screen: TURN PIECE, the row for rotate (#559; readability
             expect(controlsPadHint(preset, family, action), `${preset.id} ${family} ${action}`).toEqual(hintFrom({ preset, family }, action));
   });
 
-  it('places the pad cell at x 374 and 402 and the word TURN 6 px right of it, inside the screen', () => {
+  it('places the pad cell at x 382 and 410 and the word TURN 6 px right of it, inside the screen', () => {
     const x = controlsRowAt(rowOf('rotate')).x;
     const pad = x + CONTROLS_LAYOUT.padX;
     for (const family of FAMILIES) {
       const w = controlsCellWidth(controlsPadHint(PRESETS[0] as (typeof PRESETS)[number], family, 'rotate'));
-      // Two 24 px glyphs and the row's 4 px gap: L1 at 374, R1 at 402, ending at 426.
+      // Two 24 px glyphs and the row's 4 px gap: L1 at 382, R1 at 410, ending at 434.
       expect(w).toBe(52);
-      expect(pad).toBe(374);
-      expect(pad + w - GLYPH).toBe(402);
+      expect(pad).toBe(382);
+      expect(pad + w - GLYPH).toBe(410);
       expect(x + CONTROLS_LAYOUT.touchX - (pad + w)).toBe(6);
     }
     expect(TOUCH_COLUMN.rotate).toEqual({ text: 'TURN' });
-    expect(x + CONTROLS_LAYOUT.touchX).toBe(432);
-    expect(x + CONTROLS_LAYOUT.touchX + measureText(silkscreenFont, 'TURN')).toBe(456);
+    expect(x + CONTROLS_LAYOUT.touchX).toBe(440);
+    expect(x + CONTROLS_LAYOUT.touchX + measureText(silkscreenFont, 'TURN')).toBe(464);
     // The key ends before the pad cell starts.
     expect(x + CONTROLS_LAYOUT.keysX + controlsCellWidth(hintFrom('keyboard', 'rotate'))).toBeLessThanOrEqual(pad);
   });
 
-  it('keeps every two-glyph pad cell 6 px from the Touch column, and every touch word on the screen', () => {
-    expect(CONTROLS_LAYOUT.touchX).toBe(182);
-    for (const preset of PRESETS)
-      for (const family of FAMILIES)
-        for (const [action] of CONTROLS_ROWS) {
-          const hint = controlsPadHint(preset, family, action);
-          // Cells of glyphs only: a binding the sheet has no cell for (the Touchpad on an Xbox pad) is a word.
-          if (hint.labels.length > 2 || hintItems(hint).some((item) => !('cell' in item))) continue;
-          expect(CONTROLS_LAYOUT.padX + controlsCellWidth(hint), `${preset.id} ${family} ${action}`).toBeLessThanOrEqual(CONTROLS_LAYOUT.touchX - 6);
-        }
-    CONTROLS_ROWS.forEach(([action], i) => {
-      const touch = TOUCH_COLUMN[action];
-      if (!touch || !('text' in touch)) return;
-      const end = controlsRowAt(i).x + CONTROLS_LAYOUT.touchX + measureText(silkscreenFont, touch.text);
-      expect(end, action).toBeLessThanOrEqual(UI_W - 16);
-    });
-    // The widest, SLOT 2 on ITEM 2, ends at x 464.
-    expect(controlsRowAt(rowOf('item2')).x + CONTROLS_LAYOUT.touchX + measureText(silkscreenFont, 'SLOT 2')).toBe(464);
-  });
-
   it('gives a touch entry only to rows the screen draws', () => {
     for (const action of Object.keys(TOUCH_COLUMN)) expect(rowOf(action as ControlAction), action).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("the controls screen's columns (ART on #567, built in #572; readability.md §6)", () => {
+  const { groupX, keysX, padX, touchX } = CONTROLS_LAYOUT;
+  const touchWidth = (action: ControlAction): number => {
+    const touch = TOUCH_COLUMN[action];
+    if (!touch) return 0;
+    // A touch glyph is the 20 px cell of the touch-glyph sheet.
+    return 'text' in touch ? measureText(silkscreenFont, touch.text) : 20;
+  };
+
+  it('stands where ART put it: the groups at x 8 and 246, KEYS 78, PAD 136 and TOUCH 194 from a group, the divider from 8 to 472', () => {
+    expect([...groupX]).toEqual([8, 246]);
+    expect([keysX, padX, touchX]).toEqual([78, 136, 194]);
+    expect(CONTROLS_COLUMN_GAP).toBe(6);
+    // ControlsScene draws the divider from the left group's x, as wide as the screen less that on both sides.
+    expect([groupX[0], groupX[0] + (UI_W - 2 * groupX[0])]).toEqual([8, 472]);
+    // The header words stand with their columns and clear each other.
+    expect(keysX + measureText(silkscreenFont, 'KEYS')).toBeLessThanOrEqual(padX - CONTROLS_COLUMN_GAP);
+    expect(padX + measureText(silkscreenFont, 'PAD')).toBeLessThanOrEqual(touchX - CONTROLS_COLUMN_GAP);
+    expect(measureText(silkscreenFont, 'ACTION')).toBeLessThanOrEqual(keysX - CONTROLS_COLUMN_GAP);
+    expect(groupX[0] + touchX + measureText(silkscreenFont, 'TOUCH')).toBeLessThanOrEqual(groupX[1] - CONTROLS_COLUMN_GAP);
+  });
+
+  it("clears HAUL's two keys of its pad cell: they end at x 138 and the cell starts at 144", () => {
+    const hint = hintFrom('keyboard', 'ability1');
+    expect(hintItems(hint).length).toBe(2);
+    expect(controlsCellWidth(hint)).toBe(52);
+    const x = controlsRowAt(rowOf('ability1')).x;
+    expect(x + keysX + controlsCellWidth(hint)).toBe(138);
+    expect(x + padX).toBe(144);
+  });
+
+  it('keeps every name and note 6 px before the keys', () => {
+    let widest = 0;
+    for (const [action, name, note] of CONTROLS_ROWS) {
+      const w = Math.max(measureText(silkscreenFont, name), measureText(tiny5Font, note));
+      widest = Math.max(widest, w);
+      expect(w, action).toBeLessThanOrEqual(keysX - CONTROLS_COLUMN_GAP);
+    }
+    // ART's widest entry: TURNING BLADE, and "rolls where you move".
+    expect(widest).toBe(72);
+  });
+
+  it('on every preset, in both pad families, ends each key and pad cell at least 6 px before the next column', () => {
+    for (const [action] of CONTROLS_ROWS) {
+      const keys = controlsCellWidth(hintFrom('keyboard', action));
+      expect(keysX + keys, `${action} keys`).toBeLessThanOrEqual(padX - CONTROLS_COLUMN_GAP);
+      for (const preset of PRESETS)
+        for (const family of FAMILIES) {
+          const pad = controlsCellWidth(controlsPadHint(preset, family, action));
+          expect(padX + pad, `${preset.id} ${family} ${action} pad`).toBeLessThanOrEqual(touchX - CONTROLS_COLUMN_GAP);
+        }
+    }
+  });
+
+  it('keeps every touch entry of the left group 6 px before the right group, and of the right group 8 px inside the screen', () => {
+    CONTROLS_ROWS.forEach(([action], i) => {
+      const x = controlsRowAt(i).x;
+      const end = x + touchX + touchWidth(action);
+      if (x === groupX[0]) expect(end, action).toBeLessThanOrEqual(groupX[1] - CONTROLS_COLUMN_GAP);
+      else expect(end, action).toBeLessThanOrEqual(UI_W - 8);
+    });
+    // The widest, SLOT 2 on ITEM 2, ends at x 472; SLOT 1 ends 13 px before the right group's names.
+    expect(controlsRowAt(rowOf('item2')).x + touchX + measureText(silkscreenFont, 'SLOT 2')).toBe(472);
+    expect(groupX[1] - (controlsRowAt(rowOf('item1')).x + touchX + measureText(silkscreenFont, 'SLOT 1'))).toBe(13);
+  });
+});
+
+describe('the controls screen: a binding with no glyph cell is a word at 1× (ART on #567, built in #572)', () => {
+  const { keysX, padX, touchX, wordY } = CONTROLS_LAYOUT;
+
+  it('measures a word at 1× (Silkscreen 8), glyphs at 2×, and the gap between two items at 2×', () => {
+    // No family has a cell for these labels: each is written out.
+    for (const family of ['keyboard', ...FAMILIES] as const)
+      for (const text of ['NOSUCHKEY', 'F13', 'TOUCHPAD?']) {
+        expect(hintItems({ labels: [text], family }), `${family} ${text}`).toEqual([{ text }]);
+        expect(controlsCellWidth({ labels: [text], family }), `${family} ${text}`).toBe(measureText(silkscreenFont, text));
+      }
+    // A glyph then a word, and two words: 24 px a glyph, the word at its 1× advance, 4 px between.
+    expect(hintItems({ labels: ['R', 'NOSUCHKEY'], family: 'keyboard' })).toEqual([{ cell: 'key_r' }, { text: 'NOSUCHKEY' }]);
+    expect(controlsCellWidth({ labels: ['R', 'NOSUCHKEY'], family: 'keyboard' })).toBe(24 + 4 + measureText(silkscreenFont, 'NOSUCHKEY'));
+    expect(controlsCellWidth({ labels: ['F13', 'F14'], family: 'ps' })).toBe(measureText(silkscreenFont, 'F13') + 4 + measureText(silkscreenFont, 'F14'));
+    expect(controlsCellWidth({ labels: [], family: 'ps' })).toBe(0);
+    // Glyphs alone are as before: 24 each and 4 between.
+    expect(controlsCellWidth({ labels: ['R'], family: 'keyboard' })).toBe(24);
+  });
+
+  it("writes it on the Touch words' line, 8 px under the row's top", () => {
+    expect(wordY).toBe(8);
+  });
+
+  it("holds ART's example: TOUCHPAD in the right group's pad column spans x 382 to 429, 11 px short of PACK at 440", () => {
+    const x = controlsRowAt(rowOf('inventory')).x;
+    const w = controlsCellWidth({ labels: ['TOUCHPAD'], family: 'keyboard' });
+    expect(w).toBe(47);
+    expect([x + padX, x + padX + w]).toEqual([382, 429]);
+    expect(TOUCH_COLUMN.inventory).toEqual({ text: 'PACK' });
+    expect(x + touchX).toBe(440);
+    expect(x + touchX - (x + padX + w)).toBe(11);
+    // At the glyphs' 2× it would be 94 wide and lie over PACK (docs/screenshots/559/08- to 10-).
+    expect(x + padX + 2 * w).toBeGreaterThan(x + touchX);
+  });
+
+  it('keeps every such word on the screen today inside its column, on every preset in both families', () => {
+    const words: string[] = [];
+    CONTROLS_ROWS.forEach(([action], i) => {
+      const x = controlsRowAt(i).x;
+      const cells: [string, number, number, ReturnType<typeof hintFrom>][] = [['keys', x + keysX, x + padX, hintFrom('keyboard', action)]];
+      for (const preset of PRESETS)
+        for (const family of FAMILIES) cells.push([`${preset.id} ${family}`, x + padX, x + touchX, controlsPadHint(preset, family, action)]);
+      for (const [what, at, next, hint] of cells) {
+        const items = hintItems(hint);
+        if (items.every((item) => 'cell' in item)) continue;
+        words.push(`${what} ${action}: ${items.map((item) => ('cell' in item ? item.cell : item.text)).join(' ')}, x ${at} to ${at + controlsCellWidth(hint)}`);
+        expect(at + controlsCellWidth(hint), `${what} ${action}`).toBeLessThanOrEqual(next - CONTROLS_COLUMN_GAP);
+      }
+    });
+    // Whatever is written out today holds the rule (the list changes with the bindings and the glyph sheet).
+    for (const line of words) expect(line).toMatch(/x \d+ to \d+$/);
   });
 });

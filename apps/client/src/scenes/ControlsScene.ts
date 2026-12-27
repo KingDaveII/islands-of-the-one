@@ -20,6 +20,7 @@ import { menuCamera } from '../render/cameras.js';
  * per input context shows every key it has, its note says the context. The
  * pad glyphs follow the connected pad's family (DualSense, or Xbox). TURN
  * PIECE's pad cell is build mode's fixed L1 and R1 on every preset (#559).
+ * A binding the sheet has no cell for is its word at 1×, never 2× (#572).
  * What is shown and where is render/controlsScreen.ts (pure, tested). The
  * active device's column header is lit and the footer names its own keys;
  * both switch live. Esc or Enter goes back, Circle on the pad, BACK on
@@ -76,7 +77,7 @@ export class ControlsScene extends Phaser.Scene {
       controlsStore.cycle(1);
     });
 
-    const { groupX, headerY, keysX, padX, touchX, glyphScale } = CONTROLS_LAYOUT;
+    const { groupX, headerY, keysX, padX, touchX, glyphScale, wordY } = CONTROLS_LAYOUT;
     for (const gx of groupX) {
       place(label(this, 0, 0, 'ACTION', Palette.uiInkMuted), gx, headerY);
       this.headers.push({
@@ -89,12 +90,13 @@ export class ControlsScene extends Phaser.Scene {
       const { x: gx, y } = controlsRowAt(i);
       place(label(this, 0, 0, name, Palette.uiInk), gx, y + 2);
       if (note) place(body(this, 0, 0, note, Palette.uiInkMuted), gx, y + 13);
-      new HintRow(this, { scale: glyphScale }).setHint(hintFrom('keyboard', action)).place(gx + keysX, y);
-      const pad = new HintRow(this, { scale: glyphScale }).place(gx + padX, y);
+      // A binding with no glyph cell is a word at 1× on the Touch words' line, in the UI ink (ART, #567).
+      new HintRow(this, { scale: glyphScale, labelY: wordY }).setHint(hintFrom('keyboard', action)).place(gx + keysX, y);
+      const pad = new HintRow(this, { scale: glyphScale, labelY: wordY }).place(gx + padX, y);
       this.padRows.push(pad);
       const touch = TOUCH_COLUMN[action];
       if (touch && 'glyph' in touch) this.add.image(gx + touchX, y + 4, TOUCH_GLYPH_TEXTURE, touch.glyph).setOrigin(0, 0);
-      else if (touch) place(label(this, 0, 0, touch.text, Palette.uiInk), gx + touchX, y + 8);
+      else if (touch) place(label(this, 0, 0, touch.text, Palette.uiInk), gx + touchX, y + wordY);
     });
     this.footer = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInk });
     this.tweens.add({ targets: this.footer.container, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });

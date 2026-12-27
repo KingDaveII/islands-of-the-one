@@ -1,6 +1,7 @@
 import type { ControlAction, ControlPreset } from '@iot/shared';
 import { glyphOf, hintFrom, MENU_BUTTONS, type Hint, type PadFamily } from '../game/gamepad.js';
-import { hintItems, hintRowWidth } from './hintItems.js';
+import { GLYPH_SIZE } from './glyphCells.js';
+import { HINT_ITEM_GAP, hintItems, hintRowWidth } from './hintItems.js';
 
 /**
  * What the controls screen shows and where (ControlsScene draws it): the rows, the Touch column, each row's pad cell
@@ -29,22 +30,31 @@ export const CONTROLS_ROWS: readonly (readonly [ControlAction, string, string])[
 ];
 
 /**
- * Two column groups of rows, 2× glyphs (24 px) on a 26 px pitch. The column offsets are from a group's x. The Touch
- * column stands 6 px right of a two-glyph pad cell (which ends at offset 176), so a word there never reads as part
- * of the cell (#559; it was 178).
+ * Two column groups of rows, 2× glyphs (24 px) on a 26 px pitch. The column offsets are from a group's x. ART's
+ * columns (#567, built in #572; readability.md §6 "The columns"): every column holds its widest entry and no cell,
+ * glyph or word runs into the next. The names and notes are 72 px at the widest, a two-glyph cell 52 (HAUL's two keys,
+ * a pad cell of two), `SLOT 2` 32, and a full column ends `CONTROLS_COLUMN_GAP` (6 px) before the next: more than the
+ * 4 px inside a two-glyph cell, so a key never reads as part of the pad cell. The left group starts and `SLOT 2` ends
+ * 8 px in from the screen's edges. (As built by #559 the groups stood at 20 and 250 with the columns at 88, 124 and
+ * 182: HAUL's second key lay under its first pad glyph.)
  */
 export const CONTROLS_LAYOUT = {
-  groupX: [20, 250],
+  groupX: [8, 246],
   rowsPerGroup: 7,
   headerY: 52,
   rowY: 64,
   rowPitch: 26,
-  keysX: 88,
-  padX: 124,
-  touchX: 182,
+  keysX: 78,
+  padX: 136,
+  touchX: 194,
   /** Whole-pixel scale of the key and pad glyphs. */
   glyphScale: 2,
+  /** A key or pad binding the sheet has no cell for is written at 1× (Silkscreen 8), this far under the row's top: the Touch words' line. */
+  wordY: 8,
 } as const;
+
+/** The least room between the end of a key or pad cell and the next column (UI px). */
+export const CONTROLS_COLUMN_GAP = 6;
 
 /** The divider under the rows (UI px): the y of the first row a group has no room for. */
 export const CONTROLS_DIVIDER_Y: number = CONTROLS_LAYOUT.rowY + CONTROLS_LAYOUT.rowsPerGroup * CONTROLS_LAYOUT.rowPitch;
@@ -88,7 +98,16 @@ export function controlsPadHint(preset: ControlPreset, family: PadFamily, action
   return hintFrom({ preset, family }, action);
 }
 
-/** How wide the screen draws a key or pad cell (UI px): its glyphs and labels at the screen's 2×, with the row's gap. */
+/**
+ * How wide the screen draws a key or pad cell (UI px): its glyphs at the screen's 2× with the row's gap at 2×, and a
+ * binding with no glyph cell as its word at 1× (ART, #567: never at the glyphs' 2×; `HintRow`'s `labelY`).
+ */
 export function controlsCellWidth(hint: Hint): number {
-  return hintRowWidth(hintItems(hint)) * CONTROLS_LAYOUT.glyphScale;
+  const s = CONTROLS_LAYOUT.glyphScale;
+  let w = 0;
+  hintItems(hint).forEach((item, i) => {
+    if (i > 0) w += HINT_ITEM_GAP * s;
+    w += 'cell' in item ? GLYPH_SIZE * s : hintRowWidth([item]);
+  });
+  return w;
 }
