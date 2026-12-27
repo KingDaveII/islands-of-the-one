@@ -497,8 +497,8 @@ chip's stop, the pack button, the Writ block's tooltip, the gear), and so are th
 (it closes the panel when it lands on the HUD too), the talk box, the away card, keys and the pad. Build mode's side
 of the rule is in §12; a run is not covered (a click there is an attack).
 
-**Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
-the inventory, the key and the Touchpad by one rule, `holdingInventoryBinding`, [controls.md](controls.md) §6; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
+**Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the pad's Touchpad or View (button 8, #575) or the pack button opens
+the inventory, the key and the pad's two buttons by one rule, `holdingInventoryBinding`, [controls.md](controls.md) §6; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
 while the island has no Name (§9); Use on the holding store opens the inventory with the store pane; Use on the
 weapon rack opens the rack panel (§14);
 Use on a tree or the outcrop opens a small station panel
@@ -1280,7 +1280,7 @@ the game. Your holding keeps working while you sleep, until the Writ runs low." 
 of the panel while the island is unnamed, has the same button and hint at its foot, so sleep is there whether or not
 the island is named; there the pad's Triangle presses it (#351, [controls.md](controls.md) §6), since that screen has
 no focus order to reach it by. **Nothing interrupts the sit** (GAME DESIGN, ruled 2026-12-21, #521 and #523; #522,
-#525): from the press to the cut, Esc, Circle, Options, the gear, Use, the inventory's key, Touchpad and button and
+#525): from the press to the cut, Esc, Circle, Options, the gear, Use, the inventory's key, Touchpad or View and button and
 the activity chip (stop everywhere else) do nothing, and a press there
 is dropped, never queued for after the cut (`holdingBack`, `holdingOpensInventory`, `holdingUse` and `holdingHudActs` in
 `game/holdingView.ts`; [controls.md](controls.md) §6), so the sleep screen and the log-out always follow, and the

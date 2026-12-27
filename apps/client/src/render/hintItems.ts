@@ -1,5 +1,5 @@
 import { measureText, silkscreenFont, tiny5Font } from '@iot/shared';
-import type { GlyphFamily, Hint } from '../game/gamepad.js';
+import { familyLabels, type GlyphFamily, type Hint } from '../game/gamepad.js';
 import { glyphCell, GLYPH_SIZE } from './glyphCells.js';
 
 /**
@@ -11,9 +11,12 @@ export type HintItem =
   | { cell: string }
   | { text: string; font?: 'label' | 'body'; color?: number };
 
-/** Items for a hint: the glyph cell of every binding, or its label when the sheet has none. */
+/**
+ * Items for a hint: the glyph cell of every binding, or its label when the sheet has none. Of the Touchpad and
+ * Select bound together a pad's family draws one (`familyLabels`, #575), here, so every row and every width follows.
+ */
 export function hintItems(hint: Hint): HintItem[] {
-  return hint.labels.filter((l) => l !== '').map((l) => {
+  return familyLabels(hint.labels, hint.family).filter((l) => l !== '').map((l) => {
     const cell = glyphCell(l, hint.family);
     return cell ? { cell } : { text: l };
   });

@@ -781,7 +781,7 @@ export function holdingOpensInventory(c: HoldingCover): boolean {
 
 /**
  * Whether the inventory's binding opens it over the holding (#525): the keyboard's I and the pad's `inventory` button
- * (the Touchpad on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
+ * (the Touchpad or Select, button 8, on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
  * not over the Writ panel, the rack panel or the plot sentence panel, where the key has always done nothing (the
  * HUD's pack button closes them and opens it); a station panel or build mode is closed by it.
  */

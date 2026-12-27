@@ -2395,7 +2395,7 @@ export class HoldingScene extends Phaser.Scene {
   }
 
   /**
-   * The inventory's binding, the keyboard's I or the pad's Touchpad (holding.md §6; #525): it opens the inventory where
+   * The inventory's binding, the keyboard's I or the pad's Touchpad or View (holding.md §6; #525, #575): it opens the inventory where
    * `holdingInventoryBinding` says so (not under the sit, the seal, the Name screen or the away card, nor over the
    * Writ, rack or plot sentence panel); else the press is dropped.
    */
@@ -3040,7 +3040,7 @@ export class HoldingScene extends Phaser.Scene {
     // open the interact button (Cross) is Use. The roam never sees the pad's interact (`padInteract: false`), so this is
     // the one place a press is read, and it does one thing: a Cross that opens a panel here does not also press its
     // focus, and a press that is Use is not read by what it opened. No stop binding: the chip and the panel.
-    // The `inventory` binding (the Touchpad, #525) is the I key's press: read here too, after back, confirm and Use.
+    // The `inventory` binding (the Touchpad or Select, button 8; #525, #575) is the I key's press: read here too, after back, confirm and Use.
     const edges = padEdges(this.pad);
     const press = holdingPadPress(
       edges,

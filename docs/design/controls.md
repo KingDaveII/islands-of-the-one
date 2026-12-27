@@ -82,7 +82,7 @@ alternates) per action. No button is bound twice within a preset.
 | rotate           | build mode's R1 / L1 \*\* | build mode's R1 / L1 \*\*        | build mode's R1 / L1 \*\* |
 | chart peek       | Circle                 | R3                              | Circle               |
 | journal          | Down                   | Down                            | Down                 |
-| inventory        | Touchpad               | Touchpad                        | Touchpad             |
+| inventory        | Touchpad, Select \*\*\* | Touchpad, Select \*\*\*          | Touchpad, Select \*\*\* |
 | item 1 / 2       | Left / Right           | Left / Right                    | Left / Right         |
 | aim              | right stick            | right stick                     | follows movement     |
 
@@ -95,6 +95,21 @@ or dodges; so no preset binds `rotate` (Triangle in Calm clashed with Faces' hea
 beside the ghost, which is touch's alone (GAME DESIGN 2026-12-25; built in #554): with the mouse, the keys or the pad
 no TURN is drawn, and the side list's count row shows the turn hint instead (the R key, or L1 and R1, then "turn";
 [`holding.md`](holding.md) §12).
+\*\*\* **The inventory's two buttons** (GAME DESIGN, Controls → "The inventory's button on a pad", ruled
+2026-12-27, #573; built in #575). Every preset binds `inventory` to `["Touchpad", "Select"]`: the Touchpad (button
+17, which only a DualSense has) and `Select`, standard-mapping button 8, the small button left of centre (View on
+an Xbox pad, Create on a DualSense). Both open and close the inventory on every pad, in every place the binding is
+read (the holding, the start screen, the inventory screen's close; §5, §6); no binding depends on the pad's family,
+and neither button is a menu button or any other action in any preset (`gamepad.test.ts`, `controls.test.ts`).
+**A hint draws one of the two, its family's** (`familyLabels` in `game/gamepad.ts`, the one copy of the rule, which
+`hintFrom` and `hintItems` go through, so every row and every width measured for one follows): where a pad hint's
+labels hold both, a DualSense draws only the Touchpad (`ps_touchpad`; Create works and is not drawn, and the sheet
+has no cell for it) and an Xbox pad only View (`xb_view`, ART's #574). That is the controls screen's PAD cell, the
+inventory screen's footer and the start screen's second hint line, which draws the binding beside Square. An Xbox
+pad never shows the word TOUCHPAD. A binding that holds only one of the two is drawn as bound. Not verified on
+hardware: that a DualSense's Create reports as button 8 in the browsers we serve (the standard mapping says so;
+the checks use a fake pad), and nothing depends on it, since the Touchpad is that pad's drawn button.
+
 Playtest 2 moved Triggers and Left-stick to light R1, heavy R2 (hold), Haul L2, dodge L1: the
 attacks on the right hand, the hook and the roll on the left. Faces is unchanged.
 
@@ -108,8 +123,10 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   gamepad is connected, the keyboard keys and mouse buttons (`mouse_left`, `mouse_middle`,
   `mouse_right`) otherwise. Presets use the DualSense
   cells (`ps_*`); a pad whose id contains "Xbox" or "xinput" switches to the Xbox family (`xb_*`;
-  the D-pad and stick cells serve both). A binding the sheet has no cell for (Select, F3) falls back
-  to its text label. The mapping is `apps/client/src/render/glyphCells.ts`.
+  the D-pad and stick cells serve both). A binding the sheet has no cell for in the family at hand (the
+  Touchpad bound alone on an Xbox pad, Select bound alone on a DualSense, a key such as F4) falls back
+  to its text label; of the Touchpad and Select bound together each family draws its own cell (\*\*\* above).
+  The mapping is `apps/client/src/render/glyphCells.ts`.
 - **The controls screen's table** (ART's layout, [`readability.md`](readability.md) §6; `render/controlsScreen.ts`,
   drawn by `ControlsScene`): fourteen rows in two groups of seven, each with the action's keys (the `keyboard`
   block), the active preset's buttons in the connected pad's family, and the Touch column (§6). Every key and pad
@@ -126,7 +143,10 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   divider spans x 8 to 472. (Before #572: groups at 20 and 250, offsets 88, 124 and 182, and HAUL's second key lay
   under its first pad glyph.) **A key or pad binding the sheet has no cell for** is written at 1× (Silkscreen 8, UI
   ink), left-aligned in its column on the Touch words' line (row y + 8), never at the glyphs' 2× (`HintRow`'s
-  `labelY`; `controlsCellWidth` measures it so): TOUCHPAD on an Xbox pad spans x 382 to 429 and PACK starts at 440.
+  `labelY`; `controlsCellWidth` measures it so): TOUCHPAD in INVENTORY's pad cell would span x 382 to 429 with PACK
+  starting at 440. That was an Xbox pad's cell until #575; no binding is such a word today (an Xbox pad's INVENTORY
+  cell is the View glyph, x 382 to 406), and the rule stands for a rebinding.
+  `docs/screenshots/575/` has the screen on both families.
   `render/controlsScreen.test.ts` holds the rows, the columns, the 6 px on every preset in both families, and the
   row's place and three cells; `tools/screenshots-572.mjs` reads them off the drawn screen with the keys, a pad of
   each family and touch (`docs/screenshots/572/`; `docs/screenshots/559/` is the screen as #559 built it).
@@ -203,7 +223,7 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
 - **Menus**: the OS cursor shows in mouse mode and hides in pad mode. They stay navigable on the
   pad with a fixed convention (`MENU_BUTTONS` in `gamepad.ts`, not bindings): Cross or Start
   confirms (in a run Start, Options, only arms leaving; on the holding Options is the menu, as Esc, and Cross alone confirms while something is open and is Use while nothing is, §6), Circle goes back, Triangle opens the controls screen from the start screen, Square the inventory screen
-  (the `inventory` binding, I and the DualSense Touchpad, opens and closes it too; on the inventory screen
+  (the `inventory` binding, I and the pad's Touchpad or Select, button 8: View on an Xbox pad, §2 \*\*\*, opens and closes it too; on the inventory screen
   Cross moves a stack, Square one item, L1/R1 switch tabs, Triangle toggles a consumable's slot and R3 sorts, R on the
   keyboard (#245: GAME DESIGN named Triangle or R; Triangle was already the slot toggle, so R3, which is free on that
   screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
@@ -458,7 +478,7 @@ nothing there and the scene keeps no flag; the pad's edge is read and spent that
 has no effect after it. The scene always finishes: the sit reaches the sleep screen and the log-out; the seal plays
 out, and after a first naming Kesh's `afterFirstPlot` talk opens when it ends (`afterSeal`). The first back press after
 the scene is an ordinary one: it leaves with nothing open, or closes Kesh's talk box. The inventory does not open
-there either (`holdingOpensInventory`, the same file: its key, the pad's Touchpad and the HUD's pack button; the
+there either (`holdingOpensInventory`, the same file: its key, the pad's Touchpad or View and the HUD's pack button; the
 store's Use was already stopped by `holdingUse`); that press is dropped too. **No HUD control of the holding acts
 there** (GAME DESIGN, ruled 2026-12-21, #523; built in #525; `holdingHudActs`, the same file): besides the gear and
 the pack button, a click or tap on **the activity chip**, which is stop everywhere else, is dropped and the action
@@ -524,17 +544,19 @@ Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
 
-**The inventory's binding on the holding: I and the Touchpad** (holding.md §6; #525). The `inventory` binding
-(`controls.json`: I on the keyboard, the Touchpad on all three presets) opens the inventory over the holding; before
-#525 only the key was read there, and the Touchpad only on the start screen. Both are one rule,
+**The inventory's binding on the holding: I and the pad's Touchpad or View** (holding.md §6; #525, #575). The
+`inventory` binding (`controls.json`: I on the keyboard; the Touchpad and Select, button 8, on all three presets,
+§2 \*\*\*: an Xbox pad has no Touchpad and View is its button) opens the inventory over the holding; before
+#525 only the key was read there, and the Touchpad only on the start screen. Key and pad are one rule,
 `holdingInventoryBinding` in `game/holdingView.ts` (tested): the inventory opens with nothing open, over a station
 panel or build mode (closed by it) and over the talk box; the press does nothing, and is dropped, under the sleep's
 sit, a seal scene, the Name screen and the away card (the card closes on that press, as on any), and over the Writ
 panel, the rack panel and the plot sentence panel, where the I key has always done nothing (the pack button does
 close those and open it). The pad's press is read with the rest of the holding's pad (`holdingPadPress` in
 `game/gamepad.ts`, one action per frame): back, the confirm and Use win over it on the same frame; held when the
-scene starts or resumes (the Touchpad that closed the inventory screen) it waits for its release, so it does not
-open it again. Square is the start screen's inventory button (`MENU_BUTTONS.inventory`), not the holding's. Rebound,
+scene starts or resumes (the Touchpad or View that closed the inventory screen) it waits for its release, so it does
+not open it again. What is said of the Touchpad here holds for Select, button 8, alike: no open surface reads it
+(`HOLDING_OPEN_READS`), no preset binds it to interact, and on the Name screen it does nothing. Square is the start screen's inventory button (`MENU_BUTTONS.inventory`), not the holding's. Rebound,
 the binding follows the rule for a rebound interact below: on a button an open surface reads it is the inventory's
 only while nothing is open (a Circle or Options bound to it then no longer leaves), and on the Name screen never; a
 button bound to both interact and the inventory is Use.
@@ -599,7 +621,7 @@ and has one copy, `HOLDING_OPEN_READS` in `game/gamepad.ts`:
   build mode reads L1 / R1 today (they turn the ghost), the sleep and the seal read only Circle and Options, and the
   Name screen reads no D-pad and no Square yet. A button of the set that the open surface has no use for does nothing
   there; it is still never Use.
-- Interact bound to any other button (L2, R2, L3, R3, the Touchpad, and Triangle or Square off the Name screen) stays
+- Interact bound to any other button (L2, R2, L3, R3, the Touchpad, Select, and Triangle or Square off the Name screen) stays
   Use whatever is open, as E does: Use on an open panel closes it, in the talk box it advances, in build mode, on
   the Name screen and under the sleep's sit or the seal it does nothing ("Use on each surface" above).
 - Cross, when it is not the interact button, confirms only while something is open and does nothing otherwise.

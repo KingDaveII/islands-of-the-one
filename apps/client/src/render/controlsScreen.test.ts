@@ -1,7 +1,7 @@
 import { measureText, silkscreenFont, tiny5Font, type ControlAction } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import { turnHintGlyphs } from '../game/buildView.js';
-import { hintFrom, PRESETS, type PadFamily } from '../game/gamepad.js';
+import { glyphsFor, hintFrom, PRESETS, type PadFamily } from '../game/gamepad.js';
 import { KEYBOARD, keyboardBinding } from '../game/keyboard.js';
 import { UI_H, UI_W } from '../game/view.js';
 import {
@@ -197,7 +197,33 @@ describe('the controls screen: a binding with no glyph cell is a word at 1× (AR
     expect(wordY).toBe(8);
   });
 
-  it("holds ART's example: TOUCHPAD in the right group's pad column spans x 382 to 429, 11 px short of PACK at 440", () => {
+  it("draws the inventory row's pad cell as one glyph per family on every preset: the Touchpad on a DualSense, View on an Xbox pad, never the word TOUCHPAD (#573's ruling, #575)", () => {
+    const x = controlsRowAt(rowOf('inventory')).x;
+    for (const preset of PRESETS) {
+      // The binding is both buttons; the cell draws the family's.
+      expect(glyphsFor(preset, 'inventory'), preset.id).toEqual(['Touchpad', 'Select']);
+      const cells = { ps: 'ps_touchpad', xb: 'xb_view' } as const;
+      for (const family of FAMILIES) {
+        const hint = controlsPadHint(preset, family, 'inventory');
+        expect(hintItems(hint), `${preset.id} ${family}`).toEqual([{ cell: cells[family] }]);
+        // One 2× glyph, measured as drawn: x 382 to 406, well short of PACK at 440.
+        expect(controlsCellWidth(hint), `${preset.id} ${family}`).toBe(GLYPH);
+        expect([x + padX, x + padX + controlsCellWidth(hint)]).toEqual([382, 406]);
+      }
+      // No pad cell of an Xbox pad is a word any more, on any row.
+      for (const [action] of CONTROLS_ROWS)
+        for (const item of hintItems(controlsPadHint(preset, 'xb', action)))
+          expect('cell' in item, `${preset.id} xb ${action}: ${JSON.stringify(item)}`).toBe(true);
+    }
+    // The same from labels that reach `hintItems` unfiltered (the inventory screen's footer: back, then the binding).
+    expect(hintItems({ labels: ['Circle', 'Touchpad', 'Select'], family: 'xb' })).toEqual([{ cell: 'xb_b' }, { cell: 'xb_view' }]);
+    expect(hintItems({ labels: ['Circle', 'Touchpad', 'Select'], family: 'ps' })).toEqual([{ cell: 'ps_circle' }, { cell: 'ps_touchpad' }]);
+    expect(controlsCellWidth({ labels: ['Touchpad', 'Select'], family: 'xb' })).toBe(GLYPH);
+    // The Touchpad bound alone (a rebinding) on an Xbox pad is still its word at 1×, the rule below.
+    expect(hintItems({ labels: ['Touchpad'], family: 'xb' })).toEqual([{ text: 'Touchpad' }]);
+  });
+
+  it("holds ART's example of such a word: TOUCHPAD in the right group's pad column would span x 382 to 429, 11 px short of PACK at 440 (no binding draws it since #575)", () => {
     const x = controlsRowAt(rowOf('inventory')).x;
     const w = controlsCellWidth({ labels: ['TOUCHPAD'], family: 'keyboard' });
     expect(w).toBe(47);

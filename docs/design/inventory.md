@@ -507,9 +507,10 @@ non-zero exit code.
 ## The client
 
 The inventory screen (`apps/client/src/scenes/InventoryScene.ts`; its layout logic, tested in node,
-in `apps/client/src/game/inventoryView.ts`) opens with I on the keyboard, the Touchpad on a DualSense
-(both the `inventory` binding in `controls.json`), the start screen's **INVENTORY** button (Square on
-the pad); Esc, Circle or I closes it. The look is ART's M2 UI kit
+in `apps/client/src/game/inventoryView.ts`) opens with I on the keyboard, the Touchpad or Select on a pad (button 8: View on an Xbox pad, which has
+no Touchpad; all the `inventory` binding in `controls.json`, [controls.md](controls.md) §2), the start screen's
+**INVENTORY** button (Square on the pad); Esc, Circle, I or the pad's binding closes it, and the footer draws the
+pad's family's button beside Circle (the Touchpad on a DualSense, View on an Xbox pad; #575). The look is ART's M2 UI kit
 ([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md)), the layout logic unchanged by it: the panes
 are `panel()`, and every cell is the kit's slot (#248, gap G8; `itemSlot` in `render/ui.ts` at 24 px, the slot the
 HUD's consumable slots and the rack panel draw; `cellSlot` in `inventoryView.ts`): lit while it holds a stack
