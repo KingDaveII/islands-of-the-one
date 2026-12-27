@@ -371,6 +371,11 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     the whole screen: in a window larger than the world view the margin around it is the Hollow, and a tip over it would
     speak of ground that is not drawn there (re-ruled, #547; in `12-` the world is cut 160 px in from the left of a
     1280 × 720 window). The same for a mouse in the margin: no tip. Built (#548; `docs/screenshots/548/`).
+  - **The tip takes the world view as drawn, as a press does** (#567; #561 gave the press and the ghost's pointer the
+    unrounded rectangle, `viewInUiExact`). Where the view's edge falls inside a UI px, the strip under one UI px wide is
+    ground: the mouse there shows the plot's tip, and a finger's tip spot there does not hide it. The rectangle rounded
+    inwards is for laying things out only (the HUD's corners, the tip panel's own clamp at the right edge). (Not built
+    yet.)
 - **Build mode's ghost under the HUD** (#536, amended by #547; the look only, what a press does is `game-design.md`,
   Controls). A ghost that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow
   it into a drawn HUD element, the side list, TURN or **the margin round the world view** (the dark band a larger window
@@ -392,8 +397,12 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     `uiInkMuted`, the word's top level with the count's (the row's top 2 UI px above it). Solid; no blink, no fade.
   - It is there while a ghost is up and the device is not touch: it comes and goes in the frame the ghost does, and its
     glyphs change in the frame the device does. It is not a control: a press on it is a press on the list.
-  - Built (#554). Seen with keys and mouse (`docs/screenshots/554/02-`, `03-`): as ruled. The pad's glyphs are not on a
-    shot (headless Chrome has no pad).
+  - Built (#554). Seen and confirmed: keys and mouse on `docs/screenshots/554/02-` and `03-`, the pad on `15-`
+    (DualSense, L1 R1) and `16-` (Xbox, LB RB; both #561).
+  - **No hint for moving the ghost with keys** (#567; WASD and the arrows step it, `game-design.md`, Controls, "Aiming
+    the ghost with keys", #565; GAME DESIGN asked for none). The count row keeps the turn hint alone, and nothing is
+    added beside the ghost or under the list. The keys are the ones the player walks with, the ghost steps on the first
+    press where the player sees it, and the sheet has no arrow-key cells.
 - **TURN and the side list** (#556; touch; seen on `docs/screenshots/538/02-` and `08-`). **TURN never stands on the
   list or its padding.** It stands right of the ghost, at its top, as built; where its right edge would come within
   4 UI px of the list's left edge (or past it), it stands **left of the ghost** instead, at the same height: its right
@@ -406,7 +415,12 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   TURN so only its "T" shows). The gear's drawn rectangle is avoided as the list is, where it meets TURN's row: if the
   place right of the ghost would meet it, TURN stands left of the ghost; if the place left of the ghost still meets it,
   TURN's right edge goes to 4 UI px left of the gear. The side is chosen with the anchor and held through a turn, as
-  above. Neither the gear nor TURN changes its look. (Not built yet.)
+  above. Neither the gear nor TURN changes its look. Built (#564; seen on `docs/screenshots/564/08-` and `10-`).
+  `554/13-` is from before it.
+  - **What "meets" means** (#567, confirming #564's three readings). TURN meets the gear when it is on it or within
+    4 UI px of either side of it; TURN's row and the gear's (each with its drop shadow's row) must overlap, so rows that
+    only touch do not meet; and the side is chosen again when the gear in TURN's row moves against it (the camera or the
+    window), never on a turn.
 - **Build mode's list stays clear of the pack button** (#560; `docs/screenshots/544/21-`: a standing piece selected
   and a line in the footer make the list 245 UI px, over the button's top 7). Three changes, none to a row's content:
   1. With a piece selected, a footer line (refusal, waiting line, "Tap again to build") **stands in the piece name's
@@ -417,7 +431,7 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   3. Where a divider follows the rows (a selection or a line), the last row's 6 px gap is dropped: the divider is
      4 px under the last row, as the one under the header is over the first.
   The field's tallest list is then 222 UI px with a one-row line and 233 with two, which leaves 5 px above the pack
-  button in the smallest (270 high) frame. (Not built yet.)
+  button in the smallest (270 high) frame. Built (#564; seen on `docs/screenshots/564/04-` to `06-`).
 - **A row's card in build mode** (#550; LORE's text about a piece, beside the side list; seen on
   `docs/screenshots/538/01-`, `07-` and `08-`). It is for reading while the player is on the list, never while they aim.
   It appears and goes in one frame, looks as built, and nothing else about the row changes (a press still picks on the
@@ -433,9 +447,9 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   - **Mouse: while the pointer is on the row**, as built, and there it **may cover** the ghost, TURN and the plot: the
     player is pointing at the list, not at them, the ghost holds its tile, and the card goes the frame the pointer
     leaves the row. It is not moved, shrunk or dithered to make room.
-  - **Keys and pad: the focused row's card only with no ghost up.** With a ghost the card is away, whether the D-pad is
-    aiming the ghost or the keyboard's Up/Down are moving the list's focus under it (what the arrows do there is GAME
-    DESIGN's, not a look). After a ghost is placed or dropped it stays away until the focus moves again, so it does
+  - **Keys and pad: the focused row's card only with no ghost up.** With a ghost the card is away, whatever is aiming
+    it (the D-pad, the stick, WASD or the arrows; the arrows move the ghost, not the list's focus, `game-design.md`,
+    Controls). After a ghost is placed or dropped it stays away until the focus moves again, so it does
     not land on the piece as it rises. A mouse on a row still shows that row's card.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
@@ -598,8 +612,8 @@ replaced; `554/13-` is the rule that stands.)
   pane (the waiting line, a refusal, "Can't reach the server", after a move into the pack or a slot) is drawn
   left-aligned at UI x 130, 12 px right of the second item slot, level with the word ITEMS (y 197), on the screen's
   `hollow-deep` ground, one row, same inks and blink. The pack's title is never covered or hidden. The store's lines
-  stay in its header. One place each, no width test. A tooltip card may lie over the line, as over anything. (Not built
-  yet.)
+  stay in its header. One place each, no width test. A tooltip card may lie over the line, as over anything. Built
+  (#564; seen on `docs/screenshots/564/01-` and `02-`).
 - **What it covers comes back.** In the inventory's store pane the page counter hides while the line is there, as it
   does under a refusal. On the start screen the weapon note returns when the line goes. On the results screen the
   answer puts the Rations row, "Not counted: …" or nothing in its place, in one frame.
@@ -622,26 +636,53 @@ weapon note's muted ink and its place.
 
 ## 6. Controls screen
 
+All numbers are UI px on the 480×270 grid.
+
+### The columns (#567; not built yet)
+
+HAUL has two keys (the middle button and 1): 52 px of 2× cells in a KEYS column 36 px wide, so the 1 key lies under the
+first pad glyph (`docs/screenshots/559/`, every preset). **Every column holds its widest entry, and no cell, glyph or
+word ever runs into the next.** Nothing shrinks, no binding is dropped, and the rows keep their pitch.
+
+| From the group's x | was | now | widest entry |
+| --- | --- | --- | --- |
+| name and note | 0 | 0 | 72 (`TURNING BLADE`, "rolls where you move") |
+| KEYS | 88 | **78** | 52, two glyphs (HAUL) |
+| PAD | 124 | **136** | 52, two glyphs |
+| TOUCH | 182 | **194** | 32 (`SLOT 2`) |
+
+- The groups stand at x **8** and **246** (were 20 and 250), headers with their columns. 6 px between a full column and
+  the next (more than the 4 px inside a two-glyph cell, so a key never reads as part of the pad cell); 13 px from
+  `SLOT 1` to the right group's names; the left group starts and `SLOT 2` ends 8 px in from the screen's edges. The
+  divider spans x 8 to 472.
+- **A key or pad binding with no glyph cell is written at 1×** (Silkscreen 8, UI ink), left-aligned in its column,
+  on the Touch words' line (row y + 8), never at the glyphs' 2×. Today that is one word, TOUCHPAD on an Xbox pad
+  (47 wide: it ends 11 px short of the touch word PACK; at 2× it is 94 and lies over it, `559/08-` to `10-`). This is
+  the layout only: what button an Xbox pad's inventory is, is GAME DESIGN's.
+- **The keyboard footer keeps the words "LEFT RIGHT".** The sheet has no arrow-key cells, and a binding without a cell
+  is written out (section 3, "Key hints"). Arrow-key cells would be new cells on the glyph sheet; none are briefed.
+
 ### TURN PIECE, the row for `rotate` (ART on #557, #558, 2026-12-26; built by #559)
 
 GAME DESIGN's ruling is in [`game-design.md`](../design-book/game-design.md) → Controls, "Turning a piece on the
-controls screen". All numbers are UI px on the 480×270 grid.
+controls screen". The x numbers below are the columns above (#567, not built yet; as built by #559 the group is at
+x 250, KEYS 338, PAD 374 and 402, TOUCH 432).
 
 **The TUNING row makes way, so TURN PIECE is added and the screen still has fourteen rows.** It keeps two
 groups of seven at the 26 px pitch from y 64: nothing shrinks, and the divider (y 246) and footer (y 254) do not move.
 An eighth row would not fit: at this pitch it stands at y 246 to 270, over both, and a pitch small enough to clear the
 divider (under 23) is less than the 24 px glyph. F2 still opens the tuning panel; its binding stays in `controls.json`.
 
-The right group (x 250), top to bottom: ITEM 2, INTERACT, **TURN PIECE**, CHART PEEK, JOURNAL, INVENTORY, MENU. It
+The right group (x 246), top to bottom: ITEM 2, INTERACT, **TURN PIECE**, CHART PEEK, JOURNAL, INVENTORY, MENU. It
 stands under INTERACT, with the other thing done on the holding, and MENU stays last. The left group is unchanged.
 
 | TURN PIECE, row y 116 | at | what |
 | --- | --- | --- |
-| name | (250, 118) | `TURN PIECE`, Silkscreen, UI ink (53 wide) |
-| note | (250, 129) | `build mode`, Tiny5, muted ink (36 wide) |
-| KEYS | (338, 116) | the `rotate` binding's glyph (R), from the data like every key |
-| PAD | (374, 116) | the L1 cell, then the R1 cell at x 402 |
-| TOUCH | (432, 124) | the word `TURN`, Silkscreen, UI ink (24 wide): the sheet has no glyph for it |
+| name | (246, 118) | `TURN PIECE`, Silkscreen, UI ink (53 wide) |
+| note | (246, 129) | `build mode`, Tiny5, muted ink (36 wide) |
+| KEYS | (324, 116) | the `rotate` binding's glyph (R), from the data like every key |
+| PAD | (382, 116) | the L1 cell, then the R1 cell at x 410 |
+| TOUCH | (440, 124) | the word `TURN`, Silkscreen, UI ink (24 wide): the sheet has no glyph for it |
 
 - **The pad cell** is two glyphs at 2×, L1 then R1 (as they sit on the pad: back on the left, clockwise on the
   right), left-aligned in the PAD column with the glyph row's usual 4 px gap and nothing between them: no slash, no
@@ -649,8 +690,4 @@ stands under INTERACT, with the other thing done on the holding, and MENU stays 
   comes from build mode's fixed buttons (`MENU_BUTTONS.tabPrev` / `tabNext`), not from the preset (`rotate` is empty
   in all three), so it reads the same on every preset; an Xbox pad shows LB and RB. It is drawn in the UI ink like
   the rest: the screen rebinds nothing today, so there is nothing to mark as fixed.
-- **The Touch column moves 4 px right in both groups** (offset 178 → 182 from the group's x, its header with it). A
-  two-glyph pad cell ends at offset 176, so at 178 the word stood 2 px from R1 and read as part of it; 6 px is wider
-  than the 4 px inside the cell. The widest touch entry, `SLOT 2` (32 wide) on ITEM 2, then ends at x 464, 4 px past
-  the divider's end (460) and 16 px inside the screen.
-- **Clearances:** the last row (MENU) ends at y 244, 2 px above the divider; TURN PIECE's cells span x 338 to 456.
+- **Clearances:** the last row (MENU) ends at y 244, 2 px above the divider; TURN PIECE's cells span x 324 to 464.
