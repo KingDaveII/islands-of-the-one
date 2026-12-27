@@ -374,8 +374,9 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   - **The tip takes the world view as drawn, as a press does** (#567; #561 gave the press and the ghost's pointer the
     unrounded rectangle, `viewInUiExact`). Where the view's edge falls inside a UI px, the strip under one UI px wide is
     ground: the mouse there shows the plot's tip, and a finger's tip spot there does not hide it. The rectangle rounded
-    inwards is for laying things out only (the HUD's corners, the tip panel's own clamp at the right edge). (Not built
-    yet.)
+    inwards is for laying things out only (the HUD's corners, the tip panel's own clamp at the right edge). Built (#572;
+    seen and confirmed on `docs/screenshots/572/12-`: the tip is up with the mouse on the view's first row of device px,
+    its box standing in the margin above).
 - **Build mode's ghost under the HUD** (#536, amended by #547; the look only, what a press does is `game-design.md`,
   Controls). A ghost that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow
   it into a drawn HUD element, the side list, TURN or **the margin round the world view** (the dark band a larger window
@@ -638,10 +639,10 @@ weapon note's muted ink and its place.
 
 All numbers are UI px on the 480×270 grid.
 
-### The columns (#567; not built yet)
+### The columns (#567; built by #572)
 
-HAUL has two keys (the middle button and 1): 52 px of 2× cells in a KEYS column 36 px wide, so the 1 key lies under the
-first pad glyph (`docs/screenshots/559/`, every preset). **Every column holds its widest entry, and no cell, glyph or
+HAUL has two keys (the middle button and 1): 52 px of 2× cells, which in the 36 px KEYS column of `docs/screenshots/559/`
+put the 1 key under the first pad glyph. **Every column holds its widest entry, and no cell, glyph or
 word ever runs into the next.** Nothing shrinks, no binding is dropped, and the rows keep their pitch.
 
 | From the group's x | was | now | widest entry |
@@ -656,17 +657,27 @@ word ever runs into the next.** Nothing shrinks, no binding is dropped, and the 
   `SLOT 1` to the right group's names; the left group starts and `SLOT 2` ends 8 px in from the screen's edges. The
   divider spans x 8 to 472.
 - **A key or pad binding with no glyph cell is written at 1×** (Silkscreen 8, UI ink), left-aligned in its column,
-  on the Touch words' line (row y + 8), never at the glyphs' 2×. Today that is one word, TOUCHPAD on an Xbox pad
-  (47 wide: it ends 11 px short of the touch word PACK; at 2× it is 94 and lies over it, `559/08-` to `10-`). This is
-  the layout only: what button an Xbox pad's inventory is, is GAME DESIGN's.
+  on the Touch words' line (row y + 8), never at the glyphs' 2×. No binding in the data needs it today (#575): the rule
+  is for a rebinding. Seen on `docs/screenshots/572/08-` to `10-`, when an Xbox pad's inventory read TOUCHPAD (47 wide,
+  ending 11 px short of PACK, on its line).
+- **INVENTORY's pad cell is one glyph** on all three presets (#573; built by #575): a DualSense's Touchpad, an Xbox
+  pad's View (`xb_view`), x 382 to 406. Seen and confirmed on `docs/screenshots/575/01-` and `02-`; View also reads at
+  1× beside Menu on the start screen's hint line and in the inventory's footer (`575/03-`, `04-`, `07-`).
+- **Seen and confirmed (#578)** on `docs/screenshots/572/01-`, `02-` and `08-` to `10-`: nothing overlaps and every column holds. On
+  HAUL's row with a trigger (Triggers, Left-stick aim) the ink between the 1 key and LT is 8 px, less than the 10 px
+  between the narrow mouse glyph and the 1 key, so that row alone reads as three in a line. It is accepted: LT stands
+  in the pad glyphs' column under the lit or unlit PAD header, and nothing moves.
+- **The footer is solid** (section 4, "No alpha fades on text"). Not built: it pulses to 30% opacity, so
+  `575/01-`, `02-` and `572/08-`, `09-` catch it at four different inks.
 - **The keyboard footer keeps the words "LEFT RIGHT".** The sheet has no arrow-key cells, and a binding without a cell
-  is written out (section 3, "Key hints"). Arrow-key cells would be new cells on the glyph sheet; none are briefed.
+  is written out (section 3, "Key hints"). Arrow-key cells would be new cells on the glyph sheet; none are briefed. On
+  `572/01-` the gap from RIGHT to "switch" is 3 px, less than the 4 between LEFT and RIGHT: a written key should stand
+  the glyph row's 4 px clear of its verb (not built).
 
 ### TURN PIECE, the row for `rotate` (ART on #557, #558, 2026-12-26; built by #559)
 
 GAME DESIGN's ruling is in [`game-design.md`](../design-book/game-design.md) → Controls, "Turning a piece on the
-controls screen". The x numbers below are the columns above (#567, not built yet; as built by #559 the group is at
-x 250, KEYS 338, PAD 374 and 402, TOUCH 432).
+controls screen". The x numbers below are the columns above (built by #572).
 
 **The TUNING row makes way, so TURN PIECE is added and the screen still has fourteen rows.** It keeps two
 groups of seven at the 26 px pitch from y 64: nothing shrinks, and the divider (y 246) and footer (y 254) do not move.
