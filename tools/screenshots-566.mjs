@@ -6,8 +6,9 @@
  * island named, Kesh's first word, the north-west plot a sown field and the materials for two pieces in the store.
  *
  * 1. Keys only, the mouse never touched (the script checks the game has seen no pointer move and no press): walk to
- *    the field, E, Tab to BUILD HERE, Enter; Enter on the clay channel's row (its ghost is where the pointer was
- *    left, outside the plot, and the first press brings it in); W A S D and the four arrows each step
+ *    the field, E, Tab to BUILD HERE, Enter; Enter on the clay channel's row (its ghost is on the plot's start tile
+ *    since #571; when the shots in docs/screenshots/566 were made it was where the pointer was left, outside the
+ *    plot, and the first press brought it in); W A S D and the four arrows each step
  *    the ghost one tile while the list's focus stays put and no card shows; a held key's repeats step nothing; at the
  *    plot's edge a further press stays; R turns it; Enter builds it, turned, where the keys put it.
  * 2. MOVE by keys: Enter on the standing channel's row, Enter on MOVE: the ghost stands exactly on the piece (the
@@ -315,17 +316,16 @@ await until((x) => x.ghost?.pieceId === 'clay-channel', "the channel's ghost, by
 await frames(3);
 g = await ghostNow();
 // The mouse was never moved: the game's pointer is where it began, the page's corner, which at this size is ground
-// outside the plot. The ghost is under it, and the first press brings it inside the plot's square.
-console.log(`  the new ghost is under the untouched pointer, on tile ${g.on}`);
-expectTrue('the ghost starts outside the plot, where the pointer was left', (() => {
-  const [c, r] = g.on.split(',').map(Number);
-  return c < EDGE.left || c > EDGE.right || r < EDGE.top || r > EDGE.bottom;
-})());
-await shot('00-keys-only-the-new-ghost-where-the-pointer-was-left');
-await key('ArrowDown');
+// outside the plot. Since #571 (GAME DESIGN's ruling on #568) the ghost does not start under it but on the plot's
+// start tile (tools/screenshots-571.mjs); the first press here steps it to the plot's corner tile.
+console.log(`  the new ghost is on tile ${g.on}`);
+expectEq("the ghost starts on the plot's start tile, inside the plot (#571)", g.on, `${EDGE.left + 1},${EDGE.top + 1}`);
+await shot('00-keys-only-the-new-ghost-on-the-start-tile');
+await key('KeyA');
+await key('KeyW');
 g = await ghostNow();
 const start = `${EDGE.left},${EDGE.top}`;
-expectEq('the first press brings it in: the nearest tile of the plot', g.on, start);
+expectEq("A and W step it to the plot's corner tile", g.on, start);
 const focusWithGhost = await focusNow();
 // Each of the eight keys: one tile, the focus put, no card.
 const STEPS = [
@@ -455,7 +455,7 @@ await until((x) => x.ghost?.pieceId === 'seed-jars', "the jars' ghost");
 await key('KeyS');
 await key('KeyS');
 g = await ghostNow();
-expectEq('the jars stepped by keys (in from where the pointer was left, then down)', g.on, '7,8');
+expectEq('the jars stepped by keys (from the start tile 8,8, #571, then down)', g.on, '8,10');
 // The mouse comes onto the world, three tiles away.
 await moveMouse(await tileToPage(7, 12));
 g = await ghostNow();
