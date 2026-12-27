@@ -1293,6 +1293,53 @@ describe("the HUD covers the world's hover tips (readability.md §3, #531, #536;
     }
   });
 
+  it("the view is the one drawn, as for a press: in the strip between the rounded frame and the view's edge the mouse has its tip and a finger's tip spot keeps it (#567)", () => {
+    // 1600 x 1000 device px: the world at z 2 fills the canvas and the UI is at zU 3, so the view ends at 533 1/3 and
+    // 333 1/3 UI px; rounded inwards (the HUD's frame) it ends at 533 and 333.
+    const world = fitWorldView(1600, 1000, defaultTuning.view);
+    const zU = fitUi(1600, 1000).zU;
+    const rounded = viewInUi(world, zU);
+    const drawnView = viewInUiExact(world, zU);
+    expect([rounded.w, rounded.h, zU]).toEqual([533, 333, 3]);
+    const ui = (dx: number, dy: number) => ({ x: dx / zU, y: dy / zU });
+    // A centred view with a half-pixel offset (1366 x 650 at zU 2: the view starts at device px 203, 55).
+    const centred = fitWorldView(1366, 650, defaultTuning.view);
+    const exact = viewInUiExact(centred, 2);
+    const frame = viewInUi(centred, 2);
+    expect([centred.x, centred.y, frame.x, frame.y]).toEqual([203, 55, 102, 28]);
+    const half = (dx: number, dy: number) => ({ x: dx / 2, y: dy / 2 });
+    for (const [name, device] of [
+      ['mouse', { device: 'keyboard' }],
+      ['finger', { device: 'touch' }],
+    ] as const) {
+      const at = (pointer: { x: number; y: number }, view: WorldTipContext['view'], hud: WorldTipContext['hud'] = []) => shows({ ...device, pointer, view, hud });
+      // The canvas's last device pixels, right and bottom: ground is drawn there. Against the rounded frame the tip
+      // was hidden (what the scene passed before); against the view as drawn it shows.
+      for (const p of [ui(1599, 500), ui(800, 999), ui(1599, 999)]) {
+        expect(at(p, rounded), `${name} ${JSON.stringify(p)}`).toBe(false);
+        expect(at(p, drawnView), `${name} ${JSON.stringify(p)}`).toBe(true);
+      }
+      // Inside the rounded frame both agree.
+      for (const p of [ui(1598, 500), ui(0, 0), ui(800, 998)]) {
+        expect(at(p, rounded), `${name} ${JSON.stringify(p)}`).toBe(true);
+        expect(at(p, drawnView), `${name} ${JSON.stringify(p)}`).toBe(true);
+      }
+      // The centred view: the device pixels on its left and top edges are ground, the ones before them margin.
+      expect(at(half(203, 300), frame), name).toBe(false);
+      expect(at(half(203, 300), exact), name).toBe(true);
+      expect(at(half(600, 55), frame), name).toBe(false);
+      expect(at(half(600, 55), exact), name).toBe(true);
+      expect(at(half(202, 300), exact), name).toBe(false);
+      expect(at(half(600, 54), exact), name).toBe(false);
+      // Its last device pixels (203 + 960 - 1, 55 + 540 - 1) are ground and the next ones margin.
+      expect(at(half(1162, 594), exact), name).toBe(true);
+      expect(at(half(1163, 300), exact), name).toBe(false);
+      expect(at(half(600, 595), exact), name).toBe(false);
+      // An element drawn over the strip still covers it.
+      expect(at(ui(1599, 330), drawnView, [{ x: 520, y: 100, w: 14, h: 20 }]), name).toBe(false);
+    }
+  });
+
   it("a finger's tip hides while the tapped ground is under a drawn element, and comes back", () => {
     const touch = { device: 'touch' } as const;
     // The camera put the ground under the purse, then the chip came up over it: no tip; off them again, the tip.

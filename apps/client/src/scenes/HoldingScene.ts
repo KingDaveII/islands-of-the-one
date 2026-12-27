@@ -298,8 +298,9 @@ export class HoldingScene extends Phaser.Scene {
   private uiFit: UiFit = { zU: 1, w: 480, h: 270 };
   private frame: ViewRect = { x: 0, y: 0, w: 480, h: 270 };
   /**
-   * The world view in UI px as drawn, not rounded (`viewInUiExact`): what a press and the ghost's pointer are asked
-   * against for the margin. `frame` is rounded inwards for the HUD's layout, and the strip between the two is ground (#561).
+   * The world view in UI px as drawn, not rounded (`viewInUiExact`): what a press, the ghost's pointer and the
+   * plot's hover tip (#567) are asked against for the margin. `frame` is rounded inwards for the HUD's layout, and
+   * the strip between the two is ground (#561).
    */
   private pressView: ViewRect = { x: 0, y: 0, w: 480, h: 270 };
   private fitKey = '';
@@ -1748,7 +1749,10 @@ export class HoldingScene extends Phaser.Scene {
    * nothing is over the holding and the point is on the world, not inside a drawn HUD element (ART, readability.md
    * §3, #531, #536; `holdingWorldTipShows`). The mouse's point is where it is; a finger's is the ground it last
    * tapped (`tipSpot`), wherever the camera has since put it, and none after any other touch. Either only inside
-   * the world view (`frame`, #548): in the margin around it no ground is drawn.
+   * the world view (#548): in the margin around it no ground is drawn. The view asked is the one drawn, `pressView`,
+   * as a press is (ART, #567; built in #572): where its edge falls inside a UI px the strip up to it is ground, so
+   * the mouse there shows the tip and a finger's tip spot there keeps it. The rounded `frame` is for laying out
+   * only: the tip panel's clamp at the right edge.
    */
   private updatePlotTip(): void {
     const pointer = this.input.activePointer;
@@ -1760,7 +1764,7 @@ export class HoldingScene extends Phaser.Scene {
       named: this.named,
       device: deviceStore.get(),
       pointer: at,
-      view: this.frame,
+      view: this.pressView,
       hud: this.hudDrawnRects(),
     });
     const w = spot ?? { x: 0, y: 0 };

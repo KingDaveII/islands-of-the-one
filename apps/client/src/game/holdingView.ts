@@ -1066,9 +1066,11 @@ export interface WorldTipContext {
    */
   pointer: { x: number; y: number } | null;
   /**
-   * The world view on the UI grid (UI px; `viewInUi` in `game/view.ts`, the rectangle the world is drawn in and the
-   * HUD's corners are of), not the whole screen: the margin around it is the Hollow, where no ground is drawn. A point
-   * outside it shows no tip, the mouse's and a finger's tapped spot alike (#547, built in #548).
+   * The world view on the UI grid (UI px), the rectangle the world is drawn in, not the whole screen: the margin
+   * around it is the Hollow, where no ground is drawn. A point outside it shows no tip, the mouse's and a finger's
+   * tapped spot alike (#547, built in #548). The scene passes the view as drawn (`viewInUiExact` in `game/view.ts`),
+   * as for a press, not the rectangle rounded inwards that the HUD's corners are of (`viewInUi`): the strip under
+   * one UI px wide between the two is ground and has its tip (ART, #567; built in #572).
    */
   view: UiRect;
   /**
@@ -1100,6 +1102,8 @@ export interface WorldTipContext {
  * the world camera would still put ground under a point there that it does not draw. So a mouse in the margin shows
  * no tip, nor does a tapped spot there or one the camera has scrolled into it. Only the point is asked: a tip whose
  * point is inside the view may draw its box across the view's edge.
+ * The view is the one drawn, unrounded (#567): where its edge falls inside a UI px, a point in the strip up to the
+ * edge is on the ground.
  *
  * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
  * card, the sleep's sit, a plot's seal scene), before the island is named, or in pad mode.
