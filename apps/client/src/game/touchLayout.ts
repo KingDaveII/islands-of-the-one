@@ -261,6 +261,40 @@ export function controlAt(layout: TouchLayout, x: number, y: number, showing: (i
   return null;
 }
 
+/**
+ * An unpressed square button's hard drop shadow (UI px), as the fills that draw it: only the pixels that show outside
+ * the button, so its dithered face lies on the world and not on the shadow (readability.md §3, ART on #596, #598).
+ * The button is its rectangle with the four corner pixels chamfered off; the shadow is that shape 1 px down, less the
+ * button: the row under it and the two bottom corner pixels the chamfer leaves bare.
+ */
+export function squareShadow(rect: Rect): Rect[] {
+  const { x, y, w, h } = rect;
+  return [
+    { x: x + 1, y: y + h, w: w - 2, h: 1 },
+    { x, y: y + h - 1, w: 1, h: 1 },
+    { x: x + w - 1, y: y + h - 1, w: 1, h: 1 },
+  ];
+}
+
+/**
+ * The touch layer's controls as drawn, as rectangles (UI px): each showing control (a disc by its bounding square)
+ * and, while a finger holds the stick, the stick's ring round its anchor; each control with the 1 px drop shadow
+ * below it, as the HUD's panels count theirs. The pointer inside one is on the HUD, not on the world
+ * (readability.md §3 "The HUD covers the world's hover tips", #533).
+ */
+export function drawnControlRects(
+  layout: TouchLayout,
+  showing: (id: TouchControlId) => boolean = () => true,
+  stickAnchor: { x: number; y: number } | null = null,
+): Rect[] {
+  const rects = layout.controls.filter((c) => showing(c.id)).map((c) => ({ ...c.rect, h: c.rect.h + 1 }));
+  if (stickAnchor) {
+    const R = layout.stickRadius;
+    rects.push({ x: Math.round(stickAnchor.x) - R, y: Math.round(stickAnchor.y) - R, w: 2 * R + 1, h: 2 * R + 1 });
+  }
+  return rects;
+}
+
 /** What a touch that starts at a point belongs to (controls.md §6): a control, a HUD zone, the left stick or a tap. */
 export type TouchZone = { kind: 'control'; id: TouchControlId } | { kind: 'hud' } | { kind: 'stick' } | { kind: 'tap' };
 

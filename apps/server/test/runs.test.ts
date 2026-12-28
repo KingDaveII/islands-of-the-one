@@ -246,6 +246,46 @@ describe('a run', () => {
     expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds - 1);
   });
 
+  it('an end sent again, as the client does once when the first is never answered (#535): settled once, the same answer, whatever arrives second', async () => {
+    const { cookie, kindledId } = await player();
+    const started = await start(cookie);
+    const run = play(started, clearThenChest);
+    const body = { runId: started.runId, inputs: run.record.inputs };
+    // The first end is still with the server when the retry arrives (its answer was lost on the way back, or the
+    // client gave up waiting): both are answered, and they say the same.
+    const [a, b] = await Promise.all([call(ApiRoute.RunEnd, cookie, { body, protocol: PROTOCOL_VERSION }), call(ApiRoute.RunEnd, cookie, { body, protocol: PROTOCOL_VERSION })]);
+    expect([a.statusCode, b.statusCode]).toEqual([200, 200]);
+    const first: unknown = a.json();
+    const second: unknown = b.json();
+    if (!isRunEndResponse(first) || !isRunEndResponse(second)) throw new Error('not a run end');
+    expect(second).toEqual(first);
+    expect(first.items).toEqual([{ itemId: 'ration', used: 0, found: firstChestHolds, lost: 0, pack: firstChestHolds, store: 0 }]);
+    // Settled once: one ledger row under the run's ref, the chest's Rations in the pack once.
+    const rowsOf = async () => (await inv.ledger(kindledId)).filter((r) => r.ref === runRef(started.runId));
+    expect(await rowsOf()).toMatchObject([{ itemId: 'ration', place: 'pack', delta: firstChestHolds, reason: 'run' }]);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds);
+    // The retry after the first settled, much later (another tide) and with another log: the stored result as it
+    // was, nothing replayed, nothing moved, the run's row untouched.
+    const [stored] = await handle.db.select().from(runs).where(eq(runs.id, started.runId));
+    const t = clock.t;
+    clock.t += 3 * 24 * 3_600_000;
+    try {
+      for (const inputs of [run.record.inputs, [], run.record.inputs.slice(0, 10)]) {
+        const again = await end(cookie, started.runId, inputs, PROTOCOL_VERSION);
+        expect(again).toEqual(first);
+      }
+    } finally {
+      clock.t = t;
+    }
+    expect(await rowsOf()).toHaveLength(1);
+    expect(countIn((await inventoryOf(cookie)).pack, 'ration')).toBe(firstChestHolds);
+    expect(await handle.db.select().from(runs).where(eq(runs.id, started.runId))).toEqual([stored]);
+    // The finds count once toward the tide's cap: the next run's chest is credited as after one run, not two.
+    const next = await start(cookie);
+    const more = await end(cookie, next.runId, play(next, clearThenChest).record.inputs, PROTOCOL_VERSION);
+    expect(more.items[0]?.found).toBe(Math.min(firstChestHolds, (foundPerTide('ration') ?? 0) - firstChestHolds));
+  });
+
   it('a full pack sends the Rations found to the store', async () => {
     const { cookie, kindledId } = await player();
     // 20 slots of black stone (50 to a slot): the pack is full.

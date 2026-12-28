@@ -32,6 +32,7 @@ import {
 import { REFUSAL_LIFE_MS, refusalVisible } from '../game/inventoryView.js';
 import { footerPanelTop } from '../game/panelFooter.js';
 import { Palette } from '../palette.js';
+import { STILL_WAITING } from '../api.js';
 import { button, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
 import { plotLetters, type LetterSheet } from '../render/letters.js';
@@ -123,6 +124,10 @@ export class WritPanel {
   private relightAt = -1;
   private lastState: WritView['state'] | null = null;
   private resultAt = -1;
+  /** The waiting line holds the refusal's row (`setWaiting`). */
+  private waiting = false;
+  /** Counts the lines `setResult` has shown: the latest one's mark. */
+  private resultMark = 0;
   private tipVisible = false;
   private placed = '';
   private faceBox = { x: 0, y: 0, w: INNER };
@@ -211,10 +216,48 @@ export class WritPanel {
     this.rebuild();
   }
 
-  /** A refusal's line from the server, with the inventory's blink-and-hold timing. */
-  setResult(line: string): void {
-    this.result.setText(line).setVisible(true);
+  /**
+   * The waiting line in the refusal's row (readability.md §4, "The waiting line", #544): "Still waiting for the
+   * server." in `uiInkMuted`, solid, there from the call with `true` to the call with `false`, one frame each way,
+   * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out.
+   */
+  setWaiting(on: boolean): void {
+    if (on === this.waiting) return;
+    this.waiting = on;
+    this.placed = '';
+    if (on) {
+      this.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+      this.resultAt = -1;
+    } else this.result.setVisible(false);
+  }
+
+  /**
+   * A refusal's line from the server, with the inventory's blink-and-hold timing. Answers the line's mark: what
+   * `clearResult` needs to take this line, and no later one, away.
+   */
+  setResult(line: string): number {
+    this.waiting = false;
+    this.placed = '';
+    this.result.setText(line).setTint(Palette.uiInk).setVisible(true);
     this.resultAt = this.host.scene.time.now;
+    this.resultMark += 1;
+    return this.resultMark;
+  }
+
+  /** The mark of the line shown last (`setResult`), also once it has gone. */
+  get shownResult(): number {
+    return this.resultMark;
+  }
+
+  /**
+   * Takes the result line away at once, in one frame, if it is still the one `mark` names (#535: a feed's "can't
+   * reach the server" once the read after it shows the feed landed). A later line stays.
+   */
+  clearResult(mark: number): void {
+    if (mark !== this.resultMark || this.resultAt < 0) return;
+    this.result.setVisible(false);
+    this.resultAt = -1;
+    this.layout();
   }
 
   private rebuild(): void {
@@ -525,7 +568,7 @@ export class WritPanel {
 
   /** Whether the refusal's row is there: from a refusal's arrival until its line has gone. */
   private footer(): boolean {
-    return this.resultAt >= 0;
+    return this.resultAt >= 0 || this.waiting;
   }
 
   /** What the playtests read. */

@@ -147,6 +147,11 @@ export const PLOT_TEXT = {
   UNNAMED_PLOT: 'Give the plot a word first.',
   /** `not-sown`: work at a field not sown yet (GAME DESIGN's panel line). */
   NOT_SOWN: 'Not sown yet.',
+  /**
+   * Under "Not sown yet." in an unsown field's panel while Kesh's seeds are due and no seed is held (LORE §14.3,
+   * "Waiting lines", word for word; GAME DESIGN's ruling, #539/#545). The client's line: the server never sends it.
+   */
+  SEEDS_WAITING: 'Kesh has seeds for you.',
   /** `already-sown` (LORE). */
   ALREADY_SOWN: 'The field is already sown.',
   // The plot sentence panel (GAME DESIGN's screen, LORE's lines).

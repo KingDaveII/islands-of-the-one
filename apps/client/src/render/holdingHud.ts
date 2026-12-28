@@ -99,8 +99,8 @@ export class HoldingHud {
   constructor(
     scene: Phaser.Scene,
     layer: Phaser.GameObjects.Layer,
-    private readonly onStop: () => void,
-    private readonly onPack: () => void,
+    private readonly onStop: (pointer: Phaser.Input.Pointer) => void,
+    private readonly onPack: (pointer: Phaser.Input.Pointer) => void,
   ) {
     this.g = scene.add.graphics();
     this.initials = label(scene, 0, 0, '');
@@ -147,11 +147,11 @@ export class HoldingHud {
       this.over.pack = false;
     });
     this.writZone = scene.add.zone(0, 0, 1, 1).setOrigin(0, 0).setInteractive();
-    this.chipZone.on('pointerdown', () => {
-      this.onStop();
+    this.chipZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.onStop(pointer);
     });
-    this.packZone.on('pointerdown', () => {
-      this.onPack();
+    this.packZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      this.onPack(pointer);
     });
     this.writZone.on('pointerover', () => {
       this.writTipVisible = true;

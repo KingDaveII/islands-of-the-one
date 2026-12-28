@@ -326,7 +326,17 @@ grants anything), for the consumables first. The sim never reads the inventory, 
   below zero. The answer is the replay's status (`cleared`, `dead`, or `left` before either), ticks and state hash
   (the client's own hash for the same log: the smoke compares them), what was settled (`items[].found` is the
   credited number, `items[].lost` the finds not credited), and the inventory. A second end answers the stored result
-  and changes nothing. The results screen shows `RATIONS  USED 2  FOUND 1  LOST 2  TO STORE 1` under the panel, parts
+  and changes nothing. **An end sent twice** (#535): the client sends a run's end a second time, once, when the
+  first is never answered (`endAnswer` in `serverRun.ts`; [accounts.md](accounts.md) "A request that is never
+  answered"). Whatever the first did, the second is safe: the end's transaction locks the Kindled and then the
+  run's row, so two ends of one run go one after another, also when both are with the server at once; the first
+  to get there settles (one `inventory.apply`, one ledger row under `run:<runId>`), every other finds `ended_at`
+  set and answers the stored result with the inventory as it is, without replaying its log (so whatever log it
+  carries, and at whatever time or tide, nothing moves and the run's row is not written). The finds count once
+  toward the per-tide cap. A first end that was rolled back or never arrived leaves the run open, and the second
+  is then simply the end. A first end refused `run-too-fast` leaves it open too; the second is judged against
+  the clock as it is by then, which is the rule itself. No start can come between the two (one turn of the client's
+  queue), so the run is not closed as abandoned under the retry. The results screen shows `RATIONS  USED 2  FOUND 1  LOST 2  TO STORE 1` under the panel, parts
   in that order, each only when not 0 and the line only when one is (`rationLine`): FOUND is the credited number,
   LOST the finds not credited, so a death with 3 finds and 1 eaten reads `RATIONS  USED 1  LOST 3` and a death with
   its finds untouched `RATIONS  LOST 3`. LOST is drawn like the other parts (the same coloured number and shadow).
@@ -497,9 +507,10 @@ non-zero exit code.
 ## The client
 
 The inventory screen (`apps/client/src/scenes/InventoryScene.ts`; its layout logic, tested in node,
-in `apps/client/src/game/inventoryView.ts`) opens with I on the keyboard, the Touchpad on a DualSense
-(both the `inventory` binding in `controls.json`), the start screen's **INVENTORY** button (Square on
-the pad); Esc, Circle or I closes it. The look is ART's M2 UI kit
+in `apps/client/src/game/inventoryView.ts`) opens with I on the keyboard, the Touchpad or Select on a pad (button 8: View on an Xbox pad, which has
+no Touchpad; all the `inventory` binding in `controls.json`, [controls.md](controls.md) §2), the start screen's
+**INVENTORY** button (Square on the pad); Esc, Circle, I or the pad's binding closes it, and the footer draws the
+pad's family's button beside Circle (the Touchpad on a DualSense, View on an Xbox pad; #575). The look is ART's M2 UI kit
 ([`docs/design-system/m2-ui-kit.md`](../design-system/m2-ui-kit.md)), the layout logic unchanged by it: the panes
 are `panel()`, and every cell is the kit's slot (#248, gap G8; `itemSlot` in `render/ui.ts` at 24 px, the slot the
 HUD's consumable slots and the rack panel draw; `cellSlot` in `inventoryView.ts`): lit while it holds a stack
@@ -604,7 +615,7 @@ screen's others: every keyboard binding in `controls.json` sorted into the scree
 the paused or stopped scene's under it, so a new binding has to be placed; every preset's inventory button).
 `apps/server/test/runs.test.ts` plays runs with the sim as the client would and checks the server's replay: the slot
 API, a fresh account's chest Rations landing in the pack and the first slot, a used Ration leaving the pack after the
-run, a second end changing nothing, a full pack sending the found ones to the store, death losing the found ones and taking only those brought and eaten, an abandoned
+run, a second end changing nothing (also two at once, with another log, in a later tide; `runs.postgres.test.ts` races eight on a real Postgres, #535), a full pack sending the found ones to the store, death losing the found ones and taking only those brought and eaten, an abandoned
 run, the refusals, and the settle arithmetic on its own; `packages/sim/test/slots.test.ts` is the replay test for the
 slots in the run config. `apps/server/test/pickups.test.ts` runs the Take on fixture definitions placed in the shipped rooms (and, last, on the shipped Glowing Shell): the grant and its
 ledger row and claim, the second Take refused (in a later run too), another Kindled taking their own, the full pack

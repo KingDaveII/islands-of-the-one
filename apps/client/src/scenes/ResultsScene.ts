@@ -9,6 +9,7 @@ import { preloadSheets, registerSheetFrames } from '../render/sheets.js';
 import { body, label, place, preloadFonts, registerFonts } from '../render/text.js';
 import { notCountedLine, rationLine, rationLineDrop, serverRuns } from '../game/serverRun.js';
 import { panel } from '../render/ui.js';
+import { STILL_WAITING } from '../api.js';
 import type { ResultsData } from './GameScene.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { menuCamera } from '../render/cameras.js';
@@ -55,9 +56,9 @@ export class ResultsScene extends Phaser.Scene {
     });
     const rule = sumRule(rows, cx + RESULT_ROW_HALF);
     if (rule) g.fillStyle(Palette.uiInkMuted, 1).fillRect(rule.x, rule.y, rule.w, rule.h);
-    // The continue hint follows the active device: Enter or a click, or Cross on the pad.
+    // The continue hint follows the active device: Enter or a click, or Cross on the pad. Solid: text never
+    // pulses or fades by alpha (readability.md §4, #580).
     this.hint = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInk });
-    this.tweens.add({ targets: this.hint.container, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
     const sync = (): void => {
       this.hint.setItems(continueHint(deviceStore.get(), padFamilyNow())).place(cx, UI_H - 36, 0.5);
       menuCursor(this);
@@ -83,8 +84,12 @@ export class ResultsScene extends Phaser.Scene {
       place(body(this, 0, 0, notCountedLine(reason), Palette.healthLoss, 256), cx, belowY, 0.5);
     };
     if (!runId && this.data_.notCounted !== undefined) notCounted(this.data_.notCounted);
+    // The waiting line (readability.md §4, #544), where "Not counted" goes: muted, solid, there from `waitingLineMs`
+    // after the run's end was first sent until its answer (or the second send's give-up), which takes the place in
+    // the same frame. Nothing is locked: the screen is left as always.
+    const waiting = place(body(this, 0, 0, STILL_WAITING, Palette.uiInkMuted, 256), cx, belowY, 0.5).setVisible(false);
     let answered = false;
-    this.events.on(Phaser.Scenes.Events.UPDATE, () => {
+    const step = (): void => {
       if (runId && !answered) {
         const settle = serverRuns.settle(runId);
         const refusal = serverRuns.refusal(runId);
@@ -101,9 +106,16 @@ export class ResultsScene extends Phaser.Scene {
           answered = true;
           notCounted(refusal);
         }
+        waiting.setVisible(!answered && serverRuns.endWaiting(runId));
       }
       const edges = padEdges(this.pad);
       if (MENU_BUTTONS.confirm.some((b) => edges.includes(b))) back();
+    };
+    // For this results screen only: Phaser keeps the scene's emitter between starts, so without the `off` every
+    // earlier screen's step went on running, and an earlier run's late answer drew its line on this one (#530).
+    this.events.on(Phaser.Scenes.Events.UPDATE, step);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.UPDATE, step);
     });
   }
 }
