@@ -63,14 +63,20 @@ particles, text, dev panels):
   hidden or blinked.
   1. **The perfect dodge's slow-mo dim**, the only one a player sees. While the slow-mo runs (`slowmoMs`, 300 ms of
      real time) one rectangle of `hollow-deep` (`Palette.hollow`) at **0.28** (`SLOWMO_DIM_ALPHA` in `GameScene.ts`)
-     lies over the world view and **under the whole UI layer**: the HUD, and also the words over the world (floaters
-     and banners), prompts, hover tips, the reticle and the touch buttons. So it darkens the room, the bodies, the
-     telegraphs and the effects, and no word. It comes and goes in one frame, with no fade, and is kept as built: it
-     is part of the perfect dodge's feel (`combat.md` §9). No dither: a checker over the whole view would hide half
-     the room's pixels in the moment the player is reading them. No removal: without it the slow-mo has no mark of its
-     own on the room. It is allowed to blend off-palette because it is a treatment of the room's picture and not a
-     thing in it, it lasts 300 ms and it says no state by itself. Words stay above it on purpose: they are UI, and
-     under it the amber of `PERFECT +N`, born on the slow-mo's first frame, would be dimmed with the room.
+     lies over the world view and **under the whole UI layer**. The line is the two grids' (section 2a). **Above the
+     dim**, on the UI layer: the HUD, the words over the world (floaters and banners), prompts, hover tips, the mouse
+     reticle (the cursor) and the touch controls. **Under it**, on the world layer: the room, the bodies, the
+     telegraphs and the effects, and also every mark the engine draws in the world, which are the poise bars, the
+     stand-down mark, the charge meter, the pad's and touch's reticle, the Haul guide and the touch aim line. No word
+     is darkened. **Kept as built** (ART, #590): those marks belong to things in the room and move with them, so they
+     darken with the room; lifting them above the dim would split the world's picture in two for 300 ms. The mouse
+     reticle stays undimmed because it is the cursor. The dim comes and goes in one frame, with no fade, and it is
+     part of the perfect dodge's feel (`combat.md` §7; the tint is named in its §11). No dither: a checker over the
+     whole view would hide half the room's pixels in the moment the player is reading them. No removal: without it the
+     slow-mo has no mark of its own on the room. It is allowed to blend off-palette because it is a treatment of the
+     room's picture and not a thing in it, it lasts 300 ms and it says no state by itself. Words stay above it on
+     purpose: they are UI, and under it the amber of `PERFECT +N`, born on the slow-mo's first frame, would be dimmed
+     with the room.
      **Seen and confirmed** (#587, `docs/screenshots/587/`: `01-` and `02-`, the slam telegraph without and with the
      dim; `04-` and `05-`, a hit flash). The dim reads at once as a mark on the room. `BREAK` is in plain
      `hollow-deep` and `PERFECT +1` in plain `spark-amber` with its shadow. The ground darkens behind them, so dark
@@ -79,10 +85,11 @@ particles, text, dev panels):
      outline 5.7:1 to 4.1:1), and the slam's dark-pink ring still bounds it. A hit flash on the slow-mo's first frame
      is a pale grey (about `#c4c2ca`), not pure white: it still reads as a pale body inside its outline. The perfect
      dodge's own afterimage is under the dim too (`spark-glow` comes out a tan, about `#c4b187`, inside its solid
-     `hollow-deep` outline): it still stands out as a warm, pale shape on the grey. Not seen: a hurt flash, a lunge line
-     or a banner under the dim, and the 300 ms in motion.
-     This is accepted for 300 ms. Nothing else takes its alpha or its shape as a precedent: not a pause, a menu, a
-     disabled slot or a second effect.
+     `hollow-deep` outline): it still stands out as a warm, pale shape on the grey. The poise bars are under it on
+     `02-` and `05-` and still read by their outline. Not seen: a hurt flash, a lunge line or a banner under the dim;
+     the charge meter, the pad's reticle, the Haul guide or the aim line under it; and the 300 ms in motion. This is
+     accepted for 300 ms. Nothing else takes its alpha or its shape as a precedent: not a pause, a menu, a disabled
+     slot or a second effect.
   2. **F3's hitbox shapes** (`world.ts`), a developer's overlay that must show the sprite under it.
 - **Invulnerability.** The player flickers on alternate frames while invulnerable (dodge
   i-frames and the post-hit grace).
@@ -152,6 +159,8 @@ particles, text, dev panels):
   stops at the first wall along the aim (the hook projectile's own wall test), so it never runs
   into the Hollow. Hidden during the cooldown (so also while the hook is out) and when the slot
   is locked.
+  **Not as built** (found on #590): the guide, and the touch aim line in its style, are drawn in `uiInkMuted`, which
+  is `hollow-dusk` (`drawHaulGuide` and `drawAimLine` in `world.ts`). The rule stands: both are `hollow-below`.
 - **Room.** Drawn from ART's tile sheet (`tiles-cave`, [`sprites.md`](sprites.md) §10), light from the
   top left. Floors are quiet pale `hollow-lavender` grit with a few `hollow-light` flecks, so the pale
   Husks and the Kindled read on them. A `hollow-dusk` dither shades the floor at the foot of a wall face
@@ -532,6 +541,12 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   colour. One exception (#462, 2026-12-16; built, #475, 39c3174 and 52dd4b5): the Take float of a placed pickup (`+1 GLOWING SHELL`, section 2f
   point 7) is a name, not a number, and is `worldWord` dark ink, because a long amber name at 1.2:1 does not read
   even with the shadow; the loot floats above (a Ration or Sparkglass that flew to you) stay amber. **Ruled 2026-12-18 (#489): the amber floats stay as built.** The `dream-night` shadow copy sits one font pixel below the ink, so the bars of E, S, G, H alternate amber and dark rows (Silkscreen's counters are 1 px, so any dark edge fills them). Judged on `art/review/amber-floats-4x.png` (made by `art/clean/amber-floats/render.py`: the 8 px Silkscreen atlas, ink plus the shadow copy at (0,1), on `hollow-lavender`, 1x, 3x and 4x): `+1 RATION`, `PERFECT +5`, `-3 SPARKGLASS` and `2 STOLEN` all read at 2x, because the dark rows carry the letter's shape and the amber rows only colour it; the words are short and the number is the point. The two fixes tried are worse: a diagonal copy at (1,1) thickens every stem by a dark column so E, S and G start to read as B, 8 and 6, and a second copy at (1,0) does the same on both sides. A dark outline pass is the rim this section bans ("Words over the world") for the same reason. So the rule: **amber stays on the loot and damage floats (it is what says Sparkglass or Ration), the shadow stays at (0,1), and no float is lengthened past about 14 characters** (a longer amber word loses the shape: that is why the Take float is a name in dark ink). If David finds them hard on the pale floor, the one change is to make them dark ink like the Take float and lose the colour; that is his taste, not a defect. The judgement is on a render, not on a game shot, which differs only by the device scale (whole numbers).
+- **A floater is not moved off what is under it** (ART, #590). It is born at its event's own height (`BREAK` and
+  `CRACK` 10 sim px above the enemy, `PERFECT +N` 16 above the Kindled), rises, and leaves. So it can cross a body, an
+  afterimage or a telegraph: `PERFECT +1` over the slam circle and the pale trail, `BREAK` in dark ink half over the
+  Kindled's dark cloak (`docs/screenshots/587/02-`). Accepted: no offset clears a circle that wide or a trail that can
+  run any way, the word is up for under a second, and it carries nothing alone (a break also has its ring and chips; a
+  perfect dodge has its slow-mo, ring and trail). No rim or chip is added for it.
 - **No alpha fades on text.** An alpha fade blends the ink off-palette. Floaters and banners
   stay solid and leave in whole steps: a 2-blink pop over the last 200 ms of a floater's life
   and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had. Nothing that holds
