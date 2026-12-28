@@ -255,6 +255,8 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-28 | #589: the alpha lint's header lists what it refuses and what it does not see, and a test pins each unseen form as passing. It also refuses a write to or tween of a shape's `fillAlpha` / `strokeAlpha`, a Grid's and the corner alphas, `setOutlineStyle` / `setAltFillStyle`, a destructured `add`, `new Phaser.GameObjects.<Shape>` and an `alpha` key in a Graphics or `make.*` config. A screenshot script prints the colour found on the shot, not the one worked out. | Engineering, lint | MAIN |
+| 2026-12-28 | #589: the build-mode browser checks (`screenshots-585`, `-566`, `-571`) stay out of the gates: whoever changes that code runs them by hand. A move into the e2e smoke waits on a way to give the smoke's in-memory database the materials. | Engineering, tests | MAIN |
 | 2026-12-28 | #592: the Haul guide shows on touch as on the pad (kept as built), not with the mouse: it is for a player with no pointer to see the throw before making it. | Controls | GAME DESIGN |
 | 2026-12-28 | #590: the slow-mo dim covers the world layer, including the poise bars, the stand-down mark, the charge meter, the pad's and touch's reticle, the Haul guide and the aim line; the UI layer (words, HUD, mouse reticle, touch controls) stays above it. Kept as built. | Readability | ART DIRECTION |
 | 2026-12-28 | #590: floaters are born at their event's height and are not moved off bodies, afterimages or telegraphs; no rim or chip is added. `PERFECT +N` over the slam circle and `BREAK` over the Kindled's cloak are accepted. | Readability | ART DIRECTION |
