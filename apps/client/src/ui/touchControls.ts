@@ -3,7 +3,7 @@ import { TOUCH_GLYPH_LARGE_CELLS } from '@iot/shared';
 import { deviceStore } from '../game/activeDevice.js';
 import { CursorSwap, gearHand } from '../game/gearCursor.js';
 import { TouchInput, type TouchRelease } from '../game/touchInput.js';
-import { controlAt, drawnControlRects, notePlace, pointerLayout, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
+import { controlAt, drawnControlRects, notePlace, pointerLayout, squareShadow, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
 import type { Rect } from '../game/view.js';
 import { Palette } from '../palette.js';
 import { DEPTH } from '../render/depth.js';
@@ -427,10 +427,8 @@ export class TouchControls {
       const fill = (ox: number, oy: number, fw: number, fh: number, color: number): void => {
         g.fillStyle(color, 1).fillRect(ox, oy, fw, fh);
       };
-      if (!pressed) {
-        fill(x + 1, y + 1, w - 2, h, Palette.uiOutline);
-        fill(x, y + 2, w, h - 2, Palette.uiOutline);
-      }
+      // The hard drop shadow, only where it shows outside the button: under the face it would close the dither (#598).
+      if (!pressed) for (const s of squareShadow(c.rect)) fill(s.x, s.y, s.w, s.h, Palette.uiOutline);
       const bx = x + off;
       const by = y + off;
       // The outline, its corners chamfered by 1 px, the dithered face inside, the bevel.

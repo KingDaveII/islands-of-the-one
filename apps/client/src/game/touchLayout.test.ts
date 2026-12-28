@@ -13,6 +13,7 @@ import {
   POINTER_GEAR_GAP,
   POINTER_GEAR_PX,
   pointerLayout,
+  squareShadow,
   stickKnob,
   stickVector,
   TOUCH,
@@ -347,5 +348,48 @@ describe("the touch layer's controls as drawn rectangles (#533: the HUD covers t
     const d = deviceSize(1280, 720, 1);
     const pointer = pointerLayout(touchScreen(d.w, d.h, d.dpr), { anchor: null });
     expect(drawnControlRects(pointer)).toHaveLength(1);
+  });
+});
+
+describe("a square button's drop shadow (ART on #596, #598: the face shows the world)", () => {
+  const d = deviceSize(1280, 720, 1);
+  const squares = [
+    ...layoutFor('run', 844, 390, 3).layout.controls,
+    ...layoutFor('holding', 844, 390, 3).layout.controls,
+    ...pointerLayout(touchScreen(d.w, d.h, d.dpr), { anchor: null }).controls,
+  ].filter((c) => c.shape === 'square');
+  const key = (x: number, y: number): string => `${x},${y}`;
+  /** The button as drawn: its rectangle less the four chamfered corner pixels. */
+  const shape = (r: { x: number; y: number; w: number; h: number }): Set<string> => {
+    const out = new Set<string>();
+    for (let py = r.y; py < r.y + r.h; py++)
+      for (let px = r.x; px < r.x + r.w; px++) {
+        const corner = (px === r.x || px === r.x + r.w - 1) && (py === r.y || py === r.y + r.h - 1);
+        if (!corner) out.add(key(px, py));
+      }
+    return out;
+  };
+
+  it('covers the gear and both item slots', () => {
+    expect(new Set(squares.map((c) => c.id))).toEqual(new Set(['gear', 'item1', 'item2']));
+  });
+
+  it.each(squares.map((c) => [c.id, c.rect.w, c] as const))('%s (%i px): the button 1 px down, less the button; nothing under the face', (_id, _w, c) => {
+    const r = c.rect;
+    const pixels: string[] = [];
+    for (const s of squareShadow(r)) for (let py = s.y; py < s.y + s.h; py++) for (let px = s.x; px < s.x + s.w; px++) pixels.push(key(px, py));
+    // No pixel drawn twice, none inside the button (so none inside its dithered face, inset 2 px).
+    expect(new Set(pixels).size).toBe(pixels.length);
+    const button = shape(r);
+    for (const p of pixels) expect(button.has(p)).toBe(false);
+    for (const p of pixels) {
+      const [px, py] = p.split(',').map(Number) as [number, number];
+      expect(px >= r.x + 2 && px < r.x + r.w - 2 && py >= r.y + 2 && py < r.y + r.h - 2).toBe(false);
+    }
+    // Exactly the shadow that showed before: the same shape 1 px lower, where the button does not cover it.
+    const shown = [...shape({ ...r, y: r.y + 1 })].filter((p) => !button.has(p));
+    expect([...pixels].sort()).toEqual(shown.sort());
+    // And inside the rectangle the layer counts as drawn (`drawnControlRects`: the shadow's row included).
+    for (const s of squareShadow(r)) expect(s.y + s.h).toBeLessThanOrEqual(r.y + r.h + 1);
   });
 });
