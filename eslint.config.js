@@ -1,6 +1,27 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { alphaRules } from './tools/lib/alpha-lint.mjs';
+
+/**
+ * One text path: every piece of text is a BitmapText from the pixel atlases, made by label()/body() in
+ * render/text.ts. Phaser Text is rasterized by the browser's font engine, which differs per OS and browser
+ * (readability.md §4).
+ */
+const TEXT_RULES = [
+  {
+    selector: "CallExpression[callee.property.name='text'][callee.object.property.name='add']",
+    message: 'No Phaser Text (browser-rasterized): use label()/body() from render/text.ts.',
+  },
+  {
+    selector: "CallExpression[callee.property.name='bitmapText'][callee.object.property.name='add']",
+    message: 'Create text through label()/body() in render/text.ts, the one text path.',
+  },
+  {
+    selector: "NewExpression[callee.property.name=/^(Text|BitmapText)$/][callee.object.property.name='GameObjects']",
+    message: 'Create text through label()/body() in render/text.ts, the one text path.',
+  },
+];
 
 export default tseslint.config(
   {
@@ -86,53 +107,21 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    // One text path: every piece of text is a BitmapText from the pixel atlases, made by
-    // label()/body() in render/text.ts. Phaser Text is rasterized by the browser's font engine,
-    // which differs per OS and browser (readability.md §4).
+    // The one text path (TEXT_RULES) and no alpha (tools/lib/alpha-lint.mjs), for all of the client but render/text.ts,
+    // which is the text path itself.
     files: ['apps/client/src/**/*.ts'],
     ignores: ['apps/client/src/render/text.ts'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "CallExpression[callee.property.name='text'][callee.object.property.name='add']",
-          message: 'No Phaser Text (browser-rasterized): use label()/body() from render/text.ts.',
-        },
-        {
-          selector: "CallExpression[callee.property.name='bitmapText'][callee.object.property.name='add']",
-          message: 'Create text through label()/body() in render/text.ts, the one text path.',
-        },
-        {
-          selector: "NewExpression[callee.property.name=/^(Text|BitmapText)$/][callee.object.property.name='GameObjects']",
-          message: 'Create text through label()/body() in render/text.ts, the one text path.',
-        },
-        // Nothing pulses or fades by alpha: it blends the ink off-palette (readability.md §4, #580). A rule cannot
-        // tell a text from a sprite, so it bans the three ways to set an alpha on any object; a thing that leaves
-        // uses blinkOut() (render/text.ts) or goes in one frame, and a thing that stays is solid.
-        {
-          selector:
-            "CallExpression[callee.property.name=/^(add|addMultiple|addCounter|chain|create)$/][callee.object.property.name='tweens'] Property[key.name=/^alpha/]",
-          message: 'No alpha tween: text and what holds it stay solid; use blinkOut() from render/text.ts where it leaves.',
-        },
-        {
-          selector: "CallExpression[callee.property.name='setAlpha']",
-          message: 'No setAlpha: an alpha blends off-palette. Solid, setVisible(), a dither or blinkOut() instead.',
-        },
-        {
-          selector: "AssignmentExpression[left.property.name='alpha'][left.object.type!='ThisExpression']",
-          message: 'No alpha on a game object: an alpha blends off-palette. Solid, setVisible(), a dither or blinkOut() instead.',
-        },
-        // The same for what a Graphics draws (#582, readability.md §3 "The sweep is solid"): the alpha of a fill or a
-        // line style is the literal 1 (or left out, which is 1), never a lower number or a value a rule cannot read.
-        {
-          selector: "CallExpression[callee.property.name='fillStyle'] > .arguments:nth-child(2):not(Literal[value=1])",
-          message: 'No fill alpha: fillStyle(color, 1). An alpha blends off-palette; solid or a dither instead.',
-        },
-        {
-          selector: "CallExpression[callee.property.name='lineStyle'] > .arguments:nth-child(3):not(Literal[value=1])",
-          message: 'No line alpha: lineStyle(width, color, 1). An alpha blends off-palette; solid or a dither instead.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...TEXT_RULES, ...alphaRules()],
+    },
+  },
+  {
+    // The sessions' interpolation share is a field named `alpha` (game/session.ts, game/roamSession.ts): only there
+    // may a class write `this.alpha` (#585). A later `no-restricted-syntax` replaces the one above, so the whole
+    // list is given again.
+    files: ['apps/client/src/game/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...TEXT_RULES, ...alphaRules({ thisAlpha: true })],
     },
   },
   {

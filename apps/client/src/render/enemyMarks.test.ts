@@ -23,14 +23,14 @@ type G = Parameters<typeof drawStandDownMark>[0];
 class Recorder {
   rects: { x: number; y: number; w: number; h: number; color: number; alpha: number }[] = [];
   private color = -1;
-  private alpha = 1;
+  private fillAlpha = 1;
   fillStyle(color: number, alpha = 1): this {
     this.color = color;
-    this.alpha = alpha;
+    this.fillAlpha = alpha;
     return this;
   }
   fillRect(x: number, y: number, w: number, h: number): this {
-    this.rects.push({ x, y, w, h, color: this.color, alpha: this.alpha });
+    this.rects.push({ x, y, w, h, color: this.color, alpha: this.fillAlpha });
     return this;
   }
   get g(): G {

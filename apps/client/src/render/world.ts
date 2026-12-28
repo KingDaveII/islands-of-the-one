@@ -152,7 +152,8 @@ export class WorldRenderer {
   ) {
     this.floor = scene.add.graphics().setDepth(DEPTH.floor);
     this.gfx = scene.add.graphics().setDepth(DEPTH.overlay);
-    // The one alpha in the client: F3's hitbox shapes, a developer's overlay that must show the sprite under it.
+    // One of the client's two alphas (readability.md §2, "The client has two alphas"): F3's hitbox shapes, a
+    // developer's overlay that must show the sprite under it. The other is the slow-mo dim in scenes/GameScene.ts.
     // eslint-disable-next-line no-restricted-syntax -- a debug overlay with no text, not part of the game's look
     this.debug = simGraphics(scene).setDepth(DEPTH.debug).setAlpha(DEBUG_ALPHA);
     layer.add([this.floor, this.gfx, this.debug]);

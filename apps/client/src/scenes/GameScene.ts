@@ -41,6 +41,13 @@ const PROMPT_RISE = 12;
 const TIP_WRAP = 168;
 const TIP_PAD = 4;
 const TIP_GAP = 2;
+/**
+ * The alpha of the perfect dodge's slow-mo dim: `hollow-deep` over the world view and under the HUD while the slow-mo
+ * runs, there and gone in one frame. One of the client's two alphas (docs/design/readability.md §2, "The client has
+ * two alphas"; the other is F3's overlay in render/world.ts), kept as built (ART, #583); nothing else takes it as a
+ * precedent.
+ */
+const SLOWMO_DIM_ALPHA = 0.28;
 
 export interface ResultsData {
   seed: number;
@@ -194,7 +201,7 @@ export class GameScene extends Phaser.Scene {
     this.pickupWorld = pickupWorld;
     this.answerLine.clear();
     this.goneAsk = this.serverRun ? new GoneAsk(pickupWorld, () => api.pickups()) : null;
-    // Slow-mo tint over the world view, under the HUD.
+    // The slow-mo dim over the world view, under the HUD (`SLOWMO_DIM_ALPHA`); at alpha 0 it draws nothing.
     this.tint = this.add.rectangle(0, 0, 1, 1, Palette.hollow, 0).setOrigin(0, 0);
     this.hudLayer.add(this.tint);
     const tuning: Tuning = tuningStore.get();
@@ -697,7 +704,8 @@ export class GameScene extends Phaser.Scene {
     this.followCamera(refit || this.lastRoom !== s.roomIndex);
     this.lastRoom = s.roomIndex;
     const scale = this.session.timeScale();
-    this.tint.setFillStyle(Palette.hollow, scale < 1 ? 0.28 : 0);
+    // eslint-disable-next-line no-restricted-syntax -- "No fill alpha: setFillStyle(color, 1)": the slow-mo dim, one of the client's two stated alphas (SLOWMO_DIM_ALPHA)
+    this.tint.setFillStyle(Palette.hollow, scale < 1 ? SLOWMO_DIM_ALPHA : 0);
     // World time slows with the perfect-dodge slow-mo and with the playtest pacing (`setSpeed`), so the
     // effects, corpses and trail keep step with the sim when a screenshot slows or freezes it.
     const dtWorld = delta * scale * this.session.speed;
