@@ -11,7 +11,11 @@
  * alpha set through `setTint`-like colour maths, and a method reached through a computed name. None is in the client.
  */
 
-/** "The literal 1, or left out": the alpha argument at `n` (1-based) of a call to `method`. */
+/**
+ * "The literal 1, or left out": the alpha argument at `n` (1-based) of a call to `method`.
+ * @param {string} method
+ * @param {number} n
+ */
 const literalOne = (method, n) => `CallExpression[callee.property.name='${method}'] > .arguments:nth-child(${n}):not(Literal[value=1])`;
 
 /**
@@ -35,13 +39,18 @@ export const SHAPE_FACTORY_ALPHAS = {
  * The `.alpha =` rule. `thisAllowed` leaves `this.alpha = …` alone: the sessions in apps/client/src/game/ keep their
  * interpolation share in a field of that name (no game object lives there). Everywhere else a class that sets its own
  * alpha may be a GameObject subclass, so `this` is refused too (#585).
+ * @param {boolean} thisAllowed
  */
 const alphaAssignment = (thisAllowed) => ({
   selector: `AssignmentExpression[left.property.name='alpha']${thisAllowed ? "[left.object.type!='ThisExpression']" : ''}`,
   message: 'No alpha on a game object: an alpha blends off-palette. Solid, setVisible(), a dither or blinkOut() instead.',
 });
 
-/** The alpha rules for the client's files; `thisAlpha: true` only for apps/client/src/game/. */
+/**
+ * The alpha rules for the client's files; `thisAlpha: true` only for apps/client/src/game/.
+ * @param {{ thisAlpha?: boolean }} [options]
+ * @returns {{ selector: string, message: string }[]}
+ */
 export function alphaRules({ thisAlpha = false } = {}) {
   return [
     {
