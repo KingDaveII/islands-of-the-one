@@ -405,6 +405,10 @@ its place, off the room's bottom-right edge. No alpha anywhere.
 
 **The aim you can see:** in touch mode the pad's reticle and Haul guide show along the aim (§3), and while a button is dragged a
 short dotted aim line runs from the Kindled along it, `touch.aimLinePx` (56) world px, in the Haul guide's style.
+Where the Haul guide is drawn and reaches at least as far as the aim line's end, the aim line is not drawn: the two
+share a start, a colour and a dot step but end at different points, so drawn together some of the line's dots land
+1 px beside the guide's (ART on #593, `readability.md` §2; `aimLineShows`, `render/aimGuide.ts`, #594). So the aim
+line shows while the Haul cools down or is locked, and where a wall cuts the guide short of the line's end.
 The OS cursor stays hidden in a run.
 
 **Hints:** in touch mode the key and pad hint lines hide (the run HUD's, the menus' footers) and the world prompt
