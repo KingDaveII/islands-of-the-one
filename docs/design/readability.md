@@ -389,6 +389,19 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   dithered while a body is behind; the touch layer's buttons (gear, discs, slots, stick) are
   dithered always and so are outside it. If the gear is ever drawn solid (a future skin), it
   joins the panels that dither, with the same trigger and hold as the purse.
+- **The touch layer's squares must show the world too** (ART, #596, 2026-12-28; seen on
+  `docs/screenshots/591/after-02-touch-guide.png`, where the two empty item slots cover a spawning Husk). The rule
+  above covers them: every touch button (gear, item slots, discs, stick base) has a face that shows the world through
+  every other pixel, at all times, so none joins `panelsBehind` (the run HUD's corners or the holding's panels).
+  **As built the squares do not:** `drawControl` in `touchControls.ts` draws an unpressed square's drop shadow as two
+  solid `dream-night` fills under the whole button, so the face dither lies on `dream-night`, not on the world (on the
+  shot the faces are `hollow-deep` and `dream-night` in equal halves over pale floor and over the margin alike). The
+  item slots and the gear, on every device, are opaque until pressed. The bullet above read the code wrongly on this.
+  **The fix (dev point):** an unpressed square draws only the shadow's pixels that stick out below the button, all in
+  `Palette.uiOutline`: the row `fill(x + 1, y + h, w - 2, 1)` and the two pixels `(x, y + h - 1)` and
+  `(x + w - 1, y + h - 1)`. Outline, bevel, face dither, glyph, count, cooldown sweep, rectangle and hit test stay;
+  the pressed square and the discs are right as built. A dithered button over a body is enough, as for the HUD's
+  panels: no behind-test, no hold, nothing moves. **Status:** not built.
 - **HUD controls during the sleep's sit and a plot's seal scene** (ART's answer to #524, 2026-12-21; looked at on
   `docs/screenshots/522/01-seal-playing-after-the-presses.png`; the sit, `03-`, was not opened). For the sit (about 1.6 s)
   and the seal (about 1 s) the gear, the pack button and the activity chip **stay as drawn**: no dim, no tint, no new

@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-28 | #596: the touch buttons show the room at all times and stay out of `panelsBehind`. As built, the gear and the item slots are opaque because the unpressed shadow is filled under the whole face; the shadow goes to its outside pixels only. This corrects #282's "the gear is already see-through". | Readability, touch HUD | ART DIRECTION |
 | 2026-12-28 | #593: the Haul guide as built in `hollow-below` (#591) is enough: thin and quiet at 1×, followable on plain floor. If play finds it faint, the change is 2 × 2 dots every 6 px, same colour. | Readability | ART DIRECTION |
 | 2026-12-28 | #593: where the Haul guide reaches at least as far as the touch aim line, the aim line is not drawn. | Readability, touch | ART DIRECTION |
 | 2026-12-28 | #593: the touch aim line keeps no wall test: it shows direction, not reach, like the reticle. | Readability, touch | ART DIRECTION |
