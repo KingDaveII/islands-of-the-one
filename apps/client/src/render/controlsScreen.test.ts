@@ -235,7 +235,7 @@ describe('the controls screen: a binding with no glyph cell is a word at 1× (AR
     expect(x + padX + 2 * w).toBeGreaterThan(x + touchX);
   });
 
-  it('keeps every such word on the screen today inside its column, on every preset in both families', () => {
+  it('keeps every such word on the screen inside its column, on every preset in both families (today the screen has none)', () => {
     const words: string[] = [];
     CONTROLS_ROWS.forEach(([action], i) => {
       const x = controlsRowAt(i).x;
@@ -249,7 +249,9 @@ describe('the controls screen: a binding with no glyph cell is a word at 1× (AR
         expect(at + controlsCellWidth(hint), `${what} ${action}`).toBeLessThanOrEqual(next - CONTROLS_COLUMN_GAP);
       }
     });
-    // Whatever is written out today holds the rule (the list changes with the bindings and the glyph sheet).
-    for (const line of words) expect(line).toMatch(/x \d+ to \d+$/);
+    // The words the rule above was asked of. Today there are none: since #575 every binding on the screen draws as
+    // glyph cells, so the loop holds nothing until a binding or the glyph sheet brings a word back. Then this list
+    // changes, and the new word is written here with its span (it has passed the column rule above to get this far).
+    expect(words).toEqual([]);
   });
 });
