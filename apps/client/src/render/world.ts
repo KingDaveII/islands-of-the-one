@@ -264,7 +264,7 @@ export class WorldRenderer {
     this.drawChain(f, session, frame, huskW);
     this.drawPlayerEffects(g, run, frame, pw, huskW);
 
-    // Overlays: poise bars, the charge meter, and on the pad the Haul guide and the reticle
+    // Overlays: poise bars, the charge meter, and on the pad and on touch the Haul guide and the reticle
     // (the mouse reticle is the cursor: the UI camera draws it, GameScene).
     // A non-hostile enemy gets the stand-down mark in the bar's place (readability.md §2d).
     this.standDownMarks = [];
@@ -729,21 +729,21 @@ export class WorldRenderer {
   /**
    * The aim line (touch, M2 Task 10): while an attack or ability button is
    * dragged, a short dotted line from the Kindled along the aim, `length`
-   * world px (`touch.aimLinePx`), in the Haul guide's style.
+   * world px (`touch.aimLinePx`), in the Haul guide's style and color.
    */
   private drawAimLine(g: G, player: Point, aim: number, length: number): void {
     const a = rad(aim);
     const x = player.x;
     const y = player.y - worldPx(3);
     const start = worldPx(GUIDE_START);
-    pixelLine(g, x + Math.cos(a) * start, y + Math.sin(a) * start, x + Math.cos(a) * (start + length), y + Math.sin(a) * (start + length), Palette.uiInkMuted, 4);
+    pixelLine(g, x + Math.cos(a) * start, y + Math.sin(a) * start, x + Math.cos(a) * (start + length), y + Math.sin(a) * (start + length), Palette.guide, 4);
   }
 
   /**
-   * The Haul guide (pad only): a faint dotted line from the player along the
+   * The Haul guide (pad and touch): a faint dotted line from the player along the
    * aim to the Haul's range while the Haul is ready, so the throw can be seen
    * before it is made. Hidden during the cooldown (and so while the hook is
-   * out) and when the slot is locked. Muted ink, never a signal color.
+   * out) and when the slot is locked. `Palette.guide` (`hollow-below`, readability.md §2), never a signal color.
    */
   private drawHaulGuide(g: G, run: Run, player: Point, aim: number): void {
     const s = run.state;
@@ -771,7 +771,7 @@ export class WorldRenderer {
       y + sin * worldPx(GUIDE_START),
       x + cos * worldPx(end),
       y + sin * worldPx(end),
-      Palette.uiInkMuted,
+      Palette.guide,
       4,
     );
   }

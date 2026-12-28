@@ -183,7 +183,7 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   on the gamepad too, `juice.padReticleDistPx` (32) out along the aim, snapped onto the soft-locked
   Husk while there is one. While the Haul is ready a faint dotted **Haul guide** runs from the
   player along the aim to `haul.rangePx`, so the throw can be seen before it is made; it hides
-  during the cooldown. Both are pad-only: the mouse reticle sits on the pointer as before.
+  during the cooldown. Both show on the pad and on touch (§6); the mouse reticle sits on the pointer and has no guide.
 
 ## 4. Presses and ticks
 
@@ -403,7 +403,7 @@ inside, and a raised knob, 40 % of the travel: hollow-below, lighter than the ba
 hollow-dusk, with the dream-night outline (ART on #134). While the arc's second slot is hidden (locked), HEAVY takes
 its place, off the room's bottom-right edge. No alpha anywhere.
 
-**The aim you can see:** in touch mode the pad's reticle shows along the aim (§3), and while a button is dragged a
+**The aim you can see:** in touch mode the pad's reticle and Haul guide show along the aim (§3), and while a button is dragged a
 short dotted aim line runs from the Kindled along it, `touch.aimLinePx` (56) world px, in the Haul guide's style.
 The OS cursor stays hidden in a run.
 
