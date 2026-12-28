@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-28 | #594: the touch aim line is not drawn where the Haul guide is drawn and reaches at least as far as the aim line's end (`aimLineShows`, `render/aimGuide.ts`; ART's rule in `readability.md` §2). Where a wall cuts the guide short of that end the aim line is still drawn, by the rule's words. Render only. | Client render, controls | MAIN |
 | 2026-12-28 | #596: the touch buttons show the room at all times and stay out of `panelsBehind`. As built, the gear and the item slots are opaque because the unpressed shadow is filled under the whole face; the shadow goes to its outside pixels only. This corrects #282's "the gear is already see-through". | Readability, touch HUD | ART DIRECTION |
 | 2026-12-28 | #593: the Haul guide as built in `hollow-below` (#591) is enough: thin and quiet at 1×, followable on plain floor. If play finds it faint, the change is 2 × 2 dots every 6 px, same colour. | Readability | ART DIRECTION |
 | 2026-12-28 | #593: where the Haul guide reaches at least as far as the touch aim line, the aim line is not drawn. | Readability, touch | ART DIRECTION |
