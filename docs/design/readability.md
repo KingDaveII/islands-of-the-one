@@ -170,7 +170,12 @@ particles, text, dev panels):
   the reticle: past a wall face its dots are the face's own colour and all but vanish. While the Haul is ready the
   guide lies along it and says the same direction. **As built** the two are drawn separately to different ends, so at
   many angles some of the line's dots land 1 px beside the guide's and the shared stretch looks thicker or ragged.
-  **The rule:** where the guide reaches at least as far as the aim line's end, the aim line is not drawn (not built).
+  **The rule:** where the guide reaches at least as far as the aim line's end, the aim line is not drawn. **Built**
+  (#594, `aimLineShows`) and seen (ART, #599; `docs/screenshots/594/`): at 215 degrees the guide alone is evenly dotted
+  and the doubled dot beside the reticle is gone; cooling, the aim line stands alone as before. **Where a wall cuts the
+  guide short of the aim line's end, the aim line is still drawn over it, as built (confirmed, #599):** the aim line has
+  no wall test and there it is what still says the direction; the ragged stretch is at most the aim line's own dots, and only those before the wall.
+  That case was not on a shot.
 - **Room.** Drawn from ART's tile sheet (`tiles-cave`, [`sprites.md`](sprites.md) §10), light from the
   top left. Floors are quiet pale `hollow-lavender` grit with a few `hollow-light` flecks, so the pale
   Husks and the Kindled read on them. A `hollow-dusk` dither shades the floor at the foot of a wall face
@@ -393,15 +398,23 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   `docs/screenshots/591/after-02-touch-guide.png`, where the two empty item slots cover a spawning Husk). The rule
   above covers them: every touch button (gear, item slots, discs, stick base) has a face that shows the world through
   every other pixel, at all times, so none joins `panelsBehind` (the run HUD's corners or the holding's panels).
-  **As built the squares do not:** `drawControl` in `touchControls.ts` draws an unpressed square's drop shadow as two
-  solid `dream-night` fills under the whole button, so the face dither lies on `dream-night`, not on the world (on the
-  shot the faces are `hollow-deep` and `dream-night` in equal halves over pale floor and over the margin alike). The
-  item slots and the gear, on every device, are opaque until pressed. The bullet above read the code wrongly on this.
-  **The fix (dev point):** an unpressed square draws only the shadow's pixels that stick out below the button, all in
+  **Before #598 the squares did not:** `drawControl` in `touchControls.ts` drew an unpressed square's drop shadow as two
+  solid `dream-night` fills under the whole button, so the face dither lay on `dream-night`, not on the world (on the
+  shot the faces were `hollow-deep` and `dream-night` in equal halves over pale floor and over the margin alike). The
+  item slots and the gear, on every device, were opaque until pressed. The bullet above read the code wrongly on this.
+  **The fix:** an unpressed square draws only the shadow's pixels that stick out below the button, all in
   `Palette.uiOutline`: the row `fill(x + 1, y + h, w - 2, 1)` and the two pixels `(x, y + h - 1)` and
   `(x + w - 1, y + h - 1)`. Outline, bevel, face dither, glyph, count, cooldown sweep, rectangle and hit test stay;
   the pressed square and the discs are right as built. A dithered button over a body is enough, as for the HUD's
-  panels: no behind-test, no hold, nothing moves. **Status:** not built.
+  panels: no behind-test, no hold, nothing moves. **Built** (#598, `squareShadow`) and seen (ART, #599;
+  `docs/screenshots/598/`). **Kept, with its cost.** Over pale floor an item slot is now a light 1 UI px checker, plainly
+  louder than the old dark block; it is the face the LIGHT and HAUL discs wear on the same shot, and the floor and
+  whatever stands on it show. No shot has a Husk squarely behind a slot; an offline composite (a Husk frame laid under
+  the open pixels of `after-01-touch-run.png`, not a game shot) keeps its dome and seam readable, where the old face
+  showed nothing. The rest is accepted as it is: the item count's `dream-night` box now shows (as in the HUD's own
+  slot, and it holds the digit off the checker), the face is flat over the Hollow margin (nothing is there to show) and
+  the pointer gear is almost all glyph. Not judged: a real phone. If play finds the slots too busy, the one change is
+  to give the item slots the HUD panels' rule (solid at rest, dithered while a body is behind), not a new pattern.
 - **HUD controls during the sleep's sit and a plot's seal scene** (ART's answer to #524, 2026-12-21; looked at on
   `docs/screenshots/522/01-seal-playing-after-the-presses.png`; the sit, `03-`, was not opened). For the sit (about 1.6 s)
   and the seal (about 1 s) the gear, the pack button and the activity chip **stay as drawn**: no dim, no tint, no new
@@ -562,7 +575,18 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   face, barely legible). **The rule:** when a banner starts, if anything but floor lies under it (the word or its sub
   line), it takes the nearest line to its usual one where floor lies under both; if the view has none, it keeps the
   usual line. The line is chosen once, so the banner never jumps while it is up. No chip, rim or colour change is
-  added. **Not built:** today it is always drawn 84 UI px below the top of the view.
+  added. **Built** (#595, `bannerLine`) and seen (ART, #599; `docs/screenshots/595/`): on Core Ring `ROOM 1/3` moves from
+  the wall face at line 84, where only the letters' feet showed, to line 99 right under the wall, and reads at once; over
+  Shell Gallery's open floor it stays on 84. Confirmed as built (#599):
+  - Floor is an open template cell: a wall's shade, a prop or a body on it still counts; a door does not.
+  - Of two lines equally near, the upper.
+  - A moved banner stays inside the view and off HUD panels and touch controls.
+  - The line is read where the camera is going, and a canvas refit (the one exception to "once") chooses again.
+  - The box is the text's bounds, so a banner may sit flush against a wall: on the shot the ink still starts a few UI px
+    clear of it.
+  - The room may scroll a wall under a banner during its 1.4 s. Accepted: it does not follow.
+
+  Not on a shot: a sub line, a banner moved upwards, a touch screen.
 - **Coloured numbers and pickups over the world carry a 1 px `dream-night` drop shadow.** The
   damage numbers (`choir-flame`: 1.9:1 on the floor, where `spark-amber` is 1.2:1) and the
   pickups (`+1 RATION`, Sparkglass, `PERFECT +N` in `spark-amber`) are `shadowed` in `text.ts`:
