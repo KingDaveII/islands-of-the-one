@@ -62,14 +62,25 @@ particles, text, dev panels):
 - **The client has two alphas** (ART on #583, 2026-12-28). Nothing else blends: everything is solid, a dither,
   hidden or blinked.
   1. **The perfect dodge's slow-mo dim**, the only one a player sees. While the slow-mo runs (`slowmoMs`, 300 ms of
-     real time) one rectangle of `hollow-deep` (`Palette.hollow`) at **0.28** lies over the world view and under the
-     HUD (`GameScene.ts`). It comes and goes in one frame, with no fade, and is kept as built: it is part of the
-     perfect dodge's feel (`combat.md` §9). No dither: a checker over the whole view would hide half the room's
-     pixels in the moment the player is reading them. No removal: without it the slow-mo has no mark of its own on
-     the room. It is allowed to blend off-palette because it is a treatment of the whole picture and not a thing in
-     it, it lasts 300 ms and it says no state by itself. What it costs, worked out on `hollow-lavender` (not read off
-     a shot): dark ink words go from about 10:1 to 6:1, the pink of a telegraph from 2.7:1 to 2.4:1, its
-     dark-pink outline from 5.7:1 to 4.1:1, and a hit flash under it is a pale grey, not pure white.
+     real time) one rectangle of `hollow-deep` (`Palette.hollow`) at **0.28** (`SLOWMO_DIM_ALPHA` in `GameScene.ts`)
+     lies over the world view and **under the whole UI layer**: the HUD, and also the words over the world (floaters
+     and banners), prompts, hover tips, the reticle and the touch buttons. So it darkens the room, the bodies, the
+     telegraphs and the effects, and no word. It comes and goes in one frame, with no fade, and is kept as built: it
+     is part of the perfect dodge's feel (`combat.md` §9). No dither: a checker over the whole view would hide half
+     the room's pixels in the moment the player is reading them. No removal: without it the slow-mo has no mark of its
+     own on the room. It is allowed to blend off-palette because it is a treatment of the room's picture and not a
+     thing in it, it lasts 300 ms and it says no state by itself. Words stay above it on purpose: they are UI, and
+     under it the amber of `PERFECT +N`, born on the slow-mo's first frame, would be dimmed with the room.
+     **Seen and confirmed** (#587, `docs/screenshots/587/`: `01-` and `02-`, the slam telegraph without and with the
+     dim; `04-` and `05-`, a hit flash). The dim reads at once as a mark on the room. `BREAK` is in plain
+     `hollow-deep` and `PERFECT +1` in plain `spark-amber` with its shadow. The ground darkens behind them, so dark
+     ink on the floor goes from 10:1 to 5.9:1 (the ink is the dim's own colour and would look the same under it). The
+     telegraph is still plainly pink (drawn about `#ad3c6b`, its outline `#72254c`; on the floor 2.7:1 to 2.4:1, the
+     outline 5.7:1 to 4.1:1), and the slam's dark-pink ring still bounds it. A hit flash on the slow-mo's first frame
+     is a pale grey (about `#c4c2ca`), not pure white: it still reads as a pale body inside its outline. The perfect
+     dodge's own afterimage is under the dim too (`spark-glow` comes out a tan, about `#c4b187`, inside its solid
+     `hollow-deep` outline): it still stands out as a warm, pale shape on the grey. Not seen: a hurt flash, a lunge line
+     or a banner under the dim, and the 300 ms in motion.
      This is accepted for 300 ms. Nothing else takes its alpha or its shape as a precedent: not a pause, a menu, a
      disabled slot or a second effect.
   2. **F3's hitbox shapes** (`world.ts`), a developer's overlay that must show the sprite under it.
@@ -525,19 +536,16 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   stay solid and leave in whole steps: a 2-blink pop over the last 200 ms of a floater's life
   and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had. Nothing that holds
   text pulses either: the results screen's "continue" hint, the controls footer and the start screen's HOLDING button
-  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses alpha tweens, `setAlpha`, `.alpha =` and a
-  `fillStyle` or `lineStyle` alpha other than 1 in the client. The two exceptions are section 2's ("The client has
-  two alphas"): the slow-mo dim, which lies over the words of the world with everything else, and the F3 overlay.
-  - **Dev point (#585), no visible change:**
-    1. `apps/client/src/scenes/GameScene.ts`: keep the dim as it is (`Palette.hollow`, 0.28 while
-       `timeScale() < 1`, else 0, above the world and under the HUD). Name the 0.28 as a constant, with a comment
-       that it is one of the two alphas of `readability.md` §2.
-    2. `eslint.config.js`: add the same two rules for a shape's setters, the second argument of `setFillStyle` and
-       the third of `setStrokeStyle` must be the literal 1 or left out. The dim's `setFillStyle` line gets the one
-       `eslint-disable-next-line no-restricted-syntax`, naming this rule. Its `add.rectangle(..., 0)` draws nothing
-       and stays.
-    3. `apps/client/src/render/world.ts`: the comment "The one alpha in the client" becomes one of two: F3's
-       overlay, beside the slow-mo dim in `GameScene.ts`.
+  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses in the client (`tools/lib/alpha-lint.mjs`): alpha
+  tweens; `setAlpha`; `.alpha =` (`this.alpha` is allowed only under `apps/client/src/game/`, where the sessions keep
+  their interpolation share in a field of that name); an alpha other than a literal 1 or left out in `fillStyle`,
+  `lineStyle`, the shape setters `setFillStyle` and `setStrokeStyle`, and `fillGradientStyle` and
+  `lineGradientStyle`; and the same in the `add.<shape>` factories, which may also take the literal 0. **A factory's 0
+  is confirmed** (ART, #588): a shape made at alpha 0 draws nothing and blends nothing, and whatever alpha it is
+  given later goes through a setter, which the rule covers. The two exceptions are section 2's ("The client has two
+  alphas"), each with its one `eslint-disable`: the slow-mo dim, which lies over the world and under every word, and
+  the F3 overlay. **Built** (#585, no visible change): the two shape-setter rules with the rest above, the dim's 0.28
+  as `SLOWMO_DIM_ALPHA` and the comment in `world.ts`.
 - **No attention cue replaced the pulses, and solid is right** (ART on #581, 2026-12-27; seen on
   `docs/screenshots/580/`). A way on is found by its place and its key, not by motion:
   - the results hint is the only thing under the table, centred on clear ground, with the Enter or Cross glyph first;
