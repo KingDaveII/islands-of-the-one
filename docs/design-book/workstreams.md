@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-28 | #592: the Haul guide shows on touch as on the pad (kept as built), not with the mouse: it is for a player with no pointer to see the throw before making it. | Controls | GAME DESIGN |
 | 2026-12-28 | #590: the slow-mo dim covers the world layer, including the poise bars, the stand-down mark, the charge meter, the pad's and touch's reticle, the Haul guide and the aim line; the UI layer (words, HUD, mouse reticle, touch controls) stays above it. Kept as built. | Readability | ART DIRECTION |
 | 2026-12-28 | #590: floaters are born at their event's height and are not moved off bodies, afterimages or telegraphs; no rim or chip is added. `PERFECT +N` over the slam circle and `BREAK` over the Kindled's cloak are accepted. | Readability | ART DIRECTION |
 | 2026-12-28 | #590: the Haul guide and the touch aim line stay ruled `hollow-below`; as built they are `hollow-dusk`, a dev fix. | Readability | ART DIRECTION |
