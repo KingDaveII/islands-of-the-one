@@ -4,9 +4,9 @@ How the fight is drawn so that everything that matters reads at 1× in a busy ro
 (G1.5): the **world** renders at 2× (one sim pixel is two world px, a tile 32), in a view of up to
 960 × 432–540 world px that flexes with the window; the **UI** keeps M1's 480 × 270 design in UI
 px. Every sheet (ART's sprites, the chest, the room tiles, hookblade-fx) and the engine's own world
-drawings (shadows, decals, the slash arc and thrust line, particles, rings, poise bars, the pad
-reticle, the Haul guide) are at 1 world px per pixel, on the world camera; sim lengths (reach, radii,
-`*Px` tuning) are ×2 there.
+drawings (shadows, decals, the slash arc and thrust line, particles, rings, poise bars, the pad's
+and touch's reticle, the Haul guide, the touch aim line) are at 1 world px per pixel, on the world camera; sim lengths
+(reach, radii, `*Px` tuning) are ×2 there.
 Text, the HUD, the menus and the mouse reticle (the cursor in a run) are UI px on the UI camera.
 Combat rules are in [`combat.md`](combat.md). Colors are the design-system tokens in
 [`apps/client/src/palette.ts`](../../apps/client/src/palette.ts); never use a color that is not a
@@ -148,19 +148,29 @@ particles, text, dev panels):
   `spark-amber` and `spark-ember` on a `hollow-deep` outline is only the fallback while the sheet is missing.
 - **Aim.** The reticle marks the exact 360° aim: four broken rims on the diagonals around a spark,
   `hollow-light` with a `ui-outline` outline (never a cross or plus). With the mouse it sits on the
-  pointer, as the cursor (UI camera, UI px); on the gamepad (Playtest 2) it is drawn in the world
+  pointer, as the cursor (UI camera, UI px); on the pad and on touch it is drawn in the world
   `juice.padReticleDistPx` (32 sim px, 64 world px) out along the aim, and snaps onto the
   soft-locked Husk while there is one, so the stick's aim is always visible.
   Sprites turn to the nearest of 8 facings, in sheet order **S, SE, E, NE, N, NW, W, SW**
   (`apps/client/src/render/facing.ts`).
-- **Haul guide** (gamepad only). While the Haul is ready, a dotted line runs from the player along
-  the aim to the Haul's range: 1 px `hollow-below` dots every 4 px (the wall-face colour, 4.8:1 on
-  the floor; `hollow-dusk` was 1.7:1 and vanished at couch distance), never a signal color. It
-  stops at the first wall along the aim (the hook projectile's own wall test), so it never runs
-  into the Hollow. Hidden during the cooldown (so also while the hook is out) and when the slot
-  is locked.
-  **Not as built** (found on #590): the guide, and the touch aim line in its style, are drawn in `uiInkMuted`, which
-  is `hollow-dusk` (`drawHaulGuide` and `drawAimLine` in `world.ts`). The rule stands: both are `hollow-below`.
+- **Haul guide** (pad and touch, never the mouse: `game-design.md` → Controls → "Seeing the aim", GAME DESIGN on
+  #592). While the Haul is ready, a dotted line runs from the player along the aim to the Haul's range: 1 px
+  `hollow-below` dots every 4 px (the wall-face colour, 4.8:1 on the floor; `hollow-dusk` was 1.7:1 and vanished at
+  couch distance), never a signal color. It stops at the first wall along the aim (the hook projectile's own wall
+  test), so it never runs into the Hollow. Hidden during the cooldown (so also while the hook is out) and when the
+  slot is locked.
+  **Built and seen** (#591, `Palette.guide`; `docs/screenshots/591/`, the pad and touch before and after): in
+  `hollow-dusk` the line was all but gone at 1x; in `hollow-below` it can be followed from the Kindled through the
+  reticle to its far end. It is a thin, quiet line at 1x, and on plain floor that is enough: a guide is not a thing in
+  the room, and it stays quieter than a body or a telegraph. Not judged: a real phone or couch screen, and the line
+  among Husks or under the slow-mo dim. If it proves too faint in play, the one change is heavier dots (2 × 2 every
+  6 px, the same colour), never a brighter colour or a solid line.
+- **Touch aim line.** While an attack or ability button is dragged, the same dots (colour, start and step) run
+  `touch.aimLinePx` (56 world px) along the aim. It shows direction, not reach, so **it has no wall test** (#593), like
+  the reticle: past a wall face its dots are the face's own colour and all but vanish. While the Haul is ready the
+  guide lies along it and says the same direction. **As built** the two are drawn separately to different ends, so at
+  many angles some of the line's dots land 1 px beside the guide's and the shared stretch looks thicker or ragged.
+  **The rule:** where the guide reaches at least as far as the aim line's end, the aim line is not drawn (not built).
 - **Room.** Drawn from ART's tile sheet (`tiles-cave`, [`sprites.md`](sprites.md) §10), light from the
   top left. Floors are quiet pale `hollow-lavender` grit with a few `hollow-light` flecks, so the pale
   Husks and the Kindled read on them. A `hollow-dusk` dither shades the floor at the foot of a wall face
@@ -533,6 +543,13 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   its world position projected onto the UI grid and rounded to whole UI pixels. Nothing under it: no panel, no shadow, no box, and no rim
   (a rim fills the 1 px counters of a letter with its own color and E reads as B). `dream-night`
   would read 10.6:1, but it stays the Kindled's outline, the darkest value in the room.
+- **A banner stands over floor** (#593). Dark ink needs pale ground: it is about 2:1 on a wall face (`hollow-below`)
+  and gone on a wall top or outside the room (`hollow-deep`). The banner's line is fixed on the screen, so in a room
+  with a wall block high up it lands on the wall (`docs/screenshots/591/before-01-pad-guide.png`: ROOM 1/3 on a wall
+  face, barely legible). **The rule:** when a banner starts, if anything but floor lies under it (the word or its sub
+  line), it takes the nearest line to its usual one where floor lies under both; if the view has none, it keeps the
+  usual line. The line is chosen once, so the banner never jumps while it is up. No chip, rim or colour change is
+  added. **Not built:** today it is always drawn 84 UI px below the top of the view.
 - **Coloured numbers and pickups over the world carry a 1 px `dream-night` drop shadow.** The
   damage numbers (`choir-flame`: 1.9:1 on the floor, where `spark-amber` is 1.2:1) and the
   pickups (`+1 RATION`, Sparkglass, `PERFECT +N` in `spark-amber`) are `shadowed` in `text.ts`:
@@ -551,11 +568,10 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   stay solid and leave in whole steps: a 2-blink pop over the last 200 ms of a floater's life
   and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had. Nothing that holds
   text pulses either: the results screen's "continue" hint, the controls footer and the start screen's HOLDING button
-  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses in the client (`tools/lib/alpha-lint.mjs`): alpha
-  tweens; `setAlpha`; `.alpha =` (`this.alpha` is allowed only under `apps/client/src/game/`, where the sessions keep
-  their interpolation share in a field of that name); an alpha other than a literal 1 or left out in `fillStyle`,
-  `lineStyle`, the shape setters `setFillStyle` and `setStrokeStyle`, and `fillGradientStyle` and
-  `lineGradientStyle`; and the same in the `add.<shape>` factories, which may also take the literal 0. **A factory's 0
+  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses in the client the usual ways of giving an object an alpha
+  (tweens, setters, writes, style calls, shape factories and constructors, config keys). **The list is the header of
+  `tools/lib/alpha-lint.mjs`**, which also names what the rules cannot see; a way it does not see is still banned by
+  this section. A shape factory or constructor may also take the literal 0. **A factory's 0
   is confirmed** (ART, #588): a shape made at alpha 0 draws nothing and blends nothing, and whatever alpha it is
   given later goes through a setter, which the rule covers. The two exceptions are section 2's ("The client has two
   alphas"), each with its one `eslint-disable`: the slow-mo dim, which lies over the world and under every word, and
