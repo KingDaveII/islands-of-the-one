@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-28 | #591: the Haul guide and the touch aim line draw in `hollow-below` through a new `Palette.guide` (they were `uiInkMuted`, `hollow-dusk`), as `readability.md` §2 rules; the comments and `controls.md` §3 and §6 say the guide shows on pad and touch (#592). Pictures in `docs/screenshots/591/`. | Readability, controls | MAIN |
 | 2026-12-28 | #589: the alpha lint's header lists what it refuses and what it does not see, and a test pins each unseen form as passing. It also refuses a write to or tween of a shape's `fillAlpha` / `strokeAlpha`, a Grid's and the corner alphas, `setOutlineStyle` / `setAltFillStyle`, a destructured `add`, `new Phaser.GameObjects.<Shape>` and an `alpha` key in a Graphics or `make.*` config. A screenshot script prints the colour found on the shot, not the one worked out. | Engineering, lint | MAIN |
 | 2026-12-28 | #589: the build-mode browser checks (`screenshots-585`, `-566`, `-571`) stay out of the gates: whoever changes that code runs them by hand. A move into the e2e smoke waits on a way to give the smoke's in-memory database the materials. | Engineering, tests | MAIN |
 | 2026-12-28 | #592: the Haul guide shows on touch as on the pad (kept as built), not with the mouse: it is for a player with no pointer to see the throw before making it. | Controls | GAME DESIGN |
