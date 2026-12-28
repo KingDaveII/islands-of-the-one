@@ -22,15 +22,14 @@ type G = Parameters<typeof drawStandDownMark>[0];
 /** A Graphics that only remembers what was filled: every rect with the colour and alpha set before it. */
 class Recorder {
   rects: { x: number; y: number; w: number; h: number; color: number; alpha: number }[] = [];
-  private color = -1;
-  private fillAlpha = 1;
+  /** The fill style as last set: one value, replaced whole (a fake keeps no alpha of its own to write; the client's alpha lint reads names). */
+  private style = { color: -1, alpha: 1 };
   fillStyle(color: number, alpha = 1): this {
-    this.color = color;
-    this.fillAlpha = alpha;
+    this.style = { color, alpha };
     return this;
   }
   fillRect(x: number, y: number, w: number, h: number): this {
-    this.rects.push({ x, y, w, h, color: this.color, alpha: this.fillAlpha });
+    this.rects.push({ x, y, w, h, ...this.style });
     return this;
   }
   get g(): G {
