@@ -1238,7 +1238,17 @@ pointer; MOVE by keys and by the pad starting on the piece; the D-pad stepping a
 `tools/screenshots-571.mjs` (`docs/screenshots/571/`): Enter on a row with a never-moved pointer and with one
 resting on the world puts the ghost on the start tile, and it follows the mouse once it moves; on the pad, Cross
 with the cursor on a standing piece picks the focused row's ghost or presses another piece's MOVE, and Left and
-Right with no ghost change nothing.
+Right with no ghost change nothing. And by `tools/screenshots-585.mjs` (#585, no committed shots): a ghost the
+pointer left outside the plot comes in on the first key press; a confirm between two frames (a step key and Enter, a
+mouse's move and click) builds on the tile the ghost stands on as it is handled; a press without a move ends a key's
+hold. Each of its checks asserts the tile the page asked of the server.
+
+**What runs these browser checks:** nothing automatic. They need the dev stack on Postgres (their materials come
+through the `inv:grant` CLI), so neither `pnpm check` nor the e2e smoke plays them; the gates for build mode are the
+unit tests below. Whoever changes the ghost's, the confirm's or the pointer's code in `HoldingScene.ts` or
+`ui/buildMode.ts` runs `tools/screenshots-585.mjs` (and `-566`, `-571` for the keys and the pad) before handing the
+change back and gives the result in the hand-back; `screenshots-585.mjs`'s header says what a move into the smoke
+would cost (#589).
 
 **Tests:** `packages/shared/test/pieces.test.ts` (the validator, LORE's cards, the level and the speed at 0, 1 and 2
 pieces, the limit, every placement reason at each rotation, a moved piece not blocking itself, two pieces walling

@@ -7,7 +7,9 @@
  * pieces in the store, as tools/screenshots-566.mjs.
  *
  * 1. A ghost the pointer left outside the plot comes in on the first key press (#566; `stepCursor`): the channel's
- *    ghost follows the mouse to ground left of the plot, and W, then from there again D, bring it to the plot's edge.
+ *    ghost follows the mouse to ground left of the plot, and W brings it to the plot's left edge, one row up; the
+ *    mouse then takes it out to the same ground again, and A (a step away from the plot) still brings it in, to the
+ *    edge on its own row.
  * 2. A confirm builds where the ghost stands as it is handled, not where the last frame drew it (#569;
  *    `confirmGhost` asks `ghostTile()`):
  *    a. a step key and Enter between two frames: both keydowns are dispatched in one `page.evaluate`, so no frame
@@ -22,6 +24,25 @@
  * tile fails 2a and 2b, the `pointerdown` handler not dropping `keyTile` fails 3, `stepGhostByKey` not clamping
  * fails 1). The script fails on the first state that is not as described (`SOFT=1` goes on past a failed check).
  * Shots are whole-page.
+ *
+ * What runs this (#589): nothing automatic. It is in no gate: `pnpm check` starts no browser, and the e2e smoke
+ * (tools/e2e-smoke.mjs) does not play it. It is run by hand, against the dev stack, by whoever changes the ghost's,
+ * the confirm's or the pointer's code in HoldingScene.ts or ui/buildMode.ts, before the change is handed back, and
+ * its result goes in the hand-back (docs/design/holding.md §12, "What runs these browser checks").
+ *
+ * What moving check 2a (the one-frame confirm) into the smoke would cost, as worked out for #589 and not built:
+ *
+ * - in the page it is cheap: five setup POSTs (`SOWN_FIELD` less the Kindled the smoke has), the field's panel,
+ *   build mode, a ghost, the two keydowns in one `page.evaluate` and one request read; some 80 lines and 2 to 4 s on the smoke's ~40 s. Played after the
+ *   last hash is read and before the session's end, it moves none of the four replay hashes (the Take run's hash
+ *   follows the pack, so it must not come before that run);
+ * - what is not cheap is the channel's cost, 300 Twisted log and 150 Black stone in the store. Here they come from
+ *   the `inv:grant` CLI, a second process on the same Postgres. The smoke's server is on PGlite in memory, which no
+ *   second process can open. The ways round it each change more than the smoke: the smoke on Postgres (its CI job
+ *   has none; the workflow is a protected path), a grant route or switch in the server for tests (a way to make
+ *   items that is not play: an authority risk for one check), or the smoke stopping its server, granting on a
+ *   `PGLITE_DIR` and starting it again (some 5 to 10 s more and a restart in a test that today proves one start).
+ *   Earning 450 materials by working the stations is not a smoke's length.
  *
  * Needs the dev stack running on Postgres (`pnpm dev` with DATABASE_URL set: the grants go through the `inv:grant`
  * CLI).
