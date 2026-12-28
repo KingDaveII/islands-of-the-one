@@ -59,10 +59,25 @@ particles, text, dev panels):
   line, the Nutshell's slam circle: a dark-pink 1 px pixel circle with a telegraph-pink ordered
   dither inside it, filling in as the wind-up runs from every 4th pixel to every other pixel
   (Bayer level 4 to 8, `slamDitherLevel`). Dither only, no translucent disc (ART 2026-10-17).
+- **The client has two alphas** (ART on #583, 2026-12-28). Nothing else blends: everything is solid, a dither,
+  hidden or blinked.
+  1. **The perfect dodge's slow-mo dim**, the only one a player sees. While the slow-mo runs (`slowmoMs`, 300 ms of
+     real time) one rectangle of `hollow-deep` (`Palette.hollow`) at **0.28** lies over the world view and under the
+     HUD (`GameScene.ts`). It comes and goes in one frame, with no fade, and is kept as built: it is part of the
+     perfect dodge's feel (`combat.md` §9). No dither: a checker over the whole view would hide half the room's
+     pixels in the moment the player is reading them. No removal: without it the slow-mo has no mark of its own on
+     the room. It is allowed to blend off-palette because it is a treatment of the whole picture and not a thing in
+     it, it lasts 300 ms and it says no state by itself. What it costs, worked out on `hollow-lavender` (not read off
+     a shot): dark ink words go from about 10:1 to 6:1, the pink of a telegraph from 2.7:1 to 2.4:1, its
+     dark-pink outline from 5.7:1 to 4.1:1, and a hit flash under it is a pale grey, not pure white.
+     This is accepted for 300 ms. Nothing else takes its alpha or its shape as a precedent: not a pause, a menu, a
+     disabled slot or a second effect.
+  2. **F3's hitbox shapes** (`world.ts`), a developer's overlay that must show the sprite under it.
 - **Invulnerability.** The player flickers on alternate frames while invulnerable (dodge
   i-frames and the post-hit grace).
 - **Whole-pixel effects** (ART's answers to #61, 2026-10-17). The engine's own effects are built
-  from whole pixels in palette tokens at B density, with no anti-aliasing and no alpha anywhere;
+  from whole pixels in palette tokens at B density, with no anti-aliasing and no alpha anywhere (the slow-mo dim
+  above is a treatment of the view, not an effect of this list);
   the shapes come from one pure helper, `apps/client/src/render/pixelShapes.ts` (pixel circles,
   arcs, checkers, dashes, ordered dithers, the 5 px plus), drawn by `plot` in `pixels.ts`:
   - **The slash arc** (a light's hitbox flash) is a pixel arc in the blade colour, 3 px thick
@@ -310,16 +325,16 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   time clockwise from 12 o'clock, with whole seconds on top. Locked slots show a lock in
   `hollow-dusk` in a sunken frame, with no key hint. A slot's frame lights briefly when it comes
   back.
-- **The sweep is solid `ui-panel`** (ART on #581, 2026-12-27; not built). The wedge is filled at alpha 1 over the
+- **The sweep is solid `ui-panel`** (ART on #581, 2026-12-27; built, #582). The wedge is filled at alpha 1 over the
   cooling icon, so the icon comes back clockwise, in `hollow-below`, as the time runs out; at the start of a cooldown
-  the slot's inside is bare under its seconds. Nothing else in the slot changes. Today's fill is the same colour at
-  0.8, which blends the covered icon off-palette to about 1.14:1 on the panel (all but gone already). No dither: a
-  50 % checker over 1 px strokes breaks the icons, and on the dodge chevrons, whose diagonals share one phase, it can
-  erase the covered half altogether. The touch discs' sweep is a solid `dream-night` and stays: their face is
-  a dither over the world, the HUD slot's is solid.
-  - **Dev point:** `abilitySlot` in `apps/client/src/render/ui.ts`: `fillStyle(Palette.uiPanel, 0.8)` becomes
-    `fillStyle(Palette.uiPanel, 1)`; the points, the order of drawing and the seconds chip stay. The lint rule of
-    #580 does not see a `fillStyle` alpha, and no exception to it is needed.
+  the slot's inside is bare under its seconds. Nothing else in the slot changes. Before #582 it was the same colour
+  at 0.8, which blended the covered icon off-palette to about 1.14:1 on the panel (all but gone already). No dither:
+  a 50 % checker over 1 px strokes breaks the icons, and on the dodge chevrons, whose diagonals share one phase, it
+  can erase the covered half altogether. The touch discs' sweep is a solid `dream-night` and stays: their face is
+  a dither over the world, the HUD slot's is solid. **Seen and confirmed** on `docs/screenshots/582/02-` (slot 1,
+  half cooled: the covered half is bare `ui-panel` under the seconds, the rest of the icon in `hollow-below`) and
+  `04-` (the dodge slot: the left chevron is gone under solid `ui-panel`, the right one stands). ESLint now refuses
+  a `fillStyle` or `lineStyle` alpha other than 1 in the client.
 - **The HUD never hides the room** (Playtest 2). The camera may scroll past the room's edges by
   the panels' extents (their safe margins, read from the panels the HUD drew), so a player
   standing in a room corner is always drawn in the clear area between them; a room that fits the
@@ -350,7 +365,8 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   "disabled" look. The reasons: the moment is one to two seconds and ends in a cut or a scene the player is watching, so
   a state that appears and goes inside it would flicker more than it tells; there is no disabled look in the kit to
   reuse (the checkerboard dither means "a body is behind this panel" and the sunken frame means "empty", so either
-  would say the wrong thing); and an alpha dim is banned (it blends off-palette). **The hand cursor is the cue, and it
+  would say the wrong thing); and an alpha dim is banned (it blends off-palette; the slow-mo's in section 2, "The client has two alphas",
+  is a 300 ms moment of the fight and no precedent for a state). **The hand cursor is the cue, and it
   follows the action** (the general rule, #527, 2026-12-21): a HUD control of the holding shows the hand only where a
   press on it would act; where a press would be dropped it shows the default arrow, and nothing is drawn differently.
   The hover cursor is the one cue that says "press me", so it must not promise what a press will not do. Its cases: while
@@ -509,8 +525,19 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   stay solid and leave in whole steps: a 2-blink pop over the last 200 ms of a floater's life
   and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had. Nothing that holds
   text pulses either: the results screen's "continue" hint, the controls footer and the start screen's HOLDING button
-  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses alpha tweens, `setAlpha` and `.alpha =` in the
-  client; the F3 hitbox overlay, a developer's view, is the one exception.
+  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses alpha tweens, `setAlpha`, `.alpha =` and a
+  `fillStyle` or `lineStyle` alpha other than 1 in the client. The two exceptions are section 2's ("The client has
+  two alphas"): the slow-mo dim, which lies over the words of the world with everything else, and the F3 overlay.
+  - **Dev point (#585), no visible change:**
+    1. `apps/client/src/scenes/GameScene.ts`: keep the dim as it is (`Palette.hollow`, 0.28 while
+       `timeScale() < 1`, else 0, above the world and under the HUD). Name the 0.28 as a constant, with a comment
+       that it is one of the two alphas of `readability.md` §2.
+    2. `eslint.config.js`: add the same two rules for a shape's setters, the second argument of `setFillStyle` and
+       the third of `setStrokeStyle` must be the literal 1 or left out. The dim's `setFillStyle` line gets the one
+       `eslint-disable-next-line no-restricted-syntax`, naming this rule. Its `add.rectangle(..., 0)` draws nothing
+       and stays.
+    3. `apps/client/src/render/world.ts`: the comment "The one alpha in the client" becomes one of two: F3's
+       overlay, beside the slow-mo dim in `GameScene.ts`.
 - **No attention cue replaced the pulses, and solid is right** (ART on #581, 2026-12-27; seen on
   `docs/screenshots/580/`). A way on is found by its place and its key, not by motion:
   - the results hint is the only thing under the table, centred on clear ground, with the Enter or Cross glyph first;
