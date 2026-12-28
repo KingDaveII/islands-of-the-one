@@ -24,7 +24,9 @@
  *    plot's edge, the focus put; then an arrow key carries on from the pad's tile.
  *
  * Every state is checked through the scenes; it fails on the first that is not as described (`SOFT=1` goes on past
- * a failed check). Shots are whole-page.
+ * a failed check). Shots are whole-page. What this script no longer plays since #571, a ghost the pointer left
+ * outside the plot coming in on the first key press, is checked by tools/screenshots-585.mjs, with a confirm between
+ * two frames (#569) and a press without a move ending a key's hold.
  *
  * Needs the dev stack running on Postgres (`pnpm dev` with DATABASE_URL set: the grants go through the `inv:grant`
  * CLI).
