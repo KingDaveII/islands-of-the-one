@@ -14,6 +14,7 @@ import { chargeStage } from '../render/charge.js';
 import { Fx } from '../render/fx.js';
 import { hintItems, HintRow } from '../render/hint.js';
 import { Hud, type BodyRect, type Corner, type Rect } from '../render/hud.js';
+import { bannerLine, floorUnder, freeOnScreen, uiRectToWorld, type BannerView } from '../render/bannerLine.js';
 import { clampScroll } from '../render/camera.js';
 import { DEPTH } from '../render/depth.js';
 import { simPx, worldPx } from '../render/scale.js';
@@ -31,8 +32,13 @@ import { MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import { eventKeyFor, keyboardKeys } from '../game/keyboard.js';
 
 const END_DELAY_MS = 1900;
-/** The room banner's line, UI px below the top of the world view (M1's 84 of 270). */
+/**
+ * The room banner's usual line, UI px below the top of the world view (M1's 84 of 270). Where something other than
+ * floor lies under the banner there, it stands on the nearest line over floor instead (`chooseBannerLine`, #595).
+ */
 const BANNER_Y = 84;
+/** The banner's sub line, UI px below its word's line. */
+const BANNER_SUB_DROP = 22;
 /** The banner blinks out over its last 300 ms (no alpha fade: readability.md §4). */
 const BANNER_BLINK_MS = 300;
 /** The prompt's foot, sim px above the thing's point (the centre of its cell). */
@@ -98,6 +104,10 @@ export class GameScene extends Phaser.Scene {
   private banner!: Text;
   private bannerSub!: Text;
   private bannerLife = 0;
+  /** The line the banner stands on, UI px below the top of the view: chosen once per banner (render/bannerLine.ts). */
+  private bannerY = BANNER_Y;
+  /** A banner started (or the canvas changed under one): its line is chosen at the end of this frame's update, before it is first drawn. */
+  private bannerPending = false;
   private tint!: Phaser.GameObjects.Rectangle;
   /** The mouse reticle: the cursor in a run, on the UI grid at the pointer. */
   private cursor!: Phaser.GameObjects.Graphics;
@@ -297,6 +307,8 @@ export class GameScene extends Phaser.Scene {
     this.uiCam.setViewport(0, 0, Wd, Hd).setZoom(this.uiFit.zU).setScroll(0, 0);
     this.hud.setFrame(this.frame);
     this.tint.setPosition(this.frame.x, this.frame.y).setSize(this.frame.w, this.frame.h);
+    // A new canvas under a banner that is up: its line was a line of the old view, so it is chosen again.
+    if (this.bannerLife > 0) this.bannerPending = true;
     if (this.banner.visible) this.placeBanner();
     return true;
   }
@@ -329,15 +341,45 @@ export class GameScene extends Phaser.Scene {
   private showBanner(text: string, sub = '', ms = 1400): void {
     this.banner.setText(text).setVisible(true);
     this.bannerSub.setText(sub).setVisible(sub !== '');
+    this.bannerY = BANNER_Y;
+    this.bannerPending = true;
     this.placeBanner();
     this.bannerLife = ms;
   }
 
-  /** The banner over the top of the view, centred (UI px). */
+  /** The banner over the top of the view, centred, on its line (UI px). */
   private placeBanner(): void {
     const cx = this.frame.x + this.frame.w / 2;
-    place(this.banner, cx, this.frame.y + BANNER_Y, 0.5);
-    place(this.bannerSub, cx, this.frame.y + BANNER_Y + 22, 0.5);
+    place(this.banner, cx, this.frame.y + this.bannerY, 0.5);
+    place(this.bannerSub, cx, this.frame.y + this.bannerY + BANNER_SUB_DROP, 0.5);
+  }
+
+  /**
+   * The line for the banner that just started (docs/design/readability.md §4, "A banner stands over floor"; #595):
+   * `BANNER_Y` while floor lies under its word and its sub line, else the nearest line where it does, on the screen
+   * and under no HUD panel or touch control; `BANNER_Y` when the view has none (`bannerLine`). Read once, at the end
+   * of the update the banner started in, so the HUD's panels are laid out (a run's first frame included) and the
+   * room is the one entered. The room is read where the camera is going (`cameraTarget`), not where it is this
+   * frame: on a run's first frame, and while it eases after the Kindled, that is where the banner is read.
+   */
+  private chooseBannerLine(): number {
+    const s = this.session.state;
+    const w = this.worldFit;
+    const f = this.frame;
+    const target = this.cameraTarget();
+    const view: BannerView = { x: w.x, y: w.y, zW: w.zW, zU: this.uiFit.zU, scrollX: Math.round(target.x), scrollY: Math.round(target.y) };
+    const room = { name: this.session.run.templates[s.room.template]?.name ?? String(s.room.template), tiles: s.room.tiles };
+    const cx = f.x + f.w / 2;
+    const texts = this.bannerSub.text ? [this.banner, this.bannerSub] : [this.banner];
+    const blocked = [...Object.values(this.hud.panelRects()), ...this.touch.drawnRects()];
+    return bannerLine({
+      usual: BANNER_Y,
+      last: f.h,
+      // Each text's box where `placeBanner` would put it on that line.
+      boxes: (line) => texts.map((t, i) => ({ x: Math.round(cx - t.width * 0.5), y: Math.round(f.y + line + i * BANNER_SUB_DROP), w: t.width, h: t.height })),
+      floor: (box) => floorUnder(room, uiRectToWorld(box, view)),
+      free: (box) => freeOnScreen(box, f, blocked),
+    });
   }
 
   private onEvents(events: SimEvent[]): void {
@@ -602,6 +644,19 @@ export class GameScene extends Phaser.Scene {
    * from UI px through the two zooms).
    */
   private followCamera(snap: boolean): void {
+    const { x: cx, y: cy } = this.cameraTarget();
+    const k = snap ? 1 : tuningStore.get().juice.cameraLerp;
+    this.camX += (cx - this.camX) * k;
+    this.camY += (cy - this.camY) * k;
+    this.scroll = {
+      x: Math.round(this.camX) + this.fx.shakeOffset.x,
+      y: Math.round(this.camY) + this.fx.shakeOffset.y,
+    };
+    this.cameras.main.setScroll(this.scroll.x, this.scroll.y);
+  }
+
+  /** Where the camera is going (its scroll, world px, unrounded): what `followCamera` eases to, with the HUD's margins as they are now. */
+  private cameraTarget(): { x: number; y: number } {
     const s = this.session.state;
     const j = tuningStore.get().juice;
     const view = this.worldFit;
@@ -612,16 +667,7 @@ export class GameScene extends Phaser.Scene {
     const roomW = worldPx(s.room.cols * TILE_PX);
     const roomH = worldPx(s.room.rows * TILE_PX);
     const m = this.marginsInWorld();
-    const cx = clampScroll(tx, roomW, view.w, m.left, m.right);
-    const cy = clampScroll(ty, roomH, view.h, m.top, m.bottom);
-    const k = snap ? 1 : j.cameraLerp;
-    this.camX += (cx - this.camX) * k;
-    this.camY += (cy - this.camY) * k;
-    this.scroll = {
-      x: Math.round(this.camX) + this.fx.shakeOffset.x,
-      y: Math.round(this.camY) + this.fx.shakeOffset.y,
-    };
-    this.cameras.main.setScroll(this.scroll.x, this.scroll.y);
+    return { x: clampScroll(tx, roomW, view.w, m.left, m.right), y: clampScroll(ty, roomH, view.h, m.top, m.bottom) };
   }
 
   /** The HUD's safe margins (UI px from the edges of the view's UI rectangle) as world px from the view's edges, rounded up. */
@@ -722,6 +768,12 @@ export class GameScene extends Phaser.Scene {
     this.touch.setNote('gear', leaving.note);
     this.touch.update(delta);
 
+    // A banner that started this frame takes its line now: the HUD and the touch controls are laid out, nothing is drawn yet.
+    if (this.bannerPending) {
+      this.bannerPending = false;
+      this.bannerY = this.chooseBannerLine();
+      this.placeBanner();
+    }
     if (this.bannerLife > 0) {
       this.bannerLife -= delta;
       blinkOut(this.banner, this.bannerLife, BANNER_BLINK_MS);
