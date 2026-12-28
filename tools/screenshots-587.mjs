@@ -36,6 +36,9 @@
  *   a Husk in its hit flash), and its signal colour is read off the shots: the telegraph's two pinks, and hit white,
  *   are plain without the dim and only the blend with it.
  *
+ * A blend is matched within 2 a channel of the colour worked out (the GPU's rounding), and what is printed for it is
+ * the colour found on the shot with its px count, beside the one worked out (#589).
+ *
  * It also prints the palette colours inside each floater's box (the floaters are drawn over the dim).
  *
  * Shots are whole-page at 960 x 540 (2 device px per UI px); the `-4x` ones are a crop, each device px drawn 4 x 4.
@@ -195,6 +198,11 @@ async function read(png, panels, spots = [], cut = null, zoom = 4) {
 }
 
 const count = (colours, test) => colours.filter(([c]) => test(c)).reduce((n, [, k]) => n + k, 0);
+/**
+ * The colours of a shot that pass `test`, as found: `#rrggbb xN`, most px first (`none` if none). A blend is matched
+ * within 2 a channel (`near`), so what is printed is the colour the shot holds, never the one worked out (#589).
+ */
+const found = (colours, test) => colours.filter(([c]) => test(c)).map(([c, k]) => `${c} x${k}`).join(', ') || 'none';
 
 /**
  * The frame as drawn now, from the scene's own objects: the tick, the slow-mo's ticks left, the dim's alpha, the
@@ -238,11 +246,13 @@ async function judge(label, png, now, dim, cut, want = {}) {
   const got = await read(png, now.panels, now.floaters, cut);
   check(now.dim === (dim ? DIM_ALPHA : 0), `${label}: the dim's rectangle has alpha ${dim ? DIM_ALPHA : 0} (it has ${now.dim})`);
   const plain = count(got.world, (c) => c === FLOOR);
-  const blend = count(got.world, (c) => c !== FLOOR && near(c, dimmed(FLOOR)));
+  const isBlend = (c) => c !== FLOOR && near(c, dimmed(FLOOR));
+  const blend = count(got.world, isBlend);
   const top = got.world.slice(0, 4).map(([c, n]) => `${c} x${n}`).join(', ');
   if (dim) {
-    check(plain === 0 && blend > 10000, `${label}: outside the HUD the ground is the blend ${dimmed(FLOOR)} (${blend} px) and none of it is plain ${FLOOR} (${plain} px); most of the view: ${top}`);
-    check(!PALETTE.has(dimmed(FLOOR)), `${label}: the blend ${dimmed(FLOOR)} is not a palette colour`);
+    check(plain === 0 && blend > 10000, `${label}: outside the HUD the ground is the blend, found as ${found(got.world, isBlend)} (worked out: ${dimmed(FLOOR)}), and none of it is plain ${FLOOR} (${plain} px); most of the view: ${top}`);
+    const offPalette = got.world.filter(([c]) => isBlend(c)).every(([c]) => !PALETTE.has(c));
+    check(offPalette, `${label}: the blend as found (${found(got.world, isBlend)}) is not a palette colour`);
   } else {
     check(plain > 10000 && blend === 0, `${label}: outside the HUD the ground is plain ${FLOOR} (${plain} px), none of it the blend (${blend} px); most of the view: ${top}`);
   }
@@ -256,11 +266,13 @@ async function judge(label, png, now, dim, cut, want = {}) {
   for (const token of ['signal-telegraph', 'signal-telegraph-dark', 'signal-hit']) {
     const hex = TOKENS[token].toLowerCase();
     const asIs = count(got.world, (c) => c === hex);
-    const under = count(got.world, (c) => c !== hex && near(c, dimmed(hex)));
-    console.log(`  ${label}: ${token} ${hex}: ${asIs} px plain, ${under} px as ${dimmed(hex)}, it under the dim`);
+    const isUnder = (c) => c !== hex && near(c, dimmed(hex));
+    const under = count(got.world, isUnder);
+    const as = found(got.world, isUnder);
+    console.log(`  ${label}: ${token} ${hex}: ${asIs} px plain; under the dim (worked out ${dimmed(hex)}, matched within 2 a channel) found: ${as}`);
     const wanted = (token === 'signal-hit' ? want.flash : want.windup) ?? false;
-    if (wanted && dim) check(asIs === 0 && under > 0, `${label}: ${token} shows only under the dim, as ${dimmed(hex)} (${under} px; plain ${asIs} px)`);
-    if (wanted && !dim) check(asIs > 0 && under === 0, `${label}: ${token} shows plain, ${hex} (${asIs} px; as under the dim ${under} px)`);
+    if (wanted && dim) check(asIs === 0 && under > 0, `${label}: ${token} shows only under the dim, found as ${as} (plain ${asIs} px)`);
+    if (wanted && !dim) check(asIs > 0 && under === 0, `${label}: ${token} shows plain, ${hex} (${asIs} px; as under the dim: ${as})`);
   }
   now.floaters.forEach((f, k) => {
     const inks = got.spots[k].filter(([c]) => PALETTE.has(c) && c !== FLOOR).map(([c, n]) => `${c} x${n}`);
