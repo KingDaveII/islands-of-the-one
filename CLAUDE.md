@@ -323,6 +323,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   A script that needs a stable hash passes `playtest` instead of calling them after the start (#346).
 - Screenshot scripts (`tools/screenshots*.mjs [outDir]`) save to `test-results/<script name>` unless a folder is
   named (`tools/lib/shots-dir.mjs`): the shots under `docs/screenshots/` and `docs/reports/media/` are each task's
-  record and a plain rerun never overwrites them.
+  record and a plain rerun never overwrites them. A script that plays on an account takes it from
+  `tools/lib/account.mjs`: a new one each run (the dev server takes ten an hour), or with `ACCOUNT=<username>` the
+  one an earlier run of the same script made.
 - Colyseus 0.18 is embedded in Fastify manually (see `apps/server/src/app.ts`); don't call
   `gameServer.listen()`, which would install its own catch-all HTTP handler.

@@ -13,8 +13,10 @@
  *
  * The run is the same on every machine, so the two ticks are too: a shot taken on another tree (the sweep at 0.8,
  * before #582) is of the same two frames. The script prints the ticks and fails if a hold is never reached. Each
- * enlarged crop's colours are counted inside the slot that cools: with a solid sweep every one is a palette colour
- * the slot draws (the script prints them; `PREFIX=before-` only names the files).
+ * enlarged crop's colours are counted inside the slot that cools and printed. With a solid sweep every one is a colour
+ * of the palette (packages/shared/data/palette.json); a blend is not. The script names each colour that is not in the
+ * palette and, once both sets of shots are saved, exits 1 if there was one (#585): so on a tree from before #582 the
+ * `PREFIX=before-` shots are still made, and the run fails as it should.
  *
  * Shots are whole-page at 960 x 540 (2 device px per UI px); the `-4x` ones are a crop, each device px drawn 4 x 4.
  *
@@ -26,8 +28,9 @@
  *
  * Without an `outDir` the shots go to `test-results/screenshots-582` (git-ignored; tools/lib/shots-dir.mjs).
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
 import { accountFor, openAccount, KINDLED } from './lib/account.mjs';
@@ -39,6 +42,22 @@ const PREFIX = process.env.PREFIX ?? '';
 const SEED = 582;
 /** Device px per UI px in the shots (the viewport is 960 x 540). */
 const DPX = 2;
+
+/** The palette's colours, as `#rrggbb` in lower case. */
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const PALETTE = new Set(Object.values(JSON.parse(readFileSync(join(ROOT, 'packages/shared/data/palette.json'), 'utf8')).tokens).map((c) => c.toLowerCase()));
+/** The colours found inside a cooling slot that the palette does not have, by slot. */
+const offPalette = [];
+/** Prints a slot's colours and keeps the ones that are not the palette's. */
+function judge(what, inside, colours) {
+  console.log(`  inside ${what} (${inside.w} x ${inside.h} at ${inside.x}, ${inside.y}): ${colours.map(([c, n]) => `${c} x${n}`).join(', ')}`);
+  const off = colours.filter(([c]) => !PALETTE.has(c));
+  if (off.length === 0) console.log(`  ok: every colour inside ${what} is a palette colour`);
+  else {
+    console.log(`  NOT ok: inside ${what}, not in the palette: ${off.map(([c, n]) => `${c} x${n}`).join(', ')}`);
+    offPalette.push(what);
+  }
+}
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -180,7 +199,7 @@ await page.evaluate((seed) => {
   const mid = { x: Math.round(secs.x + secs.w / 2), y: secs.y + 3 };
   const inside = { x: mid.x - 8, y: mid.y - 8, w: 16, h: 16 };
   const colours = await crop(png, '02-ability-slots-4x', { x: mid.x - 60, y: mid.y - 22, w: 120, h: 52 }, inside);
-  console.log(`  inside the cooling slot (16 x 16 at ${inside.x}, ${inside.y}): ${colours.map(([c, n]) => `${c} x${n}`).join(', ')}`);
+  judge('the cooling slot', inside, colours);
 }
 
 // B. The dodge slot mid-cooldown, later in the same run.
@@ -207,8 +226,12 @@ await page.evaluate(() => {
   // Round the dodge slot: the HP bar over it, the two consumable slots beside it. Its inside is 10 x 10.
   const inside = { x: dodge.x + 2, y: dodge.y + 2, w: 10, h: 10 };
   const colours = await crop(png, '04-dodge-slot-4x', { x: Math.max(0, dodge.x - 16), y: Math.max(0, dodge.y - 22), w: 120, h: 52 }, inside);
-  console.log(`  inside the dodge slot (10 x 10 at ${inside.x}, ${inside.y}): ${colours.map(([c, n]) => `${c} x${n}`).join(', ')}`);
+  judge('the dodge slot', inside, colours);
 }
 
 await browser.close();
 console.log(`shots in ${OUT}`);
+if (offPalette.length > 0) {
+  console.log(`a blend: ${offPalette.join(' and ')} hold${offPalette.length === 1 ? 's' : ''} a colour the palette does not have`);
+  process.exit(1);
+}
