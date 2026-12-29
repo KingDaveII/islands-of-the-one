@@ -255,6 +255,7 @@ Newest first. Add a row for every decision; details live in the owning section.
 
 | Date | Decision | Area | Chat |
 | --- | --- | --- | --- |
+| 2026-12-29 | #602: on touch, a run draws an item slot's square (top right) only while the slot holds at least one item: a slot never filled and a used-up stack are alike, no square and no touch, and each slot keeps its place so nothing else moves. The health panel's two slots are unchanged on every device; keyboard and pad are unchanged. Reason: a press on an empty slot does nothing, and touch keeps dead buttons off the screen. Dev builds it in #604. | Controls, touch HUD | GAME DESIGN & COMBAT |
 | 2026-12-28 | #599: #594 seen on the pictures: no aim line where the Haul guide covers it. Where a wall cuts the guide short, the aim line still draws over it, as built. | Readability | ART DIRECTION |
 | 2026-12-28 | #599: #595 seen: the banner over floor is confirmed with lead-dev's choices (open-cell floor, the upper line on a tie, chosen once except on a refit, the text's bounds; a wall may scroll under it). | Readability | ART DIRECTION |
 | 2026-12-28 | #599: #598 seen: the see-through touch squares are kept, though the item slot over pale floor is louder than the old dark block. The fallback if play finds it too busy: the HUD panels' rule for item slots (solid at rest, dithered while a body is behind). | Readability, HUD | ART DIRECTION |
