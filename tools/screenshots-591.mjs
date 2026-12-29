@@ -220,6 +220,25 @@ const settle = (page) =>
       }),
   );
 
+/**
+ * The held frame once nothing in it moves any more (the camera eases after the tick is held), as
+ * tools/screenshots-594.mjs waits: read until the Kindled's place, the aim and the camera are the same over five
+ * reads 100 ms apart. A shot is taken, and its dots worked out, only from a frame at rest (#601).
+ */
+async function atRest(page) {
+  await settle(page);
+  const key = (n) => JSON.stringify([n.tick, n.at, n.reticle, n.cam]);
+  let last = await frameNow(page);
+  for (let same = 0, i = 0; same < 5; i++) {
+    if (i > 100) throw new Error('the held frame never came to rest');
+    await sleep(100);
+    const next = await frameNow(page);
+    same = key(next) === key(last) ? same + 1 : 0;
+    last = next;
+  }
+  return last;
+}
+
 // --- 1. The pad ------------------------------------------------------------------------------------------------
 console.log(`the pad (${STAGE}):`);
 {
@@ -251,7 +270,7 @@ console.log(`the pad (${STAGE}):`);
   const now = await until(() => frameNow(page), (s) => s.tick >= HOLD_TICK && s.reticle?.kind === 'pad', 'the run held with the pad aiming');
   check(now.device === 'gamepad', `the active device is the pad (${now.device})`);
   check(now.cooldown === 0 && now.range > 0, `the Haul is ready (cooldown ${now.cooldown}), range ${now.range / SUB} sim px`);
-  await settle(page);
+  await atRest(page);
   await judge(page, bench, `${STAGE}-01-pad-guide`, 'the pad, the Haul guide', (now.range / SUB - GUIDE_START) * WORLD_PER_SIM);
   await context.close();
 }
@@ -344,7 +363,7 @@ console.log(`touch (${STAGE}):`);
   let now = await until(() => frameNow(page), (s) => s.tick >= HOLD_TICK + 30, 'held, standing');
   check(now.device === 'touch' && now.reticle.line === 0, `touch aims, no button dragged (device ${now.device}, aim line ${now.reticle.line})`);
   check(now.cooldown === 0, `the Haul is ready (cooldown ${now.cooldown})`);
-  await settle(page);
+  await atRest(page);
   await judge(page, bench, `${STAGE}-02-touch-guide`, 'touch, the Haul guide', (now.range / SUB - GUIDE_START) * WORLD_PER_SIM);
 
   // The Haul thrown: its guide hides for the cooldown. Then LIGHT held and dragged: the aim line alone.
@@ -360,7 +379,7 @@ console.log(`touch (${STAGE}):`);
   now = await until(() => frameNow(page), (s) => s.tick >= stop && s.reticle?.line > 0, 'held with the aim line up');
   check(now.cooldown > 0, `the Haul is cooling down, so its guide is hidden (cooldown ${now.cooldown} ticks)`);
   check(now.reticle.line === CONTROLS.touch.aimLinePx, `the aim line is touch.aimLinePx long (${now.reticle.line} world px)`);
-  await settle(page);
+  await atRest(page);
   await judge(page, bench, `${STAGE}-03-touch-aim-line`, 'touch, the aim line', now.reticle.line);
   await up(2);
   await context.close();
