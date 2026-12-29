@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { controlsData, defaultTuning } from '@iot/shared';
 import { aimLineShows } from './aimGuide.js';
+import { worldPx } from './scale.js';
+import { GUIDE_START } from './world.js';
 
-/** Both lines start 20 world px out; the aim line is `touch.aimLinePx` long from there. */
-const START = 20;
+/** Both lines start `GUIDE_START` sim px out, in world px; the aim line is `touch.aimLinePx` long from there. */
+const START = worldPx(GUIDE_START);
 const LINE = controlsData.touch.aimLinePx;
 
 describe('the touch aim line under the Haul guide (readability.md §2, #594)', () => {
@@ -30,7 +32,7 @@ describe('the touch aim line under the Haul guide (readability.md §2, #594)', (
   it('the whole guide of the shipped Haul outreaches the shipped aim line', () => {
     const haul = defaultTuning.weapons.hookblade.abilities[0]?.haul;
     expect(haul).toBeDefined();
-    // Sim px are 2 world px: the guide on open floor ends at the Haul's range.
-    expect(aimLineShows((haul?.rangePx ?? 0) * 2, START, LINE)).toBe(false);
+    // The guide on open floor ends at the Haul's range (sim px), drawn in world px.
+    expect(aimLineShows(worldPx(haul?.rangePx ?? 0), START, LINE)).toBe(false);
   });
 });
