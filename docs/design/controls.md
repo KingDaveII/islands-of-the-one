@@ -342,7 +342,7 @@ alone, in landscape. The model is GAME DESIGN's touch column (Game design → Co
 | Heavy (hold to charge)        | second big button, left of LIGHT: press starts the charge, drag aims, release fires |
 | Dodge                         | button above LIGHT (fires on press; its direction is the stick's, never the aim) |
 | Ability (one slot in M1)      | an arc of up to three small buttons round LIGHT, aimed like LIGHT                |
-| Item 1 / 2                    | two slots, top right (fire on press)                                             |
+| Item 1 / 2                    | two slots, top right (fire on press); a slot's square is there only while it holds something |
 | Interact                      | tap the thing, or the USE button (whenever a prompt is up)                        |
 | Inventory                     | the pack button, bottom right                                                    |
 | Menu                          | the gear, top right (the `menu` binding, Esc)                                    |
@@ -402,6 +402,27 @@ ART's optional gate notches on the stick buttons wait for a playtester who misse
 inside, and a raised knob, 40 % of the travel: hollow-below, lighter than the base, lit top-left in
 hollow-dusk, with the dream-night outline (ART on #134). While the arc's second slot is hidden (locked), HEAVY takes
 its place, off the room's bottom-right edge. No alpha anywhere.
+
+**An empty item slot has no square** (GAME DESIGN, Controls → "An empty item slot on touch", ruled on #602; #604).
+In a run the layer shows `item1` / `item2` only while the slot holds at least one item (the count in the state the
+scene gives it, `TouchButtonState.item`, from the sim's `player.items`). A slot never filled and a stack used up
+are alike: nothing of the square is drawn (face, bevel, outline, shadow, icon, count), it takes no touch, and it is
+in none of the layer's drawn rectangles (`drawnRects`, `drawnRect`), so the room banner's behind-test does not
+count it. It is one rule in one place, `showing` in `ui/touchControls.ts`, the same test USE goes through. The
+square is back the frame the slot holds something again (a chest's find). `touchLayout` does not know what a slot
+holds: it places both slots every time, so each keeps its own place and the other square, the gear and the cluster
+never move. The health panel's two slots (top left) are the run HUD's and are drawn on every device as before;
+keyboard and pad are unchanged, and nothing under `packages/sim` changed. Three cases the ruling did not spell out,
+built the simplest way that fits "no square, takes no touch":
+
+- **A touch where a hidden square would be** is a touch on bare screen: the zones above decide (on the right half,
+  where the slots sit, a short still touch is a tap, which in a run is Interact on a prompted thing and otherwise
+  nothing; it never anchors the stick there and never presses the item).
+- **A finger already on the square when its last item is used** (the item fires on the press, so this is the usual
+  case): the square goes that frame, under the finger. The finger stays that control's until it lifts, as any finger
+  does, so it presses nothing more, does not become a tap or the stick, and its release does nothing.
+- **A slot that fills again under such a finger** (a find picked up while it is still down): the square comes back
+  drawn pressed, and that finger does not use the new item; the next press does.
 
 **The aim you can see:** in touch mode the pad's reticle and Haul guide show along the aim (§3), and while a button is dragged a
 short dotted aim line runs from the Kindled along it, `touch.aimLinePx` (56) world px, in the Haul guide's style.
