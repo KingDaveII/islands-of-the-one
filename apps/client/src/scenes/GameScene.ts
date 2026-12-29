@@ -221,6 +221,9 @@ export class GameScene extends Phaser.Scene {
     // Words over the world: dark ink, no panel, no shadow (readability.md §4).
     this.banner = worldWord(this, 0, 0, '', 16).setVisible(false);
     this.bannerSub = worldWord(this, 0, 0, '').setVisible(false);
+    // A run left mid-banner (the gear, a new run) must not hand its banner's life to this one (#601).
+    this.bannerLife = 0;
+    this.bannerPending = false;
     this.hudLayer.add([this.banner, this.bannerSub]);
     this.cursor = this.add.graphics().setDepth(DEPTH.cursor);
     this.hudLayer.add(this.cursor);
@@ -380,6 +383,25 @@ export class GameScene extends Phaser.Scene {
       floor: (box) => floorUnder(room, uiRectToWorld(box, view)),
       free: (box) => freeOnScreen(box, f, blocked),
     });
+  }
+
+  /**
+   * The banner's part of a frame, at the end of the update, once the HUD and the touch controls are laid out and
+   * before anything is drawn: a banner that started this frame takes its line (`chooseBannerLine`), and one that is
+   * up lives `delta` ms less and blinks out over its last `BANNER_BLINK_MS`. Its own method so the line's hookup is
+   * tested without a browser (GameScene.test.ts, #601).
+   */
+  private stepBanner(delta: number): void {
+    if (this.bannerPending) {
+      this.bannerPending = false;
+      this.bannerY = this.chooseBannerLine();
+      this.placeBanner();
+    }
+    if (this.bannerLife > 0) {
+      this.bannerLife -= delta;
+      blinkOut(this.banner, this.bannerLife, BANNER_BLINK_MS);
+      if (this.bannerSub.text) blinkOut(this.bannerSub, this.bannerLife, BANNER_BLINK_MS);
+    }
   }
 
   private onEvents(events: SimEvent[]): void {
@@ -768,17 +790,7 @@ export class GameScene extends Phaser.Scene {
     this.touch.setNote('gear', leaving.note);
     this.touch.update(delta);
 
-    // A banner that started this frame takes its line now: the HUD and the touch controls are laid out, nothing is drawn yet.
-    if (this.bannerPending) {
-      this.bannerPending = false;
-      this.bannerY = this.chooseBannerLine();
-      this.placeBanner();
-    }
-    if (this.bannerLife > 0) {
-      this.bannerLife -= delta;
-      blinkOut(this.banner, this.bannerLife, BANNER_BLINK_MS);
-      if (this.bannerSub.text) blinkOut(this.bannerSub, this.bannerLife, BANNER_BLINK_MS);
-    }
+    this.stepBanner(delta);
     if (this.endAt >= 0 && this.time.now >= this.endAt) {
       this.endAt = -1;
       const data: ResultsData = {
