@@ -194,7 +194,7 @@ export const ITEM_SLOT = RUN_HUD_ITEM;
 export interface ItemSlotState {
   /** Nothing to use: no item chosen, or none left. */
   empty: boolean;
-  /** The frame lights (a Ration heals; an inventory cell is pointed at). */
+  /** The frame lights (a Ration eaten from this slot heals, game/healSlots.ts; an inventory cell is pointed at). */
   ready: boolean;
 }
 
@@ -203,7 +203,7 @@ export interface ItemSlotState {
  * inventory): the two states of
  * art/review/item-icons.png. Holding something it is lit, its inside hollow-below in a hollow-dusk frame;
  * empty it is sunken, its inside hollow-deep in a hollow-below frame. The frame is in focus while a Ration
- * heals. The item's icon is an image laid over the 16 px inside at (x + 2, y + 2) (render/itemIcon.ts), in
+ * eaten from the slot heals (the run HUD, game/healSlots.ts). The item's icon is an image laid over the 16 px inside at (x + 2, y + 2) (render/itemIcon.ts), in
  * its own colours in both states; the count is the caller's. `size` draws the same two states larger (the
  * rack panel's 24 px weapon cells and the inventory's 24 px grid cells, #248), the icon then centred in it.
  */

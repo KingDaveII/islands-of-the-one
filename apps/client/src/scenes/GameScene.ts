@@ -449,6 +449,8 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'itemUsed': {
           const p = this.session.state.player;
+          // The health panel lights the frame of the slot eaten from while the heal lasts (#608).
+          this.hud.itemUsed(e.slot);
           this.fx.float(p.x / SUB, p.y / SUB - 16, e.id.toUpperCase(), 700);
           this.fx.ring(p.x / SUB, p.y / SUB, 2, 12, 300, Palette.healthFill, 1);
           break;
