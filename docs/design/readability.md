@@ -346,16 +346,28 @@ Review: `art/review/glowing-shell.png` (the Shell's six frames and the bare cell
 HUD elements sit in the **four corners of the world view** (its rectangle in UI px, rounded
 inwards), 8 UI px in from its edge, and never over the center where the fight happens:
 
-| Corner       | Contents                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Top left     | HP bar (64 px, ticks every 10 HP, recent loss in ember, all ember below 25%), the dodge slot and the two consumable slots (icon, count; sunken when empty, lit while a Ration heals) |
-| Bottom left  | The weapon: name and tier pips, light combo pips, heavy charge meter (3 stages of the charge window), 3 ability slots                                                                |
-| Top right    | Room counter, "ROOM 2/3"                                                                                                                                                             |
-| Bottom right | Sparkglass counter                                                                                                                                                                   |
+| Corner       | Contents                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Top left     | HP bar (64 px, ticks every 10 HP, recent loss in ember, all ember below 25%), the dodge slot and the two consumable slots (icon, count; sunken when empty; a frame lit: below) |
+| Bottom left  | The weapon: name and tier pips, light combo pips, heavy charge meter (3 stages of the charge window), 3 ability slots                                                          |
+| Top right    | Room counter, "ROOM 2/3"                                                                                                                                                       |
+| Bottom right | Sparkglass counter                                                                                                                                                             |
 
 - **Consumable slots** (Q and F, and the inventory's item slots) are 20 × 20 with a 16 px item icon
   drawn 1:1 inside, in full colour: lit `hollow-below` (frame `hollow-dusk`) while holding some,
-  sunken `hollow-deep` when empty. The frame turns the focus colour while a Ration heals.
+  sunken `hollow-deep` (frame `hollow-below`) when empty. On the inventory screen the focus colour marks the slot
+  pointed at, never a heal.
+- **A lit frame in the health panel** (GAME DESIGN's rule, `game-design.md`, The Ration, "What the player reads";
+  built, #608; confirmed by ART, #610). While a Ration heals, the frame of the slot it was eaten from is the focus
+  colour (`spark-amber`), and the other slot's is not, whatever that slot holds. The last Ration of a stack counts:
+  the emptied slot stays sunken, with no icon and no count, inside a lit frame until the heal ends. With Rations
+  eaten from both slots during one heal, both frames are lit until it ends. The frame lights and goes dark in one
+  frame, with no pulse or fade, and stays solid when the panel dithers.
+  - **The empty lit slot reads, and takes no other mark:** `spark-amber` on `hollow-deep` is 8.1:1 beside the other
+    slot's `hollow-below` (2.1:1). Seen on `docs/screenshots/608/`: `after-01-last-ration-health` (the lit empty
+    slot), `after-02-heal-over-health` (both dark), `after-03-one-of-two-health` (one lit beside a resting
+    `hollow-dusk` frame, told apart by hue) and `after-04-both-eaten-health` (both lit, the panel dithered). No
+    picture has the health bar rising under a lit frame.
 - **Ability slots** (20 × 20; the dodge slot is 14 × 14, bottom-aligned): the cooldown sweep covers the remaining
   time clockwise from 12 o'clock, with whole seconds on top. Locked slots show a lock in
   `hollow-dusk` in a sunken frame, with no key hint. A slot's frame lights briefly when it comes
