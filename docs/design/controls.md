@@ -412,8 +412,8 @@ count it. It is one rule in one place, `showing` in `ui/touchControls.ts`, the s
 square is back the frame the slot holds something again (a chest's find). `touchLayout` does not know what a slot
 holds: it places both slots every time, so each keeps its own place and the other square, the gear and the cluster
 never move. The health panel's two slots (top left) are the run HUD's and are drawn on every device as before;
-keyboard and pad are unchanged, and nothing under `packages/sim` changed. Three cases the ruling did not spell out,
-built the simplest way that fits "no square, takes no touch":
+keyboard and pad are unchanged, and nothing under `packages/sim` changed. Three cases of "no square, takes no
+touch", each spelled out in the same paragraph of the book (since #607, which wrote down what #604 built):
 
 - **A touch where a hidden square would be** is a touch on bare screen: the zones above decide (on the right half,
   where the slots sit, a short still touch is a tap, which in a run is Interact on a prompted thing and otherwise

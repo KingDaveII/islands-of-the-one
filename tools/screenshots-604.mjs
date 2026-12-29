@@ -325,7 +325,7 @@ console.log('the last one used (a tap on its square, the run let go until the Ra
   await frames(page, 2);
   await page.evaluate(() => window.__iot.setHold((st) => st.player.items[0].count === 0));
   const used = await until(() => runNow(page), (s) => s.items[0].count === 0, 'the Ration used');
-  // The finger was still down as the last one went: where the ruling is silent, the square goes under it (controls.md §6).
+  // The finger was still down as the last one went: the square goes under it (controls.md §6; in the book since #607).
   await frames(page, 2);
   const under = await runNow(page);
   if (STAGE === 'after') check(under.drawn.item1 === null && under.held.item1 === true, `with the finger still down the square is gone (tick ${used.tick}); the finger stays that control's until it lifts`);
