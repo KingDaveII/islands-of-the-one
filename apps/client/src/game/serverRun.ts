@@ -6,7 +6,7 @@ import {
   type RunStartRequest,
   type RunStartResponse,
 } from '@iot/shared';
-import { accountStore, api } from '../api.js';
+import { accountStore, api, unanswered, type ApiResult } from '../api.js';
 import { encounterPicker } from './encounter.js';
 
 /**
@@ -177,6 +177,20 @@ export function isUncounted(value: RunStartResponse | StartRefusal | Uncounted |
   return value !== null && 'uncounted' in value;
 }
 
+/**
+ * A run's end, sent a second time when the first is never answered (`unanswered`: a network error, the request's
+ * timeout, an answer that is not the API's), and only then; the second answer stands, whatever it is (#535). The
+ * server may have settled the run on the first: it settles a run once and answers every later end of it with the
+ * stored result, also when both are with it at the same moment (docs/design/inventory.md "Runs";
+ * apps/server/test/runs.test.ts and runs.postgres.test.ts hold it), so the second end can only tell the screen what
+ * is true. A refusal in the server's words is never sent again: nothing was done, and the same log would be refused
+ * the same. One retry, not more: a server that is away stays away, and the next start waits behind this end.
+ */
+export async function endAnswer<T>(send: () => Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  const first = await send();
+  return unanswered(first) ? send() : first;
+}
+
 function inTurn<T>(job: () => Promise<T>): Promise<T> {
   const next = queue.then(job, job);
   queue = next.catch(() => undefined);
@@ -198,11 +212,15 @@ export const serverRuns = {
       return beginOutcome(res, req);
     });
   },
-  /** Send a run's input log; the server's answer (also kept as `last`), or null. */
+  /**
+   * Send a run's input log, once more if nobody answers the first (`endAnswer`); the server's answer (also kept as
+   * `last`), or null. Both sends are one turn of the queue, so no start comes between them (a start would close the
+   * run as abandoned).
+   */
   end(runId: string, inputs: readonly number[]): Promise<RunEndResponse | null> {
     const log = logToSend(inputs).inputs;
     return inTurn(async () => {
-      const res = await api.runEnd({ runId, inputs: log });
+      const res = await endAnswer(() => api.runEnd({ runId, inputs: log }));
       if (!res.ok) {
         refusals.set(runId, res.message);
         return null;

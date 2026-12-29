@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ApiErrorCode, PACK_SLOTS, type InventoryResponse, type Place } from '@iot/shared';
-import { api, type Api } from '../api.js';
+import { api, unanswered, type Api } from '../api.js';
 import { SceneLife } from '../game/sceneLife.js';
 import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
@@ -574,7 +574,22 @@ export class InventoryScene extends Phaser.Scene {
           toastStore.post('pack-full', toast.text, toast.glyph);
         } else this.refusal = { pane: refusalPane(to), text: res.message, at: this.time.now };
         this.sync();
+        this.reread(res);
       });
+  }
+
+  /**
+   * After a move or a slot nobody answered (`unanswered`: a network error, the request's timeout): the server may
+   * have done it all the same, so the inventory is read again and the cells show what is true, under the "can't
+   * reach the server" line (#530). A refusal in the server's words needs none.
+   */
+  private reread(res: Awaited<ReturnType<Api['inventory']>>): void {
+    if (!unanswered(res)) return;
+    void this.api.inventory().then((again) => {
+      if (!this.scene.isActive() || !again.ok) return;
+      this.inventory = again.value;
+      this.sync();
+    });
   }
 
   /** The item under the mouse, else the focused one (the slot keys act on it). */
@@ -594,6 +609,7 @@ export class InventoryScene extends Phaser.Scene {
       if (res.ok) this.inventory = res.value;
       else this.refusal = { pane: 'pack', text: res.message, at: this.time.now };
       this.sync();
+      this.reread(res);
     });
   }
 

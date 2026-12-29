@@ -349,6 +349,30 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   the hand stays on the gear and the chip (a press acts there). That is the browser cursor, not drawing: no art, no
   token. A press is still dropped, never queued ([`holding.md`](holding.md) §6). Build mode's own rules (above) are
   untouched.
+- **The HUD covers the world's hover tips** (#531, 2026-12-22, amended by #536; seen on
+  `docs/screenshots/525/02-chip-working.png`, where an unsealed plot's line lies across the activity chip under the
+  mouse). What is drawn on top is what the player points at: while the mouse is inside a drawn HUD element, no tip of a
+  thing in the world (today a plot's and its signpost's lines) shows.
+  - **Every element counts**, pressable or not (the Writ block, the purse, the activity chip, the pack button, the toast
+    strip, the gear, the touch layer's controls, the stick's ring while it is held), solid or dithered. Its rectangle is
+    the drawn one, the 1 px drop shadow's row included; a disc counts by its bounding square. The corners are a few UI px
+    and nobody reads a tip through them.
+  - **One frame**, no fade, nothing drawn differently; a mouse that does not move loses or gets the tip when an element
+    comes or goes under it. A HUD element's own tip (the Writ block's exact time) is the HUD's and is untouched. With the
+    pointer off every element, a tip that reaches across one draws over it, not moved or cut (as the pickup's prompt does
+    over the banner, section 2f).
+  - **A finger** has no hover: a tip comes only from a tap on the world ([`controls.md`](controls.md) §6's still, short
+    touch), and is that spot's. It stays on the ground tapped, moving with the camera, until the next touch; it does not
+    read whatever scrolls under the finger's old place on screen. It hides while the spot is outside the view or inside a
+    drawn element. A touch on an element leaves none, even if the element then goes (a tap on the chip stops the action);
+    nor does the stick, a drag, or a tap that did something else (closed the away card or a panel, advanced the talk
+    box). (Not built yet: #538, except that a touch on an element leaves no tip, built in #533.)
+- **Build mode's ghost under the HUD** (#536; the look only, what a press does is `game-design.md`, Controls). A ghost
+  that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow it into a drawn
+  HUD element, the side list or TURN: it stays drawn, tint and outline as ever, on the last tile the pointer had on the
+  world, so a confirm from a key never builds on ground the player cannot see. A ghost that has had no such tile starts
+  on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their own tile and are
+  unchanged. (Not built yet: #538.)
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys

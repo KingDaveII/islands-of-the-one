@@ -41,6 +41,7 @@ import {
 import { displayable } from './drawable.js';
 import { packUsed } from './inventoryView.js';
 import { bonusLine, cycleRateLine, nextInLine, plotOf, sentenceLetters } from './plotView.js';
+import type { Device } from './activeDevice.js';
 import type { TouchControlId } from './touchLayout.js';
 
 /**
@@ -837,8 +838,9 @@ export function holdingSleeps(c: { sitting: boolean; feeding: boolean }): boolea
 /**
  * Whether a feed still holds SLEEP back (#528): from the moment it was sent (`sentAt`, the scene's clock; null with
  * no feed out) until its answer, but never longer than `waitMs` (`feedSleepWaitMs` in holding.json). A feed the
- * server never answers (a stalled connection; the request has no timeout of its own) used to leave SLEEP dead until
- * the scene restarted, and SLEEP is the log-out.
+ * server never answers (a stalled connection) used to leave SLEEP dead until the scene restarted, and SLEEP is the
+ * log-out. The request's own timeout (`requestTimeoutMs` in api.json, #530) answers such a feed in the end and frees
+ * FEED with it; it is the longer of the two on purpose (held by a test), so SLEEP comes back first.
  */
 export function holdingFeedHoldsSleep(sentAt: number | null, now: number, waitMs: number): boolean {
   return sentAt !== null && now - sentAt < waitMs;
@@ -855,6 +857,31 @@ export function holdingTellsFirstFeeding(c: { fedBefore: string | null; fedAfter
 }
 
 /**
+ * Whether a feed is sent (#535). Not while a request is out (`busy`, as for every request), and not while the read
+ * after a feed nobody answered is still out (`rereading`): until it lands the panel shows the Writ as it was before
+ * that feed, and FEED pressed again would feed a second time if the server applied the first (the routes take no
+ * idempotency key). The press is dropped, as it is while the feed itself is out. The read is a request like any
+ * other, so it is answered, by its own timeout at the latest, and FEED comes back then whatever it said.
+ */
+export function holdingFeeds(c: { busy: boolean; rereading: boolean }): boolean {
+  return !(c.busy || c.rereading);
+}
+
+/**
+ * Whether the Writ panel's "can't reach the server" line of a feed nobody answered goes, once the read after it has
+ * landed (GAME DESIGN, Holding & village, "A server that does not answer", #534; built in #535): only if that read
+ * shows the feed landed, which is the Writ's `emptyAt` later than it was when the feed was sent (every feed moves
+ * it later, a dark Writ's too). Beside a fed Writ the line's "Try again" would have the player spend glass twice.
+ * Only that feed's line: `line` is the mark of the line the feed showed, `showing` the mark of the latest line of
+ * the panel open now (null: no panel, or another opening of it), so a later message is never taken away. A read
+ * that shows no change keeps the line; a read nobody answered never gets here.
+ */
+export function holdingFeedLineGoes(c: { emptyBefore: string | null; emptyAfter: string; line: number | null; showing: number | null }): boolean {
+  if (c.emptyBefore === null || c.line === null || c.line !== c.showing) return false;
+  return Date.parse(c.emptyAfter) > Date.parse(c.emptyBefore);
+}
+
+/**
  * Whether the touch layer takes a press on the holding (#528, the scene's `claim`). `control` is the showing control
  * it landed on, null on none. Never under the away card, which keeps every press. On the gear: where back would do
  * something (`holdingHudControlActs`; the mouse's hand over it follows the same answer). On touch's USE: wherever the
@@ -867,4 +894,58 @@ export function holdingTouchClaims(control: TouchControlId | null, c: HoldingCov
   if (control === 'gear') return holdingHudControlActs('gear', c);
   if (control !== null) return holdingHudActs(c);
   return !(c.talkBox || c.build || c.nameScreen);
+}
+
+/** Whether a point (UI px) is inside any of the rectangles (the right and bottom edges are outside; an empty one holds nothing). */
+export function pointInRects(at: { x: number; y: number }, rects: readonly UiRect[]): boolean {
+  return rects.some((r) => r.w > 0 && r.h > 0 && at.x >= r.x && at.x < r.x + r.w && at.y >= r.y && at.y < r.y + r.h);
+}
+
+/** What the scene knows when it decides whether a world thing's hover tip may show (`holdingWorldTipShows`). */
+export interface WorldTipContext {
+  cover: HoldingCover;
+  /** The island is named (no tip before). */
+  named: boolean;
+  device: Device;
+  /** The active pointer on the UI grid (UI px): the mouse where it is, or where the last touch was. */
+  pointer: { x: number; y: number };
+  /** The active pointer is a touch. */
+  wasTouch: boolean;
+  /** That touch went down inside a drawn HUD element (told by rectangle when it landed). */
+  touchOnHud: boolean;
+  /**
+   * Every HUD element as drawn this frame (UI px): the Writ block, the purse, the chip, the pack button and the toast
+   * strip (`HoldingHud.panelRects()`), the gear and the touch layer's other controls (`TouchControls.drawnRects()`).
+   * One that is not drawn is not in the list (or is empty).
+   */
+  hud: readonly UiRect[];
+}
+
+/**
+ * Whether the hover tip of a thing in the world may show (today a plot's and its signpost's lines; the scene then
+ * looks up what is under the pointer). ART's ruling, readability.md §3 "The HUD covers the world's hover tips", as
+ * #531 ruled it (built in #533): while the pointer is inside a drawn HUD element the world under it is not hovered. By rectangle
+ * and by the pointer's place, never by Phaser's over flags, so a mouse that does not move loses the tip when an
+ * element comes up under it and gets it when the element goes; every element counts, pressable or not. A touch that
+ * landed on an element shows no tip until the next touch, even if its press took the element away (a tap on the chip
+ * stops the action and the chip goes: nothing is left where the finger was). With the pointer off every element the
+ * tip shows as before, and may draw across one.
+ *
+ * Not built yet (#538): ART's amendment #536 of that rule and GAME DESIGN's #537. A finger's tip is still asked at the
+ * last touch's place on screen (`pointer`), whatever that touch was (a drag, the stick, a tap that did something
+ * else), so it reads what scrolls under that place; it does not stay on the ground tapped, nor hide when that ground
+ * is out of view or under an element. Build mode's ghost under the HUD and "a press on the HUD never reaches the
+ * ground" are not decided here at all.
+ *
+ * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
+ * card, the sleep's sit), before the island is named, or in pad mode. A plot's seal scene now counts with the sit
+ * (#533: a tip used to show over the plot being sealed).
+ */
+export function holdingWorldTipShows(c: WorldTipContext): boolean {
+  const v = c.cover;
+  const covered =
+    v.away || v.sitting || v.sealing || v.nameScreen || v.talkBox || v.writPanel || v.rackPanel || v.plotPanel || v.build || v.panel;
+  if (covered || !c.named || c.device === 'gamepad') return false;
+  if (c.wasTouch && c.touchOnHud) return false;
+  return !pointInRects(c.pointer, c.hud);
 }

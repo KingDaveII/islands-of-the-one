@@ -262,7 +262,10 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       answer is. Two requests of one screen answered together (the heartbeat's
       holding and inventory) open the form once.
     - **Every other failure keeps the screen's own handling** (`unreachable`, `pack-full`, a station's refusal and
-      the rest): the panel's line, the toast, the inventory's header line.
+      the rest): the panel's line, the toast, the inventory's header line. `unreachable` includes a request the
+      server never answered: the client gives up on it after `requestTimeoutMs` (25 s) and, where the request
+      changed something, reads the state again ([accounts.md](accounts.md) → "A request that is never answered",
+      #530).
     - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, LOG OUT
       answered after a request on its way, the exemptions, the other codes), `game/sessionEndScenes.test.ts`
       (which scenes are stopped, a run among them and one whose start was queued for the next frame, with a
@@ -447,7 +450,23 @@ cursor and the press cannot drift. Its two other cases: **while the away card is
 pack button and the chip (the card takes the click and the press does nothing else; before #527 a click on the chip
 under the card also stopped the action, now it only closes the card); **while the Name screen is up** the arrow over
 the pack button (the inventory does not open there), and the hand still over the gear (it closes the screen) and the
-chip (it stops the action). Before #522 back left for the start screen there (during the sit
+chip (it stops the action). **The HUD covers the world's hover tips** (ART, readability.md §3, #531; #533 built the rule as #531 ruled it, not
+ART's later amendment #536, see the end of this paragraph):
+while the pointer is inside a drawn HUD element (the Writ block, the purse, the chip, the pack button, the toast
+strip, the gear, with touch its other controls and the stick while held) no hover tip of a thing in the world shows,
+today a plot's and its signpost's ([`holding.md`](holding.md) §11). It is asked every frame of
+`holdingWorldTipShows` (`game/holdingView.ts`) with the pointer in UI px against the rectangles as drawn that frame
+(`HoldingHud.panelRects()`, `TouchControls.drawnRects()`), never of Phaser's over flags, so a still mouse loses the
+tip when the chip comes up under it and gets it when the chip goes. A touch that went down on an element shows no
+tip until the next touch, even where its press took the element away (a tap on the chip stops the action and the
+chip goes). The Writ block's own tooltip is the HUD's and still shows. **Not built yet (#538):** ART's amendment
+(#536, readability.md §3) and GAME DESIGN's ruling (#537, "A press on the HUD never reaches the ground") came after
+#533. Today a finger's tip is still read every frame at the last touch's place on screen, so it shows after any touch
+that did not land on an element (a drag, the stick's, a tap that did something else), reads whatever scrolls under
+that place, and neither stays on the ground tapped nor hides when that ground leaves the view or goes under an
+element; build mode's ghost still follows the pointer under a HUD element; and a press is kept from the ground by
+the controls that take it (the HUD's zones, the touch layer's claim), not yet by the drawn rectangles #537 names.
+Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
 
@@ -473,8 +492,12 @@ holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build 
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
 with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
 its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
-focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; not
-while a Name is with the server or flaring), its glyph drawn 6 px right of the button while the pad is the device.
+focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; neither
+while a Name is with the server or flaring, #530), its glyph drawn 6 px right of the button while the pad is the device.
+A Name is with the server only if the scene sent it: a CONFIRM pressed while another of the scene's requests is out
+(the chip's STOP, which acts on the Name screen) is dropped like any press then, and the screen does not wait for an
+answer to it, so CONFIRM and SLEEP stay live; once a Name is accepted (the flare), no later answer writes an error
+line over it (`NameGate` in `game/writView.ts`; review of session 2026-12-22-0207).
 Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
 `gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
 or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus

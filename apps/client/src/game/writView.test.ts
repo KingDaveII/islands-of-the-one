@@ -26,6 +26,7 @@ import {
   MET,
   NAME_BODY,
   NAME_TITLE,
+  NameGate,
   NEXT_LINE_LINE,
   overLine,
   previewFeed,
@@ -95,6 +96,74 @@ describe('the Name screen', () => {
     expect(flareDone(3, 350)).toBe(true);
     expect(flareDone(0, 0)).toBe(false);
     expect(flareDone(0, 210)).toBe(true);
+  });
+});
+
+describe("the Name screen's gate: what CONFIRM and SLEEP may do", () => {
+  /** A scene that sends or drops a naming, counting what reached it. */
+  const scene = (sends: boolean) => {
+    const sent = { count: 0 };
+    return {
+      sent,
+      send: () => {
+        sent.count += 1;
+        return sends;
+      },
+    };
+  };
+
+  it('a Name the scene sent is waited for: no second send and no SLEEP until the answer', () => {
+    const gate = new NameGate();
+    const s = scene(true);
+    expect(gate.open).toBe(true);
+    expect(gate.confirm(s.send)).toBe(true);
+    expect(gate.open).toBe(false);
+    // CONFIRM again while it is out: not asked of the scene at all.
+    expect(gate.confirm(s.send)).toBe(false);
+    expect(s.sent.count).toBe(1);
+    // The refusal (or the timeout's line) ends the wait and shows.
+    expect(gate.refuse()).toBe(true);
+    expect(gate.open).toBe(true);
+    expect(gate.confirm(s.send)).toBe(true);
+    expect(s.sent.count).toBe(2);
+  });
+
+  it('a Name the scene dropped (another request is out: the chip\'s STOP) is not waited for: CONFIRM and SLEEP stay live', () => {
+    const gate = new NameGate();
+    const busy = scene(false);
+    expect(gate.confirm(busy.send)).toBe(false);
+    expect(busy.sent.count).toBe(1);
+    // No answer will ever come for it: the gate must not wait for one.
+    expect(gate.open).toBe(true);
+    // The other request answered: the next CONFIRM is sent, and that one is waited for.
+    const free = scene(true);
+    expect(gate.confirm(free.send)).toBe(true);
+    expect(free.sent.count).toBe(1);
+    expect(gate.open).toBe(false);
+  });
+
+  it('once a Name is accepted no error line shows, nothing is sent, and a second word of it is not a second flare', () => {
+    const gate = new NameGate();
+    const s = scene(true);
+    expect(gate.confirm(s.send)).toBe(true);
+    // A heartbeat shows the island named while the naming's own request is still out: the flare starts.
+    expect(gate.accept('בלק רוק')).toBe(true);
+    expect(gate.accepted).toBe('בלק רוק');
+    // Then that request's timeout answers "can't reach the server": not shown over the accepted Name.
+    expect(gate.refuse()).toBe(false);
+    expect(gate.open).toBe(false);
+    expect(gate.confirm(s.send)).toBe(false);
+    expect(s.sent.count).toBe(1);
+    // The read after it says the same Name again.
+    expect(gate.accept('רוק')).toBe(false);
+    expect(gate.accepted).toBe('בלק רוק');
+  });
+
+  it('a refusal before any Name is accepted shows, with or without a send behind it (the validator\'s line)', () => {
+    const gate = new NameGate();
+    expect(gate.refuse()).toBe(true);
+    expect(gate.open).toBe(true);
+    expect(gate.accepted).toBeNull();
   });
 });
 

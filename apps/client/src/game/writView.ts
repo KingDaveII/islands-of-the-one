@@ -85,6 +85,55 @@ export function tabletStates(previous: string, current: string): LetterState[] {
   return now.map((_, i) => (i < same ? 'lit' : 'ember'));
 }
 
+/**
+ * What the Name screen's presses may do, without the drawing (`ui/nameScreen.ts` asks it): one Name is with the
+ * server at a time, and once a Name is accepted nothing is sent or shown but its flare.
+ *
+ * - `confirm` sends through the scene and waits only if the scene says it sent. The scene drops a naming while
+ *   another of its requests is out (the chip's STOP can be pressed on the Name screen, and an action can run before
+ *   the island is named); the gate then stays open, so CONFIRM and SLEEP still act (before, it waited for an answer
+ *   to a request nobody had sent, and both were dead until the screen was closed).
+ * - `refuse` ends the wait and says whether the line may show: never once a Name is accepted. A heartbeat can show
+ *   the island named, and start the flare, while the naming's own request is still out; its timeout must not then
+ *   write "can't reach the server" over the accepted Name.
+ * - `accept` takes the first accepted Name only.
+ */
+export class NameGate {
+  private waiting = false;
+  private name: string | null = null;
+
+  /** The accepted Name's letters, or null. */
+  get accepted(): string | null {
+    return this.name;
+  }
+
+  /** Whether a press acts (CONFIRM sends, SLEEP sleeps): no Name is with the server and none is accepted. */
+  get open(): boolean {
+    return !this.waiting && this.name === null;
+  }
+
+  /** CONFIRM with a valid Name: `send` answers whether the scene sent it. Whether it is now with the server. */
+  confirm(send: () => boolean): boolean {
+    if (!this.open) return false;
+    this.waiting = send();
+    return this.waiting;
+  }
+
+  /** A refusal or an error line arrived: the wait is over; whether the line may show. */
+  refuse(): boolean {
+    this.waiting = false;
+    return this.name === null;
+  }
+
+  /** The server says the island has this Name. Whether it is the first word of it (the flare starts once). */
+  accept(letters: string): boolean {
+    if (this.name !== null) return false;
+    this.waiting = false;
+    this.name = letters;
+    return true;
+  }
+}
+
 /** The accepted Name's flare: each letter flares ember in turn and settles lit, whole frames. */
 export const FLARE_STEP_MS = 70;
 export const FLARE_HOLD_MS = 210;

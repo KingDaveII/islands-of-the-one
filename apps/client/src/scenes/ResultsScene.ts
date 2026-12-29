@@ -84,7 +84,7 @@ export class ResultsScene extends Phaser.Scene {
     };
     if (!runId && this.data_.notCounted !== undefined) notCounted(this.data_.notCounted);
     let answered = false;
-    this.events.on(Phaser.Scenes.Events.UPDATE, () => {
+    const step = (): void => {
       if (runId && !answered) {
         const settle = serverRuns.settle(runId);
         const refusal = serverRuns.refusal(runId);
@@ -104,6 +104,12 @@ export class ResultsScene extends Phaser.Scene {
       }
       const edges = padEdges(this.pad);
       if (MENU_BUTTONS.confirm.some((b) => edges.includes(b))) back();
+    };
+    // For this results screen only: Phaser keeps the scene's emitter between starts, so without the `off` every
+    // earlier screen's step went on running, and an earlier run's late answer drew its line on this one (#530).
+    this.events.on(Phaser.Scenes.Events.UPDATE, step);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.events.off(Phaser.Scenes.Events.UPDATE, step);
     });
   }
 }

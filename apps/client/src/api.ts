@@ -1,4 +1,5 @@
 import {
+  API_REQUEST_TIMEOUT_MS,
   ApiErrorCode,
   ApiRoute,
   HEALTH_ROUTE,
@@ -48,25 +49,38 @@ import {
  */
 export type ApiResult<T> =
   | { ok: true; value: T }
-  /** status 0: no answer (network down, or not JSON from the API). */
+  /** status 0: no answer (the network is down, or the request's timeout ran out); `unreachable` with a status: not the API's JSON. */
   | { ok: false; status: number; error: ApiErrorCode | 'unreachable'; message: string };
 
 export const UNREACHABLE = "Can't reach the server. Try again in a moment.";
 
 type Fetch = (input: string, init: RequestInit) => Promise<Response>;
 
-async function request<T>(
+/**
+ * Whether a failure is the server's own word (a refusal with its code: nothing was done) or no word at all
+ * (`unreachable`: a network error, the timeout, an answer that is not the API's). After the second the client does
+ * not know whether the server applied the request: a screen that sent a mutating one reads the state again instead
+ * of taking it as not done (#530).
+ */
+export function unanswered<T>(res: ApiResult<T>): boolean {
+  return !res.ok && res.error === 'unreachable';
+}
+
+/** One request and its answer, read to the end; `signal` is the timeout's (an aborted fetch rejects: no answer). */
+async function answerOf<T>(
   fetchFn: Fetch,
   route: string,
   method: 'GET' | 'POST',
   body: unknown,
   guard: ((value: unknown) => value is T) | null,
+  signal: AbortSignal,
 ): Promise<ApiResult<T>> {
   let res: Response;
   try {
     res = await fetchFn(route, {
       method,
       credentials: 'include',
+      signal,
       headers: { [PROTOCOL_HEADER]: String(PROTOCOL_VERSION), ...(method === 'POST' ? { 'content-type': 'application/json' } : {}) },
       ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
     });
@@ -84,6 +98,34 @@ async function request<T>(
   if (!res.ok && isApiErrorBody(json))
     return { ok: false, status: res.status, error: json.error, message: json.message };
   return { ok: false, status: res.status, error: 'unreachable', message: UNREACHABLE };
+}
+
+/**
+ * One request, answered once: by the server, or, when nothing has come after `timeoutMs` (`requestTimeoutMs` in
+ * api.json; the answer's body counts), as a network error is (status 0, `unreachable`), so no screen waits for ever
+ * on a connection that stalled (#530). The request is aborted then, and whatever the server still says to it is
+ * never handed to anyone: the caller has had its one answer. The server may have applied the request all the same
+ * (`unanswered`).
+ */
+function request<T>(
+  fetchFn: Fetch,
+  route: string,
+  method: 'GET' | 'POST',
+  body: unknown,
+  guard: ((value: unknown) => value is T) | null,
+  timeoutMs: number,
+): Promise<ApiResult<T>> {
+  const abort = new AbortController();
+  return new Promise<ApiResult<T>>((resolve) => {
+    const timer = setTimeout(() => {
+      resolve({ ok: false, status: 0, error: 'unreachable', message: UNREACHABLE });
+      abort.abort();
+    }, timeoutMs);
+    void answerOf(fetchFn, route, method, body, guard, abort.signal).then((res) => {
+      clearTimeout(timer);
+      resolve(res);
+    });
+  });
 }
 
 export interface Api {
@@ -143,7 +185,8 @@ export interface Api {
   pickupTake(body: PickupTakeRequest): Promise<ApiResult<PickupTakeResponse>>;
 }
 
-export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)): Api {
+/** `timeoutMs`: how long each request waits for its answer (tests shorten it; the game's is api.json's). */
+export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init), timeoutMs: number = API_REQUEST_TIMEOUT_MS): Api {
   /**
    * Every request but the account's own (log in, register, log out) and /health: a `not-signed-in` answer to it
    * ends the session on the client (`watched`).
@@ -153,17 +196,17 @@ export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)):
     method: 'GET' | 'POST',
     body: unknown,
     guard: ((value: unknown) => value is T) | null,
-  ): Promise<ApiResult<T>> => watched(() => request(fetchFn, route, method, body, guard));
+  ): Promise<ApiResult<T>> => watched(() => request(fetchFn, route, method, body, guard, timeoutMs));
   return {
     me: () => ask(ApiRoute.Me, 'GET', undefined, isMeResponse),
-    register: (body) => request(fetchFn, ApiRoute.Register, 'POST', body, isMeResponse),
-    login: (body) => request(fetchFn, ApiRoute.Login, 'POST', body, isMeResponse),
+    register: (body) => request(fetchFn, ApiRoute.Register, 'POST', body, isMeResponse, timeoutMs),
+    login: (body) => request(fetchFn, ApiRoute.Login, 'POST', body, isMeResponse, timeoutMs),
     logout: () => {
       // The log-out counts from the moment it is sent, not from its answer: nobody is signed in any more, so a
       // request still on its way that is answered `not-signed-in` first is no news (`watched`), and the form opens
       // with no line. Whatever the server answers, the screen that asked goes to the form.
       accountStore.current = null;
-      return request<undefined>(fetchFn, ApiRoute.Logout, 'POST', {}, null);
+      return request<undefined>(fetchFn, ApiRoute.Logout, 'POST', {}, null, timeoutMs);
     },
     createKindled: async (body) => {
       const res = await ask(ApiRoute.Kindled, 'POST', body, isKindledResponse);
@@ -171,7 +214,7 @@ export function createApi(fetchFn: Fetch = (input, init) => fetch(input, init)):
     },
     inventory: () => ask(ApiRoute.Inventory, 'GET', undefined, isInventoryResponse),
     move: (body) => ask(ApiRoute.InventoryMove, 'POST', body, isInventoryResponse),
-    health: () => request(fetchFn, HEALTH_ROUTE, 'GET', undefined, isHealthResponse),
+    health: () => request(fetchFn, HEALTH_ROUTE, 'GET', undefined, isHealthResponse, timeoutMs),
     holding: () => ask(ApiRoute.Holding, 'GET', undefined, isHoldingResponse),
     holdingWork: (body) => ask(ApiRoute.HoldingWork, 'POST', body, isHoldingResponse),
     holdingStop: () => ask(ApiRoute.HoldingStop, 'POST', {}, isHoldingResponse),

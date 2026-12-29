@@ -10,6 +10,7 @@ import {
   lettersOf,
   NAME_BODY,
   NAME_CONFIRM,
+  NameGate,
   NAME_TITLE,
   TABLET_TIP,
   tabletLetters,
@@ -51,8 +52,11 @@ export interface NameScreenHost {
   sheet(): LetterSheet | null;
   /** SLEEP: lie down by the Writ (M2 Task 7); the button is here too, so sleep is reachable before the island is named. */
   sleep(): void;
-  /** The player confirmed a Name: send it; the server's answer decides. */
-  submit(name: string): void;
+  /**
+   * The player confirmed a Name: send it; the server's answer decides. Answers whether it was sent: false when the
+   * scene dropped it (another of its requests is out), and then no answer will come and the screen does not wait.
+   */
+  submit(name: string): boolean;
 }
 
 /**
@@ -90,9 +94,9 @@ export class NameScreen {
   private letters = '';
   private previous = '';
   private cutAt = -1;
-  private accepted: string | null = null;
+  /** Whether a Name is with the server, and the accepted one (`NameGate`, game/writView.ts). */
+  private readonly gate = new NameGate();
   private acceptedAt = 0;
-  private busy = false;
   private tipVisible = false;
   /** Once the accepted Name's flare is over: the scene closes the screen. */
   done = false;
@@ -117,7 +121,8 @@ export class NameScreen {
       this.form.submit();
     });
     this.sleep = button(scene, 0, 0, SLEEP_TEXT.SLEEP, false, () => {
-      host.sleep();
+      // The click follows the pad's rule (holding.md §13): dropped while a Name is with the server or flaring.
+      this.pressSleep();
     });
     this.sleepHint = body(scene, 0, 0, SLEEP_TEXT.HINT, Palette.uiInkMuted, INNER);
     this.sleepGlyph = new HintRow(scene, { tint: Palette.uiInk });
@@ -146,25 +151,27 @@ export class NameScreen {
     this.focus();
   }
 
+  private get accepted(): string | null {
+    return this.gate.accepted;
+  }
+
   /** Put the caret in the input. */
   focus(): void {
     this.form.input('island-name').focus({ preventScroll: true });
   }
 
-  /** The screen is waiting for the server: no second send. */
-  setBusy(busy: boolean): void {
-    this.busy = busy;
-  }
-
-  /** A refusal's line, from the server (or the validator before sending). */
+  /**
+   * A refusal's line, from the server (or the validator before sending). Not once a Name is accepted: an answer
+   * that comes after the flare started (the naming's timeout, after a heartbeat showed the island named) writes
+   * nothing over it.
+   */
   setError(message: string): void {
-    this.error.setText(message);
-    this.busy = false;
+    if (this.gate.refuse()) this.error.setText(message);
   }
 
-  /** The server accepted the Name: flare each letter ember, settle lit, then `done`. */
+  /** The server accepted the Name: flare each letter ember, settle lit, then `done`. Once: a second word of it changes nothing. */
   accept(letters: string): void {
-    this.accepted = letters;
+    if (!this.gate.accept(letters)) return;
     this.acceptedAt = this.host.scene.time.now;
     this.error.setText('');
     this.form.input('island-name').blur();
@@ -175,23 +182,26 @@ export class NameScreen {
     this.form.submit();
   }
 
-  /** The pad's SLEEP (Triangle, #351): as the button's click. Not while a Name is with the server or flaring. */
+  /**
+   * SLEEP: the button's click and the pad's Triangle (#351). Not while a Name is with the server or flaring; the
+   * first ends with the answer, at the latest when the request's timeout answers for it (`requestTimeoutMs`, #530).
+   */
   pressSleep(): void {
-    if (this.busy || this.accepted !== null) return;
+    if (!this.gate.open) return;
     this.host.sleep();
   }
 
   private send(): void {
-    if (this.busy || this.accepted !== null) return;
+    if (!this.gate.open) return;
     const checked = validateIslandName(this.form.input('island-name').value);
     if (!checked.ok) {
       this.setError(checked.message);
       this.focus();
       return;
     }
-    this.busy = true;
     this.error.setText('');
-    this.host.submit(checked.name);
+    // Waits only for a Name the scene sent: one it dropped gets no answer, and CONFIRM and SLEEP stay live.
+    this.gate.confirm(() => this.host.submit(checked.name));
   }
 
   /** The panel over the view's centre; the field is rebuilt when it moves (its box is fixed at creation). */

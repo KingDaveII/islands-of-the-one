@@ -11,6 +11,7 @@ export * from './fonts.js';
 export * from './creation.js';
 export * from './accounts.js';
 export * from './api.js';
+export * from './api-data.js';
 export * from './weapons.js';
 // items.js and words.js also export SHIPPED_ITEM_REFS, itemIdIn and SHIPPED_WORD_IDS (#338): the default arguments of
 // the other files' validators. They stay reachable here (#361): they are read-only ids and a guard, equal to ITEMS and
