@@ -394,27 +394,36 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   dithered while a body is behind; the touch layer's buttons (gear, discs, slots, stick) are
   dithered always and so are outside it. If the gear is ever drawn solid (a future skin), it
   joins the panels that dither, with the same trigger and hold as the purse.
-- **The touch layer's squares must show the world too** (ART, #596, 2026-12-28; seen on
-  `docs/screenshots/591/after-02-touch-guide.png`, where the two empty item slots cover a spawning Husk). The rule
-  above covers them: every touch button (gear, item slots, discs, stick base) has a face that shows the world through
-  every other pixel, at all times, so none joins `panelsBehind` (the run HUD's corners or the holding's panels).
-  **Before #598 the squares did not:** `drawControl` in `touchControls.ts` drew an unpressed square's drop shadow as two
-  solid `dream-night` fills under the whole button, so the face dither lay on `dream-night`, not on the world (on the
-  shot the faces were `hollow-deep` and `dream-night` in equal halves over pale floor and over the margin alike). The
-  item slots and the gear, on every device, were opaque until pressed. The bullet above read the code wrongly on this.
-  **The fix:** an unpressed square draws only the shadow's pixels that stick out below the button, all in
-  `Palette.uiOutline`: the row `fill(x + 1, y + h, w - 2, 1)` and the two pixels `(x, y + h - 1)` and
-  `(x + w - 1, y + h - 1)`. Outline, bevel, face dither, glyph, count, cooldown sweep, rectangle and hit test stay;
-  the pressed square and the discs are right as built. A dithered button over a body is enough, as for the HUD's
-  panels: no behind-test, no hold, nothing moves. **Built** (#598, `squareShadow`) and seen (ART, #599;
-  `docs/screenshots/598/`). **Kept, with its cost.** Over pale floor an item slot is now a light 1 UI px checker, plainly
-  louder than the old dark block; it is the face the LIGHT and HAUL discs wear on the same shot, and the floor and
-  whatever stands on it show. No shot has a Husk squarely behind a slot; an offline composite (a Husk frame laid under
-  the open pixels of `after-01-touch-run.png`, not a game shot) keeps its dome and seam readable, where the old face
-  showed nothing. The rest is accepted as it is: the item count's `dream-night` box now shows (as in the HUD's own
-  slot, and it holds the digit off the checker), the face is flat over the Hollow margin (nothing is there to show) and
-  the pointer gear is almost all glyph. Not judged: a real phone. If play finds the slots too busy, the one change is
-  to give the item slots the HUD panels' rule (solid at rest, dithered while a body is behind), not a new pattern.
+- **An item square that holds nothing is not drawn on touch** (GAME DESIGN's rule, `game-design.md`, Controls, "An empty
+  item slot on touch", #602; built, #604; confirmed by ART, #606). In a run, a slot never filled and a used-up stack
+  alike have no square: no face, outline, bevel, shadow, icon or count, and it counts as no drawn element (the hover
+  tips below, the room banner's behind-test).
+  - **It comes and goes in one frame**, with no fade, shrink or flash (no alpha in the client, section 2, "The client has
+    two alphas"): gone the frame the slot holds nothing, under a finger too, and back the frame it holds something.
+  - **Each slot keeps its own place.** With slot 1 alone held, its square stands under the room counter with slot 2's
+    place bare between it and the gear. That is right as built: it does not slide to the gear.
+  - **A finger on the square as its last item goes** stays that control's until it lifts and presses nothing; a slot
+    refilled under it comes back drawn pressed, the look of any held control (`controls.md` §6).
+  - This is the touch square alone: the health panel's two slots (top left) are drawn on every device, sunken when
+    empty.
+  - Seen on `docs/screenshots/604/`: `after-01-both-empty` (the Husk's spawn mark and the margin are bare, the gear
+    where it was), `after-02-one-held` (the lone square, the gap) and `after-03-last-used` (no square after the last
+    Ration is used). A chest's find, a refill under a finger and both slots held are in no picture.
+- **The touch layer's squares show the world too** (ART, #596; built, #598; seen, #599, `docs/screenshots/598/`). The
+  gear, every item square that is drawn (one that holds something), the discs and the stick base have a face that shows
+  the world through every other pixel, at all times, so none joins `panelsBehind` (the run HUD's corners or the holding's
+  panels). The rule for the squares: an unpressed one draws only the drop shadow's pixels that stick out below the
+  button, all in `Palette.uiOutline` (the row `fill(x + 1, y + h, w - 2, 1)` and the two pixels `(x, y + h - 1)` and
+  `(x + w - 1, y + h - 1)`; `squareShadow`), because a shadow under the whole button closes the dither. A dithered button
+  over a body is enough, as for the HUD's panels: no behind-test, no hold, nothing moves.
+  - **The cost, accepted:** over pale floor an item square is a light 1 UI px checker, the face the LIGHT and HAUL discs
+    wear, and the floor and whatever stands on it show. No shot has a Husk squarely behind a square; an offline composite
+    (a Husk frame laid under the open pixels of `docs/screenshots/598/after-01-touch-run.png`, not a game shot) keeps its
+    dome and seam readable. The item count's `dream-night` box shows (as in the HUD's own slot, and it holds the digit off
+    the checker), the face is flat over the Hollow margin (nothing is there to show) and the pointer gear is almost all
+    glyph. Not judged: a real phone.
+  - **The fallback,** for a square that holds something: if play finds the item squares too busy, give them the HUD
+    panels' rule (solid at rest, dithered while a body is behind), not a new pattern.
 - **HUD controls during the sleep's sit and a plot's seal scene** (ART's answer to #524, 2026-12-21; looked at on
   `docs/screenshots/522/01-seal-playing-after-the-presses.png`; the sit, `03-`, was not opened). For the sit (about 1.6 s)
   and the seal (about 1 s) the gear, the pack button and the activity chip **stay as drawn**: no dim, no tint, no new
