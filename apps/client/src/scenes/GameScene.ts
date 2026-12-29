@@ -545,6 +545,7 @@ export class GameScene extends Phaser.Scene {
     }
     if (id === 'heavy') return { charge: p.action === 'charge' ? chargeStage(p.charge, P.weapon.heavy) : 0 };
     if (id === 'item1' || id === 'item2') {
+      // The layer shows the slot's square only while the count is at least one (#604); the sim keeps a used-up slot's id.
       const item = p.items[id === 'item1' ? 0 : 1];
       return { item: item ? { id: item.id, count: item.count } : null };
     }

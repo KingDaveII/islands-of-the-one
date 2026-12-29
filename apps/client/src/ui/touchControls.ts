@@ -35,7 +35,8 @@ import { ditherRect, icon, panel } from '../render/ui.js';
  * shadow, the content 1 px down and right, the bevel bottom and right; never
  * a colour flash. A cooldown is a solid dream-night sweep over the time left,
  * clockwise from 12 o'clock, whole seconds on top, the frame lit briefly when
- * it is back; a locked slot shows the hollow-dusk lock. The stick: a 2 px
+ * it is back; a locked slot shows the hollow-dusk lock. An item slot's square
+ * is there only while the slot holds something (#604). The stick: a 2 px
  * ring (dream-night outside, hollow-below inside) the size of its travel with
  * the dither inside, and a solid panel knob with the bevel, there only while
  * held. No alpha anywhere.
@@ -49,7 +50,7 @@ export interface TouchButtonState {
   cooldown?: number;
   seconds?: number;
   locked?: boolean;
-  /** The item slots: the item's id (its item-icons cell) and how many are left. */
+  /** The item slots: the item's id (its item-icons cell) and how many are left. A slot shows only while that is at least one (#604). */
   item?: { id: string; count: number } | null;
   /** HEAVY while charging: the charge stages reached (0-3, the HUD meter's), lit as arcs on the button's outer ring. */
   charge?: number;
@@ -240,7 +241,20 @@ export class TouchControls {
   }
 
   private showing(id: TouchControlId): boolean {
-    return (this.visible || id === 'gear') && (this.opts.showing?.(id) ?? true);
+    if (!this.visible && id !== 'gear') return false;
+    if ((id === 'item1' || id === 'item2') && !this.holds(id)) return false;
+    return this.opts.showing?.(id) ?? true;
+  }
+
+  /**
+   * Whether an item slot holds at least one item now (the scene's state). Its square shows only then (GAME DESIGN,
+   * Controls → "An empty item slot on touch", #602; #604): a slot never filled and a used-up stack alike are not
+   * drawn, take no touch and are in no drawn rectangle, as a control that does not show. The layout keeps the
+   * slot's place, so nothing else moves, and a finger that was on the square when its last item went stays that
+   * control's until it lifts (it fires nothing more).
+   */
+  private holds(id: 'item1' | 'item2'): boolean {
+    return (this.opts.state?.(id).item?.count ?? 0) > 0;
   }
 
   private computeLayout(): TouchLayout {
@@ -455,15 +469,14 @@ export class TouchControls {
       return;
     }
     if (c.id === 'item1' || c.id === 'item2') {
+      // Drawn only while the slot holds something (`holds`), so there is always a count.
       const item = state.item;
       if (!item) return;
       // ART's icon; an item the sheet has no cell for shows only its count.
       this.glyph(c.id, ITEM_ICON_TEXTURE, item.id)?.setPosition(cx - G / 2, cy - G / 2);
-      if (item.count > 0) {
-        const t = this.text(c.id, String(item.count));
-        place(t, c.rect.x + off + c.size - 4, c.rect.y + off + c.size - 11, 1);
-        g.fillStyle(Palette.uiOutline, 1).fillRect(t.x - 1, t.y - 1, Math.round(t.width) + 2, 9);
-      }
+      const t = this.text(c.id, String(item.count));
+      place(t, c.rect.x + off + c.size - 4, c.rect.y + off + c.size - 11, 1);
+      g.fillStyle(Palette.uiOutline, 1).fillRect(t.x - 1, t.y - 1, Math.round(t.width) + 2, 9);
       return;
     }
     const cell = glyphFor(c.id);
