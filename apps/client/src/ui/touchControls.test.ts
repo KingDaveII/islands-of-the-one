@@ -90,7 +90,8 @@ function fakeText(value: string): FakeText & Record<string, unknown> {
 /** What the two item slots hold, as the run's scene tells the layer: `null` for a slot is "the scene says nothing". */
 type Slots = Partial<Record<'item1' | 'item2', { id: string; count: number } | null>>;
 /** Both slots held: three Rations and one. */
-const HELD: Slots = { item1: { id: 'ration', count: 3 }, item2: { id: 'ration', count: 1 } };
+const THREE = { id: 'ration', count: 3 };
+const HELD: Slots = { item1: THREE, item2: { id: 'ration', count: 1 } };
 /** A slot the sim never filled (packages/sim: `{ id: '', count: 0 }`). */
 const NEVER = { id: '', count: 0 };
 
@@ -291,7 +292,7 @@ describe("an item slot's square on touch shows only while the slot holds somethi
 
   it('each slot keeps its place: the layout is the same whatever the slots hold', async () => {
     const empty = await layer({ item1: NEVER, item2: NEVER });
-    const one = await layer({ item1: HELD.item1, item2: NEVER });
+    const one = await layer({ item1: THREE, item2: NEVER });
     const both = await layer(HELD);
     expect(one.controls).toEqual(empty.controls);
     expect(both.controls).toEqual(empty.controls);
@@ -300,7 +301,7 @@ describe("an item slot's square on touch shows only while the slot holds somethi
   });
 
   it('one slot held: its square alone, the other slot and the gear where they were', async () => {
-    const l = await layer({ item1: HELD.item1, item2: NEVER });
+    const l = await layer({ item1: THREE, item2: NEVER });
     expect(paintedOn(l, control(l, 'item1'))).toBeGreaterThan(0);
     expect(l.touch.drawnRect('item1')).toEqual(shadowed(control(l, 'item1')));
     expect(l.texts.filter((t) => t.visible).map((t) => t.text)).toEqual(['3']);
@@ -330,7 +331,7 @@ describe("an item slot's square on touch shows only while the slot holds somethi
   });
 
   it('a held slot takes the touch and presses its item; an empty one takes none, and the touch is a tap like any on bare screen', async () => {
-    const l = await layer({ item1: HELD.item1, item2: NEVER });
+    const l = await layer({ item1: THREE, item2: NEVER });
     const held = control(l, 'item1');
     const empty = control(l, 'item2');
     l.finger('pointerdown', 1, held.cx, held.cy);
