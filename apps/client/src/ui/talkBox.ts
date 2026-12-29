@@ -4,6 +4,7 @@ import { directionGlyphs } from '../game/holdingView.js';
 import { KESH_NAME, type TalkStep } from '../game/keshTalk.js';
 import type { Rect as ViewRect } from '../game/view.js';
 import { Palette } from '../palette.js';
+import { STILL_WAITING } from '../api.js';
 import { DEPTH } from '../render/depth.js';
 import { HintRow, type HintItem } from '../render/hint.js';
 import { body, label, place, type Text } from '../render/text.js';
@@ -51,6 +52,8 @@ export class TalkBox {
   private readonly hintRow: HintRow;
   private step: TalkStep = { kind: 'closed' };
   private noteText = '';
+  /** The waiting line holds the note's place (`setWaiting`). */
+  private waiting = false;
   private placed = '';
 
   constructor(
@@ -88,9 +91,20 @@ export class TalkBox {
     this.layout();
   }
 
+  /**
+   * The waiting line in the note's place (readability.md §4, "The waiting line", #544): in `uiInkMuted`, there from
+   * the call with `true` to the call with `false`. Called every frame while a toss is with the server.
+   */
+  setWaiting(on: boolean): void {
+    if (on === this.waiting) return;
+    this.waiting = on;
+    this.layout();
+  }
+
   /** A line under the current one: the server's refusal of the toss ("Pack full."). */
   setNote(text: string): void {
     this.noteText = text;
+    this.waiting = false;
     this.placed = '';
     this.layout();
   }
@@ -101,7 +115,8 @@ export class TalkBox {
     const step = this.step;
     const w = Math.min(MAX_W, frame.w - 2 * SIDE_CLEAR);
     const inner = w - 2 * PAD;
-    const key = JSON.stringify([frame, step, this.noteText, this.host.showFocus(), this.host.hint()]);
+    const noteText = this.waiting ? STILL_WAITING : this.noteText;
+    const key = JSON.stringify([frame, step, noteText, this.waiting, this.host.showFocus(), this.host.hint()]);
     if (key === this.placed) return;
     this.placed = key;
     const g = this.g;
@@ -143,8 +158,8 @@ export class TalkBox {
       const ly = h;
       draws.push(() => place(this.line.setVisible(true), x + PAD, this.top + ly));
       h += Math.round(this.line.height) + 3;
-      if (this.noteText !== '') {
-        this.note.setMaxWidth(inner).setText(this.noteText);
+      if (noteText !== '') {
+        this.note.setMaxWidth(inner).setText(noteText).setTint(this.waiting ? Palette.uiInkMuted : Palette.uiError);
         const ny = h;
         draws.push(() => place(this.note.setVisible(true), x + PAD, this.top + ny));
         h += Math.round(this.note.height) + 3;
@@ -192,7 +207,7 @@ export class TalkBox {
       who: s.kind === 'line' ? s.line.who : null,
       speaker: this.speaker.visible ? this.speaker.text : null,
       text: s.kind === 'line' ? s.line.text : '',
-      note: this.noteText,
+      note: this.waiting ? STILL_WAITING : this.noteText,
       focus: s.kind === 'menu' ? s.focus : null,
       topics: s.kind === 'menu' ? this.topics.map((t) => t.title) : [],
       index: s.kind === 'line' ? s.index : null,

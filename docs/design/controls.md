@@ -31,7 +31,7 @@ The `keyboard` block, one key per action. Move and aim are not actions and stay 
 
 | Action                 | Key                                     |
 | ---------------------- | --------------------------------------- |
-| Move                   | WASD / arrows (8 directions)            |
+| Move                   | WASD / arrows (8 directions); in build mode with a ghost up, one tile a press (below) |
 | Aim                    | mouse, 360°                             |
 | Light                  | LMB                                     |
 | Hook-thrust (heavy)    | hold RMB                                |
@@ -47,6 +47,14 @@ The `keyboard` block, one key per action. Move and aim are not actions and stay 
 | Menu                   | Esc (back, on the controls screen; in a run, press again to leave, §6), or a click on the gear (§6) |
 | Tuning / debug         | F2 / F3 (`tuning`, `debug`)             |
 | Controls screen        | C on the start screen (`controls`)      |
+
+**Build mode's ghost** (GAME DESIGN's ruling on #565; built in #566; [`holding.md`](holding.md) §12, "Aiming the
+ghost with keys"). While a ghost is up, W A S D and the arrows move it one tile a press inside the plot, as the
+pad's D-pad does; a held key does not repeat. They are move's fixed keys, not an action: nothing in `controls.json`,
+nothing to rebind, no row on the controls screen. Enter places, R turns (`rotate`), Esc drops. After a key's step
+the ghost stays on its tile wherever the pointer rests, until the mouse moves or a button is pressed; then it
+follows the pointer again. With a ghost up Up and Down do not move the side list's focus (Tab still does); with no
+ghost up they do, and W A S D do nothing.
 
 The Haul's 1 is the only alternate (the middle button first: hints show its glyph); the old J/K
 attacks and Shift dodge are gone. The menu keys (`menu`, `controls`, `tuning`, `debug`) are in the
@@ -74,7 +82,7 @@ alternates) per action. No button is bound twice within a preset.
 | rotate           | build mode's R1 / L1 \*\* | build mode's R1 / L1 \*\*        | build mode's R1 / L1 \*\* |
 | chart peek       | Circle                 | R3                              | Circle               |
 | journal          | Down                   | Down                            | Down                 |
-| inventory        | Touchpad               | Touchpad                        | Touchpad             |
+| inventory        | Touchpad, Select \*\*\* | Touchpad, Select \*\*\*          | Touchpad, Select \*\*\* |
 | item 1 / 2       | Left / Right           | Left / Right                    | Left / Right         |
 | aim              | right stick            | right stick                     | follows movement     |
 
@@ -84,7 +92,24 @@ and interaction. In Faces, Cross is the dodge in Combat and interact in Calm; L3
 build mode has its own buttons like a menu, the same on every preset (GAME DESIGN 2026-10-19): R1 turns the
 ghost clockwise and L1 back (`MENU_BUTTONS.tabNext`/`tabPrev`), Cross places, Circle leaves, nothing attacks
 or dodges; so no preset binds `rotate` (Triangle in Calm clashed with Faces' heavy). On touch, the TURN button
-beside the ghost.
+beside the ghost, which is touch's alone (GAME DESIGN 2026-12-25; built in #554): with the mouse, the keys or the pad
+no TURN is drawn, and the side list's count row shows the turn hint instead (the R key, or L1 and R1, then "turn";
+[`holding.md`](holding.md) §12).
+\*\*\* **The inventory's two buttons** (GAME DESIGN, Controls → "The inventory's button on a pad", ruled
+2026-12-27, #573; built in #575). Every preset binds `inventory` to `["Touchpad", "Select"]`: the Touchpad (button
+17, which only a DualSense has) and `Select`, standard-mapping button 8, the small button left of centre (View on
+an Xbox pad, Create on a DualSense). Both open and close the inventory on every pad, in every place the binding is
+read (the holding, the start screen, the inventory screen's close; §5, §6); no binding depends on the pad's family,
+and neither button is a menu button or any other action in any preset (`gamepad.test.ts`, `controls.test.ts`).
+**A hint draws one of the two, its family's** (`familyLabels` in `game/gamepad.ts`, the one copy of the rule, which
+`hintFrom` and `hintItems` go through, so every row and every width measured for one follows): where a pad hint's
+labels hold both, a DualSense draws only the Touchpad (`ps_touchpad`; Create works and is not drawn, and the sheet
+has no cell for it) and an Xbox pad only View (`xb_view`, ART's #574). That is the controls screen's PAD cell, the
+inventory screen's footer and the start screen's second hint line, which draws the binding beside Square. An Xbox
+pad never shows the word TOUCHPAD. A binding that holds only one of the two is drawn as bound. Not verified on
+hardware: that a DualSense's Create reports as button 8 in the browsers we serve (the standard mapping says so;
+the checks use a fake pad), and nothing depends on it, since the Touchpad is that pad's drawn button.
+
 Playtest 2 moved Triggers and Left-stick to light R1, heavy R2 (hold), Haul L2, dodge L1: the
 attacks on the right hand, the hook and the roll on the left. Faces is unchanged.
 
@@ -98,8 +123,33 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   gamepad is connected, the keyboard keys and mouse buttons (`mouse_left`, `mouse_middle`,
   `mouse_right`) otherwise. Presets use the DualSense
   cells (`ps_*`); a pad whose id contains "Xbox" or "xinput" switches to the Xbox family (`xb_*`;
-  the D-pad and stick cells serve both). A binding the sheet has no cell for (Select, F3) falls back
-  to its text label. The mapping is `apps/client/src/render/glyphCells.ts`.
+  the D-pad and stick cells serve both). A binding the sheet has no cell for in the family at hand (the
+  Touchpad bound alone on an Xbox pad, Select bound alone on a DualSense, a key such as F4) falls back
+  to its text label; of the Touchpad and Select bound together each family draws its own cell (\*\*\* above).
+  The mapping is `apps/client/src/render/glyphCells.ts`.
+- **The controls screen's table** (ART's layout, [`readability.md`](readability.md) §6; `render/controlsScreen.ts`,
+  drawn by `ControlsScene`): fourteen rows in two groups of seven, each with the action's keys (the `keyboard`
+  block), the active preset's buttons in the connected pad's family, and the Touch column (§6). Every key and pad
+  cell is the binding from `controls.json`, with one exception, **TURN PIECE** (the `rotate` action, noted "build
+  mode"; GAME DESIGN's ruling on #557, built in #559): its key is the `rotate` binding like any other (R, and
+  whatever it is rebound to), but its pad cell is build mode's fixed buttons, `MENU_BUTTONS.tabPrev` then `tabNext`
+  (L1 then R1; LB then RB on an Xbox pad), the same on every preset and not a binding (`controlsPadHint`; `rotate`
+  stays empty in the presets, \*\* above), and its touch entry is the word TURN, build mode's button beside the
+  ghost. The row stands under INTERACT. The dev tuning panel has no row any more (it made way for this one): F2
+  still opens it and `tuning` stays in the `keyboard` block. **The columns** (ART on #567, built in #572):
+  the groups stand at x 8 and 246, and from a group's x the keys are at offset 78, the pad cell at 136 and the
+  Touch column at 194, so every column holds its widest entry (a name or note 72 px, a two-glyph cell 52, `SLOT 2`
+  32) and ends at least 6 px before the next: HAUL's two keys end at x 138 and its pad cell starts at 144; the
+  divider spans x 8 to 472. (Before #572: groups at 20 and 250, offsets 88, 124 and 182, and HAUL's second key lay
+  under its first pad glyph.) **A key or pad binding the sheet has no cell for** is written at 1× (Silkscreen 8, UI
+  ink), left-aligned in its column on the Touch words' line (row y + 8), never at the glyphs' 2× (`HintRow`'s
+  `labelY`; `controlsCellWidth` measures it so): TOUCHPAD in INVENTORY's pad cell would span x 382 to 429 with PACK
+  starting at 440. That was an Xbox pad's cell until #575; no binding is such a word today (an Xbox pad's INVENTORY
+  cell is the View glyph, x 382 to 406), and the rule stands for a rebinding.
+  `docs/screenshots/575/` has the screen on both families.
+  `render/controlsScreen.test.ts` holds the rows, the columns, the 6 px on every preset in both families, and the
+  row's place and three cells; `tools/screenshots-572.mjs` reads them off the drawn screen with the keys, a pad of
+  each family and touch (`docs/screenshots/572/`; `docs/screenshots/559/` is the screen as #559 built it).
 - Chart peek and journal are bound in data but do nothing yet. Interact reaches the sim (Calm only)
   but nothing in M1 needs it: chests, loot and traces open on contact with no prompt in both
   contexts. The **interact prompt** (the interact glyph and a word over the target,
@@ -133,7 +183,7 @@ attacks on the right hand, the hook and the roll on the left. Faces is unchanged
   on the gamepad too, `juice.padReticleDistPx` (32) out along the aim, snapped onto the soft-locked
   Husk while there is one. While the Haul is ready a faint dotted **Haul guide** runs from the
   player along the aim to `haul.rangePx`, so the throw can be seen before it is made; it hides
-  during the cooldown. Both are pad-only: the mouse reticle sits on the pointer as before.
+  during the cooldown. Both show on the pad and on touch (§6); the mouse reticle sits on the pointer and has no guide.
 
 ## 4. Presses and ticks
 
@@ -173,7 +223,7 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
 - **Menus**: the OS cursor shows in mouse mode and hides in pad mode. They stay navigable on the
   pad with a fixed convention (`MENU_BUTTONS` in `gamepad.ts`, not bindings): Cross or Start
   confirms (in a run Start, Options, only arms leaving; on the holding Options is the menu, as Esc, and Cross alone confirms while something is open and is Use while nothing is, §6), Circle goes back, Triangle opens the controls screen from the start screen, Square the inventory screen
-  (the `inventory` binding, I and the DualSense Touchpad, opens and closes it too; on the inventory screen
+  (the `inventory` binding, I and the pad's Touchpad or Select, button 8: View on an Xbox pad, §2 \*\*\*, opens and closes it too; on the inventory screen
   Cross moves a stack, Square one item, L1/R1 switch tabs, Triangle toggles a consumable's slot and R3 sorts, R on the
   keyboard (#245: GAME DESIGN named Triangle or R; Triangle was already the slot toggle, so R3, which is free on that
   screen); [`inventory.md`](inventory.md)); on creation's Appearance step Square is RANDOM, R on the keyboard
@@ -262,7 +312,10 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
       answer is. Two requests of one screen answered together (the heartbeat's
       holding and inventory) open the form once.
     - **Every other failure keeps the screen's own handling** (`unreachable`, `pack-full`, a station's refusal and
-      the rest): the panel's line, the toast, the inventory's header line.
+      the rest): the panel's line, the toast, the inventory's header line. `unreachable` includes a request the
+      server never answered: the client gives up on it after `requestTimeoutMs` (25 s) and, where the request
+      changed something, reads the state again ([accounts.md](accounts.md) → "A request that is never answered",
+      #530).
     - Tested through the client's API in `sessionEnded.test.ts` (one test per request, the late answer, LOG OUT
       answered after a request on its way, the exemptions, the other codes), `game/sessionEndScenes.test.ts`
       (which scenes are stopped, a run among them and one whose start was queued for the next frame, with a
@@ -289,7 +342,7 @@ alone, in landscape. The model is GAME DESIGN's touch column (Game design → Co
 | Heavy (hold to charge)        | second big button, left of LIGHT: press starts the charge, drag aims, release fires |
 | Dodge                         | button above LIGHT (fires on press; its direction is the stick's, never the aim) |
 | Ability (one slot in M1)      | an arc of up to three small buttons round LIGHT, aimed like LIGHT                |
-| Item 1 / 2                    | two slots, top right (fire on press)                                             |
+| Item 1 / 2                    | two slots, top right (fire on press); a slot's square is there only while it holds something |
 | Interact                      | tap the thing, or the USE button (whenever a prompt is up)                        |
 | Inventory                     | the pack button, bottom right                                                    |
 | Menu                          | the gear, top right (the `menu` binding, Esc)                                    |
@@ -314,7 +367,8 @@ off; on a HUD zone (an interactive object under it: the pack, the chip, the Writ
 anywhere else on the left half it anchors the stick (the base stays, the knob clamps at the travel); anywhere else
 on the right half it is a tap or nothing. A still, short touch (within `touch.tapMaxMs` and `touch.tapMaxCssPx`,
 timed by the browser's event times) is a tap wherever it started, so tap to walk works on the whole island
-(holding.md §6). One finger owns one control until it lifts; three touch pointers are on (`activePointers`). A
+(holding.md §6); the layer hands the scene the tap with its finger's pointer id, and on the holding a tap that went
+down inside a drawn HUD element is not the ground's ("A press on the HUD never reaches the ground", below; #538). One finger owns one control until it lifts; three touch pointers are on (`activePointers`). A
 paused scene lets every finger go.
 
 **The layer** (`ui/touchControls.ts`, on the UI camera; its layout pure in `game/touchLayout.ts`): shown only while
@@ -349,8 +403,33 @@ inside, and a raised knob, 40 % of the travel: hollow-below, lighter than the ba
 hollow-dusk, with the dream-night outline (ART on #134). While the arc's second slot is hidden (locked), HEAVY takes
 its place, off the room's bottom-right edge. No alpha anywhere.
 
-**The aim you can see:** in touch mode the pad's reticle shows along the aim (§3), and while a button is dragged a
+**An empty item slot has no square** (GAME DESIGN, Controls → "An empty item slot on touch", ruled on #602; #604).
+In a run the layer shows `item1` / `item2` only while the slot holds at least one item (the count in the state the
+scene gives it, `TouchButtonState.item`, from the sim's `player.items`). A slot never filled and a stack used up
+are alike: nothing of the square is drawn (face, bevel, outline, shadow, icon, count), it takes no touch, and it is
+in none of the layer's drawn rectangles (`drawnRects`, `drawnRect`), so the room banner's behind-test does not
+count it. It is one rule in one place, `showing` in `ui/touchControls.ts`, the same test USE goes through. The
+square is back the frame the slot holds something again (a chest's find). `touchLayout` does not know what a slot
+holds: it places both slots every time, so each keeps its own place and the other square, the gear and the cluster
+never move. The health panel's two slots (top left) are the run HUD's and are drawn on every device as before;
+keyboard and pad are unchanged, and nothing under `packages/sim` changed. Three cases of "no square, takes no
+touch", each spelled out in the same paragraph of the book (since #607, which wrote down what #604 built):
+
+- **A touch where a hidden square would be** is a touch on bare screen: the zones above decide (on the right half,
+  where the slots sit, a short still touch is a tap, which in a run is Interact on a prompted thing and otherwise
+  nothing; it never anchors the stick there and never presses the item).
+- **A finger already on the square when its last item is used** (the item fires on the press, so this is the usual
+  case): the square goes that frame, under the finger. The finger stays that control's until it lifts, as any finger
+  does, so it presses nothing more, does not become a tap or the stick, and its release does nothing.
+- **A slot that fills again under such a finger** (a find picked up while it is still down): the square comes back
+  drawn pressed, and that finger does not use the new item; the next press does.
+
+**The aim you can see:** in touch mode the pad's reticle and Haul guide show along the aim (§3), and while a button is dragged a
 short dotted aim line runs from the Kindled along it, `touch.aimLinePx` (56) world px, in the Haul guide's style.
+Where the Haul guide is drawn and reaches at least as far as the aim line's end, the aim line is not drawn: the two
+share a start, a colour and a dot step but end at different points, so drawn together some of the line's dots land
+1 px beside the guide's (ART on #593, `readability.md` §2; `aimLineShows`, `render/aimGuide.ts`, #594). So the aim
+line shows while the Haul cools down or is locked, and where a wall cuts the guide short of the line's end.
 The OS cursor stays hidden in a run.
 
 **Hints:** in touch mode the key and pad hint lines hide (the run HUD's, the menus' footers) and the world prompt
@@ -358,7 +437,7 @@ shows its verb alone. Where a hint was the only way to learn an action a touch l
 continue" on the results screen (GAME DESIGN's), "tap  <  >  to switch" on the controls screen, the inventory's
 "tap move · hold one · drag between panes · tap a tab". A screen whose only way back was a key gets a BACK button
 on touch (the inventory, the controls screen: `touchBackButton`, render/menus.ts). The controls screen has a third
-column, Touch, from the table above (the button's glyph, or a word). In a run the gear leaves for the start screen
+column, Touch, from the table above (the button's glyph, or a word; TURN for turning a piece in build mode, §2). In a run the gear leaves for the start screen
 (a run has no pause yet), but only on a second tap within `ui.leaveConfirmMs` (2000): the first shows "Tap again
 to leave the run." (the line for a finger; a click and Esc / Options have their own, below) on a plain panel on the gear's own row, its right edge against the gear (the ROOM readout
 hides for those 2 s and comes back on the same frame as the line leaves, never a control covered; centred on that row when it doesn't fit there; `notePlace`, ART on #136), and after the window the gear resets (GAME DESIGN, 2026-10-21; `TapAgain`,
@@ -424,7 +503,7 @@ nothing there and the scene keeps no flag; the pad's edge is read and spent that
 has no effect after it. The scene always finishes: the sit reaches the sleep screen and the log-out; the seal plays
 out, and after a first naming Kesh's `afterFirstPlot` talk opens when it ends (`afterSeal`). The first back press after
 the scene is an ordinary one: it leaves with nothing open, or closes Kesh's talk box. The inventory does not open
-there either (`holdingOpensInventory`, the same file: its key, the pad's Touchpad and the HUD's pack button; the
+there either (`holdingOpensInventory`, the same file: its key, the pad's Touchpad or View and the HUD's pack button; the
 store's Use was already stopped by `holdingUse`); that press is dropped too. **No HUD control of the holding acts
 there** (GAME DESIGN, ruled 2026-12-21, #523; built in #525; `holdingHudActs`, the same file): besides the gear and
 the pack button, a click or tap on **the activity chip**, which is stop everywhere else, is dropped and the action
@@ -447,21 +526,62 @@ cursor and the press cannot drift. Its two other cases: **while the away card is
 pack button and the chip (the card takes the click and the press does nothing else; before #527 a click on the chip
 under the card also stopped the action, now it only closes the card); **while the Name screen is up** the arrow over
 the pack button (the inventory does not open there), and the hand still over the gear (it closes the screen) and the
-chip (it stops the action). Before #522 back left for the start screen there (during the sit
+chip (it stops the action). **The HUD covers the world's hover tips** (ART, readability.md §3, #531, built in #533; amended by #536, built in #538):
+while the pointer is inside a drawn HUD element (the Writ block, the purse, the chip, the pack button, the toast
+strip, the gear, with touch its other controls and the stick while held) no hover tip of a thing in the world shows,
+today a plot's and its signpost's ([`holding.md`](holding.md) §11). It is asked every frame of
+`holdingWorldTipShows` (`game/holdingView.ts`) with the pointer in UI px against the rectangles as drawn that frame
+(`HoldingHud.panelRects()`, `TouchControls.drawnRects()`), never of Phaser's over flags, so a still mouse loses the
+tip when the chip comes up under it and gets it when the chip goes. The Writ block's own tooltip is the HUD's and
+still shows. **A finger's tip** (#536): a finger has no hover, so its tip comes only from a tap on the world (the
+still, short touch of "The zones" above, where it walks or uses). The scene keeps the tapped ground (a world point)
+until the next touch and asks the tip there, so it moves with the camera and hides while that ground is outside the
+view or inside a drawn element; a touch on an element (even one its press took away: a tap on the chip stops the
+action and the chip goes), the stick's, a drag and a tap that closed the away card or a panel or advanced the talk
+box leave none ([`holding.md`](holding.md) §11). The view is the world view, for the mouse too (ART, #547; built in
+#548): in the margin of the Hollow around it, in a window larger than the world view, neither the mouse nor a tapped
+spot shows a tip. **A press on the HUD never reaches the ground** (GAME DESIGN,
+ruled 2026-12-22, #537; built in #538; the holding, mouse and touch): on every `pointerdown`, before the touch layer
+or the scene acts, the press point in UI px is tested against the rectangles as drawn (`holdingPressOnHud` in
+`game/holdingView.ts`: `hudDrawnRects()`, in build mode the side list's rectangle and TURN, and the world view), by
+rectangle and where the press went down, never by Phaser's over flags. **The margin round the world view is the
+same** (GAME DESIGN, ruled 2026-12-25, #549; built in #554): in a window larger than the world view, a tap or a left
+click on the dark band outside it (a point outside the scene's `frame`) is a press on the HUD in all of what
+follows; controls drawn in the margin still work. A press inside one is that element's: a pressable one does
+its own job through its zone or the touch layer as before, any other (the purse, the toast strip, the list's header
+and padding) does nothing. It never walks the Kindled or uses a thing and leaves a tap walk under way alone
+(holding.md §6), and in build mode it never moves the ghost, confirms, counts toward "Tap again to build" or selects
+a piece (holding.md §12, with the ghost that keeps its last world tile while the pointer is on the HUD, #536). An
+element that is not drawn covers nothing. **In build mode a right click is cancel wherever it lands** (GAME DESIGN,
+ruled 2026-12-25, #549; built in #554): on the ground, the margin, the list, a row, MOVE, TAKE DOWN, the activity
+chip, the pack button or the gear it cancels once (the ghost or the selection first, then build mode) and never
+does that control's left-click job (`buildZoneTakes` in `game/buildView.ts`; the scene's one `pointerdown` cancels,
+the zones let the right button be). Outside build mode a right click does what it did. Unchanged: Enter and Cross
+confirm the ghost where it stands, a tap outside an open panel closes it when it lands on the HUD too, the talk box
+and the away card take a press anywhere, a thumb that drags from over the toast strip moves the stick (its tap, the
+still and short one, is what does nothing), and a run, where a click is an attack.
+
+**A row's card in build mode** (ART, [readability.md](readability.md) §3; #555): a finger resting on a row of the
+side list shows the row's card after `ui.cardHoldMs` (300, `controls.json`; a client number, in the `ui` block with
+the other menu timings), and it goes in the frame the finger lifts or slides off the row; a shorter tap shows none,
+and the press picks on the way down either way. The mouse's and the focused row's card: holding.md §12.
+Before #522 back left for the start screen there (during the sit
 the sleep was dropped with it: no sleep screen, no log-out), and the inventory opened over both and paused them. A
 session that ends under either still goes to the sign-in form (`watched` in `api.ts`, #506): that is not a press.
 
-**The inventory's binding on the holding: I and the Touchpad** (holding.md §6; #525). The `inventory` binding
-(`controls.json`: I on the keyboard, the Touchpad on all three presets) opens the inventory over the holding; before
-#525 only the key was read there, and the Touchpad only on the start screen. Both are one rule,
+**The inventory's binding on the holding: I and the pad's Touchpad or View** (holding.md §6; #525, #575). The
+`inventory` binding (`controls.json`: I on the keyboard; the Touchpad and Select, button 8, on all three presets,
+§2 \*\*\*: an Xbox pad has no Touchpad and View is its button) opens the inventory over the holding; before
+#525 only the key was read there, and the Touchpad only on the start screen. Key and pad are one rule,
 `holdingInventoryBinding` in `game/holdingView.ts` (tested): the inventory opens with nothing open, over a station
 panel or build mode (closed by it) and over the talk box; the press does nothing, and is dropped, under the sleep's
 sit, a seal scene, the Name screen and the away card (the card closes on that press, as on any), and over the Writ
 panel, the rack panel and the plot sentence panel, where the I key has always done nothing (the pack button does
 close those and open it). The pad's press is read with the rest of the holding's pad (`holdingPadPress` in
 `game/gamepad.ts`, one action per frame): back, the confirm and Use win over it on the same frame; held when the
-scene starts or resumes (the Touchpad that closed the inventory screen) it waits for its release, so it does not
-open it again. Square is the start screen's inventory button (`MENU_BUTTONS.inventory`), not the holding's. Rebound,
+scene starts or resumes (the Touchpad or View that closed the inventory screen) it waits for its release, so it does
+not open it again. What is said of the Touchpad here holds for Select, button 8, alike: no open surface reads it
+(`HOLDING_OPEN_READS`), no preset binds it to interact, and on the Name screen it does nothing. Square is the start screen's inventory button (`MENU_BUTTONS.inventory`), not the holding's. Rebound,
 the binding follows the rule for a rebound interact below: on a button an open surface reads it is the inventory's
 only while nothing is open (a Circle or Options bound to it then no longer leaves), and on the Name screen never; a
 button bound to both interact and the inventory is Use.
@@ -473,8 +593,12 @@ holding (the scene's `modalOpen`: a panel, the Name screen, the talk box, build 
 the confirm (it presses the panel's focused button, advances the talk box, places the ghost or picks in build mode);
 with nothing open it is Use. On the Name screen Cross presses CONFIRM (#316; `NameScreen.press`, the same submit as
 its click and Enter in the field, so an empty or refused Name shows its line and the screen stays); CONFIRM shows the
-focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; not
-while a Name is with the server or flaring), its glyph drawn 6 px right of the button while the pad is the device.
+focus frame while the pad is the device. Triangle presses SLEEP (#351; `NameScreen.pressSleep`, as its click; neither
+while a Name is with the server or flaring, #530), its glyph drawn 6 px right of the button while the pad is the device.
+A Name is with the server only if the scene sent it: a CONFIRM pressed while another of the scene's requests is out
+(the chip's STOP, which acts on the Name screen) is dropped like any press then, and the screen does not wait for an
+answer to it, so CONFIRM and SLEEP stay live; once a Name is accepted (the flare), no later answer writes an error
+line over it (`NameGate` in `game/writView.ts`; review of session 2026-12-22-0207).
 Circle or Options closes the screen and never sleeps. The pad reads nothing else there (`namePadPress` in
 `gamepad.ts`: back wins over CONFIRM, CONFIRM over SLEEP; menu buttons, not bindings): the Name is typed (a keyboard,
 or a phone's; there is no on-screen pad keyboard). One press has one effect: the Cross that opens a panel does not also press its focus
@@ -522,7 +646,7 @@ and has one copy, `HOLDING_OPEN_READS` in `game/gamepad.ts`:
   build mode reads L1 / R1 today (they turn the ghost), the sleep and the seal read only Circle and Options, and the
   Name screen reads no D-pad and no Square yet. A button of the set that the open surface has no use for does nothing
   there; it is still never Use.
-- Interact bound to any other button (L2, R2, L3, R3, the Touchpad, and Triangle or Square off the Name screen) stays
+- Interact bound to any other button (L2, R2, L3, R3, the Touchpad, Select, and Triangle or Square off the Name screen) stays
   Use whatever is open, as E does: Use on an open panel closes it, in the talk box it advances, in build mode, on
   the Name screen and under the sleep's sit or the seal it does nothing ("Use on each surface" above).
 - Cross, when it is not the interact button, confirms only while something is open and does nothing otherwise.

@@ -166,6 +166,7 @@ describe('the plots\' lines', () => {
     expect(PLOT_TEXT.COST_RENAME).toBe('Renaming: 1 sealed gin');
     expect(PLOT_TEXT.COST_RENAME_TIP).toBe('A name is paid for.');
     expect(PLOT_TEXT.NOT_SOWN).toBe('Not sown yet.');
+    expect(PLOT_TEXT.SEEDS_WAITING).toBe('Kesh has seeds for you.');
     expect(PLOT_TEXT.RESTING).toBe('Resting while your Writ is dark.');
     expect(durationWords(20_000)).toBe('20 s');
     expect(durationWords(900_000)).toBe('15 min');

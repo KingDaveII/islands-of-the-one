@@ -275,6 +275,115 @@ more at the end of that frame's step and stops whatever came up beside the form,
 open holding in exactly that frame, #517). Every other failure keeps the screen's own handling. The creation scene's and the gate's own `not-signed-in` branches: the creation scene's is gone (it went
 to the form without the line and kept the account in the store); the gate's stays, for the signed-out start.
 
+### A request that is never answered (#530)
+
+`request()` in `apps/client/src/api.ts` answers every request once. If the server has said nothing after
+`requestTimeoutMs` (25 s; `packages/shared/data/api.json`, validated by `validateApiData`; the wait covers the
+answer's body), the client gives up: it aborts the request and answers it as it answers a network error, `ok:
+false`, status 0, `unreachable`, "Can't reach the server. Try again in a moment.". So no screen waits for ever on a
+connection that stalled: the gate's "..." becomes its line with the retry, the account form and the creation
+screen take CONFIRM again, the sleep screen and LOG OUT reach the form, the holding's and the inventory's "a request
+is out" flags are cleared, and a run's start plays uncounted as for any server that is away.
+
+- **A late real answer reaches nobody.** The caller has had its one answer; the request is aborted, and whatever
+  the server still says to it is dropped inside `request()`, before `watched` and before any screen (the same rule
+  as #506 and #517: an answer goes only to the opening that asked, and only once).
+- **The number.** Over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s, "While the database is away"), so
+  a server that is up but stuck on its database says its own failure first, and that one is certain (rolled back);
+  under the holding's `heartbeatMs` (30 s), so unanswered heartbeats never pile up; over `feedSleepWaitMs` (5 s,
+  [holding.md](holding.md) §13). Each is held by a test (`packages/shared/test/api-data.test.ts`,
+  `apps/server/test/db-timeouts.test.ts`). Its owner is MAIN.
+- **No answer is not "it failed".** A request that changes something may have been applied by the server although
+  nobody answered it (`unanswered(res)`: a network error, the timeout, an answer that is not the API's JSON, such as
+  a proxy's page). The screens that can read the state again do: the holding ([holding.md](holding.md) §5, "A
+  request nobody answers") and the inventory (a move or a slot: `GET /api/inventory` again, under the line). The
+  others say only "can't reach the server", and the next request tells the truth:
+  - register: the account may exist; CONFIRM again answers `username-taken`, and logging in works;
+  - log in: the session may exist; reloading the page signs in. The same holds for a log-in or a register
+    answered after the form was left and opened again: the form asks through its opening's `SceneLife`
+    (`life.bind(api)`, #535), so that answer reaches nobody and the new form signs nobody in by itself;
+  - the creation screen's CONFIRM: the Kindled may exist; CONFIRM again answers `kindled-exists`, which goes to the
+    gate and on to the start screen;
+  - log out and SLEEP: the client has forgotten the account either way; if the server never heard it, the session
+    cookie still works on the next load;
+  - a run's start: the run plays uncounted; the server may hold an open run, which the next start closes as
+    `abandoned` ([inventory.md](inventory.md) → Runs);
+  - a run's end: sent once more, at once, in the same turn of the run queue (`endAnswer` in
+    `apps/client/src/game/serverRun.ts`, #535), and the second answer stands: the settle, or the server's refusal.
+    It is safe because the server settles a run once and answers every later end of it with the stored result,
+    also while the first is still with it ([inventory.md](inventory.md) → Runs, "An end sent twice"). Only when
+    the second is not answered either does the results screen say "Not counted" with the line, though the server
+    may have settled it; the inventory shows what it did. A refusal in the server's words is never sent again.
+    The other outcome: an end the server has not yet received (still in transit when the client gave up on it, both
+    sends) can be overtaken by the next run's start, which closes the open run as `abandoned`, and the run's finds
+    are lost. That is inherent while the routes take no idempotency key (open, #540);
+  - a pickup's Take: the thing stands; the next press is answered `already-taken` and it goes.
+- Tested in `apps/client/src/api.test.ts` ("a request that is never answered": the timeout to the millisecond with
+  the abort, every kind of request, a body that never arrives, the late answer, no timer left behind).
+
+### Saying that it is waiting (#544)
+
+GAME DESIGN's rule (Holding & village, "A server that does not answer" → "Saying that it is waiting", #539): if
+something the player did is still unanswered after `waitingLineMs` (5 s; `packages/shared/data/api.json`, validated
+by `validateApiData`: a positive integer under `requestTimeoutMs`, or the line could never show), one line, "Still
+waiting for the server." (`STILL_WAITING` in `apps/client/src/api.ts`, beside `UNREACHABLE`; Lore §14.3), shows
+where that request's refusal would show, and goes when the answer comes or the client gives the request up. Under
+5 s nothing is said. No button is redrawn or dimmed, and nothing is locked. How it is drawn (`uiInkMuted`, a Tiny5
+`body` line, in one frame and out in one frame, no blink) is ART's: [readability.md](readability.md) §4, "The
+waiting line".
+
+- **The rule is one pure function**, `waitingLineShows(sentAt, now, waitMs)` in
+  `apps/client/src/game/waitingLine.ts`, and `WaitingLine`, one request's wait for a screen that has one request
+  out at a time (`begin` at the sending, `tick` every frame, `end` at the answer). No clock of its own: the caller
+  passes `now`.
+- **Who has the row** (#552). The request's own answer always takes the row from the waiting line: the wait ends
+  first, then the refusal is written. A line the screen puts in that row by itself while the request is still out
+  (not an answer; none does today: build mode's "Tap again to build" did until #557 ruled that it is not written
+  while a request is out, built in #554) keeps the row for its own life (`REFUSAL_LIFE_MS`),
+  whether the waiting line was showing yet or not; when that life ends and the request is still out, the waiting
+  line is back in the same frame, and the answer still takes the row at any time. The screen says so with
+  `WaitingLine.yieldRow(now, lifeMs)` right after writing its line (nothing when no request is out); the rule is
+  `waitingLineHasRow(sentAt, now, localUntil, waitMs)`. Without it the place is called with `true` on the next
+  frame and the local line lasts one frame. A new place that writes a line of its own while its request can be out
+  must call it (neither the holding nor the inventory writes one today, so `yieldRow` has no caller; it and its
+  tests in `waitingLine.test.ts` are kept as the rule for the next such line).
+- **What is covered:** the holding's requests ([holding.md](holding.md) §5, "Saying that it is waiting", with the
+  place of each); the inventory's move and slot; START RUN; a run's end.
+  - **The inventory** (both ways in): the line sits where that request's refusal would go (a move: the pane it
+    went to; a slot: the pack's), in the refusal's own text object. The store's is in its header row,
+    right-aligned, and hides the page counter as a refusal does. The pack's (the waiting line, a refusal, "Can't
+    reach the server…") is on the ITEMS row under the panes, left-aligned at UI x 130, y 197: 12 px right of the
+    second item slot, level with the word ITEMS, same inks and blink (ART, [readability.md](readability.md) §4,
+    #560; `refusalRow` in `game/inventoryView.ts`, tested; built in #564, `docs/screenshots/564/01-` to `03-`).
+    The pack's header holds only "PACK n/20".
+  - **START RUN:** the start screen's note line under the weapon's name, counted from the press, so the time the
+    start spends queued behind a run's end counts. What the note said before (LORE's rack line, an earlier refusal)
+    returns in the frame the line goes; the answer then starts the run or puts its refusal there.
+  - **A run's end:** on the results screen, under the panel where "Not counted: …" and the Rations row go, counted
+    from the first send and through the second (`endAnswer`: both sends are one wait, so the line does not go and
+    come back between them; `serverRuns.endWaiting`). An end still queued behind another has not been sent and is
+    not waiting yet. The answer puts the Rations row, "Not counted: …" or nothing in its place. The screen is left
+    as always, before the answer too.
+- **What is not:** heartbeats and other reads the player did not ask for (one exception, the read after an
+  unanswered feed, holding.md §5); the account form and the creation screen; SLEEP and LOG OUT themselves; a run's
+  pickup Take; and a request whose refusal shows nowhere (the holding's STOP).
+- Tested in `apps/client/src/game/waitingLine.test.ts` (nothing before the wait, the line at it, gone on the answer
+  and on the give-up, a second wait counted from its own sending; a local line set while a request is over 5 s out
+  keeps its row for its life against a row built as the panels build theirs, #552), `apps/client/src/game/serverRun.test.ts` ("a
+  run's end still unanswered": both sends one wait, on the test's own clock) and
+  `packages/shared/test/api-data.test.ts` (the number and its check). The places themselves are scene code: they
+  are played in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`), which fails if a line shows
+  before 5 s, does not show at 5 s, or stays after the answer, in every covered place (#551): the holding's
+  (holding.md §5), the inventory (a move into a store with pages: the page counter hidden under the line and back
+  with the answer; a slot key: the pack's header), the start screen and the results screen, the last also with
+  neither send of the run's end answered (the line from 5 s through the second send at 25 s, then "Not counted: …"
+  in its place at 50 s, and no third send).
+- **Ruled and built (#551, #560, #564):** the pack pane's header has no room for its title and a line side by
+  side (the pane is five cells wide, the waiting line 92 UI px and "Can't reach the server…" 156; on
+  `docs/screenshots/544/18-` the line lies over the last 15 UI px of "PACK 2/20"). ART ruled the pack's lines onto
+  the ITEMS row (above); `tools/screenshots-564.mjs` checks the place, that the title and the item slots are not
+  covered and that the 156 px line shows whole.
+
 ### Creation (M2 Task 9)
 
 LORE's scene (Lore §14.0), every line word for word in `creation.json` (`CREATION_TEXT` in

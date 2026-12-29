@@ -639,7 +639,10 @@ changed.
 - **Ration** (`consumables.ration`; the item `ration` in `items.json` carries its name and card):
   heals `healFraction` of max HP spread evenly over `durationMs` (the heal pauses with hitstop, like
   everything else), never past max HP. Using another while one runs adds its heal to the pool and
-  restarts the clock. A slot holds up to `stackMax` (5), the slot's cap, not the item's.
+  restarts the clock. A slot holds up to `stackMax` (5), the slot's cap, not the item's. While the heal
+  runs, the health panel lights the frame of the slot the `itemUsed` event named, its last Ration
+  included, and of no other slot; eaten from both slots during one heal, both are lit until it ends
+  (client only: `apps/client/src/game/healSlots.ts`, #608; the look is [`readability.md`](readability.md) §3).
 
 ## 11. Feel toolkit (presentation)
 

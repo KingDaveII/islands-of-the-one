@@ -125,7 +125,7 @@
 .io-ability__icon { position: absolute; left: 0; top: 0; width: 64px; height: 64px; }
 .io-ability__icon svg { display: block; width: 64px; height: 64px; }
 .io-ability__sweep {
-  position: absolute; inset: 0; background: var(--ui-panel); opacity: .8;
+  position: absolute; inset: 0; background: var(--ui-panel);
   -webkit-mask: conic-gradient(transparent var(--io-done, 0%), #000 0); mask: conic-gradient(transparent var(--io-done, 0%), #000 0);
 }
 .io-ability__secs {

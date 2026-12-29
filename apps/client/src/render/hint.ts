@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import type { Hint } from '../game/gamepad.js';
 import { Palette } from '../palette.js';
 import { GLYPH_SIZE } from './glyphCells.js';
-import { hintItems, HINT_ITEM_GAP, type HintItem } from './hintItems.js';
+import { hintItemGap, hintItems, type HintItem } from './hintItems.js';
 import { GLYPH_TEXTURE } from './sheets.js';
 import { body, label, type FontSize, type Text } from './text.js';
 import { panel } from './ui.js';
@@ -25,6 +25,12 @@ export interface HintRowOptions {
   wordColor?: number;
   /** A plain panel behind the row (for prompts drawn over the world). */
   backdrop?: boolean;
+  /**
+   * Write a binding the sheet has no cell for at 1× (Silkscreen 8) whatever the glyphs' scale, this far under the
+   * row's top. The controls screen's rule (ART, #567; readability.md §6): its glyphs are 2×, a word never is.
+   * Without it a fallback label takes the glyphs' scale, 2 px (times the scale) under the top.
+   */
+  labelY?: number;
 }
 
 const BACKDROP_PAD = 3;
@@ -35,6 +41,7 @@ export class HintRow {
   private readonly tint: number;
   private readonly wordColor: number;
   private readonly backdrop: Phaser.GameObjects.Graphics | null;
+  private readonly labelY: number | null;
   private key = '';
   private w = 0;
   private h: number;
@@ -46,6 +53,7 @@ export class HintRow {
     this.scale = opts.scale ?? 1;
     this.tint = opts.tint ?? Palette.uiInk;
     this.wordColor = opts.wordColor ?? Palette.uiInkMuted;
+    this.labelY = opts.labelY ?? null;
     this.h = GLYPH_SIZE * this.scale;
     this.container = scene.add.container(0, 0);
     this.backdrop = opts.backdrop ? scene.add.graphics() : null;
@@ -75,10 +83,11 @@ export class HintRow {
     const pad = this.backdrop ? BACKDROP_PAD : 0;
     const glyph = GLYPH_SIZE * s;
     let x = pad;
-    let first = true;
+    let prev: HintItem | null = null;
     for (const item of items) {
-      if (!first) x += HINT_ITEM_GAP * s;
-      first = false;
+      // 2 px between neighbours; a written-out key stands 4 px of ink clear of its verb (hintItems.ts).
+      if (prev) x += hintItemGap(prev, item) * s;
+      prev = item;
       let obj: Phaser.GameObjects.Image | Text;
       if ('cell' in item) {
         obj = this.scene.add.image(x, pad, GLYPH_TEXTURE, item.cell).setOrigin(0, 0).setScale(s).setTint(this.tint);
@@ -87,8 +96,8 @@ export class HintRow {
         obj = body(this.scene, x, pad + 2 * s, item.text, item.color ?? this.wordColor);
         x += Math.round(obj.displayWidth);
       } else {
-        const size = (8 * s) as FontSize;
-        obj = label(this.scene, x, pad + 2 * s, item.text, item.color ?? this.tint, size);
+        const size: FontSize = this.labelY === null && s === 2 ? 16 : 8;
+        obj = label(this.scene, x, pad + (this.labelY ?? 2 * s), item.text, item.color ?? this.tint, size);
         x += Math.round(obj.displayWidth);
       }
       this.container.add(obj);

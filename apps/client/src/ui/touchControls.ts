@@ -3,7 +3,7 @@ import { TOUCH_GLYPH_LARGE_CELLS } from '@iot/shared';
 import { deviceStore } from '../game/activeDevice.js';
 import { CursorSwap, gearHand } from '../game/gearCursor.js';
 import { TouchInput, type TouchRelease } from '../game/touchInput.js';
-import { controlAt, notePlace, pointerLayout, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
+import { controlAt, drawnControlRects, notePlace, pointerLayout, squareShadow, TOUCH, touchLayout, touchScreen, type AbilityControl, type TouchControl, type TouchControlId, type TouchLayout, type TouchMode } from '../game/touchLayout.js';
 import type { Rect } from '../game/view.js';
 import { Palette } from '../palette.js';
 import { DEPTH } from '../render/depth.js';
@@ -35,7 +35,8 @@ import { ditherRect, icon, panel } from '../render/ui.js';
  * shadow, the content 1 px down and right, the bevel bottom and right; never
  * a colour flash. A cooldown is a solid dream-night sweep over the time left,
  * clockwise from 12 o'clock, whole seconds on top, the frame lit briefly when
- * it is back; a locked slot shows the hollow-dusk lock. The stick: a 2 px
+ * it is back; a locked slot shows the hollow-dusk lock. An item slot's square
+ * is there only while the slot holds something (#604). The stick: a 2 px
  * ring (dream-night outside, hollow-below inside) the size of its travel with
  * the dither inside, and a solid panel knob with the bevel, there only while
  * held. No alpha anywhere.
@@ -49,7 +50,7 @@ export interface TouchButtonState {
   cooldown?: number;
   seconds?: number;
   locked?: boolean;
-  /** The item slots: the item's id (its item-icons cell) and how many are left. */
+  /** The item slots: the item's id (its item-icons cell) and how many are left. A slot shows only while that is at least one (#604). */
   item?: { id: string; count: number } | null;
   /** HEAVY while charging: the charge stages reached (0-3, the HUD meter's), lit as arcs on the button's outer ring. */
   charge?: number;
@@ -72,8 +73,8 @@ export interface TouchControlsOptions {
   stickAllowed?: () => boolean;
   /** Whether the layer takes this touch at all (`control`: the showing control it landed on, null on none); false leaves it to the scene (the away card, the talk box, build mode). */
   claim?: (pointer: Phaser.Input.Pointer, control: TouchControlId | null) => boolean;
-  /** A tap on the world (UI px): down and up, short and still, on nothing else. */
-  onTap?: (x: number, y: number) => void;
+  /** A tap (UI px, where it went down): down and up, short and still, on no control or zone. `pointerId`: the finger's (Phaser's pointer id), so the scene can match the tap to its landing. */
+  onTap?: (x: number, y: number, pointerId: number) => void;
   /** The gear or USE let go on itself (USE also presses interact for the sampler); `via`: a finger or the mouse (the gear's line follows it, #281). */
   onControl?: (id: TouchControlId, via: 'touch' | 'mouse') => void;
   /** A finger landed on the stick or a button: the scene drops what a tap started (the tap walk). */
@@ -195,7 +196,7 @@ export class TouchControls {
         return;
       }
       const at = this.toUi(p);
-      this.released(this.input.up(p.id, at.x, at.y, p.upTime));
+      this.released(this.input.up(p.id, at.x, at.y, p.upTime), p.id);
     };
     // A paused scene (the inventory over the holding, the portrait line) never hears its fingers lift: let them all go.
     const letGo = (): void => {
@@ -217,8 +218,8 @@ export class TouchControls {
     this.handlers.push([event, fn]);
   }
 
-  private released(r: TouchRelease): void {
-    if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y);
+  private released(r: TouchRelease, pointerId: number): void {
+    if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y, pointerId);
     else if (r.kind === 'control') this.opts.onControl?.(r.id, 'touch');
   }
 
@@ -240,7 +241,20 @@ export class TouchControls {
   }
 
   private showing(id: TouchControlId): boolean {
-    return (this.visible || id === 'gear') && (this.opts.showing?.(id) ?? true);
+    if (!this.visible && id !== 'gear') return false;
+    if ((id === 'item1' || id === 'item2') && !this.holds(id)) return false;
+    return this.opts.showing?.(id) ?? true;
+  }
+
+  /**
+   * Whether an item slot holds at least one item now (the scene's state). Its square shows only then (GAME DESIGN,
+   * Controls → "An empty item slot on touch", #602; #604): a slot never filled and a used-up stack alike are not
+   * drawn, take no touch and are in no drawn rectangle, as a control that does not show. The layout keeps the
+   * slot's place, so nothing else moves, and a finger that was on the square when its last item went stays that
+   * control's until it lifts (it fires nothing more).
+   */
+  private holds(id: 'item1' | 'item2'): boolean {
+    return (this.opts.state?.(id).item?.count ?? 0) > 0;
   }
 
   private computeLayout(): TouchLayout {
@@ -252,6 +266,22 @@ export class TouchControls {
   /** The layout as drawn (playtests and screenshots read it). */
   get layout(): TouchLayout {
     return this.input.layout;
+  }
+
+  /**
+   * The controls drawn this frame as rectangles (UI px), after `update`: the gear on every device; with touch the
+   * buttons that show and the stick while a finger holds it (`drawnControlRects`). The scene shows no world hover
+   * tip while the pointer is inside one (readability.md §3, #533).
+   */
+  drawnRects(): Rect[] {
+    const stick = this.visible ? this.input.stick() : null;
+    return drawnControlRects(this.input.layout, (id) => this.showing(id), stick?.anchor ?? null);
+  }
+
+  /** One control as drawn (UI px, its drop shadow's row included, as in `drawnRects`), null while it does not show: build mode's TURN keeps off the gear (#564). */
+  drawnRect(id: TouchControlId): Rect | null {
+    const c = this.showing(id) ? this.input.layout.controls.find((x) => x.id === id) : undefined;
+    return c ? { ...c.rect, h: c.rect.h + 1 } : null;
   }
 
   /** Whether the layer shows (touch is the active device). */
@@ -411,10 +441,8 @@ export class TouchControls {
       const fill = (ox: number, oy: number, fw: number, fh: number, color: number): void => {
         g.fillStyle(color, 1).fillRect(ox, oy, fw, fh);
       };
-      if (!pressed) {
-        fill(x + 1, y + 1, w - 2, h, Palette.uiOutline);
-        fill(x, y + 2, w, h - 2, Palette.uiOutline);
-      }
+      // The hard drop shadow, only where it shows outside the button: under the face it would close the dither (#598).
+      if (!pressed) for (const s of squareShadow(c.rect)) fill(s.x, s.y, s.w, s.h, Palette.uiOutline);
       const bx = x + off;
       const by = y + off;
       // The outline, its corners chamfered by 1 px, the dithered face inside, the bevel.
@@ -441,15 +469,14 @@ export class TouchControls {
       return;
     }
     if (c.id === 'item1' || c.id === 'item2') {
+      // Drawn only while the slot holds something (`holds`), so there is always a count.
       const item = state.item;
       if (!item) return;
       // ART's icon; an item the sheet has no cell for shows only its count.
       this.glyph(c.id, ITEM_ICON_TEXTURE, item.id)?.setPosition(cx - G / 2, cy - G / 2);
-      if (item.count > 0) {
-        const t = this.text(c.id, String(item.count));
-        place(t, c.rect.x + off + c.size - 4, c.rect.y + off + c.size - 11, 1);
-        g.fillStyle(Palette.uiOutline, 1).fillRect(t.x - 1, t.y - 1, Math.round(t.width) + 2, 9);
-      }
+      const t = this.text(c.id, String(item.count));
+      place(t, c.rect.x + off + c.size - 4, c.rect.y + off + c.size - 11, 1);
+      g.fillStyle(Palette.uiOutline, 1).fillRect(t.x - 1, t.y - 1, Math.round(t.width) + 2, 9);
       return;
     }
     const cell = glyphFor(c.id);

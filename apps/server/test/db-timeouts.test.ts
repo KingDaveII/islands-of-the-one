@@ -1,5 +1,5 @@
 import { createServer, type Server, type Socket } from 'node:net';
-import { ApiErrorCode, ApiRoute, HEALTH_ROUTE } from '@iot/shared';
+import { API_REQUEST_TIMEOUT_MS, ApiErrorCode, ApiRoute, HEALTH_ROUTE } from '@iot/shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp, type App } from '../src/app.js';
 import {
@@ -90,6 +90,13 @@ describe('a database that accepts no connections', () => {
 
   it('keeps the shipped timeout under the age at which /health abandons a ping', () => {
     expect(DB_CONNECT_TIMEOUT_MS).toBeLessThan(HEALTH_DB_TIMEOUT_MS * HEALTH_DB_ABANDON_TIMEOUTS);
+  });
+
+  it("keeps the client's request timeout over the query deadline (#530)", () => {
+    // A server that is up but stuck on its database fails the request itself (the statement timeout, at the latest
+    // the query deadline) and says so, rolled back; the client's own timeout (api.json) is for a connection that
+    // says nothing at all, and must not come first.
+    expect(API_REQUEST_TIMEOUT_MS).toBeGreaterThan(DB_QUERY_DEADLINE_MS);
   });
 
   it('ships a query deadline over the statement timeout, and refuses one that is not (#468)', async () => {

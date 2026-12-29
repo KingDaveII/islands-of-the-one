@@ -15,6 +15,7 @@ import {
   type RackRow,
 } from '../game/rackView.js';
 import { Palette } from '../palette.js';
+import { STILL_WAITING } from '../api.js';
 import { button, BUTTON_H, type Button } from '../render/button.js';
 import { DEPTH } from '../render/depth.js';
 import { ITEM_ICON, itemIconImage } from '../render/itemIcon.js';
@@ -83,6 +84,8 @@ export class RackPanel {
   private rows: Row[] = [];
   private focus = 0;
   private resultAt = -1;
+  /** The waiting line holds the refusal's row (`setWaiting`). */
+  private waiting = false;
   private placed = '';
 
   constructor(private readonly host: RackPanelHost) {
@@ -138,9 +141,26 @@ export class RackPanel {
     r.icon?.destroy();
   }
 
+  /**
+   * The waiting line in the refusal's row (readability.md §4, "The waiting line", #544): "Still waiting for the
+   * server." in `uiInkMuted`, solid, there from the call with `true` to the call with `false`, one frame each way,
+   * no blink. A refusal (`setResult`) takes the row from it. Called every frame while a request is out.
+   */
+  setWaiting(on: boolean): void {
+    if (on === this.waiting) return;
+    this.waiting = on;
+    this.placed = '';
+    if (on) {
+      this.result.setText(STILL_WAITING).setTint(Palette.uiInkMuted).setVisible(true);
+      this.resultAt = -1;
+    } else this.result.setVisible(false);
+  }
+
   /** A refusal's line from the server, in the footer, with the inventory's blink-and-hold timing. */
   setResult(line: string): void {
-    this.result.setText(line).setVisible(true);
+    this.waiting = false;
+    this.placed = '';
+    this.result.setText(line).setTint(Palette.uiInk).setVisible(true);
     this.resultAt = this.host.scene.time.now;
     this.placed = '';
   }
@@ -229,7 +249,7 @@ export class RackPanel {
 
   /** Whether the footer is drawn: from a refusal's arrival until its line has gone. */
   private footer(): boolean {
-    return this.resultAt >= 0;
+    return this.resultAt >= 0 || this.waiting;
   }
 
   /** Every frame: the result line's timing, then the layout (so the footer leaves in the frame its line does). */

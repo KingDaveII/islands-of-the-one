@@ -1,10 +1,26 @@
-import { ApiErrorCode, DRAWABLE_CHARS, LABEL_LINE_PITCH, RACK_TEXT, RUN_MAX_TICKS, measureText, silkscreenFont, type MeResponse, type RunStartRequest } from '@iot/shared';
-import { describe, expect, it } from 'vitest';
+import {
+  ApiErrorCode,
+  ApiRoute,
+  DEFAULT_CLAY_TONE,
+  DRAWABLE_CHARS,
+  LABEL_LINE_PITCH,
+  RACK_TEXT,
+  REMEMBRANCES,
+  RUN_MAX_TICKS,
+  measureText,
+  silkscreenFont,
+  type MeResponse,
+  type RunEndResponse,
+  type RunStartRequest,
+  type RunStartResponse,
+} from '@iot/shared';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   afterStart,
   RATION_LINE_DROP,
   RATION_LINE_ONE_ROW_MAX,
   beginOutcome,
+  endAnswer,
   isRefusal,
   isUncounted,
   logToSend,
@@ -12,8 +28,9 @@ import {
   pickerStale,
   rationLine,
   rationLineDrop,
+  serverRuns,
 } from './serverRun.js';
-import { accountStore, createApi, onSessionEnded, takeAccountNotice } from '../api.js';
+import { accountStore, createApi, onSessionEnded, takeAccountNotice, UNREACHABLE, type ApiResult } from '../api.js';
 import { UI_H, UI_W } from './view.js';
 
 /** The server's line for a start naming an encounter while its picker is off (docs/design/combat.md §9). */
@@ -194,5 +211,223 @@ describe("the results screen's Rations line", () => {
     expect(rationLine(ration(2, 0, 0, 0))).toBe('USED 2');
     // Died with nothing found: nothing moved, no line.
     expect(rationLine(ration(0, 0, 0, 0))).toBeNull();
+  });
+});
+
+describe("a run's end nobody answers is sent once more (#535)", () => {
+  const SETTLED = { status: 'left', ticks: 90, hash: 7 };
+  const NO_ANSWER: ApiResult<typeof SETTLED> = { ok: false, status: 0, error: 'unreachable', message: UNREACHABLE };
+  /** `answers` in the order the server gives them; how many ends were sent. */
+  const sender = (answers: ApiResult<typeof SETTLED>[]) => {
+    const sent = { count: 0 };
+    return {
+      sent,
+      send: () => {
+        const res = answers[sent.count] ?? NO_ANSWER;
+        sent.count += 1;
+        return Promise.resolve(res);
+      },
+    };
+  };
+
+  it('an answered end is sent once, settled or refused', async () => {
+    const ok = sender([{ ok: true, value: SETTLED }]);
+    expect(await endAnswer(ok.send)).toEqual({ ok: true, value: SETTLED });
+    expect(ok.sent.count).toBe(1);
+    // The server's own refusal: nothing was done, and the same log would be refused the same.
+    for (const error of [ApiErrorCode.RunTooFast, ApiErrorCode.NoRun, ApiErrorCode.RateLimited, ApiErrorCode.NotSignedIn, ApiErrorCode.BadRequest]) {
+      const refused = sender([{ ok: false, status: 409, error, message: 'x' }, { ok: true, value: SETTLED }]);
+      expect(await endAnswer(refused.send), error).toEqual({ ok: false, status: 409, error, message: 'x' });
+      expect(refused.sent.count, error).toBe(1);
+    }
+  });
+
+  it('an unanswered end is sent a second time, and that answer stands: the settle the first one made', async () => {
+    // The timeout or a network error (status 0), and an answer that is not the API's (a proxy's page).
+    for (const first of [NO_ANSWER, { ...NO_ANSWER, status: 502 }]) {
+      const s = sender([first, { ok: true, value: SETTLED }]);
+      expect(await endAnswer(s.send)).toEqual({ ok: true, value: SETTLED });
+      expect(s.sent.count).toBe(2);
+    }
+    // The second end refused: the server's line is what the results screen shows.
+    const refused = sender([NO_ANSWER, { ok: false, status: 409, error: ApiErrorCode.RunTooFast, message: 'That run is longer than the clock allows.' }]);
+    expect(await endAnswer(refused.send)).toMatchObject({ ok: false, error: 'run-too-fast' });
+    expect(refused.sent.count).toBe(2);
+  });
+
+  it('never a third time: two ends nobody answered are "can\'t reach the server"', async () => {
+    const s = sender([NO_ANSWER, NO_ANSWER, { ok: true, value: SETTLED }]);
+    expect(await endAnswer(s.send)).toEqual(NO_ANSWER);
+    expect(s.sent.count).toBe(2);
+  });
+});
+
+describe("the run queue: an unanswered end's second send goes before the next start (#535)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    accountStore.current = null;
+  });
+
+  const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+
+  it('serverRuns.end with a begin queued behind it: end, end, start, and the settle is the second end\'s', async () => {
+    const remembrance = REMEMBRANCES[0];
+    if (remembrance === undefined) throw new Error('no remembrance in creation.json');
+    accountStore.current = {
+      account: { username: 'tester', createdAt: '2026-01-01T00:00:00.000Z' },
+      kindled: { name: 'Mira', remembrance, clayTone: DEFAULT_CLAY_TONE, createdAt: '2026-01-01T00:00:00.000Z' },
+    };
+    const settled: RunEndResponse = { status: 'left', ticks: 3, hash: 7, items: [], inventory: { purse: [], pack: [], store: [], baskets: {}, slots: [] } };
+    const started: RunStartResponse = { runId: 'run-2', slots: [] };
+    // What reached the server, in order, and the first end's answer held back until the test lets it fail.
+    const calls: { route: string; body: unknown }[] = [];
+    let failFirstEnd: () => void = () => undefined;
+    const firstEndOut = new Promise<void>((resolve) => {
+      vi.stubGlobal('fetch', (route: string, init: RequestInit) => {
+        calls.push({ route, body: typeof init.body === 'string' ? (JSON.parse(init.body) as unknown) : null });
+        if (route === ApiRoute.RunStart) return Promise.resolve(json(started));
+        if (calls.filter((c) => c.route === ApiRoute.RunEnd).length === 1) {
+          // The first end: nobody answers (the connection drops), but only once the next start is already queued.
+          return new Promise<Response>((_, reject) => {
+            failFirstEnd = () => {
+              reject(new TypeError('network down'));
+            };
+            resolve();
+          });
+        }
+        return Promise.resolve(json(settled));
+      });
+    });
+
+    const inputs = [1, 2, 3];
+    const end = serverRuns.end('run-1', inputs);
+    // The player starts the next run while the first end is still out.
+    const begin = serverRuns.begin({ seed: 2, weapon: 'hookblade' });
+    await firstEndOut;
+    // Nothing overtakes the end: the start has not been sent.
+    expect(calls.map((c) => c.route)).toEqual([ApiRoute.RunEnd]);
+    failFirstEnd();
+
+    expect(await end).toEqual(settled);
+    expect(await begin).toEqual(started);
+    // The same end twice, then the start: a start between them would close run-1 as abandoned.
+    expect(calls.map((c) => c.route)).toEqual([ApiRoute.RunEnd, ApiRoute.RunEnd, ApiRoute.RunStart]);
+    expect(calls[0]?.body).toEqual({ runId: 'run-1', inputs });
+    expect(calls[1]?.body).toEqual({ runId: 'run-1', inputs });
+    expect(calls[2]?.body).toEqual({ seed: 2, weapon: 'hookblade' });
+    // The second end's answer stands: the run is settled, not "not counted".
+    expect(serverRuns.settle('run-1')).toEqual(settled);
+    expect(serverRuns.refusal('run-1')).toBeNull();
+    expect(serverRuns.last()).toEqual(settled);
+  });
+
+  it('two ends nobody answers: still end, end, start, and the run is "not counted" with the line', async () => {
+    accountStore.current = {
+      account: { username: 'tester', createdAt: '2026-01-01T00:00:00.000Z' },
+      kindled: { name: 'Mira', remembrance: REMEMBRANCES[0] ?? 'ash', clayTone: DEFAULT_CLAY_TONE, createdAt: '2026-01-01T00:00:00.000Z' },
+    };
+    const routes: string[] = [];
+    vi.stubGlobal('fetch', (route: string) => {
+      routes.push(route);
+      return route === ApiRoute.RunStart ? Promise.resolve(json({ runId: 'run-4', slots: [] })) : Promise.reject(new TypeError('network down'));
+    });
+    const end = serverRuns.end('run-3', [4]);
+    const begin = serverRuns.begin({ seed: 4, weapon: 'hookblade' });
+    expect(await end).toBeNull();
+    expect(await begin).toEqual({ runId: 'run-4', slots: [] });
+    expect(routes).toEqual([ApiRoute.RunEnd, ApiRoute.RunEnd, ApiRoute.RunStart]);
+    expect(serverRuns.refusal('run-3')).toBe(UNREACHABLE);
+    expect(serverRuns.settle('run-3')).toBeNull();
+  });
+});
+
+describe("a run's end still unanswered: the results screen's waiting line (#544)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    accountStore.current = null;
+  });
+
+  const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  /** Long enough for every promise callback already due to run. */
+  const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('counts from the first send through both sends, and goes with the answer', async () => {
+    const settled: RunEndResponse = { status: 'left', ticks: 3, hash: 7, items: [], inventory: { purse: [], pack: [], store: [], baskets: {}, slots: [] } };
+    // Each end waits until the test answers it.
+    const outs: { fail: () => void; answer: () => void }[] = [];
+    vi.stubGlobal('fetch', () =>
+      new Promise<Response>((resolve, reject) => {
+        outs.push({
+          fail: () => {
+            reject(new TypeError('network down'));
+          },
+          answer: () => {
+            resolve(json(settled));
+          },
+        });
+      }),
+    );
+    // The test's own clock: no waiting, and nothing read from the wall.
+    let clock = 100_000;
+    expect(serverRuns.endWaiting('run-w1', clock)).toBe(false);
+    const end = serverRuns.end('run-w1', [1, 2], () => clock);
+    await turn();
+    expect(outs.length).toBe(1);
+    // Under 5 s: nothing.
+    expect(serverRuns.endWaiting('run-w1', 100_000)).toBe(false);
+    expect(serverRuns.endWaiting('run-w1', 104_999)).toBe(false);
+    // At 5 s: the line, for this run only.
+    expect(serverRuns.endWaiting('run-w1', 105_000)).toBe(true);
+    expect(serverRuns.endWaiting('run-other', 105_000)).toBe(false);
+    // The first send is given up at 25 s and the end goes out again: one wait, still counted from the first send, so
+    // the line never leaves and does not start over.
+    clock = 125_000;
+    outs[0]?.fail();
+    await turn();
+    expect(outs.length).toBe(2);
+    expect(serverRuns.endWaiting('run-w1', 125_001)).toBe(true);
+    expect(serverRuns.endWaiting('run-w1', 149_999)).toBe(true);
+    // The answer: the line goes, and the settle is what the screen shows.
+    outs[1]?.answer();
+    expect(await end).toEqual(settled);
+    expect(serverRuns.endWaiting('run-w1', 150_000)).toBe(false);
+    expect(serverRuns.settle('run-w1')).toEqual(settled);
+  });
+
+  it('goes when the client gives up on both sends: "Not counted" has the place', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('network down')));
+    const end = serverRuns.end('run-w2', [1], () => 0);
+    expect(await end).toBeNull();
+    expect(serverRuns.endWaiting('run-w2', 50_000)).toBe(false);
+    expect(serverRuns.refusal('run-w2')).toBe(UNREACHABLE);
+  });
+
+  it('an end queued behind another counts from its own first send, not from the queueing', async () => {
+    const answers: (() => void)[] = [];
+    vi.stubGlobal('fetch', () =>
+      new Promise<Response>((resolve) => {
+        answers.push(() => {
+          resolve(json({ error: 'no-run', message: 'No such run.' }, 404));
+        });
+      }),
+    );
+    let clock = 0;
+    const first = serverRuns.end('run-w3', [1], () => clock);
+    const second = serverRuns.end('run-w4', [1], () => clock);
+    await turn();
+    // Only the first is with the server: the second has not been sent, so it is not waiting for an answer yet.
+    expect(answers.length).toBe(1);
+    expect(serverRuns.endWaiting('run-w3', 6_000)).toBe(true);
+    expect(serverRuns.endWaiting('run-w4', 6_000)).toBe(false);
+    clock = 6_000;
+    answers[0]?.();
+    await first;
+    await turn();
+    expect(answers.length).toBe(2);
+    expect(serverRuns.endWaiting('run-w4', 10_999)).toBe(false);
+    expect(serverRuns.endWaiting('run-w4', 11_000)).toBe(true);
+    answers[1]?.();
+    await second;
+    expect(serverRuns.endWaiting('run-w4', 20_000)).toBe(false);
   });
 });
