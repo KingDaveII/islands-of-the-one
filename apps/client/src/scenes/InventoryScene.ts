@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ApiErrorCode, PACK_SLOTS, type InventoryResponse, type Place } from '@iot/shared';
-import { api, unanswered, type Api } from '../api.js';
+import { api, STILL_WAITING, unanswered, type Api } from '../api.js';
+import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
 import { SceneLife } from '../game/sceneLife.js';
 import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
@@ -128,6 +129,8 @@ interface Refusal {
   pane: Pane;
   text: string;
   at: number;
+  /** The waiting line, not a refusal (#544): muted, solid, there until the answer; a refusal takes its place. */
+  waiting?: true;
 }
 
 interface Press {
@@ -203,6 +206,8 @@ export class InventoryScene extends Phaser.Scene {
   private press: Press | null = null;
   /** A move is in flight: the screen waits for the answer before it takes another. */
   private busy = false;
+  /** The wait of the move or slot that is out: after `waitingLineMs` its refusal's header says so (game/waitingLine.ts, #544). */
+  private readonly wait = new WaitingLine();
   /**
    * This opening of the screen, create to shutdown. Phaser reuses the scene object, so `scene.isActive()` is true
    * again in a later opening: `this.api` hands an answer only to the life that asked (game/sceneLife.ts, #517).
@@ -253,6 +258,7 @@ export class InventoryScene extends Phaser.Scene {
     this.keyNav = false;
     this.press = null;
     this.busy = false;
+    this.wait.drop();
     this.life.begin();
     this.refusal = null;
     this.loadError = '';
@@ -561,11 +567,13 @@ export class InventoryScene extends Phaser.Scene {
     const to: Place = other(pane);
     this.busy = true;
     this.refusal = null;
+    this.wait.begin(this.time.now, this.waitingIn(refusalPane(to)));
     void this.api
       .move({ itemId: cell.itemId, from, to, quantity: all ? cell.quantity : 1 })
       .then((res) => {
         if (!this.scene.isActive()) return;
         this.busy = false;
+        this.wait.end();
         if (res.ok) this.inventory = res.value;
         // Over the holding "Pack full." is a toast (M2 Task 7); other refusals keep the header line, and so does a
         // full pack on the start screen's inventory, which has no toast strip.
@@ -576,6 +584,19 @@ export class InventoryScene extends Phaser.Scene {
         this.sync();
         this.reread(res);
       });
+  }
+
+  /**
+   * The waiting line's place for a request whose refusal would go to `pane`'s header (readability.md §4, "The
+   * waiting line", #544): the same row and text object, in `uiInkMuted`, solid; over the store it hides the page
+   * counter as a refusal does. It goes with the answer, in the frame a refusal (or nothing) takes the row.
+   */
+  private waitingIn(pane: Pane): WaitingPlace {
+    return (on) => {
+      if (on === (this.refusal?.waiting === true)) return;
+      this.refusal = on ? { pane, text: STILL_WAITING, at: this.time.now, waiting: true } : null;
+      this.sync();
+    };
   }
 
   /**
@@ -603,9 +624,11 @@ export class InventoryScene extends Phaser.Scene {
     if (this.busy || (this.inventory.slots[slot] ?? null) === itemId) return;
     this.busy = true;
     this.refusal = null;
+    this.wait.begin(this.time.now, this.waitingIn('pack'));
     void this.api.inventorySlot({ slot, itemId }).then((res) => {
       if (!this.scene.isActive()) return;
       this.busy = false;
+      this.wait.end();
       if (res.ok) this.inventory = res.value;
       else this.refusal = { pane: 'pack', text: res.message, at: this.time.now };
       this.sync();
@@ -822,8 +845,9 @@ export class InventoryScene extends Phaser.Scene {
     const refusal = this.refusal;
     if (refusal) {
       const right = refusal.pane === 'pack' ? PACK_X + PACK_W : STORE_X + STORE_W;
+      this.refusalText.setTint(refusal.waiting ? Palette.uiInkMuted : Palette.uiInk);
       place(this.refusalText.setText(refusal.text), right - PANE_PAD, HEADER_ROW_Y + 1, 1);
-      this.refusalText.setVisible(refusalVisible(this.time.now - refusal.at));
+      this.refusalText.setVisible(refusal.waiting === true || refusalVisible(this.time.now - refusal.at));
     } else this.refusalText.setVisible(false);
     const pages = maxScrollRow > 0 && !(refusal && refusal.pane === 'store');
     if (pages) {
@@ -1006,7 +1030,8 @@ export class InventoryScene extends Phaser.Scene {
       this.syncHints();
     }
     // The refusal line blinks, holds, then goes in one frame; the page counter comes back after it.
-    if (this.refusal) {
+    this.wait.tick(this.time.now);
+    if (this.refusal && !this.refusal.waiting) {
       const elapsed = this.time.now - this.refusal.at;
       if (elapsed >= REFUSAL_LIFE_MS) {
         this.refusal = null;

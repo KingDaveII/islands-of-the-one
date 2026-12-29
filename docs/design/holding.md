@@ -313,6 +313,41 @@ the panels, the HUD and the counts show what the server says. What that read can
   applies the first only after that read: the panel then shows the Writ unfed with the line, and nothing on the
   client can tell. The routes take no idempotency key.
 
+**Saying that it is waiting** (#544; GAME DESIGN, Holding & village, "A server that does not answer" → "Saying
+that it is waiting"; the rule for every screen is [accounts.md](accounts.md) → "Saying that it is waiting"; how the
+line is drawn is ART's, [readability.md](readability.md) §4 "The waiting line"). A request that is still out
+`waitingLineMs` (5 s, `api.json`) after it was sent shows "Still waiting for the server." in the place its refusal
+would show, in `uiInkMuted`, solid; it goes in the frame the request is answered (by the server, or by the timeout,
+whose "Can't reach the server…" then takes the same row). Under 5 s nothing shows, and no button is redrawn or
+dimmed: a press while a request is out is dropped as before. The scene holds one `WaitingLine`
+(`game/waitingLine.ts`) beside `busy`: begun where `busy` is set, ended where it is cleared, ticked every frame.
+
+| Request | Where the line shows |
+|---|---|
+| Work, Take all, Sow | the station panel's result row (`panelWaiting`), only while that station's panel is the one open |
+| The rack's TAKE | the rack panel's footer row |
+| FEED, FILL | the Writ panel's refusal row |
+| CONFIRM on the Name screen | the error line's place under the field (not once a Name is accepted: the flare has the screen) |
+| A plot's sentence | the plot panel's refusal row, while the panel is open on that plot |
+| Build, move, take down | build mode's footer line |
+| Kesh's toss | the talk box's note, under his line |
+| STOP (the chip, and the panel's STOP WORKING) | nowhere: its refusal shows nowhere either (`stop()` passes no refusal handler), and a press with no refusal place has no waiting line (readability.md §4, "No place, no line"). After 25 s `busy` clears and the holding is read again, as before. |
+
+A panel with a refusal row grows by that row while the line shows and shrinks in the frame it goes (each panel's
+`setWaiting`; `footer` in its snapshot). A panel closed while its request is out shows nothing; opened again, it
+shows the line again while the request is still out and over its 5 s.
+
+**The read after an unanswered feed is a wait of its own** (`readWait`): it is counted from the read's sending, and
+FEED and FILL are held through it (`feedReread`, above). The feed's "Can't reach the server…" shows when the feed is
+given up; 5 s into the read the waiting line takes the row; when the read is answered, "Can't reach the server…"
+returns for its usual time, unless the read shows the feed landed, in which case the row goes at once, as above
+(`holdingFeedLineGoes`). A read answered within 5 s changes nothing of what is described above. The heartbeat and
+the other reads show no line: nothing the player did is waiting on them.
+
+Checked in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`): the Writ panel through all four
+steps of a feed nobody answers, and the rack panel. The station panel, the plot panel, build mode, the Name screen
+and the talk box use the same `WaitingLine` and the same `setWaiting`, and have not been played in a browser yet.
+
 `requestTimeoutMs` is over the server's query deadline (`DB_QUERY_DEADLINE_MS`, 20 s), so a server that is up but
 stuck on its database answers its own failure first, rolled back; under `heartbeatMs`, so heartbeats nobody
 answers never pile up; and over `feedSleepWaitMs` (5 s, §13), which gives SLEEP back while a feed is still out.
@@ -414,7 +449,18 @@ the named plots' signposts and the pieces as `setSolidPlots` rebuilds it), 8 dir
 with the octile distance; `PathWalk` steers the roam (`RoamSession.steer`) toward each turning point at full
 deflection, so it walks, then runs, as the stick does, easing off over the last few px; a walk that stops making
 headway gives up. Any stick or key, a new tap or anything opening stops the walk. No path: no walk, and a thing in
-reach is still used. The server is never asked where the Kindled is.
+reach is still used. The server is never asked where the Kindled is. **A press on the HUD never reaches the ground**
+(GAME DESIGN, ruled 2026-12-22, #537; built in #538; `holdingPressOnHud` in `game/holdingView.ts`, tested): a tap
+that went down inside a HUD element as drawn (the Writ block, the purse, the activity chip, the pack button, the
+toast strip, the gear, touch's controls; `hudDrawnRects()`, each with its drop shadow's row) walks nowhere, uses
+nothing and leaves a walk under way alone (`holdingTouchEndsWalk`: on the left half such a touch still anchors the
+stick, and only its push ends the walk). It is told by rectangle and where the press went down, on every
+`pointerdown` before any handler acts, never by Phaser's over flags: the purse and the toast strip have no zone, and
+a tap on them used to walk to the ground under them or use the station there. An element that is not drawn covers
+nothing (with the chip gone, a tap where it was is on the world). The elements' own presses are untouched (the
+chip's stop, the pack button, the Writ block's tooltip, the gear), and so are the stick, a tap outside an open panel
+(it closes the panel when it lands on the HUD too), the talk box, the away card, keys and the pad. Build mode's side
+of the rule is in §12; a run is not covered (a click there is an attack).
 
 **Interacting** (interact is E, Cross, a tap on the thing or the USE button; I, the Touchpad or the pack button opens
 the inventory, the key and the Touchpad by one rule, `holdingInventoryBinding`, [controls.md](controls.md) §6; Esc, Circle, Options or the gear backs out, the keys from `controls.json`; with something open the pad's Cross confirms instead of Use, [controls.md](controls.md) §6): Use on the Writ post opens the Writ panel, or the Name screen first
@@ -846,12 +892,21 @@ mode or away card, not during the sleep's sit, and since #533 not during a seal 
 plot being sealed), never in pad mode, and never while the pointer is inside a drawn HUD element (ART,
 [readability.md](readability.md) §3 "The HUD covers the world's hover tips", #531; `holdingWorldTipShows` in
 `game/holdingView.ts`, by the rectangles as drawn that frame, so a still mouse loses it when the activity chip comes
-up under it and gets it back when the chip goes; a touch that landed on an element leaves none, even when its press
-took the element away; [controls.md](controls.md) §6). With the pointer on the world a tip may still draw across an
-element. That is what #533 built; ART's amendment #536 (a finger's tip comes only from a tap on the world, stays on
-the ground tapped and hides off view or under an element; build mode's ghost keeps its last world tile under the HUD)
-and GAME DESIGN's #537 (a press on the HUD never reaches the ground) are not built yet (#538): a finger's tip is still
-read at the last touch's place on screen. **The seal scene** plays from a naming's
+up under it and gets it back when the chip goes; [controls.md](controls.md) §6). With the pointer on the world a tip
+may still draw across an element. **A finger's tip is the tapped ground's** (ART's amendment #536; built in #538): a
+finger has no hover, so the tip comes only from a tap on the world (the still, short touch that walks or uses, §6).
+The scene keeps that tap's world point (`tipSpot`) until the next touch and asks the tip there every frame, so it
+stays on the ground tapped while the walk scrolls the camera and never reads what scrolls under the finger's old
+place on screen; it hides while that ground is outside the view or inside a drawn element, and is back when it is
+neither. Any other touch leaves none: one on a HUD element (even when its press took the element away), the stick's,
+a drag, a tap that closed the away card or a panel or advanced the talk box. **The view is the world view** (ART's
+re-ruling #547, readability.md §3; built in #548), for the mouse and a finger alike: the rectangle the world is drawn
+in (`viewInUi` in `game/view.ts`, the scene's `frame`, passed as `view`), not the whole screen. In a window larger
+than the world view (1280 × 720: 960 × 540 of world, 160 px of the Hollow left and right, 90 above and below) the
+world camera would still put ground under a point in that margin without drawing it, and before #548 the mouse got
+a plot's tip there, and so did a finger's tap or tapped ground scrolled there. Now a point in the margin shows no
+tip; a tapped spot the camera scrolls into it loses its tip and has it back when it returns. Only the point is
+asked: a tip whose point is inside the view is unchanged, and its box may reach across the view's edge. **The seal scene** plays from a naming's
 answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed by `tuning.json` `plots`:
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground
@@ -869,7 +924,12 @@ sealed gin" (tooltip "A name is paid for."); the level ("Level 2", 1 plus the pi
 by name ("Pieces: Clay channel, Seed jars", or LORE's "Pieces: none yet"); CONFIRM, greyed while the
 sentence is unchanged or has no Ground; a refusal in one line. Inputs as the Writ panel's. **The field's
 station panel** (`stationLines`): until sown, only "Not sown yet." and SOW (without a seed, "You don't have
-that many."); once sown, "FIELD" with the sentence's letters, "Level 2" (the real level), "By itself: 1 pale grain
+that many."), and under the note **"Kesh has seeds for you."** (`PLOT_TEXT.SEEDS_WAITING`, LORE §14.3; GAME DESIGN
+2026-12-24, #539/#545) while his seeds are due (`kesh.seedsDue`) and neither the pack nor the store holds the
+kind's `sow` item (`holdsItem` on the inventory's answer the scene already reads; the baskets don't count). It
+shows without a press, however his talk was missed, in muted ink on its own row, and goes with the answer that
+gives the seeds or shows one held; while the inventory has not been read yet it is not shown. Nothing else
+changes: SOW's refusal is the same line, and Kesh's talk does not open late (§5). Once sown, "FIELD" with the sentence's letters, "Level 2" (the real level), "By itself: 1 pale grain
 every 12 min" (the cycle at its real length, §12; with ישן, "+3% for keeping its name" under it, the bonus so far),
 "By hand: 1 pale grain every 20 s" (the action, which the pieces never speed; the highlighted "You: 1 pale grain
 every 20 s" in its place while working here), the basket count, "Next in 12 min" (`nextInLine`, rounded up to the
@@ -896,7 +956,8 @@ one log every 20 min and nothing for the outcrop, ישן's bonus with the faded 
 the CLIs, migration 0007) and `holding.postgres.test.ts` (settles racing credit each cycle once; two names
 racing on one plot charge at most once); `apps/client/src/game/plotView.test.ts` (with the unnamed outline), `packages/shared/test/sheets.test.ts` (the
 plot-looks sheet), `holdingView.test.ts` (the
-field's lines lit, dark and faded; "Next in …"), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
+field's lines lit, dark and faded; "Next in …"; the unsown field's "Kesh has seeds for you." with the seeds due and
+none held, and not once they are given, a seed is in the pack or the store, or the inventory is unread), `keshTalk.test.ts` (the flows with `wordDue` and `seedsDue`)
 and `inventoryView.test.ts` (the Words tab). `tools/screenshots-m2-5.mjs` runs it end to end; shots:
 `docs/screenshots/m2-5/`.
 
@@ -1009,6 +1070,25 @@ On touch (M2 Task 10) the gear is cancel, and a tap on the world is build mode's
 piece), so a tap outside the side list never leaves build mode the way a tap outside a panel closes it (§6); the
 touch layer keeps the gear clear of the side list.
 
+**The HUD in build mode** (GAME DESIGN #537 and ART #536, [readability.md](readability.md) §3; built in #538).
+*A press on the HUD is never the ground's*: a left click or a tap that went down inside a drawn HUD element
+(`hudDrawnRects()`), the side list's rectangle (`BuildMode.rect()`: its header and padding, which have no zone) or
+TURN (`BuildMode.turnRect()`) does not move the ghost, confirm, count as a tap toward "Tap again to build" (an
+earlier first tap and the footer's line stay) or select a standing piece (`buildPointer`, by `holdingPressOnHud`,
+told where the press went down). Before #538 a click on the purse or the list's header sent the build for the tile
+under it. A right click still cancels wherever it lands on no zone; Enter and Cross still confirm the ghost where it
+stands; the rows, MOVE, TAKE DOWN and TURN take their own presses as before. *The ghost does not follow the pointer
+under the HUD* (`ghostFollowTile` in `game/buildView.ts`, tested): while its tile comes from the pointer (the mouse,
+or a finger before its first tap on the ground) and the pointer is inside a drawn HUD element, the side list or
+TURN, it stays drawn, tint and outline as ever, on the last tile the pointer gave it on the world (`ghostLast`), so
+Enter builds exactly there and never on ground the player cannot see. A ghost that has had no such tile (a row just
+clicked or tapped: the pointer is on the list) starts on the plot's `cursorStart` tile; MOVE's starts where the piece
+stands. The pad's ghost (the cursor) and a tapped one (`tapTile`) are unchanged. TURN stands beside the ghost and
+moves when a turn changes the footprint, which would leave the pointer that pressed it on bare ground and pull the
+ghost there; so a pointer whose last press went down on the HUD stays on the HUD for the ghost, a finger until its
+next touch and the mouse until it moves (`ghostPointerOnHud`, MAIN's addition in #538): TURN turns the ghost in
+place, also before a finger's first ground tap.
+
 **Tests:** `packages/shared/test/pieces.test.ts` (the validator, LORE's cards, the level and the speed at 0, 1 and 2
 pieces, the limit, every placement reason at each rotation, a moved piece not blocking itself, two pieces walling
 the signpost off, the wire), `controls.test.ts` (rotate); `apps/server/test/pieces.test.ts` on PGlite (every
@@ -1020,7 +1100,11 @@ routes' guards and codes), `holding.test.ts` (migration 0008) and `holding.postg
 rotation, the cursor, the building moment's phases, the roam's pillars), `holdingView.test.ts` (the panel's level,
 lines and BUILD HERE), `plotView.test.ts` (the pieces line), `render/glyphCells.test.ts` (the R key cap),
 `render/pieceArt.test.ts` (the ghost's checkerboard, the silhouette outline and the rise, on ART's sheets).
-`tools/screenshots-m2-6.mjs` runs it end to end; shots: `docs/screenshots/m2-6/`.
+`tools/screenshots-m2-6.mjs` runs it end to end; shots: `docs/screenshots/m2-6/`. The HUD in build mode, a press on the
+HUD and a finger's tip (#538): `holdingView.test.ts` (`holdingPressOnHud`, `holdingTouchEndsWalk`,
+`holdingWorldTipShows`), `buildView.test.ts` (`ghostFollowTile`, `ghostPointerOnHud`) and `tools/screenshots-538.mjs`
+with the mouse and touch; shots: `docs/screenshots/538/`. The tip's view is the world view (#548): the same test, both
+devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshots/548/`.
 
 ## 13. Sleep, the away card and toasts
 

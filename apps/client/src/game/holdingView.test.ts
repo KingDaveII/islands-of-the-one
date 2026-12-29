@@ -12,6 +12,7 @@ import {
   TOAST_TEXT,
   toWritView,
   type HoldingResponse,
+  type InventoryResponse,
   FEED_SLEEP_WAIT_MS,
 } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
@@ -31,12 +32,14 @@ import {
   holdingInventoryBinding,
   holdingOpensAway,
   holdingOpensInventory,
+  holdingPressOnHud,
   holdingFeedHoldsSleep,
   holdingFeedLineGoes,
   holdingFeeds,
   holdingSleeps,
   holdingTellsFirstFeeding,
   holdingTouchClaims,
+  holdingTouchEndsWalk,
   holdingUse,
   holdingWorldTipShows,
   hudRects,
@@ -60,6 +63,7 @@ import {
   standsOnGround,
   stationIconCell,
   stationInitials,
+  holdsItem,
   stationLines,
   takeFloat,
   takeResultLine,
@@ -292,6 +296,7 @@ describe('the station panel', () => {
       you: 'You: 1 twisted log every 4 s',
       skill: 'Woodcutting 2 · 1099 XP to next',
       note: null,
+      waiting: null,
       work: 'STOP WORKING',
       take: 'TAKE ALL',
       working: true,
@@ -311,6 +316,7 @@ describe('the station panel', () => {
       you: null,
       skill: 'Mining 1 · 40 XP to next',
       note: null,
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
@@ -348,6 +354,7 @@ describe('the station panel', () => {
       you: null,
       skill: 'Farming 2 · 1083 XP to next',
       note: null,
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
@@ -405,11 +412,47 @@ describe('the station panel', () => {
       you: null,
       skill: null,
       note: 'Not sown yet.',
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
       buttons: ['sow'],
     });
+    // Kesh's seeds are due and none is held (#545): his line under the note, with no press; SOW stays.
+    const inv = (pack: InventoryResponse['pack'], store: InventoryResponse['store'] = []): InventoryResponse => ({
+      purse: [],
+      pack,
+      store,
+      baskets: {},
+      slots: [null, null],
+    });
+    const due = { ...fields, kesh: { ...fields.kesh, seedsDue: true } };
+    const seed = [{ itemId: 'grey-seeds', quantity: 1 }];
+    const other = [{ itemId: 'pale-grain', quantity: 5 }];
+    expect(PLOT_TEXT.SEEDS_WAITING).toBe('Kesh has seeds for you.');
+    expect(stationLines('plot-2', due, now, inv([]))).toMatchObject({
+      note: 'Not sown yet.',
+      waiting: 'Kesh has seeds for you.',
+      buttons: ['sow'],
+    });
+    // Something else in the pack and the store is not a seed.
+    expect(stationLines('plot-2', due, now, inv(other, other))?.waiting).toBe('Kesh has seeds for you.');
+    // Once they are given (no longer due) the line goes, held or not.
+    expect(stationLines('plot-2', fields, now, inv([]))?.waiting).toBeNull();
+    expect(stationLines('plot-2', fields, now, inv(seed))?.waiting).toBeNull();
+    // A seed held, in the pack or in the store, while his are still due: no line.
+    expect(stationLines('plot-2', due, now, inv(seed))?.waiting).toBeNull();
+    expect(stationLines('plot-2', due, now, inv([], seed))?.waiting).toBeNull();
+    // The inventory not read yet: nothing is said on a guess.
+    expect(stationLines('plot-2', due, now, null)?.waiting).toBeNull();
+    expect(stationLines('plot-2', due, now)?.waiting).toBeNull();
+    // Only the unsown field says it: a sown field, a faded one and the trees never do.
+    expect(stationLines('plot-1', due, now, inv([]))?.waiting).toBeNull();
+    expect(stationLines('plot-3', due, now, inv([]))?.waiting).toBeNull();
+    expect(stationLines('twisted-trees', due, now, inv([]))?.waiting).toBeNull();
+    expect(holdsItem(null, 'grey-seeds')).toBeNull();
+    expect(holdsItem(inv([{ itemId: 'grey-seeds', quantity: 0 }]), 'grey-seeds')).toBe(false);
+    expect(holdsItem(inv([], seed), 'grey-seeds')).toBe(true);
     // Faded, with ישן: the sentence with its divider, the faded line, the basket kept, no buttons.
     expect(stationLines('plot-3', fields, now)).toEqual({
       title: 'OLD FIELD',
@@ -423,6 +466,7 @@ describe('the station panel', () => {
       you: null,
       skill: null,
       note: "Faded into the haze with your Writ's first line. Feed your Writ and it will remember.",
+      waiting: null,
       work: 'WORK HERE',
       take: 'TAKE ALL',
       working: false,
@@ -1113,7 +1157,7 @@ describe("the inventory's binding, the HUD, the away card and SLEEP under the si
   });
 });
 
-describe("the HUD covers the world's hover tips (readability.md §3, #531; built in #533)", () => {
+describe("the HUD covers the world's hover tips (readability.md §3, #531, #536; built in #533 and #538)", () => {
   const NOTHING: HoldingCover = {
     away: false,
     sitting: false,
@@ -1140,6 +1184,8 @@ describe("the HUD covers the world's hover tips (readability.md §3, #531; built
     gear,
   ];
   const mid = (q: { x: number; y: number; w: number; h: number }) => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 });
+  /** The world view on the UI grid (#548): the frame the HUD's corners are of, inside a larger screen whose margin is the Hollow. */
+  const VIEW = frame;
   const shows = (c: Partial<WorldTipContext>) =>
     holdingWorldTipShows({
       cover: NOTHING,
@@ -1147,7 +1193,7 @@ describe("the HUD covers the world's hover tips (readability.md §3, #531; built
       device: 'keyboard',
       pointer: { x: 200, y: 120 },
       wasTouch: false,
-      touchOnHud: false,
+      view: VIEW,
       hud: drawn(),
       ...c,
     });
@@ -1190,21 +1236,135 @@ describe("the HUD covers the world's hover tips (readability.md §3, #531; built
     expect(shows({ pointer, hud: [...drawn({ chip: false }), { ...r.chip, w: 0, h: 0 }] })).toBe(true);
   });
 
-  it('a touch that landed on an element leaves no tip, even once its press took the element away', () => {
-    const pointer = mid(r.chip);
+  it("a finger's tip is the tapped ground's: it shows where that ground is on screen now, whatever the finger's old place", () => {
     const touch = { device: 'touch', wasTouch: true } as const;
-    expect(shows({ ...touch, pointer, touchOnHud: true })).toBe(false);
-    // The tap stopped the action and the chip went: still nothing where the finger was.
-    expect(shows({ ...touch, pointer, touchOnHud: true, hud: drawn({ chip: false }) })).toBe(false);
-    // The next touch, on the plot: the tip.
-    expect(shows({ ...touch, pointer, touchOnHud: false, hud: drawn({ chip: false }) })).toBe(true);
-    // The mouse took over: an old touch says nothing about where the mouse is.
-    expect(shows({ device: 'keyboard', wasTouch: false, pointer, touchOnHud: true, hud: drawn({ chip: false }) })).toBe(true);
+    // The tap's ground, where the camera has it this frame (the scene passes it; the finger's own place is not asked).
+    expect(shows({ ...touch, pointer: { x: 200, y: 120 } })).toBe(true);
+    // The walk scrolled the camera: the same ground, elsewhere on screen, the tip with it.
+    expect(shows({ ...touch, pointer: { x: 150, y: 90 } })).toBe(true);
+  });
+
+  it('a touch that was no tap on the world leaves no tip: on an element, the stick, a drag, a tap that did something else', () => {
+    const touch = { device: 'touch', wasTouch: true, pointer: null } as const;
+    // The scene keeps no spot for any of them, so there is no point to ask at.
+    expect(shows(touch)).toBe(false);
+    // A tap on the chip stopped the action and the chip went: still nothing where the finger was.
+    expect(shows({ ...touch, hud: drawn({ chip: false }) })).toBe(false);
+    // The next tap, on the plot: the tip.
+    expect(shows({ ...touch, pointer: mid(r.chip), hud: drawn({ chip: false }) })).toBe(true);
+    // The mouse took over: it is asked where the mouse is, whatever the last touch was.
+    expect(shows({ device: 'keyboard', wasTouch: false, pointer: mid(r.chip), hud: drawn({ chip: false }) })).toBe(true);
+  });
+
+  it('the view is the world view, for the mouse and a finger alike: in the margin around it there is no tip, and it comes back', () => {
+    const R = VIEW.x + VIEW.w;
+    const B = VIEW.y + VIEW.h;
+    for (const [name, device] of [
+      ['mouse', { device: 'keyboard', wasTouch: false }],
+      ['finger', { device: 'touch', wasTouch: true }],
+    ] as const) {
+      // In the margin on each side of the world view, on the screen (the right and bottom edges are outside), and
+      // off the screen altogether: the mouse where it is, a finger's tapped ground where the camera has scrolled it.
+      for (const pointer of [
+        { x: VIEW.x - 1, y: 120 },
+        { x: 200, y: VIEW.y - 0.5 },
+        { x: R, y: 120 },
+        { x: 200, y: B },
+        { x: 5, y: 5 },
+        { x: R + 40, y: B + 20 },
+        { x: -1, y: 120 },
+        { x: 200, y: -30 },
+      ])
+        expect(shows({ ...device, pointer, hud: [] }), `${name} ${JSON.stringify(pointer)}`).toBe(false);
+      // Just inside each corner: the tip, also where its box would reach across the edge (only the point is asked).
+      expect(shows({ ...device, pointer: { x: VIEW.x, y: VIEW.y }, hud: [] }), name).toBe(true);
+      expect(shows({ ...device, pointer: { x: R - 1, y: B - 1 }, hud: [] }), name).toBe(true);
+      expect(shows({ ...device, pointer: { x: 200, y: VIEW.y + 3 } }), name).toBe(true);
+      // Out into the margin and back in: gone, then back.
+      expect(shows({ ...device, pointer: { x: 200, y: VIEW.y - 6 } }), name).toBe(false);
+      expect(shows({ ...device, pointer: { x: 200, y: VIEW.y + 6 } }), name).toBe(true);
+      // An empty view (no window yet) holds no point.
+      expect(shows({ ...device, view: { ...VIEW, w: 0 } }), name).toBe(false);
+    }
+  });
+
+  it("a finger's tip hides while the tapped ground is under a drawn element, and comes back", () => {
+    const touch = { device: 'touch', wasTouch: true } as const;
+    // The camera put the ground under the purse, then the chip came up over it: no tip; off them again, the tip.
+    expect(shows({ ...touch, pointer: mid(r.purse) })).toBe(false);
+    expect(shows({ ...touch, pointer: mid(r.chip) })).toBe(false);
+    expect(shows({ ...touch, pointer: mid(r.chip), hud: drawn({ chip: false }) })).toBe(true);
   });
 
   it('nothing while anything is over the holding (the seal scene with the sit), before the island is named, or in pad mode', () => {
     for (const key of KEYS) expect(shows({ cover: { ...NOTHING, [key]: true } }), key).toBe(false);
     expect(shows({ named: false })).toBe(false);
     expect(shows({ device: 'gamepad' })).toBe(false);
+  });
+});
+
+describe('a press on the HUD never reaches the ground (GAME DESIGN #537; built in #538)', () => {
+  const frame = { x: 60, y: 34, w: 276, h: 202 };
+  const r = hudRects(frame, { gin: 8, pack: 44, name: 50, letters: 40, chip: 48, toast: 120 });
+  const gear = { x: r.purse.x - 22, y: r.purse.y, w: 20, h: 20 };
+  const use = { x: 280, y: 150, w: 40, h: 41 };
+  const drawn = (o: { chip?: boolean; toasts?: boolean } = {}) => [
+    r.writ,
+    r.purse,
+    ...(o.chip === false ? [] : [r.chip]),
+    r.pack,
+    ...(o.toasts === false ? [] : [r.toasts]),
+    gear,
+    use,
+  ];
+  const mid = (q: { x: number; y: number; w: number; h: number }) => ({ x: q.x + q.w / 2, y: q.y + q.h / 2 });
+  /** Build mode's side list and TURN beside the ghost, as the scene passes them. */
+  const list = { x: 180, y: 38, w: 156, h: 150 };
+  const turn = { x: 140, y: 100, w: 34, h: 16 };
+
+  it('a press inside any drawn element is the HUD\'s: the ones with no zone of their own (the purse, the toast strip) with the rest', () => {
+    for (const [name, q] of Object.entries({ writ: r.writ, purse: r.purse, chip: r.chip, pack: r.pack, toasts: r.toasts, gear, use }))
+      expect(holdingPressOnHud(mid(q), drawn()), name).toBe(true);
+    // The corners count: it is the rectangle, not the drawn chamfer.
+    expect(holdingPressOnHud({ x: r.purse.x, y: r.purse.y }, drawn())).toBe(true);
+  });
+
+  it('a press on the world, off every element, reaches the ground', () => {
+    expect(holdingPressOnHud({ x: 200, y: 120 }, drawn())).toBe(false);
+    // One UI px off the purse and off the toast strip.
+    expect(holdingPressOnHud({ x: r.purse.x - 1, y: mid(r.purse).y }, [r.purse])).toBe(false);
+    expect(holdingPressOnHud({ x: mid(r.toasts).x, y: r.toasts.y - 1 }, drawn())).toBe(false);
+    expect(holdingPressOnHud({ x: 200, y: 120 }, [])).toBe(false);
+  });
+
+  it('an element that is not on screen covers nothing: with the chip gone, a press where it was is on the world again', () => {
+    const at = mid(r.chip);
+    expect(holdingPressOnHud(at, drawn())).toBe(true);
+    expect(holdingPressOnHud(at, drawn({ chip: false }))).toBe(false);
+    expect(holdingPressOnHud(mid(r.toasts), drawn({ toasts: false }))).toBe(false);
+    // Kept in the list as an empty rectangle, it still covers nothing.
+    expect(holdingPressOnHud(at, [...drawn({ chip: false }), { ...r.chip, w: 0, h: 0 }])).toBe(false);
+  });
+
+  it("build mode's side list (header and padding too) and TURN are the HUD's while they are up, and only then", () => {
+    // The list's header, a corner of its padding, the gap under its last row: all inside its rectangle.
+    for (const at of [{ x: list.x + 20, y: list.y + 4 }, { x: list.x, y: list.y }, { x: list.x + 1, y: list.y + list.h - 1 }])
+      expect(holdingPressOnHud(at, drawn(), [list]), JSON.stringify(at)).toBe(true);
+    expect(holdingPressOnHud(mid(turn), drawn(), [list, turn])).toBe(true);
+    // No ghost: TURN is not up, and the tile where it was is the ground's (a standing piece there can be selected).
+    expect(holdingPressOnHud(mid(turn), drawn(), [list])).toBe(false);
+    // Outside build mode the list is not there.
+    expect(holdingPressOnHud({ x: list.x + 20, y: list.y + 60 }, drawn())).toBe(false);
+    // Left of the list, on the plot.
+    expect(holdingPressOnHud({ x: list.x - 1, y: list.y + 60 }, drawn(), [list, turn])).toBe(false);
+  });
+
+  it('a finger landing ends the tap walk, except one that went down on a HUD element and only anchored the stick', () => {
+    // The stick on the world, and a control (USE, the gear): as before.
+    expect(holdingTouchEndsWalk('stick', false)).toBe(true);
+    expect(holdingTouchEndsWalk('control', true)).toBe(true);
+    expect(holdingTouchEndsWalk('control', false)).toBe(true);
+    // A tap on the toast strip (the left half anchors the stick under it): the walk goes on.
+    expect(holdingTouchEndsWalk('stick', true)).toBe(false);
   });
 });

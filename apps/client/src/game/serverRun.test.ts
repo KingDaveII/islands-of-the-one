@@ -340,3 +340,94 @@ describe("the run queue: an unanswered end's second send goes before the next st
     expect(serverRuns.settle('run-3')).toBeNull();
   });
 });
+
+describe("a run's end still unanswered: the results screen's waiting line (#544)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    accountStore.current = null;
+  });
+
+  const json = (body: unknown, status = 200): Response => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } });
+  /** Long enough for every promise callback already due to run. */
+  const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('counts from the first send through both sends, and goes with the answer', async () => {
+    const settled: RunEndResponse = { status: 'left', ticks: 3, hash: 7, items: [], inventory: { purse: [], pack: [], store: [], baskets: {}, slots: [] } };
+    // Each end waits until the test answers it.
+    const outs: { fail: () => void; answer: () => void }[] = [];
+    vi.stubGlobal('fetch', () =>
+      new Promise<Response>((resolve, reject) => {
+        outs.push({
+          fail: () => {
+            reject(new TypeError('network down'));
+          },
+          answer: () => {
+            resolve(json(settled));
+          },
+        });
+      }),
+    );
+    // The test's own clock: no waiting, and nothing read from the wall.
+    let clock = 100_000;
+    expect(serverRuns.endWaiting('run-w1', clock)).toBe(false);
+    const end = serverRuns.end('run-w1', [1, 2], () => clock);
+    await turn();
+    expect(outs.length).toBe(1);
+    // Under 5 s: nothing.
+    expect(serverRuns.endWaiting('run-w1', 100_000)).toBe(false);
+    expect(serverRuns.endWaiting('run-w1', 104_999)).toBe(false);
+    // At 5 s: the line, for this run only.
+    expect(serverRuns.endWaiting('run-w1', 105_000)).toBe(true);
+    expect(serverRuns.endWaiting('run-other', 105_000)).toBe(false);
+    // The first send is given up at 25 s and the end goes out again: one wait, still counted from the first send, so
+    // the line never leaves and does not start over.
+    clock = 125_000;
+    outs[0]?.fail();
+    await turn();
+    expect(outs.length).toBe(2);
+    expect(serverRuns.endWaiting('run-w1', 125_001)).toBe(true);
+    expect(serverRuns.endWaiting('run-w1', 149_999)).toBe(true);
+    // The answer: the line goes, and the settle is what the screen shows.
+    outs[1]?.answer();
+    expect(await end).toEqual(settled);
+    expect(serverRuns.endWaiting('run-w1', 150_000)).toBe(false);
+    expect(serverRuns.settle('run-w1')).toEqual(settled);
+  });
+
+  it('goes when the client gives up on both sends: "Not counted" has the place', async () => {
+    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('network down')));
+    const end = serverRuns.end('run-w2', [1], () => 0);
+    expect(await end).toBeNull();
+    expect(serverRuns.endWaiting('run-w2', 50_000)).toBe(false);
+    expect(serverRuns.refusal('run-w2')).toBe(UNREACHABLE);
+  });
+
+  it('an end queued behind another counts from its own first send, not from the queueing', async () => {
+    const answers: (() => void)[] = [];
+    vi.stubGlobal('fetch', () =>
+      new Promise<Response>((resolve) => {
+        answers.push(() => {
+          resolve(json({ error: 'no-run', message: 'No such run.' }, 404));
+        });
+      }),
+    );
+    let clock = 0;
+    const first = serverRuns.end('run-w3', [1], () => clock);
+    const second = serverRuns.end('run-w4', [1], () => clock);
+    await turn();
+    // Only the first is with the server: the second has not been sent, so it is not waiting for an answer yet.
+    expect(answers.length).toBe(1);
+    expect(serverRuns.endWaiting('run-w3', 6_000)).toBe(true);
+    expect(serverRuns.endWaiting('run-w4', 6_000)).toBe(false);
+    clock = 6_000;
+    answers[0]?.();
+    await first;
+    await turn();
+    expect(answers.length).toBe(2);
+    expect(serverRuns.endWaiting('run-w4', 10_999)).toBe(false);
+    expect(serverRuns.endWaiting('run-w4', 11_000)).toBe(true);
+    answers[1]?.();
+    await second;
+    expect(serverRuns.endWaiting('run-w4', 20_000)).toBe(false);
+  });
+});
