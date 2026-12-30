@@ -31,6 +31,7 @@ import { accountStore, api, STILL_WAITING, unanswered, type Api } from '../api.j
 import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
 import { SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
+import { awayKeyCloses, awayStickOpened, awayStickStep, type AwayStick } from '../game/awayClose.js';
 import {
   buildHeader,
   buildPadDoes,
@@ -400,6 +401,8 @@ export class HoldingScene extends Phaser.Scene {
   private away: AwayCardPanel | null = null;
   private awayCard: AwayCard | null = null;
   private awayDismiss = false;
+  /** The left stick under the open card: whether it has been at rest since the card opened (`awayStickStep`, #617). */
+  private awayStick: AwayStick = awayStickOpened();
   /** A feed is with the server (POST /api/writ/feed, until its answer is handled): SLEEP is not taken meanwhile (`holdingSleeps`). */
   /** When the feed now with the server was sent (the scene's clock), null with none out: it holds SLEEP back, for `feedSleepWaitMs` at most (#528). */
   private feedSentAt: number | null = null;
@@ -628,10 +631,12 @@ export class HoldingScene extends Phaser.Scene {
         if (code !== undefined) kb?.addKey(code, true).on('down', fn);
       }
     };
-    // The away card closes on the first key, and that key does nothing else: every handler yields to it while it is
-    // open, and the card is closed at the start of the next frame (M2 Task 7).
-    kb?.on('keydown', () => {
-      if (this.away) this.awayDismiss = true;
+    // The away card closes on the first key that goes down while it is up, and that key does nothing else: every
+    // handler yields to it while it is open, and the card is closed at the start of the scene's next update (M2
+    // Task 7). A held key's auto-repeat is not a press (`awayKeyCloses`, GAME DESIGN on #616, #617): Phaser passes on
+    // the repeats of a key it has no key object for, and of one that went down before this scene had its keys.
+    kb?.on('keydown', (e: KeyboardEvent) => {
+      if (this.away && awayKeyCloses(e)) this.awayDismiss = true;
     });
     bind(keyboardKeys('inventory'), () => {
       this.inventoryBinding();
@@ -1582,6 +1587,7 @@ export class HoldingScene extends Phaser.Scene {
     if (card.to === this.awayDismissedTo) return;
     this.awayCard = card;
     this.awayDismiss = false;
+    this.awayStick = awayStickOpened();
     const writ = this.response?.writ;
     if (!writ) return;
     const lines = awayLines(
@@ -1621,6 +1627,9 @@ export class HoldingScene extends Phaser.Scene {
     const card = this.awayCard;
     if (!this.away || !card) return;
     this.dropAway();
+    // The press that closed the card does nothing else (GAME DESIGN on #616, #617): whatever it latched for the roam
+    // is dropped before the roam's next tick reads it, so E here is never also a Use of what is in reach.
+    this.controls.dropPresses();
     this.session.held =
       this.panel !== null ||
       this.writPanel !== null ||
@@ -3054,10 +3063,13 @@ export class HoldingScene extends Phaser.Scene {
     );
     const confirmed = (): boolean => press === 'confirm';
     if (this.away) {
-      // Any pad button, or a stick pushed past the menu threshold, closes the card and does nothing else.
+      // A pad button that goes down, or the left stick pushed past the menu threshold from rest, closes the card and
+      // does nothing else. A stick already pushed as the card opened must first come back to rest (`awayStickStep`,
+      // GAME DESIGN on #616, #617): the card can open under a player who is walking.
       const axes = connectedPad()?.axes ?? [];
-      const pushed = Math.abs(axes[0] ?? 0) > 0.5 || Math.abs(axes[1] ?? 0) > 0.5;
-      if (edges.length > 0 || pushed) this.awayDismiss = true;
+      const step = awayStickStep(this.awayStick, axes[0] ?? 0, axes[1] ?? 0);
+      this.awayStick = step.stick;
+      if (edges.length > 0 || step.closes) this.awayDismiss = true;
       return;
     }
     if (this.nameScreen) {

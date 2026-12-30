@@ -1391,10 +1391,36 @@ heartbeat's answer used to open the card under them; after a seal the next answe
 talk is closed, and after the sit the next log-in's does, since the card stays in every answer until dismissed), it opens
 over the holding, centred on the UI grid: a panel with the title "While you were away", the lines in the body font,
 and under a divider, muted, LORE's last line, "Press anything to wake." (the one "press X" line allowed, since the
-card closes on any input). While it is open the Kindled stands still (`session.held`), the world keeps drawing, the
-heartbeat keeps running, the prompt hides and the toasts wait. **Dismissing:** the first key, mouse button, pad
-button, stick push past the menu threshold or touch closes it and does nothing else (every handler yields to the open
-card; the close lands at the start of the next frame). Closing sends `away/seen` with the card's `to`; a card whose
+card closes on any new input). While it is open the Kindled stands still (`session.held`), the world keeps drawing, the
+heartbeat keeps running, the prompt hides and the toasts wait. **Dismissing** (GAME DESIGN, Spaces and interaction →
+"While you were away", ruled 2026-12-30 on #616; built in #617): the card closes only on a **new** input, on every
+device, and that input does nothing else. A new input is a key, mouse button, pad button or finger that goes down
+while the card is up, or the left stick pushed out from rest. What is already down or pushed when the card comes up
+does not close it, and neither does its release: the card can open under a player who is already walking, and
+closing it marks it seen, so it never comes back.
+
+- **Keys:** a `keydown` closes it unless it is a held key's auto-repeat (`repeat` true; `awayKeyCloses` in
+  `game/awayClose.ts`, tested). Phaser already drops the repeats of a key it has a key object for; it passes on
+  those of a key the game binds to nothing, and of a key that went down before the scene had its keys (Enter held
+  from the start screen), and before #617 either closed the card with no new press.
+- **The left stick:** rest is within the menu threshold (0.5, `AWAY_STICK_PUSH`) on both axes, a push is past it on
+  either. A push closes the card only once the stick has been at rest since the card opened (`awayStickStep`,
+  tested): a stick held out as the card opens, or swung from one direction to another without coming back, closes
+  nothing; centred and pushed again it does; at rest as the card opens, the first push does. No pad reads as a
+  stick at rest. Before #617 the card closed on the first frame the stick stood past the threshold.
+- **Pad buttons:** an edge (`padEdges`), so a button held as the card opens is no press.
+- **Mouse and touch:** a `pointerdown` (`holdingPointerDown`, tested), so a button or finger already down, and its
+  lift, close nothing. The touch layer takes no finger while the card is up (`holdingTouchClaims`), so the finger
+  that closes the card is never a tap, a stick or USE when it lifts, and a finger that was down before the card
+  lifts as a tap that does nothing (`holdingTouchTap`). Unchanged by #617, and played there.
+- **Nothing else:** every handler yields to the open card, and the close lands at the start of the scene's next
+  update, where the presses the key or click latched for the roam are dropped before the roam's next tick reads
+  them (`Controls.dropPresses`, tested in `game/controls.test.ts`). Before #617 the E that closed the card was also
+  the roam's Interact on that same update, and used whatever was in reach. A direction still held once the card
+  has gone walks the Kindled as usual (held keys and the stick are read as down, not latched).
+
+Played in a browser for #617: `tools/screenshots-617.mjs`, [`docs/screenshots/617`](../screenshots/617/README.md).
+Closing sends `away/seen` with the card's `to`; a card whose
 dismissal failed comes back with the next answer, one that was dismissed is not reopened by an answer already in
 flight (`awayDismissedTo`). When the card shows a Writ line, that drain is marked told for the Writ toasts.
 

@@ -506,7 +506,8 @@ open (the Name screen, the talk box, a panel, build mode's ghost, then build mod
 the menu until the game has another. One press does one of those: the Options that closes a panel never also leaves,
 so leaving with a panel open takes two presses. Options is never a confirm on the holding (#298 took back #294's
 narrowing, where it was the menu only while nothing was open and a confirm otherwise). The away card still closes on
-any button and does nothing else. What one back press does is decided by one function, `holdingBack` in
+any button that goes down while it is up, or the left stick pushed from rest, and does nothing else
+([holding.md](holding.md) §13, "Dismissing"; #617). What one back press does is decided by one function, `holdingBack` in
 `game/holdingView.ts` (tested in `game/holdingView.test.ts`), from what is over the holding.
 
 **Nothing leaves during the sleep's sit or the seal** (GAME DESIGN, Holding & village → Sleep, and Controls →
