@@ -33,7 +33,8 @@
  * unit test can reach (#605): its room banner must be up with its time
  * running down (`stepBanner` in `GameScene.update()`), and with a fake pad's
  * right stick held for two ticks the Haul guide's dots must be on the shot
- * (`drawAimLines` in `WorldRenderer.draw()`). All
+ * (`drawAimLines` in `WorldRenderer.draw()`); the tick is the first from 30
+ * on which the Haul is ready, read from the run's state (#613). All
  * the runs start with the autopilot and a hold already on their session
  * (`startRun`'s `playtest`), so the autopilot plays every tick from 0 and
  * each run stops on a tick, not on a frame, and the Take's script takes over
@@ -1059,9 +1060,15 @@ async function main() {
   if (again.prompt !== null || again.tip !== null) throw new Error(`the bare cell prompts on the second visit: ${JSON.stringify(again)}`);
   await until('the second visit held on its tick', () => window.__iot.scene().session.state.tick >= 30);
   // The Haul guide (#605): `drawAimLines`, one call in `WorldRenderer.draw()` that only a pad's or touch's reticle
-  // reaches, and the autopilot's runs have neither. Here, on the run held on tick 30: a fake pad with its right stick
-  // held, the autopilot let go, and two ticks played from the pad (the aim is taken when the controls are sampled,
-  // which the autopilot never does), then held again. The guide's dots are worked out from the scene as the
+  // reaches, and the autopilot's runs have neither. Here, on the run held on tick 30: the autopilot let go, then a
+  // fake pad with its right stick held and two ticks played from the pad (the aim is taken when the controls are
+  // sampled, which the autopilot never does), then held again.
+  // The guide is drawn only while the Haul is ready, and nothing here fixes what the autopilot did in its 30 ticks:
+  // with other tuning it may have thrown the Haul (#613). So the tick is chosen from the run's state: with the
+  // autopilot off and nothing pressed, the run plays on until the Haul's cooldown is 0 and no ability is under way
+  // (no tick at all when it is ready on tick 30, as with today's tuning), and only then is the stick's direction
+  // worked out, from where the Kindled then stands. A run that ends first (the Kindled fell while it stood) says so.
+  // The guide's dots are worked out from the scene as the
   // renderer walks them (tools/lib/held-frame.mjs, shared with tools/screenshots-591.mjs) and read off a shot of the
   // frame at rest: three in four must be the guide's colour (a few may lie under a Husk or the reticle).
   // The stick's direction is one of eight, the first with open floor for the Haul's whole range from where the
@@ -1069,6 +1076,22 @@ async function main() {
   // ticks are in this run's record and the server replays them like any input; no hash the smoke reads is this
   // run's.
   const guideFrom = Date.now();
+  await page.evaluate(() => {
+    window.__iot.setAutopilot(null);
+    window.__smokeReady = (st) => (st.player.cooldowns[0] ?? 0) === 0 && st.player.action !== 'ability';
+    window.__iot.setHold((st) => st.tick >= 30 && window.__smokeReady(st));
+  });
+  const ready = await until('the Haul ready on the second visit (its cooldown run down, no ability under way), or the run over', () => {
+    const s = window.__iot.scene();
+    const st = s.session.state;
+    const now = { tick: st.tick, status: st.status, cooldown: st.player.cooldowns[0] ?? 0, action: st.player.action };
+    return st.status !== 'playing' || (st.tick >= 30 && window.__smokeReady(st)) ? now : false;
+  });
+  if (ready.status !== 'playing')
+    throw new Error(
+      `the Haul guide: the second visit ended (${ready.status}) on tick ${ready.tick} before the Haul was ready (cooldown ${ready.cooldown} ticks, the Kindled's action ${ready.action}): the autopilot threw the Haul before tick 30 and the Kindled did not outlast its cooldown standing still; hold the second visit on an earlier tick`,
+    );
+  if (ready.tick > 30) log(`guide: the Haul was not ready on tick 30; waited to tick ${ready.tick} for it`);
   const stick = await page.evaluate((take) => {
     const s = window.__iot.scene();
     const st = s.session.state;
@@ -1103,10 +1126,9 @@ async function main() {
     navigator.getGamepads = () => [pad];
     return dir;
   }, TAKE);
-  if (!stick) throw new Error(`the Haul guide: no direction from the Kindled on tick 30 of the ${TAKE.room} has open floor for the Haul's range; hold the second visit on another tick`);
+  if (!stick) throw new Error(`the Haul guide: no direction from the Kindled on tick ${ready.tick} of the ${TAKE.room} has open floor for the Haul's range; hold the second visit on another tick`);
   await until('the pad as the device', () => window.__iot.device() === 'gamepad');
   await page.evaluate(() => {
-    window.__iot.setAutopilot(null);
     window.__iot.setHold((st) => st.tick >= window.__smokeGuide.stop);
   });
   await until("the pad's aim, held two ticks on", () => {
@@ -1115,7 +1137,7 @@ async function main() {
   });
   const aimed = await atRest(page, aimFrame, aimKey, { frames: 4, reads: 3, every: 50 });
   if (aimed.cooldown !== 0 || aimed.range <= 0)
-    throw new Error(`the Haul guide: the Haul is not ready on tick ${aimed.tick} (cooldown ${aimed.cooldown} ticks, range ${aimed.range}), so no guide is drawn; hold the second visit on an earlier tick`);
+    throw new Error(`the Haul guide: the Haul is not ready on tick ${aimed.tick} (cooldown ${aimed.cooldown} ticks, range ${aimed.range}), so no guide is drawn, though it was ready on tick ${ready.tick} and the pad pressed nothing since: the weapon's first ability has no Haul range, or something else threw it`);
   const guideShot = await page.locator('#game canvas').screenshot({ path: join(OUT, '07-haul-guide.png') });
   const guideDots = lineDots(aimed, guideLength(aimed));
   const guideRead = await readDots(page, guideShot, aimed, guideDots, 0);
