@@ -27,7 +27,7 @@ export function button(
   y: number,
   text: string,
   primary: boolean,
-  onClick: () => void,
+  onClick: (pointer: Phaser.Input.Pointer) => void,
 ): Button {
   const t = label(scene, 0, 0, text, primary ? Palette.uiInkOnGlow : Palette.uiInk);
   const w = Math.round(t.width) + 14;
@@ -70,8 +70,8 @@ export function button(
   const c = scene.add.container(Math.round(x), Math.round(y), [g, t]);
   const zone = scene.add.zone(0, 0, w, h).setOrigin(0, 0).setInteractive({ useHandCursor: true });
   c.add(zone);
-  zone.on('pointerdown', () => {
-    if (enabled) onClick();
+  zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+    if (enabled) onClick(pointer);
   });
   zone.on('pointerover', () => {
     hover = true;

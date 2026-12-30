@@ -1,16 +1,24 @@
 import {
+  BUILD_TEXT,
   defaultTuning,
   holdingLayout,
   holdingRoomTiles,
+  measureText,
+  tiny5Font,
   type LayoutPlot,
   type PlotView,
   type StandingPiece,
 } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
+import { glyphs, hintRowWidth, word } from '../render/hintItems.js';
+import { displayable } from './drawable.js';
+import { holdingPressOnHud } from './holdingView.js';
 import {
+  BUILD_PAD,
   buildHeader,
   buildListHeight,
   buildPhase,
+  buildZoneTakes,
   cursorStart,
   ghostAt,
   ghostFit,
@@ -32,6 +40,9 @@ import {
   tileOfSim,
   tileOfWorld,
   tileRectWorld,
+  turnHintGlyphs,
+  turnSide,
+  turnX,
   type Ghost,
 } from './buildView.js';
 
@@ -261,7 +272,7 @@ describe('the ghost', () => {
       expect(ghostFollowTile({ ...base, onHud: true, last: { col: channel.col, row: channel.row } }).tile).toEqual({ col: channel.col, row: channel.row });
     });
 
-    it('the pointer that pressed TURN stays on the HUD when TURN moves away with the turned footprint', () => {
+    it('a pointer whose press went down on the HUD stays on the HUD though the element has since left it', () => {
       const off = { inside: false, wasTouch: false, downOnHud: false, moved: false };
       // Inside an element this frame: on the HUD, whatever came before.
       expect(ghostPointerOnHud({ ...off, inside: true })).toBe(true);
@@ -269,12 +280,30 @@ describe('the ghost', () => {
       // On the world, its last press on the world too (or none yet): the ghost follows it.
       expect(ghostPointerOnHud(off)).toBe(false);
       expect(ghostPointerOnHud({ ...off, wasTouch: true })).toBe(false);
-      // A finger tapped TURN (or a row) and lifted; TURN has moved from under it: still the HUD's, until the next touch.
+      // A finger tapped TURN (or a row, or the chip) and lifted: still the HUD's, until the next touch.
       expect(ghostPointerOnHud({ ...off, wasTouch: true, downOnHud: true })).toBe(true);
       expect(ghostPointerOnHud({ ...off, wasTouch: true, downOnHud: true, moved: true })).toBe(true);
-      // The mouse clicked TURN and has not moved: the ghost turns where it stands; once it moves onto the world, it follows.
+      // The mouse clicked the chip, which went, and has not moved: the ghost stays; once it moves onto the world, it follows.
       expect(ghostPointerOnHud({ ...off, downOnHud: true })).toBe(true);
       expect(ghostPointerOnHud({ ...off, downOnHud: true, moved: true })).toBe(false);
+    });
+
+    it('a pointer in the margin round the world view is on the HUD: the ghost stays on its last tile in the view (#554)', () => {
+      const view = { x: 60, y: 34, w: 276, h: 202 };
+      const off = { wasTouch: false, downOnHud: false, moved: true };
+      const last = { col: 10, row: 11 };
+      const follow = (x: number, y: number) =>
+        ghostFollowTile({
+          ...base,
+          last,
+          pointerTile: { col: 30, row: 2 },
+          onHud: ghostPointerOnHud({ ...off, inside: holdingPressOnHud({ x, y }, [], [], view) }),
+        });
+      // In the dark band left of the view, and under it: the ghost does not go to the tile "under" the pointer.
+      expect(follow(10, 120)).toEqual({ tile: last, followed: false });
+      expect(follow(200, 250)).toEqual({ tile: last, followed: false });
+      // Back over the world view it follows again.
+      expect(follow(200, 120)).toEqual({ tile: { col: 30, row: 2 }, followed: true });
     });
 
     it("the pad's and a tapped ghost keep their own tile, on the HUD or off it", () => {
@@ -359,5 +388,79 @@ describe('buildListHeight', () => {
   it("a refusal adds its line under the buttons, or opens the divider for it alone", () => {
     expect(buildListHeight(rows, true, true) - buildListHeight(rows, true, false)).toBe(6 + 11);
     expect(buildListHeight(rows, false, true)).toBe(head + 87 + 4 + 1 + 4 + 11 + 6);
+  });
+});
+
+describe('in build mode a right click is cancel wherever it lands (GAME DESIGN 2026-12-25, #549; built in #554)', () => {
+  it("a control's zone does not take the right button while build mode is open", () => {
+    expect(buildZoneTakes({ build: true, right: true })).toBe(false);
+  });
+
+  it('the left button and a tap are the control\'s, and outside build mode nothing changes', () => {
+    expect(buildZoneTakes({ build: true, right: false })).toBe(true);
+    expect(buildZoneTakes({ build: false, right: true })).toBe(true);
+    expect(buildZoneTakes({ build: false, right: false })).toBe(true);
+  });
+});
+
+describe('TURN keeps off the side list (ART, readability.md §3, #556)', () => {
+  const turnW = 34;
+  const listX = 316;
+
+  it('stands right of the ghost, 3 px off the footprint, while its right edge keeps 4 px from the list', () => {
+    // right + 3 + 34 = 312 = listX - 4: exactly at the limit is still right.
+    expect(turnSide({ right: 275, turnW, listX })).toBe('right');
+    expect(turnX('right', { left: 243, right: 275, turnW, listX })).toBe(278);
+  });
+
+  it('stands left of the ghost where its right edge would come within 4 px of the list or past it', () => {
+    expect(turnSide({ right: 276, turnW, listX })).toBe('left');
+    expect(turnSide({ right: 400, turnW, listX })).toBe('left');
+    // Its right edge 3 px left of the footprint.
+    expect(turnX('left', { left: 244, right: 276, turnW, listX })).toBe(244 - 3 - turnW);
+  });
+
+  it('with the ghost partly under the list, its right edge is 4 px left of the list instead', () => {
+    const x = turnX('left', { left: 330, right: 362, turnW, listX });
+    expect(x).toBe(listX - 4 - turnW);
+    expect(x + turnW).toBeLessThanOrEqual(listX - 4);
+  });
+
+  it('on either side it never stands on the list or its padding', () => {
+    for (let left = 60; left <= 420; left += 7)
+      for (const w of [16, 32, 48]) {
+        const c = { left, right: left + w, turnW, listX };
+        expect(turnX(turnSide(c), c) + turnW, JSON.stringify(c)).toBeLessThanOrEqual(listX - 4);
+      }
+  });
+
+  it('a side that is held through a turn keeps its x from the anchored footprint', () => {
+    // The screen asks for the side once per tile; the held side gives the same x whatever the list's height is.
+    const c = { left: 200, right: 232, turnW, listX };
+    const side = turnSide(c);
+    expect(turnX(side, c)).toBe(turnX(side, { ...c }));
+  });
+});
+
+describe('the turn hint on the count row (ART, readability.md §3, #556)', () => {
+  it('keys and mouse read the R key, the pad L1 then R1', () => {
+    expect(turnHintGlyphs({ ghost: true, device: 'keyboard' })).toEqual({ labels: ['R'], pad: false });
+    expect(turnHintGlyphs({ ghost: true, device: 'gamepad' })).toEqual({ labels: ['L1', 'R1'], pad: true });
+  });
+
+  it('none on touch (TURN is its control), and none without a ghost', () => {
+    expect(turnHintGlyphs({ ghost: true, device: 'touch' })).toBeNull();
+    for (const device of ['keyboard', 'gamepad', 'touch'] as const) expect(turnHintGlyphs({ ghost: false, device })).toBeNull();
+  });
+
+  it('every glyph is a cell of the sheet in its family, and the word is drawable', () => {
+    expect(glyphs(['R'], 'keyboard')).toEqual([{ cell: 'key_r' }]);
+    expect(glyphs(['L1', 'R1'], 'ps')).toEqual([{ cell: 'ps_l1' }, { cell: 'ps_r1' }]);
+    expect(glyphs(['L1', 'R1'], 'xb')).toEqual([{ cell: 'xb_lb' }, { cell: 'xb_rb' }]);
+    expect(BUILD_TEXT.TURN_HINT).toBe('turn');
+    expect(displayable(BUILD_TEXT.TURN_HINT)).toBe(BUILD_TEXT.TURN_HINT);
+    // It fits the count row beside the longest count the limit gives ("Pieces 12/12"), inside the list's inner width.
+    const hint = hintRowWidth([...glyphs(['L1', 'R1'], 'ps'), word(BUILD_TEXT.TURN_HINT)]);
+    expect(measureText(tiny5Font, BUILD_TEXT.PIECES_COUNT(12, 12)) + 4 + hint).toBeLessThanOrEqual(156 - 2 * BUILD_PAD);
   });
 });
