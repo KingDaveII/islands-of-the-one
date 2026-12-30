@@ -42,6 +42,20 @@ describe('no screenshot script keeps its own copy (#605)', () => {
     expect(src).not.toMatch(/^const GUIDE_START\b/m);
     expect(src).not.toContain('never came to rest');
   });
+
+  // The fingers of an emulated phone and the place of a touch control (#613): tools/lib/touch-fingers.mjs. A script
+  // that builds its own TouchEvents, or looks a control up in the layer's layout to press it, has a copy.
+  const SCRIPTS = readdirSync(TOOLS).filter((f) => /^screenshots.*\.mjs$/.test(f));
+  it.each(SCRIPTS)('%s builds no TouchEvent of its own and has no control lookup of its own', (file) => {
+    const src = readFileSync(join(TOOLS, file), 'utf8');
+    expect(src).not.toMatch(/new Touch(Event)?\(/);
+    expect(src).not.toMatch(/\.touch\.layout\.controls\.find\(/);
+  });
+
+  it('the scripts that drive several fingers take them from the helper', () => {
+    const users = SCRIPTS.filter((f) => readFileSync(join(TOOLS, f), 'utf8').includes("from './lib/touch-fingers.mjs'"));
+    expect(users).toEqual(expect.arrayContaining(['screenshots-591.mjs', 'screenshots-594.mjs', 'screenshots-m2-10.mjs']));
+  });
 });
 
 describe("dots: the renderer's dotted line", () => {

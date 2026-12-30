@@ -38,6 +38,7 @@ import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
 import { aimFrame as frameNow, aimKey, atRest as frameAtRest, guideLength, lineDots, readDots as dotColours, simSub } from './lib/held-frame.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
+import { controlAt as controlAtOn, touchFingers } from './lib/touch-fingers.mjs';
 
 const OUT = shotsDir(process.argv[2], import.meta.url);
 const BASE = process.argv[3] ?? 'http://localhost:5173';
@@ -141,58 +142,9 @@ console.log(`touch (${STAGE}):`);
   await waitGame(page);
   await sleep(600);
 
-  // Fingers, as tools/screenshots-m2-10.mjs: TouchEvents built in the page on the canvas, so one can lift alone.
-  const fingers = new Map();
-  const fire = (type, changed) =>
-    page.evaluate(
-      ({ type, changed, all }) => {
-        const canvas = document.querySelector('#game canvas');
-        const touch = (f) => new Touch({ identifier: f.id, target: canvas, clientX: f.x, clientY: f.y, pageX: f.x + window.scrollX, pageY: f.y + window.scrollY, screenX: f.x, screenY: f.y, radiusX: 4, radiusY: 4, force: 1 });
-        const touches = all.map(touch);
-        canvas.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, changedTouches: changed.map(touch), touches, targetTouches: touches }));
-      },
-      { type, changed, all: [...fingers.values()] },
-    );
-  const down = async (id, at) => {
-    const f = { id, x: at.x, y: at.y };
-    fingers.set(id, f);
-    await fire('touchstart', [f]);
-  };
-  const move = async (id, at, steps = 6) => {
-    const f = fingers.get(id);
-    for (let i = 1; i <= steps; i++) {
-      const g = { id, x: f.x + ((at.x - f.x) * i) / steps, y: f.y + ((at.y - f.y) * i) / steps };
-      fingers.set(id, g);
-      await fire('touchmove', [g]);
-      await sleep(16);
-    }
-  };
-  const up = async (id) => {
-    const f = fingers.get(id);
-    fingers.delete(id);
-    await fire('touchend', [f]);
-  };
-  /** A tap with no finger down goes through CDP, so the browser makes its pointer events (the device becomes touch). */
-  const tap = async (at) => {
-    if (fingers.size > 0) {
-      await down(9, at);
-      await up(9);
-    } else {
-      const point = { id: 9, x: at.x, y: at.y, radiusX: 4, radiusY: 4, force: 1 };
-      await Promise.all([cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] }), cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })]);
-    }
-    await sleep(150);
-  };
-  /** A touch control's centre on the page (CSS px). */
-  const controlAt = (id) =>
-    page.evaluate((id) => {
-      const s = window.__iot.game.scene.getScene('game');
-      const k = s.touch.layout.controls.find((x) => x.id === id);
-      const c = s.game.canvas;
-      const r = c.getBoundingClientRect();
-      const z = s.fits().ui.zU;
-      return { x: r.left + (k.cx * z * r.width) / c.width, y: r.top + (k.cy * z * r.height) / c.height };
-    }, id);
+  // Fingers (tools/lib/touch-fingers.mjs): TouchEvents built in the page on the canvas, so one can lift alone.
+  const { down, move, up, tap } = touchFingers(page, cdp);
+  const controlAt = (id) => controlAtOn(page, id);
   const setHold = (tick) =>
     page.evaluate((tick) => {
       window.__stop594 = tick;
