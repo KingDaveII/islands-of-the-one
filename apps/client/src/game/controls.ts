@@ -183,6 +183,16 @@ export class Controls {
     this.domListeners.length = 0;
   }
 
+  /**
+   * Forget the key and mouse presses latched since the last sample: they reach no tick. For a press that was
+   * another surface's alone: the key or click that closed the While you were away card does nothing else, so E
+   * there is never also the roam's Use (GAME DESIGN on #616, #617). Keys still held stay held (the move keys, a
+   * held light or heavy are read as down, not latched).
+   */
+  dropPresses(): void {
+    this.latchedKeys.clear();
+  }
+
   /** The active gamepad preset. */
   get preset(): ControlPreset {
     return controlsStore.get();

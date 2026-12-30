@@ -194,7 +194,7 @@ export const ITEM_SLOT = RUN_HUD_ITEM;
 export interface ItemSlotState {
   /** Nothing to use: no item chosen, or none left. */
   empty: boolean;
-  /** The frame lights (a Ration heals; an inventory cell is pointed at). */
+  /** The frame lights (a Ration eaten from this slot heals, game/healSlots.ts; an inventory cell is pointed at). */
   ready: boolean;
 }
 
@@ -203,7 +203,7 @@ export interface ItemSlotState {
  * inventory): the two states of
  * art/review/item-icons.png. Holding something it is lit, its inside hollow-below in a hollow-dusk frame;
  * empty it is sunken, its inside hollow-deep in a hollow-below frame. The frame is in focus while a Ration
- * heals. The item's icon is an image laid over the 16 px inside at (x + 2, y + 2) (render/itemIcon.ts), in
+ * eaten from the slot heals (the run HUD, game/healSlots.ts). The item's icon is an image laid over the 16 px inside at (x + 2, y + 2) (render/itemIcon.ts), in
  * its own colours in both states; the count is the caller's. `size` draws the same two states larger (the
  * rack panel's 24 px weapon cells and the inventory's 24 px grid cells, #248), the icon then centred in it.
  */
@@ -216,8 +216,10 @@ export function itemSlot(g: G, x: number, y: number, s: ItemSlotState, size = IT
 
 /**
  * AbilitySlot (20×20, or 14×14 small): ui-outline outline, a 1 px frame
- * (lit when ready), the icon, a cooldown sweep darkening the remaining time
- * clockwise from 12 o'clock. Locked: dark sunken frame and a lock in
+ * (lit when ready), the icon, a cooldown sweep covering the remaining time
+ * clockwise from 12 o'clock in solid ui-panel, so the icon comes back as the
+ * time runs out (readability.md §3, #582; never an alpha, which blends the
+ * icon off-palette). Locked: dark sunken frame and a lock in
  * hollow-dusk, no key hint. Seconds and key hints are Text placed by the HUD.
  */
 export function abilitySlot(g: G, x: number, y: number, s: SlotState): void {
@@ -250,7 +252,7 @@ export function abilitySlot(g: G, x: number, y: number, s: SlotState): void {
   if (s.cooldown > 0) {
     const half = inner / 2;
     const pts = squareSweep(ix + half, iy + half, half, 1 - s.cooldown, 1);
-    g.fillStyle(Palette.uiPanel, 0.8).fillPoints(pts, true, true);
+    g.fillStyle(Palette.uiPanel, 1).fillPoints(pts, true, true);
   }
 }
 

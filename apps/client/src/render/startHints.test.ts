@@ -1,9 +1,10 @@
+import { glyphOf, silkscreenFont, tiny5Font } from '@iot/shared';
 import { describe, expect, it } from 'vitest';
 import type Phaser from 'phaser';
 import type { Device } from '../game/activeDevice.js';
 import { DEFAULT_PRESET_ID, presetById, PRESETS, type PadFamily } from '../game/gamepad.js';
 import { UI_W } from '../game/view.js';
-import { hintRowWidth, type HintItem } from './hintItems.js';
+import { hintItemGap, hintRowWidth, WRITTEN_KEY_CLEAR, type HintItem } from './hintItems.js';
 import {
   bladeClearance,
   HINT_PANEL_CX,
@@ -64,6 +65,46 @@ describe("the start screen's hint panel and the Kindled's blade (#375, readabili
     const word = hintRowWidth([{ text: 'run', font: 'body' }]);
     expect(word).toBeGreaterThan(0);
     expect(hintRowWidth([{ cell: 'x' }, { text: 'run', font: 'body' }])).toBe(12 + 2 + word);
+  });
+
+  it('a written-out key stands 4 px of ink clear of its verb, as two written keys stand from each other (#580)', () => {
+    // Ink to ink: the empty columns each neighbour's advance carries, plus the gap between the two.
+    const ink = (font: typeof silkscreenFont, ch: string): { before: number; after: number } => {
+      const g = glyphOf(font, ch);
+      if (!g) throw new Error(`no glyph ${ch}`);
+      return { before: g.xo, after: g.adv - g.xo - g.w };
+    };
+    // As the footer has them (`glyphs(['Left', 'Right'], 'keyboard')`): Silkscreen draws both cases as capitals.
+    const left: HintItem = { text: 'Left' };
+    const right: HintItem = { text: 'Right' };
+    const verb: HintItem = { text: 'switch  ·', font: 'body' };
+    // LEFT to RIGHT, the measure ART read off docs/screenshots/572/01-: the row's 2 px and Silkscreen's 1 px each side.
+    expect(hintItemGap(left, right)).toBe(2);
+    expect(ink(silkscreenFont, 't').after + hintItemGap(left, right) + ink(silkscreenFont, 'R').before).toBe(4);
+    // RIGHT to "switch" was 3 (Tiny5 carries nothing before its ink); now 4.
+    expect(ink(silkscreenFont, 't').after + hintItemGap(right, verb) + ink(tiny5Font, 's').before).toBe(WRITTEN_KEY_CLEAR);
+    expect(hintItemGap(right, verb)).toBe(3);
+    // A word that brings its own space keeps the row's 2 px; so do a glyph cell and a word, either way round.
+    expect(hintItemGap(right, { text: ' switch', font: 'body' })).toBe(2);
+    expect(hintItemGap({ cell: 'x' }, verb)).toBe(2);
+    expect(hintItemGap(verb, { cell: 'x' })).toBe(2);
+    expect(hintItemGap(verb, right)).toBe(2);
+    expect(hintItemGap(verb, verb)).toBe(2);
+    // The controls screen's keyboard footer, one px wider for it.
+    const word = (item: HintItem): number => hintRowWidth([item]);
+    expect(hintRowWidth([left, right, verb])).toBe(word(left) + 2 + word(right) + 3 + word(verb));
+  });
+
+  it('no hint line of the start screen holds a written-out key before a word, so none of its rows moved (#580)', () => {
+    for (const device of ['keyboard', 'gamepad'] as const)
+      for (const picker of [true, false])
+        for (const preset of PRESETS)
+          for (const family of ['ps', 'xb'] as const)
+            for (const line of startHintLines(device, picker, preset, family))
+              line.forEach((item, i) => {
+                const prev = line[i - 1];
+                if (prev) expect(hintItemGap(prev, item), JSON.stringify([prev, item])).toBe(2);
+              });
   });
 
   it('the blade of a Kindled facing east ends KINDLED_BLADE_REACH_EAST px right of its centre, as drawKindled draws it', () => {

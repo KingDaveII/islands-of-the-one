@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import type { MeResponse } from '@iot/shared';
 import { accountStore, api } from '../api.js';
+import { answerLands } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import { Palette } from '../palette.js';
@@ -76,7 +77,9 @@ export class GateScene extends Phaser.Scene {
       // Asked again with an account still known (the creation screen's `kindled-exists`) and answered
       // `not-signed-in`: the API client has gone to the sign-in form with the line (`watched` in api.ts, #506).
       this.asking = false;
-      if (!this.scene.isActive()) return;
+      // Stopped meanwhile: the answer is for no one. Paused is not stopped: a phone opened upright has the gate
+      // paused under the portrait line when the answer comes, and dropped there it stayed on "..." for good (#615).
+      if (!answerLands(this.scene)) return;
       if (res.ok) {
         accountStore.current = res.value;
         this.scene.start(sceneFor(res.value));

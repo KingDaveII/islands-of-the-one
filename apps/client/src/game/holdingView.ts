@@ -239,7 +239,7 @@ export interface StationLines {
    * seeds are due (`kesh.seedsDue`) and neither the pack nor the store holds the field's seed. Null otherwise, and
    * while the inventory isn't known yet: the panel never says so on a guess.
    */
-  waiting: string | null;
+  seeds: string | null;
   /** The first button: WORK HERE, or STOP WORKING while working here. */
   work: 'WORK HERE' | 'STOP WORKING';
   take: 'TAKE ALL';
@@ -302,7 +302,7 @@ export function stationLines(
     next: null,
     you: null,
     skill: null,
-    waiting: null,
+    seeds: null,
   };
   // A faded plot: frozen with its basket, the one line, no buttons.
   if (plot?.state === 'faded')
@@ -311,11 +311,11 @@ export function stationLines(
   const kind = plot?.kind === null || plot?.kind === undefined ? undefined : plotKindDef(plot.kind);
   if (plot && kind?.sow && plot.sownAt === null) {
     // Kesh still holds its seeds and the Kindled has none: the panel says where they are, without a press (#545).
-    const waiting =
+    const seeds =
       r?.kesh.seedsDue === true && holdsItem(inventory, kind.sow.itemId) === false
         ? PLOT_TEXT.SEEDS_WAITING
         : null;
-    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, waiting, buttons: ['sow'] };
+    return { ...base, ...empty, note: PLOT_TEXT.NOT_SOWN, seeds, buttons: ['sow'] };
   }
   const clock = r?.cycles[stationId];
   const dark = r !== null && r.writ.chargeMs === 0;
@@ -336,7 +336,7 @@ export function stationLines(
     you: working ? `You: ${rate}` : null,
     skill,
     note: null,
-    waiting: null,
+    seeds: null,
     buttons: plot ? ['work', 'take', 'build', 'rename'] : ['work', 'take'],
   };
 }
@@ -781,7 +781,7 @@ export function holdingOpensInventory(c: HoldingCover): boolean {
 
 /**
  * Whether the inventory's binding opens it over the holding (#525): the keyboard's I and the pad's `inventory` button
- * (the Touchpad on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
+ * (the Touchpad or Select, button 8, on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
  * not over the Writ panel, the rack panel or the plot sentence panel, where the key has always done nothing (the
  * HUD's pack button closes them and opens it); a station panel or build mode is closed by it.
  */
@@ -935,13 +935,29 @@ export function pointInRects(at: { x: number; y: number }, rects: readonly UiRec
  * header and padding have no zone, and a press on them used to go through to the tile under them. An element that is
  * not drawn is not in the lists (or is empty) and covers nothing.
  *
+ * `view` is the world view (the rectangle the world is drawn in, UI px): a point outside it is in the margin a larger
+ * window leaves, where no ground is drawn, and counts as on the HUD too (GAME DESIGN 2026-12-25, #549; built in
+ * #554). The view's right and bottom edges are outside it, as a rectangle's are. Without `view` nothing is margin,
+ * and nothing is with an empty one (no width or no height: a canvas with no size yet has no margin to tell from the
+ * ground, and every press must not turn into the HUD's; #561). The scene passes the view as drawn, not rounded
+ * (`viewInUiExact` in `game/view.ts`): the HUD's `frame` is rounded inwards, and where the view's edge is not on a
+ * whole UI px the strip between the two is ground, not margin (#561).
+ *
  * What the scene does with the answer: such a press does not walk the Kindled or use a thing, leaves a tap walk
  * under way alone, leaves no tip, and in build mode does not move the ghost, confirm, count toward "Tap again to
- * build" or select a piece. The element's own press (the chip's stop, the pack button, a list row, TURN, the gear)
- * is the element's and is not decided here; nor is a right click (it cancels build mode wherever it lands), a key or
- * the pad, the talk box, the away card, a tap outside an open panel (it closes the panel, on the HUD too) or a run.
+ * build" or select a piece; a ghost that follows the pointer does not follow it there. The element's own press (the
+ * chip's stop, the pack button, a list row, TURN, the gear) is the element's and is not decided here, and a control
+ * drawn in the margin still works; nor is a right click decided here (in build mode it cancels once wherever it
+ * lands, `buildZoneTakes`), a key or the pad, the talk box, the away card, a tap outside an open panel (it closes
+ * the panel, on the HUD and in the margin too) or a run.
  */
-export function holdingPressOnHud(at: { x: number; y: number }, hud: readonly UiRect[], build: readonly UiRect[] = []): boolean {
+export function holdingPressOnHud(
+  at: { x: number; y: number },
+  hud: readonly UiRect[],
+  build: readonly UiRect[] = [],
+  view: Readonly<UiRect> | null = null,
+): boolean {
+  if (view !== null && view.w > 0 && view.h > 0 && !pointInRects(at, [view])) return true;
   return pointInRects(at, hud) || pointInRects(at, build);
 }
 
@@ -950,9 +966,91 @@ export function holdingPressOnHud(at: { x: number; y: number }, hud: readonly Ui
  * (USE, the gear) or anchoring the stick ends it at once, as before; but a touch that went down inside a drawn HUD
  * element with no zone of its own (the purse, the toast strip) on the left half also anchors the stick, and a tap
  * there must leave the walk alone (#537). If that thumb then drags, the stick's push ends the walk as any does.
+ * The margin round the world view is the HUD (`holdingPressOnHud` with its `view`, #554), so the same holds there: a
+ * stick anchored in the margin does not end the walk on landing, only once it is pushed (#561).
  */
 export function holdingTouchEndsWalk(zone: 'stick' | 'control', downOnHud: boolean): boolean {
   return zone === 'control' || !downOnHud;
+}
+
+/** What the scene's own `pointerdown` does with a press on the holding (`holdingPointerDown`). */
+export type HoldingPointerDown =
+  /** The away card is up: the press closes it and does nothing else. */
+  | 'dismiss-away'
+  /** Build mode, the right button: cancel one step (`back()`), wherever it landed. */
+  | 'cancel'
+  /** The talk box shows a line and the press is on no game object: the next line. */
+  | 'talk-advance'
+  /** Build mode, on no game object: the ground's press (`buildPressDoes`). */
+  | 'build'
+  | 'nothing';
+
+/**
+ * What a press does in the scene's own `pointerdown`, after any game object under it has had its own (#561: the
+ * order was the scene's alone, held only by the screenshot scripts). In this order:
+ * 1. the away card up: the press closes it, whatever button and wherever;
+ * 2. build mode and the right button: cancel, once, wherever it lands, a control too (GAME DESIGN 2026-12-25, #554;
+ *    the controls' own zones let it be, `buildZoneTakes`), and so before the touch layer's gear is asked;
+ * 3. a press the touch layer takes (`touchHit`: a touch on the gear or USE, a click on the gear): the layer's alone;
+ * 4. the talk box: a press on no game object (`overObject` false) while it shows a line (`talkLine`) advances it;
+ *    the menu's rows take their own, and nothing else is pressed under the box;
+ * 5. build mode: a press on no game object is build mode's ground press; one on a row or a button is that
+ *    control's;
+ * 6. else nothing here (a tap on the world is the touch layer's `onTap`).
+ */
+export function holdingPointerDown(c: {
+  away: boolean;
+  build: boolean;
+  right: boolean;
+  touchHit: boolean;
+  talkBox: boolean;
+  talkLine: boolean;
+  overObject: boolean;
+}): HoldingPointerDown {
+  if (c.away) return 'dismiss-away';
+  if (c.build && c.right) return 'cancel';
+  if (c.touchHit) return 'nothing';
+  if (c.talkBox) return !c.overObject && c.talkLine ? 'talk-advance' : 'nothing';
+  if (c.build) return c.overObject ? 'nothing' : 'build';
+  return 'nothing';
+}
+
+/** What a touch tap on the holding does: nothing, close the open panel, or land on the ground (walk there, or use what is there). */
+export type HoldingTouchTap = 'nothing' | 'close' | 'ground';
+
+/**
+ * What a touch tap does (the touch layer's `onTap`: a still, short touch on nothing a zone or the stick took;
+ * controls.md §6, holding.md §6). The away card, the talk box, build mode and the Name screen keep their own
+ * touches: nothing here. With a panel open (`panel`: the tap is inside or outside its rectangle; null with none), a
+ * tap outside closes it, on the HUD too, and one inside is the panel's. Under the sleep's sit or a seal scene
+ * nothing. Else a tap that went down inside a drawn HUD element (`onHud`, `holdingPressOnHud`: the purse, the toast
+ * strip, #537) does nothing, and any other reaches the ground.
+ */
+export function holdingTouchTap(c: { cover: HoldingCover; panel: 'inside' | 'outside' | null; onHud: boolean }): HoldingTouchTap {
+  const v = c.cover;
+  if (v.away || v.talkBox || v.build || v.nameScreen) return 'nothing';
+  if (c.panel !== null) return c.panel === 'outside' ? 'close' : 'nothing';
+  if (v.sitting || v.sealing || v.panel || v.writPanel || v.rackPanel || v.plotPanel) return 'nothing';
+  return c.onHud ? 'nothing' : 'ground';
+}
+
+/** What happened to a pointer, as far as a finger's tip goes (`holdingTipSpot`). */
+export type TipTouch =
+  /** A press went down (every `pointerdown`); `touch`: it is a finger's. */
+  | { kind: 'down'; touch: boolean }
+  /** A touch tap, with what it does (`holdingTouchTap`) and the ground under it (world px). */
+  | { kind: 'tap'; does: HoldingTouchTap; at: { x: number; y: number } };
+
+/**
+ * The ground a finger's tip is asked at (world px; null: none), after `e` (ART's amendment #536, built in #538;
+ * readability.md §3). Every finger going down takes the spot away; only a tap that reaches the ground sets one, at
+ * that ground. So a touch on a HUD element, the stick's, a drag (neither is a tap) and a tap that closed a panel or
+ * the away card or advanced the talk box leave none, and the spot of a tap on the world stays until the next finger
+ * lands. The mouse changes nothing: its tip is asked where it is.
+ */
+export function holdingTipSpot(spot: { x: number; y: number } | null, e: TipTouch): { x: number; y: number } | null {
+  if (e.kind === 'down') return e.touch ? null : spot;
+  return e.does === 'ground' ? { x: e.at.x, y: e.at.y } : spot;
 }
 
 /** What the scene knows when it decides whether a world thing's hover tip may show (`holdingWorldTipShows`). */
@@ -962,17 +1060,17 @@ export interface WorldTipContext {
   named: boolean;
   device: Device;
   /**
-   * Where the tip is asked, on the UI grid (UI px). The mouse: where it is. A finger (`wasTouch`): where the ground
+   * Where the tip is asked, on the UI grid (UI px). The mouse: where it is. A finger: where the ground
    * it last tapped is on screen this frame (`holdingTipSpot` keeps that ground), null when the last touch was no tap
    * on the world.
    */
   pointer: { x: number; y: number } | null;
-  /** The active pointer is a touch. */
-  wasTouch: boolean;
   /**
-   * The world view on the UI grid (UI px; `viewInUi` in `game/view.ts`, the rectangle the world is drawn in and the
-   * HUD's corners are of), not the whole screen: the margin around it is the Hollow, where no ground is drawn. A point
-   * outside it shows no tip, the mouse's and a finger's tapped spot alike (#547, built in #548).
+   * The world view on the UI grid (UI px), the rectangle the world is drawn in, not the whole screen: the margin
+   * around it is the Hollow, where no ground is drawn. A point outside it shows no tip, the mouse's and a finger's
+   * tapped spot alike (#547, built in #548). The scene passes the view as drawn (`viewInUiExact` in `game/view.ts`),
+   * as for a press, not the rectangle rounded inwards that the HUD's corners are of (`viewInUi`): the strip under
+   * one UI px wide between the two is ground and has its tip (ART, #567; built in #572).
    */
   view: UiRect;
   /**
@@ -1004,6 +1102,8 @@ export interface WorldTipContext {
  * the world camera would still put ground under a point there that it does not draw. So a mouse in the margin shows
  * no tip, nor does a tapped spot there or one the camera has scrolled into it. Only the point is asked: a tip whose
  * point is inside the view may draw its box across the view's edge.
+ * The view is the one drawn, unrounded (#567): where its edge falls inside a UI px, a point in the strip up to the
+ * edge is on the ground.
  *
  * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
  * card, the sleep's sit, a plot's seal scene), before the island is named, or in pad mode.

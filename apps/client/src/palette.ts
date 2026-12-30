@@ -104,6 +104,11 @@ export const Palette = {
   uiInkOnGlow: T.hollowDeep,
   /** Words drawn over the world (floaters, banners): dark ink on the pale floor and shells, ~10:1 (readability.md §4). */
   worldInk: T.hollowDeep,
+  /**
+   * The Haul guide and the touch aim line (readability.md §2, #591): dotted lines on the floor, the wall-face tone,
+   * 4.8:1 on it. Never `uiInkMuted` (`hollow-dusk`, 1.7:1 on the floor: pale ink is for panels).
+   */
+  guide: T.hollowBelow,
   /** The 1 px drop shadow under coloured numbers and pickups drawn over the world (readability.md §4). */
   textShadow: T.dreamNight,
   uiFocus: T.sparkAmber,

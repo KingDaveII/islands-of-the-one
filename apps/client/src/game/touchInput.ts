@@ -15,7 +15,7 @@ import { isTap, stickKnob, stickVector, touchZone, type TouchControlId, type Tou
  * soft lock), HEAVY **held** from the touch down to the release (the charge
  * starts on press, the drag aims it, the release fires it, like a held R2),
  * DODGE and the item slots on **press**, USE and the gear on a release still
- * on the button.
+ * on the button, and only while the button shows as the finger lifts (`up`).
  */
 
 /** What a finger is doing. */
@@ -107,8 +107,15 @@ export class TouchInput {
     if (f.kind === 'control' && AIMING.has(f.id) && Math.hypot(x - f.centre.x, y - f.centre.y) > this.layout.aimDrag) f.dragged = true;
   }
 
-  /** A finger lifted at (x, y) at `t` ms. */
-  up(id: number, x: number, y: number, t: number): TouchRelease {
+  /**
+   * A finger lifted at (x, y) at `t` ms. `showing` says which controls are drawn now, as in `down` (absent: all).
+   * USE and the gear act on the release, so they are asked again here: a finger that went down on USE and lifts
+   * after its prompt left (a panel or the talk box opened under it, the Kindled walked out of reach, Combat began)
+   * presses no Interact and is no control's release (GAME DESIGN, 2026-12-30, #612; #613). Before, the lift
+   * latched `interact` whatever showed, and on the holding that Use closed the panel, or advanced the talk box,
+   * that had opened under the finger.
+   */
+  up(id: number, x: number, y: number, t: number, opts: { showing?: (id: TouchControlId) => boolean } = {}): TouchRelease {
     this.move(id, x, y);
     const f = this.fingers.get(id);
     this.fingers.delete(id);
@@ -121,7 +128,8 @@ export class TouchInput {
     if (ON_RELEASE.has(f.id)) this.latched.add(f.id as TouchPress);
     if (f.id === 'use' || f.id === 'gear') {
       const c = this.layout.controls.find((k) => k.id === f.id);
-      const on = c ? Math.hypot(x - c.cx, y - c.cy) <= c.size / 2 + this.layout.tapMove : false;
+      const shows = opts.showing?.(f.id) ?? true;
+      const on = c && shows ? Math.hypot(x - c.cx, y - c.cy) <= c.size / 2 + this.layout.tapMove : false;
       if (on && f.id === 'use') this.latched.add('interact');
       return on ? { kind: 'control', id: f.id } : { kind: 'none' };
     }

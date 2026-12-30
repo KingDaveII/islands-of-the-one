@@ -28,7 +28,13 @@
  * the run's record, like any input) walks the Kindled to the Shell, the TAKE
  * prompt and the tooltip show, one Interact press takes it; the bare cell and
  * the `+1 GLOWING SHELL` float (dark ink, no shadow) show, the pack holds it, `GET /api/pickups`
- * says it is gone, and a second visit shows the bare cell with no prompt. All
+ * says it is gone, and a second visit shows the bare cell with no prompt. That
+ * second visit, whose hash nothing reads, also holds the two frame calls no
+ * unit test can reach (#605): its room banner must be up with its time
+ * running down (`stepBanner` in `GameScene.update()`), and with a fake pad's
+ * right stick held for two ticks the Haul guide's dots must be on the shot
+ * (`drawAimLines` in `WorldRenderer.draw()`); the tick is the first from 30
+ * on which the Haul is ready, read from the run's state (#613). All
  * the runs start with the autopilot and a hold already on their session
  * (`startRun`'s `playtest`), so the autopilot plays every tick from 0 and
  * each run stops on a tick, not on a frame, and the Take's script takes over
@@ -55,7 +61,7 @@
  * state (scenes, ticks, frames), never on a sleep.
  *
  * Screenshots (no host names in them; everything is local):
- * 01-start, 02-holding, 03-run, 04-end, 05-take-prompt, 06-taken, in OUT_DIR.
+ * 01-start, 02-holding, 03-run, 04-end, 05-take-prompt, 06-taken, 07-haul-guide, in OUT_DIR.
  *
  *   node tools/e2e-smoke.mjs [outDir]     # needs `pnpm build` first
  *
@@ -69,6 +75,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { chromePath } from './lib/chrome-path.mjs';
+import { aimFrame, aimKey, atRest, guideLength, lineDots, readDots } from './lib/held-frame.mjs';
 import { labelAt } from './lib/iot-page.mjs';
 
 /** The start screen's guard on START RUN by press, ms (controls.json `ui.startGuardMs`, #310). */
@@ -139,6 +146,8 @@ const TAKE = (() => {
     reach: tuning.juice.promptRangePx / 2,
     /** The default encounter, named: the picker still holds the last encounter leg's choice, which names its own rooms. */
     encounter: tuning.run.encounter,
+    /** The Haul guide's colour on a shot (#605): `Palette.guide`, `hollow-below` of palette.json. */
+    guideHex: data('palette.json').tokens['hollow-below'].toLowerCase(),
   };
 })();
 /**
@@ -1022,6 +1031,24 @@ async function main() {
     { seed: TAKE_SEED, speed: SPEED, room: TAKE.room, encounter: TAKE.encounter },
   );
   await until('the second visit', (seed) => window.__iot.scene()?.session.seed === seed, TAKE_SEED + 1);
+  // The room banner (#605): up, among the scene's drawn texts, its line taken and its time running down. `showBanner`
+  // alone puts it up; only `stepBanner`, the last call of `GameScene.update()`, gives it its line and takes each
+  // frame's time off it, and no test without a browser runs `update()`. Read on the run's first frames (a room banner
+  // lives 1.4 s): the first life seen is kept, and a later frame must show less.
+  await page.evaluate(() => {
+    window.__smokeBanner = null;
+  });
+  const banner = await until("the second visit's room banner with its time running down", () => {
+    const s = window.__iot.scene();
+    if (!s?.banner?.visible || s.bannerLife <= 0) return false;
+    window.__smokeBanner ??= s.bannerLife;
+    if (s.bannerPending || s.bannerLife >= window.__smokeBanner) return false;
+    const walk = (o) => (o.list ? o.list.flatMap(walk) : o.type === 'BitmapText' && o.visible ? [o.text] : []);
+    return { text: s.banner.text, drawn: s.children.list.flatMap(walk).includes(s.banner.text), from: window.__smokeBanner, life: s.bannerLife };
+  });
+  if (!/^ROOM 1\/\d+$/.test(banner.text) || !banner.drawn)
+    throw new Error(`the second visit's banner is not a drawn "ROOM 1/n": ${JSON.stringify(banner)}`);
+  log(`banner: ${banner.text} is up on the second visit, its time running down (${Math.round(banner.from)} > ${Math.round(banner.life)} ms)`);
   const again = await until(
     'the bare cell on the second visit',
     (id) => {
@@ -1032,6 +1059,98 @@ async function main() {
   );
   if (again.prompt !== null || again.tip !== null) throw new Error(`the bare cell prompts on the second visit: ${JSON.stringify(again)}`);
   await until('the second visit held on its tick', () => window.__iot.scene().session.state.tick >= 30);
+  // The Haul guide (#605): `drawAimLines`, one call in `WorldRenderer.draw()` that only a pad's or touch's reticle
+  // reaches, and the autopilot's runs have neither. Here, on the run held on tick 30: the autopilot let go, then a
+  // fake pad with its right stick held and two ticks played from the pad (the aim is taken when the controls are
+  // sampled, which the autopilot never does), then held again.
+  // The guide is drawn only while the Haul is ready, and nothing here fixes what the autopilot did in its 30 ticks:
+  // with other tuning it may have thrown the Haul (#613). So the tick is chosen from the run's state: with the
+  // autopilot off and nothing pressed, the run plays on until the Haul's cooldown is 0 and no ability is under way
+  // (no tick at all when it is ready on tick 30, as with today's tuning), and only then is the stick's direction
+  // worked out, from where the Kindled then stands. A run that ends first (the Kindled fell while it stood) says so.
+  // The guide's dots are worked out from the scene as the
+  // renderer walks them (tools/lib/held-frame.mjs, shared with tools/screenshots-591.mjs) and read off a shot of the
+  // frame at rest: three in four must be the guide's colour (a few may lie under a Husk or the reticle).
+  // The stick's direction is one of eight, the first with open floor for the Haul's whole range from where the
+  // Kindled stands (so the guide is whole, and nothing of a wall's own `hollow-below` lies under its dots). These two
+  // ticks are in this run's record and the server replays them like any input; no hash the smoke reads is this
+  // run's.
+  const guideFrom = Date.now();
+  await page.evaluate(() => {
+    window.__iot.setAutopilot(null);
+    window.__smokeReady = (st) => (st.player.cooldowns[0] ?? 0) === 0 && st.player.action !== 'ability';
+    window.__iot.setHold((st) => st.tick >= 30 && window.__smokeReady(st));
+  });
+  const ready = await until('the Haul ready on the second visit (its cooldown run down, no ability under way), or the run over', () => {
+    const s = window.__iot.scene();
+    const st = s.session.state;
+    const now = { tick: st.tick, status: st.status, cooldown: st.player.cooldowns[0] ?? 0, action: st.player.action };
+    return st.status !== 'playing' || (st.tick >= 30 && window.__smokeReady(st)) ? now : false;
+  });
+  if (ready.status !== 'playing')
+    throw new Error(
+      `the Haul guide: the second visit ended (${ready.status}) on tick ${ready.tick} before the Haul was ready (cooldown ${ready.cooldown} ticks, the Kindled's action ${ready.action}): the autopilot threw the Haul before tick 30 and the Kindled did not outlast its cooldown standing still; hold the second visit on an earlier tick`,
+    );
+  if (ready.tick > 30) log(`guide: the Haul was not ready on tick 30; waited to tick ${ready.tick} for it`);
+  const stick = await page.evaluate((take) => {
+    const s = window.__iot.scene();
+    const st = s.session.state;
+    const TILE = 16;
+    const x = st.player.x / take.sub;
+    const y = st.player.y / take.sub;
+    const reach = (s.session.run.params.weapon.abilities[0]?.haul?.range ?? 0) / take.sub + TILE;
+    const floor = (px, py) => {
+      const t = take.tiles[Math.floor(py / TILE)]?.[Math.floor(px / TILE)];
+      return t !== undefined && !'#oD'.includes(t);
+    };
+    // Open: floor along the aim and half a tile to either side of it, to a tile past the Haul's range.
+    const open = ([dx, dy]) => {
+      const n = Math.hypot(dx, dy);
+      for (let d = 0; d <= reach; d += 4)
+        for (const side of [-TILE / 2, 0, TILE / 2])
+          if (!floor(x + (dx / n) * d - (dy / n) * side, y + (dy / n) * d + (dx / n) * side)) return false;
+      return true;
+    };
+    const dir = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].find(open);
+    if (!dir) return null;
+    const pad = {
+      id: 'smoke pad',
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, dir[0], dir[1]],
+      buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })),
+      timestamp: 0,
+    };
+    window.__smokeGuide = { real: navigator.getGamepads.bind(navigator), stop: st.tick + 2 };
+    navigator.getGamepads = () => [pad];
+    return dir;
+  }, TAKE);
+  if (!stick) throw new Error(`the Haul guide: no direction from the Kindled on tick ${ready.tick} of the ${TAKE.room} has open floor for the Haul's range; hold the second visit on another tick`);
+  await until('the pad as the device', () => window.__iot.device() === 'gamepad');
+  await page.evaluate(() => {
+    window.__iot.setHold((st) => st.tick >= window.__smokeGuide.stop);
+  });
+  await until("the pad's aim, held two ticks on", () => {
+    const s = window.__iot.scene();
+    return s.session.state.tick >= window.__smokeGuide.stop && s.controls.reticle()?.kind === 'pad';
+  });
+  const aimed = await atRest(page, aimFrame, aimKey, { frames: 4, reads: 3, every: 50 });
+  if (aimed.cooldown !== 0 || aimed.range <= 0)
+    throw new Error(`the Haul guide: the Haul is not ready on tick ${aimed.tick} (cooldown ${aimed.cooldown} ticks, range ${aimed.range}), so no guide is drawn, though it was ready on tick ${ready.tick} and the pad pressed nothing since: the weapon's first ability has no Haul range, or something else threw it`);
+  const guideShot = await page.locator('#game canvas').screenshot({ path: join(OUT, '07-haul-guide.png') });
+  const guideDots = lineDots(aimed, guideLength(aimed));
+  const guideRead = await readDots(page, guideShot, aimed, guideDots, 0);
+  const guideLit = guideRead.found.find(([hex]) => hex === TAKE.guideHex)?.[1] ?? 0;
+  const guideColours = guideRead.found.map(([hex, n]) => `${hex} x${n}`).join(', ');
+  if (guideDots.length < 8 || guideLit * 4 < guideDots.length * 3)
+    throw new Error(`the Haul guide is not on the shot (07-haul-guide.png): ${guideLit} of its ${guideDots.length} dots are ${TAKE.guideHex}; the colours at their middles: ${guideColours}`);
+  await page.evaluate(() => {
+    navigator.getGamepads = window.__smokeGuide.real;
+  });
+  log(`guide: the pad's stick at ${stick.join()}, the Haul guide's dots on the shot: ${guideLit} of ${guideDots.length} are ${TAKE.guideHex} (tick ${aimed.tick}; the check took ${Date.now() - guideFrom} ms)`);
+  log('  07-haul-guide.png');
+  check('the Haul guide');
   await page.evaluate(() => window.__iot.game.scene.stop('game'));
   await until('the server to settle the second visit', (before) => {
     const s = window.__iot.runSettle();

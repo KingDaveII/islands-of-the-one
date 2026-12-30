@@ -38,7 +38,9 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - `pnpm test:e2e:smoke` — build, then start the built server (PGlite) and client, play four seeded
   runs in headless Chrome (the cave, two encounters' first rooms, the Take of the Glowing Shell, then
   a short second visit to its bare cell) and check the four runs' replay hashes
-  (`tools/e2e-smoke.mjs`, CI job `e2e-smoke`; ~40 s after the build). Run it after any client or
+  (`tools/e2e-smoke.mjs`, CI job `e2e-smoke`; ~40 s after the build). The second visit, whose hash
+  nothing reads, also checks that the room banner is up with its time running down and that the Haul
+  guide is drawn along a pad's aim (#605). Run it after any client or
   server change, before declaring a task done.
   Screenshots land in `test-results/e2e-smoke/`; `CHROME_PATH` picks the browser.
 - `pnpm dev` — server on :2567, client on :5173.
@@ -323,6 +325,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   A script that needs a stable hash passes `playtest` instead of calling them after the start (#346).
 - Screenshot scripts (`tools/screenshots*.mjs [outDir]`) save to `test-results/<script name>` unless a folder is
   named (`tools/lib/shots-dir.mjs`): the shots under `docs/screenshots/` and `docs/reports/media/` are each task's
-  record and a plain rerun never overwrites them.
+  record and a plain rerun never overwrites them. A script that plays on an account takes it from
+  `tools/lib/account.mjs`: a new one each run (the dev server takes ten an hour), or with `ACCOUNT=<username>` the
+  one an earlier run of the same script made.
 - Colyseus 0.18 is embedded in Fastify manually (see `apps/server/src/app.ts`); don't call
   `gameServer.listen()`, which would install its own catch-all HTTP handler.

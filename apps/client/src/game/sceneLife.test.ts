@@ -2,7 +2,7 @@ import { ApiErrorCode, type MeResponse } from '@iot/shared';
 import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { accountStore, createApi, onSessionEnded } from '../api.js';
-import { SceneLife } from './sceneLife.js';
+import { answerLands, SceneLife } from './sceneLife.js';
 
 const ME: MeResponse = {
   account: { username: 'mira', createdAt: '2026-10-14T12:00:00.000Z' },
@@ -276,5 +276,21 @@ describe("a scene's listeners (#530)", () => {
     events.emit('resume');
     events.emit('pause');
     expect(heard).toEqual(['other']);
+  });
+});
+
+describe('where an answer lands (#615, #618)', () => {
+  const scene = (active: boolean, paused: boolean) => ({ isActive: () => active, isPaused: () => paused });
+
+  it('a running scene takes its answer', () => {
+    expect(answerLands(scene(true, false))).toBe(true);
+  });
+
+  it('a scene paused under the portrait line takes it too: it resumes where it was, and would wait for good', () => {
+    expect(answerLands(scene(false, true))).toBe(true);
+  });
+
+  it('a stopped scene drops it', () => {
+    expect(answerLands(scene(false, false))).toBe(false);
   });
 });

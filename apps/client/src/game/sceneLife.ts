@@ -86,3 +86,23 @@ export class SceneLife {
     });
   }
 }
+
+/** What `answerLands()` asks of a scene: Phaser's `this.scene` (its ScenePlugin) is one. */
+export interface SceneUp {
+  isActive(): boolean;
+  isPaused(): boolean;
+}
+
+/**
+ * Whether an answer that comes now still has a scene to land in (#506, #615, #618): a running scene takes it, and so
+ * does a paused one; a stopped one drops it. Paused is not stopped: a phone turned upright has every scene paused
+ * under the portrait line (ui/portrait.ts) and resumes them where they were, so an answer dropped there leaves the
+ * screen waiting for good once the phone is turned back ("..." on the gate, a START RUN that never starts, a pack
+ * that never fills). Every scene's answer handler asks this, never `scene.isActive()` alone.
+ *
+ * A paused scene is not stepped: its clock (`time.now`) stands still and its `update` does not run. A handler that
+ * starts something timed from the answer holds it for its next `update` instead (CreationScene's closing line).
+ */
+export function answerLands(scene: SceneUp): boolean {
+  return scene.isActive() || scene.isPaused();
+}

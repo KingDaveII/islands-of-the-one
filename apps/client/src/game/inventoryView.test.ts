@@ -22,6 +22,7 @@ import {
   REFUSAL_HOLD_MS,
   REFUSAL_LIFE_MS,
   refusalPane,
+  refusalRow,
   refusalVisible,
   readSort,
   scrollToShow,
@@ -268,10 +269,15 @@ describe('the inventory screen layout', () => {
     expect(litPane({ pane: 'store', index: 0 }, false)).toBeNull();
   });
 
-  it("shows a refused move's line in the header of the pane it went to", () => {
+  it("shows a refused move's line for the pane it went to", () => {
     // Pack full: a move into the pack; the store's limit: a move into the store.
     expect(refusalPane('pack')).toBe('pack');
     expect(refusalPane('store')).toBe('store');
+  });
+
+  it("the store's line stands in its header, the pack's on the ITEMS row (ART, readability.md §4, #560)", () => {
+    expect(refusalRow('store')).toBe('header');
+    expect(refusalRow('pack')).toBe('items');
   });
 
   it('blinks the refusal line twice, holds it 2 s, then drops it in one frame', () => {
@@ -577,9 +583,16 @@ describe('SORT (#245): by kind, then name', () => {
       MENU_BUTTONS.down,
       MENU_BUTTONS.left,
       MENU_BUTTONS.right,
-      // Every preset's inventory binding (the Touchpad) closes the screen.
+      // Every preset's inventory binding (the Touchpad and Select, button 8: an Xbox pad's View, #575) closes the screen.
       ...controlsData.presets.flatMap((p) => buttonsFor(p, 'inventory', 'calm')),
     ];
     expect(others).not.toContain(MENU_BUTTONS.sort);
+    // The binding's two buttons close the screen and are none of the buttons the screen reads for something else.
+    const reads = [...Object.values(MENU_BUTTONS).flat()];
+    for (const p of controlsData.presets) {
+      const closes = buttonsFor(p, 'inventory', 'calm');
+      expect(closes, p.id).toEqual([17, 8]);
+      for (const b of closes) expect(reads, `${p.id} ${b}`).not.toContain(b);
+    }
   });
 });

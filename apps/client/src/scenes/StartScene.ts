@@ -14,6 +14,7 @@ import {
   type StartPadPress,
 } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
+import { answerLands } from '../game/sceneLife.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { guardStartPress, StartGuard } from '../game/startGuard.js';
 import { WaitingLine } from '../game/waitingLine.js';
@@ -183,7 +184,14 @@ export class StartScene extends Phaser.Scene {
     panel(g, cx - 84, seedY, 128, 16, { plain: true });
     this.field = label(this, cx - 79, seedY + 4, '', Palette.spark);
     this.caret = this.add.rectangle(0, seedY + 4, 1, 8, Palette.spark).setOrigin(0, 0);
-    this.tweens.add({ targets: this.caret, alpha: 0, duration: 400, yoyo: true, repeat: -1 });
+    // The caret blinks in whole steps, on and off at the pace its fade had: nothing fades by alpha (#580).
+    this.time.addEvent({
+      delay: 400,
+      loop: true,
+      callback: () => {
+        this.caret.setVisible(!this.caret.visible);
+      },
+    });
     button(this, cx + 50, seedY, 'NEW SEED', false, () => {
       this.seedText = String(randomSeed());
     });
@@ -193,8 +201,8 @@ export class StartScene extends Phaser.Scene {
     const holding = button(this, 0, seedY + 26, 'HOLDING', true, () => {
       this.startHolding();
     });
+    // Solid, like every button: the amber primary face is what says it is the main action (#580).
     holding.container.setX(Math.round(cx - holding.width / 2));
-    this.tweens.add({ targets: holding.container, alpha: 0.75, duration: 700, yoyo: true, repeat: -1 });
     button(this, Math.round(cx + holding.width / 2) + 10, seedY + 26, 'START RUN', false, () => {
       this.startRun();
     });
@@ -350,8 +358,9 @@ export class StartScene extends Phaser.Scene {
     this.loggingOut = true;
     // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
     void api.logout().then(() => {
-      // Stopped meanwhile (another screen was opened): nothing to leave.
-      if (!this.scene.isActive()) return;
+      // Stopped meanwhile (another screen was opened): nothing to leave. Paused under the portrait line it still
+      // leaves: dropped there, the screen stayed with the session ended and LOG OUT dead (#618).
+      if (!answerLands(this.scene)) return;
       this.scene.start('account');
     });
   }
@@ -427,8 +436,9 @@ export class StartScene extends Phaser.Scene {
     void begin.then((serverRun) => {
       // The session ended under this open page ("Not signed in.", #488): the API client has already forgotten the
       // account and gone to the sign-in form with that line on it, as it does for every screen's request (`watched`
-      // in api.ts, #506), and this screen is stopped. The one refusal that leaves it.
-      if (!this.scene.isActive()) return;
+      // in api.ts, #506), and this screen is stopped. The one refusal that leaves it. Paused under the portrait line
+      // the answer is taken: the server has started the run, and dropped there START RUN never answered again (#618).
+      if (!answerLands(this.scene)) return;
       // Answered, or given up (`requestTimeoutMs`): the waiting line goes, and the note it covered returns.
       this.wait.end();
       const next = afterStart(serverRun);

@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import type { ControlAction } from '@iot/shared';
 import { TICK_HZ, type Run } from '@iot/sim';
 import type { Controls } from '../game/controls.js';
+import { HealSlots } from '../game/healSlots.js';
 import {
   RUN_HUD_INSET as INSET,
   RUN_HUD_ITEM as ITEM,
@@ -86,6 +87,8 @@ export class Hud {
   private readonly itemIcons: Phaser.GameObjects.Image[];
   /** The counts' dark backing, over the icons and under the counts. */
   private readonly itemOver: Phaser.GameObjects.Graphics;
+  /** Which consumable slots' Rations heal: the slots the sim's `itemUsed` named (game/healSlots.ts, #608). */
+  private readonly healSlots = new HealSlots();
   private readonly room: Text;
   /** The room counter hides while the gear's tap-again line covers its row (ART on #136); both leave on the same frame. */
   roomHidden = false;
@@ -226,6 +229,14 @@ export class Hud {
     set(this.itemKeys[1], 'item2');
   }
 
+  /**
+   * The sim's `itemUsed`, from the run's scene: that slot's frame is lit while the heal lasts (game/healSlots.ts).
+   * `fresh`: no heal ran when it was used (`Session.startsHeal`), so it starts one.
+   */
+  itemUsed(slot: number, fresh: boolean): void {
+    this.healSlots.used(slot, fresh);
+  }
+
   /** Lights a slot's frame briefly when its cooldown comes back. */
   private ready(i: number, cooldown: number): boolean {
     if (cooldown === 0 && (this.prevCooldown[i] ?? 0) > 0)
@@ -285,12 +296,13 @@ export class Hud {
     });
     this.dodgeKey.place(x + SMALL / 2, hintY, 0.5);
     x += SMALL + 3 + Math.round(this.dodgeKey.width / 2) + 6;
-    // Consumable slots: ART's icon, the count and the key hint; lit while holding some, sunken when empty
-    // (the icon stays, in its own colours), the frame in focus while a Ration heals.
+    // Consumable slots: ART's icon, the count and the key hint; lit while holding some, sunken when empty (no icon
+    // and no count: the sim clears a used-up slot's item). The frame is in focus while a Ration eaten from that
+    // slot heals, its last one too, and on no other slot (game/healSlots.ts, #608).
+    const slots = this.healSlots.states(p.items, p.healLeft);
     p.items.forEach((item, i) => {
       const empty = item.count === 0;
-      const healing = p.healLeft > 0 && item.id === 'ration';
-      itemSlot(g, x, rowY, { empty, ready: healing });
+      itemSlot(g, x, rowY, slots[i] ?? { empty, ready: false });
       const img = this.itemIcons[i];
       if (img) showItemIcon(img, item.id, x + (ITEM - ITEM_ICON) / 2, rowY + (ITEM - ITEM_ICON) / 2);
       const count = this.itemCounts[i];

@@ -336,11 +336,26 @@ waiting line".
   `apps/client/src/game/waitingLine.ts`, and `WaitingLine`, one request's wait for a screen that has one request
   out at a time (`begin` at the sending, `tick` every frame, `end` at the answer). No clock of its own: the caller
   passes `now`.
+- **Who has the row** (#552). The request's own answer always takes the row from the waiting line: the wait ends
+  first, then the refusal is written. A line the screen puts in that row by itself while the request is still out
+  (not an answer; none does today: build mode's "Tap again to build" did until #557 ruled that it is not written
+  while a request is out, built in #554) keeps the row for its own life (`REFUSAL_LIFE_MS`),
+  whether the waiting line was showing yet or not; when that life ends and the request is still out, the waiting
+  line is back in the same frame, and the answer still takes the row at any time. The screen says so with
+  `WaitingLine.yieldRow(now, lifeMs)` right after writing its line (nothing when no request is out); the rule is
+  `waitingLineHasRow(sentAt, now, localUntil, waitMs)`. Without it the place is called with `true` on the next
+  frame and the local line lasts one frame. A new place that writes a line of its own while its request can be out
+  must call it (neither the holding nor the inventory writes one today, so `yieldRow` has no caller; it and its
+  tests in `waitingLine.test.ts` are kept as the rule for the next such line).
 - **What is covered:** the holding's requests ([holding.md](holding.md) §5, "Saying that it is waiting", with the
   place of each); the inventory's move and slot; START RUN; a run's end.
-  - **The inventory** (both ways in): the line sits in the header row of the pane that request's refusal would go
-    to (a move: the pane it went to; a slot: the pack's), right-aligned, in the refusal's own text object; over the
-    store it hides the page counter as a refusal does.
+  - **The inventory** (both ways in): the line sits where that request's refusal would go (a move: the pane it
+    went to; a slot: the pack's), in the refusal's own text object. The store's is in its header row,
+    right-aligned, and hides the page counter as a refusal does. The pack's (the waiting line, a refusal, "Can't
+    reach the server…") is on the ITEMS row under the panes, left-aligned at UI x 130, y 197: 12 px right of the
+    second item slot, level with the word ITEMS, same inks and blink (ART, [readability.md](readability.md) §4,
+    #560; `refusalRow` in `game/inventoryView.ts`, tested; built in #564, `docs/screenshots/564/01-` to `03-`).
+    The pack's header holds only "PACK n/20".
   - **START RUN:** the start screen's note line under the weapon's name, counted from the press, so the time the
     start spends queued behind a run's end counts. What the note said before (LORE's rack line, an earlier refusal)
     returns in the frame the line goes; the answer then starts the run or puts its refusal there.
@@ -353,12 +368,21 @@ waiting line".
   unanswered feed, holding.md §5); the account form and the creation screen; SLEEP and LOG OUT themselves; a run's
   pickup Take; and a request whose refusal shows nowhere (the holding's STOP).
 - Tested in `apps/client/src/game/waitingLine.test.ts` (nothing before the wait, the line at it, gone on the answer
-  and on the give-up, a second wait counted from its own sending), `apps/client/src/game/serverRun.test.ts` ("a
+  and on the give-up, a second wait counted from its own sending; a local line set while a request is over 5 s out
+  keeps its row for its life against a row built as the panels build theirs, #552), `apps/client/src/game/serverRun.test.ts` ("a
   run's end still unanswered": both sends one wait, on the test's own clock) and
   `packages/shared/test/api-data.test.ts` (the number and its check). The places themselves are scene code: they
   are played in a browser by `tools/screenshots-544.mjs` (`docs/screenshots/544/`), which fails if a line shows
-  before 5 s, does not show at 5 s, or stays after the answer, on the Writ panel, the rack panel, the inventory,
-  the start screen and the results screen.
+  before 5 s, does not show at 5 s, or stays after the answer, in every covered place (#551): the holding's
+  (holding.md §5), the inventory (a move into a store with pages: the page counter hidden under the line and back
+  with the answer; a slot key: the pack's header), the start screen and the results screen, the last also with
+  neither send of the run's end answered (the line from 5 s through the second send at 25 s, then "Not counted: …"
+  in its place at 50 s, and no third send).
+- **Ruled and built (#551, #560, #564):** the pack pane's header has no room for its title and a line side by
+  side (the pane is five cells wide, the waiting line 92 UI px and "Can't reach the server…" 156; on
+  `docs/screenshots/544/18-` the line lies over the last 15 UI px of "PACK 2/20"). ART ruled the pack's lines onto
+  the ITEMS row (above); `tools/screenshots-564.mjs` checks the place, that the title and the item slots are not
+  covered and that the 156 px line shows whole.
 
 ### Creation (M2 Task 9)
 

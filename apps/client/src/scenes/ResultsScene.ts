@@ -56,9 +56,9 @@ export class ResultsScene extends Phaser.Scene {
     });
     const rule = sumRule(rows, cx + RESULT_ROW_HALF);
     if (rule) g.fillStyle(Palette.uiInkMuted, 1).fillRect(rule.x, rule.y, rule.w, rule.h);
-    // The continue hint follows the active device: Enter or a click, or Cross on the pad.
+    // The continue hint follows the active device: Enter or a click, or Cross on the pad. Solid: text never
+    // pulses or fades by alpha (readability.md §4, #580).
     this.hint = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInk });
-    this.tweens.add({ targets: this.hint.container, alpha: 0.3, duration: 600, yoyo: true, repeat: -1 });
     const sync = (): void => {
       this.hint.setItems(continueHint(deviceStore.get(), padFamilyNow())).place(cx, UI_H - 36, 0.5);
       menuCursor(this);

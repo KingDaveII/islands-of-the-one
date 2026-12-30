@@ -9,6 +9,7 @@ import {
   type Remembrance,
 } from '@iot/shared';
 import { accountStore, api } from '../api.js';
+import { answerLands } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
   activate,
@@ -105,6 +106,12 @@ export class CreationScene extends Phaser.Scene {
   /** The current step's objects, rebuilt on every step. */
   private stepObjects: Phaser.GameObjects.GameObject[] = [];
   private busy = false;
+  /**
+   * CONFIRM's answer, come while the scene was paused under the portrait line: held for the next `update`, which is
+   * the first frame after the phone is turned back (#618). The closing line is timed from `time.now`, and a paused
+   * scene's clock stands still: begun at once it would be over, unread, by the time the screen shows again.
+   */
+  private landing: (() => void) | null = null;
   private narrator!: Text;
   private hint!: HintRow;
   private marker!: Text;
@@ -140,6 +147,7 @@ export class CreationScene extends Phaser.Scene {
     this.built = null;
     this.stepObjects = [];
     this.busy = false;
+    this.landing = null;
     this.error = '';
     this.drag = null;
     this.pad = padEdgeState();
@@ -466,18 +474,24 @@ export class CreationScene extends Phaser.Scene {
     void api.createKindled(request).then((res) => {
       // The session ended under this screen (`not-signed-in`): the API client has gone to the sign-in form with the
       // server's line (`watched` in api.ts, #506) and this screen is stopped; the Name typed here is dropped.
-      if (!this.scene.isActive()) return;
-      this.busy = false;
-      if (res.ok) {
-        if (accountStore.current) accountStore.current.kindled = res.value;
-        this.setError('');
-        this.apply(close(this.s, this.time.now));
-      } else if (res.error === 'kindled-exists') {
-        // Made elsewhere meanwhile: ask the server again.
-        this.scene.start('gate');
-      } else {
-        this.refuse(res.message);
-      }
+      // Paused under the portrait line it is not stopped: dropped there, the Kindled was made and the step stayed
+      // on "..." with CONFIRM dead (#618).
+      if (!answerLands(this.scene)) return;
+      const land = (): void => {
+        this.busy = false;
+        if (res.ok) {
+          if (accountStore.current) accountStore.current.kindled = res.value;
+          this.setError('');
+          this.apply(close(this.s, this.time.now));
+        } else if (res.error === 'kindled-exists') {
+          // Made elsewhere meanwhile: ask the server again.
+          this.scene.start('gate');
+        } else {
+          this.refuse(res.message);
+        }
+      };
+      if (this.scene.isPaused()) this.landing = land;
+      else land();
     });
   }
 
@@ -596,6 +610,9 @@ export class CreationScene extends Phaser.Scene {
   }
 
   override update(): void {
+    const landing = this.landing;
+    this.landing = null;
+    landing?.();
     const now = this.time.now;
     const ticked = tick(this.s, now);
     if (ticked !== this.s) this.apply(ticked);

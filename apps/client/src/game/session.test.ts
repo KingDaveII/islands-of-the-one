@@ -1,11 +1,12 @@
 import { defaultTuning } from '@iot/shared';
-import { hashRunState, replayRun, setHostile, SUB } from '@iot/sim';
+import { Button, hashRunState, replayRun, setHostile, SUB, TICK_HZ, type SimEvent } from '@iot/sim';
 import { describe, expect, it } from 'vitest';
 import type { SampleContext } from './controls.js';
 import { softLockPick } from './gamepad.js';
 import { TouchInput, touchSample } from './touchInput.js';
 import { ABILITY_CONTROLS, touchLayout } from './touchLayout.js';
 import { choose } from './encounter.js';
+import { HealSlots } from './healSlots.js';
 import { Session } from './session.js';
 import { tuningStore } from './tuningStore.js';
 
@@ -191,6 +192,147 @@ describe('the soft lock is offered hostile enemies only (#341, combat.md §8)', 
       // Hostile again: the lock is back the next tick.
       setHostile(near, true);
       expect(locks(tick())).toEqual([near.id, near.id]);
+    } finally {
+      session.dispose();
+    }
+  });
+});
+
+describe('which use of an item starts a heal (#605, game/healSlots.ts)', () => {
+  /** One tick of real time, and a little: a frame this long steps the sim once. */
+  const TICK_MS = 1000 / TICK_HZ + 0.001;
+  /** The packed input that presses a slot's item and nothing else (packages/sim/src/input.ts: the buttons from bit 23). */
+  const press = (slot: 0 | 1): number => ((slot === 0 ? Button.Item1 : Button.Item2) << 23) >>> 0;
+  type Used = Extract<SimEvent, { type: 'itemUsed' }>;
+  const uses = (events: SimEvent[]): Used[] => events.filter((e): e is Used => e.type === 'itemUsed');
+
+  /** A run with three Rations in each slot; `plan` says what each tick presses (by the tick about to be played). */
+  function run(plan: (tick: number, healLeft: number) => number): Session {
+    const session = new Session(1298, 'hookblade', controls, undefined, [
+      { id: 'ration', count: 3 },
+      { id: 'ration', count: 3 },
+    ]);
+    session.inputSource = (state) => plan(state.tick, state.player.healLeft);
+    return session;
+  }
+
+  it('the first use starts a heal, a use while it runs does not, and a use on the tick after its last one starts the next', () => {
+    let endedAt = -1;
+    const session = run((tick, healLeft) => {
+      if (tick === 0) return press(0);
+      if (tick === 10) return press(1);
+      if (tick > 10 && healLeft === 0 && endedAt < 0) {
+        endedAt = tick;
+        return press(1);
+      }
+      return 0;
+    });
+    try {
+      const seen: { tick: number; slot: number; fresh: boolean }[] = [];
+      for (let i = 0; i < 2000 && seen.length < 3; i++)
+        for (const e of uses(session.update(TICK_MS))) seen.push({ tick: session.state.tick, slot: e.slot, fresh: session.startsHeal(e) });
+      expect(endedAt).toBeGreaterThan(11);
+      expect(seen).toEqual([
+        { tick: 1, slot: 0, fresh: true },
+        { tick: 11, slot: 1, fresh: false },
+        { tick: endedAt + 1, slot: 1, fresh: true },
+      ]);
+    } finally {
+      session.dispose();
+    }
+  });
+
+  it('a use on the very tick a heal would have ended goes on with that heal (the sim eats before it heals)', () => {
+    let pressed = false;
+    const session = run((tick, healLeft) => {
+      if (tick === 0) return press(0);
+      if (healLeft === 1 && !pressed) {
+        pressed = true;
+        return press(1);
+      }
+      return 0;
+    });
+    try {
+      const fresh: boolean[] = [];
+      for (let i = 0; i < 2000 && fresh.length < 2; i++) for (const e of uses(session.update(TICK_MS))) fresh.push(session.startsHeal(e));
+      expect(fresh).toEqual([true, false]);
+      expect(session.state.player.healLeft).toBeGreaterThan(1);
+    } finally {
+      session.dispose();
+    }
+  });
+
+  it("a heal's end and the next Ration inside one frame: the HUD lights the new slot alone", () => {
+    let endedAt = -1;
+    const session = run((tick, healLeft) => {
+      if (tick === 0) return press(0);
+      if (tick > 0 && healLeft === 0 && endedAt < 0) {
+        endedAt = tick;
+        return press(1);
+      }
+      return 0;
+    });
+    const slots = new HealSlots();
+    const lit = (): boolean[] => slots.states(session.state.player.items, session.state.player.healLeft).map((s) => s.ready);
+    /** One drawn frame as the run's scene plays it: the events first, then the HUD reads the state once. */
+    const frame = (ms: number): { steps: number; used: number; lit: boolean[] } => {
+      const used = uses(session.update(ms));
+      for (const e of used) slots.used(e.slot, session.startsHeal(e));
+      return { steps: session.stepsThisFrame, used: used.length, lit: lit() };
+    };
+    try {
+      expect(frame(TICK_MS)).toEqual({ steps: 1, used: 1, lit: [true, false] });
+      // Tick by tick up to the heal's last two ticks, then one frame of several steps over its end and the next use.
+      while (session.state.player.healLeft > 2) frame(TICK_MS);
+      expect(lit()).toEqual([true, false]);
+      const over = frame(TICK_MS * 4);
+      expect(over.steps).toBeGreaterThanOrEqual(3);
+      expect(over.used).toBe(1);
+      expect(session.state.tick).toBeGreaterThan(endedAt);
+      // The frame's state shows a heal running, as before it: only the event can say it is another one.
+      expect(session.state.player.healLeft).toBeGreaterThan(2);
+      expect(over.lit).toEqual([false, true]);
+    } finally {
+      session.dispose();
+    }
+  });
+
+  it('both slots eaten from on one tick with no heal running: one heal starts, and the HUD lights both slots (#613)', () => {
+    // The sim uses slot 1 then slot 2 inside the one step (packages/sim/src/player.ts), so both events come from a
+    // tick that began with no heal; only the first of them starts it, the second goes on with it.
+    const both = (press(0) | press(1)) >>> 0;
+    let endedAt = -1;
+    const session = run((tick, healLeft) => {
+      if (tick === 0) return both;
+      if (tick > 0 && healLeft === 0 && endedAt < 0) {
+        endedAt = tick;
+        return both;
+      }
+      return 0;
+    });
+    const slots = new HealSlots();
+    const lit = (): boolean[] => slots.states(session.state.player.items, session.state.player.healLeft).map((s) => s.ready);
+    const frame = (ms: number): { slot: number; fresh: boolean }[] => {
+      const used = uses(session.update(ms)).map((e) => ({ slot: e.slot, fresh: session.startsHeal(e) }));
+      for (const u of used) slots.used(u.slot, u.fresh);
+      return used;
+    };
+    try {
+      expect(frame(TICK_MS)).toEqual([
+        { slot: 0, fresh: true },
+        { slot: 1, fresh: false },
+      ]);
+      expect(session.state.player.items.map((i) => i.count)).toEqual([2, 2]);
+      expect(lit()).toEqual([true, true]);
+      // The same again right after that heal's end, inside one frame of several steps: a new heal, both slots lit.
+      while (session.state.player.healLeft > 2) expect(frame(TICK_MS)).toEqual([]);
+      expect(lit()).toEqual([true, true]);
+      expect(frame(TICK_MS * 4)).toEqual([
+        { slot: 0, fresh: true },
+        { slot: 1, fresh: false },
+      ]);
+      expect(session.state.tick).toBeGreaterThan(endedAt);
+      expect(lit()).toEqual([true, true]);
     } finally {
       session.dispose();
     }
