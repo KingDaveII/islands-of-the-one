@@ -119,6 +119,20 @@ const simToPage = (sim) =>
     const r = c.getBoundingClientRect();
     return { x: r.left + (ui.x * z * r.width) / c.width, y: r.top + (ui.y * z * r.height) / c.height };
   }, sim);
+/**
+ * Whether a point of the world (sim px) is drawn on the phone: inside the world view, `inset` UI px from its edges.
+ * The margin round the view is the HUD since #554: a tap there walks nowhere and uses nothing.
+ */
+const inView = (sim, inset = 8) =>
+  page.evaluate(
+    ({ sim, inset }) => {
+      const s = window.__iot.holdingScene();
+      const ui = s.toUi(sim.x, sim.y);
+      const v = s.pressView;
+      return ui.x >= v.x + inset && ui.x < v.x + v.w - inset && ui.y >= v.y + inset && ui.y < v.y + v.h - inset;
+    },
+    { sim, inset },
+  );
 const labelAt = (key, text) => labelAtOn(page, key, text);
 async function tapLabel(key, text) {
   const at = await labelAt(key, text);
@@ -202,7 +216,18 @@ await until(holding, (x) => x.state.gait !== 'run', 'stops');
 console.log('tap to walk and use:');
 const tree = station('twisted-trees').parts[2];
 const treeAt = rectCentre(tree.rect);
-await tap(await simToPage({ x: treeAt.x, y: treeAt.y - 4 }));
+const treeTap = { x: treeAt.x, y: treeAt.y - 4 };
+// The run east took the trees out of the world view, and a tap in the margin round the view does nothing (#554):
+// the stick back west until the tree is drawn, still far out of reach.
+if (!(await inView(treeTap))) {
+  await down(1, thumb);
+  await move(1, { x: thumb.x - 120, y: thumb.y });
+  await until(() => inView(treeTap), (ok) => ok === true, 'the tree back in the world view', 200, 50);
+  await up(1);
+  await sleep(300);
+}
+expect('the tree is out of reach', Math.hypot((await holding()).state.x - centre(tree.interact).x, (await holding()).state.y - centre(tree.interact).y) > 60);
+await tap(await simToPage(treeTap));
 await until(holding, (x) => x.walking, 'a walk to the tree');
 await sleep(500);
 h = await holding();
@@ -218,7 +243,7 @@ h = await until(holding, (x) => x.panel === null, 'the panel closed by a tap out
 expect('and nothing walks', !h.walking);
 await shot('07-tap-outside-closed');
 // The tree again, now in reach: its panel at once, no walk.
-await tap(await simToPage({ x: treeAt.x, y: treeAt.y - 4 }));
+await tap(await simToPage(treeTap));
 await until(holding, (x) => x.panel === 'twisted-trees', 'the panel at once');
 await shot('08-tap-near-panel');
 // WORK HERE by tap; the chip shows the action; a tap on the chip stops it.
