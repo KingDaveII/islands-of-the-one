@@ -19,6 +19,8 @@
  *   than once, and `states` reads `healLeft` once a frame, so it never sees the 0 between them): the use says it
  *   starts a heal (`fresh`: no heal ran on the tick before it, `Session.startsHeal`), which forgets the slots of the
  *   heal before, so only the new heal's slot is lit (#605).
+ * - **Eaten from both slots on the same tick, no heal running:** the first use is the fresh one and the second
+ *   is not (`Session.startsHeal` marks only a step's first use), so both frames are lit (#613).
  *
  * For the day a second consumable exists: `used` lights a slot for any `itemUsed` during a heal, not only a
  * Ration's. Today the Ration is the only consumable and every use heals; an item that does not heal must not be

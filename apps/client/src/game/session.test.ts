@@ -296,4 +296,45 @@ describe('which use of an item starts a heal (#605, game/healSlots.ts)', () => {
       session.dispose();
     }
   });
+
+  it('both slots eaten from on one tick with no heal running: one heal starts, and the HUD lights both slots (#613)', () => {
+    // The sim uses slot 1 then slot 2 inside the one step (packages/sim/src/player.ts), so both events come from a
+    // tick that began with no heal; only the first of them starts it, the second goes on with it.
+    const both = (press(0) | press(1)) >>> 0;
+    let endedAt = -1;
+    const session = run((tick, healLeft) => {
+      if (tick === 0) return both;
+      if (tick > 0 && healLeft === 0 && endedAt < 0) {
+        endedAt = tick;
+        return both;
+      }
+      return 0;
+    });
+    const slots = new HealSlots();
+    const lit = (): boolean[] => slots.states(session.state.player.items, session.state.player.healLeft).map((s) => s.ready);
+    const frame = (ms: number): { slot: number; fresh: boolean }[] => {
+      const used = uses(session.update(ms)).map((e) => ({ slot: e.slot, fresh: session.startsHeal(e) }));
+      for (const u of used) slots.used(u.slot, u.fresh);
+      return used;
+    };
+    try {
+      expect(frame(TICK_MS)).toEqual([
+        { slot: 0, fresh: true },
+        { slot: 1, fresh: false },
+      ]);
+      expect(session.state.player.items.map((i) => i.count)).toEqual([2, 2]);
+      expect(lit()).toEqual([true, true]);
+      // The same again right after that heal's end, inside one frame of several steps: a new heal, both slots lit.
+      while (session.state.player.healLeft > 2) expect(frame(TICK_MS)).toEqual([]);
+      expect(lit()).toEqual([true, true]);
+      expect(frame(TICK_MS * 4)).toEqual([
+        { slot: 0, fresh: true },
+        { slot: 1, fresh: false },
+      ]);
+      expect(session.state.tick).toBeGreaterThan(endedAt);
+      expect(lit()).toEqual([true, true]);
+    } finally {
+      session.dispose();
+    }
+  });
 });

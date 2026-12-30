@@ -150,7 +150,8 @@ export class Session {
 
   /**
    * Whether this `itemUsed` event (one `update` returned) started a heal: no heal was running on the tick it was
-   * used. One frame can step the sim more than once, so a heal can end and the next begin between two drawn frames;
+   * used, and it was that tick's first use (a second slot used on the same tick adds to the heal the first began,
+   * #613). One frame can step the sim more than once, so a heal can end and the next begin between two drawn frames;
    * the HUD lights the slots of the heal that runs, not of the one before (game/healSlots.ts, #605). Read off the
    * sim's state before the step; the sim and its events are as they were.
    */
@@ -184,9 +185,12 @@ export class Session {
           : this.controls.sample(p.x / SUB, p.y / SUB, this.sampleContext());
       // A use on a tick that began with no heal running starts one (the sim eats before it heals, so a heal's last
       // tick still counts as running): noted per step, since a frame's last state cannot tell (`startsHeal`).
+      // Only the step's first use starts it: both slots pressed on one tick are two uses in one step, and the
+      // second goes on with the heal the first began (both frames stay lit, #613).
       const healing = p.healLeft > 0;
       const stepped = stepRun(this.run, input);
-      if (!healing) for (const e of stepped) if (e.type === 'itemUsed') this.healStarts.add(e);
+      const first = healing ? undefined : stepped.find((e) => e.type === 'itemUsed');
+      if (first) this.healStarts.add(first);
       events.push(...stepped);
       this.acc -= TICK_MS;
       this.stepsThisFrame++;
