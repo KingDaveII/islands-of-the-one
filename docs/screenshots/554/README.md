@@ -5,7 +5,8 @@ account, an Ash Kindled, the island named, Kesh's first word, the north-west plo
 pieces granted (`inv:grant`), the outcrop being worked so the activity chip is up; whole-page shots at 1280 x 720
 (the margin, the mouse and the keys) and at 480 x 270 (touch). The mouse and the keys are Playwright's, touch its
 `hasTouch` taps. The script checks every state through the scene's snapshot and fails on the first that is not as
-described (64 checks, all passing on this tree). The rules are GAME DESIGN's (`docs/design-book/game-design.md`,
+described (64 checks, all passing on that tree; 84 with the pad's, all passing in session 2026-12-26-0207, when
+shots `15-` and `16-` were added by the same script and the other fourteen were left as they were). The rules are GAME DESIGN's (`docs/design-book/game-design.md`,
 Controls → "A press on the HUD never reaches the ground", and Holding & village → "Building one") and ART's
 (`docs/design/readability.md` §3: the turn hint, the margin, TURN's side).
 
@@ -25,9 +26,13 @@ Controls → "A press on the HUD never reaches the ground", and Holding & villag
 | `12-touch-second-tap-sent-line-gone` | The second tap sent the build (its answer is held back 8.5 s by the script): the line was never up in a frame with the build out, and the footer is empty. |
 | `13-touch-build-out-tap-moves-ghost-waiting-line-stays` | Past 5 s, the waiting line in the footer; a tap on a new tile moved the ghost and the waiting line stayed in every frame. Under 5 s the same tap moved the ghost and wrote nothing (checked, no shot). A second tap there sent nothing. |
 | `14-touch-built-where-confirmed` | The answer: the jars stand where the second tap confirmed them, not where the later taps went. |
+| `15-pad-turn-hint-l1-r1-dualsense` | The pad, 1280 x 720 (#561; played between the mouse and touch): the D-pad to the Seed jars' row and Cross picked the ghost. No TURN beside it; the turn hint on the count row is L1 then R1 in the DualSense family, then "turn", flush with the list's inner right edge, 2 px above the count, the list no taller. R1 turned it clockwise, L1 back, R1 again (the shot: turned 90 degrees, not moved). |
+| `16-pad-turn-hint-xbox` | The same ghost after the pad's id became an Xbox pad's: LB and RB in the Xbox family, in the same place, within a few frames. Circle then dropped the ghost (the hint went with it) and a second Circle left build mode; nothing was sent (checked). |
 
-Not played: the pad. A headless browser has none and the client gives a script no way to set the device, so the
-hint's pad glyphs (L1, R1 in the pad's family) are not on a shot; which glyphs each device gets is `turnHintGlyphs`,
-tested in `apps/client/src/game/buildView.test.ts` with the cells for both families.
+The pad is a fake one: a headless browser has none, so the script puts a standard-mapping pad object on
+`navigator.getGamepads` in the page and presses its buttons (as `tools/screenshots-task6.mjs` and `-522.mjs` do).
+That is the one place the client reads a pad from (`connectedPad()`), so the device, the family and the buttons go
+through the client's own code and it needs no hook. Which glyphs each device gets is `turnHintGlyphs`, tested in
+`apps/client/src/game/buildView.test.ts` with the cells for both families.
 
 Outside build mode a right click on the pack button still opens the inventory, as before (checked by the script).

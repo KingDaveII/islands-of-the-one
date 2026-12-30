@@ -264,6 +264,12 @@ export class TouchControls {
     return drawnControlRects(this.input.layout, (id) => this.showing(id), stick?.anchor ?? null);
   }
 
+  /** One control as drawn (UI px, its drop shadow's row included, as in `drawnRects`), null while it does not show: build mode's TURN keeps off the gear (#564). */
+  drawnRect(id: TouchControlId): Rect | null {
+    const c = this.showing(id) ? this.input.layout.controls.find((x) => x.id === id) : undefined;
+    return c ? { ...c.rect, h: c.rect.h + 1 } : null;
+  }
+
   /** Whether the layer shows (touch is the active device). */
   get shown(): boolean {
     return this.visible;
