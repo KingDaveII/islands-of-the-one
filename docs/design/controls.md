@@ -426,6 +426,18 @@ touch", each spelled out in the same paragraph of the book (since #607, which wr
 - **A slot that fills again under such a finger** (a find picked up while it is still down): the square comes back
   drawn pressed, and that finger does not use the new item; the next press does.
 
+**USE lifted after its prompt left presses no Interact** (GAME DESIGN, 2026-12-30, ruled on #612; built in #613).
+USE acts on the release, and it is asked whether it shows twice: when the finger lands and when it lifts
+(`TouchInput.up` is given the layer's `showing`). A finger that went down on USE while a prompt was up and lifts
+after the prompt left latches no `interact` for the sampler and is told to no handler; the finger is let go like
+any other. The prompt leaves under a held finger when the Kindled walks out of reach (the stick, under the other
+thumb), when Combat begins, and on the holding when something opens: a second finger's tap on the thing in reach
+opens its panel or the talk box at once. Before #613 that lift was a Use like any other, which `holdingUse` turned
+into closing the panel or advancing the talk box that had just opened; in a run it came to nothing (the sim drops
+Interact in Combat, and with no prompted thing the press has no target) but was written into the run's input. What
+shows is what the last drawn frame showed, so the lift acts exactly when the player saw the button. A prompt that
+comes back before the lift (another thing in reach) makes it USE's lift again.
+
 **The aim you can see:** in touch mode the pad's reticle and Haul guide show along the aim (§3), and while a button is dragged a
 short dotted aim line runs from the Kindled along it, `touch.aimLinePx` (56) world px, in the Haul guide's style.
 Where the Haul guide is drawn and reaches at least as far as the aim line's end, the aim line is not drawn: the two

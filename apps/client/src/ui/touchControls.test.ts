@@ -106,6 +106,8 @@ interface Layer {
   heard: string[];
   /** What the slots hold from now on. */
   hold: (slots: Slots) => void;
+  /** Whether a prompt is up from now on (USE shows only then, as in both scenes); it starts up. */
+  prompt: (up: boolean) => void;
   draw: () => void;
   /** A finger down (and held) or lifted at a point of the UI grid. */
   finger: (event: 'pointerdown' | 'pointerup', id: number, ux: number, uy: number) => void;
@@ -119,6 +121,7 @@ async function layer(slots: Slots = HELD): Promise<Layer> {
   const handlers = new Map<string, Handler>();
   const heard: string[] = [];
   let held = slots;
+  let prompt = true;
   const scene = {
     add: {
       graphics: () => {
@@ -150,6 +153,7 @@ async function layer(slots: Slots = HELD): Promise<Layer> {
     uiZoom: () => SCREEN.zoom,
     avoid: () => [],
     handCursor: false,
+    showing: (id) => id !== 'use' || prompt,
     state: (id: TouchControlId): TouchButtonState => (id === 'item1' || id === 'item2' ? { item: held[id] ?? null } : {}),
     onTouch: (zone) => heard.push(`touch:${zone}`),
     onTap: () => heard.push('tap'),
@@ -167,6 +171,9 @@ async function layer(slots: Slots = HELD): Promise<Layer> {
     heard,
     hold: (next) => {
       held = next;
+    },
+    prompt: (up) => {
+      prompt = up;
     },
     draw: () => {
       touch.update(16);
@@ -258,6 +265,56 @@ describe("the touch layer's square buttons as drawn (readability.md §3, #598, #
     let open = 0;
     for (let j = y + 3; j < y + h - 1; j++) for (let i = x + 3; i < x + w - 1; i++) if (first.at(i, j) === undefined) open++;
     expect(open).toBeGreaterThan(0);
+  });
+});
+
+describe('USE lifted after its prompt left presses no Interact (GAME DESIGN on #612, #613)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('window', { devicePixelRatio: SCREEN.dpr });
+    deviceStore.touch();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    deviceStore.key();
+  });
+
+  it('with the prompt up, USE let go on itself presses Interact once and is told to the scene', async () => {
+    const l = await layer();
+    const use = control(l, 'use');
+    l.finger('pointerdown', 1, use.cx, use.cy);
+    expect(l.touch.input.held('use')).toBe(true);
+    // USE acts on the release: nothing while it is held.
+    expect([...l.touch.input.take().presses]).toEqual([]);
+    l.finger('pointerup', 1, use.cx, use.cy);
+    expect(l.heard).toEqual(['touch:control', 'control:use']);
+    expect([...l.touch.input.take().presses]).toEqual(['interact']);
+    expect([...l.touch.input.take().presses]).toEqual([]);
+  });
+
+  it('the prompt leaves under the held finger: the lift presses nothing and reaches no handler, and the finger is let go', async () => {
+    const l = await layer();
+    const use = control(l, 'use');
+    l.finger('pointerdown', 1, use.cx, use.cy);
+    // A panel opened under the finger, or the Kindled left the thing's reach: the scene hides the prompt, so USE.
+    l.prompt(false);
+    l.draw();
+    expect(l.touch.drawnRect('use')).toBeNull();
+    l.heard.length = 0;
+    l.finger('pointerup', 1, use.cx, use.cy);
+    expect(l.heard).toEqual([]);
+    expect(l.touch.input.held('use')).toBe(false);
+    expect([...l.touch.input.take().presses]).toEqual([]);
+    // The prompt back while a finger is still down on USE: the lift is USE's again.
+    l.prompt(true);
+    l.draw();
+    l.finger('pointerdown', 2, use.cx, use.cy);
+    l.prompt(false);
+    l.draw();
+    l.prompt(true);
+    l.draw();
+    l.finger('pointerup', 2, use.cx, use.cy);
+    expect(l.heard).toEqual(['touch:control', 'control:use']);
+    expect([...l.touch.input.take().presses]).toEqual(['interact']);
   });
 });
 

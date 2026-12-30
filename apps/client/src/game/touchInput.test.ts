@@ -83,6 +83,31 @@ describe('touch input: when each button fires', () => {
     expect(t.up(3, gear.cx - 200, gear.cy + 100, 50)).toEqual({ kind: 'none' });
   });
 
+  it('USE and the gear act only while they show as the finger lifts: a hidden one presses nothing and is no release (#613)', () => {
+    const t = new TouchInput(layout);
+    const use = at('use');
+    const hidden = { showing: (id: string) => id !== 'use' };
+    // Down while the prompt is up, lifted after it left: no Interact, no release, and the finger is let go.
+    t.down(1, use.cx, use.cy, 0, world);
+    expect(t.up(1, use.cx, use.cy, 50, hidden)).toEqual({ kind: 'none' });
+    expect([...t.take().presses]).toEqual([]);
+    expect(t.held('use')).toBe(false);
+    expect(t.active).toBe(false);
+    // The gear shows there: its release is told as ever.
+    const gear = at('gear');
+    t.down(2, gear.cx, gear.cy, 0, world);
+    expect(t.up(2, gear.cx, gear.cy, 50, hidden)).toEqual({ kind: 'control', id: 'gear' });
+    // Showing at the lift: Interact, as without the option.
+    t.down(3, use.cx, use.cy, 100, world);
+    expect(t.up(3, use.cx, use.cy, 150, { showing: () => true })).toEqual({ kind: 'control', id: 'use' });
+    expect([...t.take().presses]).toEqual(['interact']);
+    // What shows never changes an ability's release or HEAVY's: they fire as they did.
+    const haul = at('ability1');
+    t.down(4, haul.cx, haul.cy, 200, world);
+    expect(t.up(4, haul.cx, haul.cy, 250, { showing: () => false })).toEqual({ kind: 'control', id: 'ability1' });
+    expect([...t.take().presses]).toEqual(['ability1']);
+  });
+
   it('one finger owns one control: a second finger on a held button does nothing', () => {
     const t = new TouchInput(layout);
     const light = at('light');

@@ -196,7 +196,7 @@ export class TouchControls {
         return;
       }
       const at = this.toUi(p);
-      this.released(this.input.up(p.id, at.x, at.y, p.upTime), p.id);
+      this.released(this.input.up(p.id, at.x, at.y, p.upTime, { showing: (id) => this.showing(id) }), p.id);
     };
     // A paused scene (the inventory over the holding, the portrait line) never hears its fingers lift: let them all go.
     const letGo = (): void => {
@@ -221,7 +221,8 @@ export class TouchControls {
   /**
    * A finger's lift, told to the scene: a tap, or a control let go. A control that does not show as the finger
    * lifts reaches no handler: the item square whose last item went under the finger (controls.md §6, "its release
-   * does nothing"; #605), USE whose prompt left.
+   * does nothing"; #605), USE whose prompt left (which also presses no Interact: `TouchInput.up` is told what
+   * shows, #613).
    */
   private released(r: TouchRelease, pointerId: number): void {
     if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y, pointerId);
