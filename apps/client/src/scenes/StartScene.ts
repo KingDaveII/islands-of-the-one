@@ -14,6 +14,7 @@ import {
   type StartPadPress,
 } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
+import { answerLands } from '../game/sceneLife.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { guardStartPress, StartGuard } from '../game/startGuard.js';
 import { WaitingLine } from '../game/waitingLine.js';
@@ -357,8 +358,9 @@ export class StartScene extends Phaser.Scene {
     this.loggingOut = true;
     // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
     void api.logout().then(() => {
-      // Stopped meanwhile (another screen was opened): nothing to leave.
-      if (!this.scene.isActive()) return;
+      // Stopped meanwhile (another screen was opened): nothing to leave. Paused under the portrait line it still
+      // leaves: dropped there, the screen stayed with the session ended and LOG OUT dead (#618).
+      if (!answerLands(this.scene)) return;
       this.scene.start('account');
     });
   }
@@ -434,8 +436,9 @@ export class StartScene extends Phaser.Scene {
     void begin.then((serverRun) => {
       // The session ended under this open page ("Not signed in.", #488): the API client has already forgotten the
       // account and gone to the sign-in form with that line on it, as it does for every screen's request (`watched`
-      // in api.ts, #506), and this screen is stopped. The one refusal that leaves it.
-      if (!this.scene.isActive()) return;
+      // in api.ts, #506), and this screen is stopped. The one refusal that leaves it. Paused under the portrait line
+      // the answer is taken: the server has started the run, and dropped there START RUN never answered again (#618).
+      if (!answerLands(this.scene)) return;
       // Answered, or given up (`requestTimeoutMs`): the waiting line goes, and the note it covered returns.
       this.wait.end();
       const next = afterStart(serverRun);

@@ -604,7 +604,9 @@ export class GameScene extends Phaser.Scene {
     if (!world.begin(target.id)) return;
     void api.pickupTake({ pickupId: target.id }).then((res) => {
       const outcome = world.answer(target.id, res);
-      // The scene moved on to another run (or stopped) before the answer: the next run reads `gone` afresh.
+      // The scene moved on to another run (or stopped) before the answer: the next run reads `gone` afresh. Paused
+      // (the portrait line) the drop is right and loses only the float or the full-pack line: `answer` above has
+      // already recorded the Take, and the effects' clock stands still under the pause (#618).
       if (world !== this.pickupWorld || !this.scene.isActive()) return;
       if (outcome.kind === 'taken') {
         this.answerLine.clear();

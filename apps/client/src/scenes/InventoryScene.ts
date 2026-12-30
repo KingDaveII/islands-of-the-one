@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ApiErrorCode, PACK_SLOTS, type InventoryResponse, type Place } from '@iot/shared';
 import { api, STILL_WAITING, unanswered, type Api } from '../api.js';
 import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
-import { SceneLife } from '../game/sceneLife.js';
+import { answerLands, SceneLife } from '../game/sceneLife.js';
 import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
 import { deviceStore } from '../game/activeDevice.js';
@@ -450,7 +450,7 @@ export class InventoryScene extends Phaser.Scene {
     this.sync();
     this.syncHints();
     void this.api.inventory().then((res) => {
-      if (!this.scene.isActive()) return;
+      if (!answerLands(this.scene)) return;
       if (!res.ok) {
         this.loadError = res.message;
         this.sync();
@@ -462,14 +462,14 @@ export class InventoryScene extends Phaser.Scene {
     });
     // The known word tiles come with the holding (M2 Task 5); without one (no Kindled yet) the Words tab stays empty.
     void this.api.holding().then((res) => {
-      if (!this.scene.isActive() || !res.ok) return;
+      if (!answerLands(this.scene) || !res.ok) return;
       this.words = wordRows(res.value.words);
       this.sync();
     });
     if (!this.letterSheet)
       void loadLetterSheet().then(
         (sheet) => {
-          if (!this.scene.isActive()) return;
+          if (!answerLands(this.scene)) return;
           this.letterSheet = sheet;
           this.sync();
         },
@@ -575,7 +575,7 @@ export class InventoryScene extends Phaser.Scene {
     void this.api
       .move({ itemId: cell.itemId, from, to, quantity: all ? cell.quantity : 1 })
       .then((res) => {
-        if (!this.scene.isActive()) return;
+        if (!answerLands(this.scene)) return;
         this.busy = false;
         this.wait.end();
         if (res.ok) this.inventory = res.value;
@@ -613,7 +613,7 @@ export class InventoryScene extends Phaser.Scene {
   private reread(res: Awaited<ReturnType<Api['inventory']>>): void {
     if (!unanswered(res)) return;
     void this.api.inventory().then((again) => {
-      if (!this.scene.isActive() || !again.ok) return;
+      if (!answerLands(this.scene) || !again.ok) return;
       this.inventory = again.value;
       this.sync();
     });
@@ -632,7 +632,7 @@ export class InventoryScene extends Phaser.Scene {
     this.refusal = null;
     this.wait.begin(this.time.now, this.waitingIn('pack'));
     void this.api.inventorySlot({ slot, itemId }).then((res) => {
-      if (!this.scene.isActive()) return;
+      if (!answerLands(this.scene)) return;
       this.busy = false;
       this.wait.end();
       if (res.ok) this.inventory = res.value;

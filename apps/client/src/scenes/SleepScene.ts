@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SLEEP_MS, SLEEP_TEXT } from '@iot/shared';
 import { api } from '../api.js';
+import { answerLands } from '../game/sceneLife.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { Palette } from '../palette.js';
 import { menuCamera } from '../render/cameras.js';
@@ -56,8 +57,9 @@ export class SleepScene extends Phaser.Scene {
     this.leaving = true;
     // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
     void api.logout().then(() => {
-      // Stopped meanwhile (another screen was opened): nothing to leave.
-      if (!this.scene.isActive()) return;
+      // Stopped meanwhile (another screen was opened): nothing to leave. Paused under the portrait line it still
+      // leaves: dropped there, the lying line stayed for good with the session already ended (#618).
+      if (!answerLands(this.scene)) return;
       this.scene.start('account');
     });
   }
