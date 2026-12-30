@@ -42,6 +42,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { atRest as frameAtRest } from './lib/held-frame.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 
 const OUT = shotsDir(process.argv[2], import.meta.url);
@@ -105,26 +106,11 @@ const frameNow = (page) =>
     };
   });
 
-/** The frame once nothing in it moves any more (the camera eases after the tick is held), as tools/screenshots-594.mjs. */
-async function atRest(page) {
-  await page.evaluate(
-    () =>
-      new Promise((done) => {
-        const step = (left) => (left <= 0 ? done() : requestAnimationFrame(() => step(left - 1)));
-        step(40);
-      }),
-  );
-  const key = (n) => JSON.stringify([n.tick, n.at, n.cam, n.banner.x, n.banner.y]);
-  let last = await frameNow(page);
-  for (let same = 0, i = 0; same < 5; i++) {
-    if (i > 100) throw new Error('the held frame never came to rest');
-    await sleep(100);
-    const next = await frameNow(page);
-    same = key(next) === key(last) ? same + 1 : 0;
-    last = next;
-  }
-  return last;
-}
+/**
+ * The frame once nothing in it moves any more (tools/lib/held-frame.mjs `atRest`): the Kindled's place, the camera
+ * and the banner's place the same over five reads 100 ms apart.
+ */
+const atRest = (page) => frameAtRest(page, frameNow, (n) => JSON.stringify([n.tick, n.at, n.cam, n.banner.x, n.banner.y]));
 
 /** Every colour inside a box of the shot (UI px through `zU` and the shot's scale) with its count, and a 4x crop round it. */
 async function readBox(bench, png, now, box, name, zoom = 4) {

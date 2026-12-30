@@ -36,6 +36,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
+import { aimFrame as frameNow, aimKey, atRest as frameAtRest, guideLength, lineDots, readDots as dotColours, simSub } from './lib/held-frame.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 
 const OUT = shotsDir(process.argv[2], import.meta.url);
@@ -57,10 +58,6 @@ const HOLD_TICK = 30;
  * would land beside the guide's (at 200 none would: the two lines round alike there).
  */
 const TOUCH_AIM = Number(process.env.TOUCH_AIM ?? 215);
-/** world.ts: the guide starts `GUIDE_START` sim px from the Kindled, 3 sim px up; one sim px is 2 world px. */
-const GUIDE_START = 10;
-const WORLD_PER_SIM = 2;
-const SUB = 256;
 
 const failed = [];
 function check(ok, what) {
@@ -81,105 +78,12 @@ async function until(read, pred, what, tries = 200, every = 50) {
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch({ executablePath: chromePath() });
 
-/** What the frame draws the line from: the run's state, the reticle, the Haul, and the world camera on the canvas. */
-const frameNow = (page) =>
-  page.evaluate(() => {
-    const g = window.__iot.scene();
-    if (!g) return null;
-    const st = g.session.state;
-    const cam = g.cameras.main;
-    const canvas = g.game.canvas;
-    const haul = g.session.run.params.weapon.abilities[0];
-    return {
-      tick: st.tick,
-      action: st.player.action,
-      // Where the frame draws the Kindled (sim px): between the last two ticks, as render/world.ts reads it.
-      at: g.session.lerp('p', st.player.x, st.player.y),
-      cooldown: st.player.cooldowns[0] ?? 0,
-      range: haul?.haul?.range ?? 0,
-      reticle: g.controls.reticle(),
-      device: window.__iot.device(),
-      cam: { x: cam.x, y: cam.y, zoom: cam.zoom, scrollX: cam.scrollX, scrollY: cam.scrollY },
-      canvas: { w: canvas.width, h: canvas.height },
-    };
-  });
-
-/** The renderer's dotted line (render/pixels.ts `pixelLine`, step 4): the world px it fills, first to last. */
-function dots(x0, y0, x1, y1, step = 4) {
-  let x = Math.round(x0);
-  let y = Math.round(y0);
-  const xe = Math.round(x1);
-  const ye = Math.round(y1);
-  const dx = Math.abs(xe - x);
-  const dy = -Math.abs(ye - y);
-  const sx = x < xe ? 1 : -1;
-  const sy = y < ye ? 1 : -1;
-  let err = dx + dy;
-  const out = [];
-  for (let i = 0; ; i++) {
-    if (i % step === 0) out.push({ x, y });
-    if (x === xe && y === ye) break;
-    const e2 = 2 * err;
-    if (e2 >= dy) {
-      err += dy;
-      x += sx;
-    }
-    if (e2 <= dx) {
-      err += dx;
-      y += sy;
-    }
-  }
-  return out;
-}
-
-/** The line's dots in world px, as world.ts draws it: from `GUIDE_START` sim px out to `lengthWorld` world px further. */
-function lineDots(now, lengthWorld) {
-  const a = (now.reticle.aim / 4096) * 2 * Math.PI;
-  const px = Math.round(now.at.x * WORLD_PER_SIM);
-  const py = Math.round(now.at.y * WORLD_PER_SIM) - 3 * WORLD_PER_SIM;
-  const start = GUIDE_START * WORLD_PER_SIM;
-  return dots(px + Math.cos(a) * start, py + Math.sin(a) * start, px + Math.cos(a) * (start + lengthWorld), py + Math.sin(a) * (start + lengthWorld));
-}
-
 /**
- * Read the shot at the middle of each dot (canvas px through the world camera, then the shot's px), and save a crop
- * round the dots, each shot px drawn `zoom` x `zoom`. Returns each colour found with its count, most first.
+ * The colours at the middle of each dot (tools/lib/held-frame.mjs `readDots`), most first, and the crop round the
+ * dots saved as `name`.png.
  */
 async function readDots(bench, png, now, world, name, zoom = 4) {
-  const out = await bench.evaluate(
-    async ({ b64, now, world, zoom }) => {
-      const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
-      const src = new OffscreenCanvas(img.width, img.height);
-      const sg = src.getContext('2d');
-      sg.drawImage(img, 0, 0);
-      const d = sg.getImageData(0, 0, img.width, img.height).data;
-      const k = img.width / now.canvas.w;
-      const at = world.map((p) => ({
-        x: Math.floor((now.cam.x + (p.x + 0.5 - now.cam.scrollX) * now.cam.zoom) * k),
-        y: Math.floor((now.cam.y + (p.y + 0.5 - now.cam.scrollY) * now.cam.zoom) * k),
-      }));
-      const found = new Map();
-      for (const p of at) {
-        const i = (p.y * img.width + p.x) * 4;
-        const hex = `#${[d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
-        found.set(hex, (found.get(hex) ?? 0) + 1);
-      }
-      const pad = 24 * k;
-      const x0 = Math.max(0, Math.floor(Math.min(...at.map((p) => p.x)) - pad * 2));
-      const y0 = Math.max(0, Math.floor(Math.min(...at.map((p) => p.y)) - pad));
-      const x1 = Math.min(img.width, Math.ceil(Math.max(...at.map((p) => p.x)) + pad));
-      const y1 = Math.min(img.height, Math.ceil(Math.max(...at.map((p) => p.y)) + pad));
-      const c = new OffscreenCanvas((x1 - x0) * zoom, (y1 - y0) * zoom);
-      const cg = c.getContext('2d');
-      cg.imageSmoothingEnabled = false;
-      cg.drawImage(img, x0, y0, x1 - x0, y1 - y0, 0, 0, c.width, c.height);
-      const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
-      let s = '';
-      for (const byte of bytes) s += String.fromCharCode(byte);
-      return { found: [...found.entries()].sort((a, b) => b[1] - a[1]), crop: btoa(s), devicePerWorld: now.cam.zoom * k };
-    },
-    { b64: png.toString('base64'), now, world, zoom },
-  );
+  const out = await dotColours(bench, png, now, world, zoom);
   writeFileSync(join(OUT, `${name}.png`), Buffer.from(out.crop, 'base64'));
   console.log(`  ${name}.png`);
   return out;
@@ -209,22 +113,10 @@ async function shoot(page, bench, base, now, lists) {
 const without = (a, b) => a.filter((p) => !b.some((q) => q.x === p.x && q.y === p.y));
 
 /**
- * The held frame once nothing in it moves any more (the camera eases after the tick is held): read until the
- * Kindled's place, the aim and the camera are the same over five reads 100 ms apart. The dots are worked out from it.
+ * The held frame once nothing in it moves any more (tools/lib/held-frame.mjs `atRest`): the Kindled's place, the aim
+ * and the camera the same over five reads 100 ms apart. The dots are worked out from it.
  */
-async function atRest(page) {
-  await settle(page);
-  const key = (n) => JSON.stringify([n.tick, n.at, n.reticle, n.cam]);
-  let last = await frameNow(page);
-  for (let same = 0, i = 0; same < 5; i++) {
-    if (i > 100) throw new Error('the held frame never came to rest');
-    await sleep(100);
-    const next = await frameNow(page);
-    same = key(next) === key(last) ? same + 1 : 0;
-    last = next;
-  }
-  return last;
-}
+const atRest = (page) => frameAtRest(page, frameNow, aimKey);
 
 const startRun = (page) =>
   page.evaluate(
@@ -235,14 +127,6 @@ const startRun = (page) =>
     { seed: SEED, stop: HOLD_TICK },
   );
 const waitGame = (page) => page.waitForFunction(() => window.__iot?.game.scene.isActive('account') || window.__iot?.game.scene.isActive('start'), null, { timeout: 60000 });
-const settle = (page) =>
-  page.evaluate(
-    () =>
-      new Promise((done) => {
-        const step = (left) => (left <= 0 ? done() : requestAnimationFrame(() => step(left - 1)));
-        step(40);
-      }),
-  );
 
 console.log(`touch (${STAGE}):`);
 {
@@ -331,10 +215,10 @@ console.log(`touch (${STAGE}):`);
   await setHold(stop);
   now = await until(() => frameNow(page), (s) => s.tick >= stop && s.reticle?.line > 0, 'held with LIGHT dragged');
   check(now.device === 'touch' && now.reticle.line === LINE, `LIGHT is dragged: the scene asks for an aim line of touch.aimLinePx (${now.reticle.line} world px)`);
-  check(now.cooldown === 0 && now.range > 0, `the Haul is ready (cooldown ${now.cooldown}), range ${now.range / SUB} sim px`);
+  check(now.cooldown === 0 && now.range > 0, `the Haul is ready (cooldown ${now.cooldown}), range ${now.range / simSub()} sim px`);
   now = await atRest(page);
   {
-    const guide = lineDots(now, (now.range / SUB - GUIDE_START) * WORLD_PER_SIM);
+    const guide = lineDots(now, guideLength(now));
     const line = lineDots(now, LINE);
     const stray = without(line, guide);
     const got = await shoot(page, bench, `${STAGE}-01-touch-haul-ready-light-dragged`, now, { stray, guide });
