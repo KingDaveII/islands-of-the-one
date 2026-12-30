@@ -50,6 +50,9 @@ differed between the first and the last, so the frame was at rest).
   used-up slot's item id, so the panel has no icon to keep. The ruling's text says the panel's used-up stack keeps
   its icon; that is not what the game does today, and #604 did not change it (no sim change). For the same reason
   the square before #604 was empty after the last use, not "its icon and no number".
+  Since then #607 has corrected the book to what the game draws (`docs/design-book/game-design.md` → Controls → "An
+  empty item slot on touch": a used-up slot looks like one never filled, sunken, no icon, no count), so the ruling's
+  text and these shots now agree.
 
 ## What the pictures do not show
 

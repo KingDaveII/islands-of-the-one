@@ -731,7 +731,8 @@ export class WorldRenderer {
  * The pad's and touch's lines along the aim, from the Kindled (`player`, world px; `aim` in sim angle units): the
  * Haul guide and, while a button is dragged on touch (`line`, the aim line's length in world px, else 0), the aim
  * line. The aim line is left out where the guide covers it: two lines to different ends round apart (aimGuide.ts,
- * #594). One function so the rule is tested through what is drawn (world.test.ts, #601).
+ * #594). One function so the rule is tested through what is drawn (world.test.ts, #601); that the frame calls it, the
+ * e2e smoke sees on a shot (tools/e2e-smoke.mjs, #605).
  */
 export function drawAimLines(g: G, run: Run, player: Point, aim: number, line: number): void {
   const guideEnd = drawHaulGuide(g, run, player, aim);

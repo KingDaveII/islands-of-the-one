@@ -169,6 +169,10 @@ export class GameScene extends Phaser.Scene {
     this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
+    // A run left mid-banner (the gear, a new run) must not hand its banner's life to this one (#601). Here and not in
+    // `create()`, with the run's other state: `init` runs without a browser, so the reset is tested (#605).
+    this.bannerLife = 0;
+    this.bannerPending = false;
   }
 
   preload(): void {
@@ -221,9 +225,6 @@ export class GameScene extends Phaser.Scene {
     // Words over the world: dark ink, no panel, no shadow (readability.md §4).
     this.banner = worldWord(this, 0, 0, '', 16).setVisible(false);
     this.bannerSub = worldWord(this, 0, 0, '').setVisible(false);
-    // A run left mid-banner (the gear, a new run) must not hand its banner's life to this one (#601).
-    this.bannerLife = 0;
-    this.bannerPending = false;
     this.hudLayer.add([this.banner, this.bannerSub]);
     this.cursor = this.add.graphics().setDepth(DEPTH.cursor);
     this.hudLayer.add(this.cursor);
@@ -389,7 +390,7 @@ export class GameScene extends Phaser.Scene {
    * The banner's part of a frame, at the end of the update, once the HUD and the touch controls are laid out and
    * before anything is drawn: a banner that started this frame takes its line (`chooseBannerLine`), and one that is
    * up lives `delta` ms less and blinks out over its last `BANNER_BLINK_MS`. Its own method so the line's hookup is
-   * tested without a browser (GameScene.test.ts, #601).
+   * tested without a browser (GameScene.test.ts, #601); that `update()` calls it, the e2e smoke sees (#605).
    */
   private stepBanner(delta: number): void {
     if (this.bannerPending) {
@@ -449,8 +450,9 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'itemUsed': {
           const p = this.session.state.player;
-          // The health panel lights the frame of the slot eaten from while the heal lasts (#608).
-          this.hud.itemUsed(e.slot);
+          // The health panel lights the frame of the slot eaten from while the heal lasts (#608); a use that starts
+          // a heal (none ran on the tick before) puts out the frames of the heal before it (#605).
+          this.hud.itemUsed(e.slot, this.session.startsHeal(e));
           this.fx.float(p.x / SUB, p.y / SUB - 16, e.id.toUpperCase(), 700);
           this.fx.ring(p.x / SUB, p.y / SUB, 2, 12, 300, Palette.healthFill, 1);
           break;
@@ -547,7 +549,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (id === 'heavy') return { charge: p.action === 'charge' ? chargeStage(p.charge, P.weapon.heavy) : 0 };
     if (id === 'item1' || id === 'item2') {
-      // The layer shows the slot's square only while the count is at least one (#604); the sim keeps a used-up slot's id.
+      // The layer shows the slot's square only while the count is at least one (#604). The sim clears a used-up slot's
+      // id (`useItem`, packages/sim/src/player.ts), so such a slot reads like one never filled: id '' and count 0.
       const item = p.items[id === 'item1' ? 0 : 1];
       return { item: item ? { id: item.id, count: item.count } : null };
     }

@@ -370,8 +370,33 @@ describe("an item slot's square on touch shows only while the slot holds somethi
     expect([...l.touch.input.take().presses]).toEqual([]);
     l.heard.length = 0;
     l.finger('pointerup', 1, slot.cx, slot.cy);
-    expect(l.heard).not.toContain('tap');
+    // The square shows again, so the lift is told as any control's; it is no tap and uses nothing.
+    expect(l.heard).toEqual(['control:item1']);
     expect([...l.touch.input.take().presses]).toEqual([]);
+  });
+
+  it('the finger lifts while the square is gone: the lift reaches no handler; over a square that shows it does (#605)', async () => {
+    const l = await layer({ item1: { id: 'ration', count: 1 }, item2: NEVER });
+    const slot = control(l, 'item1');
+    l.finger('pointerdown', 1, slot.cx, slot.cy);
+    expect(l.heard).toEqual(['touch:control']);
+    expect([...l.touch.input.take().presses]).toEqual(['item1']);
+    // The sim used it: the slot is empty, and the finger lifts on the bare place.
+    l.hold({ item1: NEVER, item2: NEVER });
+    l.draw();
+    l.heard.length = 0;
+    l.finger('pointerup', 1, slot.cx, slot.cy);
+    expect(l.heard).toEqual([]);
+    expect(l.touch.input.held('item1')).toBe(false);
+    expect([...l.touch.input.take().presses]).toEqual([]);
+    // The same lift over a square that shows is told to the scene (the slot filled again under the finger).
+    l.hold({ item1: { id: 'ration', count: 1 }, item2: NEVER });
+    l.draw();
+    l.finger('pointerdown', 2, slot.cx, slot.cy);
+    l.touch.input.take();
+    l.heard.length = 0;
+    l.finger('pointerup', 2, slot.cx, slot.cy);
+    expect(l.heard).toEqual(['control:item1']);
   });
 
   it('the device is not touch: no item square whatever the slots hold (keyboard and pad are unchanged)', async () => {

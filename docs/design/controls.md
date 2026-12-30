@@ -420,7 +420,9 @@ touch", each spelled out in the same paragraph of the book (since #607, which wr
   nothing; it never anchors the stick there and never presses the item).
 - **A finger already on the square when its last item is used** (the item fires on the press, so this is the usual
   case): the square goes that frame, under the finger. The finger stays that control's until it lifts, as any finger
-  does, so it presses nothing more, does not become a tap or the stick, and its release does nothing.
+  does, so it presses nothing more, does not become a tap or the stick, and its release does nothing: the layer
+  tells the scene of a control's release (`onControl`) only while that control shows (#605), so no handler hears
+  the lift of a square that is gone.
 - **A slot that fills again under such a finger** (a find picked up while it is still down): the square comes back
   drawn pressed, and that finger does not use the new item; the next press does.
 

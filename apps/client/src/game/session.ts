@@ -75,6 +75,8 @@ export class Session {
   private unsubscribe: () => void;
   /** The events of creating the run (the first room's `roomEnter`), delivered with the first update: stepRun would drop them. */
   private pending: SimEvent[];
+  /** The `itemUsed` events that started a heal (`startsHeal`); weak, so an event the scene has dropped is forgotten. */
+  private readonly healStarts = new WeakSet<SimEvent>();
 
   constructor(
     readonly seed: number,
@@ -146,6 +148,16 @@ export class Session {
     for (const k of s.pickups) this.prev.set(`k${k.id}`, { x: k.x, y: k.y });
   }
 
+  /**
+   * Whether this `itemUsed` event (one `update` returned) started a heal: no heal was running on the tick it was
+   * used. One frame can step the sim more than once, so a heal can end and the next begin between two drawn frames;
+   * the HUD lights the slots of the heal that runs, not of the one before (game/healSlots.ts, #605). Read off the
+   * sim's state before the step; the sim and its events are as they were.
+   */
+  startsHeal(event: SimEvent): boolean {
+    return this.healStarts.has(event);
+  }
+
   isEnded(): boolean {
     return this.run.state.status !== 'playing';
   }
@@ -170,7 +182,12 @@ export class Session {
         : this.autopilot
           ? autopilot(this.run.state, this.run.params, this.autopilot)
           : this.controls.sample(p.x / SUB, p.y / SUB, this.sampleContext());
-      events.push(...stepRun(this.run, input));
+      // A use on a tick that began with no heal running starts one (the sim eats before it heals, so a heal's last
+      // tick still counts as running): noted per step, since a frame's last state cannot tell (`startsHeal`).
+      const healing = p.healLeft > 0;
+      const stepped = stepRun(this.run, input);
+      if (!healing) for (const e of stepped) if (e.type === 'itemUsed') this.healStarts.add(e);
+      events.push(...stepped);
       this.acc -= TICK_MS;
       this.stepsThisFrame++;
       if (this.isEnded()) break;

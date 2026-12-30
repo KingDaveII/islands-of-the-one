@@ -15,15 +15,25 @@
  * - **A heal whose `itemUsed` this never saw** (a HUD made mid-heal; the game has none today, every run's HUD is
  *   made on its first tick): no frame is lit. It does not guess the slot from what the slots hold.
  *
- * One frame can step the sim more than once: a heal that ends and a Ration eaten on the very next tick, both inside
- * one frame, are read as one heal, and the earlier slot stays lit with the later one.
+ * - **A heal that ends and a Ration eaten right after it, inside one drawn frame** (a frame can step the sim more
+ *   than once, and `states` reads `healLeft` once a frame, so it never sees the 0 between them): the use says it
+ *   starts a heal (`fresh`: no heal ran on the tick before it, `Session.startsHeal`), which forgets the slots of the
+ *   heal before, so only the new heal's slot is lit (#605).
+ *
+ * For the day a second consumable exists: `used` lights a slot for any `itemUsed` during a heal, not only a
+ * Ration's. Today the Ration is the only consumable and every use heals; an item that does not heal must not be
+ * passed here (or this must be told what was used), else its slot's frame lights while a Ration's heal runs.
  */
 export class HealSlots {
   /** The slots eaten from during the heal that runs, in the order eaten. */
   private eaten: number[] = [];
 
-  /** The sim's `itemUsed`: a consumable was used from this slot, so its heal starts (or goes on, longer). */
-  used(slot: number): void {
+  /**
+   * The sim's `itemUsed`: a consumable was used from this slot, so its heal starts (`fresh`: none ran, and the slots
+   * of an earlier heal are forgotten) or goes on, longer.
+   */
+  used(slot: number, fresh: boolean): void {
+    if (fresh) this.eaten = [];
     if (!this.eaten.includes(slot)) this.eaten.push(slot);
   }
 

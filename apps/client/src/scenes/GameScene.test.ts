@@ -14,7 +14,10 @@ import { floorUnder, uiRectToWorld, type BannerView } from '../render/bannerLine
  * their words, size and place (measured from the real atlas), a HUD with no panels, a touch layer with no controls.
  * With no panels the camera has no margins to keep, so it rests a few px from where the game's does: the rooms here
  * are picked for this view, and each case first checks what lies under the usual line.
- * That `update()` calls `stepBanner` is the one line left to the screenshot script (tools/screenshots-595.mjs).
+ * That `update()` calls `stepBanner` is left to a browser: the e2e smoke reads the room banner's life going down on
+ * its last run (tools/e2e-smoke.mjs, #605), and tools/screenshots-595.mjs shoots the line it took.
+ * `init()` does run here (it only sets the run's state), so the banner's reset between runs is tested (#601, #605);
+ * that Phaser calls `init` on every start of a scene, before `create`, is Phaser's own.
  */
 vi.mock('phaser', async () => (await import('../testing/phaserStub.js')).phaserStub());
 
@@ -61,9 +64,13 @@ interface Parts {
   tint: unknown;
   banner: ReturnType<typeof text>;
   bannerSub: ReturnType<typeof text>;
+  bannerLife: number;
+  bannerPending: boolean;
+  fitKey: string;
   frame: Rect;
   worldFit: { zW: number; x: number; y: number };
   uiFit: { zU: number };
+  init(data: { seed: number; weapon: string }): void;
   fitCameras(): boolean;
   showBanner(text: string, sub?: string, ms?: number): void;
   stepBanner(delta: number): void;
@@ -165,6 +172,29 @@ describe("a run's banner takes a line over floor (readability.md §4, #595, #601
       expect(s.banner.visible).toBe(true);
       s.stepBanner(1400);
       expect(s.banner.visible).toBe(false);
+    } finally {
+      dispose();
+    }
+  });
+
+  it("a run left mid-banner hands nothing to the next: the scene's start puts the banner's life and its pending line out (#601)", async () => {
+    const { s, dispose } = await scene();
+    try {
+      // A run's end banner, some frames in; the canvas changes under it, so its line is to be chosen again.
+      s.showBanner('YOU FELL', '', 1100);
+      s.stepBanner(16);
+      s.fitKey = '';
+      expect(s.fitCameras()).toBe(true);
+      expect(s.bannerLife).toBeGreaterThan(0);
+      expect(s.bannerPending).toBe(true);
+      // The gear, then a new run: Phaser starts the scene again, `init` first.
+      s.init({ seed: 592, weapon: 'hookblade' });
+      expect(s.bannerLife).toBe(0);
+      expect(s.bannerPending).toBe(false);
+      // So the new run's first fit of the cameras (in `create`) asks for no line: there is no banner yet.
+      s.fitKey = '';
+      expect(s.fitCameras()).toBe(true);
+      expect(s.bannerPending).toBe(false);
     } finally {
       dispose();
     }

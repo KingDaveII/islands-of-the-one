@@ -218,9 +218,14 @@ export class TouchControls {
     this.handlers.push([event, fn]);
   }
 
+  /**
+   * A finger's lift, told to the scene: a tap, or a control let go. A control that does not show as the finger
+   * lifts reaches no handler: the item square whose last item went under the finger (controls.md §6, "its release
+   * does nothing"; #605), USE whose prompt left.
+   */
   private released(r: TouchRelease, pointerId: number): void {
     if (r.kind === 'tap') this.opts.onTap?.(r.x, r.y, pointerId);
-    else if (r.kind === 'control') this.opts.onControl?.(r.id, 'touch');
+    else if (r.kind === 'control' && this.showing(r.id)) this.opts.onControl?.(r.id, 'touch');
   }
 
   /** A pointer on the UI grid (UI px): the canvas px over the UI zoom. */
@@ -251,7 +256,7 @@ export class TouchControls {
    * Controls → "An empty item slot on touch", #602; #604): a slot never filled and a used-up stack alike are not
    * drawn, take no touch and are in no drawn rectangle, as a control that does not show. The layout keeps the
    * slot's place, so nothing else moves, and a finger that was on the square when its last item went stays that
-   * control's until it lifts (it fires nothing more).
+   * control's until it lifts (it fires nothing more, and its lift is told to no handler: `released`).
    */
   private holds(id: 'item1' | 'item2'): boolean {
     return (this.opts.state?.(id).item?.count ?? 0) > 0;

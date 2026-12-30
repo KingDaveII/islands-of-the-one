@@ -229,9 +229,12 @@ export class Hud {
     set(this.itemKeys[1], 'item2');
   }
 
-  /** The sim's `itemUsed`, from the run's scene: that slot's frame is lit while the heal lasts (game/healSlots.ts). */
-  itemUsed(slot: number): void {
-    this.healSlots.used(slot);
+  /**
+   * The sim's `itemUsed`, from the run's scene: that slot's frame is lit while the heal lasts (game/healSlots.ts).
+   * `fresh`: no heal ran when it was used (`Session.startsHeal`), so it starts one.
+   */
+  itemUsed(slot: number, fresh: boolean): void {
+    this.healSlots.used(slot, fresh);
   }
 
   /** Lights a slot's frame briefly when its cooldown comes back. */
