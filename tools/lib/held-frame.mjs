@@ -147,7 +147,8 @@ export const guideLength = (now) => (now.range / simSub() - guideStart()) * worl
  * Read a shot (`png`, a Buffer) at the middle of each dot of `world` (world px through the `aimFrame`'s world
  * camera, then the shot's px), in `bench`, any page that can decode a picture. Returns each colour found with its
  * count, most first (`found`), a crop round the dots with each shot px drawn `zoom` x `zoom` (`crop`, a PNG as
- * base64; the caller saves it) and how many shot px a world px is (`devicePerWorld`).
+ * base64; the caller saves it) and how many shot px a world px is (`devicePerWorld`). With `zoom` 0 no crop is made
+ * (`crop` is null): the e2e smoke only counts, and making the crop is most of the time this takes.
  */
 export const readDots = (bench, png, now, world, zoom = 4) =>
   bench.evaluate(
@@ -168,6 +169,8 @@ export const readDots = (bench, png, now, world, zoom = 4) =>
         const hex = `#${[d[i], d[i + 1], d[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
         found.set(hex, (found.get(hex) ?? 0) + 1);
       }
+      const sorted = [...found.entries()].sort((a, b) => b[1] - a[1]);
+      if (zoom <= 0) return { found: sorted, crop: null, devicePerWorld: now.cam.zoom * k };
       const pad = 24 * k;
       const x0 = Math.max(0, Math.floor(Math.min(...at.map((p) => p.x)) - pad * 2));
       const y0 = Math.max(0, Math.floor(Math.min(...at.map((p) => p.y)) - pad));
@@ -180,7 +183,7 @@ export const readDots = (bench, png, now, world, zoom = 4) =>
       const bytes = new Uint8Array(await (await c.convertToBlob({ type: 'image/png' })).arrayBuffer());
       let s = '';
       for (const byte of bytes) s += String.fromCharCode(byte);
-      return { found: [...found.entries()].sort((a, b) => b[1] - a[1]), crop: btoa(s), devicePerWorld: now.cam.zoom * k };
+      return { found: sorted, crop: btoa(s), devicePerWorld: now.cam.zoom * k };
     },
     { b64: png.toString('base64'), now, world, zoom },
   );
