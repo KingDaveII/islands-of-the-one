@@ -54,6 +54,9 @@
  * some frames later, though the holding had just queued the start screen
  * with Phaser (the game loop sleeps around the `401` so the order is fixed).
  * The `401`s it causes on purpose are expected (below).
+ * Then a phone opened upright and turned (#615, #618, #620): a second page with a touch screen 390 x 844, signed
+ * out; the gate's `GET /api/me` is held until the gate is paused under the portrait line, answered there, and the
+ * sign-in form must be up under the line and running, alone, once the page is turned to 844 x 390.
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -61,7 +64,7 @@
  * state (scenes, ticks, frames), never on a sleep.
  *
  * Screenshots (no host names in them; everything is local):
- * 01-start, 02-holding, 03-run, 04-end, 05-take-prompt, 06-taken, 07-haul-guide, in OUT_DIR.
+ * 01-start, 02-holding, 03-run, 04-end, 05-take-prompt, 06-taken, 07-haul-guide, 08-upright-turned, in OUT_DIR.
  *
  *   node tools/e2e-smoke.mjs [outDir]     # needs `pnpm build` first
  *
@@ -1025,27 +1028,46 @@ async function main() {
   check('the Take');
 
   // A second visit: the bare cell from the start (the server's `gone` list), no prompt and no tip.
+  // The room banner (#605): up, among the scene's drawn texts, its line taken and its time running down. `showBanner`
+  // alone puts it up; only `stepBanner`, the last call of `GameScene.update()`, gives it its line and takes each
+  // frame's time off it, and no test without a browser runs `update()`. A room banner lives 1.4 s, so it is not
+  // looked for from here once the run has started (a slow runner could come too late, #620): a watcher in the page
+  // is set going before `startRun`, looks on every frame the page draws, and keeps what it saw: the first life seen
+  // on this run (by its seed: the scene object still holds the last run until this one's `create`), then a later
+  // frame with less, the banner's line taken. It runs on the page's frames, as the game does, so no frame of the
+  // banner passes it unseen, and it stops once it has seen that (or when the leg stops it, below).
+  await page.evaluate((seed) => {
+    const watch = { first: null, seen: null, stop: false };
+    window.__smokeBanner = watch;
+    const walk = (o) => (o.list ? o.list.flatMap(walk) : o.type === 'BitmapText' && o.visible ? [o.text] : []);
+    const look = () => {
+      if (watch.stop) return;
+      const s = window.__iot.scene();
+      if (s?.session?.seed === seed && s.banner?.visible && s.bannerLife > 0) {
+        watch.first ??= s.bannerLife;
+        if (!s.bannerPending && s.bannerLife < watch.first) {
+          watch.seen = { text: s.banner.text, drawn: s.children.list.flatMap(walk).includes(s.banner.text), from: watch.first, life: s.bannerLife };
+          return;
+        }
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, TAKE_SEED + 1);
   await page.evaluate(
     ({ seed, speed, room, encounter }) =>
       window.__iot.startRun(seed + 1, 'hookblade', [room], encounter, { autopilot: {}, speed, hold: (st) => st.tick >= 30 }),
     { seed: TAKE_SEED, speed: SPEED, room: TAKE.room, encounter: TAKE.encounter },
   );
   await until('the second visit', (seed) => window.__iot.scene()?.session.seed === seed, TAKE_SEED + 1);
-  // The room banner (#605): up, among the scene's drawn texts, its line taken and its time running down. `showBanner`
-  // alone puts it up; only `stepBanner`, the last call of `GameScene.update()`, gives it its line and takes each
-  // frame's time off it, and no test without a browser runs `update()`. Read on the run's first frames (a room banner
-  // lives 1.4 s): the first life seen is kept, and a later frame must show less.
-  await page.evaluate(() => {
-    window.__smokeBanner = null;
-  });
-  const banner = await until("the second visit's room banner with its time running down", () => {
-    const s = window.__iot.scene();
-    if (!s?.banner?.visible || s.bannerLife <= 0) return false;
-    window.__smokeBanner ??= s.bannerLife;
-    if (s.bannerPending || s.bannerLife >= window.__smokeBanner) return false;
-    const walk = (o) => (o.list ? o.list.flatMap(walk) : o.type === 'BitmapText' && o.visible ? [o.text] : []);
-    return { text: s.banner.text, drawn: s.children.list.flatMap(walk).includes(s.banner.text), from: window.__smokeBanner, life: s.bannerLife };
-  });
+  let banner;
+  try {
+    banner = await until("the second visit's room banner with its time running down", () => window.__smokeBanner.seen ?? false);
+  } finally {
+    await page.evaluate(() => {
+      window.__smokeBanner.stop = true;
+    });
+  }
   if (!/^ROOM 1\/\d+$/.test(banner.text) || !banner.drawn)
     throw new Error(`the second visit's banner is not a drawn "ROOM 1/n": ${JSON.stringify(banner)}`);
   log(`banner: ${banner.text} is up on the second visit, its time running down (${Math.round(banner.from)} > ${Math.round(banner.life)} ms)`);
@@ -1148,6 +1170,10 @@ async function main() {
   await page.evaluate(() => {
     navigator.getGamepads = window.__smokeGuide.real;
   });
+  // The fake pad is gone, and the device with it (#620): the client reads the pads before every step and goes back
+  // to the keyboard when the pad that was the device is no longer there (`DeviceTracker.pad(null)`). Waited for
+  // here, so the legs after this one never read a pad's hints.
+  await until('the keyboard as the device again, the fake pad gone', () => window.__iot.device() === 'keyboard');
   log(`guide: the pad's stick at ${stick.join()}, the Haul guide's dots on the shot: ${guideLit} of ${guideDots.length} are ${TAKE.guideHex} (tick ${aimed.tick}; the check took ${Date.now() - guideFrom} ms)`);
   log('  07-haul-guide.png');
   check('the Haul guide');
@@ -1220,6 +1246,71 @@ async function main() {
   if (me.status() !== 401) throw new Error(`after the session ended the server answers /api/me with ${me.status()}`);
   log(`session end: 401 to ${[...new Set(ended.refused)].sort().join(' and ')}; the sign-in form alone, "${LINE}", fields empty`);
   check('the session end');
+
+  // A phone opened upright, then turned (#615, #618, #620): a page of its own, signed out, with a touch screen
+  // 390 x 844. The gate's `GET /api/me` is held on its way until the portrait line is up and the gate is paused
+  // under it, so the answer always comes to a paused gate (the order a real phone has on a slow network, made the
+  // same on every run); let go, it is answered `401` there. Still upright, the gate must have gone on to the
+  // sign-in form (paused in its turn); turned sideways, the form must be up alone and running, its two fields
+  // shown. Its own context: no cookie, and none of the first page's listeners; a page error here is a problem, and
+  // the `401` to `/api/me` is the one answer expected.
+  const uprightFrom = Date.now();
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  try {
+    const upright = await phone.newPage();
+    upright.on('pageerror', (e) => note(`the upright page: page error: ${redact((e.stack ?? e.message).split('\n').slice(0, 4).join('\n    '))}`));
+    upright.on('response', (r) => {
+      if (!own(r.url()) || r.status() < 400) return;
+      if (r.status() === 401 && pathOf(r.url()) === '/api/me') return;
+      note(`the upright page: HTTP ${r.status()}: ${r.request().method()} ${pathOf(r.url())}`);
+    });
+    const waitUpright = async (what, fn, arg) => {
+      try {
+        return await (await Promise.race([upright.waitForFunction(fn, arg, { polling: 'raf', timeout: WAIT_MS }), firstProblem])).jsonValue();
+      } catch (e) {
+        check(`while waiting for ${what}`);
+        throw new Error(`timed out waiting for ${what} (${redact(String(e.message).split('\n')[0])})`, { cause: e });
+      }
+    };
+    let letGo = null;
+    const asked = new Promise((resolve) => {
+      void upright.route('**/api/me', (route) => {
+        letGo = () => route.continue();
+        resolve();
+      });
+    });
+    await upright.goto(BASE);
+    await asked;
+    await waitUpright(
+      'the portrait line with the gate paused under it',
+      () => window.__iot?.game.scene.getScene('portrait')?.blocked === true && window.__iot.game.scene.isPaused('gate'),
+    );
+    const answered = upright.waitForResponse((r) => pathOf(r.url()) === '/api/me');
+    await letGo();
+    if ((await answered).status() !== 401) throw new Error(`the upright page: /api/me was answered ${(await answered).status()}, not 401`);
+    // Under the line the gate took its answer: it is gone and the form is up (paused, like everything under the line).
+    const under = await waitUpright('the sign-in form up under the portrait line', () => {
+      const up = window.__iot.scenesUp().filter((key) => key !== 'portrait');
+      return up.join() === 'account' && window.__iot.game.scene.isPaused('account') ? { up, blocked: window.__iot.game.scene.getScene('portrait').blocked } : false;
+    });
+    if (under.blocked !== true) throw new Error('the upright page: the portrait line went before the phone was turned');
+    await upright.setViewportSize({ width: 844, height: 390 });
+    const turned = await waitUpright('the sign-in form running after the turn', () => {
+      const game = window.__iot.game;
+      if (game.scene.getScene('portrait').blocked || !game.scene.isActive('account')) return false;
+      const inputs = [...document.querySelectorAll('form input')];
+      const shown = inputs.filter((i) => i.getClientRects().length > 0 && getComputedStyle(i).visibility !== 'hidden').length;
+      return shown === inputs.length ? { up: window.__iot.scenesUp().filter((key) => key !== 'portrait'), inputs: inputs.length } : false;
+    });
+    if (turned.up.join() !== 'account' || turned.inputs !== 2)
+      throw new Error(`the upright page after the turn: scenes up ${turned.up.join()}, ${turned.inputs} fields shown; expected the sign-in form alone with its two fields`);
+    await upright.locator('#game canvas').screenshot({ path: join(OUT, '08-upright-turned.png') });
+    log(`upright: opened upright, /api/me answered 401 under the portrait line, the sign-in form up there and running after the turn (the leg took ${Date.now() - uprightFrom} ms)`);
+    log('  08-upright-turned.png');
+  } finally {
+    await phone.close();
+  }
+  check('the phone opened upright');
 }
 
 let failed = false;
