@@ -123,11 +123,21 @@ describe('controls.json', () => {
     }
   });
 
-  it('opens the inventory with I on the keyboard and the Touchpad on every pad preset (M2 Task 3a)', () => {
+  it('opens the inventory with I on the keyboard and, on every pad preset, the Touchpad or Select (M2 Task 3a; #573, #575)', () => {
     expect(bindingKeysAll(KEYBOARD.inventory)).toEqual(['I']);
     for (const preset of controlsData.presets) {
       const b: Record<string, ControlBinding> = preset.bindings;
-      expect(bindingKeysAll(b.inventory), preset.id).toEqual(['Touchpad']);
+      // Two buttons, in every context: the Touchpad (a DualSense's) and Select, button 8 (View on an Xbox pad, which
+      // has no Touchpad; Create on a DualSense). No binding depends on the pad's family.
+      expect(b.inventory, preset.id).toEqual(['Touchpad', 'Select']);
+      for (const context of ['combat', 'calm'] as const)
+        expect(bindingKeys(b.inventory, context), `${preset.id} ${context}`).toEqual(['Touchpad', 'Select']);
+      // Neither carries another action in the preset, in either context.
+      for (const [action, binding] of Object.entries(preset.bindings as Record<string, ControlBinding>)) {
+        if (action === 'inventory') continue;
+        expect(bindingKeysAll(binding), `${preset.id} ${action}`).not.toContain('Touchpad');
+        expect(bindingKeysAll(binding), `${preset.id} ${action}`).not.toContain('Select');
+      }
     }
   });
 

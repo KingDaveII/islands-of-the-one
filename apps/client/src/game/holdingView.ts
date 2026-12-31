@@ -781,7 +781,7 @@ export function holdingOpensInventory(c: HoldingCover): boolean {
 
 /**
  * Whether the inventory's binding opens it over the holding (#525): the keyboard's I and the pad's `inventory` button
- * (the Touchpad on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
+ * (the Touchpad or Select, button 8, on every preset), one rule for both. Where the inventory opens at all (`holdingOpensInventory`), and
  * not over the Writ panel, the rack panel or the plot sentence panel, where the key has always done nothing (the
  * HUD's pack button closes them and opens it); a station panel or build mode is closed by it.
  */
@@ -937,7 +937,11 @@ export function pointInRects(at: { x: number; y: number }, rects: readonly UiRec
  *
  * `view` is the world view (the rectangle the world is drawn in, UI px): a point outside it is in the margin a larger
  * window leaves, where no ground is drawn, and counts as on the HUD too (GAME DESIGN 2026-12-25, #549; built in
- * #554). The view's right and bottom edges are outside it, as a rectangle's are. Without `view` nothing is margin.
+ * #554). The view's right and bottom edges are outside it, as a rectangle's are. Without `view` nothing is margin,
+ * and nothing is with an empty one (no width or no height: a canvas with no size yet has no margin to tell from the
+ * ground, and every press must not turn into the HUD's; #561). The scene passes the view as drawn, not rounded
+ * (`viewInUiExact` in `game/view.ts`): the HUD's `frame` is rounded inwards, and where the view's edge is not on a
+ * whole UI px the strip between the two is ground, not margin (#561).
  *
  * What the scene does with the answer: such a press does not walk the Kindled or use a thing, leaves a tap walk
  * under way alone, leaves no tip, and in build mode does not move the ghost, confirm, count toward "Tap again to
@@ -953,7 +957,7 @@ export function holdingPressOnHud(
   build: readonly UiRect[] = [],
   view: Readonly<UiRect> | null = null,
 ): boolean {
-  if (view !== null && !pointInRects(at, [view])) return true;
+  if (view !== null && view.w > 0 && view.h > 0 && !pointInRects(at, [view])) return true;
   return pointInRects(at, hud) || pointInRects(at, build);
 }
 
@@ -962,9 +966,53 @@ export function holdingPressOnHud(
  * (USE, the gear) or anchoring the stick ends it at once, as before; but a touch that went down inside a drawn HUD
  * element with no zone of its own (the purse, the toast strip) on the left half also anchors the stick, and a tap
  * there must leave the walk alone (#537). If that thumb then drags, the stick's push ends the walk as any does.
+ * The margin round the world view is the HUD (`holdingPressOnHud` with its `view`, #554), so the same holds there: a
+ * stick anchored in the margin does not end the walk on landing, only once it is pushed (#561).
  */
 export function holdingTouchEndsWalk(zone: 'stick' | 'control', downOnHud: boolean): boolean {
   return zone === 'control' || !downOnHud;
+}
+
+/** What the scene's own `pointerdown` does with a press on the holding (`holdingPointerDown`). */
+export type HoldingPointerDown =
+  /** The away card is up: the press closes it and does nothing else. */
+  | 'dismiss-away'
+  /** Build mode, the right button: cancel one step (`back()`), wherever it landed. */
+  | 'cancel'
+  /** The talk box shows a line and the press is on no game object: the next line. */
+  | 'talk-advance'
+  /** Build mode, on no game object: the ground's press (`buildPressDoes`). */
+  | 'build'
+  | 'nothing';
+
+/**
+ * What a press does in the scene's own `pointerdown`, after any game object under it has had its own (#561: the
+ * order was the scene's alone, held only by the screenshot scripts). In this order:
+ * 1. the away card up: the press closes it, whatever button and wherever;
+ * 2. build mode and the right button: cancel, once, wherever it lands, a control too (GAME DESIGN 2026-12-25, #554;
+ *    the controls' own zones let it be, `buildZoneTakes`), and so before the touch layer's gear is asked;
+ * 3. a press the touch layer takes (`touchHit`: a touch on the gear or USE, a click on the gear): the layer's alone;
+ * 4. the talk box: a press on no game object (`overObject` false) while it shows a line (`talkLine`) advances it;
+ *    the menu's rows take their own, and nothing else is pressed under the box;
+ * 5. build mode: a press on no game object is build mode's ground press; one on a row or a button is that
+ *    control's;
+ * 6. else nothing here (a tap on the world is the touch layer's `onTap`).
+ */
+export function holdingPointerDown(c: {
+  away: boolean;
+  build: boolean;
+  right: boolean;
+  touchHit: boolean;
+  talkBox: boolean;
+  talkLine: boolean;
+  overObject: boolean;
+}): HoldingPointerDown {
+  if (c.away) return 'dismiss-away';
+  if (c.build && c.right) return 'cancel';
+  if (c.touchHit) return 'nothing';
+  if (c.talkBox) return !c.overObject && c.talkLine ? 'talk-advance' : 'nothing';
+  if (c.build) return c.overObject ? 'nothing' : 'build';
+  return 'nothing';
 }
 
 /** What a touch tap on the holding does: nothing, close the open panel, or land on the ground (walk there, or use what is there). */
@@ -1018,9 +1066,11 @@ export interface WorldTipContext {
    */
   pointer: { x: number; y: number } | null;
   /**
-   * The world view on the UI grid (UI px; `viewInUi` in `game/view.ts`, the rectangle the world is drawn in and the
-   * HUD's corners are of), not the whole screen: the margin around it is the Hollow, where no ground is drawn. A point
-   * outside it shows no tip, the mouse's and a finger's tapped spot alike (#547, built in #548).
+   * The world view on the UI grid (UI px), the rectangle the world is drawn in, not the whole screen: the margin
+   * around it is the Hollow, where no ground is drawn. A point outside it shows no tip, the mouse's and a finger's
+   * tapped spot alike (#547, built in #548). The scene passes the view as drawn (`viewInUiExact` in `game/view.ts`),
+   * as for a press, not the rectangle rounded inwards that the HUD's corners are of (`viewInUi`): the strip under
+   * one UI px wide between the two is ground and has its tip (ART, #567; built in #572).
    */
   view: UiRect;
   /**
@@ -1052,6 +1102,8 @@ export interface WorldTipContext {
  * the world camera would still put ground under a point there that it does not draw. So a mouse in the margin shows
  * no tip, nor does a tapped spot there or one the camera has scrolled into it. Only the point is asked: a tip whose
  * point is inside the view may draw its box across the view's edge.
+ * The view is the one drawn, unrounded (#567): where its edge falls inside a UI px, a point in the strip up to the
+ * edge is on the ground.
  *
  * As before: nothing while anything is over the holding (a panel, the Name screen, the talk box, build mode, the away
  * card, the sleep's sit, a plot's seal scene), before the island is named, or in pad mode.
@@ -1063,4 +1115,30 @@ export function holdingWorldTipShows(c: WorldTipContext): boolean {
   if (covered || !c.named || c.device === 'gamepad' || c.pointer === null) return false;
   if (!pointInRects(c.pointer, [c.view])) return false;
   return !pointInRects(c.pointer, c.hud);
+}
+
+/** The plot tip's box: 15 UI px high (`PLOT_TIP_H`), its left `PLOT_TIP_DX` right of the point, its top `PLOT_TIP_DY` above it, never nearer an edge that would cut it than `PLOT_TIP_STOP`. */
+export const PLOT_TIP_H = 15;
+export const PLOT_TIP_DX = 6;
+export const PLOT_TIP_DY = 16;
+export const PLOT_TIP_STOP = 2;
+
+/**
+ * Where the plot's hover tip stands: its box's top left on the UI grid (whole UI px), for the `point` it is asked at
+ * (UI px), the box's `width` and the world view's right edge `viewRight` (UI px, of the view rounded inwards:
+ * `viewInUi`). ART's ruling, readability.md §3 "Where the box stands" (#624; built in #627): the box's left is 6
+ * right of the point and its top 16 above it, and it slides along an edge that would cut it, never flipping below the
+ * point. At the right it stops 2 UI px inside the world view's edge; at the top 2 UI px inside the window's top.
+ *
+ * The top stop is the window's, not the view's: the UI grid's row 0 is the window's first row (the UI camera's
+ * viewport is the whole window, unscrolled), so the stop is `y >= 2` whatever the view's top is, and under a margin
+ * above the view the box still reaches into the margin. Before #627 a point in the window's top 16 UI px put the
+ * box's top above row 0 (`docs/screenshots/625/01-`, `02-`). The left and bottom edges never cut the box: it stands
+ * right of and above its point.
+ */
+export function plotTipPlace(point: { x: number; y: number }, width: number, viewRight: number): { x: number; y: number } {
+  return {
+    x: Math.round(Math.min(viewRight - width - PLOT_TIP_STOP, point.x + PLOT_TIP_DX)),
+    y: Math.max(PLOT_TIP_STOP, Math.round(point.y - PLOT_TIP_DY)),
+  };
 }

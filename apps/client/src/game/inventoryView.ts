@@ -502,6 +502,16 @@ export function refusalPane(to: Focus['pane']): Focus['pane'] {
   return to;
 }
 
+/**
+ * The row a pane's line stands on (the waiting line, a refusal, "Can't reach the server"; ART, readability.md §4
+ * "The pack pane's lines stand on the ITEMS row", #560): the store's in its header, right-aligned, where the page
+ * counter gives way to it; the pack's on the ITEMS row under the panes, left-aligned right of the second item slot,
+ * since the pack's header has no room beside "PACK n/20" for any of them. One place each, no width test.
+ */
+export function refusalRow(pane: Focus['pane']): 'header' | 'items' {
+  return pane === 'pack' ? 'items' : 'header';
+}
+
 /** Whether the refusal line is drawn `elapsedMs` after the refusal. */
 export function refusalVisible(elapsedMs: number): boolean {
   if (elapsedMs < 0 || elapsedMs >= REFUSAL_LIFE_MS) return false;

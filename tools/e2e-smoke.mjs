@@ -28,7 +28,13 @@
  * the run's record, like any input) walks the Kindled to the Shell, the TAKE
  * prompt and the tooltip show, one Interact press takes it; the bare cell and
  * the `+1 GLOWING SHELL` float (dark ink, no shadow) show, the pack holds it, `GET /api/pickups`
- * says it is gone, and a second visit shows the bare cell with no prompt. All
+ * says it is gone, and a second visit shows the bare cell with no prompt. That
+ * second visit, whose hash nothing reads, also holds the two frame calls no
+ * unit test can reach (#605): its room banner must be up with its time
+ * running down (`stepBanner` in `GameScene.update()`), and with a fake pad's
+ * right stick held for two ticks the Haul guide's dots must be on the shot
+ * (`drawAimLines` in `WorldRenderer.draw()`); the tick is the first from 30
+ * on which the Haul is ready, read from the run's state (#613). All
  * the runs start with the autopilot and a hold already on their session
  * (`startRun`'s `playtest`), so the autopilot plays every tick from 0 and
  * each run stops on a tick, not on a frame, and the Take's script takes over
@@ -48,6 +54,9 @@
  * some frames later, though the holding had just queued the start screen
  * with Phaser (the game loop sleeps around the `401` so the order is fixed).
  * The `401`s it causes on purpose are expected (below).
+ * Then a phone opened upright and turned (#615, #618, #620): a second page with a touch screen 390 x 844, signed
+ * out; the gate's `GET /api/me` is held until the gate is paused under the portrait line, answered there, and the
+ * sign-in form must be up under the line and running, alone, once the page is turned to 844 x 390.
  *
  * Fails on any page error, any console.error (but ALLOWED_CONSOLE), a failed
  * or 4xx/5xx request to our own origin, a missing or one-colour canvas, a
@@ -55,7 +64,7 @@
  * state (scenes, ticks, frames), never on a sleep.
  *
  * Screenshots (no host names in them; everything is local):
- * 01-start, 02-holding, 03-run, 04-end, 05-take-prompt, 06-taken, in OUT_DIR.
+ * 01-start, 02-holding, 03-run, 04-end, 05-take-prompt, 06-taken, 07-haul-guide, 08-upright-turned, in OUT_DIR.
  *
  *   node tools/e2e-smoke.mjs [outDir]     # needs `pnpm build` first
  *
@@ -69,6 +78,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { chromePath } from './lib/chrome-path.mjs';
+import { aimFrame, aimKey, atRest, guideLength, lineDots, readDots } from './lib/held-frame.mjs';
 import { labelAt } from './lib/iot-page.mjs';
 
 /** The start screen's guard on START RUN by press, ms (controls.json `ui.startGuardMs`, #310). */
@@ -139,6 +149,8 @@ const TAKE = (() => {
     reach: tuning.juice.promptRangePx / 2,
     /** The default encounter, named: the picker still holds the last encounter leg's choice, which names its own rooms. */
     encounter: tuning.run.encounter,
+    /** The Haul guide's colour on a shot (#605): `Palette.guide`, `hollow-below` of palette.json. */
+    guideHex: data('palette.json').tokens['hollow-below'].toLowerCase(),
   };
 })();
 /**
@@ -1016,12 +1028,49 @@ async function main() {
   check('the Take');
 
   // A second visit: the bare cell from the start (the server's `gone` list), no prompt and no tip.
+  // The room banner (#605): up, among the scene's drawn texts, its line taken and its time running down. `showBanner`
+  // alone puts it up; only `stepBanner`, the last call of `GameScene.update()`, gives it its line and takes each
+  // frame's time off it, and no test without a browser runs `update()`. A room banner lives 1.4 s, so it is not
+  // looked for from here once the run has started (a slow runner could come too late, #620): a watcher in the page
+  // is set going before `startRun`, looks on every frame the page draws, and keeps what it saw: the first life seen
+  // on this run (by its seed: the scene object still holds the last run until this one's `create`), then a later
+  // frame with less, the banner's line taken. It runs on the page's frames, as the game does, so no frame of the
+  // banner passes it unseen, and it stops once it has seen that (or when the leg stops it, below).
+  await page.evaluate((seed) => {
+    const watch = { first: null, seen: null, stop: false };
+    window.__smokeBanner = watch;
+    const walk = (o) => (o.list ? o.list.flatMap(walk) : o.type === 'BitmapText' && o.visible ? [o.text] : []);
+    const look = () => {
+      if (watch.stop) return;
+      const s = window.__iot.scene();
+      if (s?.session?.seed === seed && s.banner?.visible && s.bannerLife > 0) {
+        watch.first ??= s.bannerLife;
+        if (!s.bannerPending && s.bannerLife < watch.first) {
+          watch.seen = { text: s.banner.text, drawn: s.children.list.flatMap(walk).includes(s.banner.text), from: watch.first, life: s.bannerLife };
+          return;
+        }
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, TAKE_SEED + 1);
   await page.evaluate(
     ({ seed, speed, room, encounter }) =>
       window.__iot.startRun(seed + 1, 'hookblade', [room], encounter, { autopilot: {}, speed, hold: (st) => st.tick >= 30 }),
     { seed: TAKE_SEED, speed: SPEED, room: TAKE.room, encounter: TAKE.encounter },
   );
   await until('the second visit', (seed) => window.__iot.scene()?.session.seed === seed, TAKE_SEED + 1);
+  let banner;
+  try {
+    banner = await until("the second visit's room banner with its time running down", () => window.__smokeBanner.seen ?? false);
+  } finally {
+    await page.evaluate(() => {
+      window.__smokeBanner.stop = true;
+    });
+  }
+  if (!/^ROOM 1\/\d+$/.test(banner.text) || !banner.drawn)
+    throw new Error(`the second visit's banner is not a drawn "ROOM 1/n": ${JSON.stringify(banner)}`);
+  log(`banner: ${banner.text} is up on the second visit, its time running down (${Math.round(banner.from)} > ${Math.round(banner.life)} ms)`);
   const again = await until(
     'the bare cell on the second visit',
     (id) => {
@@ -1032,6 +1081,102 @@ async function main() {
   );
   if (again.prompt !== null || again.tip !== null) throw new Error(`the bare cell prompts on the second visit: ${JSON.stringify(again)}`);
   await until('the second visit held on its tick', () => window.__iot.scene().session.state.tick >= 30);
+  // The Haul guide (#605): `drawAimLines`, one call in `WorldRenderer.draw()` that only a pad's or touch's reticle
+  // reaches, and the autopilot's runs have neither. Here, on the run held on tick 30: the autopilot let go, then a
+  // fake pad with its right stick held and two ticks played from the pad (the aim is taken when the controls are
+  // sampled, which the autopilot never does), then held again.
+  // The guide is drawn only while the Haul is ready, and nothing here fixes what the autopilot did in its 30 ticks:
+  // with other tuning it may have thrown the Haul (#613). So the tick is chosen from the run's state: with the
+  // autopilot off and nothing pressed, the run plays on until the Haul's cooldown is 0 and no ability is under way
+  // (no tick at all when it is ready on tick 30, as with today's tuning), and only then is the stick's direction
+  // worked out, from where the Kindled then stands. A run that ends first (the Kindled fell while it stood) says so.
+  // The guide's dots are worked out from the scene as the
+  // renderer walks them (tools/lib/held-frame.mjs, shared with tools/screenshots-591.mjs) and read off a shot of the
+  // frame at rest: three in four must be the guide's colour (a few may lie under a Husk or the reticle).
+  // The stick's direction is one of eight, the first with open floor for the Haul's whole range from where the
+  // Kindled stands (so the guide is whole, and nothing of a wall's own `hollow-below` lies under its dots). These two
+  // ticks are in this run's record and the server replays them like any input; no hash the smoke reads is this
+  // run's.
+  const guideFrom = Date.now();
+  await page.evaluate(() => {
+    window.__iot.setAutopilot(null);
+    window.__smokeReady = (st) => (st.player.cooldowns[0] ?? 0) === 0 && st.player.action !== 'ability';
+    window.__iot.setHold((st) => st.tick >= 30 && window.__smokeReady(st));
+  });
+  const ready = await until('the Haul ready on the second visit (its cooldown run down, no ability under way), or the run over', () => {
+    const s = window.__iot.scene();
+    const st = s.session.state;
+    const now = { tick: st.tick, status: st.status, cooldown: st.player.cooldowns[0] ?? 0, action: st.player.action };
+    return st.status !== 'playing' || (st.tick >= 30 && window.__smokeReady(st)) ? now : false;
+  });
+  if (ready.status !== 'playing')
+    throw new Error(
+      `the Haul guide: the second visit ended (${ready.status}) on tick ${ready.tick} before the Haul was ready (cooldown ${ready.cooldown} ticks, the Kindled's action ${ready.action}): the autopilot threw the Haul before tick 30 and the Kindled did not outlast its cooldown standing still; hold the second visit on an earlier tick`,
+    );
+  if (ready.tick > 30) log(`guide: the Haul was not ready on tick 30; waited to tick ${ready.tick} for it`);
+  const stick = await page.evaluate((take) => {
+    const s = window.__iot.scene();
+    const st = s.session.state;
+    const TILE = 16;
+    const x = st.player.x / take.sub;
+    const y = st.player.y / take.sub;
+    const reach = (s.session.run.params.weapon.abilities[0]?.haul?.range ?? 0) / take.sub + TILE;
+    const floor = (px, py) => {
+      const t = take.tiles[Math.floor(py / TILE)]?.[Math.floor(px / TILE)];
+      return t !== undefined && !'#oD'.includes(t);
+    };
+    // Open: floor along the aim and half a tile to either side of it, to a tile past the Haul's range.
+    const open = ([dx, dy]) => {
+      const n = Math.hypot(dx, dy);
+      for (let d = 0; d <= reach; d += 4)
+        for (const side of [-TILE / 2, 0, TILE / 2])
+          if (!floor(x + (dx / n) * d - (dy / n) * side, y + (dy / n) * d + (dx / n) * side)) return false;
+      return true;
+    };
+    const dir = [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, -1], [-1, 1], [1, 1]].find(open);
+    if (!dir) return null;
+    const pad = {
+      id: 'smoke pad',
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, dir[0], dir[1]],
+      buttons: Array.from({ length: 18 }, () => ({ pressed: false, touched: false, value: 0 })),
+      timestamp: 0,
+    };
+    window.__smokeGuide = { real: navigator.getGamepads.bind(navigator), stop: st.tick + 2 };
+    navigator.getGamepads = () => [pad];
+    return dir;
+  }, TAKE);
+  if (!stick) throw new Error(`the Haul guide: no direction from the Kindled on tick ${ready.tick} of the ${TAKE.room} has open floor for the Haul's range; hold the second visit on another tick`);
+  await until('the pad as the device', () => window.__iot.device() === 'gamepad');
+  await page.evaluate(() => {
+    window.__iot.setHold((st) => st.tick >= window.__smokeGuide.stop);
+  });
+  await until("the pad's aim, held two ticks on", () => {
+    const s = window.__iot.scene();
+    return s.session.state.tick >= window.__smokeGuide.stop && s.controls.reticle()?.kind === 'pad';
+  });
+  const aimed = await atRest(page, aimFrame, aimKey, { frames: 4, reads: 3, every: 50 });
+  if (aimed.cooldown !== 0 || aimed.range <= 0)
+    throw new Error(`the Haul guide: the Haul is not ready on tick ${aimed.tick} (cooldown ${aimed.cooldown} ticks, range ${aimed.range}), so no guide is drawn, though it was ready on tick ${ready.tick} and the pad pressed nothing since: the weapon's first ability has no Haul range, or something else threw it`);
+  const guideShot = await page.locator('#game canvas').screenshot({ path: join(OUT, '07-haul-guide.png') });
+  const guideDots = lineDots(aimed, guideLength(aimed));
+  const guideRead = await readDots(page, guideShot, aimed, guideDots, 0);
+  const guideLit = guideRead.found.find(([hex]) => hex === TAKE.guideHex)?.[1] ?? 0;
+  const guideColours = guideRead.found.map(([hex, n]) => `${hex} x${n}`).join(', ');
+  if (guideDots.length < 8 || guideLit * 4 < guideDots.length * 3)
+    throw new Error(`the Haul guide is not on the shot (07-haul-guide.png): ${guideLit} of its ${guideDots.length} dots are ${TAKE.guideHex}; the colours at their middles: ${guideColours}`);
+  await page.evaluate(() => {
+    navigator.getGamepads = window.__smokeGuide.real;
+  });
+  // The fake pad is gone, and the device with it (#620): the client reads the pads before every step and goes back
+  // to the keyboard when the pad that was the device is no longer there (`DeviceTracker.pad(null)`). Waited for
+  // here, so the legs after this one never read a pad's hints.
+  await until('the keyboard as the device again, the fake pad gone', () => window.__iot.device() === 'keyboard');
+  log(`guide: the pad's stick at ${stick.join()}, the Haul guide's dots on the shot: ${guideLit} of ${guideDots.length} are ${TAKE.guideHex} (tick ${aimed.tick}; the check took ${Date.now() - guideFrom} ms)`);
+  log('  07-haul-guide.png');
+  check('the Haul guide');
   await page.evaluate(() => window.__iot.game.scene.stop('game'));
   await until('the server to settle the second visit', (before) => {
     const s = window.__iot.runSettle();
@@ -1101,6 +1246,89 @@ async function main() {
   if (me.status() !== 401) throw new Error(`after the session ended the server answers /api/me with ${me.status()}`);
   log(`session end: 401 to ${[...new Set(ended.refused)].sort().join(' and ')}; the sign-in form alone, "${LINE}", fields empty`);
   check('the session end');
+
+  // A phone opened upright, then turned (#615, #618, #620): a page of its own, signed out, with a touch screen
+  // 390 x 844. The gate's `GET /api/me` is held on its way until the portrait line is up and the gate is paused
+  // under it, so the answer always comes to a paused gate (the order a real phone has on a slow network, made the
+  // same on every run); let go, it is answered `401` there. Still upright, the gate must have gone on to the
+  // sign-in form (paused in its turn); turned sideways, the form must be up alone and running, its two fields
+  // shown. Its own context: no cookie, and none of the first page's listeners; a page error here is a problem, and
+  // the `401` to `/api/me` is the one answer expected.
+  const uprightFrom = Date.now();
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  try {
+    const upright = await phone.newPage();
+    upright.on('pageerror', (e) => note(`the upright page: page error: ${redact((e.stack ?? e.message).split('\n').slice(0, 4).join('\n    '))}`));
+    upright.on('response', (r) => {
+      if (!own(r.url()) || r.status() < 400) return;
+      if (r.status() === 401 && pathOf(r.url()) === '/api/me') return;
+      note(`the upright page: HTTP ${r.status()}: ${r.request().method()} ${pathOf(r.url())}`);
+    });
+    const waitUpright = async (what, fn, arg) => {
+      try {
+        return await (await Promise.race([upright.waitForFunction(fn, arg, { polling: 'raf', timeout: WAIT_MS }), firstProblem])).jsonValue();
+      } catch (e) {
+        check(`while waiting for ${what}`);
+        throw new Error(`timed out waiting for ${what} (${redact(String(e.message).split('\n')[0])})`, { cause: e });
+      }
+    };
+    let letGo = null;
+    let gateAsked;
+    const asked = new Promise((resolve) => {
+      gateAsked = resolve;
+    });
+    // The route is in place before the page loads (awaited: a gate that asked first would go unheld, #625).
+    await upright.route('**/api/me', (route) => {
+      letGo = () => route.continue();
+      gateAsked();
+    });
+    await upright.goto(BASE);
+    // A gate that stops asking fails here, by name, on a problem noted or after one wait: not at the watchdog (#625).
+    let gaveUp;
+    try {
+      await Promise.race([
+        asked,
+        firstProblem,
+        new Promise((_, fail) => {
+          gaveUp = setTimeout(() => fail(new Error(`nothing asked in ${WAIT_MS / 1000} s`)), WAIT_MS);
+        }),
+      ]);
+    } catch (e) {
+      check("while waiting for the upright page's gate to ask who is signed in");
+      throw new Error(`timed out waiting for the upright page's gate to ask who is signed in (GET /api/me) (${redact(String(e.message).split('\n')[0])})`, { cause: e });
+    } finally {
+      clearTimeout(gaveUp);
+    }
+    await waitUpright(
+      'the portrait line with the gate paused under it',
+      () => window.__iot?.game.scene.getScene('portrait')?.blocked === true && window.__iot.game.scene.isPaused('gate'),
+    );
+    const answered = upright.waitForResponse((r) => pathOf(r.url()) === '/api/me');
+    await letGo();
+    if ((await answered).status() !== 401) throw new Error(`the upright page: /api/me was answered ${(await answered).status()}, not 401`);
+    // Under the line the gate took its answer: it is gone and the form is up (paused, like everything under the line).
+    const under = await waitUpright('the sign-in form up under the portrait line', () => {
+      const up = window.__iot.scenesUp().filter((key) => key !== 'portrait');
+      return up.join() === 'account' && window.__iot.game.scene.isPaused('account') ? { up, blocked: window.__iot.game.scene.getScene('portrait').blocked } : false;
+    });
+    if (under.blocked !== true) throw new Error('the upright page: the portrait line went before the phone was turned');
+    await upright.setViewportSize({ width: 844, height: 390 });
+    const turned = await waitUpright('the sign-in form running after the turn', () => {
+      const game = window.__iot.game;
+      if (game.scene.getScene('portrait').blocked || !game.scene.isActive('account')) return false;
+      const inputs = [...document.querySelectorAll('form input')];
+      const shown = inputs.filter((i) => i.getClientRects().length > 0 && getComputedStyle(i).visibility !== 'hidden').length;
+      return shown === inputs.length ? { up: window.__iot.scenesUp().filter((key) => key !== 'portrait'), inputs: inputs.length } : false;
+    });
+    if (turned.up.join() !== 'account' || turned.inputs !== 2)
+      throw new Error(`the upright page after the turn: scenes up ${turned.up.join()}, ${turned.inputs} fields shown; expected the sign-in form alone with its two fields`);
+    await upright.locator('#game canvas').screenshot({ path: join(OUT, '08-upright-turned.png') });
+    log(`upright: opened upright, /api/me answered 401 under the portrait line, the sign-in form up there and running after the turn (the leg took ${Date.now() - uprightFrom} ms)`);
+    log('  08-upright-turned.png');
+  } finally {
+    await phone.close();
+  }
+  check('the phone opened upright');
 }
 
 let failed = false;

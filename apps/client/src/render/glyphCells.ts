@@ -12,8 +12,11 @@ const CELLS: ReadonlySet<string> = new Set(sheet.cells.map((c) => c.name));
 
 /**
  * Pad glyph names (PlayStation-style in data) per family. D-pad and stick
- * cells serve both pads. The Touchpad is the DualSense's alone: an Xbox pad
- * has none, so its binding shows as its text label there.
+ * cells serve both pads. The Touchpad is the DualSense's alone (an Xbox pad
+ * has none), and Select (button 8) has a cell on the Xbox family only, its
+ * View button: the `inventory` binding holds both and each family draws its
+ * own (`familyLabels` in gamepad.ts; #573's ruling, #575), so the sheet needs
+ * no DualSense Create cell and has none.
  */
 const DPAD_AND_STICKS: Record<string, string> = {
   Up: 'ps_dpad_up',
@@ -48,6 +51,7 @@ const PAD_CELLS: Record<'ps' | 'xb', Record<string, string>> = {
     L2: 'xb_lt',
     R2: 'xb_rt',
     Start: 'xb_menu',
+    Select: 'xb_view',
   },
 };
 const MOUSE_CELLS: Record<string, string> = { LMB: 'mouse_left', MMB: 'mouse_middle', RMB: 'mouse_right', Mouse: 'mouse' };

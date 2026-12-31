@@ -14,6 +14,7 @@ import { chargeStage } from '../render/charge.js';
 import { Fx } from '../render/fx.js';
 import { hintItems, HintRow } from '../render/hint.js';
 import { Hud, type BodyRect, type Corner, type Rect } from '../render/hud.js';
+import { bannerLine, floorUnder, freeOnScreen, uiRectToWorld, type BannerView } from '../render/bannerLine.js';
 import { clampScroll } from '../render/camera.js';
 import { DEPTH } from '../render/depth.js';
 import { simPx, worldPx } from '../render/scale.js';
@@ -31,8 +32,13 @@ import { MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import { eventKeyFor, keyboardKeys } from '../game/keyboard.js';
 
 const END_DELAY_MS = 1900;
-/** The room banner's line, UI px below the top of the world view (M1's 84 of 270). */
+/**
+ * The room banner's usual line, UI px below the top of the world view (M1's 84 of 270). Where something other than
+ * floor lies under the banner there, it stands on the nearest line over floor instead (`chooseBannerLine`, #595).
+ */
 const BANNER_Y = 84;
+/** The banner's sub line, UI px below its word's line. */
+const BANNER_SUB_DROP = 22;
 /** The banner blinks out over its last 300 ms (no alpha fade: readability.md §4). */
 const BANNER_BLINK_MS = 300;
 /** The prompt's foot, sim px above the thing's point (the centre of its cell). */
@@ -41,6 +47,13 @@ const PROMPT_RISE = 12;
 const TIP_WRAP = 168;
 const TIP_PAD = 4;
 const TIP_GAP = 2;
+/**
+ * The alpha of the perfect dodge's slow-mo dim: `hollow-deep` over the world view and under the HUD while the slow-mo
+ * runs, there and gone in one frame. One of the client's two alphas (docs/design/readability.md §2, "The client has
+ * two alphas"; the other is F3's overlay in render/world.ts), kept as built (ART, #583); nothing else takes it as a
+ * precedent.
+ */
+const SLOWMO_DIM_ALPHA = 0.28;
 
 export interface ResultsData {
   seed: number;
@@ -91,6 +104,10 @@ export class GameScene extends Phaser.Scene {
   private banner!: Text;
   private bannerSub!: Text;
   private bannerLife = 0;
+  /** The line the banner stands on, UI px below the top of the view: chosen once per banner (render/bannerLine.ts). */
+  private bannerY = BANNER_Y;
+  /** A banner started (or the canvas changed under one): its line is chosen at the end of this frame's update, before it is first drawn. */
+  private bannerPending = false;
   private tint!: Phaser.GameObjects.Rectangle;
   /** The mouse reticle: the cursor in a run, on the UI grid at the pointer. */
   private cursor!: Phaser.GameObjects.Graphics;
@@ -152,6 +169,10 @@ export class GameScene extends Phaser.Scene {
     this.settled = false;
     this.endAt = -1;
     this.lastRoom = -1;
+    // A run left mid-banner (the gear, a new run) must not hand its banner's life to this one (#601). Here and not in
+    // `create()`, with the run's other state: `init` runs without a browser, so the reset is tested (#605).
+    this.bannerLife = 0;
+    this.bannerPending = false;
   }
 
   preload(): void {
@@ -194,7 +215,7 @@ export class GameScene extends Phaser.Scene {
     this.pickupWorld = pickupWorld;
     this.answerLine.clear();
     this.goneAsk = this.serverRun ? new GoneAsk(pickupWorld, () => api.pickups()) : null;
-    // Slow-mo tint over the world view, under the HUD.
+    // The slow-mo dim over the world view, under the HUD (`SLOWMO_DIM_ALPHA`); at alpha 0 it draws nothing.
     this.tint = this.add.rectangle(0, 0, 1, 1, Palette.hollow, 0).setOrigin(0, 0);
     this.hudLayer.add(this.tint);
     const tuning: Tuning = tuningStore.get();
@@ -290,6 +311,8 @@ export class GameScene extends Phaser.Scene {
     this.uiCam.setViewport(0, 0, Wd, Hd).setZoom(this.uiFit.zU).setScroll(0, 0);
     this.hud.setFrame(this.frame);
     this.tint.setPosition(this.frame.x, this.frame.y).setSize(this.frame.w, this.frame.h);
+    // A new canvas under a banner that is up: its line was a line of the old view, so it is chosen again.
+    if (this.bannerLife > 0) this.bannerPending = true;
     if (this.banner.visible) this.placeBanner();
     return true;
   }
@@ -322,15 +345,64 @@ export class GameScene extends Phaser.Scene {
   private showBanner(text: string, sub = '', ms = 1400): void {
     this.banner.setText(text).setVisible(true);
     this.bannerSub.setText(sub).setVisible(sub !== '');
+    this.bannerY = BANNER_Y;
+    this.bannerPending = true;
     this.placeBanner();
     this.bannerLife = ms;
   }
 
-  /** The banner over the top of the view, centred (UI px). */
+  /** The banner over the top of the view, centred, on its line (UI px). */
   private placeBanner(): void {
     const cx = this.frame.x + this.frame.w / 2;
-    place(this.banner, cx, this.frame.y + BANNER_Y, 0.5);
-    place(this.bannerSub, cx, this.frame.y + BANNER_Y + 22, 0.5);
+    place(this.banner, cx, this.frame.y + this.bannerY, 0.5);
+    place(this.bannerSub, cx, this.frame.y + this.bannerY + BANNER_SUB_DROP, 0.5);
+  }
+
+  /**
+   * The line for the banner that just started (docs/design/readability.md §4, "A banner stands over floor"; #595):
+   * `BANNER_Y` while floor lies under its word and its sub line, else the nearest line where it does, on the screen
+   * and under no HUD panel or touch control; `BANNER_Y` when the view has none (`bannerLine`). Read once, at the end
+   * of the update the banner started in, so the HUD's panels are laid out (a run's first frame included) and the
+   * room is the one entered. The room is read where the camera is going (`cameraTarget`), not where it is this
+   * frame: on a run's first frame, and while it eases after the Kindled, that is where the banner is read.
+   */
+  private chooseBannerLine(): number {
+    const s = this.session.state;
+    const w = this.worldFit;
+    const f = this.frame;
+    const target = this.cameraTarget();
+    const view: BannerView = { x: w.x, y: w.y, zW: w.zW, zU: this.uiFit.zU, scrollX: Math.round(target.x), scrollY: Math.round(target.y) };
+    const room = { name: this.session.run.templates[s.room.template]?.name ?? String(s.room.template), tiles: s.room.tiles };
+    const cx = f.x + f.w / 2;
+    const texts = this.bannerSub.text ? [this.banner, this.bannerSub] : [this.banner];
+    const blocked = [...Object.values(this.hud.panelRects()), ...this.touch.drawnRects()];
+    return bannerLine({
+      usual: BANNER_Y,
+      last: f.h,
+      // Each text's box where `placeBanner` would put it on that line.
+      boxes: (line) => texts.map((t, i) => ({ x: Math.round(cx - t.width * 0.5), y: Math.round(f.y + line + i * BANNER_SUB_DROP), w: t.width, h: t.height })),
+      floor: (box) => floorUnder(room, uiRectToWorld(box, view)),
+      free: (box) => freeOnScreen(box, f, blocked),
+    });
+  }
+
+  /**
+   * The banner's part of a frame, at the end of the update, once the HUD and the touch controls are laid out and
+   * before anything is drawn: a banner that started this frame takes its line (`chooseBannerLine`), and one that is
+   * up lives `delta` ms less and blinks out over its last `BANNER_BLINK_MS`. Its own method so the line's hookup is
+   * tested without a browser (GameScene.test.ts, #601); that `update()` calls it, the e2e smoke sees (#605).
+   */
+  private stepBanner(delta: number): void {
+    if (this.bannerPending) {
+      this.bannerPending = false;
+      this.bannerY = this.chooseBannerLine();
+      this.placeBanner();
+    }
+    if (this.bannerLife > 0) {
+      this.bannerLife -= delta;
+      blinkOut(this.banner, this.bannerLife, BANNER_BLINK_MS);
+      if (this.bannerSub.text) blinkOut(this.bannerSub, this.bannerLife, BANNER_BLINK_MS);
+    }
   }
 
   private onEvents(events: SimEvent[]): void {
@@ -378,6 +450,9 @@ export class GameScene extends Phaser.Scene {
           break;
         case 'itemUsed': {
           const p = this.session.state.player;
+          // The health panel lights the frame of the slot eaten from while the heal lasts (#608); a use that starts
+          // a heal (none ran on the tick before) puts out the frames of the heal before it (#605).
+          this.hud.itemUsed(e.slot, this.session.startsHeal(e));
           this.fx.float(p.x / SUB, p.y / SUB - 16, e.id.toUpperCase(), 700);
           this.fx.ring(p.x / SUB, p.y / SUB, 2, 12, 300, Palette.healthFill, 1);
           break;
@@ -474,6 +549,8 @@ export class GameScene extends Phaser.Scene {
     }
     if (id === 'heavy') return { charge: p.action === 'charge' ? chargeStage(p.charge, P.weapon.heavy) : 0 };
     if (id === 'item1' || id === 'item2') {
+      // The layer shows the slot's square only while the count is at least one (#604). The sim clears a used-up slot's
+      // id (`useItem`, packages/sim/src/player.ts), so such a slot reads like one never filled: id '' and count 0.
       const item = p.items[id === 'item1' ? 0 : 1];
       return { item: item ? { id: item.id, count: item.count } : null };
     }
@@ -527,7 +604,9 @@ export class GameScene extends Phaser.Scene {
     if (!world.begin(target.id)) return;
     void api.pickupTake({ pickupId: target.id }).then((res) => {
       const outcome = world.answer(target.id, res);
-      // The scene moved on to another run (or stopped) before the answer: the next run reads `gone` afresh.
+      // The scene moved on to another run (or stopped) before the answer: the next run reads `gone` afresh. Paused
+      // (the portrait line) the drop is right and loses only the float or the full-pack line: `answer` above has
+      // already recorded the Take, and the effects' clock stands still under the pause (#618).
       if (world !== this.pickupWorld || !this.scene.isActive()) return;
       if (outcome.kind === 'taken') {
         this.answerLine.clear();
@@ -595,6 +674,19 @@ export class GameScene extends Phaser.Scene {
    * from UI px through the two zooms).
    */
   private followCamera(snap: boolean): void {
+    const { x: cx, y: cy } = this.cameraTarget();
+    const k = snap ? 1 : tuningStore.get().juice.cameraLerp;
+    this.camX += (cx - this.camX) * k;
+    this.camY += (cy - this.camY) * k;
+    this.scroll = {
+      x: Math.round(this.camX) + this.fx.shakeOffset.x,
+      y: Math.round(this.camY) + this.fx.shakeOffset.y,
+    };
+    this.cameras.main.setScroll(this.scroll.x, this.scroll.y);
+  }
+
+  /** Where the camera is going (its scroll, world px, unrounded): what `followCamera` eases to, with the HUD's margins as they are now. */
+  private cameraTarget(): { x: number; y: number } {
     const s = this.session.state;
     const j = tuningStore.get().juice;
     const view = this.worldFit;
@@ -605,16 +697,7 @@ export class GameScene extends Phaser.Scene {
     const roomW = worldPx(s.room.cols * TILE_PX);
     const roomH = worldPx(s.room.rows * TILE_PX);
     const m = this.marginsInWorld();
-    const cx = clampScroll(tx, roomW, view.w, m.left, m.right);
-    const cy = clampScroll(ty, roomH, view.h, m.top, m.bottom);
-    const k = snap ? 1 : j.cameraLerp;
-    this.camX += (cx - this.camX) * k;
-    this.camY += (cy - this.camY) * k;
-    this.scroll = {
-      x: Math.round(this.camX) + this.fx.shakeOffset.x,
-      y: Math.round(this.camY) + this.fx.shakeOffset.y,
-    };
-    this.cameras.main.setScroll(this.scroll.x, this.scroll.y);
+    return { x: clampScroll(tx, roomW, view.w, m.left, m.right), y: clampScroll(ty, roomH, view.h, m.top, m.bottom) };
   }
 
   /** The HUD's safe margins (UI px from the edges of the view's UI rectangle) as world px from the view's edges, rounded up. */
@@ -697,7 +780,8 @@ export class GameScene extends Phaser.Scene {
     this.followCamera(refit || this.lastRoom !== s.roomIndex);
     this.lastRoom = s.roomIndex;
     const scale = this.session.timeScale();
-    this.tint.setFillStyle(Palette.hollow, scale < 1 ? 0.28 : 0);
+    // eslint-disable-next-line no-restricted-syntax -- "No fill alpha: setFillStyle(color, 1)": the slow-mo dim, one of the client's two stated alphas (SLOWMO_DIM_ALPHA)
+    this.tint.setFillStyle(Palette.hollow, scale < 1 ? SLOWMO_DIM_ALPHA : 0);
     // World time slows with the perfect-dodge slow-mo and with the playtest pacing (`setSpeed`), so the
     // effects, corpses and trail keep step with the sim when a screenshot slows or freezes it.
     const dtWorld = delta * scale * this.session.speed;
@@ -714,11 +798,7 @@ export class GameScene extends Phaser.Scene {
     this.touch.setNote('gear', leaving.note);
     this.touch.update(delta);
 
-    if (this.bannerLife > 0) {
-      this.bannerLife -= delta;
-      blinkOut(this.banner, this.bannerLife, BANNER_BLINK_MS);
-      if (this.bannerSub.text) blinkOut(this.bannerSub, this.bannerLife, BANNER_BLINK_MS);
-    }
+    this.stepBanner(delta);
     if (this.endAt >= 0 && this.time.now >= this.endAt) {
       this.endAt = -1;
       const data: ResultsData = {

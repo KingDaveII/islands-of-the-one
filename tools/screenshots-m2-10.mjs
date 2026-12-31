@@ -15,7 +15,9 @@
  * the scenes' snapshots and the sim's state; nothing under packages/sim is
  * touched (the replay of the run's record gives its hash).
  *
- * Needs the dev stack running on Postgres (`pnpm dev` with DATABASE_URL set).
+ * Needs the dev stack running (`pnpm dev`). PGlite is enough (no `DATABASE_URL`): the whole script was rerun on it
+ * on 2026-12-31 (#620; `/health` said `db: pglite`), after #615's repair of the gate under the portrait line and
+ * #618's move of that rule to `answerLands`. It registers one new account on every run.
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-m2-10.mjs [outDir] [baseUrl]
@@ -31,6 +33,7 @@ import { chromium } from 'playwright-core';
 import { chromePath } from './lib/chrome-path.mjs';
 import { shotsDir } from './lib/shots-dir.mjs';
 import { activeScenes, labelAt as labelAtOn } from './lib/iot-page.mjs';
+import { controlAt as controlAtOn, touchFingers } from './lib/touch-fingers.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = shotsDir(process.argv[2], import.meta.url);
@@ -69,61 +72,8 @@ async function shot(name, settle = 250) {
 
 // --- Fingers ------------------------------------------------------------------
 
-/**
- * The fingers on the glass (CSS px), by id. Several fingers at once are
- * TouchEvents built in the page on the canvas (changedTouches, touches), so
- * one can lift while the others stay down: CDP's `Input.dispatchTouchEvent`
- * can only end every touch at once. A single tap goes through CDP, so the
- * browser makes its pointer events (the active device switches to touch).
- */
-const fingers = new Map();
-const fire = (type, changed) =>
-  page.evaluate(
-    ({ type, changed, all }) => {
-      const canvas = document.querySelector('#game canvas');
-      const touch = (f) => new Touch({ identifier: f.id, target: canvas, clientX: f.x, clientY: f.y, pageX: f.x + window.scrollX, pageY: f.y + window.scrollY, screenX: f.x, screenY: f.y, radiusX: 4, radiusY: 4, force: 1 });
-      const touches = all.map(touch);
-      canvas.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, changedTouches: changed.map(touch), touches, targetTouches: touches }));
-    },
-    { type, changed, all: [...fingers.values()] },
-  );
-async function down(id, at) {
-  const f = { id, x: at.x, y: at.y };
-  fingers.set(id, f);
-  await fire('touchstart', [f]);
-}
-async function move(id, at, steps = 6) {
-  const f = fingers.get(id);
-  for (let i = 1; i <= steps; i++) {
-    const g = { id, x: f.x + ((at.x - f.x) * i) / steps, y: f.y + ((at.y - f.y) * i) / steps };
-    fingers.set(id, g);
-    await fire('touchmove', [g]);
-    await sleep(16);
-  }
-}
-async function up(id) {
-  const f = fingers.get(id);
-  fingers.delete(id);
-  await fire('touchend', [f]);
-}
-/** A tap: with no other finger down, through CDP (its start and end sent together: CDP waits a frame before it answers, so a start awaited first lands as a long press); with fingers down, in the page. */
-async function tap(at) {
-  if (fingers.size > 0) {
-    const f = { id: 9, x: at.x, y: at.y };
-    fingers.set(9, f);
-    await fire('touchstart', [f]);
-    fingers.delete(9);
-    await fire('touchend', [f]);
-    await sleep(150);
-    return;
-  }
-  const point = { id: 9, x: at.x, y: at.y, radiusX: 4, radiusY: 4, force: 1 };
-  await Promise.all([
-    cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] }),
-    cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }),
-  ]);
-  await sleep(150);
-}
+/** The fingers on the glass (tools/lib/touch-fingers.mjs): several at once, each lifting alone; a single tap through CDP. */
+const { down, move, up, tap } = touchFingers(page, cdp);
 
 // --- Reading the game --------------------------------------------------------
 
@@ -171,6 +121,20 @@ const simToPage = (sim) =>
     const r = c.getBoundingClientRect();
     return { x: r.left + (ui.x * z * r.width) / c.width, y: r.top + (ui.y * z * r.height) / c.height };
   }, sim);
+/**
+ * Whether a point of the world (sim px) is drawn on the phone: inside the world view, `inset` UI px from its edges.
+ * The margin round the view is the HUD since #554: a tap there walks nowhere and uses nothing.
+ */
+const inView = (sim, inset = 8) =>
+  page.evaluate(
+    ({ sim, inset }) => {
+      const s = window.__iot.holdingScene();
+      const ui = s.toUi(sim.x, sim.y);
+      const v = s.pressView;
+      return ui.x >= v.x + inset && ui.x < v.x + v.w - inset && ui.y >= v.y + inset && ui.y < v.y + v.h - inset;
+    },
+    { sim, inset },
+  );
 const labelAt = (key, text) => labelAtOn(page, key, text);
 async function tapLabel(key, text) {
   const at = await labelAt(key, text);
@@ -179,18 +143,7 @@ async function tapLabel(key, text) {
 }
 
 /** A touch control's centre on the page, from the layer's layout in a scene. */
-async function controlAt(key, id) {
-  const c = await page.evaluate(
-    ({ key, id }) => {
-      const s = window.__iot.game.scene.getScene(key);
-      const k = s.touch.layout.controls.find((x) => x.id === id);
-      return k ? { x: k.cx, y: k.cy } : null;
-    },
-    { key, id },
-  );
-  if (!c) throw new Error(`no ${id} in ${key}`);
-  return uiToPage(key, c);
-}
+const controlAt = (key, id) => controlAtOn(page, id, key);
 
 const layout = JSON.parse(readFileSync(join(ROOT, 'packages/shared/data/holding.json'), 'utf8')).layouts[0];
 const TILE = JSON.parse(readFileSync(join(ROOT, 'packages/shared/data/rooms.json'), 'utf8')).tileSize;
@@ -265,7 +218,18 @@ await until(holding, (x) => x.state.gait !== 'run', 'stops');
 console.log('tap to walk and use:');
 const tree = station('twisted-trees').parts[2];
 const treeAt = rectCentre(tree.rect);
-await tap(await simToPage({ x: treeAt.x, y: treeAt.y - 4 }));
+const treeTap = { x: treeAt.x, y: treeAt.y - 4 };
+// The run east took the trees out of the world view, and a tap in the margin round the view does nothing (#554):
+// the stick back west until the tree is drawn, still far out of reach.
+if (!(await inView(treeTap))) {
+  await down(1, thumb);
+  await move(1, { x: thumb.x - 120, y: thumb.y });
+  await until(() => inView(treeTap), (ok) => ok === true, 'the tree back in the world view', 200, 50);
+  await up(1);
+  await sleep(300);
+}
+expect('the tree is out of reach', Math.hypot((await holding()).state.x - centre(tree.interact).x, (await holding()).state.y - centre(tree.interact).y) > 60);
+await tap(await simToPage(treeTap));
 await until(holding, (x) => x.walking, 'a walk to the tree');
 await sleep(500);
 h = await holding();
@@ -281,7 +245,7 @@ h = await until(holding, (x) => x.panel === null, 'the panel closed by a tap out
 expect('and nothing walks', !h.walking);
 await shot('07-tap-outside-closed');
 // The tree again, now in reach: its panel at once, no walk.
-await tap(await simToPage({ x: treeAt.x, y: treeAt.y - 4 }));
+await tap(await simToPage(treeTap));
 await until(holding, (x) => x.panel === 'twisted-trees', 'the panel at once');
 await shot('08-tap-near-panel');
 // WORK HERE by tap; the chip shows the action; a tap on the chip stops it.

@@ -20,15 +20,19 @@ export interface AwayCardHost {
 
 /**
  * The While you were away card (docs/design/holding.md "Sleep, the away card
- * and toasts", M2 Task 7; GAME DESIGN: "not a toast but a card: it opens
- * over the holding on the first log-in after an absence of 30 minutes or
- * more, dismissed by any input"). The look is ART's M2 UI kit
+ * and toasts", M2 Task 7; GAME DESIGN: not a toast but a card, opened over
+ * the holding on the first log-in after an absence of 30 minutes or more).
+ * It closes only on a new input: something that goes down, or the left stick
+ * pushed out from rest, while the card is up; what was already held when it
+ * came up closes nothing, nor does its release (GAME DESIGN on #616, built in
+ * #617; the rule is game/awayClose.ts). The look is ART's M2 UI kit
  * (docs/design-system/m2-ui-kit.md: the kit's full `panel()`, body lines and
  * the rim `divider()`; checked against it in #248): the title, the lines the server's card gives
  * (`awayLines`, in GAME DESIGN's order, six at most) in the body font, and
- * under a divider, muted, "Press any key." (the one "press X" line allowed,
- * since any input closes it). The scene owns the input: the card draws and
- * takes nothing.
+ * under a divider, muted, the hint line (`pressAny` in
+ * packages/shared/data/script/away.json, LORE's words; the one "press X" line
+ * allowed, since any new input closes it). The scene owns the input: the
+ * card draws and takes nothing.
  */
 export class AwayCardPanel {
   private readonly g: Phaser.GameObjects.Graphics;
