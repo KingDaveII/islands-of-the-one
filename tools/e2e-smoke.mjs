@@ -1273,14 +1273,32 @@ async function main() {
       }
     };
     let letGo = null;
+    let gateAsked;
     const asked = new Promise((resolve) => {
-      void upright.route('**/api/me', (route) => {
-        letGo = () => route.continue();
-        resolve();
-      });
+      gateAsked = resolve;
+    });
+    // The route is in place before the page loads (awaited: a gate that asked first would go unheld, #625).
+    await upright.route('**/api/me', (route) => {
+      letGo = () => route.continue();
+      gateAsked();
     });
     await upright.goto(BASE);
-    await asked;
+    // A gate that stops asking fails here, by name, on a problem noted or after one wait: not at the watchdog (#625).
+    let gaveUp;
+    try {
+      await Promise.race([
+        asked,
+        firstProblem,
+        new Promise((_, fail) => {
+          gaveUp = setTimeout(() => fail(new Error(`nothing asked in ${WAIT_MS / 1000} s`)), WAIT_MS);
+        }),
+      ]);
+    } catch (e) {
+      check("while waiting for the upright page's gate to ask who is signed in");
+      throw new Error(`timed out waiting for the upright page's gate to ask who is signed in (GET /api/me) (${redact(String(e.message).split('\n')[0])})`, { cause: e });
+    } finally {
+      clearTimeout(gaveUp);
+    }
     await waitUpright(
       'the portrait line with the gate paused under it',
       () => window.__iot?.game.scene.getScene('portrait')?.blocked === true && window.__iot.game.scene.isPaused('gate'),

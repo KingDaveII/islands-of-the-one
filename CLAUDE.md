@@ -38,9 +38,11 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
 - `pnpm test:e2e:smoke` — build, then start the built server (PGlite) and client, play four seeded
   runs in headless Chrome (the cave, two encounters' first rooms, the Take of the Glowing Shell, then
   a short second visit to its bare cell) and check the four runs' replay hashes
-  (`tools/e2e-smoke.mjs`, CI job `e2e-smoke`; ~40 s after the build). The second visit, whose hash
+  (`tools/e2e-smoke.mjs`, CI job `e2e-smoke`; ~50 s after the build). The second visit, whose hash
   nothing reads, also checks that the room banner is up with its time running down and that the Haul
-  guide is drawn along a pad's aim (#605). Run it after any client or
+  guide is drawn along a pad's aim (#605). Last come a session ended under the open holding and the
+  upright leg: a second page as a phone held upright, its gate answered under the portrait line,
+  then turned (#618, #620). Run it after any client or
   server change, before declaring a task done.
   Screenshots land in `test-results/e2e-smoke/`; `CHROME_PATH` picks the browser.
 - `pnpm dev` — server on :2567, client on :5173.
