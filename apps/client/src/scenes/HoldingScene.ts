@@ -3065,7 +3065,8 @@ export class HoldingScene extends Phaser.Scene {
     if (this.away) {
       // A pad button that goes down, or the left stick pushed past the menu threshold from rest, closes the card and
       // does nothing else. A stick already pushed as the card opened must first come back to rest (`awayStickStep`,
-      // GAME DESIGN on #616, #617): the card can open under a player who is walking.
+      // GAME DESIGN on #616, #617): the card can open under a player who is walking. Rest is the walk's deadzone,
+      // not the menu threshold (#623, #625): a tilt the Kindled walks on is never rest.
       const axes = connectedPad()?.axes ?? [];
       const step = awayStickStep(this.awayStick, axes[0] ?? 0, axes[1] ?? 0);
       this.awayStick = step.stick;

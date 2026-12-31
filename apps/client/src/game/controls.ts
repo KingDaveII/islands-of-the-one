@@ -16,11 +16,12 @@ import {
 } from './gamepad.js';
 import { KEYBOARD_ACTIONS, keyboardKeys, keyCodeFor, MOUSE_BUTTONS, mouseBindingFor, type MouseSide } from './keyboard.js';
 import { keyboardMove, quantizeAngle, quantizeMove } from './quantize.js';
+import { STICK_DEADZONE } from './stick.js';
 import { touchSample, type TouchInput, type TouchPress } from './touchInput.js';
 import { TOUCH } from './touchLayout.js';
 
-/** The left stick's deadzone, the pad's and the touch stick's (controls.md §6). */
-export const STICK_DEADZONE = 0.2;
+export { STICK_DEADZONE };
+
 const AIM_DEADZONE = 0.35;
 
 export type AimSource = 'mouse' | 'gamepad' | 'touch';

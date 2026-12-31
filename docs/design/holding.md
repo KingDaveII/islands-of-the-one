@@ -1403,11 +1403,17 @@ closing it marks it seen, so it never comes back.
   `game/awayClose.ts`, tested). Phaser already drops the repeats of a key it has a key object for; it passes on
   those of a key the game binds to nothing, and of a key that went down before the scene had its keys (Enter held
   from the start screen), and before #617 either closed the card with no new press.
-- **The left stick:** rest is within the menu threshold (0.5, `AWAY_STICK_PUSH`) on both axes, a push is past it on
-  either. A push closes the card only once the stick has been at rest since the card opened (`awayStickStep`,
-  tested): a stick held out as the card opens, or swung from one direction to another without coming back, closes
-  nothing; centred and pushed again it does; at rest as the card opens, the first push does. No pad reads as a
-  stick at rest. Before #617 the card closed on the first frame the stick stood past the threshold.
+- **The left stick** has three states (`awayStickStep`, tested). **Pushed** is past the menu threshold (0.5,
+  `AWAY_STICK_PUSH`) on either axis. **At rest** is a tilt that would not walk the Kindled: `STICK_DEADZONE` (0.2,
+  `game/stick.ts`, the walk's own deadzone; `AWAY_STICK_REST`) or less by length, both axes together as
+  `quantizeMove` reads them, 0.2 exactly included. **Between** the two is neither: it closes nothing, it is not
+  rest, and it leaves what the card remembers unchanged. A push closes the card only once the stick has been at
+  rest since the card opened: a stick held out as the card opens, or swung from one direction to another without
+  coming back, closes nothing; centred and pushed again it does; at rest as the card opens, the first push does,
+  also when it passes through a light tilt on the way. A player walking on a light tilt (0.35) as the card opens
+  who pushes harder keeps the card. No pad reads as a stick at rest. Before #617 the card closed on the first
+  frame the stick stood past the threshold; from #617 to #625 rest was anything up to half travel on both axes,
+  so that walker's harder push closed it (GAME DESIGN's ruling on #623, built in #625).
 - **Pad buttons:** an edge (`padEdges`), so a button held as the card opens is no press.
 - **Mouse and touch:** a `pointerdown` (`holdingPointerDown`, tested), so a button or finger already down, and its
   lift, close nothing. The touch layer takes no finger while the card is up (`holdingTouchClaims`), so the finger
