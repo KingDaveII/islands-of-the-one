@@ -464,12 +464,23 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     comes or goes under it. A HUD element's own tip (the Writ block's exact time) is the HUD's and is untouched. With the
     pointer off every element, a tip that reaches across one draws over it, not moved or cut (as the pickup's prompt does
     over the banner, section 2f).
-  - **A button is no exception** (#621; seen across the activity chip on `docs/screenshots/533/01-`). The tip stands in
-    the same place when its box lies over the pack button, the chip or the gear: right of the point and above it
-    (`updatePlotTip` in `HoldingScene.ts`), over the button. It never flips, lifts or shrinks to clear one: it takes no
-    input, the button under it is pressed as ever, and with a mouse it is gone the frame the pointer is on the button,
-    so a button being aimed at is never covered. A tip that stepped aside would jump under a moving mouse. A finger's
-    tip may lie over a button until the next touch; a tap there is the button's and takes the tip away.
+  - **Where the box stands** (#624; `updatePlotTip` in `HoldingScene.ts`). The box is 15 UI px high, its left 6 right
+    of the point and its top 16 above it. **It slides along an edge that would cut it and never flips below the point:**
+    at the right it stops 2 UI px inside the world view's edge, and at the top 2 UI px inside **the window's** top
+    (`y = max(2, point − 16)` on the UI grid, whose row 0 is the window's). The top stop is the window's and not the
+    view's, so a margin above the view still takes the box, as it does now. The left and bottom edges never cut it.
+    Under the top stop the box stands level with the pointer, 6 right of it; where the right stop holds too (the top
+    18 UI px, right of the middle) the mouse arrow lies over a few letters of the line, and a move of the mouse clears
+    them. Seen without the top stop: `docs/screenshots/625/01-` (only the box's bottom edge on screen) and `02-`
+    (nothing). Not built yet.
+  - **A button is no exception** (#621, confirmed on #624; seen across the activity chip on
+    `docs/screenshots/533/01-` and over the pack button on `docs/screenshots/625/03-`, where `PACK 0/20` is wholly
+    hidden). The tip stands where it would anyway, over the pack button, the chip or the gear; it never flips, lifts or
+    shrinks to clear one. **It can hide a button's words, also while the mouse is on its way to the button** (from the
+    left or above): the button is back the frame the pointer is inside its drawn rectangle. That is accepted: the
+    button keeps its place, takes its press as ever, and its words return as soon as the mouse leaves the ground or
+    reaches it, while a tip that stepped aside would jump under a moving mouse. A finger's tip may lie over a button
+    until the next touch; a tap there is the button's and takes the tip away.
   - **A finger** has no hover: a tip comes only from a tap on the world ([`controls.md`](controls.md) §6's still, short
     touch), and is that spot's. It stays on the ground tapped, moving with the camera, until the next touch; it does not
     read whatever scrolls under the finger's old place on screen. It hides while the spot is outside the view or inside a
