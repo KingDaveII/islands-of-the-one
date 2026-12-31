@@ -950,7 +950,17 @@ than the world view (1280 × 720: 960 × 540 of world, 160 px of the Hollow left
 world camera would still put ground under a point in that margin without drawing it, and before #548 the mouse got
 a plot's tip there, and so did a finger's tap or tapped ground scrolled there. Now a point in the margin shows no
 tip; a tapped spot the camera scrolls into it loses its tip and has it back when it returns. Only the point is
-asked: a tip whose point is inside the view is unchanged, and its box may reach across the view's edge. **The seal scene** plays from a naming's
+asked: a tip whose point is inside the view is unchanged, and its box may reach across the view's edge. **Where the
+box stands** (ART's ruling #624, readability.md §3; built in #627) is `plotTipPlace(point, width, viewRight)` in
+`game/holdingView.ts`, which `updatePlotTip` calls with the point on the UI grid: the box is 15 UI px high, its left
+6 right of the point and its top 16 above it, and it slides along an edge that would cut it, never flipping below the
+point. At the right it stops 2 UI px inside the world view's edge (the rounded `frame`'s); at the top 2 UI px inside
+the window's top, `y = max(2, point − 16)`. The UI grid's row 0 is the window's first row (the UI camera is the whole
+window, unscrolled), so the top stop is the window's and not the view's: a margin above the view still takes the box
+(1366 × 650: the view starts 27.5 UI px down and the stop never holds). Before #627 a point in the window's top 16
+UI px put the box's top above the window (`docs/screenshots/625/01-`, `02-`); under the stop the box stands level
+with the pointer, and where the right stop holds too the pointer is inside the box (`docs/screenshots/627/`). The
+left and bottom edges never cut it. **The seal scene** plays from a naming's
 answer, never ahead of it (`startSeal`; `sealPhase` in `game/plotView.ts`, timed by `tuning.json` `plots`:
 `sealRingMs` 300, `sealLetterMs` 70 a letter, `sealSigilMs` 400, `sealGroundMs` 200): the ring draws itself
 round the plot, the letters appear one by one, the sigil traces from its circle to its bar, then the ground
@@ -1269,7 +1279,9 @@ with the mouse and touch; shots: `docs/screenshots/538/`. The ghost aimed with k
 `ghostKeyHolds`, `moveGhostStart`) and `tools/screenshots-566.mjs`; shots: `docs/screenshots/566/`. The tip's view is the world view (#548): the same test, both
 devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshots/548/`. A row's card (#555):
 `game/buildCard.test.ts` (`buildCardRow`, `buildFocusAway`, the hold's number) and `tools/screenshots-555.mjs` with the
-keys, the mouse and touch; shots: `docs/screenshots/555/`.
+keys, the mouse and touch; shots: `docs/screenshots/555/`. Where the tip's box stands (#627): `holdingView.test.ts`
+(`plotTipPlace`: ART's six cases, a margin above the view), `scenes/HoldingScene.test.ts` (the scene places the box by
+it) and `tools/screenshots-627.mjs` with the mouse at 960 × 540; shots: `docs/screenshots/627/`.
 
 ## 13. Sleep, the away card and toasts
 

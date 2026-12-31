@@ -85,6 +85,8 @@ import {
   holdingTouchEndsWalk,
   holdingTouchTap,
   holdingWorldTipShows,
+  PLOT_TIP_H,
+  plotTipPlace,
   interactPoint,
   nearestStationPart,
   nearKesh,
@@ -1759,7 +1761,8 @@ export class HoldingScene extends Phaser.Scene {
    * the world view (#548): in the margin around it no ground is drawn. The view asked is the one drawn, `pressView`,
    * as a press is (ART, #567; built in #572): where its edge falls inside a UI px the strip up to it is ground, so
    * the mouse there shows the tip and a finger's tip spot there keeps it. The rounded `frame` is for laying out
-   * only: the tip panel's clamp at the right edge.
+   * only: the tip panel's stop at the right edge. Where the box stands is `plotTipPlace` (#627): it also stops inside
+   * the window's top.
    */
   private updatePlotTip(): void {
     const pointer = this.input.activePointer;
@@ -1795,10 +1798,10 @@ export class HoldingScene extends Phaser.Scene {
     );
     const ui = this.worldToUi(w.x, w.y);
     const tw = Math.round(this.plotTip.width) + 8;
-    const x = Math.round(Math.min(this.frame.x + this.frame.w - tw - 2, ui.x + 6));
-    const y = Math.round(ui.y - 16);
+    // Where the box stands is ART's (readability.md §3, #624): stopped inside the view's right edge and the window's top.
+    const { x, y } = plotTipPlace(ui, tw, this.frame.x + this.frame.w);
     this.plotTipG.clear();
-    panel(this.plotTipG, x, y, tw, 11 + 4, { plain: true });
+    panel(this.plotTipG, x, y, tw, PLOT_TIP_H, { plain: true });
     place(this.plotTip, x + 4, y + 2);
     this.plotTipAt = { x, y, text: this.plotTip.text, world: { x: w.x, y: w.y } };
   }

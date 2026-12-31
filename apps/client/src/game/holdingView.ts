@@ -1116,3 +1116,29 @@ export function holdingWorldTipShows(c: WorldTipContext): boolean {
   if (!pointInRects(c.pointer, [c.view])) return false;
   return !pointInRects(c.pointer, c.hud);
 }
+
+/** The plot tip's box: 15 UI px high (`PLOT_TIP_H`), its left `PLOT_TIP_DX` right of the point, its top `PLOT_TIP_DY` above it, never nearer an edge that would cut it than `PLOT_TIP_STOP`. */
+export const PLOT_TIP_H = 15;
+export const PLOT_TIP_DX = 6;
+export const PLOT_TIP_DY = 16;
+export const PLOT_TIP_STOP = 2;
+
+/**
+ * Where the plot's hover tip stands: its box's top left on the UI grid (whole UI px), for the `point` it is asked at
+ * (UI px), the box's `width` and the world view's right edge `viewRight` (UI px, of the view rounded inwards:
+ * `viewInUi`). ART's ruling, readability.md §3 "Where the box stands" (#624; built in #627): the box's left is 6
+ * right of the point and its top 16 above it, and it slides along an edge that would cut it, never flipping below the
+ * point. At the right it stops 2 UI px inside the world view's edge; at the top 2 UI px inside the window's top.
+ *
+ * The top stop is the window's, not the view's: the UI grid's row 0 is the window's first row (the UI camera's
+ * viewport is the whole window, unscrolled), so the stop is `y >= 2` whatever the view's top is, and under a margin
+ * above the view the box still reaches into the margin. Before #627 a point in the window's top 16 UI px put the
+ * box's top above row 0 (`docs/screenshots/625/01-`, `02-`). The left and bottom edges never cut the box: it stands
+ * right of and above its point.
+ */
+export function plotTipPlace(point: { x: number; y: number }, width: number, viewRight: number): { x: number; y: number } {
+  return {
+    x: Math.round(Math.min(viewRight - width - PLOT_TIP_STOP, point.x + PLOT_TIP_DX)),
+    y: Math.max(PLOT_TIP_STOP, Math.round(point.y - PLOT_TIP_DY)),
+  };
+}

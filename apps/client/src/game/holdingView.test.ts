@@ -44,6 +44,7 @@ import {
   holdingTellsFirstFeeding,
   holdingTouchClaims,
   holdingTipSpot,
+  plotTipPlace,
   holdingTouchEndsWalk,
   holdingTouchTap,
   holdingUse,
@@ -1637,5 +1638,43 @@ describe("the scene's own pointerdown (holdingPointerDown, #561)", () => {
   it('with nothing open the handler does nothing: a tap on the world is the touch layer\'s', () => {
     expect(holdingPointerDown(idle)).toBe('nothing');
     expect(holdingPointerDown({ ...idle, overObject: true })).toBe('nothing');
+  });
+});
+
+describe("where the plot's hover tip stands (ART, readability.md §3 \"Where the box stands\", #624; built in #627)", () => {
+  // The line "Ground, unnamed…" is 195 UI px wide with its padding; a 960 × 540 window's view ends at UI 480.
+  const W = 195;
+  const RIGHT = 480;
+
+  it("ART's cases: 6 right of the point and 16 above it, stopped 2 inside the view's right edge and the window's top", () => {
+    expect(plotTipPlace({ x: 176, y: 4 }, W, RIGHT)).toEqual({ x: 182, y: 2 });
+    expect(plotTipPlace({ x: 176, y: 0 }, W, RIGHT)).toEqual({ x: 182, y: 2 });
+    expect(plotTipPlace({ x: 176, y: 18 }, W, RIGHT)).toEqual({ x: 182, y: 2 });
+    expect(plotTipPlace({ x: 176, y: 19 }, W, RIGHT)).toEqual({ x: 182, y: 3 });
+    expect(plotTipPlace({ x: 376, y: 262 }, W, RIGHT)).toEqual({ x: 283, y: 246 });
+    expect(plotTipPlace({ x: 400, y: 4 }, W, RIGHT)).toEqual({ x: 283, y: 2 });
+  });
+
+  it('away from both edges the box is where it always was', () => {
+    expect(plotTipPlace({ x: 100, y: 100 }, W, RIGHT)).toEqual({ x: 106, y: 84 });
+    expect(plotTipPlace({ x: 100.4, y: 100.6 }, W, RIGHT)).toEqual({ x: 106, y: 85 });
+  });
+
+  it("the top stop is the window's row 0, not the view's: under a margin above the view the box still reaches into the margin", () => {
+    // 1366 × 650 at UI zoom 2: the view starts 27.5 UI px down and ends at 581 (docs/screenshots/572/12-). A point on
+    // its first rows: the box's top is in the margin, above the view, and is not stopped at the view's top.
+    expect(plotTipPlace({ x: 300, y: 28 }, W, 581)).toEqual({ x: 306, y: 12 });
+    expect(plotTipPlace({ x: 300, y: 40 }, W, 581)).toEqual({ x: 306, y: 24 });
+    // A margin lower than the box's reach (10 UI px): the window's top stops it, 2 inside, 8 rows into the margin.
+    expect(plotTipPlace({ x: 300, y: 10 }, W, 581)).toEqual({ x: 306, y: 2 });
+  });
+
+  it('never flips below the point and never moves left of 6 right of it but for the right stop', () => {
+    for (let y = 0; y < 270; y++) {
+      const at = plotTipPlace({ x: 176, y }, W, RIGHT);
+      expect(at.y).toBeGreaterThanOrEqual(2);
+      expect(at.y).toBeLessThanOrEqual(Math.max(2, y));
+      expect(at.x).toBe(182);
+    }
   });
 });
