@@ -15,7 +15,9 @@
  * the scenes' snapshots and the sim's state; nothing under packages/sim is
  * touched (the replay of the run's record gives its hash).
  *
- * Needs the dev stack running on Postgres (`pnpm dev` with DATABASE_URL set).
+ * Needs the dev stack running (`pnpm dev`). PGlite is enough (no `DATABASE_URL`): the whole script was rerun on it
+ * on 2026-12-31 (#620; `/health` said `db: pglite`), after #615's repair of the gate under the portrait line and
+ * #618's move of that rule to `answerLands`. It registers one new account on every run.
  *
  *   pnpm dev   # in another shell
  *   node tools/screenshots-m2-10.mjs [outDir] [baseUrl]
