@@ -16,6 +16,9 @@
  * browser's real mouse there. What the scene then draws is read back (`plotTipAt`, the HUD's rectangles) and the
  * script fails if it is not the picture asked for. It never sets the tip, the camera or the pointer on the scene.
  *
+ * A record of the build before #627: since #627 the box stops inside the window's top, so this script's check that
+ * the box is above it fails on a later build, as it should. The pictures after the stop are tools/screenshots-627.mjs's.
+ *
  * Needs the dev stack running (`pnpm dev`).
  *
  *   pnpm dev   # in another shell
