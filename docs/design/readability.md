@@ -464,6 +464,12 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     comes or goes under it. A HUD element's own tip (the Writ block's exact time) is the HUD's and is untouched. With the
     pointer off every element, a tip that reaches across one draws over it, not moved or cut (as the pickup's prompt does
     over the banner, section 2f).
+  - **A button is no exception** (#621; seen across the activity chip on `docs/screenshots/533/01-`). The tip stands in
+    the same place when its box lies over the pack button, the chip or the gear: right of the point and above it
+    (`updatePlotTip` in `HoldingScene.ts`), over the button. It never flips, lifts or shrinks to clear one: it takes no
+    input, the button under it is pressed as ever, and with a mouse it is gone the frame the pointer is on the button,
+    so a button being aimed at is never covered. A tip that stepped aside would jump under a moving mouse. A finger's
+    tip may lie over a button until the next touch; a tap there is the button's and takes the tip away.
   - **A finger** has no hover: a tip comes only from a tap on the world ([`controls.md`](controls.md) §6's still, short
     touch), and is that spot's. It stays on the ground tapped, moving with the camera, until the next touch; it does not
     read whatever scrolls under the finger's old place on screen. It hides while the spot is outside the view or inside a
@@ -654,6 +660,12 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   #109), and under a divider the muted "Press anything to wake." (the one "press X" line allowed,
   since any input closes it); it appears and goes in one frame. מת in the Writ-dark toast is
   drawn from the letter sheet, as on the HUD chip, never from the fonts.
+  - **The card stands over the Kindled, and that is as meant** (#621; seen on `docs/screenshots/617/01-` and `10-`).
+    It is centred on the world view and solid, and it covers whatever stands there: the Kindled, a station, Kesh. It
+    does not move off a body, dither or shrink, and it is not in `panelsBehind`. §3's "never over the center" is the
+    HUD's corners, not a panel that holds the game: under the card the Kindled stands still, the prompt is away, the
+    toasts wait, and the first new input closes it with nothing else done, so nothing behind it needs watching. A
+    station's panel covers them the same way (`617/03-`).
 - **The Narrator** (creation, M2 Task 9; ART: "That's the Narrator's voice everywhere, and the UI kit will keep
   it"): one Tiny5 line at the foot of the screen, centred, in muted ink (`hollow-dusk`), with no speaker label and
   no panel (the menu background, or the black screen of creation's opening and closing, `dream-night`, is under
