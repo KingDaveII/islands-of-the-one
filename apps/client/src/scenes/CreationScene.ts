@@ -8,8 +8,8 @@ import {
   type ClayTone,
   type Remembrance,
 } from '@iot/shared';
-import { accountStore, api } from '../api.js';
-import { answerLands } from '../game/sceneLife.js';
+import { accountStore, api, type Api } from '../api.js';
+import { answerLands, Landing, SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import {
   activate,
@@ -111,7 +111,14 @@ export class CreationScene extends Phaser.Scene {
    * the first frame after the phone is turned back (#618). The closing line is timed from `time.now`, and a paused
    * scene's clock stands still: begun at once it would be over, unread, by the time the screen shows again.
    */
-  private landing: (() => void) | null = null;
+  private readonly landing = new Landing();
+  /**
+   * This opening of the screen, create to shutdown: CONFIRM's answer is for the opening that pressed it. Answered
+   * into a later one (Phaser reuses the scene object) it would close that opening's steps with the earlier Kindled
+   * (game/sceneLife.ts, #620).
+   */
+  private readonly life = new SceneLife();
+  private readonly api: Api = this.life.bind(api);
   private narrator!: Text;
   private hint!: HintRow;
   private marker!: Text;
@@ -147,7 +154,8 @@ export class CreationScene extends Phaser.Scene {
     this.built = null;
     this.stepObjects = [];
     this.busy = false;
-    this.landing = null;
+    this.landing.drop();
+    this.life.begin();
     this.error = '';
     this.drag = null;
     this.pad = padEdgeState();
@@ -198,6 +206,7 @@ export class CreationScene extends Phaser.Scene {
     };
     window.addEventListener('keydown', onKey);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.life.end();
       window.removeEventListener('keydown', onKey);
       this.form.destroy();
     });
@@ -471,7 +480,7 @@ export class CreationScene extends Phaser.Scene {
     this.busy = true;
     this.setError('...');
     const request = { name: checked.name, remembrance: this.s.remembrance, clayTone: this.s.tone };
-    void api.createKindled(request).then((res) => {
+    void this.api.createKindled(request).then((res) => {
       // The session ended under this screen (`not-signed-in`): the API client has gone to the sign-in form with the
       // server's line (`watched` in api.ts, #506) and this screen is stopped; the Name typed here is dropped.
       // Paused under the portrait line it is not stopped: dropped there, the Kindled was made and the step stayed
@@ -490,8 +499,7 @@ export class CreationScene extends Phaser.Scene {
           this.refuse(res.message);
         }
       };
-      if (this.scene.isPaused()) this.landing = land;
-      else land();
+      this.landing.land(this.scene, land);
     });
   }
 
@@ -610,9 +618,7 @@ export class CreationScene extends Phaser.Scene {
   }
 
   override update(): void {
-    const landing = this.landing;
-    this.landing = null;
-    landing?.();
+    this.landing.step();
     const now = this.time.now;
     const ticked = tick(this.s, now);
     if (ticked !== this.s) this.apply(ticked);

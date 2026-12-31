@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ApiErrorCode, PACK_SLOTS, type InventoryResponse, type Place } from '@iot/shared';
 import { api, STILL_WAITING, unanswered, type Api } from '../api.js';
 import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
-import { answerLands, SceneLife } from '../game/sceneLife.js';
+import { answerLands, Landing, SceneLife } from '../game/sceneLife.js';
 import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
 import { deviceStore } from '../game/activeDevice.js';
@@ -219,6 +219,12 @@ export class InventoryScene extends Phaser.Scene {
   private readonly life = new SceneLife();
   /** The server's API for this scene: a request of an earlier opening is never answered into this one. */
   private readonly api: Api = this.life.bind(api);
+  /**
+   * A move's or a slot's answer come while the screen was paused under the portrait line: held for the next
+   * `update` (#620). Its refusal lives two seconds from `time.now`, and a paused scene's clock stands still, then
+   * jumps over the whole pause: stamped at once, the line would be over before the screen showed again.
+   */
+  private readonly landing = new Landing();
   private stickDir: Direction | null = null;
   private stickNext = 0;
   private backTo: 'start' | 'holding' = 'start';
@@ -263,6 +269,7 @@ export class InventoryScene extends Phaser.Scene {
     this.press = null;
     this.busy = false;
     this.wait.drop();
+    this.landing.drop();
     this.life.begin();
     this.refusal = null;
     this.loadError = '';
@@ -576,17 +583,19 @@ export class InventoryScene extends Phaser.Scene {
       .move({ itemId: cell.itemId, from, to, quantity: all ? cell.quantity : 1 })
       .then((res) => {
         if (!answerLands(this.scene)) return;
-        this.busy = false;
-        this.wait.end();
-        if (res.ok) this.inventory = res.value;
-        // Over the holding "Pack full." is a toast (M2 Task 7); other refusals keep the header line, and so does a
-        // full pack on the start screen's inventory, which has no toast strip.
-        else if (res.error === ApiErrorCode.PackFull && this.backTo === 'holding') {
-          const toast = packFullToast();
-          toastStore.post('pack-full', toast.text, toast.glyph);
-        } else this.refusal = { pane: refusalPane(to), text: res.message, at: this.time.now };
-        this.sync();
-        this.reread(res);
+        this.landing.land(this.scene, () => {
+          this.busy = false;
+          this.wait.end();
+          if (res.ok) this.inventory = res.value;
+          // Over the holding "Pack full." is a toast (M2 Task 7); other refusals keep the header line, and so does a
+          // full pack on the start screen's inventory, which has no toast strip.
+          else if (res.error === ApiErrorCode.PackFull && this.backTo === 'holding') {
+            const toast = packFullToast();
+            toastStore.post('pack-full', toast.text, toast.glyph);
+          } else this.refusal = { pane: refusalPane(to), text: res.message, at: this.time.now };
+          this.sync();
+          this.reread(res);
+        });
       });
   }
 
@@ -633,12 +642,14 @@ export class InventoryScene extends Phaser.Scene {
     this.wait.begin(this.time.now, this.waitingIn('pack'));
     void this.api.inventorySlot({ slot, itemId }).then((res) => {
       if (!answerLands(this.scene)) return;
-      this.busy = false;
-      this.wait.end();
-      if (res.ok) this.inventory = res.value;
-      else this.refusal = { pane: 'pack', text: res.message, at: this.time.now };
-      this.sync();
-      this.reread(res);
+      this.landing.land(this.scene, () => {
+        this.busy = false;
+        this.wait.end();
+        if (res.ok) this.inventory = res.value;
+        else this.refusal = { pane: 'pack', text: res.message, at: this.time.now };
+        this.sync();
+        this.reread(res);
+      });
     });
   }
 
@@ -1031,6 +1042,8 @@ export class InventoryScene extends Phaser.Scene {
   }
 
   override update(): void {
+    // An answer held under the portrait line lands on this first frame back, stamped with this frame's clock (#620).
+    this.landing.step();
     const family = padFamilyNow();
     if (family !== this.family) {
       this.family = family;

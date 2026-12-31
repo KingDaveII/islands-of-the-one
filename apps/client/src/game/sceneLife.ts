@@ -98,11 +98,54 @@ export interface SceneUp {
  * does a paused one; a stopped one drops it. Paused is not stopped: a phone turned upright has every scene paused
  * under the portrait line (ui/portrait.ts) and resumes them where they were, so an answer dropped there leaves the
  * screen waiting for good once the phone is turned back ("..." on the gate, a START RUN that never starts, a pack
- * that never fills). Every scene's answer handler asks this, never `scene.isActive()` alone.
+ * that never fills). Every scene's answer handler asks this, never `scene.isActive()` alone, with one exception
+ * kept on purpose: the run's Take (`GameScene.take`) asks `scene.isActive()`. The Take itself is recorded before
+ * that question (`PickupWorld.answer`: the thing is gone from the room either way), and all the question guards is
+ * the float `+1 <ITEM>` or the full-pack line, drawn on the effects' clock, which stands still under the pause.
+ * Dropped under the portrait line, the player loses that one line and nothing waits on it (#618).
+ *
+ * This asks only whether there is a scene, not whether it is the opening that asked: Phaser reuses the scene's
+ * object, so a screen left and opened again is "up" for an answer to its earlier opening too (#620: a START RUN
+ * that waited started its run in the reopened start screen). The request itself is bound to its opening with
+ * `SceneLife` (`bind` for the API, `mine` for anything else), in every scene that asks the server.
  *
  * A paused scene is not stepped: its clock (`time.now`) stands still and its `update` does not run. A handler that
- * starts something timed from the answer holds it for its next `update` instead (CreationScene's closing line).
+ * starts something timed from the answer holds it for its next `update` instead (`Landing`).
  */
 export function answerLands(scene: SceneUp): boolean {
   return scene.isActive() || scene.isPaused();
+}
+
+/**
+ * What an answer does to its screen, done at once in a running scene and at the scene's next `update` in a paused
+ * one (#618, #620). A paused scene's clock stands still (Phaser sets `time.now` only on a frame the scene is
+ * stepped) and jumps over the whole pause on the first frame back, so anything timed from `time.now` under the
+ * portrait line is over, unread, when the screen returns: the creation screen's closing line, a refusal's two
+ * seconds in the inventory. Held, it is stamped by the first frame the player sees.
+ *
+ * The scene calls `land()` in the answer's handler, `step()` first thing in `update` and `drop()` in `create`.
+ */
+export class Landing {
+  private held: (() => void)[] = [];
+
+  /** `fn` now, or, while `scene` is paused, at the next `step()`; held answers keep the order they came in. */
+  land(scene: Pick<SceneUp, 'isPaused'>, fn: () => void): void {
+    if (scene.isPaused()) this.held.push(fn);
+    else fn();
+  }
+
+  /** The scene's `update`: what was held is done now. */
+  step(): void {
+    for (const fn of this.held.splice(0)) fn();
+  }
+
+  /** A new opening takes nothing held for the last one. */
+  drop(): void {
+    this.held = [];
+  }
+
+  /** How many answers wait for the next `step()` (tests). */
+  get waiting(): number {
+    return this.held.length;
+  }
 }

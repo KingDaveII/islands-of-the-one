@@ -700,7 +700,16 @@ press on the screen takes one path, `guardStartPress` (`StartGuard` and `GUARDED
 `overscroll-behavior: none`, no long-press callout or text selection, no tap flash), the form inputs opting back
 in so typing, selecting and pasting work. **Landscape only:** on a touch screen held upright the game waits under
 one line, "Turn your phone sideways." (GAME DESIGN's), BitmapText on the Hollow, every running scene paused under
-it and the form inputs hidden (`ui/portrait.ts`); turning back resumes them where they were. On the first touch on
+it and the form inputs hidden (`ui/portrait.ts`); turning back resumes them where they were. A request's answer
+that comes while its screen is paused under the line is taken, not dropped (`answerLands` in
+`game/sceneLife.ts`: paused is not stopped), or the screen would wait for good after the turn: the gate goes on to
+the form or the start screen, START RUN starts its run, LOG OUT and the sleep screen reach the form, the inventory
+fills (#615, #618). What such an answer starts on the scene's clock waits for the first frame after the turn
+(`Landing`, the same file): a paused scene's clock stands still and then jumps over the whole pause, so the
+creation screen's closing line and an inventory refusal's line would be over, unread, before the screen showed
+again (#618, #620). Held by `scenes/openings.test.ts` and `game/sceneLife.test.ts`; in a browser by
+`tools/screenshots-618.mjs` and `tools/screenshots-620.mjs`, and in the smoke, whose last leg opens the page
+upright, answers the gate under the line and wants the sign-in form running after the turn (#620). On the first touch on
 the canvas the page asks for full screen where the browser allows it (Android), then locks to landscape where
 full screen allows it; a refusal is ignored. iOS Safari has none for pages: the web app manifest
 (`public/manifest.webmanifest`: `display: fullscreen`, `orientation: landscape`, the Hollow's background) and the

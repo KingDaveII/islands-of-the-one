@@ -265,9 +265,19 @@ form, as the log-out button would; after signing in the player is on the start s
 `apps/client/src/api.ts`, the typed API client: not for the account scene's own requests (log in, register, log
 out), not for a request sent with nobody signed in (the gate's first `GET /api/me`, which opens the form with no
 line), and not for a late answer to a request of an earlier sign-in. Such a late answer reaches no screen either:
-Phaser reuses a scene's object, so the holding and the inventory ask through `SceneLife`
+Phaser reuses a scene's object, so every screen that asks the server (the holding, the inventory, the account
+form, the start screen, the gate, the creation screen, the sleep screen) asks through `SceneLife`
 (`apps/client/src/game/sceneLife.ts`), which hands an answer only to the opening of the screen that asked; what
-comes back after that opening was stopped is dropped, also when the same screen is open again by then (#517).
+comes back after that opening was stopped is dropped, also when the same screen is open again by then (#517,
+#535, #620). "Is the scene up?" is not that question: a screen's "a request is out" flag is cleared when it opens
+again, so a START RUN still on its way when the start screen was left for the inventory and opened again started
+its run there, with the earlier press's seed, until #620 (`scenes/openings.test.ts` holds each screen, on the real
+scene's `create()`; `tools/screenshots-620.mjs` plays the start screen's in a browser, `docs/screenshots/620/`).
+One answer is not bound to its opening, on purpose: the start screen's LOG OUT. It says the session is over, which
+is as true for the start screen opened again as for the opening that pressed, so it still goes to the form there;
+it is dropped only when somebody has signed in again since (then it is an earlier sign-in's answer). The sleep
+screen's log-out is bound: lying down again takes a new sign-in. In a run, the Take's answer is recorded whatever
+the scene does and only its float is dropped ([inventory.md](inventory.md) → Pickups).
 A screen another screen had just asked Phaser for (`this.scene.start`, which
 Phaser queues for the next frame and cannot take back) is not up when the session ends, so the client looks once
 more at the end of that frame's step and stops whatever came up beside the form, before it is drawn
@@ -307,7 +317,9 @@ is out" flags are cleared, and a run's start plays uncounted as for any server t
   - log out and SLEEP: the client has forgotten the account either way; if the server never heard it, the session
     cookie still works on the next load;
   - a run's start: the run plays uncounted; the server may hold an open run, which the next start closes as
-    `abandoned` ([inventory.md](inventory.md) → Runs);
+    `abandoned` ([inventory.md](inventory.md) → Runs). The same holds for a start answered after the start screen
+    was left and opened again (#620): no run plays from that answer, and the run the server opened for it is
+    closed as `abandoned` by the next start;
   - a run's end: sent once more, at once, in the same turn of the run queue (`endAnswer` in
     `apps/client/src/game/serverRun.ts`, #535), and the second answer stands: the settle, or the server's refusal.
     It is safe because the server settles a run once and answers every later end of it with the stored result,

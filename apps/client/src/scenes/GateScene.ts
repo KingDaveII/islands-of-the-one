@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type { MeResponse } from '@iot/shared';
-import { accountStore, api } from '../api.js';
-import { answerLands } from '../game/sceneLife.js';
+import { accountStore, api, type Api } from '../api.js';
+import { answerLands, SceneLife } from '../game/sceneLife.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { MENU_BUTTONS, padEdges, padEdgeState } from '../game/gamepad.js';
 import { Palette } from '../palette.js';
@@ -30,6 +30,9 @@ export class GateScene extends Phaser.Scene {
   private pad = { prev: [] as boolean[] };
   private failed = false;
   private asking = false;
+  /** This opening of the gate: who is signed in is answered only to the opening that asked (game/sceneLife.ts, #620). */
+  private readonly life = new SceneLife();
+  private readonly api: Api = this.life.bind(api);
 
   constructor() {
     super('gate');
@@ -51,6 +54,7 @@ export class GateScene extends Phaser.Scene {
     // A gate stopped while it asked (the session ended under it, #506) opens again asking nothing.
     this.asking = false;
     this.failed = false;
+    this.life.begin();
     place(label(this, 0, 0, 'ISLANDS OF THE ONE', Palette.uiInk, 24), UI_W / 2, 10, 0.5);
     this.status = body(this, 0, 0, '...', Palette.uiInkMuted, UI_W - 80);
     this.hint = new HintRow(this, { tint: Palette.uiInk, wordColor: Palette.uiInkMuted });
@@ -63,6 +67,7 @@ export class GateScene extends Phaser.Scene {
       if (this.failed) this.ask();
     });
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.life.end();
       window.removeEventListener('keydown', onKey);
     });
     this.ask();
@@ -73,7 +78,9 @@ export class GateScene extends Phaser.Scene {
     this.asking = true;
     this.failed = false;
     this.show('...');
-    void api.me().then((res) => {
+    // Bound to this opening: an earlier opening's answer names whoever was signed in then, and would send this one
+    // on with that account (#620).
+    void this.api.me().then((res) => {
       // Asked again with an account still known (the creation screen's `kindled-exists`) and answered
       // `not-signed-in`: the API client has gone to the sign-in form with the line (`watched` in api.ts, #506).
       this.asking = false;

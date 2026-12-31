@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import type { Tuning } from '@iot/sim';
-import { accountStore, api, STILL_WAITING } from '../api.js';
+import { accountStore, api, STILL_WAITING, type Api } from '../api.js';
 import { deviceStore } from '../game/activeDevice.js';
 import { controlsStore } from '../game/controlsStore.js';
 import {
@@ -14,7 +14,7 @@ import {
   type StartPadPress,
 } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
-import { answerLands } from '../game/sceneLife.js';
+import { answerLands, SceneLife } from '../game/sceneLife.js';
 import { parseSeed, randomSeed } from '../game/seed.js';
 import { guardStartPress, StartGuard } from '../game/startGuard.js';
 import { WaitingLine } from '../game/waitingLine.js';
@@ -104,7 +104,18 @@ export class StartScene extends Phaser.Scene {
   private encounterNext: { x: number; width: number } | null = null;
   /** The row's other objects (the word ENCOUNTER, NEXT), kept to take the row away when the picker turns off (#351). */
   private encounterParts: Phaser.GameObjects.GameObject[] = [];
-  private alive = false;
+  /**
+   * This opening of the screen, create to shutdown. Phaser reuses the scene object and `create` clears `starting`,
+   * so an answer to an earlier opening's START RUN found the screen up and idle and started that run (#620):
+   * every request here is handed only to the opening that asked (game/sceneLife.ts).
+   */
+  private readonly life = new SceneLife();
+  /** The server's API for this scene: a request of an earlier opening is never answered into this one. */
+  private readonly api: Api = this.life.bind(api);
+  /** Between create and shutdown. */
+  private get alive(): boolean {
+    return this.life.alive;
+  }
   private pad = { prev: [] as boolean[] };
   /**
    * START RUN and LOG OUT by press wait out a guard after arriving (#310, #343): a double-tap of the Options, Esc or
@@ -141,7 +152,7 @@ export class StartScene extends Phaser.Scene {
     this.pad = padEdgeState();
     this.guard.arrive(performance.now());
     this.loggingOut = false;
-    this.alive = true;
+    this.life.begin();
     const t: Tuning = tuningStore.get();
     const cx = UI_W / 2;
 
@@ -172,7 +183,7 @@ export class StartScene extends Phaser.Scene {
     place(this.weaponName, cx, WEAPON_Y + 10, 0.5);
     place(this.weaponNote, cx, WEAPON_Y + 24, 0.5);
     this.setWeapon(fallback);
-    void api.holding().then((res) => {
+    void this.api.holding().then((res) => {
       if (!this.alive) return;
       this.setWeapon(startWeapon(res.ok ? res.value : null, tuningStore.get()));
     });
@@ -222,7 +233,7 @@ export class StartScene extends Phaser.Scene {
     this.encounterNext = null;
     this.encounterParts = [];
     const encounterY = seedY + 66;
-    void encounterPicker.ask().then(() => {
+    void this.life.mine(encounterPicker.ask()).then(() => {
       if (!this.alive || this.encounterName || !encounterPicker.on()) return;
       const title = place(label(this, 0, 0, 'ENCOUNTER', Palette.uiInk), cx - 86, encounterY + 4, 1);
       const next = button(this, cx + 50, encounterY, 'NEXT', false, () => {
@@ -293,7 +304,7 @@ export class StartScene extends Phaser.Scene {
     };
     window.addEventListener('paste', onPaste);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      this.alive = false;
+      this.life.end();
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('paste', onPaste);
     });
@@ -357,10 +368,14 @@ export class StartScene extends Phaser.Scene {
     if (this.loggingOut) return;
     this.loggingOut = true;
     // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
+    // The one answer here not bound to its opening (#620), on purpose: it says the session is over, which is as true
+    // for this screen opened again as for the opening that pressed (the inventory opened and closed while it was on
+    // its way), and bound it would leave that screen up, signed out, under a LOG OUT nobody answers. What it must
+    // never do is move a player who has signed in again since: then it is an old sign-in's answer and is dropped.
     void api.logout().then(() => {
       // Stopped meanwhile (another screen was opened): nothing to leave. Paused under the portrait line it still
       // leaves: dropped there, the screen stayed with the session ended and LOG OUT dead (#618).
-      if (!answerLands(this.scene)) return;
+      if (!answerLands(this.scene) || accountStore.current !== null) return;
       this.scene.start('account');
     });
   }
@@ -426,6 +441,8 @@ export class StartScene extends Phaser.Scene {
     // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
     // not sent: the server plays it for an absent one, and an older server's guard still takes that start. With the
     // server's picker off (#330) the run plays the default, whatever the tuning held, and nothing is sent.
+    // Bound to this opening (`life.mine`): left and opened again before the answer, the screen is idle and would
+    // start this press's run, with this press's seed, on top of whatever the player does there now (#620).
     const begin = encounterPicker.ask().then(() => {
       const picker = encounterPicker.on();
       const tuning = startTuning(tuningStore.get(), picker);
@@ -433,7 +450,7 @@ export class StartScene extends Phaser.Scene {
       // The server starts the run first: it fills the consumable slots from the pack (docs/design/inventory.md "Runs").
       return serverRuns.begin({ seed, weapon, ...encounterField(tuning, picker) });
     });
-    void begin.then((serverRun) => {
+    void this.life.mine(begin).then((serverRun) => {
       // The session ended under this open page ("Not signed in.", #488): the API client has already forgotten the
       // account and gone to the sign-in form with that line on it, as it does for every screen's request (`watched`
       // in api.ts, #506), and this screen is stopped. The one refusal that leaves it. Paused under the portrait line
@@ -466,11 +483,11 @@ export class StartScene extends Phaser.Scene {
    */
   private refuseStart(refusal: StartRefusal): void {
     const rack = refusal.rack
-      ? api.holding().then((res) => {
+      ? this.api.holding().then((res) => {
           if (this.alive) this.setWeapon(startWeapon(res.ok ? res.value : null, tuningStore.get()));
         })
       : Promise.resolve();
-    void Promise.all([rack, encounterPicker.ask()]).then(() => {
+    void this.life.mine(Promise.all([rack, encounterPicker.ask()])).then(() => {
       if (!this.alive) return;
       if (!encounterPicker.on()) this.dropEncounterRow();
       const tuning = afterRefusedStart(tuningStore.get(), encounterPicker.on(), refusal.encounter);
