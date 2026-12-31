@@ -107,7 +107,17 @@ export interface SceneUp {
  * This asks only whether there is a scene, not whether it is the opening that asked: Phaser reuses the scene's
  * object, so a screen left and opened again is "up" for an answer to its earlier opening too (#620: a START RUN
  * that waited started its run in the reopened start screen). The request itself is bound to its opening with
- * `SceneLife` (`bind` for the API, `mine` for anything else), in every scene that asks the server.
+ * `SceneLife` (`bind` for the API, `mine` for anything else), in every scene that asks the server but two, which
+ * are safe by other means (#625):
+ *
+ * - the run (`GameScene`): each run makes its own `PickupWorld`, and the answers go to that object, not to the
+ *   scene. The pickups read (`GoneAsk`) writes only into the world it was made for; the Take records into its
+ *   world and then draws only if that world is still the scene's (`world !== this.pickupWorld`: a later run has
+ *   another), the exception above. The run's end goes through `serverRuns`, which keys every answer by run id;
+ * - the results screen (`ResultsScene`): it sends nothing of its own. It reads the end `serverRuns` already holds
+ *   for the run it was opened with, on its own `update`, so there is no handler for a late answer to run in.
+ *
+ * And one answer is left unbound on purpose: the start screen's LOG OUT (`StartScene.logOut`, accounts.md).
  *
  * A paused scene is not stepped: its clock (`time.now`) stands still and its `update` does not run. A handler that
  * starts something timed from the answer holds it for its next `update` instead (`Landing`).

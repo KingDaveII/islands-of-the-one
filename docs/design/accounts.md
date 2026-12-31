@@ -371,6 +371,10 @@ waiting line".
   - **START RUN:** the start screen's note line under the weapon's name, counted from the press, so the time the
     start spends queued behind a run's end counts. What the note said before (LORE's rack line, an earlier refusal)
     returns in the frame the line goes; the answer then starts the run or puts its refusal there.
+  - **LOG OUT on the start screen** (GAME DESIGN #623; built in #625): the same note line, counted from the LOG
+    OUT press. It takes the line over from a START RUN that was waiting (that start is given up,
+    [controls.md](controls.md) §5 "While a request is out"), and it goes with the screen when the sign-in form
+    opens: on the answer, or when the client gives the request up.
   - **A run's end:** on the results screen, under the panel where "Not counted: …" and the Rations row go, counted
     from the first send and through the second (`endAnswer`: both sends are one wait, so the line does not go and
     come back between them; `serverRuns.endWaiting`). An end still queued behind another has not been sent and is

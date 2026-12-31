@@ -73,16 +73,25 @@ const HINT_PANEL_Y = UI_H - 40;
  * Options) and LOG OUT by press (Esc, Circle) do nothing for
  * `ui.startGuardMs` after the screen opens (`StartGuard`, #310, #343); the
  * buttons themselves are never guarded.
+ *
+ * While a request is out (GAME DESIGN, Controls → Menu screens, ruled #623; built #625; controls.md §5): a START
+ * RUN that waits holds nothing but a second START RUN, and leaving the screen, LOG OUT included, gives it up.
+ * A LOG OUT that waits holds every other way off the screen (`held`): HOLDING, START RUN, INVENTORY and CONTROLS,
+ * by click, key or pad, are dropped, not queued, and nothing is redrawn. The log-out counts from its press, so
+ * what they opened would be a signed-out screen. NEW SEED, NEXT and the seed's typing start nothing and stay.
  */
 export class StartScene extends Phaser.Scene {
   seedText = '';
   /** A run start is with the server: the screen waits for it and takes no second one. */
   private starting = false;
-  /** The wait of that start, from the press (the time queued behind a run's end counts): after `waitingLineMs` the note line says so (#544). */
+  /**
+   * The wait of that start, from the press (the time queued behind a run's end counts): after `waitingLineMs` the
+   * note line says so (#544). LOG OUT takes it over, counted from its own press (#625): one line, one place.
+   */
   private readonly wait = new WaitingLine();
   /** What the note line says under the waiting line: LORE's rack line, the last refusal, or nothing. */
   private note = '';
-  /** Whether the note line shows the waiting line now (playtests read it). */
+  /** Whether the note line shows the waiting line now, for START RUN or for LOG OUT (playtests read it). */
   waitingShown = false;
   weapon = 'hookblade';
   /** The line under the weapon's name: LORE's when it came from the rack, else nothing (playtests read it). */
@@ -127,6 +136,7 @@ export class StartScene extends Phaser.Scene {
   /** The plain panel behind the hint lines (the ink needs ui-panel under it, not the pale floor). */
   private hintPanel!: Phaser.GameObjects.Graphics;
   private padFamily: PadFamily = 'ps';
+  /** LOG OUT is with the server: every other way off the screen is held until the sign-in form opens (`held`, #625). */
   private loggingOut = false;
 
   constructor() {
@@ -218,11 +228,11 @@ export class StartScene extends Phaser.Scene {
       this.startRun();
     });
     const inventory = button(this, 0, seedY + 26, 'INVENTORY', false, () => {
-      this.scene.start('inventory');
+      this.open('inventory');
     });
     inventory.container.setX(Math.round(cx - holding.width / 2) - 10 - inventory.width);
     const controls = button(this, 0, seedY + 46, 'CONTROLS', false, () => {
-      this.scene.start('controls');
+      this.open('controls');
     });
     controls.container.setX(Math.round(cx - controls.width / 2));
 
@@ -289,8 +299,8 @@ export class StartScene extends Phaser.Scene {
       else if (e.key === 'Escape') this.press('logout');
       // The arrows step the ENCOUNTER row while it is drawn, and do nothing otherwise (#351).
       else if (e.key.startsWith('Arrow')) this.press(startKeyPress(e.key, this.encounterName !== null));
-      else if (e.key.toLowerCase() === controlsKey) this.scene.start('controls');
-      else if (e.key.toLowerCase() === inventoryKey) this.scene.start('inventory');
+      else if (e.key.toLowerCase() === controlsKey) this.open('controls');
+      else if (e.key.toLowerCase() === inventoryKey) this.open('inventory');
       else if (e.key === 'Backspace') this.seedText = this.seedText.slice(0, -1);
       else if (/^[a-z0-9]$/i.test(e.key) && this.seedText.length < MAX_SEED_LEN)
         this.seedText += e.key.toUpperCase();
@@ -354,19 +364,45 @@ export class StartScene extends Phaser.Scene {
   }
 
   /**
-   * The note line under the weapon's name: the waiting line while a START RUN has been unanswered for
-   * `waitingLineMs` (readability.md §4, "The waiting line", #544; the same muted ink), else what it said before,
-   * which returns in the frame the waiting line goes.
+   * The note line under the weapon's name: the waiting line while a START RUN or a LOG OUT has been unanswered for
+   * `waitingLineMs` (readability.md §4, "The waiting line", #544, #625; the same muted ink), else what it said
+   * before, which returns in the frame the waiting line goes.
    */
   private drawNote(): void {
     this.weaponNote.setText(this.waitingShown ? STILL_WAITING : this.note);
     place(this.weaponNote, UI_W / 2, WEAPON_Y + 24, 0.5);
   }
 
-  /** End the session on the server and go back to the account screen. */
+  /** The waiting line's place for this screen's one request at a time (START RUN, then LOG OUT): the note line. */
+  private readonly waitingPlace = (on: boolean): void => {
+    if (on === this.waitingShown) return;
+    this.waitingShown = on;
+    this.drawNote();
+  };
+
+  /**
+   * Whether a way off the screen is held: LOG OUT is with the server (#623, #625). HOLDING, START RUN, INVENTORY and
+   * CONTROLS all ask this first, so a click, a key and the pad take one path. The press is dropped, not queued.
+   */
+  private get held(): boolean {
+    return this.loggingOut;
+  }
+
+  /** The inventory or the controls screen, unless the screen is held. */
+  private open(screen: 'inventory' | 'controls'): void {
+    if (this.held) return;
+    this.scene.start(screen);
+  }
+
+  /**
+   * End the session on the server and go back to the account screen. The press gives a waiting START RUN up (its
+   * answer handler returns at once) and holds the other ways off the screen; the waiting line counts from here.
+   */
   logOut(): void {
     if (this.loggingOut) return;
     this.loggingOut = true;
+    // The start's wait, if one is out, ends here (its line goes) and the log-out's begins.
+    this.wait.begin(this.time.now, this.waitingPlace);
     // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
     // The one answer here not bound to its opening (#620), on purpose: it says the session is over, which is as true
     // for this screen opened again as for the opening that pressed (the inventory opened and closed while it was on
@@ -376,6 +412,8 @@ export class StartScene extends Phaser.Scene {
       // Stopped meanwhile (another screen was opened): nothing to leave. Paused under the portrait line it still
       // leaves: dropped there, the screen stayed with the session ended and LOG OUT dead (#618).
       if (!answerLands(this.scene) || accountStore.current !== null) return;
+      // Answered, or given up (`requestTimeoutMs`): the waiting line goes with the screen.
+      this.wait.end();
       this.scene.start('account');
     });
   }
@@ -409,33 +447,31 @@ export class StartScene extends Phaser.Scene {
 
   /** The holding: the Kindled's home Shard (docs/design/holding.md). */
   startHolding(): void {
+    if (this.held) return;
     this.scene.start('holding');
   }
 
   /**
    * One press from a key or the pad. START RUN (Shift+Enter, Start / Options) and LOG OUT (Esc, Circle) are dropped
    * while the arrival guard runs, never queued (#310, #343); the rest is never guarded. The buttons' clicks and taps
-   * call `startRun` and `logOut` themselves, unguarded.
+   * call `startRun` and `logOut` themselves, with no arrival guard. What a waiting LOG OUT holds is held inside
+   * each of them (`held`), for a press and a click alike.
    */
   private press(pressed: StartPadPress): void {
     const press = guardStartPress(pressed, this.guard, performance.now());
     if (press === 'holding') this.startHolding();
     else if (press === 'run') this.startRun();
-    else if (press === 'controls') this.scene.start('controls');
-    else if (press === 'inventory') this.scene.start('inventory');
+    else if (press === 'controls') this.open('controls');
+    else if (press === 'inventory') this.open('inventory');
     else if (press === 'logout') this.logOut();
     else if (press === 'encounter-next') this.stepEncounter(1);
     else if (press === 'encounter-prev') this.stepEncounter(-1);
   }
 
   startRun(): void {
-    if (this.starting) return;
+    if (this.starting || this.held) return;
     this.starting = true;
-    this.wait.begin(this.time.now, (on) => {
-      if (on === this.waitingShown) return;
-      this.waitingShown = on;
-      this.drawNote();
-    });
+    this.wait.begin(this.time.now, this.waitingPlace);
     const seed = parseSeed(this.seedText || '0');
     const weapon = this.weapon;
     // The run plays the tuning's encounter; the server records it and replays the same one (EF-6). The default is
@@ -456,6 +492,9 @@ export class StartScene extends Phaser.Scene {
       // in api.ts, #506), and this screen is stopped. The one refusal that leaves it. Paused under the portrait line
       // the answer is taken: the server has started the run, and dropped there START RUN never answered again (#618).
       if (!answerLands(this.scene)) return;
+      // LOG OUT was pressed while this start waited: the last press wins, and no run plays signed out from it
+      // (#623). Nothing is touched: the waiting line is the log-out's by now, and the sign-in form follows.
+      if (this.loggingOut) return;
       // Answered, or given up (`requestTimeoutMs`): the waiting line goes, and the note it covered returns.
       this.wait.end();
       const next = afterStart(serverRun);

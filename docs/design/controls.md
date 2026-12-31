@@ -264,6 +264,23 @@ frame, so the device never flickers; a pad going away hands it back to the keybo
   [`inventory.md`](inventory.md) → Runs). `afterStart` in `serverRun.ts` is the one place that says where a start's
   answer sends the player: the run, the start screen with the refusal, or the sign-in form (the going there is
   the API client's, for every screen: below).
+- **While a request is out** (GAME DESIGN, Controls → Menu screens, "Start screen, while a request is out", ruled
+  on #623; built in #625; `scenes/openings.test.ts`).
+  - **While START RUN waits**, only a second START RUN is dropped. HOLDING, INVENTORY, CONTROLS and LOG OUT are
+    taken, and each gives the start up: leaving the screen ends the opening that asked (`SceneLife`, #620), and
+    LOG OUT, which keeps the screen up until its own answer, has the start's answer handler return at once
+    (`loggingOut`), so no run plays signed out from that press.
+  - **While LOG OUT waits**, every other way off the screen does nothing: HOLDING, START RUN, INVENTORY and
+    CONTROLS, by click or tap, by Enter, Shift+Enter and the `controls` and `inventory` keys, and by the pad
+    (Cross, Options, Triangle, Square or the `inventory` binding). One question, `held`, asked inside
+    `startHolding`, `startRun` and `open` (the one method the inventory and the controls screen are started
+    through), so a click, a key and the pad cannot differ. A press is dropped, never queued, and no button is
+    redrawn. NEW SEED, NEXT, the arrows and the seed's typing start nothing and are not held. LOG OUT's own second
+    press is dropped as before.
+  - **LOG OUT's waiting line:** the note line under the weapon's name, where START RUN's shows, after
+    `waitingLineMs` counted from the LOG OUT press; a START RUN line already showing goes with that press and the
+    count starts over ([accounts.md](accounts.md) → the waiting line).
+  - LOG OUT's answer stays the one answer not bound to its opening ([accounts.md](accounts.md)).
   - **The line reads once** (GAME DESIGN's ruling; #457): in the muted note under the weapon's name, and nowhere
     else. The ENCOUNTER row shows the choice and never a refusal: a start refused for the encounter it named (a
     `bad-request` to a start that named one, `StartRefusal.encounter`) with the picker still on puts the choice back

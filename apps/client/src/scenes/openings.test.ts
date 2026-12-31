@@ -1,6 +1,10 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { accountStore, api, type ApiResult } from '../api.js';
 import { encounterPicker } from '../game/encounter.js';
+import { MENU_BUTTONS } from '../game/gamepad.js';
+import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
+import { API_WAITING_LINE_MS } from '@iot/shared';
+import type * as ButtonModule from '../render/button.js';
 import { anything, wire, type Wired } from '../testing/sceneParts.js';
 
 /**
@@ -23,6 +27,22 @@ vi.mock('../ui/formFields.js', async (original) => {
   return {
     ...(await original<object>()),
     createForm: () => ({ form: { style: {} }, input: () => input, layout: () => undefined, destroy: () => undefined, submit: () => undefined }),
+  };
+});
+
+/** Every menu button a scene made, by its word: what a click or a tap on it calls (the real `button()` still draws it). */
+const clicks = new Map<string, () => void>();
+vi.mock('../render/button.js', async (original) => {
+  const real = await original<typeof ButtonModule>();
+  return {
+    ...real,
+    button: (...args: Parameters<typeof real.button>) => {
+      const [, , , text, , onClick] = args;
+      clicks.set(text, () => {
+        onClick(anything() as never);
+      });
+      return real.button(...args);
+    },
   };
 });
 
@@ -65,9 +85,62 @@ afterEach(() => {
 
 interface Start {
   seedText: string;
+  waitingShown: boolean;
   create(): void;
+  update(): void;
   startRun(): void;
   logOut(): void;
+}
+
+/** What the start screen reads straight from the page: the test presses keys and pad buttons through these. */
+interface Page {
+  /** A `keydown` on the window, as the scene's own listener gets it. */
+  key(key: string, shiftKey?: boolean): void;
+  /** The pad's buttons that are down (standard-mapping indices); read by the scene's next `update`. */
+  pad(...down: number[]): void;
+  /** `performance.now()`: the arrival guard's clock. */
+  clock: number;
+}
+
+/** A window that keeps its `keydown` listeners, a pad whose buttons the test holds, and the guard's clock. */
+function page(): Page {
+  const listeners = new Map<string, ((e: unknown) => void)[]>();
+  const any = anything() as object;
+  const win = new Proxy(
+    {
+      addEventListener: (type: string, fn: (e: unknown) => void): void => {
+        listeners.set(type, [...(listeners.get(type) ?? []), fn]);
+      },
+      removeEventListener: (type: string, fn: (e: unknown) => void): void => {
+        listeners.set(type, (listeners.get(type) ?? []).filter((f) => f !== fn));
+      },
+    },
+    { get: (target, key, receiver): unknown => (key in target ? Reflect.get(target, key, receiver) : Reflect.get(any, key)) },
+  );
+  vi.stubGlobal('window', win);
+  let down: number[] = [];
+  vi.stubGlobal('navigator', {
+    getGamepads: () => [
+      {
+        connected: true,
+        id: 'pad',
+        mapping: 'standard',
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })),
+      },
+    ],
+  });
+  const out: Page = {
+    key: (key, shiftKey = false) => {
+      for (const fn of listeners.get('keydown') ?? []) fn({ key, shiftKey, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
+    },
+    pad: (...buttons) => {
+      down = buttons;
+    },
+    clock: 0,
+  };
+  vi.spyOn(performance, 'now').mockImplementation(() => out.clock);
+  return out;
 }
 
 async function startScene(): Promise<{ s: Start; w: Wired }> {
@@ -300,15 +373,35 @@ describe("the creation screen: CONFIRM's answer (#618, #620)", () => {
     expect(s.busy).toBe(false);
     expect(accountStore.current.kindled).toBeNull();
   });
+
+  it('answered under the portrait line, then the screen stopped and opened again before a frame: the held answer is dropped with its opening (#625)', async () => {
+    const { s, w, made } = await confirming();
+    w.status = 'paused';
+    made.answer({ ok: true, value: KINDLED });
+    await settle();
+    expect(s.landing.waiting).toBe(1);
+    // The screen is stopped while still upright (the session ended: the form opened), then opened again by a new
+    // sign-in with no Kindled yet. Its first frame must not name the earlier CONFIRM's Kindled or close this opening.
+    w.shutdown();
+    accountStore.current = { ...ME, kindled: null };
+    w.status = 'running';
+    s.create();
+    expect(s.landing.waiting).toBe(0);
+    s.update();
+    expect(s.s.phase).toBe('opening');
+    expect(accountStore.current.kindled).toBeNull();
+  });
 });
 
 describe("the inventory: a refusal answered under the portrait line (#620)", () => {
   interface Inventory {
     refusal: { text: string; at: number } | null;
     busy: boolean;
+    landing: { waiting: number };
     create(): void;
     update(): void;
     assign(slot: number, itemId: string | null): void;
+    move(pane: 'pack' | 'store', index: number, all: boolean): void;
   }
   const REFUSED = { ok: false, status: 409, error: 'bad-request', message: 'Not a consumable.' } as const;
 
@@ -347,6 +440,236 @@ describe("the inventory: a refusal answered under the portrait line (#620)", () 
     expect(s.refusal).toMatchObject({ text: 'Not a consumable.', at: 61_000 });
     // And it still goes when its own time is up.
     w.time.now = 61_000 + 60_000;
+    s.update();
+    expect(s.refusal).toBeNull();
+  });
+});
+
+describe('the start screen while LOG OUT waits (GAME DESIGN #623, #625)', () => {
+  /** Every way off the screen but the log-out: the press, and the scene it starts when nothing is held. */
+  const WAYS: { way: string; to: string; press: (p: Page, s: Start) => void }[] = [
+    { way: 'HOLDING clicked', to: 'holding', press: () => {
+        clicks.get('HOLDING')?.();
+      },
+    },
+    { way: 'START RUN clicked', to: 'game', press: () => {
+        clicks.get('START RUN')?.();
+      },
+    },
+    { way: 'INVENTORY clicked', to: 'inventory', press: () => {
+        clicks.get('INVENTORY')?.();
+      },
+    },
+    { way: 'CONTROLS clicked', to: 'controls', press: () => {
+        clicks.get('CONTROLS')?.();
+      },
+    },
+    { way: 'Enter', to: 'holding', press: (p) => {
+        p.key('Enter');
+      },
+    },
+    { way: 'Shift+Enter', to: 'game', press: (p) => {
+        p.key('Enter', true);
+      },
+    },
+    { way: 'the controls key', to: 'controls', press: (p) => {
+        p.key(eventKeyFor(keyboardBinding('controls')));
+      },
+    },
+    { way: 'the inventory key', to: 'inventory', press: (p) => {
+        p.key(eventKeyFor(keyboardBinding('inventory')));
+      },
+    },
+    { way: 'the pad: Cross', to: 'holding', press: (p, s) => {
+        p.pad(MENU_BUTTONS.select);
+        s.update();
+      },
+    },
+    { way: 'the pad: Options', to: 'game', press: (p, s) => {
+        p.pad(MENU_BUTTONS.options);
+        s.update();
+      },
+    },
+    { way: 'the pad: Triangle', to: 'controls', press: (p, s) => {
+        p.pad(MENU_BUTTONS.controls);
+        s.update();
+      },
+    },
+    { way: 'the pad: Square', to: 'inventory', press: (p, s) => {
+        p.pad(MENU_BUTTONS.inventory);
+        s.update();
+      },
+    },
+  ];
+
+  /** The screen open, signed in, past its arrival guard, with every request the test holds. */
+  async function open(): Promise<{
+    s: Start;
+    w: Wired;
+    p: Page;
+    out: ReturnType<typeof held<ApiResult<undefined>>>;
+    runStart: MockInstance<typeof api.runStart>;
+  }> {
+    accountStore.current = ME;
+    const p = page();
+    const out = held<ApiResult<undefined>>();
+    vi.spyOn(api, 'logout').mockImplementation(() => {
+      accountStore.current = null;
+      return out.asked;
+    });
+    const runStart = vi.spyOn(api, 'runStart').mockResolvedValue(UNREACHABLE);
+    clicks.clear();
+    const { s, w } = await startScene();
+    s.create();
+    p.clock = 60_000;
+    return { s, w, p, out, runStart };
+  }
+
+  it.each(WAYS)('with nothing out, $way leaves the screen (the test reaches the press)', async ({ to, press }) => {
+    const { s, w, p } = await open();
+    press(p, s);
+    await settle();
+    expect(w.started.map((x) => x.key)).toEqual([to]);
+  });
+
+  it.each(WAYS)('while the log-out is out, $way starts nothing and asks the server for no run', async ({ press }) => {
+    const { s, w, p, out, runStart } = await open();
+    clicks.get('LOG OUT')?.();
+    press(p, s);
+    await settle();
+    expect(w.started).toEqual([]);
+    expect(runStart).not.toHaveBeenCalled();
+    // Dropped, not queued: the log-out's answer opens the form and nothing else follows.
+    out.answer({ ok: true, value: undefined });
+    await settle();
+    expect(w.started.map((x) => x.key)).toEqual(['account']);
+    expect(runStart).not.toHaveBeenCalled();
+  });
+
+  it('LOG OUT gives a waiting START RUN up: its answer starts no run, and the log-out\'s answer opens the form', async () => {
+    const { s, w, out, runStart } = await open();
+    const start = held<ApiResult<never>>();
+    runStart.mockReturnValue(start.asked);
+    s.startRun();
+    await settle();
+    expect(runStart).toHaveBeenCalledTimes(1);
+    s.logOut();
+    start.answer(UNREACHABLE);
+    await settle();
+    expect(w.started).toEqual([]);
+    out.answer({ ok: true, value: undefined });
+    await settle();
+    expect(w.started.map((x) => x.key)).toEqual(['account']);
+  });
+
+  it('a log-out unanswered for `waitingLineMs` shows the waiting line, and not before', async () => {
+    const { s, w } = await open();
+    w.time.now = 1000;
+    s.logOut();
+    w.time.now = 1000 + API_WAITING_LINE_MS - 1;
+    s.update();
+    expect(s.waitingShown).toBe(false);
+    w.time.now = 1000 + API_WAITING_LINE_MS;
+    s.update();
+    expect(s.waitingShown).toBe(true);
+  });
+
+  it('the wait counts from the LOG OUT press, not from a START RUN already waiting', async () => {
+    const { s, w, runStart } = await open();
+    runStart.mockReturnValue(held<ApiResult<never>>().asked);
+    w.time.now = 1000;
+    s.startRun();
+    w.time.now = 1000 + API_WAITING_LINE_MS;
+    s.update();
+    expect(s.waitingShown).toBe(true);
+    // The press takes the start's line away and begins its own wait.
+    s.logOut();
+    expect(s.waitingShown).toBe(false);
+    w.time.now = 1000 + 2 * API_WAITING_LINE_MS - 1;
+    s.update();
+    expect(s.waitingShown).toBe(false);
+    w.time.now = 1000 + 2 * API_WAITING_LINE_MS;
+    s.update();
+    expect(s.waitingShown).toBe(true);
+  });
+});
+
+describe("the inventory: a move's refusal under the portrait line, and a held answer of an earlier opening (#625)", () => {
+  interface Inventory {
+    refusal: { text: string; at: number } | null;
+    busy: boolean;
+    landing: { waiting: number };
+    create(): void;
+    update(): void;
+    assign(slot: number, itemId: string | null): void;
+    move(pane: 'pack' | 'store', index: number, all: boolean): void;
+  }
+  const REFUSED = { ok: false, status: 409, error: 'bad-request', message: 'Not enough of that.' } as const;
+  const PACK = { ok: true, value: { purse: [], pack: [{ itemId: 'ration', quantity: 2 }], store: [], baskets: {}, slots: [null, null] } } as const;
+
+  /** The inventory open with two Rations in the pack, and the requests the test holds. */
+  async function opened(): Promise<{
+    s: Inventory;
+    w: Wired;
+    moved: ReturnType<typeof held<ApiResult<never>>>;
+    slot: ReturnType<typeof held<ApiResult<never>>>;
+    move: MockInstance<typeof api.move>;
+  }> {
+    vi.spyOn(api, 'inventory').mockResolvedValue(PACK as unknown as Awaited<ReturnType<typeof api.inventory>>);
+    const moved = held<ApiResult<never>>();
+    const slot = held<ApiResult<never>>();
+    const move = vi.spyOn(api, 'move').mockReturnValue(moved.asked);
+    vi.spyOn(api, 'inventorySlot').mockReturnValue(slot.asked);
+    const { InventoryScene } = await import('./InventoryScene.js');
+    const s = new InventoryScene() as unknown as Inventory;
+    const w = wire(s);
+    w.time.now = 1000;
+    s.create();
+    await settle();
+    return { s, w, moved, slot, move };
+  }
+
+  it('a move answered while the screen runs: the line shows from that moment', async () => {
+    const { s, moved, move } = await opened();
+    s.move('pack', 0, false);
+    expect(move).toHaveBeenCalledTimes(1);
+    expect(s.busy).toBe(true);
+    moved.answer(REFUSED);
+    await settle();
+    expect(s.busy).toBe(false);
+    expect(s.refusal).toMatchObject({ text: 'Not enough of that.', at: 1000 });
+  });
+
+  it('a move answered while paused: held, then stamped by the first frame back', async () => {
+    const { s, w, moved } = await opened();
+    s.move('pack', 0, false);
+    w.status = 'paused';
+    moved.answer(REFUSED);
+    await settle();
+    // Under the line nothing has landed: the move is still out, no line is stamped on the stopped clock.
+    expect(s.busy).toBe(true);
+    expect(s.refusal).toBeNull();
+    expect(s.landing.waiting).toBe(1);
+    w.status = 'running';
+    w.time.now = 61_000;
+    s.update();
+    expect(s.busy).toBe(false);
+    expect(s.refusal).toMatchObject({ text: 'Not enough of that.', at: 61_000 });
+  });
+
+  it('answered while paused, then the screen stopped and opened again before a frame: the held answer is dropped with its opening', async () => {
+    const { s, w, slot } = await opened();
+    s.assign(0, 'ration');
+    w.status = 'paused';
+    slot.answer(REFUSED);
+    await settle();
+    expect(s.landing.waiting).toBe(1);
+    w.shutdown();
+    w.status = 'running';
+    w.time.now = 61_000;
+    s.create();
+    await settle();
+    expect(s.landing.waiting).toBe(0);
     s.update();
     expect(s.refusal).toBeNull();
   });
