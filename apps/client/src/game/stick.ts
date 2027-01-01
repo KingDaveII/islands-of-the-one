@@ -1,6 +1,8 @@
 /**
- * The left stick's two numbers, each under one name (#628). This file imports nothing, so a rule tested in node can
- * read them (game/awayClose.ts, #625).
+ * The sticks' numbers that more than one file reads, each under one name (#628): the deadzone (the left stick's walk,
+ * the touch stick's, and either stick of a pad as "the pad is in use") and the menus' threshold (the left stick only).
+ * The right stick's aim has a third number of its own, `AIM_DEADZONE` in game/controls.ts (0.35), read there alone.
+ * This file imports nothing, so a rule tested in node can read them (game/awayClose.ts, #625).
  */
 
 /**
