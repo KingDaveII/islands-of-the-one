@@ -1,11 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { accountStore, api, type ApiResult } from '../api.js';
 import { encounterPicker } from '../game/encounter.js';
-import { MENU_BUTTONS } from '../game/gamepad.js';
+import { controlsStore } from '../game/controlsStore.js';
+import { buttonsFor, MENU_BUTTONS } from '../game/gamepad.js';
 import { eventKeyFor, keyboardBinding } from '../game/keyboard.js';
 import { API_WAITING_LINE_MS } from '@iot/shared';
 import type * as ButtonModule from '../render/button.js';
 import { anything, wire, type Wired } from '../testing/sceneParts.js';
+import type { CreationScene } from './CreationScene.js';
+import type { GateScene } from './GateScene.js';
+import type { InventoryScene } from './InventoryScene.js';
+import type { SleepScene } from './SleepScene.js';
+import type { StartScene } from './StartScene.js';
 
 /**
  * An answer lands only in the opening of the scene that asked (#620): the real scenes' own `create()` and their
@@ -83,14 +89,8 @@ afterEach(() => {
   accountStore.notice = null;
 });
 
-interface Start {
-  seedText: string;
-  waitingShown: boolean;
-  create(): void;
-  update(): void;
-  startRun(): void;
-  logOut(): void;
-}
+/** The real scenes, by their own types: a private part is reached by name in brackets, so a rename fails the typecheck (sceneParts.ts). */
+type Start = StartScene;
 
 /** What the start screen reads straight from the page: the test presses keys and pad buttons through these. */
 interface Page {
@@ -126,7 +126,7 @@ function page(): Page {
         id: 'pad',
         mapping: 'standard',
         axes: [0, 0, 0, 0],
-        buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })),
+        buttons: Array.from({ length: 18 }, (_, i) => ({ pressed: down.includes(i), value: down.includes(i) ? 1 : 0 })),
       },
     ],
   });
@@ -145,7 +145,7 @@ function page(): Page {
 
 async function startScene(): Promise<{ s: Start; w: Wired }> {
   const { StartScene } = await import('./StartScene.js');
-  const s = new StartScene() as unknown as Start;
+  const s = new StartScene();
   const w = wire(s);
   return { s, w };
 }
@@ -238,12 +238,10 @@ describe('the start screen: LOG OUT (#620)', () => {
 });
 
 describe('the sleep screen: its log-out is answered into the opening that lay down (#620)', () => {
-  interface Sleep {
-    create(): void;
-  }
+  type Sleep = SleepScene;
   async function sleepScene(): Promise<{ s: Sleep; w: Wired }> {
     const { SleepScene } = await import('./SleepScene.js');
-    const s = new SleepScene() as unknown as Sleep;
+    const s = new SleepScene();
     return { s, w: wire(s) };
   }
 
@@ -277,16 +275,12 @@ describe('the sleep screen: its log-out is answered into the opening that lay do
 });
 
 describe('the gate: who is signed in is answered into the opening that asked (#620)', () => {
-  interface Gate {
-    create(): void;
-  }
-
   it('an earlier opening\'s answer neither names the account nor sends this opening on; its own answer does', async () => {
     const first = held<ApiResult<typeof ME>>();
     const second = held<ApiResult<typeof ME>>();
     const me = vi.spyOn(api, 'me').mockReturnValueOnce(first.asked).mockReturnValueOnce(second.asked);
     const { GateScene } = await import('./GateScene.js');
-    const s = new GateScene() as unknown as Gate;
+    const s: GateScene = new GateScene();
     const w = wire(s);
     s.create();
     w.shutdown();
@@ -306,14 +300,7 @@ describe('the gate: who is signed in is answered into the opening that asked (#6
 });
 
 describe("the creation screen: CONFIRM's answer (#618, #620)", () => {
-  interface Creation {
-    s: { phase: string; since: number };
-    busy: boolean;
-    landing: { waiting: number };
-    create(): void;
-    update(): void;
-    confirm(): void;
-  }
+  type Creation = CreationScene;
   const KINDLED = { name: 'Iltani', remembrance: 'ash', clayTone: 'clay-grey-ochre' } as unknown as NonNullable<NonNullable<typeof accountStore.current>['kindled']>;
 
   /** The screen on its Name step with CONFIRM pressed and its answer held. */
@@ -322,14 +309,14 @@ describe("the creation screen: CONFIRM's answer (#618, #620)", () => {
     const made = held<ApiResult<typeof KINDLED>>();
     const create = vi.spyOn(api, 'createKindled').mockReturnValue(made.asked);
     const { CreationScene } = await import('./CreationScene.js');
-    const s = new CreationScene() as unknown as Creation;
+    const s = new CreationScene();
     const w = wire(s);
     w.time.now = 1000;
     s.create();
-    s.s = { ...s.s, phase: 'name' };
-    s.confirm();
+    s['s'] = { ...s['s'], phase: 'name' };
+    s['confirm']();
     expect(create).toHaveBeenCalledTimes(1);
-    expect(s.busy).toBe(true);
+    expect(s['busy']).toBe(true);
     return { s, w, made };
   }
 
@@ -337,8 +324,8 @@ describe("the creation screen: CONFIRM's answer (#618, #620)", () => {
     const { s, made } = await confirming();
     made.answer({ ok: true, value: KINDLED });
     await settle();
-    expect(s.s.phase).toBe('closing');
-    expect(s.s.since).toBe(1000);
+    expect(s['s'].phase).toBe('closing');
+    expect(s['s'].since).toBe(1000);
     expect(accountStore.current?.kindled).toBe(KINDLED);
   });
 
@@ -348,15 +335,15 @@ describe("the creation screen: CONFIRM's answer (#618, #620)", () => {
     made.answer({ ok: true, value: KINDLED });
     await settle();
     // Under the line nothing has begun: the step stands, the answer waits.
-    expect(s.s.phase).toBe('name');
-    expect(s.landing.waiting).toBe(1);
+    expect(s['s'].phase).toBe('name');
+    expect(s['landing'].waiting).toBe(1);
     // A minute upright, then the turn back: the scene's clock jumps over the pause on its first frame.
     w.status = 'running';
     w.time.now = 61_000;
     s.update();
-    expect(s.s.phase).toBe('closing');
-    expect(s.s.since).toBe(61_000);
-    expect(s.landing.waiting).toBe(0);
+    expect(s['s'].phase).toBe('closing');
+    expect(s['s'].since).toBe(61_000);
+    expect(s['landing'].waiting).toBe(0);
     expect(w.started).toEqual([]);
   });
 
@@ -369,8 +356,8 @@ describe("the creation screen: CONFIRM's answer (#618, #620)", () => {
     made.answer({ ok: true, value: KINDLED });
     await settle();
     s.update();
-    expect(s.s.phase).toBe('opening');
-    expect(s.busy).toBe(false);
+    expect(s['s'].phase).toBe('opening');
+    expect(s['busy']).toBe(false);
     expect(accountStore.current.kindled).toBeNull();
   });
 
@@ -379,30 +366,22 @@ describe("the creation screen: CONFIRM's answer (#618, #620)", () => {
     w.status = 'paused';
     made.answer({ ok: true, value: KINDLED });
     await settle();
-    expect(s.landing.waiting).toBe(1);
+    expect(s['landing'].waiting).toBe(1);
     // The screen is stopped while still upright (the session ended: the form opened), then opened again by a new
     // sign-in with no Kindled yet. Its first frame must not name the earlier CONFIRM's Kindled or close this opening.
     w.shutdown();
     accountStore.current = { ...ME, kindled: null };
     w.status = 'running';
     s.create();
-    expect(s.landing.waiting).toBe(0);
+    expect(s['landing'].waiting).toBe(0);
     s.update();
-    expect(s.s.phase).toBe('opening');
+    expect(s['s'].phase).toBe('opening');
     expect(accountStore.current.kindled).toBeNull();
   });
 });
 
 describe("the inventory: a refusal answered under the portrait line (#620)", () => {
-  interface Inventory {
-    refusal: { text: string; at: number } | null;
-    busy: boolean;
-    landing: { waiting: number };
-    create(): void;
-    update(): void;
-    assign(slot: number, itemId: string | null): void;
-    move(pane: 'pack' | 'store', index: number, all: boolean): void;
-  }
+  type Inventory = InventoryScene;
   const REFUSED = { ok: false, status: 409, error: 'bad-request', message: 'Not a consumable.' } as const;
 
   async function assigning(): Promise<{ s: Inventory; w: Wired; slot: ReturnType<typeof held<ApiResult<never>>> }> {
@@ -410,12 +389,12 @@ describe("the inventory: a refusal answered under the portrait line (#620)", () 
     const slot = held<ApiResult<never>>();
     const asked = vi.spyOn(api, 'inventorySlot').mockReturnValue(slot.asked);
     const { InventoryScene } = await import('./InventoryScene.js');
-    const s = new InventoryScene() as unknown as Inventory;
+    const s = new InventoryScene();
     const w = wire(s);
     w.time.now = 1000;
     s.create();
     await settle();
-    s.assign(0, 'ration');
+    s['assign'](0, 'ration');
     expect(asked).toHaveBeenCalledTimes(1);
     return { s, w, slot };
   }
@@ -424,7 +403,7 @@ describe("the inventory: a refusal answered under the portrait line (#620)", () 
     const { s, slot } = await assigning();
     slot.answer(REFUSED);
     await settle();
-    expect(s.refusal).toMatchObject({ text: 'Not a consumable.', at: 1000 });
+    expect(s['refusal']).toMatchObject({ text: 'Not a consumable.', at: 1000 });
   });
 
   it('answered while paused: the line is stamped by the first frame back, so it is there to read after the turn', async () => {
@@ -436,14 +415,19 @@ describe("the inventory: a refusal answered under the portrait line (#620)", () 
     w.status = 'running';
     w.time.now = 61_000;
     s.update();
-    expect(s.busy).toBe(false);
-    expect(s.refusal).toMatchObject({ text: 'Not a consumable.', at: 61_000 });
+    expect(s['busy']).toBe(false);
+    expect(s['refusal']).toMatchObject({ text: 'Not a consumable.', at: 61_000 });
     // And it still goes when its own time is up.
     w.time.now = 61_000 + 60_000;
     s.update();
-    expect(s.refusal).toBeNull();
+    expect(s['refusal']).toBeNull();
   });
 });
+
+/** The pad buttons the preset binds to the inventory outside a run, as the start screen asks for them. */
+function padInventoryBinding(): number[] {
+  return buttonsFor(controlsStore.get(), 'inventory', 'calm');
+}
 
 describe('the start screen while LOG OUT waits (GAME DESIGN #623, #625)', () => {
   /** Every way off the screen but the log-out: the press, and the scene it starts when nothing is held. */
@@ -500,6 +484,15 @@ describe('the start screen while LOG OUT waits (GAME DESIGN #623, #625)', () => 
         s.update();
       },
     },
+    // The preset's own inventory binding (the Touchpad, and View / Select: #525, #575), read beside Square.
+    ...padInventoryBinding().map((button) => ({
+      way: `the pad: the inventory binding (button ${button})`,
+      to: 'inventory',
+      press: (p: Page, s: Start): void => {
+        p.pad(button);
+        s.update();
+      },
+    })),
   ];
 
   /** The screen open, signed in, past its arrival guard, with every request the test holds. */
@@ -574,6 +567,31 @@ describe('the start screen while LOG OUT waits (GAME DESIGN #623, #625)', () => 
     expect(s.waitingShown).toBe(true);
   });
 
+  it("the pad's inventory binding is its own buttons, none of them Square (so the cases above press something else)", () => {
+    const binding = padInventoryBinding();
+    expect(binding.length).toBeGreaterThan(0);
+    expect(binding).not.toContain(MENU_BUTTONS.inventory);
+  });
+
+  it('a START RUN pressed while the log-out is out does not take the waiting line over: it still shows 5 s after LOG OUT (#628)', async () => {
+    // Held by START RUN's own `held` check alone: without it the press asks for no run that lands (the answer
+    // handler's guard), but it begins the wait again, and the line comes 5 s after START RUN, not after LOG OUT.
+    const { s, w, runStart } = await open();
+    runStart.mockReturnValue(held<ApiResult<never>>().asked);
+    w.time.now = 1000;
+    s.logOut();
+    w.time.now = 1000 + 3000;
+    s.startRun();
+    await settle();
+    expect(runStart).not.toHaveBeenCalled();
+    w.time.now = 1000 + API_WAITING_LINE_MS - 1;
+    s.update();
+    expect(s.waitingShown).toBe(false);
+    w.time.now = 1000 + API_WAITING_LINE_MS;
+    s.update();
+    expect(s.waitingShown).toBe(true);
+  });
+
   it('the wait counts from the LOG OUT press, not from a START RUN already waiting', async () => {
     const { s, w, runStart } = await open();
     runStart.mockReturnValue(held<ApiResult<never>>().asked);
@@ -595,15 +613,7 @@ describe('the start screen while LOG OUT waits (GAME DESIGN #623, #625)', () => 
 });
 
 describe("the inventory: a move's refusal under the portrait line, and a held answer of an earlier opening (#625)", () => {
-  interface Inventory {
-    refusal: { text: string; at: number } | null;
-    busy: boolean;
-    landing: { waiting: number };
-    create(): void;
-    update(): void;
-    assign(slot: number, itemId: string | null): void;
-    move(pane: 'pack' | 'store', index: number, all: boolean): void;
-  }
+  type Inventory = InventoryScene;
   const REFUSED = { ok: false, status: 409, error: 'bad-request', message: 'Not enough of that.' } as const;
   const PACK = { ok: true, value: { purse: [], pack: [{ itemId: 'ration', quantity: 2 }], store: [], baskets: {}, slots: [null, null] } } as const;
 
@@ -621,7 +631,7 @@ describe("the inventory: a move's refusal under the portrait line, and a held an
     const move = vi.spyOn(api, 'move').mockReturnValue(moved.asked);
     vi.spyOn(api, 'inventorySlot').mockReturnValue(slot.asked);
     const { InventoryScene } = await import('./InventoryScene.js');
-    const s = new InventoryScene() as unknown as Inventory;
+    const s = new InventoryScene();
     const w = wire(s);
     w.time.now = 1000;
     s.create();
@@ -631,46 +641,46 @@ describe("the inventory: a move's refusal under the portrait line, and a held an
 
   it('a move answered while the screen runs: the line shows from that moment', async () => {
     const { s, moved, move } = await opened();
-    s.move('pack', 0, false);
+    s['move']('pack', 0, false);
     expect(move).toHaveBeenCalledTimes(1);
-    expect(s.busy).toBe(true);
+    expect(s['busy']).toBe(true);
     moved.answer(REFUSED);
     await settle();
-    expect(s.busy).toBe(false);
-    expect(s.refusal).toMatchObject({ text: 'Not enough of that.', at: 1000 });
+    expect(s['busy']).toBe(false);
+    expect(s['refusal']).toMatchObject({ text: 'Not enough of that.', at: 1000 });
   });
 
   it('a move answered while paused: held, then stamped by the first frame back', async () => {
     const { s, w, moved } = await opened();
-    s.move('pack', 0, false);
+    s['move']('pack', 0, false);
     w.status = 'paused';
     moved.answer(REFUSED);
     await settle();
     // Under the line nothing has landed: the move is still out, no line is stamped on the stopped clock.
-    expect(s.busy).toBe(true);
-    expect(s.refusal).toBeNull();
-    expect(s.landing.waiting).toBe(1);
+    expect(s['busy']).toBe(true);
+    expect(s['refusal']).toBeNull();
+    expect(s['landing'].waiting).toBe(1);
     w.status = 'running';
     w.time.now = 61_000;
     s.update();
-    expect(s.busy).toBe(false);
-    expect(s.refusal).toMatchObject({ text: 'Not enough of that.', at: 61_000 });
+    expect(s['busy']).toBe(false);
+    expect(s['refusal']).toMatchObject({ text: 'Not enough of that.', at: 61_000 });
   });
 
   it('answered while paused, then the screen stopped and opened again before a frame: the held answer is dropped with its opening', async () => {
     const { s, w, slot } = await opened();
-    s.assign(0, 'ration');
+    s['assign'](0, 'ration');
     w.status = 'paused';
     slot.answer(REFUSED);
     await settle();
-    expect(s.landing.waiting).toBe(1);
+    expect(s['landing'].waiting).toBe(1);
     w.shutdown();
     w.status = 'running';
     w.time.now = 61_000;
     s.create();
     await settle();
-    expect(s.landing.waiting).toBe(0);
+    expect(s['landing'].waiting).toBe(0);
     s.update();
-    expect(s.refusal).toBeNull();
+    expect(s['refusal']).toBeNull();
   });
 });

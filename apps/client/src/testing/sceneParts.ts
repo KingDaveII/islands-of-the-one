@@ -11,6 +11,23 @@
  *
  * It is no Phaser: nothing is laid out, no object has a size, and what a scene reads back from a drawn object is 0.
  * A test built on it holds a hookup (this handler calls that rule, this answer is dropped), never a look.
+ *
+ * How a test reaches the scene (#628). By the scene's own class, never by an interface the test writes for it:
+ *
+ *     import type { StartScene } from './StartScene.js';        // the type only: the class itself is imported
+ *     const { StartScene } = await import('./StartScene.js');   // after the mocks, as before
+ *     const s = new StartScene();
+ *     const w = wire(s);
+ *     s.create();
+ *     s['loggingOut'];          // a private field, by name in brackets
+ *     s['syncAway']();          // a private method, the same way
+ *
+ * TypeScript checks a name in brackets against the class and lets it past `private`, so a field or a method that is
+ * renamed or retyped fails `pnpm typecheck` in the test, where a cast (`new StartScene() as unknown as { … }`) only
+ * failed when the test ran, or passed on a field that was no longer read. Public members are used plainly. A value
+ * the test makes smaller than the real type (an answer with three of its fields) is cast where it is made, with a
+ * word on what is missing; the scene is never cast. scenes/openings.test.ts and scenes/HoldingScene.test.ts are
+ * written so; scenes/GameScene.test.ts is older and still casts the scene (it hands it stand-ins of other types).
  */
 
 /** Answers every property and call with itself; 0 in arithmetic, '' as text, empty when iterated, not a promise. */
