@@ -329,6 +329,8 @@ dev/test/typecheck never need a prior build. Production builds compile each pack
   named (`tools/lib/shots-dir.mjs`): the shots under `docs/screenshots/` and `docs/reports/media/` are each task's
   record and a plain rerun never overwrites them. A script that plays on an account takes it from
   `tools/lib/account.mjs`: a new one each run (the dev server takes ten an hour), or with `ACCOUNT=<username>` the
-  one an earlier run of the same script made.
+  one an earlier run of the same script made. A script that uses `tools/lib/dev-stack.mjs` starts its own `pnpm dev`
+  when none is up and stops it when it ends; an older script ("needs the dev stack running") gets it from the caller,
+  who starts `pnpm dev` and stops it by the pid it got, before the task ends.
 - Colyseus 0.18 is embedded in Fastify manually (see `apps/server/src/app.ts`); don't call
   `gameServer.listen()`, which would install its own catch-all HTTP handler.
