@@ -16,7 +16,11 @@ and the same mouse points.
 | `03-tip-top-right-both-stops-pointer-over-the-line` | The Kindled walked two tiles further west (296, 312 sim px), so the plot's ground reaches further right along the top edge. The mouse moved to page 620, 8 (UI 310, 4), on `plot-2`, off every HUD element | Both stops hold: the box 195 × 15 at UI 283, 2, its right edge 2 inside the view's (480). The pointer is inside the box, 27 UI px right of its left edge and 2 below its top: the mouse arrow would lie over the line's first words (the line starts 4 right and 2 below the box's corner) |
 
 Seen on `03-` and not asked for: **the gear is drawn over the tip's box**, and hides the letters under it (`Give` is
-half covered); the purse beside it is under the box, as the PACK button is in `../625/03-`. The box lies across both
+nearly all hidden: the line reads "Ground, but not yet ground for anything." then the gear, then "it a word.", with
+only slivers of the hidden word's letters at the gear's edges; corrected in #628, this file said "half covered");
+the purse beside it is under the box, as the PACK button is in `../625/03-`. The picture also has an `E USE` prompt
+over the Kindled: the holding's own prompt for what is in his reach where he stands, not part of the tip, and not
+named here before #628. The box lies across both
 rectangles (the gear's 20 × 21 at UI 419, 8; the purse's 29 × 19 at 443, 8). The gear is the touch layer's and is
 drawn above the HUD layer the tip is in. Nothing was changed for it in #627; it is ART's to rule on
 (readability.md §3 "A button is no exception" has the tip standing over the gear).
