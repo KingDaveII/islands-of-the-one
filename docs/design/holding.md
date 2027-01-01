@@ -936,7 +936,10 @@ plot being sealed), never in pad mode, and never while the pointer is inside a d
 [readability.md](readability.md) §3 "The HUD covers the world's hover tips", #531; `holdingWorldTipShows` in
 `game/holdingView.ts`, by the rectangles as drawn that frame, so a still mouse loses it when the activity chip comes
 up under it and gets it back when the chip goes; [controls.md](controls.md) §6). With the pointer on the world a tip
-may still draw across an element. **A finger's tip is the tapped ground's** (ART's amendment #536; built in #538): a
+may still draw across an element, **and is drawn over it, the gear and the touch layer's other controls included**
+(ART on #629; built in #631: the tip's box and line are at `DEPTH.cursor - 1` in the HUD layer, as the build-mode and
+plot-panel tips, above `DEPTH.touch` and the E USE / TALK prompt, below the mouse reticle; before, at the prompt's
+depth, the gear was drawn through the line). **A finger's tip is the tapped ground's** (ART's amendment #536; built in #538): a
 finger has no hover, so the tip comes only from a tap on the world (the still, short touch that walks or uses, §6).
 The scene keeps that tap's world point (`tipSpot`; what a tap does and which touches leave a spot are
 `holdingTouchTap` and `holdingTipSpot` in `game/holdingView.ts`, tested) until the next touch and asks the tip there every frame, so it
@@ -1281,7 +1284,9 @@ devices, and `tools/screenshots-548.mjs` at 1280 × 720; shots: `docs/screenshot
 `game/buildCard.test.ts` (`buildCardRow`, `buildFocusAway`, the hold's number) and `tools/screenshots-555.mjs` with the
 keys, the mouse and touch; shots: `docs/screenshots/555/`. Where the tip's box stands (#627): `holdingView.test.ts`
 (`plotTipPlace`: ART's six cases, a margin above the view), `scenes/HoldingScene.test.ts` (the scene places the box by
-it) and `tools/screenshots-627.mjs` with the mouse at 960 × 540; shots: `docs/screenshots/627/`.
+it) and `tools/screenshots-627.mjs` with the mouse at 960 × 540; shots: `docs/screenshots/627/`. The tip over the
+touch layer (#631): `scenes/HoldingScene.test.ts` (the depth the scene's own `create()` gives the box and the line) and
+`tools/screenshots-631.mjs` with the mouse and a finger at 960 × 540; shots: `docs/screenshots/631/`.
 
 ## 13. Sleep, the away card and toasts
 

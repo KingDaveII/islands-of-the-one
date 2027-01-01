@@ -53,6 +53,49 @@ export function anything(): unknown {
 }
 
 /**
+ * A scene's `add` whose objects remember the depth they were given (#631): every `add.graphics()`, `add.bitmapText()`…
+ * makes its own object, which answers as `anything()` does (itself for every property and call, 0 in arithmetic)
+ * and keeps the last `setDepth(n)`. `depthOf(object)` reads it back; undefined for one never given a depth.
+ *
+ *     const w = wire(s);
+ *     const d = depthRecording();
+ *     Object.assign(s, { add: d.add });    // before `create()`
+ *     s.create();
+ *     d.depthOf(s['plotTipG']);
+ *
+ * Still no Phaser: what is held is the number the scene asked for, not what a display list then draws first.
+ */
+export function depthRecording(): { add: unknown; depthOf(made: unknown): number | undefined } {
+  const depths = new WeakMap<object, number>();
+  const make = (): object => {
+    const target = function (): void {
+      // Called for nothing: the proxy answers.
+    };
+    const it: object = new Proxy(target, {
+      get: (_t, key): unknown => {
+        if (key === 'then' || key === 'toJSON' || key === 'asymmetricMatch') return undefined;
+        if (key === Symbol.toPrimitive) return (hint: string): number | string => (hint === 'string' ? '' : 0);
+        if (key === Symbol.iterator) return function* (): Generator<never> {};
+        if (key === 'length') return 0;
+        if (key === 'setDepth')
+          return (depth: number): object => {
+            depths.set(it, depth);
+            return it;
+          };
+        return it;
+      },
+      apply: (): unknown => it,
+      construct: (): object => it,
+      has: (): boolean => true,
+      set: (): boolean => true,
+    });
+    return it;
+  };
+  const add = new Proxy({}, { get: (): unknown => make });
+  return { add, depthOf: (made) => (typeof made === 'object' || typeof made === 'function') && made !== null ? depths.get(made) : undefined };
+}
+
+/**
  * A part that remembers what is set on it and answers everything else as `anything()` does: for a stand-in the code
  * under test both writes to and asks (`world.sitting = null`, then `world.sitting !== null`).
  */

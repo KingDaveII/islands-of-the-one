@@ -2,7 +2,8 @@ import { HOUR_MS, holdingLayout, pressedWrit, TIDE_MS, toWritView, type AwayCard
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { api } from '../api.js';
 import type * as HoldingViewModule from '../game/holdingView.js';
-import { anything, wire, type Wired } from '../testing/sceneParts.js';
+import { DEPTH } from '../render/depth.js';
+import { anything, depthRecording, wire, type Wired } from '../testing/sceneParts.js';
 import type { HoldingScene } from './HoldingScene.js';
 
 /**
@@ -222,5 +223,27 @@ describe("the holding: where the plot's hover tip stands (#627)", () => {
     const s = await tipAt(518, 100, 40);
     expect(tip.asked).toEqual([{ point: { x: 518, y: 100 }, width: 8, viewRight: 520 }]);
     expect(s['plotTipAt']).toMatchObject({ x: 510, y: 84 });
+  });
+});
+
+describe("the holding: the plot's hover tip draws above the touch layer (readability.md §3, #629, #631)", () => {
+  it('its box and its line are given a depth above the touch layer and the E USE prompt, below the mouse reticle', async () => {
+    const { HoldingScene } = await import('./HoldingScene.js');
+    const s = new HoldingScene();
+    wire(s);
+    // The scene's own `create()` on an `add` whose objects keep the depth asked of them (sceneParts.ts).
+    const d = depthRecording();
+    Object.assign(s, { add: d.add });
+    s.create();
+    const box = d.depthOf(s['plotTipG']);
+    const line = d.depthOf(s['plotTip']);
+    expect(box).toBeDefined();
+    expect(line).toBe(box);
+    // The gear and every other control of the touch layer are at DEPTH.touch, in the same layer: the tip wins by depth.
+    expect(box).toBeGreaterThan(DEPTH.touch);
+    expect(box).toBeGreaterThan(DEPTH.prompt);
+    expect(box).toBeLessThan(DEPTH.cursor);
+    // As the build-mode and the plot-panel tips.
+    expect(box).toBe(DEPTH.cursor - 1);
   });
 });

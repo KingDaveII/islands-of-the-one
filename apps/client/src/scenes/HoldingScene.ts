@@ -559,9 +559,12 @@ export class HoldingScene extends Phaser.Scene {
     this.prompt = new HintRow(this, { backdrop: true }).setVisible(false);
     this.prompt.container.setDepth(DEPTH.prompt);
     this.hudLayer.add(this.prompt.container);
-    this.plotTipG = this.add.graphics().setDepth(DEPTH.prompt).setVisible(false);
+    // The plot's tip draws above the touch layer, the gear included, as over the HUD's panels (ART, readability.md §3,
+    // #629; built in #631): the depth of the build-mode and plot-panel tips, under the mouse reticle. It was the
+    // prompt's, and the gear (DEPTH.touch, in this same layer) was drawn through the line.
+    this.plotTipG = this.add.graphics().setDepth(DEPTH.cursor - 1).setVisible(false);
     this.plotTip = body(this, 0, 0, PLOT_TEXT.SEAL_TIP, Palette.uiInk)
-      .setDepth(DEPTH.prompt)
+      .setDepth(DEPTH.cursor - 1)
       .setVisible(false);
     this.hudLayer.add([this.plotTipG, this.plotTip]);
 
