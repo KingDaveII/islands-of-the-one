@@ -26,8 +26,9 @@
  * renamed or retyped fails `pnpm typecheck` in the test, where a cast (`new StartScene() as unknown as { … }`) only
  * failed when the test ran, or passed on a field that was no longer read. Public members are used plainly. A value
  * the test makes smaller than the real type (an answer with three of its fields) is cast where it is made, with a
- * word on what is missing; the scene is never cast. scenes/openings.test.ts and scenes/HoldingScene.test.ts are
- * written so; scenes/GameScene.test.ts is older and still casts the scene (it hands it stand-ins of other types).
+ * word on what is missing; the scene is never cast. scenes/openings.test.ts, scenes/HoldingScene.test.ts and
+ * (since #631) scenes/GameScene.test.ts are written so; the last runs no `create()` and hands the scene its stand-ins
+ * itself, each cast where it is made to the type of the part it stands for.
  */
 
 /** Answers every property and call with itself; 0 in arithmetic, '' as text, empty when iterated, not a promise. */
