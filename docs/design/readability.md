@@ -481,15 +481,17 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     `docs/screenshots/533/01-` and over the pack button on `docs/screenshots/625/03-`, where `PACK 0/20` is wholly
     hidden). The tip stands where it would anyway, over the pack button, the chip or the gear; it never flips, lifts or
     shrinks to clear one. **The gear too, and every control of the touch layer** (ART, #629): the tip is drawn **above
-    the touch layer**, whose buttons otherwise draw over the HUD's panels. `docs/screenshots/627/03-` has the gear over
-    the box, hiding letters of the line while the purse beside it is under the box; that is not the rule, and the gear is
-    not an exception: a line with a button through it cannot be read, and at the right stop the box keeps its place under
-    the gear while the mouse moves along the top. Not built yet. **It can hide a button's words, also while the mouse is
-    on its way to the button** (from the left or above): the button is back the frame the pointer is inside its drawn
-    rectangle. That is accepted: the
-    button keeps its place, takes its press as ever, and its words return as soon as the mouse leaves the ground or
-    reaches it, while a tip that stepped aside would jump under a moving mouse. A finger's tip may lie over a button
-    until the next touch; a tap there is the button's and takes the tip away.
+    the touch layer**, whose buttons otherwise draw over the HUD's panels. The gear is not an exception: a line with a
+    button through it cannot be read, and at the right stop the box keeps its place under the gear while the mouse moves
+    along the top. Built (#631; `DEPTH.cursor - 1` in `HoldingScene.ts`; seen and confirmed on `docs/screenshots/631/`:
+    in `01-`, the mouse, the box lies across the gear and the purse and the whole line reads; in `02-` and `03-`, a
+    finger, it lies across the gear and across the pack button and the whole line reads. Those two are held frames: a
+    tap on a plot also walks the Kindled, so the box is moving as the player sees it). **It can hide a button's words,
+    also while the mouse is on its way to the button** (from the left or above): the button is back the frame the pointer
+    is inside its drawn rectangle. That is accepted: the button keeps its place, takes its press as ever, and its words
+    return as soon as the mouse leaves the ground or reaches it, while a tip that stepped aside would jump under a moving
+    mouse. A finger's tip may lie over a button until the next touch; a tap there is the button's and takes the tip
+    away.
   - **A finger** has no hover: a tip comes only from a tap on the world ([`controls.md`](controls.md) §6's still, short
     touch), and is that spot's. It stays on the ground tapped, moving with the camera, until the next touch; it does not
     read whatever scrolls under the finger's old place on screen. It hides while the spot is outside the view or inside a
