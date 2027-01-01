@@ -1252,8 +1252,9 @@ async function main() {
   // under it, so the answer always comes to a paused gate (the order a real phone has on a slow network, made the
   // same on every run); let go, it is answered `401` there. Still upright, the gate must have gone on to the
   // sign-in form (paused in its turn); turned sideways, the form must be up alone and running, its two fields
-  // shown. Its own context: no cookie, and none of the first page's listeners; a page error here is a problem, and
-  // the `401` to `/api/me` is the one answer expected.
+  // shown. Its own context: no cookie, and none of the first page's listeners, so it has its own: a page error, a
+  // console.error, a failed request or a 4xx/5xx here is a problem, and the `401` to `/api/me` (with the browser's
+  // console line for it) is the one answer expected.
   const uprightFrom = Date.now();
   const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
   try {
@@ -1263,6 +1264,19 @@ async function main() {
       if (!own(r.url()) || r.status() < 400) return;
       if (r.status() === 401 && pathOf(r.url()) === '/api/me') return;
       note(`the upright page: HTTP ${r.status()}: ${r.request().method()} ${pathOf(r.url())}`);
+    });
+    // As the main page (#628): every console.error is a problem but ALLOWED_CONSOLE and the browser's own line for
+    // the one answer expected here, the `401` to `/api/me`; a request of ours that fails is one too.
+    upright.on('console', (m) => {
+      if (m.type() !== 'error') return;
+      const text = m.text();
+      if (ALLOWED_CONSOLE.some((re) => re.test(text))) return;
+      const at = m.location().url;
+      if (own(at) && pathOf(at) === '/api/me' && text.startsWith('Failed to load resource') && text.includes('401')) return;
+      note(`the upright page: console.error: ${redact(text)}`);
+    });
+    upright.on('requestfailed', (r) => {
+      if (own(r.url())) note(`the upright page: request failed: ${r.method()} ${pathOf(r.url())} (${r.failure()?.errorText ?? '?'})`);
     });
     const waitUpright = async (what, fn, arg) => {
       try {
