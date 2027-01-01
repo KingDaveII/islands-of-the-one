@@ -471,13 +471,22 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     view's, so a margin above the view still takes the box, as it does now. The left and bottom edges never cut it.
     Under the top stop the box stands level with the pointer, 6 right of it; where the right stop holds too (the top
     18 UI px, right of the middle) the mouse arrow lies over a few letters of the line, and a move of the mouse clears
-    them. Seen without the top stop: `docs/screenshots/625/01-` (only the box's bottom edge on screen) and `02-`
-    (nothing). Not built yet.
+    them. Built (#627; `plotTipPlace` in `game/holdingView.ts`; seen and confirmed on `docs/screenshots/627/`: in `01-`
+    and `02-`, the mouse in the window's top 16 UI px and on its first row, the whole box is inside the window and the
+    line reads; `03-` has both stops. Before it, `625/01-` showed only the box's bottom edge and `02-` nothing). The
+    arrow over the letters is in no picture: a headless shot draws no cursor. It is accepted from the geometry (the
+    arrow hangs down and right of the point over the line, and a move of the mouse left or down takes it off) and needs
+    no picture.
   - **A button is no exception** (#621, confirmed on #624; seen across the activity chip on
     `docs/screenshots/533/01-` and over the pack button on `docs/screenshots/625/03-`, where `PACK 0/20` is wholly
     hidden). The tip stands where it would anyway, over the pack button, the chip or the gear; it never flips, lifts or
-    shrinks to clear one. **It can hide a button's words, also while the mouse is on its way to the button** (from the
-    left or above): the button is back the frame the pointer is inside its drawn rectangle. That is accepted: the
+    shrinks to clear one. **The gear too, and every control of the touch layer** (ART, #629): the tip is drawn **above
+    the touch layer**, whose buttons otherwise draw over the HUD's panels. `docs/screenshots/627/03-` has the gear over
+    the box, hiding letters of the line while the purse beside it is under the box; that is not the rule, and the gear is
+    not an exception: a line with a button through it cannot be read, and at the right stop the box keeps its place under
+    the gear while the mouse moves along the top. Not built yet. **It can hide a button's words, also while the mouse is
+    on its way to the button** (from the left or above): the button is back the frame the pointer is inside its drawn
+    rectangle. That is accepted: the
     button keeps its place, takes its press as ever, and its words return as soon as the mouse leaves the ground or
     reaches it, while a tip that stepped aside would jump under a moving mouse. A finger's tip may lie over a button
     until the next touch; a tap there is the button's and takes the tip away.
