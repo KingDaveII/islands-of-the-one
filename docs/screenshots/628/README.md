@@ -76,8 +76,10 @@ upright about 1.5 s later and turned back at 7 s. The start screen's own clock (
 | turned back, two frames on | 7740 ms | 7983 ms | no | **Still waiting for the server.** (`with-08-`, taken half a second later) |
 | turned back, half a second on | 8265 ms | 8500 ms | no | Still waiting for the server. |
 
-(The scene's clock reads about 240 ms more than "since the tap" on every row: it was read just before the tap was
-sent, and the tap takes that long. The with build's numbers; the old build's clock did the same, with no line.)
+(On the rows where the scene runs, the first and the last two, its clock reads about 240 ms more than "since the
+tap": it was read just before the tap was sent, and the tap takes that long. On the three paused rows it stands at
+1683 ms while the time since the tap goes on. The with build's numbers; the old build's clock did the same, with no
+line.)
 
 **The answer: the count neither stalls nor restarts; it jumps.** Under the portrait line the scene is not updated,
 so its clock stands (1683 ms for five and a half seconds) and the line cannot come, which nobody sees: the portrait
@@ -113,5 +115,7 @@ the scene's next heartbeat). The stick then went to (0.9, 0).
   might read as "this button works".
 - **The phone was an emulated one** (a touch viewport resized from 844 × 390 to 390 × 844 and back), not a device
   turned in a hand.
-- `with-seen.json` and `without-seen.json` hold the throwaway accounts' names and nothing else about the machine.
+- `with-seen.json` and `without-seen.json` hold no account's name and nothing about the machine (`account` in them
+  is the sign-in scene's name). The start screen's pictures do show one: the throwaway account's Kindled and
+  username under LOG OUT, made for the run by `tools/lib/account.mjs`.
 - No page error on either run.
