@@ -61,6 +61,7 @@ import {
 import { Controls } from '../game/controls.js';
 import { controlsStore } from '../game/controlsStore.js';
 import { buttonsFor, connectedPad, holdingPadPress, MENU_BUTTONS, namePadPress, padEdges, padEdgeState } from '../game/gamepad.js';
+import { MENU_STICK_PUSH } from '../game/stick.js';
 import {
   chipState,
   clockOffset,
@@ -2200,8 +2201,8 @@ export class HoldingScene extends Phaser.Scene {
     const plot = this.buildPlot;
     if (!b || !plot) return;
     const axes = connectedPad()?.axes ?? [];
-    const sx = Math.abs(axes[0] ?? 0) > 0.5 ? Math.sign(axes[0] ?? 0) : 0;
-    const sy = Math.abs(axes[1] ?? 0) > 0.5 ? Math.sign(axes[1] ?? 0) : 0;
+    const sx = Math.abs(axes[0] ?? 0) > MENU_STICK_PUSH ? Math.sign(axes[0] ?? 0) : 0;
+    const sy = Math.abs(axes[1] ?? 0) > MENU_STICK_PUSH ? Math.sign(axes[1] ?? 0) : 0;
     const pushedX = sx !== 0 && sx !== this.stick.x ? sx : 0;
     const pushedY = sy !== 0 && sy !== this.stick.y ? sy : 0;
     this.stick = { x: sx, y: sy };
@@ -3089,7 +3090,7 @@ export class HoldingScene extends Phaser.Scene {
     else if (this.build) this.buildPad(edges, confirmed);
     else if (this.talkBox) {
       const axes = connectedPad()?.axes ?? [];
-      const sy = Math.abs(axes[1] ?? 0) > 0.5 ? Math.sign(axes[1] ?? 0) : 0;
+      const sy = Math.abs(axes[1] ?? 0) > MENU_STICK_PUSH ? Math.sign(axes[1] ?? 0) : 0;
       const pushedY = sy !== 0 && sy !== this.stick.y ? sy : 0;
       this.stick = { x: 0, y: sy };
       if (edges.includes(MENU_BUTTONS.up) || pushedY < 0) {
@@ -3101,7 +3102,7 @@ export class HoldingScene extends Phaser.Scene {
       } else if (confirmed()) this.talkAdvance();
     } else if (this.rackPanel) {
       const axes = connectedPad()?.axes ?? [];
-      const sy = Math.abs(axes[1] ?? 0) > 0.5 ? Math.sign(axes[1] ?? 0) : 0;
+      const sy = Math.abs(axes[1] ?? 0) > MENU_STICK_PUSH ? Math.sign(axes[1] ?? 0) : 0;
       const pushedY = sy !== 0 && sy !== this.stick.y ? sy : 0;
       this.stick = { x: 0, y: sy };
       if (edges.includes(MENU_BUTTONS.up) || pushedY < 0) this.rackPanel.moveFocus(-1);
@@ -3110,10 +3111,10 @@ export class HoldingScene extends Phaser.Scene {
     } else if (this.writPanel || this.plotPanel) {
       const p = this.writPanel ?? this.plotPanel;
       if (!p) return;
-      // The left stick moves the focus like the D-pad: once per push past the deadzone.
+      // The left stick moves the focus like the D-pad: once per push past the menus' threshold (`MENU_STICK_PUSH`).
       const axes = connectedPad()?.axes ?? [];
-      const sx = Math.abs(axes[0] ?? 0) > 0.5 ? Math.sign(axes[0] ?? 0) : 0;
-      const sy = Math.abs(axes[1] ?? 0) > 0.5 ? Math.sign(axes[1] ?? 0) : 0;
+      const sx = Math.abs(axes[0] ?? 0) > MENU_STICK_PUSH ? Math.sign(axes[0] ?? 0) : 0;
+      const sy = Math.abs(axes[1] ?? 0) > MENU_STICK_PUSH ? Math.sign(axes[1] ?? 0) : 0;
       const pushedX = sx !== 0 && sx !== this.stick.x ? sx : 0;
       const pushedY = sy !== 0 && sy !== this.stick.y ? sy : 0;
       this.stick = { x: sx, y: sy };

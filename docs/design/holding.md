@@ -1416,7 +1416,8 @@ closing it marks it seen, so it never comes back.
   those of a key the game binds to nothing, and of a key that went down before the scene had its keys (Enter held
   from the start screen), and before #617 either closed the card with no new press.
 - **The left stick** has three states (`awayStickStep`, tested). **Pushed** is past the menu threshold (0.5,
-  `AWAY_STICK_PUSH`) on either axis. **At rest** is a tilt that would not walk the Kindled: `STICK_DEADZONE` (0.2,
+  `MENU_STICK_PUSH` in `game/stick.ts`, the one the panels and the inventory step their focus by; `AWAY_STICK_PUSH`)
+  on either axis. **At rest** is a tilt that would not walk the Kindled: `STICK_DEADZONE` (0.2,
   `game/stick.ts`, the walk's own deadzone; `AWAY_STICK_REST`) or less by length, both axes together as
   `quantizeMove` reads them, 0.2 exactly included. **Between** the two is neither: it closes nothing, it is not
   rest, and it leaves what the card remembers unchanged. A push closes the card only once the stick has been at

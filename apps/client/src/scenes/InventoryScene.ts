@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { ApiErrorCode, PACK_SLOTS, type InventoryResponse, type Place } from '@iot/shared';
 import { api, STILL_WAITING, unanswered, type Api } from '../api.js';
+import { MENU_STICK_PUSH } from '../game/stick.js';
 import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
 import { answerLands, Landing, SceneLife } from '../game/sceneLife.js';
 import { packFullToast } from '../game/toastView.js';
@@ -118,7 +119,6 @@ const LONG_PRESS_MS = 450;
 /** The left stick repeats the focus move after this long held, then at this rate. */
 const STICK_DELAY_MS = 320;
 const STICK_REPEAT_MS = 120;
-const STICK_DEADZONE = 0.5;
 
 /** Where the inventory screen goes back to: the start screen (its default), or the holding it was opened over (M2 Task 3b). */
 export interface InventoryData {
@@ -1022,7 +1022,7 @@ export class InventoryScene extends Phaser.Scene {
     const x = pad?.axes[0] ?? 0;
     const y = pad?.axes[1] ?? 0;
     const dir: Direction | null =
-      Math.abs(x) < STICK_DEADZONE && Math.abs(y) < STICK_DEADZONE
+      Math.abs(x) <= MENU_STICK_PUSH && Math.abs(y) <= MENU_STICK_PUSH
         ? null
         : Math.abs(x) > Math.abs(y)
           ? x > 0

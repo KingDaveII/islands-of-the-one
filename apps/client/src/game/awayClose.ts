@@ -11,10 +11,10 @@
  *
  * Pure, so the rule is tested in node; the holding scene only feeds it (scenes/HoldingScene.ts).
  */
-import { STICK_DEADZONE } from './stick.js';
+import { MENU_STICK_PUSH, STICK_DEADZONE } from './stick.js';
 
 /** How far the left stick travels on an axis before it counts as pushed: the menus' threshold, half its travel. */
-export const AWAY_STICK_PUSH = 0.5;
+export const AWAY_STICK_PUSH = MENU_STICK_PUSH;
 
 /** The longest tilt that is still rest: the walk's own deadzone (`quantizeMove` walks nobody at this length or less). */
 export const AWAY_STICK_REST = STICK_DEADZONE;

@@ -26,7 +26,9 @@ import {
   startPadPress,
   startPadStepHint,
   startStep,
+  padSnapshot,
 } from './gamepad.js';
+import { STICK_DEADZONE } from './stick.js';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -578,5 +580,22 @@ describe('menu pad edges', () => {
       for (const context of ['combat', 'calm'] as const)
         for (const action of Object.keys(preset.bindings) as (keyof typeof preset.bindings)[])
           expect(buttonsFor(preset, action, context), `${preset.id} ${action}`).not.toContain(MENU_BUTTONS.options);
+  });
+});
+
+describe("a pad's stick as use of the pad (controls.md §5; one deadzone, the walk's: #628)", () => {
+  const padWith = (axes: number[]): Gamepad =>
+    ({ axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }) as unknown as Gamepad;
+
+  it('a stick tilted the deadzone exactly, by length, is not use; past it, either stick is', () => {
+    expect(padSnapshot(padWith([STICK_DEADZONE, 0, 0, 0]))?.stick).toBe(false);
+    expect(padSnapshot(padWith([0.12, 0.16, 0, 0]))?.stick).toBe(false);
+    expect(padSnapshot(padWith([STICK_DEADZONE + 0.01, 0, 0, 0]))?.stick).toBe(true);
+    expect(padSnapshot(padWith([0.15, 0.15, 0, 0]))?.stick).toBe(true);
+    expect(padSnapshot(padWith([0, 0, 0, -(STICK_DEADZONE + 0.01)]))?.stick).toBe(true);
+  });
+
+  it('no pad: nothing to read', () => {
+    expect(padSnapshot(null)).toBeNull();
   });
 });

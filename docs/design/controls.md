@@ -210,7 +210,8 @@ within one frame on the start screen reach a scene's listener three times (`tool
 The client keeps **one active device**: keyboard+mouse, gamepad or touch (`apps/client/src/game/activeDevice.ts`,
 tested in node). It switches on any key or mouse button, on mouse movement past a few px
 (`MOUSE_SWITCH_PX`, counted since the last pad or touch activity, so a nudge never flips it), on any pad
-button or a stick leaving its deadzone, and on a finger down (a pointer whose `pointerType` is touch, §6).
+button or a stick leaving its deadzone (either stick, by length; `STICK_DEADZONE` 0.2 in `game/stick.ts`, the walk's own,
+under one name since #628), and on a finger down (a pointer whose `pointerType` is touch, §6).
 Pointer events, not mouse events, so the mouse events a browser makes up after a tap never count; and a key
 typed into a form input never counts (on a phone it is the phone's own keyboard). A held button or a drifting stick is one event, not one per
 frame, so the device never flickers; a pad going away hands it back to the keyboard.

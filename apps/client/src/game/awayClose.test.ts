@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { AWAY_STICK_REST, awayKeyCloses, awayStickOpened, awayStickStep, type AwayStick } from './awayClose.js';
-import { STICK_DEADZONE } from './stick.js';
+import { AWAY_STICK_PUSH, AWAY_STICK_REST, awayKeyCloses, awayStickOpened, awayStickStep, type AwayStick } from './awayClose.js';
+import { MENU_STICK_PUSH, STICK_DEADZONE } from './stick.js';
 
 /** The left stick read frame after frame under one open card: whether each reading closes it. */
 function frames(readings: readonly [number, number][]): boolean[] {
@@ -61,6 +61,12 @@ describe('the away card and the left stick (GAME DESIGN on #616 and #623; #617, 
     expect(frames([[0.2, 0], [0.8, 0]])).toEqual([false, true]);
     expect(frames([[0.21, 0], [0.8, 0]])).toEqual([false, false]);
     expect(AWAY_STICK_REST).toBe(STICK_DEADZONE);
+  });
+
+  it("a push is the menus' threshold, under its one name: half travel exactly is not yet a push", () => {
+    expect(AWAY_STICK_PUSH).toBe(MENU_STICK_PUSH);
+    expect(frames([[0, 0], [MENU_STICK_PUSH, 0]])).toEqual([false, false]);
+    expect(frames([[0, 0], [MENU_STICK_PUSH + 0.01, 0]])).toEqual([false, true]);
   });
 
   it('no pad (read as 0, 0) is a stick at rest', () => {

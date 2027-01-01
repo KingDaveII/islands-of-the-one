@@ -8,7 +8,8 @@ import {
   type ControlPreset,
 } from '@iot/shared';
 import { TURN } from '@iot/sim';
-import { PAD_STICK_DEADZONE, type PadSnapshot } from './activeDevice.js';
+import type { PadSnapshot } from './activeDevice.js';
+import { STICK_DEADZONE } from './stick.js';
 import { KEYBOARD, keyboardKeys } from './keyboard.js';
 
 /**
@@ -66,7 +67,7 @@ export function padButtonsDown(pad: Gamepad): boolean[] {
 /** What the active-device tracker reads from the pad this frame (activeDevice.ts), or null without a pad. */
 export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
   if (!pad) return null;
-  const out = (x: number, y: number): boolean => Math.hypot(x, y) > PAD_STICK_DEADZONE;
+  const out = (x: number, y: number): boolean => Math.hypot(x, y) > STICK_DEADZONE;
   return {
     buttons: padButtonsDown(pad),
     stick: out(pad.axes[0] ?? 0, pad.axes[1] ?? 0) || out(pad.axes[2] ?? 0, pad.axes[3] ?? 0),
