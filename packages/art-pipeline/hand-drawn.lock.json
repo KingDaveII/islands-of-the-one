@@ -120,28 +120,37 @@
     "art/clean/controller-glyphs/dpad.py": {
       "reads": {
         "art/clean/controller-glyphs/dpad.py": "307eecfcd44fa1afdce146172ff63b7e164b5195de6c53a513a34f62810b3898",
-        "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
+        "packages/shared/assets/controller-glyphs.json": "78478996e2ead2edfb15c4bce8f775cc89ca720bc0194fe8798a839d884cfa3c"
       },
       "writes": {
-        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
+        "packages/shared/assets/controller-glyphs-12px.png": "c0ec2e636fd6a70faef18477e6f28dd6ce3c5cd73b720e8b500fb1760938957d"
       }
     },
     "art/clean/controller-glyphs/key_r.py": {
       "reads": {
         "art/clean/controller-glyphs/key_r.py": "c72688e513168dd44223471ecaba365da157693528731e71e0d1e8e74e4bbdf6",
-        "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
+        "packages/shared/assets/controller-glyphs.json": "78478996e2ead2edfb15c4bce8f775cc89ca720bc0194fe8798a839d884cfa3c"
       },
       "writes": {
-        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
+        "packages/shared/assets/controller-glyphs-12px.png": "c0ec2e636fd6a70faef18477e6f28dd6ce3c5cd73b720e8b500fb1760938957d"
       }
     },
     "art/clean/controller-glyphs/touchpad.py": {
       "reads": {
         "art/clean/controller-glyphs/touchpad.py": "6f6b6835bb9c34cef1821cd1be000f375acd2d8341fbf4f9063a4abbbf08888a",
-        "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3"
+        "packages/shared/assets/controller-glyphs.json": "78478996e2ead2edfb15c4bce8f775cc89ca720bc0194fe8798a839d884cfa3c"
       },
       "writes": {
-        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f"
+        "packages/shared/assets/controller-glyphs-12px.png": "c0ec2e636fd6a70faef18477e6f28dd6ce3c5cd73b720e8b500fb1760938957d"
+      }
+    },
+    "art/clean/controller-glyphs/view.py": {
+      "reads": {
+        "art/clean/controller-glyphs/view.py": "792e32de373c852d45dacfaffb0bf520a62b46a88c4f2ca4504797552be7bdbb",
+        "packages/shared/assets/controller-glyphs.json": "78478996e2ead2edfb15c4bce8f775cc89ca720bc0194fe8798a839d884cfa3c"
+      },
+      "writes": {
+        "packages/shared/assets/controller-glyphs-12px.png": "c0ec2e636fd6a70faef18477e6f28dd6ce3c5cd73b720e8b500fb1760938957d"
       }
     },
     "art/clean/field-ground/ground.py": {
@@ -1641,8 +1650,8 @@
       "reads": {
         "art/anchors/kindled-ash-s-64.png": "a1225ab6ec082b93e2ff177796b9827d69ec21e21a434d63f6e29b54f7f89b58",
         "art/clean/name-picker/mock.py": "20956b5df68fc28543c8a1b83e5549de392b814bf0141adb8b27c90a2abc7961",
-        "packages/shared/assets/controller-glyphs-12px.png": "cc4c99ebdc84b6804325659339d6906b3b29af8a7c1c04e3305d5acc557bbf5f",
-        "packages/shared/assets/controller-glyphs.json": "84f6fcc7849a6cbdb61d503e3c788ca8786d019e708752b533d07d2178f6adf3",
+        "packages/shared/assets/controller-glyphs-12px.png": "c0ec2e636fd6a70faef18477e6f28dd6ce3c5cd73b720e8b500fb1760938957d",
+        "packages/shared/assets/controller-glyphs.json": "78478996e2ead2edfb15c4bce8f775cc89ca720bc0194fe8798a839d884cfa3c",
         "packages/shared/assets/fonts/silkscreen-8px.json": "a38062f2a23e11026c5e23c2dbccfee5d0e348a56be7a3e5a029200fba7ae4cd",
         "packages/shared/assets/fonts/silkscreen-8px.png": "6f0902e4a8a6514928df044994097306d264784be66e29939bae2e8f6ca7b547",
         "packages/shared/assets/fonts/tiny5-8px.json": "723a2ec192ee918c6b2f69e8a73c30a563066eb9b295306e0be75ab49e5cd689",

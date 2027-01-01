@@ -1,6 +1,27 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+import { alphaRules } from './tools/lib/alpha-lint.mjs';
+
+/**
+ * One text path: every piece of text is a BitmapText from the pixel atlases, made by label()/body() in
+ * render/text.ts. Phaser Text is rasterized by the browser's font engine, which differs per OS and browser
+ * (readability.md §4).
+ */
+const TEXT_RULES = [
+  {
+    selector: "CallExpression[callee.property.name='text'][callee.object.property.name='add']",
+    message: 'No Phaser Text (browser-rasterized): use label()/body() from render/text.ts.',
+  },
+  {
+    selector: "CallExpression[callee.property.name='bitmapText'][callee.object.property.name='add']",
+    message: 'Create text through label()/body() in render/text.ts, the one text path.',
+  },
+  {
+    selector: "NewExpression[callee.property.name=/^(Text|BitmapText)$/][callee.object.property.name='GameObjects']",
+    message: 'Create text through label()/body() in render/text.ts, the one text path.',
+  },
+];
 
 export default tseslint.config(
   {
@@ -86,27 +107,21 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser } },
   },
   {
-    // One text path: every piece of text is a BitmapText from the pixel atlases, made by
-    // label()/body() in render/text.ts. Phaser Text is rasterized by the browser's font engine,
-    // which differs per OS and browser (readability.md §4).
+    // The one text path (TEXT_RULES) and no alpha (tools/lib/alpha-lint.mjs), for all of the client but render/text.ts,
+    // which is the text path itself.
     files: ['apps/client/src/**/*.ts'],
     ignores: ['apps/client/src/render/text.ts'],
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "CallExpression[callee.property.name='text'][callee.object.property.name='add']",
-          message: 'No Phaser Text (browser-rasterized): use label()/body() from render/text.ts.',
-        },
-        {
-          selector: "CallExpression[callee.property.name='bitmapText'][callee.object.property.name='add']",
-          message: 'Create text through label()/body() in render/text.ts, the one text path.',
-        },
-        {
-          selector: "NewExpression[callee.property.name=/^(Text|BitmapText)$/][callee.object.property.name='GameObjects']",
-          message: 'Create text through label()/body() in render/text.ts, the one text path.',
-        },
-      ],
+      'no-restricted-syntax': ['error', ...TEXT_RULES, ...alphaRules()],
+    },
+  },
+  {
+    // The sessions' interpolation share is a field named `alpha` (game/session.ts, game/roamSession.ts): only there
+    // may a class write `this.alpha` (#585). A later `no-restricted-syntax` replaces the one above, so the whole
+    // list is given again.
+    files: ['apps/client/src/game/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': ['error', ...TEXT_RULES, ...alphaRules({ thisAlpha: true })],
     },
   },
   {

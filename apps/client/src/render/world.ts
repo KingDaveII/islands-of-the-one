@@ -18,6 +18,7 @@ import { Palette } from '../palette.js';
 import type { Reticle } from '../game/controls.js';
 import type { Session } from '../game/session.js';
 import { debugFlags } from '../ui/debugFlags.js';
+import { aimLineShows } from './aimGuide.js';
 import { chargeStage } from './charge.js';
 import { CharacterSprites } from './characters.js';
 import { ChestSprites } from './chestSprites.js';
@@ -83,7 +84,7 @@ const HIT: HuskInk = {
 };
 
 /** The Haul guide starts this far from the player (sim px, clear of the sprite) and tests the wall every GUIDE_STEP sim px. */
-const GUIDE_START = 10;
+export const GUIDE_START = 10;
 const GUIDE_STEP = 2;
 
 /**
@@ -152,6 +153,9 @@ export class WorldRenderer {
   ) {
     this.floor = scene.add.graphics().setDepth(DEPTH.floor);
     this.gfx = scene.add.graphics().setDepth(DEPTH.overlay);
+    // One of the client's two alphas (readability.md §2, "The client has two alphas"): F3's hitbox shapes, a
+    // developer's overlay that must show the sprite under it. The other is the slow-mo dim in scenes/GameScene.ts.
+    // eslint-disable-next-line no-restricted-syntax -- a debug overlay with no text, not part of the game's look
     this.debug = simGraphics(scene).setDepth(DEPTH.debug).setAlpha(DEBUG_ALPHA);
     layer.add([this.floor, this.gfx, this.debug]);
     // Chain links go under the bodies, the hook head and charge spark over them.
@@ -261,7 +265,7 @@ export class WorldRenderer {
     this.drawChain(f, session, frame, huskW);
     this.drawPlayerEffects(g, run, frame, pw, huskW);
 
-    // Overlays: poise bars, the charge meter, and on the pad the Haul guide and the reticle
+    // Overlays: poise bars, the charge meter, and on the pad and on touch the Haul guide and the reticle
     // (the mouse reticle is the cursor: the UI camera draws it, GameScene).
     // A non-hostile enemy gets the stand-down mark in the bar's place (readability.md §2d).
     this.standDownMarks = [];
@@ -277,8 +281,7 @@ export class WorldRenderer {
     }
     this.drawChargeMeter(g, run, pw);
     if (reticle?.kind === 'pad') {
-      this.drawHaulGuide(g, run, pw, reticle.aim);
-      if (reticle.line) this.drawAimLine(g, pw, reticle.aim, reticle.line);
+      drawAimLines(g, run, pw, reticle.aim, reticle.line ?? 0);
       const at = this.padReticleAt(reticle, s, pw, huskW);
       drawReticle(g, at.x, at.y);
     }
@@ -722,56 +725,71 @@ export class WorldRenderer {
     const d = worldPx(this.juice().padReticleDistPx);
     return { x: player.x + Math.cos(a) * d, y: player.y - lift + Math.sin(a) * d };
   }
+}
 
-  /**
-   * The aim line (touch, M2 Task 10): while an attack or ability button is
-   * dragged, a short dotted line from the Kindled along the aim, `length`
-   * world px (`touch.aimLinePx`), in the Haul guide's style.
-   */
-  private drawAimLine(g: G, player: Point, aim: number, length: number): void {
-    const a = rad(aim);
-    const x = player.x;
-    const y = player.y - worldPx(3);
-    const start = worldPx(GUIDE_START);
-    pixelLine(g, x + Math.cos(a) * start, y + Math.sin(a) * start, x + Math.cos(a) * (start + length), y + Math.sin(a) * (start + length), Palette.uiInkMuted, 4);
-  }
+/**
+ * The pad's and touch's lines along the aim, from the Kindled (`player`, world px; `aim` in sim angle units): the
+ * Haul guide and, while a button is dragged on touch (`line`, the aim line's length in world px, else 0), the aim
+ * line. The aim line is left out where the guide covers it: two lines to different ends round apart (aimGuide.ts,
+ * #594). One function so the rule is tested through what is drawn (world.test.ts, #601); that the frame calls it, the
+ * e2e smoke sees on a shot (tools/e2e-smoke.mjs, #605).
+ */
+export function drawAimLines(g: G, run: Run, player: Point, aim: number, line: number): void {
+  const guideEnd = drawHaulGuide(g, run, player, aim);
+  if (aimLineShows(guideEnd, worldPx(GUIDE_START), line)) drawAimLine(g, player, aim, line);
+}
 
-  /**
-   * The Haul guide (pad only): a faint dotted line from the player along the
-   * aim to the Haul's range while the Haul is ready, so the throw can be seen
-   * before it is made. Hidden during the cooldown (and so while the hook is
-   * out) and when the slot is locked. Muted ink, never a signal color.
-   */
-  private drawHaulGuide(g: G, run: Run, player: Point, aim: number): void {
-    const s = run.state;
-    const p = s.player;
-    const haul = run.params.weapon.abilities[0];
-    if (!haul || haul.locked || !haul.haul || (p.cooldowns[0] ?? 0) > 0 || p.action === 'dead')
-      return;
-    const a = rad(aim);
-    const cos = Math.cos(a);
-    const sin = Math.sin(a);
-    const range = haul.haul.range / SUB;
-    // The guide ends where the hook would snag: the first wall along the aim (the projectile's own test).
-    let end = GUIDE_START;
-    for (let d = GUIDE_START; d <= range; d += GUIDE_STEP) {
-      if (hookSnags(s, p.x + Math.round(cos * d * SUB), p.y + Math.round(sin * d * SUB))) break;
-      end = d;
-    }
-    if (end <= GUIDE_START) return;
-    // Drawn in world px from the player (sim px ×2): 1 px dots every 4 px.
-    const x = player.x;
-    const y = player.y - worldPx(3);
-    pixelLine(
-      g,
-      x + cos * worldPx(GUIDE_START),
-      y + sin * worldPx(GUIDE_START),
-      x + cos * worldPx(end),
-      y + sin * worldPx(end),
-      Palette.uiInkMuted,
-      4,
-    );
+/**
+ * The aim line (touch, M2 Task 10): while an attack or ability button is
+ * dragged, a short dotted line from the Kindled along the aim, `length`
+ * world px (`touch.aimLinePx`), in the Haul guide's style and color. Not drawn
+ * where the guide reaches its end (`aimLineShows`, readability.md §2).
+ */
+function drawAimLine(g: G, player: Point, aim: number, length: number): void {
+  const a = rad(aim);
+  const x = player.x;
+  const y = player.y - worldPx(3);
+  const start = worldPx(GUIDE_START);
+  pixelLine(g, x + Math.cos(a) * start, y + Math.sin(a) * start, x + Math.cos(a) * (start + length), y + Math.sin(a) * (start + length), Palette.guide, 4);
+}
+
+/**
+ * The Haul guide (pad and touch): a faint dotted line from the player along the
+ * aim to the Haul's range while the Haul is ready, so the throw can be seen
+ * before it is made. Hidden during the cooldown (and so while the hook is
+ * out) and when the slot is locked. `Palette.guide` (`hollow-below`, readability.md §2), never a signal color.
+ * Returns where the drawn guide ends, world px along the aim from the player (0 when none is drawn).
+ */
+function drawHaulGuide(g: G, run: Run, player: Point, aim: number): number {
+  const s = run.state;
+  const p = s.player;
+  const haul = run.params.weapon.abilities[0];
+  if (!haul || haul.locked || !haul.haul || (p.cooldowns[0] ?? 0) > 0 || p.action === 'dead')
+    return 0;
+  const a = rad(aim);
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  const range = haul.haul.range / SUB;
+  // The guide ends where the hook would snag: the first wall along the aim (the projectile's own test).
+  let end = GUIDE_START;
+  for (let d = GUIDE_START; d <= range; d += GUIDE_STEP) {
+    if (hookSnags(s, p.x + Math.round(cos * d * SUB), p.y + Math.round(sin * d * SUB))) break;
+    end = d;
   }
+  if (end <= GUIDE_START) return 0;
+  // Drawn in world px from the player (sim px ×2): 1 px dots every 4 px.
+  const x = player.x;
+  const y = player.y - worldPx(3);
+  pixelLine(
+    g,
+    x + cos * worldPx(GUIDE_START),
+    y + sin * worldPx(GUIDE_START),
+    x + cos * worldPx(end),
+    y + sin * worldPx(end),
+    Palette.guide,
+    4,
+  );
+  return worldPx(end);
 }
 
 /**

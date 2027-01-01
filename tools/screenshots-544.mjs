@@ -30,7 +30,8 @@
  * And with them:
  *
  * 3b. The inventory again: the store has pages, and the page counter is hidden while the line of part 3 has the
- *     header and back with the answer. A slot key (Q on a Ration): the line in the pack pane's header.
+ *     header and back with the answer. A slot key (Q on a Ration): the line on the pack pane's ITEMS row
+ *     (ART #560, built in #564; `tools/screenshots-564.mjs` checks the place).
  * E. Build mode's footer, on that field: a build, a move and a take-down, each answered 7 s late.
  * F. With touch (#557, built in #554; #552's rule before it): a build held back about 8.5 s. The waiting line has
  *    the footer from 5 s; a tap on another tile moves the ghost and writes no "Tap again to build": the waiting line
@@ -560,9 +561,6 @@ const inv = () =>
       packItems: s.cells.pack.map((c) => c?.itemId ?? null),
       storeCells: s.cells.store.length,
       pager: s.pager.container.visible,
-      // The pack pane's title and the line as drawn (UI px): the title's right end and the line's left end.
-      titleRight: Math.round(s.packTitle.x + s.packTitle.width),
-      lineLeft: Math.round(s.refusalText.x),
       slots: s.inventory.slots,
     };
   });
@@ -592,7 +590,7 @@ expectEq('the page counter is back with the answer', (await inv()).pager, true);
 found.push(`the inventory, a store with pages: the line ${moveShown} ms after the move, 1 row, the page counter hidden under it and back with the answer`);
 await page.unroute('**/api/inventory/move');
 
-// 3b. A slot key on a Ration: the line in the pack pane's header.
+// 3b. A slot key on a Ration: the line on the pack pane's ITEMS row (#564; before it, in the pane's header).
 i = await inv();
 const ration = i.packItems.indexOf('ration');
 if (ration < 0) throw new Error(`no Ration in the pack (${i.packItems.join()})`);
@@ -608,20 +606,18 @@ await page.keyboard.press('KeyQ');
 await untilOf(() => Promise.resolve(slot), (x) => x.reached >= 1, 'the slot sent', 100, 20);
 await at(slot.sentAt, WAIT_MS - EARLY_MS);
 expectEq(`${Date.now() - slot.sentAt} ms in: out, and nothing said`, `${(await inv()).busy},${(await inv()).line}`, 'true,');
-i = await untilOf(inv, (x) => x.line === WAITING, "the waiting line in the pack's header", 100, 20);
+i = await untilOf(inv, (x) => x.line === WAITING, "the waiting line in the pack pane", 100, 20);
 const slotShown = Date.now() - slot.sentAt;
 if (slotShown < WAIT_MS - 100 || slotShown > WAIT_MS + 800) throw new Error(`the slot's line showed after ${slotShown} ms, not about ${WAIT_MS}`);
-console.log(`  ok: the line showed ${slotShown} ms after the slot key, in the ${i.pane} pane's header (x ${i.x}, ${i.w} px wide, ${i.rows} row)`);
-expectEq('it is in the pack pane\'s header, and the store keeps its page counter', `${i.pane},${i.pager}`, 'pack,true');
-// The pack pane is 5 cells wide: its header has no room for its title and a 92 px line side by side. Printed, not
-// failed: where the line goes there is ART's to rule (#551's hand-back).
-const packClash = i.titleRight - i.lineLeft;
-console.log(`  NOTE: the pack's title ends at x ${i.titleRight} and the line starts at x ${i.lineLeft}: ${packClash > 0 ? `they overlap by ${packClash} UI px` : `${-packClash} UI px apart`}`);
+console.log(`  ok: the line showed ${slotShown} ms after the slot key, in the ${i.pane} pane (x ${i.x}, ${i.w} px wide, ${i.rows} row)`);
+expectEq('it is in the pack pane, and the store keeps its page counter', `${i.pane},${i.pager}`, 'pack,true');
+// The line stands on the ITEMS row, under the pane's title and clear of it (#564); the place is checked by
+// `tools/screenshots-564.mjs`, not here.
 await frames(3);
 await shot('18-inventory-pack-header-slot-waiting');
 i = await untilOf(inv, (x) => x.line === '' && !x.busy, 'the answer: the line goes', 100, 25);
 expectEq('answered once, the Ration in the slot', `${slot.reached},${i.slots[0]}`, '1,ration');
-found.push(`the inventory, a slot: the line ${slotShown} ms after the key, in the pack pane's header, 1 row; ${packClash > 0 ? `it overlaps the pane's title by ${packClash} UI px` : 'clear of the title'}`);
+found.push(`the inventory, a slot: the line ${slotShown} ms after the key, on the pack pane's ITEMS row, 1 row`);
 await page.unroute('**/api/inventory/slot');
 await page.keyboard.press('Escape');
 await until((x) => x.response !== null, 'back on the holding');
@@ -672,18 +668,9 @@ await page.mouse.click((await tileToPage(standing.col, standing.row + 1)).x, (aw
 await until((x) => x.build?.selected === 'clay-channel', 'the channel selected again');
 const takingDown = await late('/api/plots/take-down', LATE_MS);
 await clickButton('TAKE DOWN');
-let listOverPack = 0;
-note("build mode's footer, a take-down", await lateCase('a take-down', takingDown, buildLine, '21-build-footer-take-down-waiting', async () => {
-  // The list at its tallest (the selected piece's buttons and the line) against the pack button under it. Printed, not failed (ART's).
-  const r = await page.evaluate(() => {
-    const s = window.__iot.holdingScene();
-    const list = s.build.rect();
-    return { listBottom: list.y + list.h, packTop: s.hud.packRect.y, sideBySide: list.x < s.hud.packRect.x + s.hud.packRect.w && s.hud.packRect.x < list.x + list.w };
-  });
-  listOverPack = r.sideBySide ? r.listBottom - r.packTop : 0;
-  console.log(`  NOTE: the list ends at y ${r.listBottom}, the pack button starts at y ${r.packTop}: ${listOverPack > 0 ? `the list covers ${listOverPack} UI px of it` : 'clear of it'}`);
-}));
-if (listOverPack > 0) found.push(`build mode's list with a piece selected and the line: it covers ${listOverPack} UI px of the pack button`);
+// The list with the selected piece's buttons and the line stays clear of the pack button under it (#564; checked by
+// `tools/screenshots-564.mjs`).
+note("build mode's footer, a take-down", await lateCase('a take-down', takingDown, buildLine, '21-build-footer-take-down-waiting'));
 await until((x) => piecesOf(x).length === 0 && x.build?.selected === null, 'the channel taken down');
 await until((x) => x.floats.length === 0, 'the refund floats gone', 100, 50);
 

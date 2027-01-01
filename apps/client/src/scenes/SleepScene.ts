@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { SLEEP_MS, SLEEP_TEXT } from '@iot/shared';
 import { api } from '../api.js';
+import { answerLands, SceneLife } from '../game/sceneLife.js';
 import { UI_H, UI_W } from '../game/view.js';
 import { Palette } from '../palette.js';
 import { menuCamera } from '../render/cameras.js';
@@ -26,6 +27,8 @@ export class SleepScene extends Phaser.Scene {
   /** The line shown (playtests): LORE's, by whether the Writ hums. */
   line: string = SLEEP_TEXT.LYING;
   private leaving = false;
+  /** This opening of the screen: its log-out's answer is for it alone (game/sceneLife.ts, #620). */
+  private readonly life = new SceneLife();
 
   constructor() {
     super('sleep');
@@ -42,6 +45,10 @@ export class SleepScene extends Phaser.Scene {
   create(): void {
     registerFonts(this);
     this.leaving = false;
+    this.life.begin();
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.life.end();
+    });
     this.cameras.main.setBackgroundColor(Palette.hollow);
     menuCamera(this);
     place(body(this, 0, 0, this.line, Palette.uiInk), UI_W / 2, UI_H / 2, 0.5, 0.5);
@@ -55,9 +62,12 @@ export class SleepScene extends Phaser.Scene {
     if (this.leaving) return;
     this.leaving = true;
     // `api.logout` forgets the account as it sends (api.ts), so nothing answered meanwhile reopens the form.
-    void api.logout().then(() => {
-      // Stopped meanwhile (another screen was opened): nothing to leave.
-      if (!this.scene.isActive()) return;
+    // Bound to this opening: lying down again needs a new sign-in, and an old log-out's answer must not put that
+    // player on the form (#620).
+    void this.life.mine(api.logout()).then(() => {
+      // Stopped meanwhile (another screen was opened): nothing to leave. Paused under the portrait line it still
+      // leaves: dropped there, the lying line stayed for good with the session already ended (#618).
+      if (!answerLands(this.scene)) return;
       this.scene.start('account');
     });
   }

@@ -4,10 +4,12 @@ import { controlsStore } from './controlsStore.js';
 import {
   buttonsFor,
   DEFAULT_PRESET_ID,
+  familyLabels,
   GLYPH_BUTTON,
   glyphOf,
   glyphsFor,
   hintFor,
+  hintFrom,
   hints,
   HOLDING_OPEN_READS,
   holdingPadPress,
@@ -24,7 +26,9 @@ import {
   startPadPress,
   startPadStepHint,
   startStep,
+  padSnapshot,
 } from './gamepad.js';
+import { STICK_DEADZONE } from './stick.js';
 
 const deg = (d: number) => (d * Math.PI) / 180;
 
@@ -221,6 +225,10 @@ describe('menu pad edges', () => {
         expect(startPadPress([controls], inv, picker)).toBe('controls');
         expect(startPadPress([inventory], inv, picker)).toBe('inventory');
         for (const b of inv) expect(startPadPress([b], inv, picker)).toBe('inventory');
+        // Both of the binding's buttons: the Touchpad (17) and Select (8: an Xbox pad's View, #575).
+        expect(inv, preset.id).toEqual([GLYPH_BUTTON.Touchpad, GLYPH_BUTTON.Select]);
+        expect(startPadPress([8], inv, picker), preset.id).toBe('inventory');
+        expect(startPadPress([17], inv, picker), preset.id).toBe('inventory');
         expect(startPadPress([back], inv, picker)).toBe('logout');
         expect(startPadPress([], inv, picker)).toBe(null);
       }
@@ -410,31 +418,80 @@ describe('menu pad edges', () => {
     }
   });
 
-  describe("the inventory's binding on the holding (the Touchpad, #525)", () => {
+  describe("the inventory's binding on the holding (the Touchpad, #525; and Select, button 8, #575)", () => {
     const touchpad = GLYPH_BUTTON.Touchpad ?? 17;
+    /** Button 8: View on an Xbox pad, Create on a DualSense. */
+    const view = GLYPH_BUTTON.Select ?? 8;
     const inventoryOf = (id: string): number[] => buttonsFor(presetById(id), 'inventory', 'calm');
     const square = GLYPH_BUTTON.Square ?? 2;
 
-    it('every preset binds it to the Touchpad, which no open surface reads and no preset binds to interact', () => {
+    it('every preset binds it to the Touchpad and Select (17 and 8), which no open surface reads and no preset binds to interact', () => {
+      expect([touchpad, view]).toEqual([17, 8]);
       for (const preset of PRESETS) {
-        expect(inventoryOf(preset.id), preset.id).toEqual([touchpad]);
-        expect(interactOf(preset.id), preset.id).not.toContain(touchpad);
+        expect(inventoryOf(preset.id), preset.id).toEqual([touchpad, view]);
+        // The same two in Combat: the binding has no context.
+        expect(buttonsFor(preset, 'inventory', 'combat'), preset.id).toEqual([touchpad, view]);
+        for (const b of [touchpad, view]) {
+          expect(interactOf(preset.id), `${preset.id} ${b}`).not.toContain(b);
+          expect(buttonsFor(preset, 'interact', 'combat'), `${preset.id} ${b}`).not.toContain(b);
+        }
       }
-      expect([...HOLDING_OPEN_READS.surface, ...HOLDING_OPEN_READS.name]).not.toContain(touchpad);
+      for (const b of [touchpad, view]) expect([...HOLDING_OPEN_READS.surface, ...HOLDING_OPEN_READS.name], String(b)).not.toContain(b);
     });
 
-    it("is the inventory's press with nothing open and with a surface open, on every preset; never on the Name screen", () => {
+    it('neither button is a menu button or any other action of a preset, in any context: each carries the inventory alone', () => {
+      const menu = Object.values(MENU_BUTTONS).flat();
+      for (const b of [touchpad, view]) {
+        expect(menu, String(b)).not.toContain(b);
+        expect(namePadPress([b]), String(b)).toBe(null);
+        // Without the binding passed (a scene that reads none) the holding does nothing with it.
+        for (const open of [false, true, 'name'] as const)
+          expect(holdingPadPress([b], interactOf(DEFAULT_PRESET_ID), open), `${b} ${open}`).toBe(null);
+        for (const preset of PRESETS)
+          for (const context of ['combat', 'calm'] as const)
+            for (const action of Object.keys(preset.bindings) as (keyof typeof preset.bindings)[])
+              if (action !== 'inventory')
+                expect(buttonsFor(preset, action, context), `${preset.id} ${action} ${context}`).not.toContain(b);
+      }
+    });
+
+    it("either is the inventory's press with nothing open and with a surface open, on every preset; never on the Name screen", () => {
       for (const preset of PRESETS) {
         const interact = interactOf(preset.id);
         const inventory = inventoryOf(preset.id);
-        expect(holdingPadPress([touchpad], interact, false, inventory), preset.id).toBe('inventory');
-        // Over a panel, the sit or the seal it is still the binding's press: the scene decides whether it opens
-        // (`holdingInventoryBinding`), as for the I key.
-        expect(holdingPadPress([touchpad], interact, true, inventory), preset.id).toBe('inventory');
-        expect(holdingPadPress([touchpad], interact, 'name', inventory), preset.id).toBe(null);
-        // Not read at all without the binding (the scenes that pass none).
-        expect(holdingPadPress([touchpad], interact, false), preset.id).toBe(null);
+        for (const b of [touchpad, view]) {
+          expect(holdingPadPress([b], interact, false, inventory), `${preset.id} ${b}`).toBe('inventory');
+          // Over a panel, the sit or the seal it is still the binding's press: the scene decides whether it opens
+          // (`holdingInventoryBinding`), as for the I key.
+          expect(holdingPadPress([b], interact, true, inventory), `${preset.id} ${b}`).toBe('inventory');
+          expect(holdingPadPress([b], interact, 'name', inventory), `${preset.id} ${b}`).toBe(null);
+          // Not read at all without the binding (the scenes that pass none).
+          expect(holdingPadPress([b], interact, false), `${preset.id} ${b}`).toBe(null);
+        }
+        // Both on one frame: still one press.
+        expect(holdingPadPress([touchpad, view], interact, false, inventory), preset.id).toBe('inventory');
       }
+    });
+
+    it('View, held on arrival (the press that closed the inventory screen), waits for its release, then presses once (an Xbox pad: 17 buttons, no Touchpad)', () => {
+      const interact = interactOf(DEFAULT_PRESET_ID);
+      const inventory = inventoryOf(DEFAULT_PRESET_ID);
+      const pad17 = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+      vi.stubGlobal('navigator', { getGamepads: () => [{ id: 'Xbox Wireless Controller', connected: true, buttons: pad17, axes: [] }] });
+      const v = pad17[view];
+      if (!v) throw new Error('no View button');
+      v.pressed = true;
+      const state = padEdgeState();
+      expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe(null);
+      v.pressed = false;
+      expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe(null);
+      v.pressed = true;
+      expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe('inventory');
+      for (let frame = 0; frame < 3; frame++) expect(holdingPadPress(padEdges(state), interact, false, inventory)).toBe(null);
+      // Back, the confirm and Use win over it on the same frame.
+      expect(holdingPadPress([view, MENU_BUTTONS.back], interact, false, inventory)).toBe('back');
+      expect(holdingPadPress([view, cross], interact, false, inventory)).toBe('use');
+      expect(holdingPadPress([view, cross], interact, true, inventory)).toBe('confirm');
     });
 
     it('one press, one effect: once per press on the pad, and back, the confirm and Use win over it', () => {
@@ -481,10 +538,64 @@ describe('menu pad edges', () => {
     });
   });
 
+  describe("a pad hint draws its family's button of the Touchpad and Select (#573's ruling, #575)", () => {
+    it('where the labels hold both, the DualSense keeps the Touchpad and the Xbox family Select; anything else is as bound', () => {
+      expect(familyLabels(['Touchpad', 'Select'], 'ps')).toEqual(['Touchpad']);
+      expect(familyLabels(['Touchpad', 'Select'], 'xb')).toEqual(['Select']);
+      // The order bound and what stands beside them do not matter (the inventory screen's footer: Circle, then the binding).
+      expect(familyLabels(['Select', 'Touchpad'], 'ps')).toEqual(['Touchpad']);
+      expect(familyLabels(['Circle', 'Touchpad', 'Select'], 'ps')).toEqual(['Circle', 'Touchpad']);
+      expect(familyLabels(['Circle', 'Touchpad', 'Select'], 'xb')).toEqual(['Circle', 'Select']);
+      // Only one of the two bound (a rebinding): drawn as bound, on either family.
+      for (const family of ['ps', 'xb'] as const) {
+        expect(familyLabels(['Touchpad'], family)).toEqual(['Touchpad']);
+        expect(familyLabels(['Select'], family)).toEqual(['Select']);
+        expect(familyLabels(['Triangle', 'R2'], family)).toEqual(['Triangle', 'R2']);
+        expect(familyLabels([], family)).toEqual([]);
+      }
+      // Never the keyboard's labels.
+      expect(familyLabels(['Touchpad', 'Select'], 'keyboard')).toEqual(['Touchpad', 'Select']);
+    });
+
+    it("every preset's inventory hint is one name per family, and the presses are still both buttons", () => {
+      for (const preset of PRESETS) {
+        expect(hintFrom({ preset, family: 'ps' }, 'inventory').labels, preset.id).toEqual(['Touchpad']);
+        expect(hintFrom({ preset, family: 'xb' }, 'inventory').labels, preset.id).toEqual(['Select']);
+        for (const context of ['combat', 'calm'] as const) {
+          expect(hintFrom({ preset, family: 'xb' }, 'inventory', context).labels, preset.id).toEqual(['Select']);
+          expect(buttonsFor(preset, 'inventory', context), preset.id).toEqual([17, 8]);
+        }
+        // No other hint changes with the family.
+        for (const action of Object.keys(preset.bindings) as (keyof typeof preset.bindings)[])
+          if (action !== 'inventory')
+            expect(hintFrom({ preset, family: 'xb' }, action).labels, `${preset.id} ${action}`).toEqual(
+              hintFrom({ preset, family: 'ps' }, action).labels,
+            );
+      }
+    });
+  });
+
   it('no preset binds Options to an action, so the menu press never reaches the roam', () => {
     for (const preset of PRESETS)
       for (const context of ['combat', 'calm'] as const)
         for (const action of Object.keys(preset.bindings) as (keyof typeof preset.bindings)[])
           expect(buttonsFor(preset, action, context), `${preset.id} ${action}`).not.toContain(MENU_BUTTONS.options);
+  });
+});
+
+describe("a pad's stick as use of the pad (controls.md §5; one deadzone, the walk's: #628)", () => {
+  const padWith = (axes: number[]): Gamepad =>
+    ({ axes, buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) }) as unknown as Gamepad;
+
+  it('a stick tilted the deadzone exactly, by length, is not use; past it, either stick is', () => {
+    expect(padSnapshot(padWith([STICK_DEADZONE, 0, 0, 0]))?.stick).toBe(false);
+    expect(padSnapshot(padWith([0.12, 0.16, 0, 0]))?.stick).toBe(false);
+    expect(padSnapshot(padWith([STICK_DEADZONE + 0.01, 0, 0, 0]))?.stick).toBe(true);
+    expect(padSnapshot(padWith([0.15, 0.15, 0, 0]))?.stick).toBe(true);
+    expect(padSnapshot(padWith([0, 0, 0, -(STICK_DEADZONE + 0.01)]))?.stick).toBe(true);
+  });
+
+  it('no pad: nothing to read', () => {
+    expect(padSnapshot(null)).toBeNull();
   });
 });

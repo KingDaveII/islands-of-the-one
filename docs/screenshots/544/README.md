@@ -50,15 +50,20 @@ script's own, in ms after the request left. **The line took one row in every pla
 | `20-build-footer-move-waiting` | The standing channel selected, MOVE, confirmed on the west side: the line under the selected piece's name and its two buttons. | 5025 | 7067 |
 | `21-build-footer-take-down-waiting` | The moved channel selected, TAKE DOWN: the same. **The list is at its tallest here and covers the top 7 UI px of the HUD's pack button** (the list ends at y 298, the button starts at y 291). | 5037 | 7079 |
 | `22-touch-build-out-waiting` | #552, touch. Seed jars tapped onto a tile and tapped again there: the build is out, its answer held back 10.8 s, and the waiting line has the footer. | 5036 | |
-| `23-touch-tap-again-keeps-the-row` | A tap on another tile while that build is out: the ghost goes there and the footer says "Tap again to build" (`uiError`, blinking in), though the request is over 5 s out. Nothing is sent. | | |
-| `24-touch-waiting-line-back` | 2.4 s after that tap (the line's life is 2.3 s; the script's clock starts before the tap is delivered): the waiting line is back. A second tap on that tile sends nothing. The answer takes the row and the jars stand where the second tap of `22-` confirmed them. | back 2372 after the tap | 10864 |
+| `23-touch-tap-again-keeps-the-row` | **#552's rule, replaced by #557 (built in #554): not what the game does now.** Today that tap moves the ghost and writes nothing, and the waiting line keeps the row (`docs/screenshots/554/13-`). As it was then: a tap on another tile while that build is out: the ghost goes there and the footer says "Tap again to build" (`uiError`, blinking in), though the request is over 5 s out. Nothing is sent. | | |
+| `24-touch-waiting-line-back` | **Also #552's rule, replaced by #557:** today the waiting line never leaves the row for a tap, so there is nothing to come back. As it was then: 2.4 s after that tap (the line's life is 2.3 s; the script's clock starts before the tap is delivered): the waiting line is back. A second tap on that tile sends nothing. The answer takes the row and the jars stand where the second tap of `22-` confirmed them. | back 2372 after the tap | 10864 |
 | `25-results-second-send-still-waiting` | A second run whose end never leaves the page. The line showed 4998 ms after the first send; the first send was given up and the second left at 24983 ms; here, 26.5 s in, the line still stands and nothing else is under the panel. | 4998 | |
 | `26-results-not-counted` | 50014 ms after the first send the second was given up: "Not counted: Can't reach the server. Try again in a moment." (`healthLoss`) took the place in the same look, one row. No third send follows. | | 50014 |
 
-For ART, two things these shots show that nobody has ruled on (nothing was changed for them):
+For ART, two things these shots show that nobody had ruled on when they were taken (nothing was changed for them then; ruled in #560 and built in #564, see the end):
 
 - `18-`: the pack pane's header cannot hold its title and the line side by side (the pane is five cells wide). A
   refusal there overlaps the same way and wider ("Can't reach the server…" after a slot or a move into the pack).
 - `21-`: build mode's list with a standing piece selected and any line in its footer reaches the pack button.
 
-`19-` also shows TURN beside the ghost with the mouse as the device: that is #549's ruling, not built yet (#554).
+`19-` also shows TURN beside the ghost with the mouse as the device. That was the behaviour when the shot was taken;
+since #554 TURN is touch's alone, and the mouse and the keys read the turn hint on the list's count row instead
+(`docs/screenshots/554/02-`).
+
+ART ruled both (#560) and they are built (#564, `docs/screenshots/564/`): the pack pane's lines stand on the ITEMS
+row, and build mode's list ends above the pack button. `18-` and `21-` show how it was before.

@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
 import { ApiErrorCode, PACK_SLOTS, type InventoryResponse, type Place } from '@iot/shared';
 import { api, STILL_WAITING, unanswered, type Api } from '../api.js';
+import { MENU_STICK_PUSH } from '../game/stick.js';
 import { WaitingLine, type WaitingPlace } from '../game/waitingLine.js';
-import { SceneLife } from '../game/sceneLife.js';
+import { answerLands, Landing, SceneLife } from '../game/sceneLife.js';
 import { packFullToast } from '../game/toastView.js';
 import { toastStore } from '../ui/toasts.js';
 import { deviceStore } from '../game/activeDevice.js';
@@ -40,6 +41,7 @@ import {
   readSort,
   REFUSAL_LIFE_MS,
   refusalPane,
+  refusalRow,
   refusalVisible,
   scrollToShow,
   slotViews,
@@ -95,8 +97,11 @@ const ITEMS_Y = PANE_Y + PANE_H + 8;
 /** The consumable slots (render/ui.ts `itemSlot`, 20 px, as the HUD's); their key glyphs sit centred under them, as the HUD shows its key hints. */
 const ITEM_SLOT_X = PACK_X + 44;
 const ITEM_SLOT_GAP = 44;
-/** The pane header row: the pane's title left, the refusal line or the store's page counter right. */
+/** The pane header row: the pane's title left; in the store's, the refusal line or the page counter right. */
 const HEADER_ROW_Y = PANE_Y + 6;
+/** The word ITEMS, and the pack pane's lines level with it, 12 px right of the last item slot (UI x 130, y 197; readability.md §4, #560). */
+const ITEMS_LABEL_Y = ITEMS_Y + Math.floor((ITEM_SLOT - 8) / 2);
+const PACK_LINE_X = ITEM_SLOT_X + (CONSUMABLE_SLOTS.length - 1) * ITEM_SLOT_GAP + ITEM_SLOT + 12;
 const TOOLTIP_W = 150;
 const TIP_DEPTH = 10;
 /** The consumable slots' counts and their backing sit over the slots' icons. */
@@ -114,7 +119,6 @@ const LONG_PRESS_MS = 450;
 /** The left stick repeats the focus move after this long held, then at this rate. */
 const STICK_DELAY_MS = 320;
 const STICK_REPEAT_MS = 120;
-const STICK_DEADZONE = 0.5;
 
 /** Where the inventory screen goes back to: the start screen (its default), or the holding it was opened over (M2 Task 3b). */
 export interface InventoryData {
@@ -215,6 +219,12 @@ export class InventoryScene extends Phaser.Scene {
   private readonly life = new SceneLife();
   /** The server's API for this scene: a request of an earlier opening is never answered into this one. */
   private readonly api: Api = this.life.bind(api);
+  /**
+   * A move's or a slot's answer come while the screen was paused under the portrait line: held for the next
+   * `update` (#620). Its refusal lives two seconds from `time.now`, and a paused scene's clock stands still, then
+   * jumps over the whole pause: stamped at once, the line would be over before the screen showed again.
+   */
+  private readonly landing = new Landing();
   private stickDir: Direction | null = null;
   private stickNext = 0;
   private backTo: 'start' | 'holding' = 'start';
@@ -259,6 +269,7 @@ export class InventoryScene extends Phaser.Scene {
     this.press = null;
     this.busy = false;
     this.wait.drop();
+    this.landing.drop();
     this.life.begin();
     this.refusal = null;
     this.loadError = '';
@@ -329,7 +340,7 @@ export class InventoryScene extends Phaser.Scene {
     // The consumable slots (Q / F): a choice saved on the profile. A click or tap cycles a slot through the consumables
     // held; Q or F on a focused or hovered consumable puts it in that slot (or takes it out); Triangle on the pad toggles it
     // (which is why SORT is R3 on the pad, not Triangle).
-    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_Y + Math.floor((ITEM_SLOT - 8) / 2));
+    place(label(this, 0, 0, 'ITEMS', Palette.uiInkMuted), PACK_X, ITEMS_LABEL_Y);
     this.itemHints = CONSUMABLE_SLOTS.map(() => new HintRow(this));
     CONSUMABLE_SLOTS.forEach((_action, i) => {
       this.add
@@ -446,7 +457,7 @@ export class InventoryScene extends Phaser.Scene {
     this.sync();
     this.syncHints();
     void this.api.inventory().then((res) => {
-      if (!this.scene.isActive()) return;
+      if (!answerLands(this.scene)) return;
       if (!res.ok) {
         this.loadError = res.message;
         this.sync();
@@ -458,14 +469,14 @@ export class InventoryScene extends Phaser.Scene {
     });
     // The known word tiles come with the holding (M2 Task 5); without one (no Kindled yet) the Words tab stays empty.
     void this.api.holding().then((res) => {
-      if (!this.scene.isActive() || !res.ok) return;
+      if (!answerLands(this.scene) || !res.ok) return;
       this.words = wordRows(res.value.words);
       this.sync();
     });
     if (!this.letterSheet)
       void loadLetterSheet().then(
         (sheet) => {
-          if (!this.scene.isActive()) return;
+          if (!answerLands(this.scene)) return;
           this.letterSheet = sheet;
           this.sync();
         },
@@ -571,18 +582,20 @@ export class InventoryScene extends Phaser.Scene {
     void this.api
       .move({ itemId: cell.itemId, from, to, quantity: all ? cell.quantity : 1 })
       .then((res) => {
-        if (!this.scene.isActive()) return;
-        this.busy = false;
-        this.wait.end();
-        if (res.ok) this.inventory = res.value;
-        // Over the holding "Pack full." is a toast (M2 Task 7); other refusals keep the header line, and so does a
-        // full pack on the start screen's inventory, which has no toast strip.
-        else if (res.error === ApiErrorCode.PackFull && this.backTo === 'holding') {
-          const toast = packFullToast();
-          toastStore.post('pack-full', toast.text, toast.glyph);
-        } else this.refusal = { pane: refusalPane(to), text: res.message, at: this.time.now };
-        this.sync();
-        this.reread(res);
+        if (!answerLands(this.scene)) return;
+        this.landing.land(this.scene, () => {
+          this.busy = false;
+          this.wait.end();
+          if (res.ok) this.inventory = res.value;
+          // Over the holding "Pack full." is a toast (M2 Task 7); other refusals keep the header line, and so does a
+          // full pack on the start screen's inventory, which has no toast strip.
+          else if (res.error === ApiErrorCode.PackFull && this.backTo === 'holding') {
+            const toast = packFullToast();
+            toastStore.post('pack-full', toast.text, toast.glyph);
+          } else this.refusal = { pane: refusalPane(to), text: res.message, at: this.time.now };
+          this.sync();
+          this.reread(res);
+        });
       });
   }
 
@@ -609,7 +622,7 @@ export class InventoryScene extends Phaser.Scene {
   private reread(res: Awaited<ReturnType<Api['inventory']>>): void {
     if (!unanswered(res)) return;
     void this.api.inventory().then((again) => {
-      if (!this.scene.isActive() || !again.ok) return;
+      if (!answerLands(this.scene) || !again.ok) return;
       this.inventory = again.value;
       this.sync();
     });
@@ -628,13 +641,15 @@ export class InventoryScene extends Phaser.Scene {
     this.refusal = null;
     this.wait.begin(this.time.now, this.waitingIn('pack'));
     void this.api.inventorySlot({ slot, itemId }).then((res) => {
-      if (!this.scene.isActive()) return;
-      this.busy = false;
-      this.wait.end();
-      if (res.ok) this.inventory = res.value;
-      else this.refusal = { pane: 'pack', text: res.message, at: this.time.now };
-      this.sync();
-      this.reread(res);
+      if (!answerLands(this.scene)) return;
+      this.landing.land(this.scene, () => {
+        this.busy = false;
+        this.wait.end();
+        if (res.ok) this.inventory = res.value;
+        else this.refusal = { pane: 'pack', text: res.message, at: this.time.now };
+        this.sync();
+        this.reread(res);
+      });
     });
   }
 
@@ -838,17 +853,18 @@ export class InventoryScene extends Phaser.Scene {
   }
 
   /**
-   * The right side of the pane header rows: a refused move's line in the
-   * header of the pane it went to while it lives, and the store's page
-   * counter (with the page glyphs on either side) while it has pages and no
-   * refusal line is over it.
+   * The one line of the pane a move or a slot went to, while it lives (the waiting line, a refusal, "Can't reach the
+   * server"), and the right side of the store's header row. The store's line is in its header, right-aligned, and
+   * the page counter (with the page glyphs on either side) shows while the store has pages and no line is over it.
+   * The pack's line is on the ITEMS row, left-aligned right of the item slots, same ink and blink: its header has
+   * no room beside "PACK n/20" (`refusalRow`; readability.md §4, #560).
    */
   private syncHeaderRows(maxScrollRow: number): void {
     const refusal = this.refusal;
     if (refusal) {
-      const right = refusal.pane === 'pack' ? PACK_X + PACK_W : STORE_X + STORE_W;
-      this.refusalText.setTint(refusal.waiting ? Palette.uiInkMuted : Palette.uiInk);
-      place(this.refusalText.setText(refusal.text), right - PANE_PAD, HEADER_ROW_Y + 1, 1);
+      this.refusalText.setTint(refusal.waiting ? Palette.uiInkMuted : Palette.uiInk).setText(refusal.text);
+      if (refusalRow(refusal.pane) === 'items') place(this.refusalText, PACK_LINE_X, ITEMS_LABEL_Y);
+      else place(this.refusalText, STORE_X + STORE_W - PANE_PAD, HEADER_ROW_Y + 1, 1);
       this.refusalText.setVisible(refusal.waiting === true || refusalVisible(this.time.now - refusal.at));
     } else this.refusalText.setVisible(false);
     const pages = maxScrollRow > 0 && !(refusal && refusal.pane === 'store');
@@ -1006,7 +1022,7 @@ export class InventoryScene extends Phaser.Scene {
     const x = pad?.axes[0] ?? 0;
     const y = pad?.axes[1] ?? 0;
     const dir: Direction | null =
-      Math.abs(x) < STICK_DEADZONE && Math.abs(y) < STICK_DEADZONE
+      Math.abs(x) <= MENU_STICK_PUSH && Math.abs(y) <= MENU_STICK_PUSH
         ? null
         : Math.abs(x) > Math.abs(y)
           ? x > 0
@@ -1026,6 +1042,8 @@ export class InventoryScene extends Phaser.Scene {
   }
 
   override update(): void {
+    // An answer held under the portrait line lands on this first frame back, stamped with this frame's clock (#620).
+    this.landing.step();
     const family = padFamilyNow();
     if (family !== this.family) {
       this.family = family;

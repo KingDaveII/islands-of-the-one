@@ -1,0 +1,250 @@
+[
+  {
+    "what": "LOG OUT waits, then HOLDING clicked: the scenes running",
+    "value": [
+      "holding",
+      "toasts"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then START RUN clicked: the scenes running",
+    "value": [
+      "game"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then INVENTORY clicked: the scenes running",
+    "value": [
+      "inventory"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then CONTROLS clicked: the scenes running",
+    "value": [
+      "controls"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then Enter: the scenes running",
+    "value": [
+      "holding",
+      "toasts"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then Shift+Enter: the scenes running",
+    "value": [
+      "game"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the controls key (C): the scenes running",
+    "value": [
+      "controls"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the inventory key (I): the scenes running",
+    "value": [
+      "inventory"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the pad: Cross: the scenes running",
+    "value": [
+      "holding",
+      "toasts"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the pad: Options: the scenes running",
+    "value": [
+      "game"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the pad: Triangle: the scenes running",
+    "value": [
+      "controls"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the pad: Square: the scenes running",
+    "value": [
+      "inventory"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the pad: the Touchpad (the inventory binding): the scenes running",
+    "value": [
+      "inventory"
+    ]
+  },
+  {
+    "what": "LOG OUT waits, then the pad: View (the inventory binding): the scenes running",
+    "value": [
+      "inventory"
+    ]
+  },
+  {
+    "what": "the waiting line first read this long after the LOG OUT click (ms; null: not within 9.5 s)",
+    "value": null
+  },
+  {
+    "what": "the server's answer to the log-out let through",
+    "value": 204
+  },
+  {
+    "what": "after the answer: the scenes up",
+    "value": [
+      "account"
+    ]
+  },
+  {
+    "what": "LOG OUT clicked this long after START RUN (ms)",
+    "value": 3025
+  },
+  {
+    "what": "5.6 s after START RUN, 2.6 s after LOG OUT: the waiting line shows",
+    "value": true
+  },
+  {
+    "what": "the server's answer to the run's start let through",
+    "value": 200
+  },
+  {
+    "what": "the run's start answered under the waiting LOG OUT: the scenes running",
+    "value": [
+      "game"
+    ]
+  },
+  {
+    "what": "after the log-out is answered: the scenes up",
+    "value": [
+      "game"
+    ]
+  },
+  {
+    "what": "the start screen's clock, before the turn",
+    "value": {
+      "when": "before the turn",
+      "sinceTapMs": 1429,
+      "sceneClockSinceTapMs": 1650,
+      "paused": false,
+      "waitingShown": false,
+      "note": "Taken from your weapon rack."
+    }
+  },
+  {
+    "what": "the start screen's clock, upright, just paused",
+    "value": {
+      "when": "upright, just paused",
+      "sinceTapMs": 1632,
+      "sceneClockSinceTapMs": 1683,
+      "paused": true,
+      "waitingShown": false,
+      "note": "Taken from your weapon rack."
+    }
+  },
+  {
+    "what": "the start screen's clock, upright, 4 s",
+    "value": {
+      "when": "upright, 4 s",
+      "sinceTapMs": 4020,
+      "sceneClockSinceTapMs": 1683,
+      "paused": true,
+      "waitingShown": false,
+      "note": "Taken from your weapon rack."
+    }
+  },
+  {
+    "what": "the start screen's clock, upright, 7 s (2 s past the wait)",
+    "value": {
+      "when": "upright, 7 s (2 s past the wait)",
+      "sinceTapMs": 7036,
+      "sceneClockSinceTapMs": 1683,
+      "paused": true,
+      "waitingShown": false,
+      "note": "Taken from your weapon rack."
+    }
+  },
+  {
+    "what": "the start screen's clock, turned back, two frames on",
+    "value": {
+      "when": "turned back, two frames on",
+      "sinceTapMs": 7642,
+      "sceneClockSinceTapMs": 7866,
+      "paused": false,
+      "waitingShown": false,
+      "note": "Taken from your weapon rack."
+    }
+  },
+  {
+    "what": "the start screen's clock, turned back, half a second on",
+    "value": {
+      "when": "turned back, half a second on",
+      "sinceTapMs": 8171,
+      "sceneClockSinceTapMs": 8383,
+      "paused": false,
+      "waitingShown": false,
+      "note": "Taken from your weapon rack."
+    }
+  },
+  {
+    "what": "the scene's clock under the pause: stood still",
+    "value": true
+  },
+  {
+    "what": "the scene's clock on the first frames back, less the time since the tap (ms; near 0: it jumped over the pause)",
+    "value": 224
+  },
+  {
+    "what": "the held log-out dropped: the scenes up",
+    "value": [
+      "account"
+    ]
+  },
+  {
+    "what": "the light tilt and the push (left stick x, y)",
+    "value": {
+      "tilt": {
+        "x": 0.35,
+        "y": 0
+      },
+      "push": {
+        "x": 0.9,
+        "y": 0
+      }
+    }
+  },
+  {
+    "what": "on the light tilt the Kindled walks (sim px moved, his gait)",
+    "value": {
+      "moved": 6.2,
+      "gait": "walk"
+    }
+  },
+  {
+    "what": "the card up under the light tilt: the card, and whether the Kindled stands",
+    "value": {
+      "card": true,
+      "stands": true
+    }
+  },
+  {
+    "what": "walking on the light tilt as the card opened, then pushed to 0.9: the card is still up",
+    "value": false
+  },
+  {
+    "what": "a new card, the stick at rest: the card is up",
+    "value": true
+  },
+  {
+    "what": "rest, then a push: the card closed",
+    "value": true
+  },
+  {
+    "what": "page errors over the whole play",
+    "value": []
+  }
+]

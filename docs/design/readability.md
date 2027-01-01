@@ -4,9 +4,9 @@ How the fight is drawn so that everything that matters reads at 1× in a busy ro
 (G1.5): the **world** renders at 2× (one sim pixel is two world px, a tile 32), in a view of up to
 960 × 432–540 world px that flexes with the window; the **UI** keeps M1's 480 × 270 design in UI
 px. Every sheet (ART's sprites, the chest, the room tiles, hookblade-fx) and the engine's own world
-drawings (shadows, decals, the slash arc and thrust line, particles, rings, poise bars, the pad
-reticle, the Haul guide) are at 1 world px per pixel, on the world camera; sim lengths (reach, radii,
-`*Px` tuning) are ×2 there.
+drawings (shadows, decals, the slash arc and thrust line, particles, rings, poise bars, the pad's
+and touch's reticle, the Haul guide, the touch aim line) are at 1 world px per pixel, on the world camera; sim lengths
+(reach, radii, `*Px` tuning) are ×2 there.
 Text, the HUD, the menus and the mouse reticle (the cursor in a run) are UI px on the UI camera.
 Combat rules are in [`combat.md`](combat.md). Colors are the design-system tokens in
 [`apps/client/src/palette.ts`](../../apps/client/src/palette.ts); never use a color that is not a
@@ -59,10 +59,43 @@ particles, text, dev panels):
   line, the Nutshell's slam circle: a dark-pink 1 px pixel circle with a telegraph-pink ordered
   dither inside it, filling in as the wind-up runs from every 4th pixel to every other pixel
   (Bayer level 4 to 8, `slamDitherLevel`). Dither only, no translucent disc (ART 2026-10-17).
+- **The client has two alphas** (ART on #583, 2026-12-28). Nothing else blends: everything is solid, a dither,
+  hidden or blinked.
+  1. **The perfect dodge's slow-mo dim**, the only one a player sees. While the slow-mo runs (`slowmoMs`, 300 ms of
+     real time) one rectangle of `hollow-deep` (`Palette.hollow`) at **0.28** (`SLOWMO_DIM_ALPHA` in `GameScene.ts`)
+     lies over the world view and **under the whole UI layer**. The line is the two grids' (section 2a). **Above the
+     dim**, on the UI layer: the HUD, the words over the world (floaters and banners), prompts, hover tips, the mouse
+     reticle (the cursor) and the touch controls. **Under it**, on the world layer: the room, the bodies, the
+     telegraphs and the effects, and also every mark the engine draws in the world, which are the poise bars, the
+     stand-down mark, the charge meter, the pad's and touch's reticle, the Haul guide and the touch aim line. No word
+     is darkened. **Kept as built** (ART, #590): those marks belong to things in the room and move with them, so they
+     darken with the room; lifting them above the dim would split the world's picture in two for 300 ms. The mouse
+     reticle stays undimmed because it is the cursor. The dim comes and goes in one frame, with no fade, and it is
+     part of the perfect dodge's feel (`combat.md` §7; the tint is named in its §11). No dither: a checker over the
+     whole view would hide half the room's pixels in the moment the player is reading them. No removal: without it the
+     slow-mo has no mark of its own on the room. It is allowed to blend off-palette because it is a treatment of the
+     room's picture and not a thing in it, it lasts 300 ms and it says no state by itself. Words stay above it on
+     purpose: they are UI, and under it the amber of `PERFECT +N`, born on the slow-mo's first frame, would be dimmed
+     with the room.
+     **Seen and confirmed** (#587, `docs/screenshots/587/`: `01-` and `02-`, the slam telegraph without and with the
+     dim; `04-` and `05-`, a hit flash). The dim reads at once as a mark on the room. `BREAK` is in plain
+     `hollow-deep` and `PERFECT +1` in plain `spark-amber` with its shadow. The ground darkens behind them, so dark
+     ink on the floor goes from 10:1 to 5.9:1 (the ink is the dim's own colour and would look the same under it). The
+     telegraph is still plainly pink (drawn about `#ad3c6b`, its outline `#72254c`; on the floor 2.7:1 to 2.4:1, the
+     outline 5.7:1 to 4.1:1), and the slam's dark-pink ring still bounds it. A hit flash on the slow-mo's first frame
+     is a pale grey (about `#c4c2ca`), not pure white: it still reads as a pale body inside its outline. The perfect
+     dodge's own afterimage is under the dim too (`spark-glow` comes out a tan, about `#c4b187`, inside its solid
+     `hollow-deep` outline): it still stands out as a warm, pale shape on the grey. The poise bars are under it on
+     `02-` and `05-` and still read by their outline. Not seen: a hurt flash, a lunge line or a banner under the dim;
+     the charge meter, the pad's reticle, the Haul guide or the aim line under it; and the 300 ms in motion. This is
+     accepted for 300 ms. Nothing else takes its alpha or its shape as a precedent: not a pause, a menu, a disabled
+     slot or a second effect.
+  2. **F3's hitbox shapes** (`world.ts`), a developer's overlay that must show the sprite under it.
 - **Invulnerability.** The player flickers on alternate frames while invulnerable (dodge
   i-frames and the post-hit grace).
 - **Whole-pixel effects** (ART's answers to #61, 2026-10-17). The engine's own effects are built
-  from whole pixels in palette tokens at B density, with no anti-aliasing and no alpha anywhere;
+  from whole pixels in palette tokens at B density, with no anti-aliasing and no alpha anywhere (the slow-mo dim
+  above is a treatment of the view, not an effect of this list);
   the shapes come from one pure helper, `apps/client/src/render/pixelShapes.ts` (pixel circles,
   arcs, checkers, dashes, ordered dithers, the 5 px plus), drawn by `plot` in `pixels.ts`:
   - **The slash arc** (a light's hitbox flash) is a pixel arc in the blade colour, 3 px thick
@@ -115,17 +148,34 @@ particles, text, dev panels):
   `spark-amber` and `spark-ember` on a `hollow-deep` outline is only the fallback while the sheet is missing.
 - **Aim.** The reticle marks the exact 360° aim: four broken rims on the diagonals around a spark,
   `hollow-light` with a `ui-outline` outline (never a cross or plus). With the mouse it sits on the
-  pointer, as the cursor (UI camera, UI px); on the gamepad (Playtest 2) it is drawn in the world
+  pointer, as the cursor (UI camera, UI px); on the pad and on touch it is drawn in the world
   `juice.padReticleDistPx` (32 sim px, 64 world px) out along the aim, and snaps onto the
   soft-locked Husk while there is one, so the stick's aim is always visible.
   Sprites turn to the nearest of 8 facings, in sheet order **S, SE, E, NE, N, NW, W, SW**
   (`apps/client/src/render/facing.ts`).
-- **Haul guide** (gamepad only). While the Haul is ready, a dotted line runs from the player along
-  the aim to the Haul's range: 1 px `hollow-below` dots every 4 px (the wall-face colour, 4.8:1 on
-  the floor; `hollow-dusk` was 1.7:1 and vanished at couch distance), never a signal color. It
-  stops at the first wall along the aim (the hook projectile's own wall test), so it never runs
-  into the Hollow. Hidden during the cooldown (so also while the hook is out) and when the slot
-  is locked.
+- **Haul guide** (pad and touch, never the mouse: `game-design.md` → Controls → "Seeing the aim", GAME DESIGN on
+  #592). While the Haul is ready, a dotted line runs from the player along the aim to the Haul's range: 1 px
+  `hollow-below` dots every 4 px (the wall-face colour, 4.8:1 on the floor; `hollow-dusk` was 1.7:1 and vanished at
+  couch distance), never a signal color. It stops at the first wall along the aim (the hook projectile's own wall
+  test), so it never runs into the Hollow. Hidden during the cooldown (so also while the hook is out) and when the
+  slot is locked.
+  **Built and seen** (#591, `Palette.guide`; `docs/screenshots/591/`, the pad and touch before and after): in
+  `hollow-dusk` the line was all but gone at 1x; in `hollow-below` it can be followed from the Kindled through the
+  reticle to its far end. It is a thin, quiet line at 1x, and on plain floor that is enough: a guide is not a thing in
+  the room, and it stays quieter than a body or a telegraph. Not judged: a real phone or couch screen, and the line
+  among Husks or under the slow-mo dim. If it proves too faint in play, the one change is heavier dots (2 × 2 every
+  6 px, the same colour), never a brighter colour or a solid line.
+- **Touch aim line.** While an attack or ability button is dragged, the same dots (colour, start and step) run
+  `touch.aimLinePx` (56 world px) along the aim. It shows direction, not reach, so **it has no wall test** (#593), like
+  the reticle: past a wall face its dots are the face's own colour and all but vanish. While the Haul is ready the
+  guide lies along it and says the same direction. **As built** the two are drawn separately to different ends, so at
+  many angles some of the line's dots land 1 px beside the guide's and the shared stretch looks thicker or ragged.
+  **The rule:** where the guide reaches at least as far as the aim line's end, the aim line is not drawn. **Built**
+  (#594, `aimLineShows`) and seen (ART, #599; `docs/screenshots/594/`): at 215 degrees the guide alone is evenly dotted
+  and the doubled dot beside the reticle is gone; cooling, the aim line stands alone as before. **Where a wall cuts the
+  guide short of the aim line's end, the aim line is still drawn over it, as built (confirmed, #599):** the aim line has
+  no wall test and there it is what still says the direction; the ragged stretch is at most the aim line's own dots, and only those before the wall.
+  That case was not on a shot.
 - **Room.** Drawn from ART's tile sheet (`tiles-cave`, [`sprites.md`](sprites.md) §10), light from the
   top left. Floors are quiet pale `hollow-lavender` grit with a few `hollow-light` flecks, so the pale
   Husks and the Kindled read on them. A `hollow-dusk` dither shades the floor at the foot of a wall face
@@ -296,20 +346,42 @@ Review: `art/review/glowing-shell.png` (the Shell's six frames and the bare cell
 HUD elements sit in the **four corners of the world view** (its rectangle in UI px, rounded
 inwards), 8 UI px in from its edge, and never over the center where the fight happens:
 
-| Corner       | Contents                                                                                                                                                                             |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Top left     | HP bar (64 px, ticks every 10 HP, recent loss in ember, all ember below 25%), the dodge slot and the two consumable slots (icon, count; sunken when empty, lit while a Ration heals) |
-| Bottom left  | The weapon: name and tier pips, light combo pips, heavy charge meter (3 stages of the charge window), 3 ability slots                                                                |
-| Top right    | Room counter, "ROOM 2/3"                                                                                                                                                             |
-| Bottom right | Sparkglass counter                                                                                                                                                                   |
+| Corner       | Contents                                                                                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Top left     | HP bar (64 px, ticks every 10 HP, recent loss in ember, all ember below 25%), the dodge slot and the two consumable slots (icon, count; sunken when empty; a frame lit: below) |
+| Bottom left  | The weapon: name and tier pips, light combo pips, heavy charge meter (3 stages of the charge window), 3 ability slots                                                          |
+| Top right    | Room counter, "ROOM 2/3"                                                                                                                                                       |
+| Bottom right | Sparkglass counter                                                                                                                                                             |
 
 - **Consumable slots** (Q and F, and the inventory's item slots) are 20 × 20 with a 16 px item icon
   drawn 1:1 inside, in full colour: lit `hollow-below` (frame `hollow-dusk`) while holding some,
-  sunken `hollow-deep` when empty. The frame turns the focus colour while a Ration heals.
-- **Ability slots** (20 × 20; the dodge slot is 14 × 14, bottom-aligned): the cooldown sweep darkens the remaining
+  sunken `hollow-deep` (frame `hollow-below`) when empty. On the inventory screen the focus colour marks the slot
+  pointed at, never a heal.
+- **A lit frame in the health panel** (GAME DESIGN's rule, `game-design.md`, The Ration, "What the player reads";
+  built, #608; confirmed by ART, #610). While a Ration heals, the frame of the slot it was eaten from is the focus
+  colour (`spark-amber`), and the other slot's is not, whatever that slot holds. The last Ration of a stack counts:
+  the emptied slot stays sunken, with no icon and no count, inside a lit frame until the heal ends. With Rations
+  eaten from both slots during one heal, both frames are lit until it ends. The frame lights and goes dark in one
+  frame, with no pulse or fade, and stays solid when the panel dithers.
+  - **The empty lit slot reads, and takes no other mark:** `spark-amber` on `hollow-deep` is 8.1:1 beside the other
+    slot's `hollow-below` (2.1:1). Seen on `docs/screenshots/608/`: `after-01-last-ration-health` (the lit empty
+    slot), `after-02-heal-over-health` (both dark), `after-03-one-of-two-health` (one lit beside a resting
+    `hollow-dusk` frame, told apart by hue) and `after-04-both-eaten-health` (both lit, the panel dithered). No
+    picture has the health bar rising under a lit frame.
+- **Ability slots** (20 × 20; the dodge slot is 14 × 14, bottom-aligned): the cooldown sweep covers the remaining
   time clockwise from 12 o'clock, with whole seconds on top. Locked slots show a lock in
   `hollow-dusk` in a sunken frame, with no key hint. A slot's frame lights briefly when it comes
   back.
+- **The sweep is solid `ui-panel`** (ART on #581, 2026-12-27; built, #582). The wedge is filled at alpha 1 over the
+  cooling icon, so the icon comes back clockwise, in `hollow-below`, as the time runs out; at the start of a cooldown
+  the slot's inside is bare under its seconds. Nothing else in the slot changes. Before #582 it was the same colour
+  at 0.8, which blended the covered icon off-palette to about 1.14:1 on the panel (all but gone already). No dither:
+  a 50 % checker over 1 px strokes breaks the icons, and on the dodge chevrons, whose diagonals share one phase, it
+  can erase the covered half altogether. The touch discs' sweep is a solid `dream-night` and stays: their face is
+  a dither over the world, the HUD slot's is solid. **Seen and confirmed** on `docs/screenshots/582/02-` (slot 1,
+  half cooled: the covered half is bare `ui-panel` under the seconds, the rest of the icon in `hollow-below`) and
+  `04-` (the dodge slot: the left chevron is gone under solid `ui-panel`, the right one stands). ESLint now refuses
+  a `fillStyle` or `lineStyle` alpha other than 1 in the client.
 - **The HUD never hides the room** (Playtest 2). The camera may scroll past the room's edges by
   the panels' extents (their safe margins, read from the panels the HUD drew), so a player
   standing in a room corner is always drawn in the clear area between them; a room that fits the
@@ -334,13 +406,44 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   dithered while a body is behind; the touch layer's buttons (gear, discs, slots, stick) are
   dithered always and so are outside it. If the gear is ever drawn solid (a future skin), it
   joins the panels that dither, with the same trigger and hold as the purse.
+- **An item square that holds nothing is not drawn on touch** (GAME DESIGN's rule, `game-design.md`, Controls, "An empty
+  item slot on touch", #602; built, #604; confirmed by ART, #606). In a run, a slot never filled and a used-up stack
+  alike have no square: no face, outline, bevel, shadow, icon or count, and it counts as no drawn element (the hover
+  tips below, the room banner's behind-test).
+  - **It comes and goes in one frame**, with no fade, shrink or flash (no alpha in the client, section 2, "The client has
+    two alphas"): gone the frame the slot holds nothing, under a finger too, and back the frame it holds something.
+  - **Each slot keeps its own place.** With slot 1 alone held, its square stands under the room counter with slot 2's
+    place bare between it and the gear. That is right as built: it does not slide to the gear.
+  - **A finger on the square as its last item goes** stays that control's until it lifts and presses nothing; a slot
+    refilled under it comes back drawn pressed, the look of any held control (`controls.md` §6).
+  - This is the touch square alone: the health panel's two slots (top left) are drawn on every device, sunken when
+    empty.
+  - Seen on `docs/screenshots/604/`: `after-01-both-empty` (the Husk's spawn mark and the margin are bare, the gear
+    where it was), `after-02-one-held` (the lone square, the gap) and `after-03-last-used` (no square after the last
+    Ration is used). A chest's find, a refill under a finger and both slots held are in no picture.
+- **The touch layer's squares show the world too** (ART, #596; built, #598; seen, #599, `docs/screenshots/598/`). The
+  gear, every item square that is drawn (one that holds something), the discs and the stick base have a face that shows
+  the world through every other pixel, at all times, so none joins `panelsBehind` (the run HUD's corners or the holding's
+  panels). The rule for the squares: an unpressed one draws only the drop shadow's pixels that stick out below the
+  button, all in `Palette.uiOutline` (the row `fill(x + 1, y + h, w - 2, 1)` and the two pixels `(x, y + h - 1)` and
+  `(x + w - 1, y + h - 1)`; `squareShadow`), because a shadow under the whole button closes the dither. A dithered button
+  over a body is enough, as for the HUD's panels: no behind-test, no hold, nothing moves.
+  - **The cost, accepted:** over pale floor an item square is a light 1 UI px checker, the face the LIGHT and HAUL discs
+    wear, and the floor and whatever stands on it show. No shot has a Husk squarely behind a square; an offline composite
+    (a Husk frame laid under the open pixels of `docs/screenshots/598/after-01-touch-run.png`, not a game shot) keeps its
+    dome and seam readable. The item count's `dream-night` box shows (as in the HUD's own slot, and it holds the digit off
+    the checker), the face is flat over the Hollow margin (nothing is there to show) and the pointer gear is almost all
+    glyph. Not judged: a real phone.
+  - **The fallback,** for a square that holds something: if play finds the item squares too busy, give them the HUD
+    panels' rule (solid at rest, dithered while a body is behind), not a new pattern.
 - **HUD controls during the sleep's sit and a plot's seal scene** (ART's answer to #524, 2026-12-21; looked at on
   `docs/screenshots/522/01-seal-playing-after-the-presses.png`; the sit, `03-`, was not opened). For the sit (about 1.6 s)
   and the seal (about 1 s) the gear, the pack button and the activity chip **stay as drawn**: no dim, no tint, no new
   "disabled" look. The reasons: the moment is one to two seconds and ends in a cut or a scene the player is watching, so
   a state that appears and goes inside it would flicker more than it tells; there is no disabled look in the kit to
   reuse (the checkerboard dither means "a body is behind this panel" and the sunken frame means "empty", so either
-  would say the wrong thing); and an alpha dim is banned (it blends off-palette). **The hand cursor is the cue, and it
+  would say the wrong thing); and an alpha dim is banned (it blends off-palette; the slow-mo's in section 2, "The client has two alphas",
+  is a 300 ms moment of the fight and no precedent for a state). **The hand cursor is the cue, and it
   follows the action** (the general rule, #527, 2026-12-21): a HUD control of the holding shows the hand only where a
   press on it would act; where a press would be dropped it shows the default arrow, and nothing is drawn differently.
   The hover cursor is the one cue that says "press me", so it must not promise what a press will not do. Its cases: while
@@ -361,6 +464,34 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     comes or goes under it. A HUD element's own tip (the Writ block's exact time) is the HUD's and is untouched. With the
     pointer off every element, a tip that reaches across one draws over it, not moved or cut (as the pickup's prompt does
     over the banner, section 2f).
+  - **Where the box stands** (#624; `updatePlotTip` in `HoldingScene.ts`). The box is 15 UI px high, its left 6 right
+    of the point and its top 16 above it. **It slides along an edge that would cut it and never flips below the point:**
+    at the right it stops 2 UI px inside the world view's edge, and at the top 2 UI px inside **the window's** top
+    (`y = max(2, point − 16)` on the UI grid, whose row 0 is the window's). The top stop is the window's and not the
+    view's, so a margin above the view still takes the box, as it does now. The left and bottom edges never cut it.
+    Under the top stop the box stands level with the pointer, 6 right of it; where the right stop holds too (the top
+    18 UI px, right of the middle) the mouse arrow lies over a few letters of the line, and a move of the mouse clears
+    them. Built (#627; `plotTipPlace` in `game/holdingView.ts`; seen and confirmed on `docs/screenshots/627/`: in `01-`
+    and `02-`, the mouse in the window's top 16 UI px and on its first row, the whole box is inside the window and the
+    line reads; `03-` has both stops. Before it, `625/01-` showed only the box's bottom edge and `02-` nothing). The
+    arrow over the letters is in no picture: a headless shot draws no cursor. It is accepted from the geometry (the
+    arrow hangs down and right of the point over the line, and a move of the mouse left or down takes it off) and needs
+    no picture.
+  - **A button is no exception** (#621, confirmed on #624; seen across the activity chip on
+    `docs/screenshots/533/01-` and over the pack button on `docs/screenshots/625/03-`, where `PACK 0/20` is wholly
+    hidden). The tip stands where it would anyway, over the pack button, the chip or the gear; it never flips, lifts or
+    shrinks to clear one. **The gear too, and every control of the touch layer** (ART, #629): the tip is drawn **above
+    the touch layer**, whose buttons otherwise draw over the HUD's panels. The gear is not an exception: a line with a
+    button through it cannot be read, and at the right stop the box keeps its place under the gear while the mouse moves
+    along the top. Built (#631; `DEPTH.cursor - 1` in `HoldingScene.ts`; seen and confirmed on `docs/screenshots/631/`:
+    in `01-`, the mouse, the box lies across the gear and the purse and the whole line reads; in `02-` and `03-`, a
+    finger, it lies across the gear and across the pack button and the whole line reads. Those two are held frames: a
+    tap on a plot also walks the Kindled, so the box is moving as the player sees it). **It can hide a button's words,
+    also while the mouse is on its way to the button** (from the left or above): the button is back the frame the pointer
+    is inside its drawn rectangle. That is accepted: the button keeps its place, takes its press as ever, and its words
+    return as soon as the mouse leaves the ground or reaches it, while a tip that stepped aside would jump under a moving
+    mouse. A finger's tip may lie over a button until the next touch; a tap there is the button's and takes the tip
+    away.
   - **A finger** has no hover: a tip comes only from a tap on the world ([`controls.md`](controls.md) §6's still, short
     touch), and is that spot's. It stays on the ground tapped, moving with the camera, until the next touch; it does not
     read whatever scrolls under the finger's old place on screen. It hides while the spot is outside the view or inside a
@@ -371,6 +502,12 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     the whole screen: in a window larger than the world view the margin around it is the Hollow, and a tip over it would
     speak of ground that is not drawn there (re-ruled, #547; in `12-` the world is cut 160 px in from the left of a
     1280 × 720 window). The same for a mouse in the margin: no tip. Built (#548; `docs/screenshots/548/`).
+  - **The tip takes the world view as drawn, as a press does** (#567; #561 gave the press and the ghost's pointer the
+    unrounded rectangle, `viewInUiExact`). Where the view's edge falls inside a UI px, the strip under one UI px wide is
+    ground: the mouse there shows the plot's tip, and a finger's tip spot there does not hide it. The rectangle rounded
+    inwards is for laying things out only (the HUD's corners, the tip panel's own clamp at the right edge). Built (#572;
+    seen and confirmed on `docs/screenshots/572/12-`: the tip is up with the mouse on the view's first row of device px,
+    its box standing in the margin above).
 - **Build mode's ghost under the HUD** (#536, amended by #547; the look only, what a press does is `game-design.md`,
   Controls). A ghost that follows the pointer (the mouse, or a finger before its first tap on the ground) does not follow
   it into a drawn HUD element, the side list, TURN or **the margin round the world view** (the dark band a larger window
@@ -378,7 +515,7 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   outline as ever, on the last tile the pointer had on the world view, so a confirm from a key never builds on ground the
   player cannot see. It follows again the frame the pointer is back over the world. A ghost that has had no such tile
   starts on the plot's cursor start tile (MOVE: where the piece stands). The pad's and a tap's ghost have their own tile
-  and are unchanged. (The margin not built yet: #554.)
+  and are unchanged. Built (#554; seen on `docs/screenshots/554/03-`).
   - **A press that went down on the HUD keeps the pointer "on the HUD"** after the element has left it: a finger until
     its next touch (a lifted finger points at nothing), the mouse until it moves off the place it pressed, so a press on
     a control that then moves or goes never makes the ghost jump to the bare ground under the pointer. Built (#538;
@@ -392,31 +529,60 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
     `uiInkMuted`, the word's top level with the count's (the row's top 2 UI px above it). Solid; no blink, no fade.
   - It is there while a ghost is up and the device is not touch: it comes and goes in the frame the ghost does, and its
     glyphs change in the frame the device does. It is not a control: a press on it is a press on the list.
-  - (Not built yet: #554.)
+  - Built (#554). Seen and confirmed: keys and mouse on `docs/screenshots/554/02-` and `03-`, the pad on `15-`
+    (DualSense, L1 R1) and `16-` (Xbox, LB RB; both #561).
+  - **No hint for moving the ghost with keys** (#567; WASD and the arrows step it, `game-design.md`, Controls, "Aiming
+    the ghost with keys", #565; GAME DESIGN asked for none). The count row keeps the turn hint alone, and nothing is
+    added beside the ghost or under the list. The keys are the ones the player walks with, the ghost steps on the first
+    press where the player sees it, and the sheet has no arrow-key cells.
 - **TURN and the side list** (#556; touch; seen on `docs/screenshots/538/02-` and `08-`). **TURN never stands on the
   list or its padding.** It stands right of the ghost, at its top, as built; where its right edge would come within
   4 UI px of the list's left edge (or past it), it stands **left of the ghost** instead, at the same height: its right
   edge 3 UI px left of the footprint, or 4 UI px left of the list where that is farther left (a ghost partly under the
   list). The test is the list's left edge alone, whatever the list's height, so a footer line coming or going never moves
   TURN. The side is chosen when the ghost goes to a tile and held through a turn, as GAME DESIGN's rule holds TURN's
-  place; a turned footprint may then lie partly under TURN, which is drawn over it. Same button, same ink.
-  (Not built yet: #554.)
+  place; a turned footprint may then lie partly under TURN, which is drawn over it. Same button, same ink. Built
+  (#554; seen on `docs/screenshots/554/08-` to `11-`: beside the ghost, and left of it clear of the list, as ruled).
+- **TURN never stands on the gear either** (#560; `554/13-` shows the touch gear, drawn left of the list, lying over
+  TURN so only its "T" shows). The gear's drawn rectangle is avoided as the list is, where it meets TURN's row: if the
+  place right of the ghost would meet it, TURN stands left of the ghost; if the place left of the ghost still meets it,
+  TURN's right edge goes to 4 UI px left of the gear. The side is chosen with the anchor and held through a turn, as
+  above. Neither the gear nor TURN changes its look. Built (#564; seen on `docs/screenshots/564/08-` and `10-`).
+  `554/13-` is from before it.
+  - **What "meets" means** (#567, confirming #564's three readings). TURN meets the gear when it is on it or within
+    4 UI px of either side of it; TURN's row and the gear's (each with its drop shadow's row) must overlap, so rows that
+    only touch do not meet; and the side is chosen again when the gear in TURN's row moves against it (the camera or the
+    window), never on a turn.
+- **Build mode's list stays clear of the pack button** (#560; `docs/screenshots/544/21-`: a standing piece selected
+  and a line in the footer make the list 245 UI px, over the button's top 7). Three changes, none to a row's content:
+  1. With a piece selected, a footer line (refusal, waiting line, "Tap again to build") **stands in the piece name's
+     row**, above MOVE and TAKE DOWN; the name is away while the line is up and back in the frame it goes. So a
+     one-row line neither grows the list nor moves a button.
+  2. The list's height counts the line's **wrapped rows** (11 UI px each; 144 wide). "Can't reach the server…", the
+     plot-limit refusal and the placement refusals are two rows, and a second row pushes what is under it down 11.
+  3. Where a divider follows the rows (a selection or a line), the last row's 6 px gap is dropped: the divider is
+     4 px under the last row, as the one under the header is over the first.
+  The field's tallest list is then 222 UI px with a one-row line and 233 with two, which leaves 5 px above the pack
+  button in the smallest (270 high) frame. Built (#564; seen on `docs/screenshots/564/04-` to `06-`).
 - **A row's card in build mode** (#550; LORE's text about a piece, beside the side list; seen on
   `docs/screenshots/538/01-`, `07-` and `08-`). It is for reading while the player is on the list, never while they aim.
   It appears and goes in one frame, looks as built, and nothing else about the row changes (a press still picks on the
-  way down). (Not built yet: #555. As built a finger's card stays after the finger lifts, and the focused row's
-  card stays while a ghost is up.)
+  way down). Built (#555; seen on `docs/screenshots/555/05-` and `09-`).
   - **Touch: only while the finger rests on the row.** It shows once the finger has been down on that row for 300 ms
-    (`ui.cardHoldMs` in `controls.json`, proposed) and goes in the frame the finger lifts or slides off the row. A tap
+    (`ui.cardHoldMs` in `controls.json`) and goes in the frame the finger lifts or slides off the row. A tap
     shorter than that never shows it, so picking a piece flashes nothing; a locked or standing row's card is read the
     same way. So no card is ever up while a finger aims the ghost, taps TURN or reads "Tap again to build". A focused
-    row shows no card while the device is touch.
+    row shows no card while the device is touch, and neither does a mouse left on a row (confirmed, #560: on touch a
+    card means a finger resting). The hold counts only on the row the finger went down on: a finger that slides onto
+    another row, or off and back, without lifting shows no card (confirmed, #560: a sliding finger is not resting on
+    anything it chose).
   - **Mouse: while the pointer is on the row**, as built, and there it **may cover** the ghost, TURN and the plot: the
     player is pointing at the list, not at them, the ghost holds its tile, and the card goes the frame the pointer
     leaves the row. It is not moved, shrunk or dithered to make room.
-  - **Keys and pad: the focused row's card only with no ghost up.** With a ghost, the arrows and the D-pad aim it, so
-    the card is away. After a ghost is placed or dropped it stays away until the focus moves again, so it does not land
-    on the piece as it rises. A mouse on a row still shows that row's card.
+  - **Keys and pad: the focused row's card only with no ghost up.** With a ghost the card is away, whatever is aiming
+    it (the D-pad, the stick, WASD or the arrows; the arrows move the ghost, not the list's focus, `game-design.md`,
+    Controls). After a ghost is placed or dropped it stays away until the focus moves again, so it does
+    not land on the piece as it rises. A mouse on a row still shows that row's card.
 - **Party portraits** are hidden in solo.
 - **Key hints** are controller glyphs from the glyph sheet, for the active device
   ([`controls.md`](controls.md) §5): the gamepad preset's buttons in pad mode, the keyboard keys
@@ -452,6 +618,24 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   its world position projected onto the UI grid and rounded to whole UI pixels. Nothing under it: no panel, no shadow, no box, and no rim
   (a rim fills the 1 px counters of a letter with its own color and E reads as B). `dream-night`
   would read 10.6:1, but it stays the Kindled's outline, the darkest value in the room.
+- **A banner stands over floor** (#593). Dark ink needs pale ground: it is about 2:1 on a wall face (`hollow-below`)
+  and gone on a wall top or outside the room (`hollow-deep`). The banner's line is fixed on the screen, so in a room
+  with a wall block high up it lands on the wall (`docs/screenshots/591/before-01-pad-guide.png`: ROOM 1/3 on a wall
+  face, barely legible). **The rule:** when a banner starts, if anything but floor lies under it (the word or its sub
+  line), it takes the nearest line to its usual one where floor lies under both; if the view has none, it keeps the
+  usual line. The line is chosen once, so the banner never jumps while it is up. No chip, rim or colour change is
+  added. **Built** (#595, `bannerLine`) and seen (ART, #599; `docs/screenshots/595/`): on Core Ring `ROOM 1/3` moves from
+  the wall face at line 84, where only the letters' feet showed, to line 99 right under the wall, and reads at once; over
+  Shell Gallery's open floor it stays on 84. Confirmed as built (#599):
+  - Floor is an open template cell: a wall's shade, a prop or a body on it still counts; a door does not.
+  - Of two lines equally near, the upper.
+  - A moved banner stays inside the view and off HUD panels and touch controls.
+  - The line is read where the camera is going, and a canvas refit (the one exception to "once") chooses again.
+  - The box is the text's bounds, so a banner may sit flush against a wall: on the shot the ink still starts a few UI px
+    clear of it.
+  - The room may scroll a wall under a banner during its 1.4 s. Accepted: it does not follow.
+
+  Not on a shot: a sub line, a banner moved upwards, a touch screen.
 - **Coloured numbers and pickups over the world carry a 1 px `dream-night` drop shadow.** The
   damage numbers (`choir-flame`: 1.9:1 on the floor, where `spark-amber` is 1.2:1) and the
   pickups (`+1 RATION`, Sparkglass, `PERFECT +N` in `spark-amber`) are `shadowed` in `text.ts`:
@@ -460,9 +644,33 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   colour. One exception (#462, 2026-12-16; built, #475, 39c3174 and 52dd4b5): the Take float of a placed pickup (`+1 GLOWING SHELL`, section 2f
   point 7) is a name, not a number, and is `worldWord` dark ink, because a long amber name at 1.2:1 does not read
   even with the shadow; the loot floats above (a Ration or Sparkglass that flew to you) stay amber. **Ruled 2026-12-18 (#489): the amber floats stay as built.** The `dream-night` shadow copy sits one font pixel below the ink, so the bars of E, S, G, H alternate amber and dark rows (Silkscreen's counters are 1 px, so any dark edge fills them). Judged on `art/review/amber-floats-4x.png` (made by `art/clean/amber-floats/render.py`: the 8 px Silkscreen atlas, ink plus the shadow copy at (0,1), on `hollow-lavender`, 1x, 3x and 4x): `+1 RATION`, `PERFECT +5`, `-3 SPARKGLASS` and `2 STOLEN` all read at 2x, because the dark rows carry the letter's shape and the amber rows only colour it; the words are short and the number is the point. The two fixes tried are worse: a diagonal copy at (1,1) thickens every stem by a dark column so E, S and G start to read as B, 8 and 6, and a second copy at (1,0) does the same on both sides. A dark outline pass is the rim this section bans ("Words over the world") for the same reason. So the rule: **amber stays on the loot and damage floats (it is what says Sparkglass or Ration), the shadow stays at (0,1), and no float is lengthened past about 14 characters** (a longer amber word loses the shape: that is why the Take float is a name in dark ink). If David finds them hard on the pale floor, the one change is to make them dark ink like the Take float and lose the colour; that is his taste, not a defect. The judgement is on a render, not on a game shot, which differs only by the device scale (whole numbers).
+- **A floater is not moved off what is under it** (ART, #590). It is born at its event's own height (`BREAK` and
+  `CRACK` 10 sim px above the enemy, `PERFECT +N` 16 above the Kindled), rises, and leaves. So it can cross a body, an
+  afterimage or a telegraph: `PERFECT +1` over the slam circle and the pale trail, `BREAK` in dark ink half over the
+  Kindled's dark cloak (`docs/screenshots/587/02-`). Accepted: no offset clears a circle that wide or a trail that can
+  run any way, the word is up for under a second, and it carries nothing alone (a break also has its ring and chips; a
+  perfect dodge has its slow-mo, ring and trail). No rim or chip is added for it.
 - **No alpha fades on text.** An alpha fade blends the ink off-palette. Floaters and banners
   stay solid and leave in whole steps: a 2-blink pop over the last 200 ms of a floater's life
-  and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had.
+  and the last 300 ms of a banner's (`blinkOut` in `text.ts`), the same timing the fades had. Nothing that holds
+  text pulses either: the results screen's "continue" hint, the controls footer and the start screen's HOLDING button
+  are solid (built, #580; `docs/screenshots/580/`). ESLint refuses in the client the usual ways of giving an object an alpha
+  (tweens, setters, writes, style calls, shape factories and constructors, config keys). **The list is the header of
+  `tools/lib/alpha-lint.mjs`**, which also names what the rules cannot see; a way it does not see is still banned by
+  this section. A shape factory or constructor may also take the literal 0. **A factory's 0
+  is confirmed** (ART, #588): a shape made at alpha 0 draws nothing and blends nothing, and whatever alpha it is
+  given later goes through a setter, which the rule covers. The two exceptions are section 2's ("The client has two
+  alphas"), each with its one `eslint-disable`: the slow-mo dim, which lies over the world and under every word, and
+  the F3 overlay. **Built** (#585, no visible change): the two shape-setter rules with the rest above, the dim's 0.28
+  as `SLOWMO_DIM_ALPHA` and the comment in `world.ts`.
+- **No attention cue replaced the pulses, and solid is right** (ART on #581, 2026-12-27; seen on
+  `docs/screenshots/580/`). A way on is found by its place and its key, not by motion:
+  - the results hint is the only thing under the table, centred on clear ground, with the Enter or Cross glyph first;
+  - the controls footer is the only line under the divider, centred, and names its keys;
+  - HOLDING is the one amber-faced button on the start screen, in the middle of the row, and the hint panel reads
+    "holding" after the Enter key (section 5).
+
+  No blink, bounce or new colour is added. The blink stays the mark of an answer (a refusal) and of a thing leaving.
 - **Toasts and the away card** ([`holding.md`](holding.md) §13, M2 Task 7). A toast is one body
   line on a plain panel bottom left of the view, ART's 12 px glyph for its kind before it (the
   toast glyph sheet, drawn untinted at 1 UI px per px, vertically centred on a line as tall as
@@ -474,6 +682,12 @@ inwards), 8 UI px in from its edge, and never over the center where the fight ha
   #109), and under a divider the muted "Press anything to wake." (the one "press X" line allowed,
   since any input closes it); it appears and goes in one frame. מת in the Writ-dark toast is
   drawn from the letter sheet, as on the HUD chip, never from the fonts.
+  - **The card stands over the Kindled, and that is as meant** (#621; seen on `docs/screenshots/617/01-` and `10-`).
+    It is centred on the world view and solid, and it covers whatever stands there: the Kindled, a station, Kesh. It
+    does not move off a body, dither or shrink, and it is not in `panelsBehind`. §3's "never over the center" is the
+    HUD's corners, not a panel that holds the game: under the card the Kindled stands still, the prompt is away, the
+    toasts wait, and the first new input closes it with nothing else done, so nothing behind it needs watching. A
+    station's panel covers them the same way (`617/03-`).
 - **The Narrator** (creation, M2 Task 9; ART: "That's the Narrator's voice everywhere, and the UI kit will keep
   it"): one Tiny5 line at the foot of the screen, centred, in muted ink (`hollow-dusk`), with no speaker label and
   no panel (the menu background, or the black screen of creation's opening and closing, `dream-night`, is under
@@ -549,26 +763,37 @@ When it shows and goes is GAME DESIGN's ([`game-design.md`](../design-book/game-
 "A server that does not answer"). **Its ink is `hollow-dusk` (`Palette.uiInkMuted`) in every place**, whatever ink
 the refusal beside it has: nothing has failed, so it is neither the error colour nor the loss colour. It is a Tiny5
 `body` line, no glyph, no chip, no rim, no new art. It **appears solid in one frame and goes in one frame**: no
-2-blink, no alpha, no animated dots. The blink stays the mark of an answer (a refusal). Built (#544). **Seen and
-confirmed, ink and place (#550)**, on `docs/screenshots/544/`: the Writ panel (`01-`, `03-`), the rack panel (`05-`),
-the store pane's header (`06-`), the start screen (`07-`) and the results screen (`08-`). The station panel, the plot
-panel, build mode's footer, the Name screen and the talk box are not in a shot.
+2-blink, no alpha, no animated dots. The blink stays the mark of an answer (a refusal). Built (#544, #551). **Seen and
+confirmed, ink and place** (#550, #560), on `docs/screenshots/544/`: the Writ panel (`01-`, `03-`), the rack panel
+(`05-`), the store pane's header (`06-`, `17-`), the start screen (`07-`), the results screen (`08-`), the Name screen
+(`10-`), the talk box (`11-`, `13-`), the plot panel (`12-`), the station panel (`14-` to `16-`) and build mode's
+footer (`19-` to `21-`): one muted row each, no wrap, in the place the table gives. `18-` (the pack pane's header) and
+the height of `21-` are ruled below and in section 3. (`23-` and `24-` show #552's "Tap again to build" rule, since
+replaced; `554/13-` is the rule that stands.)
 
 | Place                                 | Where the line sits                                                                       | The refusal or "Can't reach the server" that may replace it |
 | ------------------------------------- | ----------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | Writ panel, station panel, rack panel | the refusal's row, right-aligned                                                          | `hollow-light` (`uiInk`), blinks in                         |
-| Plot panel, build mode's list         | the refusal's row, aligned as the refusal is                                              | `choir-flame` (`uiError`), blinks in                        |
+| Plot panel, build mode's list         | the refusal's row, aligned as the refusal is (build mode with a selection: section 3)     | `choir-flame` (`uiError`), blinks in                        |
 | Name screen, talk box                 | the error line's place, the note's place under Kesh's line                                | `choir-flame` (`uiError`)                                   |
-| Inventory (both ways in)              | the header row of the pane that press's refusal would go to, right-aligned                | `hollow-light` (`uiInk`), blinks in                         |
+| Inventory (both ways in)              | the store: its header row, right-aligned. The pack: the ITEMS row (below)                 | `hollow-light` (`uiInk`), blinks in                         |
 | Start screen                          | the weapon note's place (under the weapon's name), centred                                | a refusal, also `hollow-dusk`: only the words differ        |
 | Results screen                        | under the panel where "Not counted: …" goes, centred, on the `hollow-deep` ground (5.9:1) | "Not counted: …", `spark-ember` (`healthLoss`)              |
 
 - **The row is the refusal's.** A panel with a refusal row grows by that one row while the line shows and shrinks in
-  the frame it goes (#301). When the answer is a refusal or "Can't reach the server", that line takes the row in the
-  same frame, so the panel does not move twice. A refusal that arrives in the slot takes it for its own life. One case
+  the frame it goes (#301); build mode's list with a selection is the exception (section 3, "Build mode's list").
+  When the answer is a refusal or "Can't reach the server", that line takes the row in the same frame, so the panel
+  does not move twice. A refusal that arrives in the slot takes it for its own life. One case
   moves a panel twice and is accepted (#550): after an unanswered feed, "Can't reach the server" has gone (2.3 s) before
   the read that follows has its own waiting line (5 s), so the Writ panel loses the row and gets it back. It takes a
   server silent for 30 s, and each step goes with a line that left or came; no empty row is held open for it.
+- **The pack pane's lines stand on the ITEMS row, not in its header** (#560; `18-`: the line is 92 UI px, the header
+  has 69 free beside "PACK 2/20", and "Can't reach the server…" at 156 is wider than the pane). Every line for the pack
+  pane (the waiting line, a refusal, "Can't reach the server", after a move into the pack or a slot) is drawn
+  left-aligned at UI x 130, 12 px right of the second item slot, level with the word ITEMS (y 197), on the screen's
+  `hollow-deep` ground, one row, same inks and blink. The pack's title is never covered or hidden. The store's lines
+  stay in its header. One place each, no width test. A tooltip card may lie over the line, as over anything. Built
+  (#564; seen on `docs/screenshots/564/01-` and `02-`).
 - **What it covers comes back.** In the inventory's store pane the page counter hides while the line is there, as it
   does under a refusal. On the start screen the weapon note returns when the line goes. On the results screen the
   answer puts the Rations row, "Not counted: …" or nothing in its place, in one frame.
@@ -588,3 +813,76 @@ Kindled standing beside it on the floor (the ink would be under 2:1 on the floor
 "Left-stick aim" line with the picker on, 409 px wide with its left edge at x 69, which lay over the blade tip; the
 Kindled now stands at x 51 and `startHints.test.ts` pins the 4 px, so the rule is held by a test, not by a look.) A refusal line ("No such encounter.") takes the
 weapon note's muted ink and its place.
+
+**The main action and the caret** (ART on #581, 2026-12-27; built, #580; `docs/screenshots/580/01-` and `02-`).
+HOLDING's `spark-amber` face alone marks it as the main action; it does not pulse or blink. The seed field's caret
+(1 × 8 UI px, `spark-amber`) blinks in whole steps, 400 ms on and 400 off, never faded: confirmed as built. It is a
+text cursor, so its blink is not the answer's blink and asks for nothing.
+
+## 6. Controls screen
+
+All numbers are UI px on the 480×270 grid.
+
+### The columns (#567; built by #572)
+
+HAUL has two keys (the middle button and 1): 52 px of 2× cells, which in the 36 px KEYS column of `docs/screenshots/559/`
+put the 1 key under the first pad glyph. **Every column holds its widest entry, and no cell, glyph or
+word ever runs into the next.** Nothing shrinks, no binding is dropped, and the rows keep their pitch.
+
+| From the group's x | was | now | widest entry |
+| --- | --- | --- | --- |
+| name and note | 0 | 0 | 72 (`TURNING BLADE`, "rolls where you move") |
+| KEYS | 88 | **78** | 52, two glyphs (HAUL) |
+| PAD | 124 | **136** | 52, two glyphs |
+| TOUCH | 182 | **194** | 32 (`SLOT 2`) |
+
+- The groups stand at x **8** and **246** (were 20 and 250), headers with their columns. 6 px between a full column and
+  the next (more than the 4 px inside a two-glyph cell, so a key never reads as part of the pad cell); 13 px from
+  `SLOT 1` to the right group's names; the left group starts and `SLOT 2` ends 8 px in from the screen's edges. The
+  divider spans x 8 to 472.
+- **A key or pad binding with no glyph cell is written at 1×** (Silkscreen 8, UI ink), left-aligned in its column,
+  on the Touch words' line (row y + 8), never at the glyphs' 2×. No binding in the data needs it today (#575): the rule
+  is for a rebinding. Seen on `docs/screenshots/572/08-` to `10-`, when an Xbox pad's inventory read TOUCHPAD (47 wide,
+  ending 11 px short of PACK, on its line).
+- **INVENTORY's pad cell is one glyph** on all three presets (#573; built by #575): a DualSense's Touchpad, an Xbox
+  pad's View (`xb_view`), x 382 to 406. Seen and confirmed on `docs/screenshots/575/01-` and `02-`; View also reads at
+  1× beside Menu on the start screen's hint line and in the inventory's footer (`575/03-`, `04-`, `07-`).
+- **Seen and confirmed (#578)** on `docs/screenshots/572/01-`, `02-` and `08-` to `10-`: nothing overlaps and every column holds. On
+  HAUL's row with a trigger (Triggers, Left-stick aim) the ink between the 1 key and LT is 8 px, less than the 10 px
+  between the narrow mouse glyph and the 1 key, so that row alone reads as three in a line. It is accepted: LT stands
+  in the pad glyphs' column under the lit or unlit PAD header, and nothing moves.
+- **The footer is solid** (section 4, "No alpha fades on text"). Built (#580; `docs/screenshots/580/03-` to `06-`).
+  The older shots (`575/01-`, `02-` and `572/08-`, `09-`) catch its former pulse at four different inks.
+- **The keyboard footer keeps the words "LEFT RIGHT".** The sheet has no arrow-key cells, and a binding without a cell
+  is written out (section 3, "Key hints"). Arrow-key cells would be new cells on the glyph sheet; none are briefed. On
+  `572/01-` the gap from RIGHT to "switch" is 3 px, less than the 4 between LEFT and RIGHT: a written key should stand
+  the glyph row's 4 px clear of its verb (built, #580; `580/04-`).
+
+### TURN PIECE, the row for `rotate` (ART on #557, #558, 2026-12-26; built by #559)
+
+GAME DESIGN's ruling is in [`game-design.md`](../design-book/game-design.md) → Controls, "Turning a piece on the
+controls screen". The x numbers below are the columns above (built by #572).
+
+**The TUNING row makes way, so TURN PIECE is added and the screen still has fourteen rows.** It keeps two
+groups of seven at the 26 px pitch from y 64: nothing shrinks, and the divider (y 246) and footer (y 254) do not move.
+An eighth row would not fit: at this pitch it stands at y 246 to 270, over both, and a pitch small enough to clear the
+divider (under 23) is less than the 24 px glyph. F2 still opens the tuning panel; its binding stays in `controls.json`.
+
+The right group (x 246), top to bottom: ITEM 2, INTERACT, **TURN PIECE**, CHART PEEK, JOURNAL, INVENTORY, MENU. It
+stands under INTERACT, with the other thing done on the holding, and MENU stays last. The left group is unchanged.
+
+| TURN PIECE, row y 116 | at | what |
+| --- | --- | --- |
+| name | (246, 118) | `TURN PIECE`, Silkscreen, UI ink (53 wide) |
+| note | (246, 129) | `build mode`, Tiny5, muted ink (36 wide) |
+| KEYS | (324, 116) | the `rotate` binding's glyph (R), from the data like every key |
+| PAD | (382, 116) | the L1 cell, then the R1 cell at x 410 |
+| TOUCH | (440, 124) | the word `TURN`, Silkscreen, UI ink (24 wide): the sheet has no glyph for it |
+
+- **The pad cell** is two glyphs at 2×, L1 then R1 (as they sit on the pad: back on the left, clockwise on the
+  right), left-aligned in the PAD column with the glyph row's usual 4 px gap and nothing between them: no slash, no
+  dot, no word. It is the same two-glyph cell the Faces preset already draws for heavy, the Haul and the dodge. It
+  comes from build mode's fixed buttons (`MENU_BUTTONS.tabPrev` / `tabNext`), not from the preset (`rotate` is empty
+  in all three), so it reads the same on every preset; an Xbox pad shows LB and RB. It is drawn in the UI ink like
+  the rest: the screen rebinds nothing today, so there is nothing to mark as fixed.
+- **Clearances:** the last row (MENU) ends at y 244, 2 px above the divider; TURN PIECE's cells span x 324 to 464.

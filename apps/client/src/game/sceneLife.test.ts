@@ -2,7 +2,7 @@ import { ApiErrorCode, type MeResponse } from '@iot/shared';
 import { EventEmitter } from 'node:events';
 import { describe, expect, it } from 'vitest';
 import { accountStore, createApi, onSessionEnded } from '../api.js';
-import { SceneLife } from './sceneLife.js';
+import { answerLands, Landing, SceneLife } from './sceneLife.js';
 
 const ME: MeResponse = {
   account: { username: 'mira', createdAt: '2026-10-14T12:00:00.000Z' },
@@ -276,5 +276,55 @@ describe("a scene's listeners (#530)", () => {
     events.emit('resume');
     events.emit('pause');
     expect(heard).toEqual(['other']);
+  });
+});
+
+describe('where an answer lands (#615, #618)', () => {
+  const scene = (active: boolean, paused: boolean) => ({ isActive: () => active, isPaused: () => paused });
+
+  it('a running scene takes its answer', () => {
+    expect(answerLands(scene(true, false))).toBe(true);
+  });
+
+  it('a scene paused under the portrait line takes it too: it resumes where it was, and would wait for good', () => {
+    expect(answerLands(scene(false, true))).toBe(true);
+  });
+
+  it('a stopped scene drops it', () => {
+    expect(answerLands(scene(false, false))).toBe(false);
+  });
+});
+
+describe('an answer that starts something timed waits for a paused scene\'s next update (#618, #620)', () => {
+  const scene = (paused: boolean) => ({ isPaused: () => paused });
+
+  it('lands at once in a running scene', () => {
+    const landing = new Landing();
+    const seen: string[] = [];
+    landing.land(scene(false), () => seen.push('a'));
+    expect(seen).toEqual(['a']);
+    expect(landing.waiting).toBe(0);
+  });
+
+  it('is held while the scene is paused, and lands at the next step, once, in the order the answers came', () => {
+    const landing = new Landing();
+    const seen: string[] = [];
+    landing.land(scene(true), () => seen.push('a'));
+    landing.land(scene(true), () => seen.push('b'));
+    expect(seen).toEqual([]);
+    expect(landing.waiting).toBe(2);
+    landing.step();
+    expect(seen).toEqual(['a', 'b']);
+    landing.step();
+    expect(seen).toEqual(['a', 'b']);
+  });
+
+  it('a new opening takes nothing held for the last one', () => {
+    const landing = new Landing();
+    const seen: string[] = [];
+    landing.land(scene(true), () => seen.push('a'));
+    landing.drop();
+    landing.step();
+    expect(seen).toEqual([]);
   });
 });

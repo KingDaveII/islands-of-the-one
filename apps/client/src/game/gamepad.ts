@@ -8,7 +8,8 @@ import {
   type ControlPreset,
 } from '@iot/shared';
 import { TURN } from '@iot/sim';
-import { PAD_STICK_DEADZONE, type PadSnapshot } from './activeDevice.js';
+import type { PadSnapshot } from './activeDevice.js';
+import { STICK_DEADZONE } from './stick.js';
 import { KEYBOARD, keyboardKeys } from './keyboard.js';
 
 /**
@@ -30,6 +31,7 @@ export const GLYPH_BUTTON: Record<string, number> = {
   R1: 5,
   L2: 6,
   R2: 7,
+  /** The small button left of centre: View on an Xbox pad, Create on a DualSense (the `inventory` binding's second button, #575). */
   Select: 8,
   Start: 9,
   L3: 10,
@@ -38,7 +40,7 @@ export const GLYPH_BUTTON: Record<string, number> = {
   Down: 13,
   Left: 14,
   Right: 15,
-  /** The DualSense touchpad press (the browser reports it past the standard mapping's 17 buttons). */
+  /** The DualSense touchpad press (the browser reports it past the standard mapping's 17 buttons; an Xbox pad has none). */
   Touchpad: 17,
 };
 
@@ -65,7 +67,7 @@ export function padButtonsDown(pad: Gamepad): boolean[] {
 /** What the active-device tracker reads from the pad this frame (activeDevice.ts), or null without a pad. */
 export function padSnapshot(pad: Gamepad | null): PadSnapshot | null {
   if (!pad) return null;
-  const out = (x: number, y: number): boolean => Math.hypot(x, y) > PAD_STICK_DEADZONE;
+  const out = (x: number, y: number): boolean => Math.hypot(x, y) > STICK_DEADZONE;
   return {
     buttons: padButtonsDown(pad),
     stick: out(pad.axes[0] ?? 0, pad.axes[1] ?? 0) || out(pad.axes[2] ?? 0, pad.axes[3] ?? 0),
@@ -172,7 +174,7 @@ export type HoldingOpen = boolean | 'name';
  * surface does not read (L2, R2, the stick clicks, Triangle or Square off the Name screen) is Use whatever is open, as
  * E is (Use on an open panel closes it). (The Name screen's own buttons are read through `namePadPress`, #351.)
  *
- * The `inventory` binding (the Touchpad on all three presets; holding.md §6, #525) follows the same rule as interact,
+ * The `inventory` binding (the Touchpad and Select, button 8, on all three presets; holding.md §6, #525, #575) follows the same rule as interact,
  * after it: with nothing open its button is the inventory's (a Circle or Options bound to it no longer leaves, as
  * for interact); with something open it is the inventory's only on a button the surface does not read, and never on
  * the Name screen, which reads the pad through `namePadPress` alone. Back, the confirm and Use win over it, so one
@@ -247,7 +249,8 @@ export function startStep(picker: boolean): typeof START_STEP | null {
 
 /**
  * The start screen's pad: Cross is HOLDING, Start / Options is START RUN (the scene's arrival guard decides whether
- * it counts, #310), Triangle the controls screen, Square or the preset's `inventory` binding the inventory, Circle
+ * it counts, #310), Triangle the controls screen, Square or the preset's `inventory` binding (the Touchpad or Select,
+ * button 8, #575) the inventory, Circle
  * logs out (guarded on arrival like START RUN, #343: `guardStartPress` in `startGuard.ts`). While the ENCOUNTER row is drawn (`picker`: the server's encounter picker is on, #330) the D-pad steps
  * through the encounters, right as the row's NEXT and left back (#316; `startStep`): the menus' "D-pad steps through choices",
  * which nothing else on this screen reads. With the row not drawn the D-pad does nothing. One press, one action;
@@ -309,6 +312,30 @@ export function padFamily(id: string): PadFamily {
   return /xbox|xinput/i.test(id) ? 'xb' : 'ps';
 }
 
+/**
+ * The two buttons of one binding of which a pad hint draws only its family's (GAME DESIGN, Controls → "The
+ * inventory's button on a pad", ruled 2026-12-27, #573; #575): the `inventory` binding is the Touchpad and Select
+ * (button 8: View on an Xbox pad, Create on a DualSense) on every preset, and both work on every pad, but a hint names
+ * the one the player knows: per family, the one it draws and the one it drops.
+ */
+const FAMILY_PAIR: Readonly<Record<PadFamily, { draws: string; drops: string }>> = {
+  ps: { draws: 'Touchpad', drops: 'Select' },
+  xb: { draws: 'Select', drops: 'Touchpad' },
+};
+
+/**
+ * The binding names a hint draws in a family: `labels` as given, except that where they hold both the Touchpad and
+ * Select the DualSense family keeps only the Touchpad and the Xbox family only Select (its View glyph), so an Xbox pad
+ * never shows the word TOUCHPAD. A binding that holds only one of the two is drawn as bound; the keyboard's labels are
+ * never changed. The one copy of the rule: `hintFrom` and `hintItems` (every drawn hint and every width measured for
+ * one) go through it. What a press does is never read from here (`buttonsFor`).
+ */
+export function familyLabels(labels: readonly string[], family: GlyphFamily): string[] {
+  if (family === 'keyboard') return [...labels];
+  const { draws, drops } = FAMILY_PAIR[family];
+  return labels.includes(draws) && labels.includes(drops) ? labels.filter((l) => l !== drops) : [...labels];
+}
+
 /** Where the HUD's hints come from: the keyboard, or a pad preset drawn in the pad's family. */
 export type HintSource = 'keyboard' | { preset: ControlPreset; family: PadFamily };
 
@@ -357,10 +384,13 @@ export function hints(source: 'keyboard' | ControlPreset, context?: BindingConte
   return out;
 }
 
-/** An action's hint (binding names + glyph family) for a hint source, in a context or across both. */
+/**
+ * An action's hint (binding names + glyph family) for a hint source, in a context or across both. A pad's hint holds
+ * the names its family draws (`familyLabels`).
+ */
 export function hintFrom(source: HintSource, action: ControlAction, context?: BindingContext): Hint {
   if (source === 'keyboard') return { labels: keyboardKeys(action, context), family: 'keyboard' };
-  return { labels: glyphsFor(source.preset, action, context), family: source.family };
+  return { labels: familyLabels(glyphsFor(source.preset, action, context), source.family), family: source.family };
 }
 
 /** Signed smallest difference between two angles in radians. */

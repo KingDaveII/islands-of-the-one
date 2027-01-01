@@ -22,7 +22,10 @@
         "rotate": {},
         "chartPeek": "Circle",
         "journal": "Down",
-        "inventory": "Touchpad",
+        "inventory": [
+          "Touchpad",
+          "Select"
+        ],
         "item1": "Left",
         "item2": "Right"
       }
@@ -60,7 +63,10 @@
         "rotate": {},
         "chartPeek": "R3",
         "journal": "Down",
-        "inventory": "Touchpad",
+        "inventory": [
+          "Touchpad",
+          "Select"
+        ],
         "item1": "Left",
         "item2": "Right"
       }
@@ -86,7 +92,10 @@
         "rotate": {},
         "chartPeek": "Circle",
         "journal": "Down",
-        "inventory": "Touchpad",
+        "inventory": [
+          "Touchpad",
+          "Select"
+        ],
         "item1": "Left",
         "item2": "Right"
       }

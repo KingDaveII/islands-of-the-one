@@ -14,8 +14,6 @@ export type Device = 'keyboard' | 'gamepad' | 'touch';
 
 /** Screen (CSS) px of mouse motion that take the device back from the pad. */
 export const MOUSE_SWITCH_PX = 8;
-/** Stick deflection that counts as use. */
-export const PAD_STICK_DEADZONE = 0.2;
 
 /** What the tracker reads from a pad each frame: buttons down, and whether any stick is deflected. */
 export interface PadSnapshot {

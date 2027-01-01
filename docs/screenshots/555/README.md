@@ -31,8 +31,10 @@ list reads the finger's own state and place each frame.
 
 Not in the browser run:
 
-- The pad (headless Chrome has none). Its card is the keys' rule, `buildCardRow` and `buildFocusAway`, tested in
-  `apps/client/src/game/buildCard.test.ts`.
+- The pad. Its card is the keys' rule, `buildCardRow` and `buildFocusAway`, tested in
+  `apps/client/src/game/buildCard.test.ts`, and this script does not play it. (This line used to say headless Chrome
+  has none. It has none of its own, but a fake standard-mapping pad on `navigator.getGamepads` plays in it, as
+  `tools/screenshots-554.mjs` does since #561: the pad was left out here, not impossible. Corrected in #569.)
 - A real phone. The touch here is Chrome's emulated one.
 - A mouse left on a row while touch is the device (unit-tested: no card).
 
