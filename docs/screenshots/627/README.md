@@ -21,8 +21,11 @@ only slivers of the hidden word's letters at the gear's edges; corrected in #628
 the purse beside it is under the box, as the PACK button is in `../625/03-`. The picture also has an `E USE` prompt
 over the Kindled: the holding's own prompt for what is in his reach where he stands, not part of the tip, and not
 named here before #628. The box lies across both
-rectangles (the gear's 20 × 21 at UI 419, 8; the purse's 29 × 19 at 443, 8). The gear is the touch layer's and is
-drawn above the HUD layer the tip is in. Nothing was changed for it in #627; it is ART's to rule on
+rectangles (the gear's 20 × 21 at UI 419, 8; the purse's 29 × 19 at 443, 8). The gear is the touch layer's; it and the
+tip are in the same layer (the scene's `hudLayer`), and the gear was drawn over the tip by its depth (`DEPTH.touch`,
+45, over the tip's `DEPTH.prompt`, 40; corrected in #631, this file said the gear was "drawn above the HUD layer the
+tip is in"). ART ruled the tip goes on top (#629), built in #631: [`../631/`](../631/README.md) has this case retaken.
+Nothing was changed for it in #627; it is ART's to rule on
 (readability.md §3 "A button is no exception" has the tip standing over the gear).
 
 What was real and what was not:
