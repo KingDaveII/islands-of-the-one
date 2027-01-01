@@ -78,7 +78,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { preview } from 'vite';
 import { chromePath } from './lib/chrome-path.mjs';
-import { aimFrame, aimKey, atRest, guideLength, lineDots, readDots } from './lib/held-frame.mjs';
+import { aimFrame, aimKey, atRest, frozen, guideLength, lineDots, readDots } from './lib/held-frame.mjs';
 import { labelAt } from './lib/iot-page.mjs';
 
 /** The start screen's guard on START RUN by press, ms (controls.json `ui.startGuardMs`, #310). */
@@ -1092,7 +1092,7 @@ async function main() {
   // worked out, from where the Kindled then stands. A run that ends first (the Kindled fell while it stood) says so.
   // The guide's dots are worked out from the scene as the
   // renderer walks them (tools/lib/held-frame.mjs, shared with tools/screenshots-591.mjs) and read off a shot of the
-  // frame at rest: three in four must be the guide's colour (a few may lie under a Husk or the reticle).
+  // frame they were worked out from: three in four must be the guide's colour (a few may lie under a Husk or the reticle).
   // The stick's direction is one of eight, the first with open floor for the Haul's whole range from where the
   // Kindled stands (so the guide is whole, and nothing of a wall's own `hollow-below` lies under its dots). These two
   // ticks are in this run's record and the server replays them like any input; no hash the smoke reads is this
@@ -1157,10 +1157,21 @@ async function main() {
     const s = window.__iot.scene();
     return s.session.state.tick >= window.__smokeGuide.stop && s.controls.reticle()?.kind === 'pad';
   });
-  const aimed = await atRest(page, aimFrame, aimKey, { frames: 4, reads: 3, every: 50 });
+  // The read and the shot are of one frame: after the wait for the frame at rest the game's loop sleeps while the
+  // frame is read and shot (`frozen`), and wakes after. The rest alone is judged by the clock (the same over three
+  // reads 50 ms apart) while the camera eases by the frame, toward the pad's new aim, and stands on its last px but
+  // one for 6 frames before its last step: on a slow runner (about 25 frames a second and fewer) the three reads
+  // fell before that step and the shot after it, one world px further along the guide, where none of its dots are
+  // (every 4th px): "0 of 52", on a frame that did draw the guide.
+  await atRest(page, aimFrame, aimKey, { frames: 4, reads: 3, every: 50 });
+  const { aimed, guideShot } = await frozen(page, async () => ({
+    aimed: await aimFrame(page),
+    guideShot: await page.locator('#game canvas').screenshot({ path: join(OUT, '07-haul-guide.png') }),
+  }));
+  if (aimed.reticle?.kind !== 'pad')
+    throw new Error(`the Haul guide: the frame shot has no pad reticle (${JSON.stringify(aimed.reticle)}; the device ${aimed.device}), though the pad was the device two ticks before and nothing else was pressed`);
   if (aimed.cooldown !== 0 || aimed.range <= 0)
     throw new Error(`the Haul guide: the Haul is not ready on tick ${aimed.tick} (cooldown ${aimed.cooldown} ticks, range ${aimed.range}), so no guide is drawn, though it was ready on tick ${ready.tick} and the pad pressed nothing since: the weapon's first ability has no Haul range, or something else threw it`);
-  const guideShot = await page.locator('#game canvas').screenshot({ path: join(OUT, '07-haul-guide.png') });
   const guideDots = lineDots(aimed, guideLength(aimed));
   const guideRead = await readDots(page, guideShot, aimed, guideDots, 0);
   const guideLit = guideRead.found.find(([hex]) => hex === TAKE.guideHex)?.[1] ?? 0;

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { atRest, dots, guideStart, simSub, sourceConst, worldPerSim } from './lib/held-frame.mjs';
+import { atRest, dots, frozen, guideStart, simSub, sourceConst, worldPerSim } from './lib/held-frame.mjs';
 
 /**
  * The screenshot scripts' shared helper (#605): the constants read from the game's source, the wait for a frame at
@@ -102,5 +102,45 @@ describe('atRest: the frame once nothing in it moves', () => {
     let t = 0;
     const read = () => Promise.resolve({ cam: t++ });
     await expect(atRest(page, read, key, { ...fast, tries: 20 })).rejects.toThrow('the held frame never came to rest');
+  });
+});
+
+describe('frozen: a read and a shot of one frame', () => {
+  /** A page with a game loop that notes each sleep and wake (the page function is run here, on a stand-in window). */
+  const fake = () => {
+    const calls = [];
+    const window = { __iot: { game: { loop: { sleep: () => calls.push('sleep'), wake: () => calls.push('wake') } } } };
+    const page = {
+      evaluate: (fn) => {
+        const had = globalThis.window;
+        globalThis.window = window;
+        try {
+          return Promise.resolve(fn());
+        } finally {
+          globalThis.window = had;
+        }
+      },
+    };
+    return { page, calls };
+  };
+
+  it('puts the loop to sleep before the work and wakes it after, and returns what the work returned', async () => {
+    const { page, calls } = fake();
+    const out = await frozen(page, async () => {
+      calls.push('work');
+      return { shot: 1 };
+    });
+    expect(out).toEqual({ shot: 1 });
+    expect(calls).toEqual(['sleep', 'work', 'wake']);
+  });
+
+  it('wakes the loop when the work throws, and throws on', async () => {
+    const { page, calls } = fake();
+    await expect(
+      frozen(page, async () => {
+        throw new Error('no shot');
+      }),
+    ).rejects.toThrow('no shot');
+    expect(calls).toEqual(['sleep', 'wake']);
   });
 });

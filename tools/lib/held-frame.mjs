@@ -6,6 +6,7 @@
  *   the game's own source (a plain `export const NAME = <whole number>;` line), so a script never keeps a copy that
  *   can fall behind, and no build is needed.
  * - `settle` and `atRest`: the held frame once nothing in it moves any more.
+ * - `frozen`: the game's loop asleep around a read and a shot, so both are of one frame.
  * - `aimFrame`, `lineDots`, `readDots`: where the renderer puts the dots of the Haul guide and the aim line
  *   (apps/client/src/render/world.ts), and the colours a shot has there.
  *
@@ -68,6 +69,25 @@ export async function atRest(page, read, keyOf, { frames = 40, reads = 5, every 
     last = next;
   }
   return last;
+}
+
+/**
+ * Run `work` while the game's loop sleeps, then wake it (also when `work` throws); returns what `work` returned.
+ * Asleep, the game steps and draws nothing, so the canvas keeps the last frame it drew and the scene keeps what
+ * that frame was drawn from: a read (`aimFrame`) and a shot taken inside `work` are of one and the same frame, on
+ * any machine. `atRest` alone does not give that: it calls a frame at rest when its key stood still over some
+ * reads, by the clock, and the camera's ease (a share of what is left per frame, its scroll in whole px) holds its
+ * last px but one for 6 frames and more before the last step; on a machine drawing few frames a second those reads
+ * all fall before that step, and a shot taken after it is one px off the read (#628's PR: the smoke's guide, 0 of
+ * 52 dots). The loop is put to sleep from a task of the page, so between two frames, never inside one.
+ */
+export async function frozen(page, work) {
+  await page.evaluate(() => window.__iot.game.loop.sleep());
+  try {
+    return await work();
+  } finally {
+    await page.evaluate(() => window.__iot.game.loop.wake());
+  }
 }
 
 /**
